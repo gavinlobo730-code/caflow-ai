@@ -19,6 +19,8 @@ import { istToday } from "@/lib/dateMath";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import type { ApiEnvelope, DepreciationRun, RunAssetResult, ScheduleRow } from "@/components/fixed-assets/fixedAssetsShared";
 import { fmt, refusalMessage } from "@/components/fixed-assets/fixedAssetsShared";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ── Depreciation Tab ────────────────────────────────────────────────────────
 
@@ -252,6 +254,13 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
   // in whole paise, so Σannual/12 is not what will actually be posted.
   const totalMonthly = rows.reduce((s, r) => s + r.monthly_depreciation_paise, 0);
 
+  const list = useList(rows, {
+    asset: (r) => r.asset_name,
+    method: (r) => r.depreciation_method,
+    opening: (r) => r.current_wdv_paise,
+    year: (r) => r.annual_depreciation_paise,
+    month: (r) => r.monthly_depreciation_paise,
+  });
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {/* POST-A-345. Hides itself when there is no intangible asset to move and none already moved. */}
@@ -341,19 +350,20 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+          <ListSearch list={list} label="Search the assets" />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
-                <th className="px-4 py-3 text-left font-semibold">Asset</th>
-                <th className="px-3 py-3 text-left font-semibold">Method</th>
-                <th className="px-3 py-3 text-right font-semibold">Opening WDV</th>
-                <th className="px-3 py-3 text-right font-semibold">Annual Depn</th>
-                <th className="px-3 py-3 text-right font-semibold">Monthly Depn</th>
+                <SortTh list={list} by="asset" className="px-4 py-3 text-left font-semibold">Asset</SortTh>
+                <SortTh list={list} by="method" className="px-3 py-3 text-left font-semibold">Method</SortTh>
+                <SortTh list={list} by="opening" className="px-3 py-3 text-right font-semibold">Opening WDV</SortTh>
+                <SortTh list={list} by="year" className="px-3 py-3 text-right font-semibold">Annual Depn</SortTh>
+                <SortTh list={list} by="month" className="px-3 py-3 text-right font-semibold">Monthly Depn</SortTh>
                 <th className="px-3 py-3 text-left font-semibold">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {rows.map((r) => (
+              {list.rows.map((r) => (
                 <Fragment key={r.asset_id}>
                 <tr className="hover:bg-ps-bg align-top">
                   <td className="px-4 py-2.5 font-medium text-ps-ink">
@@ -449,6 +459,8 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
                 )}
                 </Fragment>
               ))}
+
+              <NoMatchRow list={list} span={6} />
             </tbody>
           </table>
         </div>

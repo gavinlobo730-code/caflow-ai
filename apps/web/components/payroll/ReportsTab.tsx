@@ -12,6 +12,8 @@ import { objectWithLists } from "@/lib/api/shape";
 import { istToday } from "@/lib/dateMath";
 import type { SalaryRegister } from "@/components/payroll/payrollShared";
 import { apiFetch, fmt } from "@/components/payroll/payrollShared";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ─── Reports Tab ──────────────────────────────────────────────────────────────
 
@@ -62,6 +64,12 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
     }
   }
 
+  const list = useList(data?.slips ?? [], {
+    employee: (s) => s.payroll_employees?.name,
+    pan: (s) => s.payroll_employees?.pan,
+    gross: (s) => s.gross_paise,
+    net: (s) => s.net_paise,
+  });
   return (
     <div className="p-5 space-y-4">
       <div className="flex items-center gap-3 max-sm:flex-wrap">
@@ -89,6 +97,7 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
             <p className="text-xs font-semibold text-ps-ink">Salary Register — {formatMonthYear(month)}</p>
             <span className="text-2xs text-ps-hint">{data!.slips.length} employees</span>
           </div>
+          <ListSearch list={list} label="Search the register" />
           <table className="w-full text-2xs">
             <thead>
               <tr className="bg-ps-bg border-b border-ps-border">
@@ -98,7 +107,7 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {data!.slips.map((s) => (
+              {list.rows.map((s) => (
                 <tr key={s.id}>
                   <td className="px-3 py-2 text-ps-ink font-medium">{s.payroll_employees?.name}</td>
                   <td className="px-3 py-2 font-mono text-ps-hint">{s.payroll_employees?.pan || "—"}</td>
@@ -119,6 +128,8 @@ export function ReportsTab({ clientId, initialMonth }: { clientId: string; initi
                   <td className="px-3 py-2 font-mono font-semibold text-money-in">{fmt(s.net_paise)}</td>
                 </tr>
               ))}
+
+              <NoMatchRow list={list} span={9} />
             </tbody>
           </table>
         </div>

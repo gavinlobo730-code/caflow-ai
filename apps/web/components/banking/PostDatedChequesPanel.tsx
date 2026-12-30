@@ -47,6 +47,8 @@ import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import { VendorLookup } from "@/components/lookups/VendorLookup";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { mainAction } from "@/lib/keys/onScreen";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type Msg = { type: "ok" | "err"; text: string } | null;
 
@@ -310,6 +312,14 @@ export default function PostDatedChequesPanel({
   const notes = register ? register.notes : [];
   const mine = register?.summary?.[direction];
 
+  const list = useList(cheques, {
+    cheque: (c) => c.cheque_no,
+    party: (c) => c.party_name,
+    bank: (c) => c.drawee_bank,
+    date: (c) => c.cheque_date,
+    amount: (c) => c.amount_paise,
+    status: (c) => STATE_LABEL[c.state] ?? c.state,
+  });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -547,76 +557,81 @@ export default function PostDatedChequesPanel({
           No post-dated cheques on the register.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded border border-ps-border">
-          <table className="w-full text-sm">
-            <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
-              <tr>
-                <th className="px-3 py-2">Cheque</th>
-                <th className="px-3 py-2">{words.party}</th>
-                <th className="px-3 py-2">Drawee bank</th>
-                <th className="px-3 py-2">Cheque date</th>
-                <th className="px-3 py-2 text-right">Amount</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {cheques.map((c) => (
-                <tr key={c.id} className="border-t border-ps-border align-top">
-                  <td className="px-3 py-2 font-mono">{c.cheque_no}</td>
-                  <td className="px-3 py-2">{c.party_name ?? "—"}</td>
-                  <td className="px-3 py-2">{c.drawee_bank ?? "—"}</td>
-                  <td className="px-3 py-2">{dayLabel(c.cheque_date)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {formatPaise(c.amount_paise)}
-                    {c.tds_paise > 0 && <span className="block text-2xs text-ps-hint">and {formatPaise(c.tds_paise)} TDS</span>}
-                  </td>
-                  <td className="px-3 py-2 text-xs">
-                    <span className={c.is_due ? "font-medium text-state-attention" : ""}>
-                      {STATE_LABEL[c.state] ?? c.state}
-                    </span>
-                    {c.is_stale && c.stale_note && (
-                      <span className="block max-w-xs text-state-attention">{c.stale_note}</span>
-                    )}
-                    {c.status === "held" && c.posting_account_notice && (
-                      <span className="block max-w-xs text-ps-hint">{c.posting_account_notice}</span>
-                    )}
-                    {c.cheque_returned_on && <span className="block text-state-problem">Returned by the bank {dayLabel(c.cheque_returned_on)}</span>}
-                    {c.cancel_reason && <span className="block text-ps-hint">{c.cancel_reason}</span>}
-                  </td>
-                  <td className="px-3 py-2 text-right">
-                    {c.status === "held" && (
-                      <span className="inline-flex flex-wrap justify-end gap-1">
-                        <Button
-                          variant="plain" size="none" spinner={false} flight={flight}
-                          type="button"
-                          onClick={() => convert(c)}
-                          disabled={!c.is_due || busy !== null}
-                          title={c.is_due
-                            ? `Make this an ordinary ${words.made.toLowerCase()}`
-                            : "Not due yet: a post-dated cheque is a memorandum until its date."}
-                          className="inline-flex items-center gap-1 rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50"
-                        >
-                          {busy === `convert:${c.id}` && <Loader2 size={12} className="animate-spin" />}
-                          {words.convert}
-                        </Button>
-                        <button type="button" onClick={() => openEdit(c)} disabled={busy !== null}
-                          className="rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50">
-                          Edit
-                        </button>
-                        <Button variant="plain" size="none" spinner={false} flight={flight}
-                          type="button" onClick={() => cancel(c)} disabled={busy !== null}
-                          className="rounded-lg border border-ps-border px-2 py-1 text-2xs text-state-problem hover:bg-ps-bg disabled:opacity-50">
-                          Cancel
-                        </Button>
-                      </span>
-                    )}
-                  </td>
+        <>
+          <ListSearch list={list} label="Search the post-dated cheques" className="px-0 pt-0" />
+          <div className="overflow-x-auto rounded border border-ps-border">
+            <table className="w-full text-sm">
+              <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
+                <tr>
+                  <SortTh list={list} by="cheque" className="px-3 py-2">Cheque</SortTh>
+                  <SortTh list={list} by="party" className="px-3 py-2">{words.party}</SortTh>
+                  <SortTh list={list} by="bank" className="px-3 py-2">Drawee bank</SortTh>
+                  <SortTh list={list} by="date" className="px-3 py-2">Cheque date</SortTh>
+                  <SortTh list={list} by="amount" className="px-3 py-2 text-right">Amount</SortTh>
+                  <SortTh list={list} by="status" className="px-3 py-2">Status</SortTh>
+                  <th className="px-3 py-2" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {list.rows.map((c) => (
+                  <tr key={c.id} className="border-t border-ps-border align-top">
+                    <td className="px-3 py-2 font-mono">{c.cheque_no}</td>
+                    <td className="px-3 py-2">{c.party_name ?? "—"}</td>
+                    <td className="px-3 py-2">{c.drawee_bank ?? "—"}</td>
+                    <td className="px-3 py-2">{dayLabel(c.cheque_date)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {formatPaise(c.amount_paise)}
+                      {c.tds_paise > 0 && <span className="block text-2xs text-ps-hint">and {formatPaise(c.tds_paise)} TDS</span>}
+                    </td>
+                    <td className="px-3 py-2 text-xs">
+                      <span className={c.is_due ? "font-medium text-state-attention" : ""}>
+                        {STATE_LABEL[c.state] ?? c.state}
+                      </span>
+                      {c.is_stale && c.stale_note && (
+                        <span className="block max-w-xs text-state-attention">{c.stale_note}</span>
+                      )}
+                      {c.status === "held" && c.posting_account_notice && (
+                        <span className="block max-w-xs text-ps-hint">{c.posting_account_notice}</span>
+                      )}
+                      {c.cheque_returned_on && <span className="block text-state-problem">Returned by the bank {dayLabel(c.cheque_returned_on)}</span>}
+                      {c.cancel_reason && <span className="block text-ps-hint">{c.cancel_reason}</span>}
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      {c.status === "held" && (
+                        <span className="inline-flex flex-wrap justify-end gap-1">
+                          <Button
+                            variant="plain" size="none" spinner={false} flight={flight}
+                            type="button"
+                            onClick={() => convert(c)}
+                            disabled={!c.is_due || busy !== null}
+                            title={c.is_due
+                              ? `Make this an ordinary ${words.made.toLowerCase()}`
+                              : "Not due yet: a post-dated cheque is a memorandum until its date."}
+                            className="inline-flex items-center gap-1 rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50"
+                          >
+                            {busy === `convert:${c.id}` && <Loader2 size={12} className="animate-spin" />}
+                            {words.convert}
+                          </Button>
+                          <button type="button" onClick={() => openEdit(c)} disabled={busy !== null}
+                            className="rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50">
+                            Edit
+                          </button>
+                          <Button variant="plain" size="none" spinner={false} flight={flight}
+                            type="button" onClick={() => cancel(c)} disabled={busy !== null}
+                            className="rounded-lg border border-ps-border px-2 py-1 text-2xs text-state-problem hover:bg-ps-bg disabled:opacity-50">
+                            Cancel
+                          </Button>
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+
+                <NoMatchRow list={list} span={7} />
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

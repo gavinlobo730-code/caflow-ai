@@ -30,6 +30,8 @@ import {
   type Client, type PayrollRun,
 } from "@/components/payroll/shared";
 import { SectionPlaceholder, PagePlaceholder } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ── Statutory Returns helpers ─────────────────────────────────────────────
 
@@ -288,6 +290,13 @@ function MonthQueueTab({ month, onMonthChange, clients }: {
     ? clients.filter(c => !knownIds.has(c.id))
     : [];
 
+  const list = useList(rows, {
+    client: (c) => c.client_name,
+    state: (c) => monthState(c).label,
+    employees: (c) => c.headcount,
+    net: (c) => c.total_net_paise,
+    due: (c) => c.inputs_due_day,
+  });
   return (
     <div className="space-y-4">
       <Card>
@@ -327,55 +336,60 @@ function MonthQueueTab({ month, onMonthChange, clients }: {
               client&apos;s Payroll page (Switch on, under the Payroll heading).
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide bg-ps-bg">
-                    <th className="text-left py-3 px-4">Client</th>
-                    <th className="text-left py-3 px-4">State</th>
-                    <th className="text-right py-3 px-4">Employees</th>
-                    <th className="text-right py-3 px-4">Net pay</th>
-                    <th className="text-left py-3 px-4">Inputs due</th>
-                    <th className="py-3 px-4"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(c => {
-                    const st = monthState(c);
-                    return (
-                      <tr key={c.client_id} className="border-b hover:bg-ps-bg">
-                        <td className="py-3 px-4 font-medium text-ps-ink">{c.client_name}</td>
-                        <td className="py-3 px-4">
-                          <span className={`inline-block px-2 py-0.5 rounded text-xs ${st.className}`} title={st.note}>
-                            {st.label}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono text-ps-label">
-                          {c.headcount ?? <span className="text-ps-hint">—</span>}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono">
-                          {c.total_net_paise != null
-                            ? fmtRs(c.total_net_paise)
-                            : <span className="text-ps-hint">—</span>}
-                        </td>
-                        <td className="py-3 px-4 text-ps-label text-xs">
-                          {c.inputs_due_day ? `Day ${c.inputs_due_day}` : "—"}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          {/* The link IS the point: this screen finds the work, the
-                              client workspace does it. */}
-                          <Link href={`/clients/${c.client_id}/payroll`}>
-                            <Button size="sm" variant="outline" className="flex items-center gap-1.5">
-                              Open<ArrowRight size={13} />
-                            </Button>
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <>
+              <ListSearch list={list} label="Search the clients" />
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide bg-ps-bg">
+                      <SortTh list={list} by="client" className="text-left py-3 px-4">Client</SortTh>
+                      <SortTh list={list} by="state" className="text-left py-3 px-4">State</SortTh>
+                      <SortTh list={list} by="employees" className="text-right py-3 px-4">Employees</SortTh>
+                      <SortTh list={list} by="net" className="text-right py-3 px-4">Net pay</SortTh>
+                      <SortTh list={list} by="due" className="text-left py-3 px-4">Inputs due</SortTh>
+                      <th className="py-3 px-4"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.rows.map(c => {
+                      const st = monthState(c);
+                      return (
+                        <tr key={c.client_id} className="border-b hover:bg-ps-bg">
+                          <td className="py-3 px-4 font-medium text-ps-ink">{c.client_name}</td>
+                          <td className="py-3 px-4">
+                            <span className={`inline-block px-2 py-0.5 rounded text-xs ${st.className}`} title={st.note}>
+                              {st.label}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-ps-label">
+                            {c.headcount ?? <span className="text-ps-hint">—</span>}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono">
+                            {c.total_net_paise != null
+                              ? fmtRs(c.total_net_paise)
+                              : <span className="text-ps-hint">—</span>}
+                          </td>
+                          <td className="py-3 px-4 text-ps-label text-xs">
+                            {c.inputs_due_day ? `Day ${c.inputs_due_day}` : "—"}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            {/* The link IS the point: this screen finds the work, the
+                                client workspace does it. */}
+                            <Link href={`/clients/${c.client_id}/payroll`}>
+                              <Button size="sm" variant="outline" className="flex items-center gap-1.5">
+                                Open<ArrowRight size={13} />
+                              </Button>
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+
+                    <NoMatchRow list={list} span={6} />
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

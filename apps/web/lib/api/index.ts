@@ -9172,9 +9172,10 @@ export const api = {
   /* POST-A-068. The income-tax filing season at firm level: every client's return for a year by stage, and a bulk re-run of the
      saved computations. Read-only list; the run saves DRAFT computations only and moves no return. */
   itrSeason: {
-    list: (params: { financial_year: string; stage?: string; papers?: "waiting"; limit?: number; offset?: number }) => {
+    list: (params: { financial_year: string; stage?: string; papers?: "waiting"; search?: string; limit?: number; offset?: number }) => {
       const q = new URLSearchParams({ financial_year: params.financial_year });
       if (params.stage) q.set("stage", params.stage);
+      if (params.search) q.set("search", params.search);
       if (params.papers) q.set("papers", params.papers);
       if (params.limit != null) q.set("limit", String(params.limit));
       if (params.offset != null) q.set("offset", String(params.offset));

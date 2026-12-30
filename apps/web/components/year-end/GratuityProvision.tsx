@@ -18,6 +18,8 @@ import { Callout, GapList } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { Field, Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 const HOW: Record<GratuityBasis, string> = {
   formula: "Payroll's own figure",
@@ -188,21 +190,29 @@ function Pair({ label, paise }: { label: string; paise: number | null }) {
 }
 
 function WorkingTable({ working }: { working: GratuityWorking }) {
+  const list = useList(working.rows, {
+    employee: (r) => r.name,
+    years: (r) => Number(r.years),
+    wages: (r) => r.wages_paise,
+    earned: (r) => r.earned_paise,
+    payable: (r) => r.payable_now_paise,
+  });
   return (
     <div className="space-y-2">
+      <ListSearch list={list} label="Search the employees" />
       <div className="overflow-x-auto">
         <table className="w-full text-2xs">
           <thead>
             <tr className="bg-ps-bg text-left text-ps-label">
-              <th className="px-2 py-1.5 font-medium">Employee</th>
-              <th className="px-2 py-1.5 font-medium text-right">Years completed</th>
-              <th className="px-2 py-1.5 font-medium text-right">Month&apos;s wages</th>
-              <th className="px-2 py-1.5 font-medium text-right">Earned so far</th>
-              <th className="px-2 py-1.5 font-medium text-right">Payable if they left that day</th>
+              <SortTh list={list} by="employee" className="px-2 py-1.5 font-medium">Employee</SortTh>
+              <SortTh list={list} by="years" className="px-2 py-1.5 font-medium text-right">Years completed</SortTh>
+              <SortTh list={list} by="wages" className="px-2 py-1.5 font-medium text-right">Month&apos;s wages</SortTh>
+              <SortTh list={list} by="earned" className="px-2 py-1.5 font-medium text-right">Earned so far</SortTh>
+              <SortTh list={list} by="payable" className="px-2 py-1.5 font-medium text-right">Payable if they left that day</SortTh>
             </tr>
           </thead>
           <tbody>
-            {working.rows.map((r) => (
+            {list.rows.map((r) => (
               <tr key={r.employee_id} className="border-t border-ps-border">
                 <td className="px-2 py-1.5 text-ps-ink">{r.name}</td>
                 <td className="px-2 py-1.5 text-right">{r.years}</td>
@@ -216,6 +226,8 @@ function WorkingTable({ working }: { working: GratuityWorking }) {
               <td className="px-2 py-1.5 text-right font-mono">{formatPaise(working.earned_paise)}</td>
               <td className="px-2 py-1.5 text-right font-mono">{formatPaise(working.payable_now_paise)}</td>
             </tr>
+
+            <NoMatchRow list={list} span={5} />
           </tbody>
         </table>
       </div>

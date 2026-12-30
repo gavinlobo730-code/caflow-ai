@@ -85,8 +85,9 @@ def _papers_of(db, firm_id: str, client_id: str, financial_year: str) -> Optiona
 
 
 def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] = None, papers: Optional[str] = None,
-           limit: int = DEFAULT_PAGE, offset: int = 0) -> dict:
-    """Every in-scope client's return for `financial_year`, one row each, with the counts by stage for the whole set."""
+           search: Optional[str] = None, limit: int = DEFAULT_PAGE, offset: int = 0) -> dict:
+    """Every in-scope client's return for `financial_year`, one row each, with the counts by stage for the whole set. `search` keeps the clients
+    whose name holds every word of it: the rows are a window, so a search of the page alone would call a client on the next page absent."""
     firm_id = current_user["firm_id"]
     if stage is not None and stage not in rule.STAGES:
         raise ValidationError("stage", f"Unknown stage '{stage}'. One of: {', '.join(rule.STAGES)}.")
@@ -122,7 +123,9 @@ def season(db, current_user: dict, financial_year: str, *, stage: Optional[str] 
         })
     # A return already filed is not waiting for papers, whatever was or was not said of them.
     wanting = [r for r in rows if r["papers"] is None and r["stage"] != "filed"]
-    shown = [r for r in (wanting if papers == PAPERS_WAITING else rows) if stage is None or r["stage"] == stage]
+    words = str(search or "").casefold().split()
+    shown = [r for r in (wanting if papers == PAPERS_WAITING else rows)
+             if (stage is None or r["stage"] == stage) and all(w in str(r["client_name"] or "").casefold() for w in words)]
     limit = max(1, min(int(limit), MAX_PAGE))
     return {
         "financial_year": financial_year,

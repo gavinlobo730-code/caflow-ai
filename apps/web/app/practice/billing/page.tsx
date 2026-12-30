@@ -24,6 +24,8 @@ import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
 import { readSacOptions, sacLabel, type SacOptions } from "@/lib/billing/practiceSac";
 import { failureSentence } from "@/lib/api/failureSentence";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 interface Schedule {
   id: string; client_id: string; arrangement: string; cadence: string;
@@ -187,6 +189,13 @@ function Billing() {
   } finally { setRowBusy(false); }
   }
 
+  const list = useList(schedules, {
+    client: (s) => clientName(s.client_id),
+    cadence: (s) => s.cadence,
+    fee: (s) => s.amount_paise,
+    code: (s) => s.sac_code,
+    next: (s) => s.next_run_date,
+  });
   if (loading) return <PagePlaceholder label="Loading billing schedules" shape="table" />;
   if (error) return <div role="alert" className={pageFrameClass("data", "text-sm text-state-problem")}>{error}</div>;
 
@@ -291,15 +300,16 @@ function Billing() {
       )}
 
       <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
+        <ListSearch list={list} label="Search the billing schedules" />
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-2xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
-              <th className="px-4 py-2.5 font-medium">Client</th>
-              <th className="px-4 py-2.5 font-medium">Cadence</th>
-              <th className="px-4 py-2.5 font-medium text-right">Fee</th>
+              <SortTh list={list} by="client" className="px-4 py-2.5 font-medium">Client</SortTh>
+              <SortTh list={list} by="cadence" className="px-4 py-2.5 font-medium">Cadence</SortTh>
+              <SortTh list={list} by="fee" className="px-4 py-2.5 font-medium text-right">Fee</SortTh>
               <th className="px-4 py-2.5 font-medium">Signed letter</th>
-              <th className="px-4 py-2.5 font-medium">Service code</th>
-              <th className="px-4 py-2.5 font-medium">Next run</th>
+              <SortTh list={list} by="code" className="px-4 py-2.5 font-medium">Service code</SortTh>
+              <SortTh list={list} by="next" className="px-4 py-2.5 font-medium">Next run</SortTh>
               <th className="px-4 py-2.5 font-medium text-right">Action</th>
             </tr>
           </thead>
@@ -319,7 +329,7 @@ function Billing() {
                 />
               </td></tr>
             )}
-            {schedules.map((s) => (
+            {list.rows.map((s) => (
               <tr key={s.id} className="border-b border-ps-border last:border-0">
                 <td className="px-4 py-2.5 text-brand">{clientName(s.client_id)}</td>
                 <td className="px-4 py-2.5 text-ps-label capitalize">{s.cadence}</td>
@@ -359,6 +369,8 @@ function Billing() {
                 </td>
               </tr>
             ))}
+
+            <NoMatchRow list={list} span={7} />
           </tbody>
         </table>
       </div>

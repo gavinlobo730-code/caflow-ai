@@ -30,6 +30,8 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { istToday, toLocalISO } from "@/lib/dateMath";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 function rupees(paise: number): string {
   return "₹" + (paise / 100).toLocaleString("en-IN", {
@@ -143,6 +145,14 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
 
   const lawName = (value: string | null) => (data?.laws ?? []).find((l) => l.value === value)?.label ?? "";
 
+  const list = useList(data?.employees ?? [], {
+    employee: (e) => e.employee_name,
+    wage: (e) => e.monthly_salary_paise,
+    months: (e) => e.months_worked,
+    days: (e) => e.working_days,
+    counted: (e) => (e.eligible ? e.wages_counted_paise : null),
+    payable: (e) => (e.eligible ? e.payable_paise : null),
+  });
   return (
     <div className="p-5 space-y-4">
       <div className="flex items-end justify-between gap-4 max-sm:flex-col max-sm:items-start">
@@ -266,20 +276,21 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
 
           <GapList gaps={data.gaps} tone="attention" />
 
+          <ListSearch list={list} label="Search the employees" className="px-0 pt-0" />
           <div className="border border-ps-border rounded-lg bg-white overflow-x-auto">
             <table className="w-full text-2xs">
               <thead className="bg-ps-bg text-ps-label">
                 <tr>
-                  <th className="text-left px-3 py-2 font-medium">Employee</th>
-                  <th className="text-right px-3 py-2 font-medium">Monthly wage</th>
-                  <th className="text-right px-3 py-2 font-medium">Months</th>
-                  <th className="text-right px-3 py-2 font-medium">Days worked</th>
-                  <th className="text-right px-3 py-2 font-medium">Wages counted</th>
-                  <th className="text-right px-3 py-2 font-medium">Payable</th>
+                  <SortTh list={list} by="employee" className="text-left px-3 py-2 font-medium">Employee</SortTh>
+                  <SortTh list={list} by="wage" className="text-right px-3 py-2 font-medium">Monthly wage</SortTh>
+                  <SortTh list={list} by="months" className="text-right px-3 py-2 font-medium">Months</SortTh>
+                  <SortTh list={list} by="days" className="text-right px-3 py-2 font-medium">Days worked</SortTh>
+                  <SortTh list={list} by="counted" className="text-right px-3 py-2 font-medium">Wages counted</SortTh>
+                  <SortTh list={list} by="payable" className="text-right px-3 py-2 font-medium">Payable</SortTh>
                 </tr>
               </thead>
               <tbody>
-                {data.employees.map((e) => (
+                {list.rows.map((e) => (
                   <tr key={e.employee_id} className="border-t border-ps-border align-top">
                     <td className="px-3 py-2">
                       <p className="text-ps-ink">{e.employee_name}</p>
@@ -310,6 +321,8 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                     No employees on this client&apos;s payroll master.
                   </div></td></tr>
                 )}
+
+                <NoMatchRow list={list} span={6} />
               </tbody>
             </table>
           </div>

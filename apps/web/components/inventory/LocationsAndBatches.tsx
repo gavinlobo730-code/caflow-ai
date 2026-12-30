@@ -41,6 +41,8 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { TransferSupplies } from "@/components/inventory/TransferSupplies";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 interface Godown {
   id: string;
@@ -188,6 +190,20 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
     }
   }
 
+  const detailList = useList(detail, {
+    item: (r) => r.item_name,
+    godown: (r) => r.godown_name ?? "Unallocated",
+    lot: (r) => r.batch_no,
+    expires: (r) => r.expiry_date,
+    quantity: (r) => Number(r.qty_units),
+    value: (r) => r.value_paise,
+  });
+  const lotList = useList(batches, {
+    lot: (b) => b.batch_no,
+    item: (b) => items.find((i) => i.id === b.service_catalogue_id)?.name,
+    made: (b) => b.manufactured_on,
+    expires: (b) => b.expiry_date,
+  });
   if (loading) return <TableSkeleton />;
 
   // apex-bank-assets-inventory-10. `error` was set in the catch block and
@@ -322,20 +338,22 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
         {detail.length === 0 ? (
           <p className="px-5 py-6 text-xs text-ps-hint">No stock movements yet.</p>
         ) : (
+          <>
+            <ListSearch list={detailList} label="Search the stock by godown and lot" className="px-0 pt-0" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
-                  <th className="px-5 py-2 text-left font-semibold">Item</th>
-                  <th className="px-5 py-2 text-left font-semibold">Godown</th>
-                  <th className="px-5 py-2 text-left font-semibold">Lot</th>
-                  <th className="px-5 py-2 text-left font-semibold">Expires</th>
-                  <th className="px-5 py-2 text-right font-semibold">Qty</th>
-                  <th className="px-5 py-2 text-right font-semibold">Value</th>
+                  <SortTh list={detailList} by="item" className="px-5 py-2 text-left font-semibold">Item</SortTh>
+                  <SortTh list={detailList} by="godown" className="px-5 py-2 text-left font-semibold">Godown</SortTh>
+                  <SortTh list={detailList} by="lot" className="px-5 py-2 text-left font-semibold">Lot</SortTh>
+                  <SortTh list={detailList} by="expires" className="px-5 py-2 text-left font-semibold">Expires</SortTh>
+                  <SortTh list={detailList} by="quantity" className="px-5 py-2 text-right font-semibold">Qty</SortTh>
+                  <SortTh list={detailList} by="value" className="px-5 py-2 text-right font-semibold">Value</SortTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {detail.map((r, i) => (
+                {detailList.rows.map((r, i) => (
                   <tr key={i}>
                     <td className="px-5 py-2 text-ps-ink">{r.item_name}</td>
                     <td className="px-5 py-2 text-ps-label">
@@ -347,9 +365,12 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
                     <td className="px-5 py-2 text-right tabular-nums">{formatPaise(r.value_paise)}</td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={detailList} span={6} />
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -380,18 +401,20 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
             }
           />
         ) : (
+          <>
+            <ListSearch list={lotList} label="Search the lots" className="px-0 pt-0" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
-                  <th className="px-5 py-2 text-left font-semibold">Lot</th>
-                  <th className="px-5 py-2 text-left font-semibold">Item</th>
-                  <th className="px-5 py-2 text-left font-semibold">Manufactured</th>
-                  <th className="px-5 py-2 text-left font-semibold">Expires</th>
+                  <SortTh list={lotList} by="lot" className="px-5 py-2 text-left font-semibold">Lot</SortTh>
+                  <SortTh list={lotList} by="item" className="px-5 py-2 text-left font-semibold">Item</SortTh>
+                  <SortTh list={lotList} by="made" className="px-5 py-2 text-left font-semibold">Manufactured</SortTh>
+                  <SortTh list={lotList} by="expires" className="px-5 py-2 text-left font-semibold">Expires</SortTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {batches.map((b) => (
+                {lotList.rows.map((b) => (
                   <tr key={b.id}>
                     <td className="px-5 py-2 text-ps-ink">{b.batch_no}</td>
                     <td className="px-5 py-2 text-ps-label">
@@ -406,9 +429,12 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
                     </td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={lotList} span={4} />
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

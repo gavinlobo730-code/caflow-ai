@@ -233,7 +233,7 @@ def test_the_two_list_pages_ask_for_the_engines_word_whatever_the_stored_grade_i
     """A stored row can carry a legacy letter or nothing: the page shows the grade of the score then, as the other three do."""
     for name in ("at-risk list", "critical list"):
         code = _strip_comments(_SCORE_PAGES[name].read_text(encoding="utf-8"))
-        assert code.count("gradeOf(c.health_grade, c.overall_score)") == 2, f"{name}: the badge's class AND its word ask for the grade of the score"
+        assert code.count("gradeOf(c.health_grade, c.overall_score)") == 3, f"{name}: the badge's class, its word and the order of its column ask for the grade of the score"
         assert "{c.health_grade}" not in code, f"{name} prints the stored grade, which can be a legacy letter or nothing"
         assert "scoreTextClass(c.overall_score)" in code, name
 

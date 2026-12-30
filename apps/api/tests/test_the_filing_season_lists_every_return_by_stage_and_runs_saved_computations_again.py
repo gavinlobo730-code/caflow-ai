@@ -172,6 +172,13 @@ def test_another_firms_clients_and_an_archived_client_are_not_listed(world):
 def test_three_hundred_clients_are_one_list(world):
     for i in range(300):
         _client(world, i)
+    # The search reads every client and not the page: the last of them is found with a page of two, and the counts stay the whole year's.
+    found = svc.season(world, PARTNER, FY, search="  007 CLIENT ", limit=2)
+    assert [r["client_name"] for r in found["rows"]] == ["Client 007"] and found["matching"] == 1
+    last = svc.season(world, PARTNER, FY, limit=500)["rows"][-1]
+    assert last["client_id"] in {r["client_id"] for r in svc.season(world, PARTNER, FY, search=last["client_name"].upper(), limit=2)["rows"]}
+    assert svc.season(world, PARTNER, FY, search="nobody of this name")["rows"] == []
+    assert found["counts"] == svc.season(world, PARTNER, FY)["counts"]
     got = svc.season(world, PARTNER, FY, limit=500)
     assert got["total_clients"] == 300 and len(got["rows"]) == 300 and got["counts"]["not_started"] == 300
 

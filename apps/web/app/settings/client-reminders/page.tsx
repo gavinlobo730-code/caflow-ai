@@ -17,6 +17,8 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { ChangePart, ReadOnlyNotice } from "@/components/settings/ChangePart";
 import { formatDate } from "@/lib/dates/format";
 import { ComingDeadlines, DeadlineChoiceFields, daysFromText, type DeadlineChoice } from "@/components/settings/DeadlineReminders";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 export default function ClientRemindersPage() {
   const [data, setData] = useState<ClientRemindersOverview | null>(null);
@@ -82,6 +84,12 @@ export default function ClientRemindersPage() {
     }
   }
 
+  const list = useList(data?.open_requests ?? [], {
+    request: (r) => `${r.client_name ?? "Client"} ${r.title}`,
+    asked: (r) => r.asked_on,
+    sent: (r) => r.reminders_sent,
+    next: (r) => r.next_due_on,
+  });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
@@ -159,9 +167,10 @@ export default function ClientRemindersPage() {
               <p className="text-xs text-ps-hint">Documents you ask clients for on their portal are listed here while they are open.</p>
             ) : (
               <>
+              <ListSearch list={list} label="Search the open requests" className="px-0 pt-0" />
               {/* A phone gets one card per request; the table starts at a tablet's width. */}
               <ul className="space-y-2 sm:hidden">
-                {data.open_requests.map((r) => (
+                {list.rows.map((r) => (
                   <li key={r.id} className="rounded-xl border border-ps-border bg-white p-3 text-xs shadow-sm">
                     <p className="text-sm font-medium text-ps-ink break-words">{r.title}</p>
                     <p className="text-ps-label">{r.client_name ?? "Client"}</p>
@@ -178,14 +187,14 @@ export default function ClientRemindersPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-ps-border bg-ps-bg text-xs text-ps-label">
-                      <th className="px-4 py-2 text-left font-semibold">Client and request</th>
-                      <th className="px-3 py-2 text-left font-semibold">Asked on</th>
-                      <th className="px-3 py-2 text-left font-semibold">Reminded</th>
-                      <th className="px-4 py-2 text-left font-semibold">Next reminder</th>
+                      <SortTh list={list} by="request" className="px-4 py-2 text-left font-semibold">Client and request</SortTh>
+                      <SortTh list={list} by="asked" className="px-3 py-2 text-left font-semibold">Asked on</SortTh>
+                      <SortTh list={list} by="sent" className="px-3 py-2 text-left font-semibold">Reminded</SortTh>
+                      <SortTh list={list} by="next" className="px-4 py-2 text-left font-semibold">Next reminder</SortTh>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ps-border">
-                    {data.open_requests.map((r) => (
+                    {list.rows.map((r) => (
                       <tr key={r.id}>
                         <td className="px-4 py-2">
                           <div className="font-medium text-ps-ink break-words">{r.title}</div>
@@ -202,6 +211,8 @@ export default function ClientRemindersPage() {
                         </td>
                       </tr>
                     ))}
+
+                    <NoMatchRow list={list} span={4} />
                   </tbody>
                 </table>
               </div>

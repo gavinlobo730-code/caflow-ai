@@ -35,6 +35,8 @@ import { LoadingRegion, TableSkeleton } from "@/components/ui/skeleton";
 import { journalEntryHref } from "@/lib/accounting/sourceDocument";
 import { statusWords } from "@/lib/text/statusWords";
 import { mainAction } from "@/lib/keys/onScreen";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "End date: it is before the start date.";
@@ -423,6 +425,13 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
     </>
   );
 
+  const list = useList(templates, {
+    template: (t) => `${t.name} ${t.narration ?? ""}`,
+    client: (t) => clients.find((c) => c.id === t.client_id)?.client_name,
+    amount: (t) => t.lines.reduce((s, l) => s + l.debit_paise, 0),
+    cycle: (t) => freqLabel(t.frequency),
+    next: (t) => t.next_run_date,
+  });
   return (
     <div className={clientId ? "space-y-5" : "p-4 sm:p-6 max-w-ps-data mx-auto space-y-5"}>
       {clientId ? (
@@ -469,15 +478,16 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
 
       <Card>
         <CardContent className="p-0 overflow-x-auto">
+          <ListSearch list={list} label="Search the recurring journals" />
           <table className="w-full text-sm min-w-[860px]">
             <thead>
               <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
-                <th className="px-5 py-2.5 text-left font-medium">Template</th>
-                {!clientId && <th className="px-3 py-2.5 text-left font-medium">Client</th>}
+                <SortTh list={list} by="template" className="px-5 py-2.5 text-left font-medium">Template</SortTh>
+                {!clientId && <SortTh list={list} by="client" className="px-3 py-2.5 text-left font-medium">Client</SortTh>}
                 <th className="px-3 py-2.5 text-left font-medium">Posting</th>
-                <th className="px-3 py-2.5 text-right font-medium">Amount</th>
-                <th className="px-3 py-2.5 text-left font-medium">Cycle</th>
-                <th className="px-3 py-2.5 text-left font-medium">Next due</th>
+                <SortTh list={list} by="amount" className="px-3 py-2.5 text-right font-medium">Amount</SortTh>
+                <SortTh list={list} by="cycle" className="px-3 py-2.5 text-left font-medium">Cycle</SortTh>
+                <SortTh list={list} by="next" className="px-3 py-2.5 text-left font-medium">Next due</SortTh>
                 <th className="px-5 py-2.5 text-left font-medium">Actions</th>
               </tr>
             </thead>
@@ -498,7 +508,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                     }
                   />
                 </td></tr>
-              ) : templates.map(t => {
+              ) : list.rows.map(t => {
                 const dr = t.lines.find(l => l.debit_paise > 0);
                 const cr = t.lines.find(l => l.credit_paise > 0);
                 const amount = t.lines.reduce((s, l) => s + l.debit_paise, 0);
@@ -571,6 +581,8 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
                   </tr>
                 );
               })}
+
+              <NoMatchRow list={list} span={clientId ? 6 : 7} />
             </tbody>
           </table>
         </CardContent>

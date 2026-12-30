@@ -97,9 +97,8 @@ test("the draft line is drawn only where a draft exists, and the card a row open
 });
 
 test("a list row of the tab opens from the keyboard: its first cell is a button, so the Issue challan inside the detail is reachable without a mouse", () => {
-  const src = read(TAB);
-  const table = src.slice(src.indexOf("function Table("));
-  assert.ok(table.length > 100, "the tab's table was not found");
+  assert.match(read(TAB), /<CycleTable\s+list=\{challanList\}/, "the challans are not drawn by the shared table");
+  const table = read("components/documents/CycleTable.tsx");
   assert.match(table, /onRow && j === 0 \? \(\s*(\/\/[^\n]*\n\s*)?<button type="button"[^>]*onClick=\{\(e\) => \{ e\.stopPropagation\(\); onRow\(i\); \}\}/, "the first cell of a row is not a button that opens it");
 });
 

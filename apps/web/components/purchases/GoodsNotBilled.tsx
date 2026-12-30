@@ -22,6 +22,8 @@ import { monthEndsPassed } from "@/lib/dates/periods";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, rupeeInputFromPaise, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 interface Typed { prices: Record<string, string>; accounts: Record<string, string>; rates: Record<string, string> }
 const NOTHING: Typed = { prices: {}, accounts: {}, rates: {} };
@@ -118,6 +120,13 @@ export function GoodsNotBilled({ clientId, canRecord, openRun }: { clientId: str
 
   const standing = read?.standing && (read.standing.total_paise !== 0 || !read.standing.finished) ? read.standing : null;
   const ledgers = read?.ledgers ?? [];
+  const list = useList(read?.rows ?? [], {
+    item: (r) => `${r.description ?? ""} ${r.vendor_name ?? ""} ${r.document_no ?? ""}`,
+    arrived: (r) => Number(r.received),
+    billed: (r) => Number(r.billed),
+    left: (r) => Number(r.unbilled),
+    owed: (r) => r.amount_paise,
+  });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -156,25 +165,30 @@ export function GoodsNotBilled({ clientId, canRecord, openRun }: { clientId: str
             </div>
           )}
           {read.rows.length === 0 ? <p className="text-sm text-ps-label">Everything that had arrived by {formatDate(read.as_at)} was billed by then.</p> : (
+            <>
+              <ListSearch list={list} label="Search the goods not billed" className="px-0 pt-0" />
             <div className="overflow-x-auto rounded border border-ps-border">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-ps-bg text-left text-xs uppercase text-ps-label">
-                    <th className="px-3 py-2">Item</th><th className="px-3 py-2 text-right">Arrived</th><th className="px-3 py-2 text-right">Billed</th><th className="px-3 py-2 text-right">Not billed</th>
-                    <th className="px-3 py-2 text-right">Price of one</th><th className="px-3 py-2">Where it goes</th><th className="px-3 py-2 text-right">Owed</th>
+                    <SortTh list={list} by="item" className="px-3 py-2">Item</SortTh><SortTh list={list} by="arrived" className="px-3 py-2 text-right">Arrived</SortTh><SortTh list={list} by="billed" className="px-3 py-2 text-right">Billed</SortTh><SortTh list={list} by="left" className="px-3 py-2 text-right">Not billed</SortTh>
+                    <th className="px-3 py-2 text-right">Price of one</th><th className="px-3 py-2">Where it goes</th><SortTh list={list} by="owed" className="px-3 py-2 text-right">Owed</SortTh>
                   </tr>
                 </thead>
                 <tbody>
-                  {read.rows.map((r) => (
+                  {list.rows.map((r) => (
                     <Row key={r.key} row={r} price={typed.prices[r.key] ?? ""} account={typed.accounts[r.key] ?? ""} ledgers={ledgers}
                       onPrice={(v) => edit({ prices: { ...typed.prices, [r.key]: v } })} onAccount={(v) => edit({ accounts: { ...typed.accounts, [r.key]: v } })} />
                   ))}
+
+                  <NoMatchRow list={list} span={7} />
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-ps-border font-semibold"><td className="px-3 py-2" colSpan={6}>Owed on {formatDate(read.as_at)}</td><td className="px-3 py-2 text-right tabular-nums">{formatPaise(read.total_paise)}</td></tr>
                 </tfoot>
               </table>
             </div>
+            </>
           )}
           <div className="flex flex-wrap gap-2">
             {stale && (

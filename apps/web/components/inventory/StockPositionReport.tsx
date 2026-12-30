@@ -11,6 +11,8 @@ import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { Callout } from "@/components/ui/callout";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import type { StockPosition } from "@/lib/inventory/stockPosition";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** The stock register for Reports: each item's quantity and value as at a date, summed by the server from the stock ledger's
  *  own movements (GET /api/inventory/stock-summary), so it ties to the Inventories line of the balance sheet for that day.
@@ -44,6 +46,14 @@ export default function StockPositionReport({ clientId }: { clientId: string }) 
     return () => { live = false; };
   }, [clientId, asAt]);
 
+  const list = useList(position?.items ?? [], {
+    item: (i) => i.name,
+    code: (i) => i.hsn_sac,
+    quantity: (i) => Number(i.qty_units),
+    cost: (i) => i.avg_cost_paise,
+    value: (i) => i.value_paise,
+    moved: (i) => i.last_movement_date,
+  });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3 text-xs text-ps-label">
@@ -78,45 +88,50 @@ export default function StockPositionReport({ clientId }: { clientId: string }) 
           No stock was held on {formatDate(position.as_of)}.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-ps-bg text-left text-xs font-medium text-ps-label">
-                <th className="px-4 py-2.5">Item</th>
-                <th className="px-4 py-2.5 max-sm:hidden">HSN/SAC</th>
-                <th className="px-4 py-2.5 text-right">Quantity</th>
-                <th className="px-4 py-2.5 text-right max-sm:hidden">Average cost</th>
-                <th className="px-4 py-2.5 text-right">Value</th>
-                <th className="px-4 py-2.5 max-sm:hidden">Last moved</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ps-border">
-              {position.items.map((i) => (
-                <tr key={i.service_catalogue_id}>
-                  <td className="px-4 py-2.5 text-ps-ink">{i.name}</td>
-                  <td className="px-4 py-2.5 text-xs text-ps-label max-sm:hidden">{i.hsn_sac ?? "—"}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{i.qty_units}{i.unit ? ` ${i.unit}` : ""}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums max-sm:hidden">{formatPaise(i.avg_cost_paise)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-medium text-ps-ink">{formatPaise(i.value_paise)}</td>
-                  <td className="px-4 py-2.5 text-xs text-ps-label max-sm:hidden">{formatDate(i.last_movement_date)}</td>
+        <>
+          <ListSearch list={list} label="Search the items" className="px-0 pt-0" />
+          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-ps-bg text-left text-xs font-medium text-ps-label">
+                  <SortTh list={list} by="item" className="px-4 py-2.5">Item</SortTh>
+                  <SortTh list={list} by="code" className="px-4 py-2.5 max-sm:hidden">HSN/SAC</SortTh>
+                  <SortTh list={list} by="quantity" className="px-4 py-2.5 text-right">Quantity</SortTh>
+                  <SortTh list={list} by="cost" className="px-4 py-2.5 text-right max-sm:hidden">Average cost</SortTh>
+                  <SortTh list={list} by="value" className="px-4 py-2.5 text-right">Value</SortTh>
+                  <SortTh list={list} by="moved" className="px-4 py-2.5 max-sm:hidden">Last moved</SortTh>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t border-ps-border-strong bg-ps-bg">
-                {/* One cell under each column, so the columns a phone hides take their footer cell with them. */}
-                <td className="px-4 py-2.5 text-xs font-semibold text-ps-ink">
-                  {position.total_items} item{position.total_items === 1 ? "" : "s"} held on {formatDate(position.as_of)}
-                </td>
-                <td className="max-sm:hidden" />
-                <td />
-                <td className="max-sm:hidden" />
-                <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-ps-ink">{formatPaise(position.total_value_paise)}</td>
-                <td className="max-sm:hidden" />
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-ps-border">
+                {list.rows.map((i) => (
+                  <tr key={i.service_catalogue_id}>
+                    <td className="px-4 py-2.5 text-ps-ink">{i.name}</td>
+                    <td className="px-4 py-2.5 text-xs text-ps-label max-sm:hidden">{i.hsn_sac ?? "—"}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums">{i.qty_units}{i.unit ? ` ${i.unit}` : ""}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums max-sm:hidden">{formatPaise(i.avg_cost_paise)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums font-medium text-ps-ink">{formatPaise(i.value_paise)}</td>
+                    <td className="px-4 py-2.5 text-xs text-ps-label max-sm:hidden">{formatDate(i.last_movement_date)}</td>
+                  </tr>
+                ))}
+
+                <NoMatchRow list={list} span={6} />
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-ps-border-strong bg-ps-bg">
+                  {/* One cell under each column, so the columns a phone hides take their footer cell with them. */}
+                  <td className="px-4 py-2.5 text-xs font-semibold text-ps-ink">
+                    {position.total_items} item{position.total_items === 1 ? "" : "s"} held on {formatDate(position.as_of)}
+                  </td>
+                  <td className="max-sm:hidden" />
+                  <td />
+                  <td className="max-sm:hidden" />
+                  <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-ps-ink">{formatPaise(position.total_value_paise)}</td>
+                  <td className="max-sm:hidden" />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

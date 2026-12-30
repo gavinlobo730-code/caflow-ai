@@ -91,6 +91,8 @@ function TimeTrackingScreen() {
   const [elapsed, setElapsed] = useState(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const entryWindowRef = useRef({ limit: 100, maxLimit: 500, hasMore: false });
+  // Whose entries the list shows. The server chooses them, because the list is the latest of what there is and an older entry of one client is not among them.
+  const [entriesOf, setEntriesOf] = useState("");
 
   // Start timer form
   const [showStart, setShowStart] = useState(false);
@@ -163,7 +165,7 @@ function TimeTrackingScreen() {
     try {
       // Re-reads keep the window the person has opened, never snapping back to
       // the first hundred after a timer stop or a delete.
-      const win = await listTimeEntries({ limit: limit ?? entryWindowRef.current.limit });
+      const win = await listTimeEntries({ limit: limit ?? entryWindowRef.current.limit, client_id: entriesOf || undefined });
       setEntries(arrayOrEmpty(win.entries));
       const next = { limit: win.limit, maxLimit: win.max_limit, hasMore: win.has_more === true };
       entryWindowRef.current = next;
@@ -171,7 +173,7 @@ function TimeTrackingScreen() {
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load entries");
     }
-  }, []);
+  }, [entriesOf]);
 
   const loadClients = useCallback(async () => {
     try {
@@ -541,8 +543,9 @@ function TimeTrackingScreen() {
 
       {/* Entries List */}
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
           <CardTitle className="text-sm font-semibold">Recent Entries</CardTitle>
+          <div className="w-64 max-w-full"><ClientLookup ariaLabel="Show the entries of one client" placeholder="Every client" clearable clients={clients} value={entriesOf} onChange={setEntriesOf} /></div>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
@@ -551,7 +554,7 @@ function TimeTrackingScreen() {
             <EmptyState
               className="py-12"
               icon={<Clock size={28} />}
-              title="No time entries yet"
+              title={entriesOf ? "No time is recorded for this client" : "No time entries yet"}
               description="Start a timer when you begin work for a client, or add the hours afterwards as a manual entry."
               action={
                 <EmptyStateActions>

@@ -46,6 +46,8 @@ import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import TrialBalanceImport from "@/components/accounting/TrialBalanceImport";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type Kind = "receivable" | "payable";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -251,6 +253,13 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
 
   const unreconciled = (listing?.reconciliation ?? []).filter((r) => !r.agrees);
 
+  const list = useList(listing?.documents ?? [], {
+    number: (d) => d.document_no,
+    party: (d) => d.party_name,
+    date: (d) => d.document_date,
+    due: (d) => d.due_date,
+    outstanding: (d) => d.outstanding_paise,
+  });
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -391,37 +400,42 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
           }
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
-                <th className="py-2 font-semibold">{numberLabel}</th>
-                <th className="py-2 font-semibold">{partyLabel}</th>
-                <th className="py-2 font-semibold">Date</th>
-                <th className="py-2 font-semibold">Due</th>
-                <th className="py-2 font-semibold text-right">Outstanding</th>
-                <th className="py-2 font-semibold" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ps-border">
-              {listing.documents.map((d) => (
-                <tr key={d.id}>
-                  <td className="py-2 font-mono text-ps-ink">{d.document_no}</td>
-                  <td className="py-2 text-ps-body">{d.party_name ?? "—"}</td>
-                  <td className="py-2 text-ps-label">{formatDate(d.document_date)}</td>
-                  <td className="py-2 text-ps-label">{formatDate(d.due_date)}</td>
-                  <td className="py-2 text-right tabular-nums">{rupees(d.outstanding_paise)}</td>
-                  <td className="py-2 text-right">
-                    <Button variant="plain" size="none" onClick={() => handleRemove(d.id, d.document_no)} disabled={busy}
-                      className="px-2 py-1 text-2xs text-ps-hint hover:text-state-problem disabled:opacity-40">
-                      Remove
-                    </Button>
-                  </td>
+        <>
+          <ListSearch list={list} label="Search the opening documents" />
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
+                  <SortTh list={list} by="number" className="py-2 font-semibold">{numberLabel}</SortTh>
+                  <SortTh list={list} by="party" className="py-2 font-semibold">{partyLabel}</SortTh>
+                  <SortTh list={list} by="date" className="py-2 font-semibold">Date</SortTh>
+                  <SortTh list={list} by="due" className="py-2 font-semibold">Due</SortTh>
+                  <SortTh list={list} by="outstanding" className="py-2 font-semibold text-right">Outstanding</SortTh>
+                  <th className="py-2 font-semibold" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-ps-border">
+                {list.rows.map((d) => (
+                  <tr key={d.id}>
+                    <td className="py-2 font-mono text-ps-ink">{d.document_no}</td>
+                    <td className="py-2 text-ps-body">{d.party_name ?? "—"}</td>
+                    <td className="py-2 text-ps-label">{formatDate(d.document_date)}</td>
+                    <td className="py-2 text-ps-label">{formatDate(d.due_date)}</td>
+                    <td className="py-2 text-right tabular-nums">{rupees(d.outstanding_paise)}</td>
+                    <td className="py-2 text-right">
+                      <Button variant="plain" size="none" onClick={() => handleRemove(d.id, d.document_no)} disabled={busy}
+                        className="px-2 py-1 text-2xs text-ps-hint hover:text-state-problem disabled:opacity-40">
+                        Remove
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+
+                <NoMatchRow list={list} span={6} />
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {showImport && (

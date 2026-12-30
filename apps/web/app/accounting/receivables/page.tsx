@@ -31,6 +31,8 @@ import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Client {
@@ -222,6 +224,16 @@ export default function ReceivablesAgingPage() {
   const overdueAmt = rows.filter(r => r.bucket !== "current").reduce((s, r) => s + r.outstandingPaise, 0);
   const ninetyPlusAmt = rows.filter(r => r.bucket === "90+").reduce((s, r) => s + r.outstandingPaise, 0);
 
+  const list = useList(rows, {
+    invoice: (r) => r.invoice.invoice_no,
+    client: (r) => r.clientName,
+    dated: (r) => r.invoice.invoice_date,
+    due: (r) => r.invoice.due_date,
+    amount: (r) => r.invoice.total_paise,
+    outstanding: (r) => r.outstandingPaise,
+    days: (r) => r.daysOverdue,
+    bucket: (r) => BUCKET_LABEL[r.bucket],
+  });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {/* Header */}
@@ -315,22 +327,23 @@ export default function ReceivablesAgingPage() {
             <CardTitle className="text-sm">Fee Invoice Aging Detail</CardTitle>
           </CardHeader>
           <div className="overflow-x-auto">
+            <ListSearch list={list} label="Search the unpaid fee invoices" />
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-ps-bg text-xs text-ps-label uppercase tracking-wide">
-                  <th className="px-4 py-3 text-left">Invoice No</th>
-                  <th className="px-4 py-3 text-left">Client</th>
-                  <th className="px-4 py-3 text-left">Invoice Date</th>
-                  <th className="px-4 py-3 text-left">Due Date</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
-                  <th className="px-4 py-3 text-right">Outstanding</th>
-                  <th className="px-4 py-3 text-right">Days Overdue</th>
+                  <SortTh list={list} by="invoice" className="px-4 py-3 text-left">Invoice No</SortTh>
+                  <SortTh list={list} by="client" className="px-4 py-3 text-left">Client</SortTh>
+                  <SortTh list={list} by="dated" className="px-4 py-3 text-left">Invoice Date</SortTh>
+                  <SortTh list={list} by="due" className="px-4 py-3 text-left">Due Date</SortTh>
+                  <SortTh list={list} by="amount" className="px-4 py-3 text-right">Amount</SortTh>
+                  <SortTh list={list} by="outstanding" className="px-4 py-3 text-right">Outstanding</SortTh>
+                  <SortTh list={list} by="days" className="px-4 py-3 text-right">Days Overdue</SortTh>
                   <th className="px-4 py-3 text-center">Bucket</th>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {rows.map(r => (
+                {list.rows.map(r => (
                   <tr key={r.invoice.id} className={ROW_COLOR[r.bucket]}>
                     <td className="px-4 py-3 font-mono text-xs font-medium text-ps-ink">{r.invoice.invoice_no}</td>
                     <td className="px-4 py-3 text-ps-body">{r.clientName}</td>
@@ -356,6 +369,8 @@ export default function ReceivablesAgingPage() {
                 {rows.length === 0 && (
                   <tr><td colSpan={9} className="px-4 py-8 text-center text-ps-hint text-sm"><div>No unpaid fee invoices found.</div></td></tr>
                 )}
+
+                <NoMatchRow list={list} span={9} />
               </tbody>
             </table>
           </div>

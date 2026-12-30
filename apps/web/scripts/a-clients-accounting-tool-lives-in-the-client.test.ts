@@ -47,7 +47,7 @@ test("inside a client, Loans & FD shows that client's rows and draws no picker o
   assert.match(src, /export default function LoansAndDeposits\(\{ clientId \}: \{ clientId\?: string \} = \{\}\)/);
   assert.match(src, /clientId \? rows\.filter\(\(r\) => r\.client_id === clientId\) : rows/);
   assert.equal((src.match(/\{!clientId && \(\s*<Field label="Client" required>/g) ?? []).length, 2, "a form still asks for the client");
-  assert.equal((src.match(/\{!clientId && <th className="text-left px-4 py-2\.5">Client<\/th>\}/g) ?? []).length, 2);
+  assert.equal((src.match(/\{!clientId && <SortTh list=\{(?:loan|fd)List\} by="client" className="text-left px-4 py-2\.5">Client<\/SortTh>\}/g) ?? []).length, 2);
 });
 
 test("inside a client, Recurring Journals asks the server for that client's templates and runs that client's due ones", () => {

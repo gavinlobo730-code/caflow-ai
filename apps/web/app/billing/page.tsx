@@ -32,6 +32,8 @@ import { isOwedFeeInvoice, type FeeInvoiceStatus } from "@/lib/constants/feeInvo
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { statusWords } from "@/lib/text/statusWords";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -292,6 +294,40 @@ export default function BillingPage() {
     { id: "receipts", label: "Receipts" },
   ];
 
+  const engagementList = useList(engagements, {
+    client: (e) => e.client_name,
+    service: (e) => e.service_type,
+    fee: (e) => e.fee_paise,
+    cycle: (e) => e.billing_cycle,
+    started: (e) => e.start_date,
+    status: (e) => statusWords(e.status),
+  });
+  const invoiceList = useList(invoices, {
+    number: (i) => i.invoice_no,
+    dated: (i) => i.invoice_date,
+    client: (i) => i.client_name,
+    amount: (i) => i.amount_paise,
+    gst: (i) => i.gst_paise,
+    total: (i) => i.total_paise,
+    status: (i) => statusWords(i.status),
+  });
+  const debtorList = useList(outstanding, {
+    client: (r) => r.client_name,
+    invoices: (r) => r.invoiceCount,
+    total: (r) => r.totalPaise,
+    first: (r) => r.d0_30,
+    second: (r) => r.d31_60,
+    third: (r) => r.d61_90,
+    oldest: (r) => r.d90plus,
+  });
+  const receiptList = useList(receipts, {
+    invoice: (r) => r.invoice_no,
+    client: (r) => r.client_name,
+    dated: (r) => r.receipt_date,
+    amount: (r) => r.amount_paise,
+    mode: (r) => r.payment_mode,
+    reference: (r) => r.reference_no,
+  });
   return (
     <div className="p-4 md:p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
@@ -404,16 +440,17 @@ export default function BillingPage() {
             <TableSkeleton cols={7} rows={3} />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+              <ListSearch list={engagementList} label="Search the billing engagements" />
               <table className="w-full text-sm min-w-[850px]">
                 <thead className="bg-ps-bg border-b border-ps-border">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Client</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Service</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Fee</th>
+                    <SortTh list={engagementList} by="client" className="text-left px-4 py-3 font-medium text-ps-label">Client</SortTh>
+                    <SortTh list={engagementList} by="service" className="text-left px-4 py-3 font-medium text-ps-label">Service</SortTh>
+                    <SortTh list={engagementList} by="fee" className="text-left px-4 py-3 font-medium text-ps-label">Fee</SortTh>
                     <th className="text-left px-4 py-3 font-medium text-ps-label">Signed letter</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Cycle</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Start Date</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Status</th>
+                    <SortTh list={engagementList} by="cycle" className="text-left px-4 py-3 font-medium text-ps-label">Cycle</SortTh>
+                    <SortTh list={engagementList} by="started" className="text-left px-4 py-3 font-medium text-ps-label">Start Date</SortTh>
+                    <SortTh list={engagementList} by="status" className="text-left px-4 py-3 font-medium text-ps-label">Status</SortTh>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ps-border">
@@ -426,7 +463,7 @@ export default function BillingPage() {
                       />
                     </td></tr>
                   )}
-                  {engagements.map(e => (
+                  {engagementList.rows.map(e => (
                     <tr key={e.id} className="hover:bg-ps-bg">
                       <td className="px-4 py-3 font-medium text-ps-ink">{e.client_name ?? "—"}</td>
                       <td className="px-4 py-3 text-ps-label">{e.service_type}</td>
@@ -441,6 +478,8 @@ export default function BillingPage() {
                       </td>
                     </tr>
                   ))}
+
+                  <NoMatchRow list={engagementList} span={7} />
                 </tbody>
               </table>
             </div>
@@ -462,16 +501,17 @@ export default function BillingPage() {
             <TableSkeleton cols={8} rows={3} />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+              <ListSearch list={invoiceList} label="Search the earlier fee invoices" />
               <table className="w-full text-sm min-w-[800px]">
                 <thead className="bg-ps-bg border-b border-ps-border">
                   <tr>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Invoice No.</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Date</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Client</th>
-                    <th className="text-right px-4 py-3 font-medium text-ps-label">Amount</th>
-                    <th className="text-right px-4 py-3 font-medium text-ps-label">GST 18%</th>
-                    <th className="text-right px-4 py-3 font-medium text-ps-label">Total</th>
-                    <th className="text-left px-4 py-3 font-medium text-ps-label">Status</th>
+                    <SortTh list={invoiceList} by="number" className="text-left px-4 py-3 font-medium text-ps-label">Invoice No.</SortTh>
+                    <SortTh list={invoiceList} by="dated" className="text-left px-4 py-3 font-medium text-ps-label">Date</SortTh>
+                    <SortTh list={invoiceList} by="client" className="text-left px-4 py-3 font-medium text-ps-label">Client</SortTh>
+                    <SortTh list={invoiceList} by="amount" className="text-right px-4 py-3 font-medium text-ps-label">Amount</SortTh>
+                    <SortTh list={invoiceList} by="gst" className="text-right px-4 py-3 font-medium text-ps-label">GST 18%</SortTh>
+                    <SortTh list={invoiceList} by="total" className="text-right px-4 py-3 font-medium text-ps-label">Total</SortTh>
+                    <SortTh list={invoiceList} by="status" className="text-left px-4 py-3 font-medium text-ps-label">Status</SortTh>
                     <th className="px-4 py-3"></th>
                   </tr>
                 </thead>
@@ -485,7 +525,7 @@ export default function BillingPage() {
                       />
                     </td></tr>
                   )}
-                  {invoices.map(inv => (
+                  {invoiceList.rows.map(inv => (
                     <tr key={inv.id} className="hover:bg-ps-bg">
                       <td className="px-4 py-3 font-mono text-ps-body">{inv.invoice_no}</td>
                       <td className="px-4 py-3 text-ps-label">{formatDate(inv.invoice_date)}</td>
@@ -507,6 +547,8 @@ export default function BillingPage() {
                       </td>
                     </tr>
                   ))}
+
+                  <NoMatchRow list={invoiceList} span={8} />
                 </tbody>
               </table>
             </div>
@@ -519,16 +561,17 @@ export default function BillingPage() {
         <div className="space-y-4">
           <h2 className="text-sm font-semibold text-ps-body">Aged Debtors Report</h2>
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+            <ListSearch list={debtorList} label="Search the clients who owe fees" />
             <table className="w-full text-sm min-w-[800px]">
               <thead className="bg-ps-bg border-b border-ps-border">
                 <tr>
-                  <th className="text-left px-4 py-3 font-medium text-ps-label">Client</th>
-                  <th className="text-right px-4 py-3 font-medium text-ps-label">Invoices</th>
-                  <th className="text-right px-4 py-3 font-medium text-ps-label">Total Outstanding</th>
-                  <th className="text-right px-4 py-3 font-medium text-ps-label">0–30 days</th>
-                  <th className="text-right px-4 py-3 font-medium text-ps-label">31–60 days</th>
-                  <th className="text-right px-4 py-3 font-medium text-ps-label">61–90 days</th>
-                  <th className="text-right px-4 py-3 font-medium text-ps-label">90+ days</th>
+                  <SortTh list={debtorList} by="client" className="text-left px-4 py-3 font-medium text-ps-label">Client</SortTh>
+                  <SortTh list={debtorList} by="invoices" className="text-right px-4 py-3 font-medium text-ps-label">Invoices</SortTh>
+                  <SortTh list={debtorList} by="total" className="text-right px-4 py-3 font-medium text-ps-label">Total Outstanding</SortTh>
+                  <SortTh list={debtorList} by="first" className="text-right px-4 py-3 font-medium text-ps-label">0–30 days</SortTh>
+                  <SortTh list={debtorList} by="second" className="text-right px-4 py-3 font-medium text-ps-label">31–60 days</SortTh>
+                  <SortTh list={debtorList} by="third" className="text-right px-4 py-3 font-medium text-ps-label">61–90 days</SortTh>
+                  <SortTh list={debtorList} by="oldest" className="text-right px-4 py-3 font-medium text-ps-label">90+ days</SortTh>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
@@ -536,7 +579,7 @@ export default function BillingPage() {
                 {outstanding.length === 0 && (
                   <tr><td colSpan={8} className="text-center py-8 text-ps-hint"><div>No outstanding invoices</div></td></tr>
                 )}
-                {outstanding.map(row => (
+                {debtorList.rows.map(row => (
                   <tr key={row.client_id} className="hover:bg-ps-bg">
                     <td className="px-4 py-3 font-medium text-ps-ink">{row.client_name}</td>
                     <td className="px-4 py-3 text-right text-ps-label">{row.invoiceCount}</td>
@@ -558,6 +601,8 @@ export default function BillingPage() {
                     </td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={debtorList} span={8} />
               </tbody>
             </table>
           </div>
@@ -568,15 +613,16 @@ export default function BillingPage() {
       {tab === "receipts" && (
         <div className="space-y-4">
           <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+            <ListSearch list={receiptList} label="Search the receipts" />
             <table className="w-full text-sm min-w-[700px]">
               <thead className="bg-ps-bg border-b border-ps-border">
                 <tr>
-                  <th className="text-left px-4 py-3 font-medium text-ps-label">Invoice</th>
-                  <th className="text-left px-4 py-3 font-medium text-ps-label">Client</th>
-                  <th className="text-left px-4 py-3 font-medium text-ps-label">Date</th>
-                  <th className="text-right px-4 py-3 font-medium text-ps-label">Amount</th>
-                  <th className="text-left px-4 py-3 font-medium text-ps-label">Mode</th>
-                  <th className="text-left px-4 py-3 font-medium text-ps-label">Reference</th>
+                  <SortTh list={receiptList} by="invoice" className="text-left px-4 py-3 font-medium text-ps-label">Invoice</SortTh>
+                  <SortTh list={receiptList} by="client" className="text-left px-4 py-3 font-medium text-ps-label">Client</SortTh>
+                  <SortTh list={receiptList} by="dated" className="text-left px-4 py-3 font-medium text-ps-label">Date</SortTh>
+                  <SortTh list={receiptList} by="amount" className="text-right px-4 py-3 font-medium text-ps-label">Amount</SortTh>
+                  <SortTh list={receiptList} by="mode" className="text-left px-4 py-3 font-medium text-ps-label">Mode</SortTh>
+                  <SortTh list={receiptList} by="reference" className="text-left px-4 py-3 font-medium text-ps-label">Reference</SortTh>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
@@ -589,7 +635,7 @@ export default function BillingPage() {
                     />
                   </td></tr>
                 )}
-                {receipts.map(r => (
+                {receiptList.rows.map(r => (
                   <tr key={r.id} className="hover:bg-ps-bg">
                     <td className="px-4 py-3 font-mono text-ps-body">{r.invoice_no ?? "—"}</td>
                     <td className="px-4 py-3 font-medium text-ps-ink">{r.client_name ?? "—"}</td>
@@ -599,6 +645,8 @@ export default function BillingPage() {
                     <td className="px-4 py-3 font-mono text-ps-label text-xs">{r.reference_no || "—"}</td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={receiptList} span={6} />
               </tbody>
             </table>
           </div>

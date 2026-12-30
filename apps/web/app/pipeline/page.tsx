@@ -40,6 +40,8 @@ import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/fa
 import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
+import { ListSearch } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 async function apiFetch(path: string, opts?: RequestInit) {
@@ -1074,6 +1076,11 @@ export default function PipelinePage() {
   }
 
   // Pipeline summary
+  const list = useList(leads, {
+    lead: (l) => `${l.name} ${l.businessName} ${l.phone} ${l.email}`,
+    more: (l) => `${l.entityType} ${l.source} ${l.notes} ${nameOf(l.assignedTo) ?? ""}`,
+    followUp: (l) => l.nextFollowUpDate,
+  });
   const totalLeads = leads.length;
   // Estimated MRR (Monthly Recurring Revenue) — sum of all leads' monthly fees in paise
   const estimatedMRRPaise = leads.reduce(
@@ -1167,6 +1174,8 @@ export default function PipelinePage() {
         </div>
       )}
 
+      <ListSearch list={list} label="Search the leads" className="px-0 py-0" />
+
       {/* Kanban board — skeleton columns while loading, real board otherwise */}
       {loading ? (
         <LoadingRegion label="Loading the pipeline">
@@ -1186,7 +1195,7 @@ export default function PipelinePage() {
       ) : (
       <div role="region" aria-label="Sales pipeline by stage" tabIndex={0} className="flex gap-4 overflow-x-auto pb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
         {STAGES.map((stage) => {
-          const stageLeads = leads.filter((l) => l.stage === stage);
+          const stageLeads = list.rows.filter((l) => l.stage === stage);
           const colors = STAGE_COLORS[stage];
           return (
             <div
@@ -1211,7 +1220,7 @@ export default function PipelinePage() {
               <div className={`p-3 space-y-3 min-h-[200px] ${colors.bg}`}>
                 {stageLeads.length === 0 && (
                   <div className="text-center py-10 text-xs text-ps-label">
-                    No leads in this stage
+                    {list.query ? "No lead here matches the search" : "No leads in this stage"}
                   </div>
                 )}
                 {stageLeads.map((lead) => (

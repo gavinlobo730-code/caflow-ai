@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { api, type ApiResp } from "@/lib/api";
 import { apiErr } from "@/components/payroll/shared";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type PayrollException = {
   kind: string;
@@ -63,6 +65,12 @@ export function ExceptionIndexTab() {
 
   useEffect(() => { load(); }, [load]);
 
+  const list = useList(rows, {
+    employee: (r) => r.employee,
+    client: (r) => r.client_name,
+    blocks: (r) => r.blocks,
+    missing: (r) => r.note,
+  });
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -111,32 +119,37 @@ export function ExceptionIndexTab() {
             Every active employee has what the statutory outputs need.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide bg-ps-bg">
-                  <th className="text-left py-3 px-4">Employee</th>
-                  <th className="text-left py-3 px-4">Client</th>
-                  <th className="text-left py-3 px-4">Blocks</th>
-                  <th className="text-left py-3 px-4">What is missing</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => (
-                  <tr key={`${r.employee_id ?? r.employee}-${r.kind}-${i}`} className="border-b hover:bg-ps-bg align-top">
-                    <td className="py-3 px-4 font-medium text-ps-ink">{r.employee}</td>
-                    <td className="py-3 px-4 text-ps-label">{r.client_name || "—"}</td>
-                    <td className="py-3 px-4">
-                      <span className="inline-block px-2 py-0.5 rounded text-xs bg-state-attention-surface text-state-attention">
-                        {r.blocks}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-xs text-ps-label max-w-xl">{r.note}</td>
+          <>
+            <ListSearch list={list} label="Search the employees" />
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide bg-ps-bg">
+                    <SortTh list={list} by="employee" className="text-left py-3 px-4">Employee</SortTh>
+                    <SortTh list={list} by="client" className="text-left py-3 px-4">Client</SortTh>
+                    <SortTh list={list} by="blocks" className="text-left py-3 px-4">Blocks</SortTh>
+                    <SortTh list={list} by="missing" className="text-left py-3 px-4">What is missing</SortTh>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {list.rows.map((r, i) => (
+                    <tr key={`${r.employee_id ?? r.employee}-${r.kind}-${i}`} className="border-b hover:bg-ps-bg align-top">
+                      <td className="py-3 px-4 font-medium text-ps-ink">{r.employee}</td>
+                      <td className="py-3 px-4 text-ps-label">{r.client_name || "—"}</td>
+                      <td className="py-3 px-4">
+                        <span className="inline-block px-2 py-0.5 rounded text-xs bg-state-attention-surface text-state-attention">
+                          {r.blocks}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-xs text-ps-label max-w-xl">{r.note}</td>
+                    </tr>
+                  ))}
+
+                  <NoMatchRow list={list} span={4} />
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </CardContent>
     </Card>

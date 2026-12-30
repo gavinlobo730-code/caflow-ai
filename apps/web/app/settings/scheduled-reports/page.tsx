@@ -38,6 +38,8 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Client {
@@ -262,6 +264,13 @@ export default function ScheduledReportsPage() {
   } finally { setRowBusy(false); }
   }
 
+  const list = useList(schedules, {
+    report: (s) => s.report_label ?? s.report_type,
+    client: (s) => s.client_name,
+    frequency: (s) => FREQUENCY_LABELS[s.frequency] ?? s.frequency,
+    day: (s) => s.day_of_month,
+    recipients: (s) => s.recipients.join(" "),
+  });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
@@ -316,20 +325,21 @@ export default function ScheduledReportsPage() {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+          <ListSearch list={list} label="Search the schedules" />
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
-                <th className="px-5 py-3 text-left font-semibold">Report</th>
-                <th className="px-4 py-3 text-left font-semibold">Client</th>
-                <th className="px-4 py-3 text-left font-semibold">Frequency</th>
-                <th className="px-4 py-3 text-left font-semibold">Day</th>
-                <th className="px-4 py-3 text-left font-semibold">Recipients</th>
+                <SortTh list={list} by="report" className="px-5 py-3 text-left font-semibold">Report</SortTh>
+                <SortTh list={list} by="client" className="px-4 py-3 text-left font-semibold">Client</SortTh>
+                <SortTh list={list} by="frequency" className="px-4 py-3 text-left font-semibold">Frequency</SortTh>
+                <SortTh list={list} by="day" className="px-4 py-3 text-left font-semibold">Day</SortTh>
+                <SortTh list={list} by="recipients" className="px-4 py-3 text-left font-semibold">Recipients</SortTh>
                 <th className="px-4 py-3 text-left font-semibold">Status</th>
                 <th className="px-5 py-3 text-left font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {schedules.map(s => {
+              {list.rows.map(s => {
                 return (
                 <tr key={s.id} className="hover:bg-ps-bg align-top">
                   <td className="px-5 py-3 text-xs max-w-[240px]">
@@ -377,6 +387,8 @@ export default function ScheduledReportsPage() {
                 </tr>
                 );
               })}
+
+              <NoMatchRow list={list} span={7} />
             </tbody>
           </table>
         </div>

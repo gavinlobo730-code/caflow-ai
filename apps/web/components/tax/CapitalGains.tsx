@@ -70,6 +70,8 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { actWords, cited } from "@/lib/incomeTax/actWords";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** Anything the compute endpoint accepts. The calculator and the register
  *  have different vocabularies and the backend takes the union of both. */
@@ -541,6 +543,17 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     }
   }
 
+  const list = useList(records, {
+    asset: (r) => r.asset_description,
+    type: (r) => ASSET_TYPES_REG.find((a) => a.value === r.asset_type)?.label ?? r.asset_type,
+    bought: (r) => r.purchase_date,
+    sold: (r) => r.sale_date,
+    cost: (r) => r.purchase_cost_paise,
+    value: (r) => r.sale_value_paise,
+    indexed: (r) => r.indexed_cost_paise,
+    gain: (r) => r.gain_type,
+    rate: (r) => r.tax_rate_percent,
+  });
   return (
     <div className={fixedClientId ? "space-y-6" : "p-4 sm:p-6 max-w-ps-data mx-auto space-y-6"}>
       {/* Header */}
@@ -963,24 +976,25 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               <TableSkeleton cols={11} bare />
             ) : (
               <div role="region" aria-label="Capital gains register" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                <ListSearch list={list} label="Search the sales of this register" />
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-ps-bg text-xs text-ps-label uppercase tracking-wide">
-                      <th className="px-4 py-3 text-left">Asset</th>
-                      <th className="px-4 py-3 text-left">Type</th>
-                      <th className="px-4 py-3 text-left">Purchase</th>
-                      <th className="px-4 py-3 text-left">Sale</th>
-                      <th className="px-4 py-3 text-right">Cost</th>
-                      <th className="px-4 py-3 text-right">Sale Value</th>
-                      <th className="px-4 py-3 text-right">Indexed Cost</th>
-                      <th className="px-4 py-3 text-center">Gain Type</th>
-                      <th className="px-4 py-3 text-right">Tax Rate</th>
+                      <SortTh list={list} by="asset" className="px-4 py-3 text-left">Asset</SortTh>
+                      <SortTh list={list} by="type" className="px-4 py-3 text-left">Type</SortTh>
+                      <SortTh list={list} by="bought" className="px-4 py-3 text-left">Purchase</SortTh>
+                      <SortTh list={list} by="sold" className="px-4 py-3 text-left">Sale</SortTh>
+                      <SortTh list={list} by="cost" className="px-4 py-3 text-right">Cost</SortTh>
+                      <SortTh list={list} by="value" className="px-4 py-3 text-right">Sale Value</SortTh>
+                      <SortTh list={list} by="indexed" className="px-4 py-3 text-right">Indexed Cost</SortTh>
+                      <SortTh list={list} by="gain" className="px-4 py-3 text-center">Gain Type</SortTh>
+                      <SortTh list={list} by="rate" className="px-4 py-3 text-right">Tax Rate</SortTh>
                       <th className="px-4 py-3 text-center">s.54</th>
                       <th className="px-4 py-3"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ps-border">
-                    {records.map(r => {
+                    {list.rows.map(r => {
                       const gain = r.gain_paise;
                       return (
                         <tr key={r.id} className="hover:bg-ps-bg">
@@ -1031,6 +1045,8 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                         />
                       </td></tr>
                     )}
+
+                    <NoMatchRow list={list} span={11} />
                   </tbody>
                 </table>
               </div>

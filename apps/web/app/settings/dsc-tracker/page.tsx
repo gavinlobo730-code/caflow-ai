@@ -22,6 +22,8 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -447,6 +449,17 @@ export default function DSCTrackerPage() {
   const expiringIn90 = dscs.filter(d => { const days = getDaysRemaining(d.expiry_date); return days >= 0 && days <= 90; }).length;
   const expired = dscs.filter(d => getDaysRemaining(d.expiry_date) < 0).length;
 
+  const list = useList(dscs, {
+    name: (d) => d.holder_name,
+    pan: (d) => d.pan,
+    type: (d) => d.dsc_type,
+    purpose: (d) => d.purpose,
+    by: (d) => d.issued_by,
+    issued: (d) => d.issued_date,
+    expires: (d) => d.expiry_date,
+    days: (d) => getDaysRemaining(d.expiry_date),
+    status: (d) => getDSCStatus(d.expiry_date).label,
+  }, { key: "expires", dir: "asc" });
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       <PageHeader
@@ -522,16 +535,18 @@ export default function DSCTrackerPage() {
         </div>
         {loading ? <SectionPlaceholder label="Loading DSC records" shape="table" rows={4} /> : (
           <div className="overflow-x-auto">
+            <ListSearch list={list} label="Search the certificates" />
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-ps-border bg-ps-bg">
-                  {["Name", "PAN", "Type", "Purpose", "Issuing CA", "Issue Date", "Expiry Date", "Days Remaining", "Status", ""].map(h => (
-                    <th key={h} className="text-left text-xs font-medium text-ps-label px-4 py-3">{h}</th>
+                  {([["name", "Name"], ["pan", "PAN"], ["type", "Type"], ["purpose", "Purpose"], ["by", "Issuing CA"], ["issued", "Issue Date"], ["expires", "Expiry Date"], ["days", "Days Remaining"], ["status", "Status"]] as const).map(([k, h]) => (
+                    <SortTh key={k} list={list} by={k} className="text-left text-xs font-medium text-ps-label px-4 py-3">{h}</SortTh>
                   ))}
+                  <th />
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {dscs.sort((a, b) => getDaysRemaining(a.expiry_date) - getDaysRemaining(b.expiry_date)).map(d => {
+                {list.rows.map(d => {
                   const days = getDaysRemaining(d.expiry_date);
                   const status = getDSCStatus(d.expiry_date);
                   return (
@@ -577,6 +592,8 @@ export default function DSCTrackerPage() {
                     </tr>
                   );
                 })}
+
+                <NoMatchRow list={list} span={10} />
               </tbody>
             </table>
           </div>

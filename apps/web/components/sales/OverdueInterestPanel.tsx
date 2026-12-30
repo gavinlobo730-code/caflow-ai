@@ -45,6 +45,8 @@ import type { SingleFlight } from "@/lib/async/singleFlight";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type Msg = { type: "ok" | "err"; text: string } | null;
 
@@ -219,6 +221,11 @@ export default function OverdueInterestPanel({
   const gaps = preview ? preview.gaps : [];
   const caveats = preview ? preview.caveats : [];
 
+  const partyList = useList(parties, {
+    customer: (p) => p.customer_name,
+    balance: (p) => p.overdue_outstanding_paise,
+    interest: (p) => p.interest_paise,
+  });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -346,20 +353,22 @@ export default function OverdueInterestPanel({
           </p>
         ) : null
       ) : (
+        <>
+          <ListSearch list={partyList} label="Search the customers" className="px-0 pt-0" />
         <div className="overflow-x-auto rounded border border-ps-border">
           <table className="w-full text-sm">
             <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
               <tr>
                 <th className="px-3 py-2" aria-label="Invoices" />
-                <th className="px-3 py-2">Customer</th>
+                <SortTh list={partyList} by="customer" className="px-3 py-2">Customer</SortTh>
                 <th className="px-3 py-2">Rate</th>
-                <th className="px-3 py-2 text-right">Overdue balance</th>
-                <th className="px-3 py-2 text-right">Interest</th>
+                <SortTh list={partyList} by="balance" className="px-3 py-2 text-right">Overdue balance</SortTh>
+                <SortTh list={partyList} by="interest" className="px-3 py-2 text-right">Interest</SortTh>
                 <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody>
-              {parties.map((p) => {
+              {partyList.rows.map((p) => {
                 const docs: LateInterestDocument[] = arrayOrEmpty(p.documents);
                 const isOpen = !!open[p.customer_id];
                 return (
@@ -378,6 +387,8 @@ export default function OverdueInterestPanel({
                   />
                 );
               })}
+
+              <NoMatchRow list={partyList} span={6} />
             </tbody>
             {preview && (
               <tfoot>
@@ -397,6 +408,7 @@ export default function OverdueInterestPanel({
             )}
           </table>
         </div>
+        </>
       )}
 
       <div>

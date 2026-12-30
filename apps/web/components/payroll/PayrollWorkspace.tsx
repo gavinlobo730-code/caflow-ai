@@ -23,6 +23,8 @@ import { api } from "@/lib/api";
 import type { ApiResp } from "@/lib/api";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { runsInFinancialYear } from "@/lib/payroll/runsInYear";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
  import EmployeeDrawer from "@/components/payroll/EmployeeDrawer";
 import RecordedSettlementDialog from "@/components/payroll/RecordedSettlement";
 import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
@@ -315,6 +317,15 @@ function EmployeesTab({ clientId }: { clientId: string }) {
   // the form above it had no boxes for them. AddEmployeeModal saves through
   // `api.payroll.createEmployee` with the full set.
 
+  const list = useList(employees, {
+    name: (e) => e.name,
+    designation: (e) => e.designation,
+    department: (e) => e.department,
+    basic: (e) => e.basic_paise,
+    pf: (e) => (e.pf_applicable ? 1 : 0),
+    esi: (e) => (e.esi_applicable ? 1 : 0),
+    status: (e) => e.status,
+  });
   if (loading) return <div className="p-4 sm:p-6"><TableSkeleton cols={7} rows={5} /></div>;
 
   if (loadFailed) return (
@@ -384,12 +395,14 @@ function EmployeesTab({ clientId }: { clientId: string }) {
       <StaffLinksPanel links={staffLinks} side="payroll" onChanged={() => { void load(); reloadStaffLinks(); }} />
 
       <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
+        <ListSearch list={list} label="Search the employees" />
         <table className="w-full text-sm ps-cards">
           <thead>
             <tr className="border-b border-ps-border bg-ps-bg">
-              {["Name", "Designation", "Department", "Basic", "PF", "ESI", "Status", ""].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left text-3xs font-semibold uppercase tracking-wider text-ps-label">{h}</th>
+              {([["name", "Name"], ["designation", "Designation"], ["department", "Department"], ["basic", "Basic"], ["pf", "PF"], ["esi", "ESI"], ["status", "Status"]] as const).map(([k, h]) => (
+                <SortTh key={k} list={list} by={k} className="px-4 py-2.5 text-left text-3xs font-semibold uppercase tracking-wider text-ps-label">{h}</SortTh>
               ))}
+              <th />
             </tr>
           </thead>
           <tbody className="divide-y divide-ps-border">
@@ -410,7 +423,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
                   }
                 />
               </td></tr>
-            ) : employees.map(e => (
+            ) : list.rows.map(e => (
               <tr key={e.id} className="hover:bg-ps-bg transition-colors">
                 <td data-card="title" className="px-4 py-3 font-medium text-ps-ink">
                   {e.name}
@@ -432,6 +445,8 @@ function EmployeesTab({ clientId }: { clientId: string }) {
                 </td>
               </tr>
             ))}
+
+            <NoMatchRow list={list} span={8} />
           </tbody>
         </table>
       </div>

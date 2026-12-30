@@ -15,6 +15,8 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 import { statusWords } from "@/lib/text/statusWords";
 import { getObligationNames, obligationName } from "@/lib/data/compliance";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 // Compliance lifecycle (mirrors the server-side VALID_TRANSITIONS — presentation
 // only; the backend is the source of truth and rejects invalid transitions).
 const NEXT_STATUS: Record<string, string[]> = {
@@ -165,6 +167,14 @@ function ComplianceDashboard() {
     [dash]
   );
 
+  const list = useList(queue, {
+    client: (o) => o.client_name,
+    obligation: (o) => calledBy(names, o),
+    type: (o) => obligationName(names, o.compliance_type),
+    due: (o) => o.due_date,
+    status: (o) => statusWords(o.status),
+    risk: (o) => o.risk_score,
+  });
   if (loading) return <PagePlaceholder label="Loading the compliance workload" shape="dashboard" action={false} />;
   if (error) return <div role="alert" className={pageFrameClass("data", "text-sm text-state-problem")}>{error}</div>;
 
@@ -255,20 +265,22 @@ function ComplianceDashboard() {
         {queue.length === 0 ? (
           <p className="text-sm text-ps-hint text-center py-12">No obligations match the filters.</p>
         ) : (
+          <>
+            <ListSearch list={list} label="Search the obligations" />
           <table className="w-full text-xs">
             <thead>
               <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
-                <th className="px-4 py-2.5 text-left font-semibold">Client</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Obligation</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Type</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Due</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Status</th>
-                <th className="px-3 py-2.5 text-right font-semibold">Risk</th>
+                <SortTh list={list} by="client" className="px-4 py-2.5 text-left font-semibold">Client</SortTh>
+                <SortTh list={list} by="obligation" className="px-3 py-2.5 text-left font-semibold">Obligation</SortTh>
+                <SortTh list={list} by="type" className="px-3 py-2.5 text-left font-semibold">Type</SortTh>
+                <SortTh list={list} by="due" className="px-3 py-2.5 text-left font-semibold">Due</SortTh>
+                <SortTh list={list} by="status" className="px-3 py-2.5 text-left font-semibold">Status</SortTh>
+                <SortTh list={list} by="risk" className="px-3 py-2.5 text-right font-semibold">Risk</SortTh>
                 <th className="px-4 py-2.5 text-right font-semibold">Advance</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {queue.map((o) => {
+              {list.rows.map((o) => {
                 const overdue = isLate(o, today);
                 return (
                   <tr key={o.id} className="hover:bg-ps-bg">
@@ -299,8 +311,11 @@ function ComplianceDashboard() {
                   </tr>
                 );
               })}
+
+              <NoMatchRow list={list} span={7} />
             </tbody>
           </table>
+          </>
         )}
       </div>
 

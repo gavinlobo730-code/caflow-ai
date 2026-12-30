@@ -36,6 +36,8 @@ import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type ClientRow = { id: string; name?: string; client_name?: string };
 type Row = { client: ClientRow; policy: CurrencyPolicy | null };
@@ -125,6 +127,11 @@ export default function MultiCurrencyPage() {
     setSaving("");
   }
 
+  const list = useList(rows, {
+    client: ({ client }) => label(client),
+    books: ({ policy }) => policy?.gates?.functional_currency,
+    on: ({ policy }) => (policy?.gates?.client?.on ? "On" : "Off"),
+  });
   return (
     <>
       <div className="max-w-ps-data mx-auto space-y-4 p-4 sm:p-6">
@@ -193,17 +200,19 @@ export default function MultiCurrencyPage() {
                   }
                 />
               ) : (
+                <>
+                  <ListSearch list={list} label="Search the clients" />
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
-                      <th className="px-5 py-2.5 text-left font-semibold">Client</th>
-                      <th className="px-3 py-2.5 text-left font-semibold">Books kept in</th>
-                      <th className="px-3 py-2.5 text-left font-semibold">Foreign currency</th>
+                      <SortTh list={list} by="client" className="px-5 py-2.5 text-left font-semibold">Client</SortTh>
+                      <SortTh list={list} by="books" className="px-3 py-2.5 text-left font-semibold">Books kept in</SortTh>
+                      <SortTh list={list} by="on" className="px-3 py-2.5 text-left font-semibold">Foreign currency</SortTh>
                       <th className="px-3 py-2.5 text-left font-semibold">Effect</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ps-border">
-                    {rows.map(({ client, policy }) => {
+                    {list.rows.map(({ client, policy }) => {
                       const on = policy?.gates?.client?.on ?? false;
                       const supported = policy?.gates?.functional_currency_supported ?? true;
                       return (
@@ -243,8 +252,11 @@ export default function MultiCurrencyPage() {
                         </tr>
                       );
                     })}
+
+                    <NoMatchRow list={list} span={4} />
                   </tbody>
                 </table>
+                </>
               )}
             </div>
             </ChangePart>

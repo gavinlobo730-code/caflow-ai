@@ -44,6 +44,8 @@ import { useDateProblems, useTakenBackWhenFixed } from "@/lib/dates/useDateProbl
 import { UNTAXED_KINDS } from "@/lib/purchases/untaxedKinds";
 import { statusWords } from "@/lib/text/statusWords";
 import { mainAction } from "@/lib/keys/onScreen";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "The end date cannot be before the start date.";
@@ -243,6 +245,14 @@ export function RecurringBills({ clientId }: { clientId: string }) {
     }
   }
 
+  const list = useList(templates, {
+    template: (t) => `${t.title} ${t.description ?? ""}`,
+    vendor: (t) => vendorName(t.vendor_id),
+    every: (t) => FREQUENCY_LABEL[t.frequency] ?? t.frequency,
+    next: (t) => (t.status === "active" ? t.next_run_date : null),
+    taxable: (t) => templateBase(t.lines ?? []),
+    status: (t) => statusWords(t.status),
+  });
   return (
     <div className="space-y-4">
       {msg && (
@@ -325,21 +335,22 @@ export function RecurringBills({ clientId }: { clientId: string }) {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+          <ListSearch list={list} label="Search the recurring bills" />
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-ps-bg text-3xs uppercase tracking-wide text-ps-label">
                 <tr>
-                  <th className="text-left font-medium px-3 py-2">Template</th>
-                  <th className="text-left font-medium px-3 py-2">Vendor</th>
-                  <th className="text-left font-medium px-3 py-2">Every</th>
-                  <th className="text-left font-medium px-3 py-2">Next</th>
-                  <th className="text-right font-medium px-3 py-2">Taxable</th>
-                  <th className="text-left font-medium px-3 py-2">Status</th>
+                  <SortTh list={list} by="template" className="text-left font-medium px-3 py-2">Template</SortTh>
+                  <SortTh list={list} by="vendor" className="text-left font-medium px-3 py-2">Vendor</SortTh>
+                  <SortTh list={list} by="every" className="text-left font-medium px-3 py-2">Every</SortTh>
+                  <SortTh list={list} by="next" className="text-left font-medium px-3 py-2">Next</SortTh>
+                  <SortTh list={list} by="taxable" className="text-right font-medium px-3 py-2">Taxable</SortTh>
+                  <SortTh list={list} by="status" className="text-left font-medium px-3 py-2">Status</SortTh>
                   <th className="text-right font-medium px-3 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {templates.map((t) => (
+                {list.rows.map((t) => (
                   <tr key={t.id} className="border-t border-ps-border">
                     <td className="px-3 py-2">
                       <p className="font-medium text-ps-ink">{t.title}</p>
@@ -398,6 +409,8 @@ export function RecurringBills({ clientId }: { clientId: string }) {
                     </td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={list} span={7} />
               </tbody>
             </table>
           </div>

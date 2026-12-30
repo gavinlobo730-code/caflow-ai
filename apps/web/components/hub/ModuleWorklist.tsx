@@ -10,6 +10,8 @@ import { objectWithLists } from "@/lib/api/shape";
 import { formatPaise } from "@/lib/money/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 /**
  * A firm-level module worklist — which clients need work here (D22, G3).
@@ -90,6 +92,10 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
 
   const rows = data?.rows ?? [];
 
+  const list = useList(rows, {
+    client: (r) => r.client_name ?? r.client_id,
+    figure: (r) => r.signal,
+  });
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
       <PageHeader
@@ -135,20 +141,21 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
 
       {!loading && !error && data && rows.length > 0 && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+          <ListSearch list={list} label="Search the clients" />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border bg-ps-bg">
-                <th className="text-left font-semibold text-ps-label px-4 py-2.5">
+                <SortTh list={list} by="client" className="text-left font-semibold text-ps-label px-4 py-2.5">
                   Client
-                </th>
-                <th className="text-right font-semibold text-ps-label px-4 py-2.5">
+                </SortTh>
+                <SortTh list={list} by="figure" className="text-right font-semibold text-ps-label px-4 py-2.5">
                   {data.column}
-                </th>
+                </SortTh>
                 <th className="px-4 py-2.5 w-10" />
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {list.rows.map((r) => (
                 <tr
                   key={r.client_id}
                   className="border-b border-ps-border last:border-0 hover:bg-ps-bg"
@@ -194,6 +201,8 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
                   </td>
                 </tr>
               ))}
+
+              <NoMatchRow list={list} span={3} />
             </tbody>
           </table>
           <div className="flex items-center gap-1.5 px-4 py-2 border-t border-ps-border bg-ps-bg">

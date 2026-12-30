@@ -20,6 +20,8 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 interface EmployeeChoice { id: string; name: string }
 
@@ -107,6 +109,11 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
   const rows = list?.rows ?? [];
   const showable = rows.filter((r) => r.status === "held" && r.employee_id);
 
+  const shown = useList(rows, {
+    file: (r) => r.file_name,
+    employee: (r) => r.employee_name ?? "Not matched",
+    state: (r) => STATUS_LABEL[r.status],
+  });
   return (
     <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -165,17 +172,18 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
           description="Upload the PDF files you downloaded from TRACES for this year; each employee sees theirs once you show it." />
       ) : rows.length > 0 ? (
         <div className="mt-3 overflow-x-auto">
+          <ListSearch list={shown} label="Search the certificates" className="px-0 pt-0" />
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
-                <th className="py-1.5 pr-3 font-medium">File</th>
-                <th className="py-1.5 pr-3 font-medium">Employee</th>
-                <th className="py-1.5 pr-3 font-medium">State</th>
+                <SortTh list={shown} by="file" className="py-1.5 pr-3 font-medium">File</SortTh>
+                <SortTh list={shown} by="employee" className="py-1.5 pr-3 font-medium">Employee</SortTh>
+                <SortTh list={shown} by="state" className="py-1.5 pr-3 font-medium">State</SortTh>
                 <th className="py-1.5 font-medium sr-only">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {shown.rows.map((r) => (
                 <tr key={r.id} className="border-b border-ps-border/60 align-top">
                   <td className="py-1.5 pr-3 text-ps-body break-all">{r.file_name}</td>
                   <td className="py-1.5 pr-3">
@@ -236,6 +244,8 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
                   </td>
                 </tr>
               ))}
+
+              <NoMatchRow list={shown} span={4} />
             </tbody>
           </table>
           {list && list.total > list.returned && (

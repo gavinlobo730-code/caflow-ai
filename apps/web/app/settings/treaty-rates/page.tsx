@@ -39,6 +39,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate } from "@/lib/dates/format";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 const NATURE_LABELS: Record<string, string> = {
   royalty: "Royalty",
@@ -182,6 +184,13 @@ export default function TreatyRatesPage() {
   } finally { setRowBusy(false); }
   }
 
+  const list = useList(rows, {
+    country: (r) => r.country_code,
+    nature: (r) => NATURE_LABELS[r.nature] ?? r.nature,
+    rate: (r) => r.rate_bps,
+    article: (r) => r.article_ref,
+    recorded: (r) => r.verified_on,
+  });
   return (
     <>
       <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
@@ -316,19 +325,20 @@ export default function TreatyRatesPage() {
           </div>
         ) : (
           <div className="border border-ps-border rounded-xl overflow-hidden bg-white shadow-sm">
+            <ListSearch list={list} label="Search the treaty rates" />
             <table className="w-full text-sm">
               <thead className="bg-ps-bg text-xs text-ps-label">
                 <tr>
-                  <th className="text-left px-4 py-2 font-medium">Country</th>
-                  <th className="text-left px-4 py-2 font-medium">Nature of income</th>
-                  <th className="text-right px-4 py-2 font-medium">Rate</th>
-                  <th className="text-left px-4 py-2 font-medium">Article</th>
-                  <th className="text-left px-4 py-2 font-medium">Recorded</th>
+                  <SortTh list={list} by="country" className="text-left px-4 py-2 font-medium">Country</SortTh>
+                  <SortTh list={list} by="nature" className="text-left px-4 py-2 font-medium">Nature of income</SortTh>
+                  <SortTh list={list} by="rate" className="text-right px-4 py-2 font-medium">Rate</SortTh>
+                  <SortTh list={list} by="article" className="text-left px-4 py-2 font-medium">Article</SortTh>
+                  <SortTh list={list} by="recorded" className="text-left px-4 py-2 font-medium">Recorded</SortTh>
                   <th className="px-4 py-2" />
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {list.rows.map((r) => (
                   <tr key={r.id} className="border-t border-ps-border">
                     <td className="px-4 py-2 font-mono text-ps-ink">{r.country_code}</td>
                     <td className="px-4 py-2 text-ps-label">{NATURE_LABELS[r.nature] ?? r.nature}</td>
@@ -353,6 +363,8 @@ export default function TreatyRatesPage() {
                     </td>
                   </tr>
                 ))}
+
+                <NoMatchRow list={list} span={6} />
               </tbody>
             </table>
           </div>

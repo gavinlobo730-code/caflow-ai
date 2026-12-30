@@ -35,6 +35,8 @@ import { BillOfEntryRecord } from "@/components/purchases/BillOfEntryRecord";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 type Msg = { type: "ok" | "err"; text: string } | null;
 
@@ -162,6 +164,15 @@ export function BillsOfEntryTab({ clientId, openDoc }:
     }
   }
 
+  const list = useList(rows, {
+    number: (r) => r.be_number,
+    dated: (r) => r.be_date,
+    port: (r) => r.port_code,
+    credit: (r) => r.creditable_igst_paise + r.creditable_cess_paise,
+    duty: (r) => r.non_creditable_duty_paise,
+    paid: (r) => r.total_paise,
+    status: (r) => (r.status === "posted" ? "Posted" : "Draft"),
+  });
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -238,21 +249,22 @@ export function BillsOfEntryTab({ clientId, openDoc }:
         />
       ) : (
         <div className="overflow-x-auto">
+          <ListSearch list={list} label="Search the bills of entry" className="px-0 pt-0" />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
-                <th className="py-2 font-semibold">Number</th>
-                <th className="py-2 font-semibold">Date</th>
-                <th className="py-2 font-semibold">Port</th>
-                <th className="py-2 font-semibold text-right">Credit</th>
-                <th className="py-2 font-semibold text-right">Duty (cost)</th>
-                <th className="py-2 font-semibold text-right">Paid</th>
-                <th className="py-2 font-semibold">Status</th>
+                <SortTh list={list} by="number" className="py-2 font-semibold">Number</SortTh>
+                <SortTh list={list} by="dated" className="py-2 font-semibold">Date</SortTh>
+                <SortTh list={list} by="port" className="py-2 font-semibold">Port</SortTh>
+                <SortTh list={list} by="credit" className="py-2 font-semibold text-right">Credit</SortTh>
+                <SortTh list={list} by="duty" className="py-2 font-semibold text-right">Duty (cost)</SortTh>
+                <SortTh list={list} by="paid" className="py-2 font-semibold text-right">Paid</SortTh>
+                <SortTh list={list} by="status" className="py-2 font-semibold">Status</SortTh>
                 <th className="py-2 font-semibold" />
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {rows.map((r) => (
+              {list.rows.map((r) => (
                 // ACC-22 — a ledger drill-through rings the document it arrived
                 // at. A hand-rolled table rather than DataTable here, so the
                 // ring is spelled out; the rule is the same one
@@ -321,6 +333,8 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                   </td>
                 </tr>
               ))}
+
+              <NoMatchRow list={list} span={8} />
             </tbody>
           </table>
         </div>

@@ -51,6 +51,8 @@ import { PurchaseOrderPanel } from "@/components/purchases/PurchaseOrderPanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { purchaseServiceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { mainAction } from "@/lib/keys/onScreen";
+import { CycleTable } from "@/components/documents/CycleTable";
+import { useList } from "@/lib/table/useList";
 
 type Tab = "orders" | "receipts" | "unbilled";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -411,6 +413,13 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
     setMatched(objectWithLists<ThreeWayMatch>(res.data, "caveats", "differences", "gaps", "lines") ?? null);
   }
 
+  const orderList = useList(orders, {
+    number: (o) => o.document_no, dated: (o) => o.document_date, expected: (o) => o.expected_date, status: (o) => o.status, value: (o) => o.total_paise,
+  });
+  const orderOf = (g: GoodsReceipt) => orders.find((o) => o.id === g.order_id)?.document_no;
+  const receiptList = useList(receipts, {
+    number: (g) => g.document_no, arrived: (g) => g.received_on, order: orderOf, objection: (g) => g.objection_raised_on, status: (g) => g.status,
+  });
   if (loading) return <LoadingRegion label="Loading the purchase cycle" className="p-4 sm:p-6"><SkeletonText lines={4} /></LoadingRegion>;
   if (loadFailed) {
     return (
@@ -714,14 +723,16 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
 
       {tab === "orders" && (
         <div className="space-y-3">
-          <Table
-            head={["Number", "Date", "Expected", "Status", "Value"]}
-            rows={orders.map((o) => [
-              o.document_no, o.document_date, o.expected_date || "—",
+          <CycleTable
+            list={orderList}
+            label="Search the purchase orders"
+            head={[["Number", "number"], ["Date", "dated"], ["Expected", "expected"], ["Status", "status"], ["Value", "value"]]}
+            rows={orderList.rows.map((o) => [
+              o.document_no, formatDate(o.document_date), formatDate(o.expected_date),
               o.status, rupees(o.total_paise),
             ])}
             empty="No purchase orders yet."
-            onRow={(i) => setOpenOrder(orders[i].id)}
+            onRow={(i) => setOpenOrder(orderList.rows[i].id)}
           />
           {openOrder && <PurchaseOrderPanel clientId={clientId} orderId={openOrder} canWrite={can("accounting", "write")} onClose={() => setOpenOrder(null)} onChanged={refresh} />}
         </div>
@@ -729,20 +740,22 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
 
       {tab === "receipts" && (
         <div className="space-y-3">
-        <Table
-          head={["Number", "Arrived", "Against order", "Objection", "Status"]}
-          rows={receipts.map((g) => [
+        <CycleTable
+          list={receiptList}
+          label="Search the goods receipts"
+          head={[["Number", "number"], ["Arrived", "arrived"], ["Against order", "order"], ["Objection", "objection"], ["Status", "status"]]}
+          rows={receiptList.rows.map((g) => [
             g.document_no,
-            g.received_on,
-            orders.find((o) => o.id === g.order_id)?.document_no || "—",
+            formatDate(g.received_on),
+            orderOf(g) || "—",
             g.objection_raised_on
-              ? `${g.objection_raised_on}${g.objection_removed_on
-                  ? ` → removed ${g.objection_removed_on}` : " (open)"}`
+              ? `${formatDate(g.objection_raised_on)}${g.objection_removed_on
+                  ? ` → removed ${formatDate(g.objection_removed_on)}` : " (open)"}`
               : "—",
             g.status,
           ])}
           empty="No goods receipts yet."
-          onRow={(i) => setOpenReceipt(receipts[i].id)}
+          onRow={(i) => setOpenReceipt(receiptList.rows[i].id)}
         />
         {receipts.filter((g) => g.id === openReceipt).map((g) => (
           <GoodsReceiptPanel key={g.id} clientId={clientId} receipt={g} canWrite={can("accounting", "write")} searchBills={(q) => searchPurchaseBills(clientId, q)}
@@ -786,7 +799,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
         </div>
         {matched && (
           <div className="mt-3 space-y-2 text-sm">
-            <Table
+            <CycleTable
               head={["Line", "Ordered", "Received", "Billed", "Rate difference"]}
               rows={matched.lines.map((l) => [
                 l.description,
@@ -816,40 +829,6 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function Table({ head, rows, empty, onRow }: {
-  head: string[];
-  rows: (string | number)[][];
-  empty: string;
-  onRow?: (index: number) => void;
-}) {
-  if (!rows.length) return <p className="p-4 text-sm text-ps-hint">{empty}</p>;
-  return (
-    <div className="overflow-x-auto rounded border border-ps-border">
-      <table className="w-full text-sm">
-        <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
-          <tr>{head.map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr
-              key={i}
-              onClick={onRow ? () => onRow(i) : undefined}
-              className={`border-t border-ps-border ${onRow ? "cursor-pointer hover:bg-ps-hover" : ""}`}
-            >
-              {r.map((cell, j) => (
-                <td key={j} className="px-3 py-2 tabular-nums">
-                  {/* The row's own button, so it opens from the keyboard; its press reaches the row's handler. */}
-                  {onRow && j === 0 ? <button type="button" className="text-link underline-offset-2 hover:underline">{cell}</button> : cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

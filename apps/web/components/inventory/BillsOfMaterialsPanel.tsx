@@ -26,6 +26,8 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/states";
+import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
+import { useList } from "@/lib/table/useList";
 
 export interface RecipeGood { id: string; name: string; unit: string | null; is_active?: boolean | null }
 
@@ -114,6 +116,12 @@ export function BillsOfMaterialsPanel({ clientId, goods }: { clientId: string; g
 
   const activeGoods = goods.filter((g) => g.is_active !== false);
 
+  const list = useList(recipes, {
+    recipe: (r) => r.name,
+    makes: (r) => r.finished_item_name,
+    quantity: (r) => Number(r.output_quantity),
+    components: (r) => r.component_count,
+  });
   return (
     <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden" aria-labelledby="recipes-heading">
       <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2 max-sm:flex-wrap">
@@ -153,18 +161,19 @@ export function BillsOfMaterialsPanel({ clientId, goods }: { clientId: string; g
         />
       ) : (
         <>
+          <ListSearch list={list} label="Search the recipes" />
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-ps-label border-b border-ps-border bg-ps-bg">
-                <th scope="col" className="px-5 py-2 font-medium">Recipe</th>
-                <th scope="col" className="px-5 py-2 font-medium">Makes</th>
-                <th scope="col" className="px-5 py-2 font-medium text-right">Quantity made</th>
-                <th scope="col" className="px-5 py-2 font-medium text-right">Components</th>
+                <SortTh list={list} by="recipe" scope="col" className="px-5 py-2 font-medium">Recipe</SortTh>
+                <SortTh list={list} by="makes" scope="col" className="px-5 py-2 font-medium">Makes</SortTh>
+                <SortTh list={list} by="quantity" scope="col" className="px-5 py-2 font-medium text-right">Quantity made</SortTh>
+                <SortTh list={list} by="components" scope="col" className="px-5 py-2 font-medium text-right">Components</SortTh>
                 <th scope="col" className="px-5 py-2"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
-              {recipes.map((r) => (
+              {list.rows.map((r) => (
                 <tr key={r.id} className="border-b border-ps-border last:border-0">
                   <td className="px-5 py-2 text-ps-ink">
                     {r.name}
@@ -193,6 +202,8 @@ export function BillsOfMaterialsPanel({ clientId, goods }: { clientId: string; g
                   </td>
                 </tr>
               ))}
+
+              <NoMatchRow list={list} span={5} />
             </tbody>
           </table>
           {hasMore && (
