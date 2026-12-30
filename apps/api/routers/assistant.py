@@ -5,15 +5,18 @@ import os
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
+from decimal import Decimal
 from typing import Optional, List
 from models.common import api_response
+from models.iso_date import IsoDate, OptionalIsoDate
 from models.ai_chat import ChatTurn, MAX_QUESTION_CHARS, most_recent
 from core.permissions import rbac
-from domain.ai import groq_text
+from domain.ai import draft_request, groq_text
 from domain.law import quotation
 from middleware.rate_limit import ai_limit
 from domain.money_sentence import rupee_whole_text
-from services import ai_books_switch_service
+from domain.quantity import quantity_violation
+from services import ai_books_switch_service, ai_draft_service
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 logger = logging.getLogger("caflow.assistant")
@@ -463,6 +466,84 @@ def reads_the_books(current_user: dict = Depends(rbac("ai", "read"))) -> dict:
     return api_response(True, {"reads_books": on, "why_not": None if on else ai_books_switch_service.OFF})
 
 
+class DraftLine(BaseModel):
+    """A line of the invoice on the card, as the person has it now. The amount is what was typed; the rate and the tax are the server's."""
+    service_catalogue_id: Optional[str] = Field(default=None, max_length=64)
+    what: Optional[str] = Field(default=None, max_length=500)
+    quantity: Decimal = Field(default=Decimal(1), gt=0)
+    amount_paise: Optional[int] = Field(default=None, gt=0, le=10 ** 15)
+    for_one: bool = True
+    includes_gst: bool = False
+    gst_percent_said: Optional[str] = Field(default=None, max_length=10, pattern=r"^\d{1,2}(\.\d{1,2})?$")
+
+    @field_validator("quantity")
+    @classmethod
+    def _is_a_quantity(cls, v: Decimal) -> Decimal:
+        why = quantity_violation(v)
+        if why:
+            raise ValueError(why)
+        return v
+
+
+class DraftFigures(BaseModel):
+    client_id: str
+    customer_id: Optional[str] = Field(default=None, max_length=64)
+    invoice_no: Optional[str] = Field(default=None, max_length=40)
+    invoice_date: IsoDate
+    due_date: OptionalIsoDate = None
+    lines: List[DraftLine] = Field(min_length=1, max_length=draft_request.MAX_LINES)
+
+
+@router.post("/draft-figures")
+def draft_figures(data: DraftFigures, current_user: dict = Depends(rbac("accounting", "write"))) -> dict:
+    """The invoice on the card, worked out again after the person changed it (POST-B-087): the same answer the first reading gave, and no AI in it.
+    It computes and writes nothing; saving is the invoice route's own."""
+    from core import db_provider
+    from core.authz import assert_client_access
+    assert_client_access(current_user, data.client_id)
+    db = db_provider.service_db_or_503("There is no database behind this server.")
+    wanted = {**data.model_dump(mode="json"), "lines": [{**line.model_dump(), "quantity": str(line.quantity)} for line in data.lines]}
+    return api_response(True, ai_draft_service.invoice_figures(db, current_user["firm_id"], data.client_id, wanted))
+
+
+async def _prepared(request: AssistantRequest, current_user: dict, api_key: str) -> Optional[ai_draft_service.Prepared]:
+    """What a request to prepare something came to, or None where it is a question after all. The caller has asserted the client.
+
+    The AI is sent the sentence as it was typed and nothing else: no brief, no books, no list of names."""
+    from core import db_provider
+    from core.ist_clock import ist_today
+    from core.permissions import can_user
+
+    if not draft_request.is_a_request(request.question):
+        return None
+    try:
+        reply, _tokens = await groq_text.chat(
+            [{"role": "system", "content": draft_request.PROMPT}, {"role": "user", "content": request.question}], api_key=api_key, max_tokens=groq_text.ASSISTANT_MAX_TOKENS,
+            feature="assistant", firm_id=current_user.get("firm_id"), user_id=current_user.get("id"), temperature=0.0, response_schema=draft_request.SCHEMA)
+    except groq_text.ProviderFailed as exc:
+        raise HTTPException(status_code=exc.http_status, detail=exc.sentence) from exc
+    today = ist_today()
+    try:
+        asked = draft_request.read_reply(reply, request.question, today)
+    except draft_request.CannotBeRead as why:
+        return ai_draft_service.Prepared(str(why), None)
+    if asked is None:
+        return None
+    return await asyncio.to_thread(ai_draft_service.prepare, asked, db=db_provider.service_db_or_none(), current_user=current_user, client_id=request.client_id, today=today,
+                                   may=lambda resource, action: can_user(current_user, resource, action))
+
+
+def _kept(current_user: dict, client_id: str, conversation_id: Optional[str], question: str, answer: str, metadata: Optional[dict]) -> str:
+    """Both turns kept once the model has answered, so a failed call leaves no question without its reply and no empty chat; the first question names the chat (the repository's rule)."""
+    from repositories.ai_copilot_repository import ai_copilot_repo
+    if conversation_id is None:
+        conversation_id = ai_copilot_repo.create_conversation(
+            current_user["firm_id"], current_user.get("auth_user_id", "user-dev"), {"context_type": "client", "context_id": client_id})["id"]
+    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "user", question)
+    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "assistant", answer, metadata=metadata)
+    return conversation_id
+
+
 @router.post("")
 async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac("ai", "read")),
                     _limit: None = Depends(ai_limit("chat"))):
@@ -473,6 +554,16 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
         raise HTTPException(status_code=503, detail=(
             "The AI assistant is not configured on this server: GROQ_API_KEY is "
             "not set."))
+
+    if request.client_id:
+        # A sentence that asks for an invoice, a reminder or a task is laid out for the person to check, and saved by nobody but them (POST-B-087).
+        from core.authz import assert_client_access
+        assert_client_access(current_user, request.client_id)
+        conversation_id, _earlier = _client_chat(current_user, request.client_id, request.conversation_id)
+        prepared = await _prepared(request, current_user, api_key)
+        if prepared is not None:
+            kept_in = _kept(current_user, request.client_id, conversation_id, request.question, prepared.says, None)
+            return api_response(True, {"answer": prepared.says, "conversation_id": kept_in, "law": None, "facts": [], "withheld": False, "draft": prepared.card})
 
     messages = [{"role": "system", "content": build_system_prompt()}]
     facts: list = []
@@ -557,14 +648,6 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
 
     if not request.client_id:
         return api_response(True, {"answer": answer, "law": law})
-    # Both turns are kept once the model has answered, so a failed call leaves no question without its reply and no empty
-    # chat; the first question names the chat (the repository's rule).
-    from repositories.ai_copilot_repository import ai_copilot_repo
-    if conversation_id is None:
-        conversation_id = ai_copilot_repo.create_conversation(
-            current_user["firm_id"], current_user.get("auth_user_id", "user-dev"),
-            {"context_type": "client", "context_id": request.client_id})["id"]
-    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "user", request.question)
-    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "assistant", answer, metadata={"law": law} if law else None)
+    conversation_id = _kept(current_user, request.client_id, conversation_id, request.question, answer, {"law": law} if law else None)
     return api_response(True, {"answer": answer, "conversation_id": conversation_id, "law": law,
                                "facts": [f.as_dict() for f in facts], "withheld": withheld})

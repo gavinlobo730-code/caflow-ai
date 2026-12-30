@@ -6863,6 +6863,8 @@ export const api = {
     /** With a client, the chat is kept on the server (POST-A-677): pass its `conversation_id`, or none to start one. */
     ask: (body: { question: string; conversation_history?: unknown[]; client_id?: string; conversation_id?: string }) =>
       request("/api/assistant", { method: "POST", body: JSON.stringify(body) }),
+    /** The invoice on a draft card worked out again after a change (POST-B-087): the server's figures, no AI, nothing written. */
+    draftFigures: (body: unknown) => request<ApiResp<unknown>>("/api/assistant/draft-figures", { method: "POST", body: JSON.stringify(body) }),
   },
   insights: {
     list: (params?: { client_id?: string; status?: string }) => {
@@ -9755,6 +9757,11 @@ export const api = {
     list: (clientId: string, params?: Record<string, string>) =>
       request(`/api/sales-invoices/?client_id=${clientId}${params ? "&" + new URLSearchParams(params) : ""}`),
     get: (id: string) => request(`/api/sales-invoices/${id}`),
+    /** Make a draft invoice, by the route the invoice form saves through. The same key sent again returns the first answer and makes no second one. */
+    create: (body: unknown, saveKey: string) => request<ApiResp<{ id: string; invoice_no: string }>>("/api/sales-invoices/", {
+      method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": saveKey } }),
+    /** Email the customer a reminder for one overdue invoice, now. */
+    remind: (id: string) => request<ApiResp<{ sent: boolean; to: string }>>(`/api/sales-invoices/${id}/remind`, { method: "POST" }),
     /** What to look at where the boxes that decide an invoice's GSTR-1 table disagree, or null. `question` is
      *  `lib/invoices/classification.classificationQuestion`'s query string. */
     classificationNotice: (question: string) =>

@@ -85,6 +85,8 @@ ON_THE_SERVERS_CLIENT = {
     # The practice's own look, drawn on a document by whoever makes it (POST-B-207), and on a client's month (POST-B-181).
     **{table: {"invoice:read", "accounting:read", "accounting:write"} for table in ("email_templates", "firm_branding", "invoice_settings", "invoice_templates")},
 }
+#: The number an AI draft suggests follows the practice's numbering settings (POST-B-087); the premise is a test below.
+ON_THE_SERVERS_CLIENT["invoice_settings"] = ON_THE_SERVERS_CLIENT["invoice_settings"] | {"ai:read"}
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
 READ_BY_NOBODY = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
@@ -249,6 +251,15 @@ def test_the_assistants_look_ups_run_on_the_servers_client():
     body = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_book_facts")
     run = next(n for n in ast.walk(body) if isinstance(n, ast.Call) and ast.unparse(n.func) == "book_lookups.run")
     assert ast.unparse(run.args[3]) == "db_provider.service_db_or_none()" and any(k.arg == "may" for k in run.keywords)
+
+
+def test_an_ai_draft_reads_the_books_on_the_servers_client():
+    import ast
+    tree = ast.parse((API_ROOT / "routers" / "assistant.py").read_text(encoding="utf-8"))
+    asked = {ast.unparse(n) for n in ast.walk(tree) if isinstance(n, ast.Call) and "ai_draft_service.prepare" in {ast.unparse(a) for a in (n.func, *n.args)}}
+    assert asked and all("db=db_provider.service_db_or_none()" in a for a in asked), asked
+    figures = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and "ai_draft_service.invoice_figures(" in ast.unparse(n))
+    assert "db_provider.service_db_or_503(" in ast.unparse(figures), "the figures of a card are worked on the caller's own sign-in"
 
 
 def test_the_gratuity_service_looks_its_entry_up_on_the_servers_client():

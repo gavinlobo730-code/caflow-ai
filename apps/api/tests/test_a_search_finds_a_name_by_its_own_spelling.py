@@ -98,11 +98,12 @@ def _text_conditions():
 def test_every_text_search_inside_an_or_goes_through_the_one_function():
     seen, bare = set(), []
     for file, function, name in _text_conditions():
-        cleaned = {ast.unparse(t) for n in ast.walk(function) if isinstance(n, ast.Assign) and "typed(" in ast.unparse(n.value) for t in n.targets}
+        cleaned = {ast.unparse(name) for n in ast.walk(function) if isinstance(n, ast.Assign) and "typed(" in ast.unparse(n.value)
+                   for t in n.targets for name in (t.elts if isinstance(t, ast.Tuple) else [t])}
         # A nested function reads the name its parent made.
         if name not in cleaned and not re.search(rf"\b{re.escape(name)} = .*typed\(", (API / file).read_text(encoding="utf-8")):
             bare.append(f"{file}: {function.name} puts {name!r} into an or() as it was typed; use core.search_text.typed")
         seen.add(file)
     assert seen == {"routers/hsn.py", "routers/firm_hsn_library.py", "routers/service_catalogue.py", "routers/search.py", "routers/relationships.py",
-                    "services/bank_matching_service.py"}, "a search was added or has gone: read it and correct this list"
+                    "services/ai_draft_service.py", "services/bank_matching_service.py"}, "a search was added or has gone: read it and correct this list"
     assert not bare, "\n".join(sorted(set(bare)))

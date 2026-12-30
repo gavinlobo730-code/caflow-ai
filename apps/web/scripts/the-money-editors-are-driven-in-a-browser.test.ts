@@ -449,6 +449,7 @@ const DRIVEN: Record<string, string[]> = {
 const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   // The first due date of a recurring task (POST-B-334), typed as a day and sent as the ISO day.
   "app/tasks/recurring/page.tsx": { scenario: "practiceRecords.mjs", names: "First due date" },
+  "components/ai/DraftCard.tsx": { scenario: "aiDraft.mjs", names: "#draft-invoice-date" },
   "components/banking/ChequeReturnedModal.tsx": { scenario: "bankingRecords.mjs", names: "#cheque-returned-on" },
   "components/banking/ForeignEntryModal.tsx": { scenario: "bankingRecords.mjs", names: "#foreign-entry-date" },
   "components/fixed-assets/AssetMovements.tsx": { scenario: "assetMovements.mjs", names: "#asset-moved-on-" },
