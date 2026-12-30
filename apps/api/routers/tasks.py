@@ -451,8 +451,7 @@ def delete_task(task_id: str, current_user: dict = Depends(rbac("task", "delete"
 
     The browser used to delete straight from the table: no assignment check beyond row security, no record of what was
     removed, and a task another row still pointed at was refused by the database with an error the screen never read, so it
-    looked deleted until the next load. Nothing points at a task that way since migration 879 dropped `reminders` (an
-    escalation goes with its task); a key added later that does is a 409 that says so.
+    looked deleted until the next load. Nothing points at a task that way since migration 879 dropped `reminders`; a key added later that does is a 409 that says so.
 
     A hard delete, as it always was: `tasks` has a `deleted_at` column, but half a dozen readers (workload, analytics,
     capacity, health) do not filter on it, so hiding a task by stamping it would leave it counted. Its tags, dependencies
@@ -494,20 +493,11 @@ def _assert_firmwide_job(current_user: dict, what: str) -> None:
     assert_firmwide_job(current_user, what)
 
 
-@router.post("/trigger-escalations")
-def trigger_escalations(current_user: dict = Depends(rbac("task", "write"))):
-    _assert_firmwide_job(current_user, "Escalation processing")
-    from services.escalation_service import escalation_service
-    firm_id = current_user.get("firm_id")
-    result = escalation_service.run_all_escalations(firm_id)
-    return api_response(True, result)
-
-
 @router.post("/trigger-scheduler-run")
 def trigger_scheduler_run(force: bool = False, current_user: dict = Depends(rbac("task", "write"))):
     """
     Run all daily automation jobs for this firm now: recurring generation,
-    escalations, and invoice overdue transitions. Idempotent per day unless
+    the overdue-task mails and the rest of the nightly sweep. Idempotent per day unless
     force=true. Intended for external cron services and manual catch-up.
 
     Answers at once with whether the run started: the sweep is minutes, so it runs on a thread and `GET /api/scheduler/status`

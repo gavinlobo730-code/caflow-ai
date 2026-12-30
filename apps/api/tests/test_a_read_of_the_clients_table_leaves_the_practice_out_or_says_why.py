@@ -47,9 +47,6 @@ PRACTICE_IN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("services/data_export_job_service.py", "_firm_clients"):
         "the whole firm's books export takes every client's books, the firm's own practice included: a firm leaving with its data must "
         "not leave its own books behind, and the export is a Partner's alone (POST-A-205)",
-    ("core/platform_auth.py", "_tables_holding"):
-        "asks whether a sign-in account is the legacy portal contact of ANY client row, the firm's own practice included: whoever "
-        "a client row names belongs to a firm, and the platform pages refuse such an account (POST-B-351)",
     ("routers/payroll.py", "payroll_client_states"):
         "names for the clients payroll settings and runs already chose; the answer goes through `_the_firms_clients_only`, which leaves the practice out unless a Partner names it (POST-A-532)",
     ("routers/payroll.py", "payroll_employee_exceptions"):
@@ -64,8 +61,6 @@ PRACTICE_IN_ON_PURPOSE: dict[tuple[str, str], str] = {
         "names for the invoices that owe an IRN, and the practice issues its own invoices",
     ("services/compliance_obligation_service.py", "_dashboard_names"):
         "names for obligations already chosen (mock mode reads the repository with include_internal=True for the same reason)",
-    ("services/portal_access_service.py", "_legacy_client"):
-        "the client a portal login belongs to, keyed on that login; not a population",
 }
 
 #: (module, function) -> what is open. SHRINK-ONLY: these count or list the practice among the firm's clients, which G2 says not to.

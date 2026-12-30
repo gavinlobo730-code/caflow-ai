@@ -13,7 +13,6 @@ from fastapi import HTTPException
 import routers.service_catalogue as sc
 from routers.service_catalogue import (
     _default_opening_balance_date,
-    _fy_start_or_april_default,
     _has_seedable_opening_balance,
     _resolve_opening_balance_date,
 )
@@ -23,44 +22,16 @@ FIRM = "firm-obd-1"
 CLIENT = "client-obd-1"
 
 
-# ── _fy_start_or_april_default / _default_opening_balance_date ─────────────
+# ── _default_opening_balance_date ──────────────────────────────────────────
 
-def test_default_uses_client_fy_start_when_set():
-    db = FakeDB()
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
-    assert _default_opening_balance_date(db, CLIENT) == "2025-04-01"
-
-
-def test_default_falls_back_to_april_1_when_client_fy_start_unset():
-    db = FakeDB()
-    db.seed("clients", {"id": CLIENT, "financial_year_start": None})
-    result = _default_opening_balance_date(db, CLIENT)
-    assert result.endswith("-04-01")
-
-
-def test_default_falls_back_to_april_1_when_client_not_found():
-    db = FakeDB()
-    result = _default_opening_balance_date(db, "no-such-client")
-    assert result.endswith("-04-01")
-
-
-def test_april_1_fallback_uses_ist_today_not_bare_utc(monkeypatch):
-    """A confirmed IST-boundary bug: the fallback must use core.ist_clock's
+def test_the_default_is_1_april_of_the_indian_day_and_not_the_utc_one(monkeypatch):
+    """A confirmed IST-boundary bug: the default must use core.ist_clock's
     single source of truth for "today", not a bare datetime.now(utc) — else
     it silently disagrees with the CA's actual calendar day for the ~5.5
     hours/day IST has already crossed into a new day but UTC hasn't."""
-    monkeypatch.setattr(sc, "ist_today", lambda: date(2026, 3, 15))
-    assert _fy_start_or_april_default(None) == "2025-04-01"
-
-    monkeypatch.setattr(sc, "ist_today", lambda: date(2026, 4, 1))
-    assert _fy_start_or_april_default(None) == "2026-04-01"
-
-    monkeypatch.setattr(sc, "ist_today", lambda: date(2026, 1, 1))
-    assert _fy_start_or_april_default(None) == "2025-04-01"
-
-
-def test_fy_start_or_april_default_prefers_given_value():
-    assert _fy_start_or_april_default("2024-04-01") == "2024-04-01"
+    for today, start in ((date(2026, 3, 15), "2025-04-01"), (date(2026, 4, 1), "2026-04-01"), (date(2026, 1, 1), "2025-04-01")):
+        monkeypatch.setattr(sc, "ist_today", lambda today=today: today)
+        assert _default_opening_balance_date() == start
 
 
 # ── _has_seedable_opening_balance ───────────────────────────────────────────
@@ -80,60 +51,37 @@ def test_has_seedable_opening_balance_matches_seed_opening_balance_gate():
 # ── _resolve_opening_balance_date ────────────────────────────────────────────
 
 def test_resolve_uses_explicit_date_when_given(monkeypatch):
-    db = FakeDB()
     monkeypatch.setattr(sc.period_validation_service, "validate_posting_date", lambda *a, **k: None)
-    date_, err = _resolve_opening_balance_date(db, FIRM, CLIENT, "2026-01-15")
+    date_, err = _resolve_opening_balance_date(FIRM, CLIENT, "2026-01-15")
     assert date_ == "2026-01-15"
     assert err is None
 
 
-def test_resolve_falls_back_to_default_when_not_given(monkeypatch):
-    db = FakeDB()
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+def test_resolve_falls_back_to_1_april_when_not_given(monkeypatch):
+    monkeypatch.setattr(sc, "ist_today", lambda: date(2025, 12, 31))
     monkeypatch.setattr(sc.period_validation_service, "validate_posting_date", lambda *a, **k: None)
-    date_, err = _resolve_opening_balance_date(db, FIRM, CLIENT, None)
-    assert date_ == "2025-04-01"
-    assert err is None
-
-
-def test_resolve_uses_precomputed_default_date_without_a_db_lookup(monkeypatch):
-    """Bulk import batches the FY-start lookup itself (one .in_() query for
-    every distinct client) and hands the result in via `default_date` —
-    _resolve_opening_balance_date must not fall back to its own per-client
-    DB query when one is supplied."""
-    db = FakeDB()
-
-    def _boom(*a, **k):
-        raise AssertionError("must not query clients when default_date is supplied")
-
-    monkeypatch.setattr(db, "table", _boom)
-    monkeypatch.setattr(sc.period_validation_service, "validate_posting_date", lambda *a, **k: None)
-    date_, err = _resolve_opening_balance_date(db, FIRM, CLIENT, None, default_date="2025-07-01")
-    assert date_ == "2025-07-01"
-    assert err is None
+    assert _resolve_opening_balance_date(FIRM, CLIENT, None) == ("2025-04-01", None)
 
 
 def test_resolve_rejects_malformed_date_without_ever_calling_locked_fy_check(monkeypatch):
-    db = FakeDB()
     calls = []
     monkeypatch.setattr(
         sc.period_validation_service, "validate_posting_date",
         lambda *a, **k: calls.append(a),
     )
-    date_, err = _resolve_opening_balance_date(db, FIRM, CLIENT, "15-01-2026")
+    date_, err = _resolve_opening_balance_date(FIRM, CLIENT, "15-01-2026")
     assert date_ is None
     assert "Invalid opening balance date" in err
     assert calls == []  # never even reached the locked-FY check
 
 
 def test_resolve_returns_none_and_message_when_date_is_in_a_locked_fy(monkeypatch):
-    db = FakeDB()
 
     def _blocked(firm_id, date_str):
         raise HTTPException(status_code=422, detail="Cannot post to a locked financial year")
 
     monkeypatch.setattr(sc.period_validation_service, "validate_posting_date", _blocked)
-    date_, err = _resolve_opening_balance_date(db, FIRM, CLIENT, "2024-04-01")
+    date_, err = _resolve_opening_balance_date(FIRM, CLIENT, "2024-04-01")
     assert date_ is None
     assert "locked financial year" in err
 
@@ -142,13 +90,12 @@ def test_resolve_never_raises_on_an_unexpected_validation_error(monkeypatch):
     """Defense in depth: _resolve_opening_balance_date's contract is "never
     raises" — even an exception type neither caller anticipated (not just
     HTTPException) must come back as (None, message), never propagate."""
-    db = FakeDB()
 
     def _explodes(firm_id, date_str):
         raise RuntimeError("RPC transport died")
 
     monkeypatch.setattr(sc.period_validation_service, "validate_posting_date", _explodes)
-    date_, err = _resolve_opening_balance_date(db, FIRM, CLIENT, "2025-06-01")
+    date_, err = _resolve_opening_balance_date(FIRM, CLIENT, "2025-06-01")
     assert date_ is None
     assert err  # some human-readable message, not a raised exception
 
@@ -158,15 +105,14 @@ def test_resolve_reuses_locked_fy_cache_across_calls(monkeypatch):
     resolution — the same FY must only hit the (mocked/expensive)
     validate_posting_date RPC once, mirroring the pattern already
     established for sales_invoices.py/purchase_bills.py."""
-    db = FakeDB()
     calls = []
     monkeypatch.setattr(
         sc.period_validation_service, "validate_posting_date",
         lambda firm_id, date_str: calls.append(date_str),
     )
     cache: dict = {}
-    d1, e1 = _resolve_opening_balance_date(db, FIRM, CLIENT, "2025-06-01", locked_fy_cache=cache)
-    d2, e2 = _resolve_opening_balance_date(db, FIRM, CLIENT, "2025-09-15", locked_fy_cache=cache)
+    d1, e1 = _resolve_opening_balance_date(FIRM, CLIENT, "2025-06-01", locked_fy_cache=cache)
+    d2, e2 = _resolve_opening_balance_date(FIRM, CLIENT, "2025-09-15", locked_fy_cache=cache)
     assert (d1, e1) == ("2025-06-01", None)
     assert (d2, e2) == ("2025-09-15", None)
     assert len(calls) == 1  # both dates fall in FY 2025-26 — checked once

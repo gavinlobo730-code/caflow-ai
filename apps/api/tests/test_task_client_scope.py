@@ -206,15 +206,13 @@ def test_editing_your_own_task_still_works(deny, monkeypatch):
     assert out["data"]["task"]["title"] == "renamed"
 
 
-# ── The three firm-wide jobs ──────────────────────────────────────────────────
+# ── The two firm-wide jobs ──────────────────────────────────────────────────
 
 @pytest.fixture
 def jobs(monkeypatch):
     """The job modules themselves, spied. Each handler imports them INSIDE the
     function, so patching the source module is what actually intercepts them."""
     ran = []
-    monkeypatch.setattr("services.escalation_service.escalation_service.run_all_escalations",
-                        lambda *a, **k: ran.append("escalations") or {"ok": True})
     monkeypatch.setattr("jobs.scheduler.run_daily_jobs",
                         lambda *a, **k: ran.append("daily") or {"ok": True})
     monkeypatch.setattr("jobs.recurring_task_job.run_recurring_generation_job",
@@ -224,7 +222,7 @@ def jobs(monkeypatch):
 
 
 @pytest.mark.parametrize("fn", [
-    "trigger_escalations", "trigger_scheduler_run", "trigger_recurring_generation",
+    "trigger_scheduler_run", "trigger_recurring_generation",
 ])
 @pytest.mark.parametrize("role", ["Executive", "Reviewer", "Manager"])
 def test_a_firmwide_job_is_refused_to_an_assignment_scoped_role(fn, role, jobs):
@@ -240,13 +238,12 @@ def test_the_refusal_names_the_roles_that_actually_qualify():
     """This message had already drifted once — it told a Manager the endpoint was
     open to Managers. It is derived from _FIRMWIDE_ROLES now, so it cannot."""
     with pytest.raises(HTTPException) as e:
-        tr._assert_firmwide_job(USER, "Escalation processing")
+        tr._assert_firmwide_job(USER, "The daily automation batch")
     assert firmwide_roles_label() in e.value.detail
     assert "Managers" not in e.value.detail
 
 
 @pytest.mark.parametrize("fn,expected", [
-    ("trigger_escalations", "escalations"),
     ("trigger_scheduler_run", "daily"),
     ("trigger_recurring_generation", "recurring"),
 ])

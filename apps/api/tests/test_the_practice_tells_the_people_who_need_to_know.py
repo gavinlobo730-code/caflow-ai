@@ -472,64 +472,40 @@ def test_a_failed_send_is_recorded_and_does_not_block_the_retry(world, monkeypat
 
 @pytest.fixture
 def task_sweep(world, monkeypatch):
-    import services.escalation_service as esc
-    monkeypatch.setattr(esc.escalation_service, "_log_task_escalation", lambda *a, **k: {})
-    monkeypatch.setattr(esc.escalation_rule_repo, "get_applicable_escalations",
-                        lambda firm_id, task: [{"id": "r1", "rule_type": "manager_notify"}]
-                        if task.get("due_date") and task["due_date"] < "2026-10-14" else [])
-    monkeypatch.setattr(esc.user_repo, "find_all",
-                        lambda firm_id=None, role=None, **k: [p for p in PEOPLE.values()
-                                                              if role is None or p["role"] == role])
-    monkeypatch.setattr(esc, "ist_today", lambda: date(2026, 10, 14))
-    return esc
-
-
-def _tasks(monkeypatch, esc, *tasks):
-    monkeypatch.setattr(esc.task_repo, "find_all",
-                        lambda firm_id=None, **k: [dict(t) for t in tasks])
-
-
-def test_the_task_sweep_mails_the_manager_once_and_the_assignee_their_own_overdue_list(
-        task_sweep, wire, monkeypatch):
-    overdue = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return",
-               "due_date": "2026-10-10", "status": "todo", "assigned_to": PREPARER["id"]}
-    _tasks(monkeypatch, task_sweep, overdue)
     monkeypatch.setattr("services.practice_mail_service.ist_today", lambda: date(2026, 10, 14))
-    task_sweep.escalation_service.run_all_escalations(FIRM)
-    to = sorted(_recipients(wire))
-    assert to == sorted([MANAGER["email"], PREPARER["email"]]), (
-        "the manager hears it escalated; the assignee hears it is theirs and overdue")
-    subjects = {tuple(b["to"]): b["subject"] for b in wire}
-    assert subjects[(PREPARER["email"],)] == "OVERDUE: File TDS return"
-    assert subjects[(MANAGER["email"],)] == "Escalation: File TDS return is overdue"
+    from services import practice_mail_service
+    return practice_mail_service.tell_people_what_is_overdue
 
 
-def test_the_managers_notice_names_who_holds_the_task_and_never_an_id(task_sweep, wire, monkeypatch):
-    from repositories.notifications_repository import notifications_repo
-    task = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return", "due_date": "2026-10-10", "status": "todo"}
-    _tasks(monkeypatch, task_sweep, {**task, "assigned_to": PREPARER["id"]}, {**task, "id": "t-no", "title": "Post the bank", "assigned_to": None},
-           {**task, "id": "t-gone", "title": "Call the bank", "assigned_to": "11111111-1111-1111-1111-111111111111"})
-    monkeypatch.setattr(task_sweep.user_repo, "find_by_id", lambda id, *, firm_id: {p["id"]: p for p in PEOPLE.values()}.get(id) if firm_id == FIRM else None)
-    told: list[str] = []
-    monkeypatch.setattr(notifications_repo, "create", lambda row: told.append(row["body"]) or row)
-    task_sweep.escalation_service.run_all_escalations(FIRM)
-    said = [b for b in told if "is overdue and" in b]
-    assert said == [f"Task 'File TDS return' is overdue and assigned to {PREPARER['full_name']}.", "Task 'Post the bank' is overdue and assigned to nobody.",
-                    "Task 'Call the bank' is overdue and assigned to a member."]
+def _tasks(monkeypatch, *tasks):
+    from repositories.task_repository import task_repo
+    monkeypatch.setattr(task_repo, "find_all", lambda firm_id=None, **k: [dict(t) for t in tasks])
+
+
+OVERDUE = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return", "due_date": "2026-10-10", "status": "todo", "assigned_to": PREPARER["id"]}
+
+
+def test_the_task_sweep_mails_each_person_their_own_overdue_list_and_nobody_else(task_sweep, wire, monkeypatch):
+    """A manager is not told: the "escalation rules" that would have said so could be made nowhere, and the settings screen no longer offers a switch for them (POST-A-023)."""
+    from domain.practice_notices import EVENTS
+    _tasks(monkeypatch, OVERDUE, {**OVERDUE, "id": "t-later", "due_date": "2026-10-20"})
+    assert task_sweep(FIRM)["mailed"] == 1
+    assert [(b["to"], b["subject"]) for b in wire] == [([PREPARER["email"]], "OVERDUE: File TDS return")]
+    assert "escalation" not in EVENTS
 
 
 def test_re_running_the_task_sweep_straight_away_sends_none(task_sweep, wire, monkeypatch):
-    overdue = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return",
-               "due_date": "2026-10-10", "status": "todo", "assigned_to": PREPARER["id"]}
-    _tasks(monkeypatch, task_sweep, overdue)
-    monkeypatch.setattr("services.practice_mail_service.ist_today", lambda: date(2026, 10, 14))
-    task_sweep.escalation_service.run_all_escalations(FIRM)
-    first = len(wire)
-    assert first == 2
-    # POST /api/tasks/trigger-escalations has no once-a-day flag and the in-app
-    # notifications are not deduplicated — the record of sends is what stops it.
-    task_sweep.escalation_service.run_all_escalations(FIRM)
-    assert len(wire) == first
+    _tasks(monkeypatch, OVERDUE)
+    task_sweep(FIRM)
+    task_sweep(FIRM)
+    assert len(wire) == 1
+
+
+def test_the_task_sweep_reads_nothing_while_the_practices_mail_is_off(task_sweep, wire, monkeypatch):
+    monkeypatch.delenv("PRACTICE_MAIL_ENABLED", raising=False)
+    from repositories.task_repository import task_repo
+    monkeypatch.setattr(task_repo, "find_all", lambda **k: pytest.fail("the firm's tasks were read"))
+    assert task_sweep(FIRM) == {"mailed": 0} and wire == []
 
 
 def test_an_overdue_task_reminder_repeats_weekly_not_daily(world, wire):
@@ -729,29 +705,6 @@ def test_instantiating_a_template_for_somebody_mails_them_like_the_other_doors(w
     assert res.status_code == 200, res.text
     assert _recipients(wire) == [PREPARER["email"]]
     assert [n["user_id"] for n in _mine("task_assigned")] == [PREPARER["id"]]
-
-
-def test_a_task_the_sweep_hands_to_somebody_new_mails_them_once_not_twice(task_sweep, wire, monkeypatch):
-    """The `reassign_overdue` rule gives an overdue task to the first person with
-    a role. They are mailed that it is theirs — and NOT also in the same sweep
-    that it is overdue, which would be two mails about one thing."""
-    esc = task_sweep
-    overdue = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return",
-               "due_date": "2026-10-10", "status": "todo", "assigned_to": MANAGER["id"]}
-    monkeypatch.setattr(esc.escalation_rule_repo, "get_applicable_escalations",
-                        lambda firm_id, task: [{"id": "r2", "rule_type": "reassign_overdue",
-                                                "reassign_to_role": "Executive"}])
-    _tasks(monkeypatch, esc, overdue)
-    updates = []
-    monkeypatch.setattr(esc.task_repo, "update", lambda tid, upd, *, firm_id: updates.append(upd))
-    monkeypatch.setattr(esc.task_extras_repo, "log_event", lambda **k: None)
-    monkeypatch.setattr("services.practice_mail_service.ist_today", lambda: date(2026, 10, 14))
-    esc.escalation_service.run_all_escalations(FIRM)
-    assert updates and updates[0]["assigned_to"] == PREPARER["id"]
-    to = _recipients(wire)
-    assert to.count(PREPARER["email"]) == 1, f"the new owner got {to.count(PREPARER['email'])} mails"
-    subjects = [b["subject"] for b in wire if b["to"] == [PREPARER["email"]]]
-    assert subjects == ["New task assigned: File TDS return"]
 
 
 def test_the_row_a_send_is_recorded_as_is_the_same_in_mock_and_against_a_database(monkeypatch):

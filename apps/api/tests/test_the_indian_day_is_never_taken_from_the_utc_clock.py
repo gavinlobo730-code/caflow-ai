@@ -528,21 +528,6 @@ def test_the_timeline_files_an_event_under_the_indian_month(monkeypatch):
     assert timeline.MOCK_TIMELINE_EVENTS[-1]["created_at"].endswith("+00:00"), "the stored instant stays UTC"
 
 
-def test_an_escalation_rule_measures_days_from_the_indian_day(monkeypatch):
-    _freeze(monkeypatch)
-    import repositories.escalation_rule_repository as esc
-
-    monkeypatch.setattr(esc, "_USE_MOCK", False)
-    repo = esc.EscalationRuleRepository()
-    monkeypatch.setattr(repo, "find_active_by_firm", lambda firm_id: [
-        {"rule_type": "due_soon", "days_threshold": 2, "id": "r2"},
-        {"rule_type": "due_soon", "days_threshold": 3, "id": "r3"},
-    ])
-    task = {"due_date": "2026-04-03", "status": "pending", "id": "t"}
-    hits = repo.get_applicable_escalations("f1", task)
-    assert [r["id"] for r in hits] == ["r2"], "due 3 April is 2 days from 1 April (IST), not 3 days from 31 March"
-
-
 def test_a_stamp_at_the_edge_of_the_calendar_has_no_indian_day_and_a_date_passes_through():
     assert ist_clock.ist_date_of("9999-12-31T23:00:00+00:00") is None
     assert ist_clock.ist_date_of(date(2026, 3, 31)) == date(2026, 3, 31)
@@ -567,14 +552,13 @@ class _NoDatabase:
     ("2027-04-01T02:00:00", "2027-04-01"),
 ])
 def test_an_opening_entry_with_no_date_lands_in_the_indian_financial_year(monkeypatch, utc, expected):
-    """Both services fall back to 1 April of the current year when the client carries no financial_year_start (nothing
-    writes that column today). On 1 April before 05:30 IST the UTC clock still read March, and the opening position would
+    """Both services date an opening entry nobody dated 1 April of the current year. On 1 April before 05:30 IST the UTC clock still read March, and the opening position would
     be posted into the year that had just closed."""
     _freeze(monkeypatch, utc)
     import services.opening_balance_service as opening
     import services.trial_balance_import_service as trial_balance
 
-    assert trial_balance._default_opening_date(_NoDatabase(), "c1") == expected
+    assert trial_balance._default_opening_date() == expected
     assert opening._default_opening_date(_NoDatabase(), "f1", "c1", [], [], []) == expected
 
 

@@ -76,11 +76,6 @@
       "writes": "",
       "why": "The wording of the firm's engagement letters, shared by all clients. The signed-in role holds no write; the server writes it."
     },
-    "escalation_rules": {
-      "category": "firm_wide",
-      "writes": "",
-      "why": "After how many days, and to which role, the firm escalates an overdue task; one set for the firm. The signed-in role holds no write."
-    },
     "firm_branding": {
       "category": "tiered",
       "writes": "",

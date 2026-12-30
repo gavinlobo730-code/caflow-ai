@@ -6,7 +6,7 @@ WHAT WAS WRONG
     `services/email_service.py` held four notices for the practice's own staff —
     task assigned, task overdue, compliance due soon, escalation — and NOTHING
     CALLED ANY OF THEM. A client's portal message and a new document request
-    recorded a row and told nobody. The escalation sweeps wrote in-app
+    recorded a row and told nobody. The nightly sweeps wrote in-app
     notifications only, so a preparer who was away from the screen never heard
     that a GSTR-3B was due in three days.
 
@@ -61,11 +61,6 @@ EVENTS: dict[str, dict] = {
     "compliance_deadline": {
         "label": "A deadline I prepare or review is 7, 3 or 1 day away, or overdue",
         "description": "One mail per sweep listing every obligation that reached one of those points.",
-        "default_email": True,
-    },
-    "escalation": {
-        "label": "A task escalates to me as a manager",
-        "description": "One mail per sweep listing the tasks your firm's escalation rules sent you.",
         "default_email": True,
     },
     "portal_message": {

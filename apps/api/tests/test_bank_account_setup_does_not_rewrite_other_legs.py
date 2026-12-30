@@ -148,14 +148,8 @@ def test_the_opening_balances_screen_still_reconciles_everything(monkeypatch):
 
 def test_the_opening_date_follows_the_family_not_the_form(monkeypatch):
     """The books open on 2026-04-01. A bank account whose form said 2025-04-01
-    must not open a second opening date in a prior financial year.
-
-    financial_year_start is cleared deliberately: that is the state the live
-    client was in, and with it set the date resolves correctly anyway, so a
-    fixture that left it populated would not be testing anything."""
+    must not open a second opening date in a prior financial year."""
     db = _setup(monkeypatch)
-    for row in db.rows("clients"):
-        row["financial_year_start"] = None
     ven.create_vendor(VendorIn(client_id=CLIENT, name="Supplier",
                                opening_balance_paise=100_000,
                                opening_balance_date="2026-04-01"), CALLER)

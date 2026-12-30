@@ -39,12 +39,14 @@ def hand_back(dsn: str, tables) -> list[str]:
     return given
 
 
-_READS = next(p for p in (Path(__file__).resolve().parents[1] / "migrations").glob("958_*.sql") if not p.name.endswith("_rollback.sql"))
+#: 958, and every migration after it that takes a read away in the same words (1011).
+_READS = sorted(p for p in (Path(__file__).resolve().parents[1] / "migrations").glob("[0-9]*_*.sql")
+                if not p.name.endswith("_rollback.sql") and int(p.name.partition("_")[0]) >= 958)
 
 
 def reads_taken() -> tuple[frozenset[str], frozenset[str]]:
-    """(the tables migration 958 took SELECT on away from the signed-in role, the ones it reads only by a permission)."""
-    sql = _READS.read_text(encoding="utf-8")
+    """(the tables migration 958 or a later one took SELECT on away from the signed-in role, the ones it reads only by a permission)."""
+    sql = "\n".join(p.read_text(encoding="utf-8") for p in _READS)
     return (frozenset(re.findall(r"^REVOKE SELECT ON public\.([a-z0-9_]+)", sql, re.M)),
             frozenset(re.findall(r"^CREATE POLICY ([a-z0-9_]+)_read_tier ON", sql, re.M)))
 

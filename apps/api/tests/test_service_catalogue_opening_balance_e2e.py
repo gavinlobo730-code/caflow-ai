@@ -6,6 +6,8 @@ exercise _resolve_opening_balance_date at all (it's gated behind
 `if not _USE_MOCK`), so this uses the e2e FakeDB harness the same way
 test_purchase_bill_bulk_create.py does.
 """
+from datetime import date
+
 import routers.service_catalogue as sc
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
@@ -18,6 +20,7 @@ CLIENT = "CLI-A"
 def _setup(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [sc])
+    monkeypatch.setattr(sc, "ist_today", lambda: date(2025, 12, 31))      # so the default is 1 April 2025, whatever day this runs
     return db
 
 
@@ -29,7 +32,7 @@ class _BulkPayload:
 
 def test_create_service_persists_resolved_opening_balance_date(monkeypatch):
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
 
     from models.service_catalogue import ServiceCatalogueIn
     data = ServiceCatalogueIn(
@@ -47,7 +50,7 @@ def test_create_service_persists_resolved_opening_balance_date(monkeypatch):
 
 def test_create_service_honors_explicit_opening_balance_date(monkeypatch):
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
 
     from models.service_catalogue import ServiceCatalogueIn
     data = ServiceCatalogueIn(
@@ -63,7 +66,7 @@ def test_create_service_honors_explicit_opening_balance_date(monkeypatch):
 
 def test_bulk_create_resolves_one_date_per_client_not_per_row(monkeypatch):
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
     calls = {"clients": 0}
     orig_table = db.table
 
@@ -94,7 +97,7 @@ def test_bulk_create_resolves_one_date_per_client_not_per_row(monkeypatch):
 
 def test_bulk_create_honors_explicit_batch_opening_balance_date(monkeypatch):
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
 
     items = [{"client_id": CLIENT, "name": "Widget", "kind": "good",
               "opening_qty_units": 10, "opening_cost_paise": 10_000_00}]
@@ -106,7 +109,7 @@ def test_bulk_create_honors_explicit_batch_opening_balance_date(monkeypatch):
 
 def test_bulk_create_service_rows_without_opening_balance_get_no_date(monkeypatch):
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
 
     items = [{"client_id": CLIENT, "name": "Statutory Audit", "kind": "service"}]
     resp = answer(sc.bulk_create_services, _BulkPayload(items), CALLER)
@@ -130,7 +133,7 @@ def test_create_service_fails_outright_when_opening_date_falls_in_locked_fy(monk
     for (while reporting success) is itself the bug this feature exists to
     fix."""
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
     _block_posting_date(monkeypatch)
 
     from models.service_catalogue import ServiceCatalogueIn
@@ -148,7 +151,7 @@ def test_create_service_fails_outright_when_opening_date_falls_in_locked_fy(monk
 
 def test_bulk_create_reports_locked_fy_as_a_per_row_error_not_a_silent_skip(monkeypatch):
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
     _block_posting_date(monkeypatch)
 
     items = [
@@ -174,7 +177,7 @@ def test_update_service_seeds_when_patch_only_sends_the_field_missing_from_creat
     against the combined state — not silently skip because this one PATCH
     didn't repeat both keys."""
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
 
     from models.service_catalogue import ServiceCatalogueIn, ServiceCatalogueUpdateIn
     created = answer(sc.create_service, 
@@ -197,7 +200,7 @@ def test_update_service_never_nulls_existing_opening_date_on_locked_fy_failure(m
     silently null out an already-persisted opening_balance_date while still
     reporting success."""
     db = _setup(monkeypatch)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT})
 
     from models.service_catalogue import ServiceCatalogueIn, ServiceCatalogueUpdateIn
     created = answer(sc.create_service, 

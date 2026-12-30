@@ -233,18 +233,11 @@ def post_ledger_openings(db, firm_id: str, client_id: str, target: dict[str, int
         TB_ENTRY_TYPE, lines, is_posted=True, source_type=TB_SOURCE, created_by=created_by)
 
 
-def _default_opening_date(db, client_id: str) -> str:
-    """The client's financial-year start, else 1 April of the current FY.
+def _default_opening_date() -> str:
+    """1 April of the current FY.
 
     The Indian financial year runs 1 April to 31 March, so a trial balance
     brought forward without an explicit date belongs at the FY start."""
-    try:
-        cl = (db.table("clients").select("financial_year_start")
-              .eq("id", client_id).limit(1).execute())
-        if cl.data and cl.data[0].get("financial_year_start"):
-            return str(cl.data[0]["financial_year_start"])
-    except Exception as e:
-        _logger.warning("trial_balance: client FY-start lookup failed: %s", e)
     # The Indian day: at 01:40 IST on 1 April the UTC clock still reads March (see opening_balance_service).
     today = ist_today()
     fy_start = today.year if today.month >= 4 else today.year - 1
@@ -279,7 +272,7 @@ def import_trial_balance(
         return {"posted": False, "mock": True, "reason": "no DB configured"}
 
     db = _db()
-    date = opening_date or _default_opening_date(db, client_id)
+    date = opening_date or _default_opening_date()
 
     # FY-lock check before any mutation. Nothing posted is ever deleted, so a
     # block here leaves the books untouched.
