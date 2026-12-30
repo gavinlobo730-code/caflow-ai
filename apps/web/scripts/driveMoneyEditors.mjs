@@ -41,8 +41,8 @@
  *                  The part cuts the date group only. What the nightly asks for is `--zone rotate`: a zone and a part a night, so a night fits
  *                  its allowance and over 3 x SHARDS nights every zone sees every date scenario once (`drive/kit.mjs` holds the rule,
  *                  `the-nightly-drive-...test.ts` the proof).
- *                  THE OTHER GROUPS follow the zone, with no flag of their own: under `--zone rotate` a night drives ONE HALF of them, the two
- *                  halves on alternate Indian days (each scenario every second night, since 22-11-2026); under any other zone, all of them.
+ *                  THE OTHER GROUPS follow the zone, with no flag of their own: under `--zone rotate` a night drives ONE QUARTER of them, taken in
+ *                  turn on successive Indian days (each scenario every fourth night, since 29-12-2026); under any other zone, all of them.
  * --stop-after <minutes>  a deadline for the drive: after it the runner STARTS NO MORE scenarios, writes its report (`complete: false`, the runs it did not drive named in
  *                  `not_driven`) and exits 1. The workflow's job has an allowance, and a job that runs past it is cancelled WITHOUT running its later steps, the one that uploads
  *                  this report among them: the run of 6 November 2026 ran 55 minutes against 45 and left nothing. A runner that stops itself leaves the report and the job red.

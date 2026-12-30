@@ -125,6 +125,8 @@ export const SCREENS: Screen[] = [
     ["creditors", "ap", "overdue to suppliers", "which clients", "payables"]),
   firm("/accounting/fixed-assets", "Fixed assets worklist", "Accounting",
     ["depreciation due", "which clients", "schedule ii", "wdv", "asset register"]),
+  firm("/accounting/suppliers-compared", "Suppliers compared across clients", "Accounting",
+    ["same supplier different treatment", "tds withheld differently", "coded differently", "cross client supplier", "gstin compare"]),
   firm("/accounting/year-end", "Year-end worklist", "Accounting",
     ["finalisation", "which clients", "closing", "statements", "schedule iii"]),
   firm("/accounting/recurring", "Recurring journals", "Accounting", ["repeating entry", "standing journal"]),

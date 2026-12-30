@@ -14,7 +14,7 @@
 // THE OTHER GROUPS ARE CUT TOO (22-11-2026). The night of 22 November 2026 (smoke-walk run 44967231176) was stopped at its deadline with 490 of 499 runs driven and none failed, while the estimate
 // below still passed: it priced a run of the other groups at 1.71 s, read off two nights of early November, and by then they took 2.59 s (390 runs in 1,011 s; the newer scenarios sign in as a role,
 // wait out a held request or walk a dialog). At the real figure the 400 other runs are 17 minutes of a night before a single date scenario, so cutting the date group finer could not fit a night
-// (eight parts left it at 20.9 of 21). The other groups are therefore cut in TWO halves, on alternate nights (`HALVES` in `drive/kit.mjs`): each of their scenarios is driven every second night.
+// (eight parts left it at 20.9 of 21). The other groups are therefore cut in parts, one a night (two halves until 29-12-2026, four quarters since) (`HALVES` in `drive/kit.mjs`): each of their scenarios is driven every fourth night.
 // The per-run seconds below are that night's, and the estimate is what would have failed before the night did had they been current: WHEN A NIGHT IS STOPPED AT ITS DEADLINE, READ THE REAL
 // SECONDS OFF ITS LOG BEFORE ANYTHING ELSE.
 //
@@ -145,11 +145,11 @@ test("the rotation visits every zone and every (zone, shard) pair in turn, over 
   }
 });
 
-test("the half of the other groups changes every night, over three years, so none of their scenarios goes two nights undriven", () => {
+test("the part of the other groups changes every night, over three years, so each of their scenarios is driven every HALVES nights", () => {
   const halves = nightsFrom(2026, 11, 6, 3 * 366).map((t) => partOfTheNight(t).half);
-  assert.equal(HALVES, 2, "the count of halves changed: 'every second night' below is for two");
-  for (const h of halves) assert.ok(h === 0 || h === 1, `a night's half is ${h}`);
-  for (let i = 0; i + 1 < halves.length; i++) assert.notEqual(halves[i], halves[i + 1], `nights ${i} and ${i + 1} drive the same half of the other groups`);
+  assert.equal(HALVES, 4, "the count of parts changed: the workflow and the runner say 'every fourth night'");
+  for (const h of halves) assert.ok(Number.isInteger(h) && h >= 0 && h < HALVES, `a night's part is ${h}`);
+  for (let i = 0; i + 1 < halves.length; i++) assert.equal(halves[i + 1], (halves[i] + 1) % HALVES, `nights ${i} and ${i + 1} do not take the parts of the other groups in turn`);
   // The half follows the zone's flag: the night's under `rotate`, every one otherwise.
   assert.equal(resolveHalf("rotate", NIGHT), partOfTheNight(NIGHT).half);
   for (const zone of ["all", ...ZONES]) assert.equal(resolveHalf(zone, NIGHT), "all", `--zone ${zone} cut the other groups`);
@@ -335,7 +335,7 @@ test("the list reaches a reader that is slow to take it: the exit waits for the 
   assert.equal(lines.length - 2, Number(/^(\d+)/.exec(last)![1]), "the list has not as many runs as it says it has");
 });
 
-test("over a cycle of nights the runner lists every run of the drive: each date run once, each unzoned date run on the nights of its part, and the other groups every second night", async () => {
+test("over a cycle of nights the runner lists every run of the drive: each date run once, each unzoned date run on the nights of its part, and the other groups every HALVES nights", async () => {
   const scenarios = await everyScenario();
   const whole = expectedIds(scenarios, "all", "all");
   const nights = Array.from({ length: CYCLE }, (_, i) => list("--zone", "rotate", "--now", new Date(NIGHT + i * DAY).toISOString().replace(".000Z", "Z")).ids);
@@ -345,13 +345,13 @@ test("over a cycle of nights the runner lists every run of the drive: each date 
   for (const s of scenarios) {
     const ids = s.contexts ? s.contexts.map((c) => `${s.group}/${s.id} [${c.locale} ${c.timezoneId}]`) : [`${s.group}/${s.id}`];
     for (const id of ids) {
-      // The other groups run every second night; a date run with a context of its own runs in the one zone and the one part that ask for it; one without runs on the nights of its part, one in each zone.
+      // The other groups run every HALVES nights; a date run with a context of its own runs in the one zone and the one part that ask for it; one without runs on the nights of its part, one in each zone.
       const want = s.group !== "dates" ? CYCLE / HALVES : s.contexts ? 1 : ZONES.length;
       assert.equal(tally.get(id), want, `${id} is listed ${tally.get(id)} times in ${CYCLE} nights, not ${want}`);
-      // ...and never two nights running without it, nor two with it: the nights it is on alternate.
+      // ...and once in any HALVES nights running, never more and never none.
       if (s.group !== "dates") {
         const on = nights.map((ids) => ids.includes(id));
-        for (let i = 0; i + 1 < on.length; i++) assert.notEqual(on[i], on[i + 1], `${id} is ${on[i] ? "driven" : "left out"} on nights ${i} and ${i + 1} running`);
+        for (let i = 0; i + HALVES <= on.length; i++) assert.equal(on.slice(i, i + HALVES).filter(Boolean).length, 1, `${id} is not driven once in the ${HALVES} nights from night ${i}`);
       }
     }
   }
@@ -399,11 +399,11 @@ test("choosing a zone or a part never removes a scenario from the drive: across 
       if (s.group === "dates") assert.equal(inHalves.length, HALVES, `${s.id} (a date scenario) is cut by the half, which is for the other groups`);
       else assert.equal(inHalves.length, 1, `${s.group}/${s.id} is in ${inHalves.length} halves`);
     }
-    // The halves add up to the other groups, and neither is much the larger (a lopsided cut is a long night every second night).
+    // The halves add up to the other groups, and neither is much the larger (a lopsided cut is a long night every time its part comes round).
     const others = scenarios.filter((s) => s.group !== "dates");
     const perHalf = Array.from({ length: HALVES }, (_, h) => runsUnder(others, zone, "all", h));
     assert.equal(perHalf.reduce((a, b) => a + b, 0), runsUnder(others, zone, "all"), `the halves of the other groups do not add up: ${perHalf.join(" + ")}`);
-    assert.ok(Math.min(...perHalf) > others.length / HALVES * 0.85, `the hash cuts the other groups unevenly: ${perHalf.join(" / ")}`);
+    assert.ok(Math.min(...perHalf) > others.length / HALVES * 0.8, `the hash cuts the other groups unevenly: ${perHalf.join(" / ")}`);
     // The parts of one zone add up to the zone's whole date group (the other groups run in every part, so they are counted once).
     const date = scenarios.filter((s) => s.group === "dates");
     const sum = Array.from({ length: SHARDS }, (_, k) => runsUnder(date, zone, k)).reduce((a, b) => a + b, 0);
@@ -426,8 +426,8 @@ test("a scenario's part is a stable function of its id, so adding or removing a 
   assert.deepEqual([["keyboard", "a"], ["amounts", "a"], ["drafts", "scenario-1"], ["drafts", "scenario-2"]].map(([g, id]) => halfOf(g, id)), PINNED_HALVES);
 });
 
-/** `halfOf` of the four pairs pinned above, as the hash gave them on 22-11-2026. */
-const PINNED_HALVES = [0, 0, 0, 1];
+/** `halfOf` of the four pairs pinned above, as the hash gave them for four parts on 29-12-2026 ([0, 0, 0, 1] for two). */
+const PINNED_HALVES = [0, 2, 2, 3];
 
 // ── the report ─────────────────────────────────────────────────────────────────────────────────────────
 

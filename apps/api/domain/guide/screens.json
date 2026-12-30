@@ -374,6 +374,18 @@
   ]
  },
  {
+  "id": "firm:/accounting/suppliers-compared",
+  "name": "Suppliers compared across clients",
+  "section": "Accounting",
+  "words": [
+   "same supplier different treatment",
+   "tds withheld differently",
+   "coded differently",
+   "cross client supplier",
+   "gstin compare"
+  ]
+ },
+ {
   "id": "firm:/accounting/year-end",
   "name": "Year-end worklist",
   "section": "Accounting",

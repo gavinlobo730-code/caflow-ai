@@ -62,6 +62,7 @@ const EXTRA_SECTION_DESCRIPTIONS: Record<string, string> = {
   "/accounting/invoices": "Clients whose sales invoices need attention",
   "/accounting/purchases": "Clients whose purchase bills need attention",
   "/accounting/fixed-assets": "Clients with depreciation or fixed-asset items outstanding",
+  "/accounting/suppliers-compared": "One supplier's bills across clients, where they were treated differently",
   "/accounting/year-end": "Clients whose year-end closing needs attention",
   "/billing": "Manage CA firm fee engagements and invoices",
   "/migration": "Import a client's books from Tally, Busy, QuickBooks or Zoho",
