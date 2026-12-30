@@ -36,6 +36,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { formatDate } from "@/lib/dates/format";
 import { Toast, fyRange, CreditNote, lookupOriginalInvoices } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Body } from "@/lib/api/contract";
 
 // ── Credit Notes Tab ───────────────────────────────────────────────────────
 
@@ -178,7 +179,7 @@ export default function CreditNotes({
     let imported = 0;
     const workedBack: string[] = [];
     for (const note of notes) {
-      const result = await apiCall(noteCreatePath("/api/credit-notes/", importRatesIncludeGst), "POST", note, token);
+      const result = await apiCall(noteCreatePath("/api/credit-notes/", importRatesIncludeGst), "POST", note satisfies Body<"POST /api/credit-notes/">, token);
       if (result.success) workedBack.push(...importNotesOf(result.data));
       if (result.success) imported += 1;
       else errors.push(result.error ?? "Bulk import failed");

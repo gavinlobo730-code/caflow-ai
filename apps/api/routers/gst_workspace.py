@@ -19,10 +19,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from domain.day_text import day_text
+from models.answers import answers
+from models.gstr1_answers import Gstr1Kept
+from models.gstr3b_answers import Gstr3bKept
 from models.common import api_response
 from services.audit_service import audited
 from models.gst_period import PeriodMMYYYY, OptionalPeriodMMYYYY
 from core.authz import assert_client_access, can_access_client, can_reach_client, change_refusal, effective_client_ids
+from core.exceptions import refusal_sentence
 from core.permission_words import refused_sentence
 from core.permissions import can_user, rbac
 from core import db_provider
@@ -232,14 +236,12 @@ class GSTR2BUploadRequest(BaseModel):
 # a ROW id was unguarded.
 #
 #   * Endpoints that NAME a client get `assert_client_access` (404), placed
-#     BEFORE the `try` — every handler here ends in a bare `except Exception:
-#     return api_response(False, ...)` that would otherwise swallow the refusal
-#     into a 200 and downgrade the guard to a log line.
+#     BEFORE the `try` — every handler here ends in a bare `except Exception`
+#     that would otherwise turn the refusal into a generic failure.
 #
-#   * Endpoints addressed by a ROW id report a missing row as a 200 carrying
-#     {"success": false, "error": "Not found"}. A 404 refusal there would make
-#     the STATUS CODE the oracle, so they go through `_visible_or_none` and come
-#     back down the router's own not-found path.
+#   * Endpoints addressed by a ROW id go through `_visible_or_none`, so a row of
+#     somebody else's client comes back down the router's own not-found path and
+#     reads exactly as a missing one.
 
 def _visible_or_none(current_user: dict, rec: Optional[dict]) -> Optional[dict]:
     """`rec` if the caller may see its client, otherwise None."""
@@ -461,9 +463,8 @@ def _registration_refusal(status: str, firm_id: str, rec: dict) -> Optional[str]
     rubber-stamps it. save_gstr3b already refuses this at save time, but a
     registration recorded in error and corrected afterwards, or a return written
     before that check existed, would otherwise reach approval/filing unchecked.
-    Same registrations service the compute paths use; the HTTPException is
-    turned into the same api_response(False, ...) shape every other refusal in
-    update_gstr3b_status already returns, rather than the generic message there.
+    Same registrations service the compute paths use; its sentence is handed
+    back for update_gstr3b_status to refuse with, rather than the generic message there.
     (Moved out of that function unchanged, because it may not grow: the lint
     ratchet holds a function already over the complexity limit to its size.)"""
     if status not in ("ca_approved", "submitted") or _USE_MOCK:
@@ -474,7 +475,7 @@ def _registration_refusal(status: str, firm_id: str, rec: dict) -> Optional[str]
         regs.resolve(get_supabase(), firm_id, rec.get("client_id") or "",
                      rec.get("gstin") or None)
     except HTTPException as e:
-        return str(e.detail)
+        return refusal_sentence(e)
     return None
 
 
@@ -1064,7 +1065,7 @@ def _keep_built_return(current_user: dict, table: str, mock_store: dict, label: 
     return {"id": record["id"], "status": record["status"], "revised": bool(existing)}
 
 
-@router.post("/gstr3b/build")
+@router.post("/gstr3b/build", responses=answers(Gstr3bKept))
 def build_and_keep_gstr3b(req: FromBooksRequest, current_user: dict = Depends(rbac("gst", "compute"))):
     """Build GSTR-3B from the books and keep it as the period's draft, in one request (POST-A-619).
 
@@ -1115,7 +1116,7 @@ def build_and_keep_gstr3b(req: FromBooksRequest, current_user: dict = Depends(rb
     return api_response(True, {**data, "saved": saved})
 
 
-@router.post("/gstr1/build")
+@router.post("/gstr1/build", responses=answers(Gstr1Kept))
 def build_and_keep_gstr1(req: GSTR1FromBooksRequest, current_user: dict = Depends(rbac("gst", "compute"))):
     """Build GSTR-1 from the books and keep it as the period's draft, in one request (POST-A-619). A build with no
     validation error and no payload gap is kept as validated, as the browser's save did; any other as a draft.

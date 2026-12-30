@@ -5,6 +5,7 @@
  * SERVER works it out from the terms the person states (`domain/loans/deposit_maturity.py`). Where neither is given the amount is not known, and
  * the register says so. This file held a browser estimate by annual compounding, which is no bank's rule, until 24-12-2026 (POST-A-266).
  */
+import type { Answer } from "../api/contract.ts";
 import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
 
 export type InterestTerms = "paid_out" | "at_maturity" | "compounded";
@@ -31,13 +32,15 @@ export function receiptAmount(text: string, principalPaise: number): ReceiptAmou
 }
 
 /** The terms as the server takes them. A term the choice above it makes meaningless is sent as null, not as what was picked before. */
+type Compounding = Answer<"POST /api/accounting/fixed-deposits", "compounding_months">;
+
 export function termsToSend(form: { interest_terms: string; compounding_months: string; days_left_terms: string }): {
-  interest_terms: InterestTerms | null; compounding_months: number | null; days_left_terms: DaysLeft | null;
+  interest_terms: InterestTerms | null; compounding_months: Compounding | null; days_left_terms: DaysLeft | null;
 } {
   const terms = (form.interest_terms || null) as InterestTerms | null;
   return {
     interest_terms: terms,
-    compounding_months: terms === "compounded" && form.compounding_months ? Number(form.compounding_months) : null,
+    compounding_months: terms === "compounded" && form.compounding_months ? (Number(form.compounding_months) as Compounding) : null,
     days_left_terms: terms === null || terms === "paid_out" ? null : ((form.days_left_terms || null) as DaysLeft | null),
   };
 }

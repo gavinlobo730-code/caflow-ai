@@ -133,9 +133,8 @@ export default function MemberAccessDrawer({ userId, onClose, onSaved }: Props) 
       api.identity.permissionVocabulary(),
       api.identity.memberPermissions(userId),
     ]);
-    // Both endpoints answer 200 with {success:false} on a refusal, so an
-    // unchecked call would render an empty grid as though the person had no
-    // access at all — the failure mode this codebase keeps finding.
+    // An answer that did not succeed is never drawn as an empty grid, which
+    // would read as a person with no access at all.
     if (!vocab.success || !vocab.data) { setError(vocab.error ?? "Couldn't load the permission list."); return; }
     if (!one.success || !one.data) { setError(one.error ?? "Couldn't load this member's access."); return; }
     setVocabulary(vocab.data.permissions);

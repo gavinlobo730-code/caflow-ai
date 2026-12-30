@@ -83,6 +83,7 @@ import { FILING_POSTURE, type FilingPosture } from "@/lib/filing/posture";
 import { fetchBounded, jsonPlain, type Doing, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
 import { PRODUCT_NAME } from "../lib/brand.ts";
+import type { Body } from "@/lib/api/contract";
 
 interface Figure { label: string; paise?: number; text?: string }
 interface Cell { text?: string; paise?: number }
@@ -163,7 +164,7 @@ export default function FilingDemoWizard({
     try {
       const r = await apiFetch(`/api/filing-demo/${flow}/record`, {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, ref: refData }),
+        body: JSON.stringify({ client_id: clientId, ref: refData } satisfies Body<"POST /api/filing-demo/{flow}/record">),
       }, "write");
       if (!r.success) { setRecordError(r.error ?? "The filing was not recorded."); return; }
       const d = r.data as { reference?: string; recorded?: string };
@@ -181,7 +182,7 @@ export default function FilingDemoWizard({
       try {
         const r = await apiFetch(`/api/filing-demo/${flow}/preview`, {
           method: "POST",
-          body: JSON.stringify({ client_id: clientId, ref: refData }),
+          body: JSON.stringify({ client_id: clientId, ref: refData } satisfies Body<"POST /api/filing-demo/{flow}/preview">),
         });
         if (cancelled) return;
         if (!r.success) { setError(r.error ?? "Could not start the demo."); return; }

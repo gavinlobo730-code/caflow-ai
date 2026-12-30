@@ -2,7 +2,7 @@
 
 /** One year of one form: read when the year changes, and saved whole, the server answering with the form as it then stands (POST-A-614). */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LLP, readLlp, saveLlp } from "@/lib/llp/llpAnnual";
+import { LLP, readLlp } from "@/lib/llp/llpAnnual";
 
 export function useLlpForm<T>(clientId: string, path: "form-8" | "form-11", year: string, shape: (data: unknown) => T | null) {
   const [form, setForm] = useState<T | null>(null);
@@ -24,17 +24,17 @@ export function useLlpForm<T>(clientId: string, path: "form-8" | "form-11", year
   }, [at]);
   useEffect(() => { load(); }, [load]);
 
-  /** Null when it was saved, else the sentence to show. */
-  const save = useCallback(async (answers: unknown): Promise<string | null> => {
+  /** Sends what `send` sends, which each panel writes out so that it is held to its own form. Null when it was saved, else the sentence to show. */
+  const save = useCallback(async (send: () => Promise<unknown>): Promise<string | null> => {
     const mine = ++latest.current;
     setSaving(true);
     try {
-      const got = shaped.current(await saveLlp(at, "PUT", answers));
+      const got = shaped.current(await send());
       if (got && mine === latest.current) setForm(got);
       return null;
     } catch (e) { return e instanceof Error ? e.message : "That did not save."; }
     finally { setSaving(false); }
-  }, [at]);
+  }, []);
 
   return { form, error, saving, load, save };
 }

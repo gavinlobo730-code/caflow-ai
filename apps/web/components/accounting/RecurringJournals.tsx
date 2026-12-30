@@ -248,7 +248,6 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
     // The screen writes two lines; the model holds N (migration 377), so a
     // rent journal with its GST needs no schema change when the form grows.
     const body = {
-      client_id: form.client_id,
       name: form.name.trim(),
       frequency: form.frequency,
       day_of_month: form.day_of_month,
@@ -267,7 +266,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
     try {
       const res = editing
         ? await api.recurringJournals.update(editing.id, body)
-        : await api.recurringJournals.create(body);
+        : await api.recurringJournals.create({ client_id: form.client_id, ...body });
       if (!res.success) throw new Error(res.error ?? "Failed to save");
       setModalOpen(false);
       await load();

@@ -15,6 +15,21 @@ therefore overrides it.
 """
 import pytest
 
+from tests import _answers_checked
+
+# Before any router is imported, because a router takes the envelope by name (POST-A-033).
+_answers_checked.install()
+
+
+@pytest.fixture(autouse=True)
+def _every_answer_is_what_its_route_says_it_answers():
+    """A route that says what it answers (`models.answers`) is held to it by every test that reaches it."""
+    _answers_checked.PROBLEMS.clear()
+    yield
+    problems = list(dict.fromkeys(_answers_checked.PROBLEMS))
+    _answers_checked.PROBLEMS.clear()
+    assert not problems, "\n".join(problems)
+
 
 # ── `--subsystem payroll`: run the tests of one part of the product (POST-A-191; tests/_subsystems.py says why no file was moved) ──────────
 

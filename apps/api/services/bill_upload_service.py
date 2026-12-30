@@ -33,6 +33,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import HTTPException
+from core.exceptions import refusal_sentence
 from domain.day_text import day_text
 from domain.purchases import supplier_date
 
@@ -334,7 +335,7 @@ def _finish(current_user: dict, item: dict, extracted: dict, reading: dict, vend
     try:
         bill = _make_draft(current_user, item, extracted, vendor_id)
     except HTTPException as exc:
-        detail = str(exc.detail)
+        detail = refusal_sentence(exc)
         if exc.status_code == 422 and detail.startswith("No vendor on this client's books"):
             _set_reading(firm_id, item["id"], "needs_vendor", reading, warnings, None)
         else:

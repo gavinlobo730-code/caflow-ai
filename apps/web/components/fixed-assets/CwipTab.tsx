@@ -34,6 +34,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
+import type { Body } from "@/lib/api/contract";
 interface Project {
   id: string;
   project_code: string | null;
@@ -139,7 +140,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
     try {
       await request(`/api/cwip/${p.id}/status`, {
         method: "PUT",
-        body: JSON.stringify({ client_id: clientId, status, on_date: todayIstISO() }),
+        body: JSON.stringify({ client_id: clientId, status, on_date: todayIstISO() } satisfies Body<"PUT /api/cwip/{cwip_id}/status">),
       });
       await load();
     } catch (e) {
@@ -409,7 +410,7 @@ function ProjectModal({ clientId, onClose, onSaved }: {
           approved_completion_date: approvedDate || null,
           approved_cost_paise: paiseFromRupeeInput(approvedCost),
           expected_completion_date: expected || null,
-        }),
+        } satisfies Body<"POST /api/cwip">),
       });
       onSaved();
     } catch (e) {
@@ -477,7 +478,7 @@ function CostModal({ clientId, project, onClose, onSaved }: {
         body: JSON.stringify({
           client_id: clientId, incurred_on: incurred,
           description: description.trim(), amount_paise: paise,
-        }),
+        } satisfies Body<"POST /api/cwip/{cwip_id}/costs">),
       });
       onSaved();
     } catch (e) {
@@ -527,7 +528,7 @@ function CapitaliseModal({ clientId, project, onClose, onSaved }: {
         body: JSON.stringify({
           client_id: clientId, put_to_use_date: readyOn,
           useful_life_years: life ? Number(life) : null,
-        }),
+        } satisfies Body<"POST /api/cwip/{cwip_id}/capitalise">),
       });
       onSaved();
     } catch (e) {

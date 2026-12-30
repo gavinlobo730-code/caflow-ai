@@ -73,9 +73,9 @@ test("no screen asks the CA to TYPE a GSTIN for a return", () => {
 test("every compute call on the client tabs carries the choice", () => {
   const src = code(CLIENT_PAGE);
   for (const endpoint of ["/api/gst/gstr1/from-books", "/api/gst/gstr3b/from-books"]) {
-    const at = src.indexOf(endpoint);
+    const at = src.indexOf(`>("${endpoint}"`);
     assert.ok(at >= 0, `${endpoint} is no longer called from the client tab`);
-    const call = src.slice(at, at + 420);
+    const call = src.slice(at, at + 520);
     assert.match(call, /withRegistration\(/,
       `${endpoint} is called without the chosen registration — only the primary can be built`);
   }

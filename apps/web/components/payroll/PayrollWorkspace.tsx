@@ -6,7 +6,6 @@ import { useFirstRead } from "@/lib/loading/firstRead";
 import { useSearchParams } from "next/navigation";
 import { Users, CalendarDays, Receipt, Plus, Play, FileText, TrendingUp, IndianRupee, Download, Upload, CreditCard, Settings, Scale, History, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getFirmId } from "@/lib/data/getFirmId";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import Link from "next/link";
 import { openedForHref } from "@/lib/payroll/openedFor";
@@ -611,9 +610,6 @@ export default function PayrollPage() {
   const [tab, setTab] = useState<Tab>("inputs");
   const [openDoc, setOpenDoc] = useState<string | null>(null);
   const [openDocTab, setOpenDocTab] = useState<string | null>(null);
-  const [firmId, setFirmId] = useState<string>("");
-
-  useEffect(() => { getFirmId().then(setFirmId).catch(() => {}); }, []);
 
   const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: "inputs",   label: "Inputs",   icon: Users },
@@ -716,7 +712,7 @@ export default function PayrollPage() {
           <div className="space-y-6">
             <DashboardTab clientId={clientId} />
             <EmployeesTab clientId={clientId} />
-            <SalaryStructuresTab clientId={clientId} firmId={firmId} />
+            <SalaryStructuresTab clientId={clientId} />
           </div>
         )}
         {/* POST-A-096: a ledger row's settlement arrives as ?tab=inputs&doc=<settlement id> and opens the settlement AS RECORDED. The
@@ -736,7 +732,7 @@ export default function PayrollPage() {
         {tab === "leave"    && <ClientLeaveTab clientId={clientId} />}
         {tab === "claims"   && <ClientClaimsTab clientId={clientId} />}
 
-        {tab === "register" && <RunsTab clientId={clientId} firmId={firmId} openDoc={openDoc} />}
+        {tab === "register" && <RunsTab clientId={clientId} openDoc={openDoc} />}
         {/* RELEASE — lock, pay, and (rarely) reverse. One lifecycle, one place. */}
         {tab === "release"  && <ReleaseTab clientId={clientId} />}
         {/* OUTPUTS — this client-month's shelf, every file server-built. */}

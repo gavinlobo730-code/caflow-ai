@@ -337,8 +337,6 @@ def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: s
     # REUSE the sales engine (GST, place of supply, insert, timeline), as a billing schedule's draft does.
     from routers.sales_invoices import create_invoice
     resp = create_invoice(inv_in, current_user)
-    if not resp.get("success") or not (resp.get("data") or {}).get("id"):
-        raise HTTPException(500, resp.get("error") or "The draft invoice could not be created, so no time was marked as billed.")
     invoice = resp["data"]
 
     ids = [e["id"] for e in entries]

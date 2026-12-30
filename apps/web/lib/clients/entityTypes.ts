@@ -1,3 +1,5 @@
+import type { EntityType } from "../api/contract.ts";
+
 // The legal forms a client, or the firm itself, may be recorded as: the values `clients.entity_type` may hold
 // (migration 453 added the last three).
 //
@@ -6,7 +8,7 @@
 // second copy. It is pinned from the Python side against models/client.EntityType
 // (tests/test_a_huf_aop_and_boi_have_their_own_tax_basis.py), because a list asserted against its own copy passes
 // whenever both drift together.
-export const ENTITY_TYPES = [
+export const ENTITY_TYPES: EntityType[] = [
   "Proprietorship", "Partnership", "LLP", "Private Limited",
   "Public Limited", "Trust", "Society", "Individual",
   "HUF", "AOP", "BOI",

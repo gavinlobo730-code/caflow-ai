@@ -23,10 +23,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const GST = fs.readFileSync(path.join(WEB, "components/gst/GstWorkspace.tsx"), "utf8");
-const ATT = fs.readFileSync(path.join(WEB, "app/payroll/attendance/page.tsx"), "utf8");
+const GST = withoutTypes(fs.readFileSync(path.join(WEB, "components/gst/GstWorkspace.tsx"), "utf8"));
+const ATT = withoutTypes(fs.readFileSync(path.join(WEB, "app/payroll/attendance/page.tsx"), "utf8"));
 
 /** Source with comments stripped — what actually runs and renders. */
 function code(src: string): string {

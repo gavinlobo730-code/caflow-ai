@@ -45,6 +45,7 @@ import routers.gst as gst_router
 import services.gst_return_service as grs
 import services.gst_filing_record_service as filing_record
 from domain.gst import registrations, return_period
+from tests import _gst_answers
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
 import routers.sales_invoices as si
@@ -561,7 +562,7 @@ def test_the_compute_path_reads_the_registrations_own_frequency(monkeypatch):
                             filing_frequency=registrations.QUARTERLY))
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(gst_router.gst_return_service, "gstr3b_from_books",
-                        lambda *a, **k: seen.update(k) or {})
+                        lambda *a, **k: seen.update(k) or _gst_answers.gstr3b())
     gst_router.gstr3b_from_books_endpoint(
         gst_router.FromBooksRequest(client_id="CLI", period=JUNE),
         current_user=CALLER)
@@ -581,7 +582,7 @@ def test_a_caller_may_state_the_frequency_and_wins(monkeypatch):
                             filing_frequency=registrations.MONTHLY))
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(gst_router.gst_return_service, "gstr3b_from_books",
-                        lambda *a, **k: seen.update(k) or {})
+                        lambda *a, **k: seen.update(k) or _gst_answers.gstr3b())
     gst_router.gstr3b_from_books_endpoint(
         gst_router.FromBooksRequest(client_id="CLI", period=JUNE,
                                     filing_frequency=registrations.QUARTERLY),

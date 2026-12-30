@@ -85,8 +85,7 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
       if (entityType && entityType !== (identity?.entity_type ?? "")) body.entity_type = entityType;
       if (Object.keys(body).length === 0) { setOpen(false); return; }
       const r = await api.practice.updateIdentity(body) as ApiResp<unknown>;
-      // This router answers a refusal as HTTP 200 with {success: false} — an
-      // unchecked call shows "saved" for a request the server declined.
+      // A refusal is thrown with its own sentence (POST-A-033) and told in the catch.
       if (!r?.success) { setError(r?.error ?? "Couldn't save the identity."); return; }
       setOpen(false);
       onSaved();
@@ -223,9 +222,8 @@ function PracticeOverview() {
     try {
       const p = await api.practice.get() as ApiResp<unknown>;
       if (!firstRead.isLatest(read)) return;   // a later read has been asked for: its answer is the one to show
-      // This router answers a refusal as HTTP 200 with {success: false}; an
-      // unchecked read would fall through to the "Set up your Practice" screen
-      // below for a request the server declined.
+      // An answer that did not succeed never falls through to the "Set up your
+      // Practice" screen below.
       if (!p?.success) { firstRead.failed(read); setError(p?.error ?? "Failed to load Practice"); return; }
       const status = objectOrNull<{
         provisioned?: boolean; can_provision?: boolean; identity?: PracticeIdentity | null;

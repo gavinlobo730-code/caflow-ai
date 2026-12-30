@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { formatDate } from "@/lib/dates/format";
+import type { Body } from "@/lib/api/contract";
 
 /** The sheet is read for `session.status`, `session.reference_no` and `session.count_date` (POST-A-360): a sheet without its session is
  *  no sheet, so it is checked where it is loaded and not thrown on at the first read. */
@@ -82,7 +83,7 @@ export function StockCountSheetPanel({
         const t = typed[l.service_catalogue_id];
         const decision = itc[l.service_catalogue_id];
         if (t === undefined && decision === undefined) return [];
-        const entry: Record<string, unknown> = { service_catalogue_id: l.service_catalogue_id };
+        const entry: Body<"PATCH /api/inventory/count-sessions/{session_id}">["entries"][number] = { service_catalogue_id: l.service_catalogue_id };
         if (t !== undefined) {
           // Blank is NOT COUNTED, which is not zero — the server refuses a
           // blank line and a zero count writes the item's stock off.

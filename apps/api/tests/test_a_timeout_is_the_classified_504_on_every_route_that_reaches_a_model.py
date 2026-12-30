@@ -33,6 +33,7 @@ import routers.document_intelligence_v2 as v2
 from core.auth import get_current_user
 from domain import financial_analysis_service as fa
 from domain.ai_copilot_service import AICopilotService
+from tests._route_answer import answer, from_response
 
 _RealAsyncClient = httpx.AsyncClient
 PARTNER = {"id": "u1", "auth_user_id": "u1", "firm_id": "F-504", "role": "Partner", "email": "p@f"}
@@ -93,8 +94,8 @@ def test_the_firm_copilot_route(groq_never_answers, monkeypatch):
     monkeypatch.setattr(cp, "check_rate_limit", lambda *a, **k: None)
     monkeypatch.setattr(cp, "_build_firm_context", lambda *a, **k: "Clients: 2")
     body = cp.CopilotRequest(message="What is due?", conversation_history=[])
-    out = asyncio.run(cp.copilot_chat(request=None, body=body, current_user=PARTNER))
-    assert out["success"] is False and SENTENCE in out["error"]
+    out = answer(asyncio.run, cp.copilot_chat(request=None, body=body, current_user=PARTNER))
+    assert out["success"] is False and out["status_code"] == 504 and SENTENCE in out["error"]
 
 
 def test_the_copilots_domain_layer(groq_never_answers, monkeypatch):
@@ -111,7 +112,7 @@ def test_invoice_extraction_from_a_pdf(groq_never_answers, monkeypatch):
                                 files={"file": ("i.pdf", _pdf(), "application/pdf")},
                                 data={"client_id": "c-1"})
     assert r.status_code == 504, r.text
-    body = r.json()
+    body = from_response(r)
     assert body["success"] is False and SENTENCE in body["error"]
     assert "AI extraction failed" not in body["error"], "the generic sentence is for unclassified failures"
 
@@ -122,7 +123,7 @@ def test_invoice_extraction_from_a_photograph(gemini_never_answers, monkeypatch)
                                 files={"file": ("b.jpg", b"\xff\xd8\xff x", "image/jpeg")},
                                 data={"client_id": "c-1"})
     assert r.status_code == 504, r.text
-    assert SENTENCE in r.json()["error"] and "Gemini" in r.json()["error"]
+    assert SENTENCE in from_response(r)["error"] and "Gemini" in from_response(r)["error"]
 
 
 def test_notice_extraction(groq_never_answers, monkeypatch):
@@ -131,7 +132,7 @@ def test_notice_extraction(groq_never_answers, monkeypatch):
     r = _client(v2.router).post("/api/document-intelligence-v2/notices/extract",
                                 json={"client_id": "c-1", "document_text": "A notice."})
     assert r.status_code == 504, r.text
-    assert SENTENCE in r.json()["error"]
+    assert SENTENCE in from_response(r)["error"]
     assert v2._MOCK_NOTICES == {}, "a failed reading stores nothing"
 
 

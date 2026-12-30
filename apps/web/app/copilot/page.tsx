@@ -20,8 +20,11 @@ import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { MyTasksPanel, ProposedTaskChangeCard, type MyTask, type ProposedTaskChange } from "@/components/ai/MyTasks";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { AI_NAME } from "@/lib/brand";
+import type { Body } from "@/lib/api/contract";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
+
+type ContextType = NonNullable<Body<"POST /api/copilot/conversations">["context_type"]>;
 
 interface Conversation {
   id: string;
@@ -226,7 +229,7 @@ export default function CopilotPage() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [contextType, setContextType] = useState("global");
+  const [contextType, setContextType] = useState<ContextType>("global");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   // Distinguish "fetch failed" from "genuinely none yet" — a masked failure
   // here used to render as "No conversations yet" / "All insights have been
@@ -429,7 +432,7 @@ export default function CopilotPage() {
               <Select
                 aria-label="Context for the question"
                 value={contextType}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setContextType(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setContextType(e.target.value as ContextType)}
                 size="sm" className="text-ps-label w-auto"
               >
                 {CONTEXT_CHOICES.map((c) => (

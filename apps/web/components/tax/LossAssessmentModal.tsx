@@ -20,6 +20,7 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import { returnYearText } from "@/lib/income-tax/assessmentYear";
 import { formatWhole } from "@/lib/money/format";
 import { toast } from "@/components/ui/use-toast";
+import type { Body } from "@/lib/api/contract";
 
 /** The longest order reference the server keeps (migration 856). */
 const MAX_ORDER_CHARS = 200;
@@ -141,7 +142,7 @@ export function LossAssessment({ loss, canEdit, apiFetch, onSaved }: {
     setError(null);
     try {
       const res = await apiFetch(`/api/itr/bf-losses/${encodeURIComponent(loss.id)}/assessment`, {
-        method: "POST", body: JSON.stringify({ assessed_amount_paise: amountPaise, assessment_order_reference: order, reason }),
+        method: "POST", body: JSON.stringify({ assessed_amount_paise: amountPaise, assessment_order_reference: order, reason } satisfies Body<"POST /api/itr/bf-losses/{loss_id}/assessment">),
       });
       if (!res?.success) {
         setError(res?.error ?? "The assessment was not recorded.");

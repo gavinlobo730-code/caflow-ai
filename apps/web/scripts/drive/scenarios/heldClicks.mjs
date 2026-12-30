@@ -20,7 +20,7 @@
  */
 import assert from "node:assert/strict";
 import { expectWrites, sameTickDouble, until } from "../kit.mjs";
-import { ok } from "../stub.mjs";
+import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW } from "../fixtures.mjs";
 import {
   atGstr1, atTdsReturns, openCapitalGainsRegisterTab, openGstr3bMarkFiled, openHousePropertyWorksheet, typeAndLeave,
@@ -109,6 +109,27 @@ export const scenarios = [
       await page.getByLabel(`Type ${CLIENT_ROW.client_name} to confirm`).fill(CLIENT_ROW.client_name);
       await sameTickDouble(page.getByRole("button", { name: "Delete Permanently", exact: true }));
       await expectWrites(stub, new RegExp(`/api/clients/${CLIENT_ID}$`), 1, "Delete Permanently pressed twice", "DELETE");
+    },
+  },
+  {
+    id: "a-client-with-records-is-not-deleted-and-the-screen-says-what-stands-in-the-way",
+    title: "Clients > Delete Permanently: a refusal lists what stands in the way and offers Archive instead (POST-A-033)",
+    async run(env) {
+      const { page, stub } = env;
+      stub.route({ method: "DELETE", re: new RegExp(`/api/clients/${CLIENT_ID}$`), ...refuse({
+        message: "Client cannot be permanently deleted because historical records exist. Archive the client instead.",
+        blockers: ["2 active work item(s)", "1 fee invoice(s) on record"] }, 409) });
+      await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
+      const row = page.locator("tr, [role=row], a, div").filter({ hasText: CLIENT_ROW.client_name }).filter({ has: page.getByTitle("More actions") }).last();
+      await row.hover();
+      await row.getByTitle("More actions").click();
+      await page.getByRole("button", { name: /Permanent Delete/ }).click();
+      await page.getByLabel(`Type ${CLIENT_ROW.client_name} to confirm`).fill(CLIENT_ROW.client_name);
+      await page.getByRole("button", { name: "Delete Permanently", exact: true }).click();
+      await page.getByText("2 active work item(s)", { exact: true }).waitFor();
+      await page.getByText("1 fee invoice(s) on record", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Archive Instead", exact: true }).click();
+      await page.getByRole("heading", { name: "Archive Client" }).waitFor();
     },
   },
   {

@@ -27,8 +27,6 @@ _INTERP = re.compile(r"\$\{[^}]*\}")
 DYNAMIC = {
     "/api/audit/entity/zz": "lib/api builds the tail across a line break "
                             "(`/api/audit/entity/${type}/` + `${id}`)",
-    "/api/income-tax/presumptive/zz": "the scheme is one of 44ad/44ada/44ae, each "
-                                      "its own route",
     "/api/recurring-invoices/zz/zz": "`${action}` is pause/resume/archive, each its "
                                      "own route",
     "/api/tds/26q/compute": "named in a doc comment in lib/data/tds.ts, not called",

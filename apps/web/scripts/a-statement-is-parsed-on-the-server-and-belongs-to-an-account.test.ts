@@ -55,7 +55,8 @@ function code(file: string): string {
 
 test("no screen posts an already-parsed statement", () => {
   const offenders = sources(ROOT)
-    .filter(f => !/lib\/api\/index\.ts$/.test(f))      // the transport, not a caller
+    // the transport and the generated list of what every route takes, not callers
+    .filter(f => !/lib\/api\/index\.ts$|contract\/routes\.generated\.ts$/.test(f))
     .filter(f => /statements\/import|importStatement\s*\(/.test(code(f)));
   assert.deepEqual(offenders.map(f => path.relative(ROOT, f)), [],
     "/statements/import takes rows somebody has already parsed. The browser " +

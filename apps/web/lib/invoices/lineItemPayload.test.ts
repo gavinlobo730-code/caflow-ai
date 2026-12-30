@@ -3,7 +3,7 @@
 //   node --experimental-strip-types --test lib/invoices/lineItemPayload.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cessPayload, toInvoiceLinePayload } from "./lineItemPayload.ts";
+import { cessPayload, toInvoiceLinePayload, toNoteLinePayload } from "./lineItemPayload.ts";
 import { cessInputsFromStored, linesCarryCess } from "./gst.ts";
 
 test("sends gst_rate_percent (the field InvoiceLineIn actually declares), never gst_rate_bps", () => {
@@ -81,4 +81,11 @@ test("a line sends the sales ledger it names, and nothing where none was chosen"
   } as unknown as Parameters<typeof toInvoiceLinePayload>[0];
   assert.equal(toInvoiceLinePayload({ ...line, incomeAccountId: "a4" }).income_account_id, "a4");
   for (const none of [null, "", undefined]) assert.equal("income_account_id" in toInvoiceLinePayload({ ...line, incomeAccountId: none }), false);
+});
+
+test("a sales note's line leaves out what its route would ignore", () => {
+  const line = { description: "Item", hsn_sac: "8471", qty: "2", rate: "10", gst_rate: 18, discountPercent: "5", salesOrderLineId: "L1", cessPercent: "1" };
+  const { discount_percent_bps, sales_order_line_id, ...rest } = toInvoiceLinePayload(line);
+  assert.deepEqual([discount_percent_bps, sales_order_line_id], [500, "L1"]);
+  assert.deepEqual(toNoteLinePayload(line), rest);
 });

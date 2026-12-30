@@ -61,7 +61,7 @@ const SEEDS: [string, string][] = [
 test("a document detail loader returns a detail only if it has its lines", () => {
   for (const [file, type] of DETAILS) {
     const src = read(file);
-    assert.match(src, new RegExp(`objectWithLists<${type}>\\(\\s*r\\.data\\s*,\\s*"lines"\\s*\\)`), `${file} must narrow the ${type} it loads`);
+    assert.match(src, new RegExp(`objectWithLists(?:<${type}>)?\\(\\s*r\\.data\\s*,\\s*"lines"\\s*\\)`), `${file} must narrow the ${type} it loads`);
     assert.ok(!new RegExp(`r\\.data as ${type}`).test(src), `${file} casts the payload to ${type} again`);
   }
 });

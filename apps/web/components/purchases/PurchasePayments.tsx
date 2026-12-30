@@ -47,6 +47,7 @@ import { useSaveKey } from "@/lib/api/saveKey";
 import { fmt, fyRange, toDate, type CurrencyOption } from "@/components/purchases/purchasesShared";
 import { mainAction } from "@/lib/keys/onScreen";
 import { useAsksForNew } from "@/lib/keys/useAsksForNew";
+import type { Body } from "@/lib/api/contract";
 
 // ── Payments ───────────────────────────────────────────────────────────────
 
@@ -267,7 +268,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       purchase_bill_id: isForeign ? (billId || undefined) : undefined,
       allocations: allocations.length ? allocations : undefined,
       // Sent only when there is one; the server applies the rules (POST-B-172).
-      ...(!isForeign && (discountPaise ?? 0) > 0 ? { discount_paise: discountPaise } : {}),
+      ...(!isForeign && (discountPaise ?? 0) > 0 ? { discount_paise: discountPaise ?? 0 } : {}),
       currency: isForeign ? currency : undefined,
       exchange_rate: isForeign ? exchangeRate : undefined,
       ...tdsRatePayload({ drawn: isForeign && !billId && asksForTheTdsRate, rate: tdsRate, day: tdsRateDay, recorded: false }),
@@ -411,7 +412,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       const result = await apiCall(
         "/api/purchase-payments",
         "POST",
-        paymentBody(amtPaise),
+        paymentBody(amtPaise) satisfies Body<"POST /api/purchase-payments">,
         token
       , { timeoutMs: HELD_DIALOG_MS, saveKey: saveKey.current() });
       if (!result.success) throw new Error(result.error ?? "Failed to record payment");
@@ -463,7 +464,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     try {
       const token = await getAuthToken();
       const result = await apiCall(`/api/purchase-payments/${p.id}/reverse`, "POST",
-        { reversal_date: toDate() }, token, { timeoutMs: HELD_DIALOG_MS });
+        { reversal_date: toDate() } satisfies Body<"POST /api/purchase-payments/{payment_id}/reverse">, token, { timeoutMs: HELD_DIALOG_MS });
       if (!result.success) throw new Error(result.error ?? "Failed to reverse payment");
       setMsg({ type: "ok", text: `${p.payment_no} reversed — journal and bill outstanding rolled back` });
       load();

@@ -3,6 +3,7 @@ import { getAuthToken } from "@/lib/invoices/shared";
 import { jsonPlain } from "./failureSentence";
 import { BASE_URL, downloadFile, errorMessage, request, type ApiResp } from "./index";
 import { fetchUpload, type UploadProgress } from "./uploadWithProgress";
+import type { Body } from "@/lib/api/contract";
 
 export interface InvoiceLook {
   tagline: string | null; accent_colour: string | null; bank_account_id: string | null; upi_id: string | null; footer_text: string | null; mail_opening: string | null;
@@ -17,7 +18,7 @@ const of = (clientId: string) => `client_id=${encodeURIComponent(clientId)}`;
 
 export const invoiceLookApi = {
   read: (clientId: string) => request<ApiResp<InvoiceLookAnswer>>(`/api/invoice-look?${of(clientId)}`),
-  save: (clientId: string, look: InvoiceLook) => request<ApiResp<InvoiceLookAnswer>>(`/api/invoice-look?${of(clientId)}`, { method: "PUT", body: JSON.stringify(look) }),
+  save: (clientId: string, look: InvoiceLook) => request<ApiResp<InvoiceLookAnswer>>(`/api/invoice-look?${of(clientId)}`, { method: "PUT", body: JSON.stringify(look satisfies Body<"PUT /api/invoice-look">) }),
   removeLogo: (clientId: string) => request<ApiResp<InvoiceLookAnswer>>(`/api/invoice-look/logo?${of(clientId)}`, { method: "DELETE" }),
   sample: (clientId: string) => downloadFile(`/api/invoice-look/sample?${of(clientId)}`, "sample-invoice.pdf"),
   /** Multipart, so it cannot go through `request`. */

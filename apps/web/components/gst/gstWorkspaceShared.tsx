@@ -31,8 +31,12 @@ export async function getToken(): Promise<string> {
  *  `resp.error ?? "Upload failed"` on this page showed the fallback over the
  *  sentence the server wrote — the 2B upload's 422 ("this file is for another
  *  month / another registration") among them. `errorMessage` reads a string
- *  detail, an array of them, and a body that is not JSON at all. */
-export async function apiFetch(path: string, opts?: RequestInit, asked?: Doing) {
+ *  detail, an array of them, and a body that is not JSON at all.
+ *
+ *  `T` is what the route says it answers: `apiFetch<Data<"POST /api/…">>`. */
+export async function apiFetch<T = UntypedJson>(
+  path: string, opts?: RequestInit, asked?: Doing,
+): Promise<{ success: true; data: T; error?: string | null } | { success: false; data: null; error: string | null }> {
   const token = await getToken();
   // A request that gets no answer, and a page that is not JSON, are said in the product's words (POST-A-406), by what the request was.
   // What the request was: its method, unless the caller says it is an estimator that persists nothing (a POST that only asks, such as "Compute from Books").
@@ -46,7 +50,7 @@ export async function apiFetch(path: string, opts?: RequestInit, asked?: Doing) 
     },
   }, doing);
   if (!res.ok) return { success: false, data: null, error: await errorMessage(res) };
-  return jsonPlain<UntypedJson>(res, doing);
+  return jsonPlain<{ success: true; data: T }>(res, doing);
 }
 
 

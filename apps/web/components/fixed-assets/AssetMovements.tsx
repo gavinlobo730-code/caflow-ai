@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 
 interface Movement {
   id: string;
@@ -134,7 +135,7 @@ export function AssetMovements({ assetId, onMoved }: {
           body: JSON.stringify({
             moved_on: form.moved_on, from_location: opened.location, from_custodian: opened.custodian,
             to_location: form.to_location, to_custodian: form.to_custodian, note: form.note || null,
-          }),
+          } satisfies Body<"POST /api/fixed-assets/{asset_id}/movements">),
         });
       } catch (e) {
         await refused(e instanceof Error && e.message ? e.message : "The movement was not recorded.");

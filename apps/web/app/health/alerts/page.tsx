@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -76,7 +77,7 @@ export default function HealthAlertsPage() {
   async function handleResolve(alertId: string) {
     setResolving(alertId);
     try {
-      const json = await apiFetch(`/api/health/alerts/${alertId}/resolve`, { method: "POST", body: JSON.stringify({}) });
+      const json = await apiFetch(`/api/health/alerts/${alertId}/resolve`, { method: "POST", body: JSON.stringify({} satisfies Body<"POST /api/health/alerts/{alert_id}/resolve">) });
       if (json.success) setAlerts((prev) => prev.filter((a) => a.id !== alertId));
     } catch (e) {
       // Said, not swallowed: a resolve that did not answer may have landed, and the alert would sit on the list as if nothing had been asked.

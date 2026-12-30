@@ -13,6 +13,8 @@ import PeriodPicker from "@/components/PeriodPicker";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { formatPaise, formatMoney } from "@/lib/services/formatting";
 import { formatDate } from "@/lib/dates/format";
+import { failureSentence } from "@/lib/api/failureSentence";
+import { ErrorState } from "@/components/ui/states";
 import { splitPeriodColumns, type PeriodMode, type LedgerSpan } from "@/lib/dates/periods";
 import { Select } from "@/components/ui/field";
 
@@ -80,6 +82,8 @@ export function FXReports({ clientId, financialYear, onFinancialYearChange, ledg
   const [data, setData] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // Why the report could not be read, kept apart from a report with nothing in it: a failed read once said "No foreign-currency activity" (POST-A-033).
+  const [failed, setFailed] = useState<string | null>(null);
 
   // Every view was locked to the financial year — exposure and open balances as
   // of year end, realized and rate audit across the whole year — so a CA could
@@ -100,7 +104,7 @@ export function FXReports({ clientId, financialYear, onFinancialYearChange, ledg
 
   const load = useCallback(async () => {
     if (!clientId || clientId === "_placeholder") return;
-    setLoading(true); setLoaded(false);
+    setLoading(true); setLoaded(false); setFailed(null);
     const { start, end } = period;
     type FXResp = { success: boolean; data: unknown };
     try {
@@ -110,10 +114,10 @@ export function FXReports({ clientId, financialYear, onFinancialYearChange, ledg
       else if (view === "unrealized") res = await api.accounting.fxReports.unrealized({ client_id: clientId, period_end: end }) as FXResp;
       else if (view === "open") res = await api.accounting.fxReports.openBalances({ client_id: clientId, as_of: end }) as FXResp;
       else res = await api.accounting.fxReports.rateAudit({ client_id: clientId, start_date: start, end_date: end }) as FXResp;
-      setData(res && res.success ? res.data : null);
-    } catch {
-      // Degrade to empty, never an infinite skeleton (matches every other report here).
+      setData(res.data);
+    } catch (e) {
       setData(null);
+      setFailed(failureSentence(e, "This report could not be read.", "read"));
     } finally {
       setLoading(false); setLoaded(true);
     }
@@ -164,7 +168,7 @@ export function FXReports({ clientId, financialYear, onFinancialYearChange, ledg
                        : <>{period.label} — <span className="text-ps-label">{period.start}</span> to <span className="text-ps-label">{period.end}</span></>}
       </p>
 
-      {loading ? <TableSkeleton cols={5} rows={5} /> : !loaded ? null : (
+      {loading ? <TableSkeleton cols={5} rows={5} /> : !loaded ? null : failed ? <ErrorState message={failed} onRetry={load} /> : (
         <FXReportBody view={view} data={data} byC={byC}
                      clientId={clientId} periodEnd={period.end} onPosted={load} />
       )}

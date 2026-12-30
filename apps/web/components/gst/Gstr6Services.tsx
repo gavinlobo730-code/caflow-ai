@@ -31,6 +31,7 @@ export function Gstr6Services(part: Gstr6Part) {
   });
 
   async function answer(line: IsdLine, recipients: string[]) {
+    if (line.kind === "transfer_back" || line.kind === "cancelled_bill") return;          // these follow the document they answer and are never asked about
     onProblem(null);
     try {
       const res = await isdApi.usedBy({ client_id: clientId, gstin: month.gstin, source_kind: line.kind, source_id: line.id, to_all: recipients.length === 0, recipients });

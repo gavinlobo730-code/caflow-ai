@@ -13,6 +13,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaiseBare } from "@/lib/money/format";
+import type { Body } from "@/lib/api/contract";
 
 interface Kind { key: string; label: string; from_total: boolean; amount_paise: number | null }
 interface Recorded { period: string; kinds: Kind[] }
@@ -59,7 +60,7 @@ export function ExemptTurnoverPanel({ clientId, period, mayRecord, onSaved }: { 
     }
     setSaving(true);
     try {
-      const j = await request<Envelope>("/api/gst-workspace/itc/exempt-turnover", { method: "PUT", body: JSON.stringify({ client_id: clientId, period, ...amounts }) });
+      const j = await request<Envelope>("/api/gst-workspace/itc/exempt-turnover", { method: "PUT", body: JSON.stringify({ client_id: clientId, period, ...amounts } satisfies Body<"PUT /api/gst-workspace/itc/exempt-turnover">) });
       if (!j.success || !show(j.data)) { setError(j.error || "The amounts were not saved."); return; }
       setDone("Saved. The Rule 42 and Rule 43 workings of this period now leave them out.");
       onSaved();

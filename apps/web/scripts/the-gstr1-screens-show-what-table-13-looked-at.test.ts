@@ -70,7 +70,7 @@ test("both screens hand the coverage to the panel", () => {
   const client = clientPage.match(/<Gstr1Findings[\s\S]*?\/>/);
   assert.ok(firm && client, "both screens render the panel");
   assert.match(firm![0], /coverage=\{result\.table_13_coverage\}/);
-  assert.match(client![0], /coverage=\{computeResult\.table_13_coverage as Table13Coverage \| null \| undefined\}/);
+  assert.match(client![0], /coverage=\{computeResult\.table_13_coverage\}/);
   assert.equal((firmPage.match(/<Gstr1Findings/g) ?? []).length, 1, "one rendering on the firm screen");
   assert.equal((clientPage.match(/<Gstr1Findings/g) ?? []).length, 1, "one rendering on the client screen");
 });

@@ -24,6 +24,7 @@ import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsSh
 import { fmt, grossOf, standsAt } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 // ── Disposal Tab ────────────────────────────────────────────────────────────
 
@@ -179,7 +180,7 @@ export function DisposalTab({ clientId }: { clientId: string }) {
           gst_rate_bps:          gstRateBps ? Number(gstRateBps) : null,
           is_interstate:         interstate,
           disposal_day_counted:  dayCounted,
-        }),
+        } satisfies Body<"PATCH /api/fixed-assets/{asset_id}/dispose">),
       });
       if (!j.success) throw new Error(j.error ?? "Failed");
       setLastDisposal({

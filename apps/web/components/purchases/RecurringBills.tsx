@@ -47,6 +47,7 @@ import { statusWords } from "@/lib/text/statusWords";
 import { mainAction } from "@/lib/keys/onScreen";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 /** Said by Save over a window that ends before it starts, and taken back once it does not. */
 const END_BEFORE_START = "The end date cannot be before the start date.";
@@ -576,7 +577,6 @@ function RecurringBillEditor({
     try {
       const token = await getAuthToken();
       const body = {
-        client_id: clientId,
         vendor_id: vendorId,
         title: title.trim(),
         description: description || undefined,
@@ -590,8 +590,8 @@ function RecurringBillEditor({
         lines: payloadLines,
       };
       const res = existing
-        ? await apiCall(`/api/recurring-purchase-bills/${existing.id}`, "PUT", body, token, { timeoutMs: HELD_DIALOG_MS })
-        : await apiCall(`/api/recurring-purchase-bills`, "POST", body, token, { timeoutMs: HELD_DIALOG_MS });
+        ? await apiCall(`/api/recurring-purchase-bills/${existing.id}`, "PUT", body satisfies Body<"PUT /api/recurring-purchase-bills/{template_id}">, token, { timeoutMs: HELD_DIALOG_MS })
+        : await apiCall(`/api/recurring-purchase-bills`, "POST", { ...body, client_id: clientId } satisfies Body<"POST /api/recurring-purchase-bills">, token, { timeoutMs: HELD_DIALOG_MS });
       if (!res.success) throw new Error(res.error ?? "Save failed");
       onSaved(existing ? "Template updated" : "Template created");
     } catch (e) {

@@ -55,7 +55,8 @@ REFUSAL = (
 def test_no_screen_calls_the_gst_portal_router():
     hits = []
     for path in WEB.rglob("*.ts*"):
-        if "node_modules" in str(path):
+        # `contract/` lists every route there is (POST-A-033): being in it is no screen.
+        if "node_modules" in str(path) or path.is_relative_to(WEB / "contract"):
             continue
         if "gst-portal" in path.read_text(encoding="utf-8", errors="ignore"):
             hits.append(str(path.relative_to(WEB)))

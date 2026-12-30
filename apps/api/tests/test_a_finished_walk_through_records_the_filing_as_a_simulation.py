@@ -21,6 +21,7 @@ import routers.filing_demo as fd
 import routers.gst_workspace as gw
 from core.ist_clock import ist_today
 from services.filing_demo.common import honest_reference
+from tests._route_answer import answer
 
 PARTNER = {"id": "u1", "auth_user_id": "a1", "firm_id": "F", "role": "Partner"}
 RETURN = {"id": "ret-0001-abcd", "client_id": "C", "status": "ca_approved"}
@@ -103,10 +104,10 @@ def test_only_an_approved_return_of_the_named_client_is_recorded(door, monkeypat
 
 
 def test_a_refusal_from_the_door_is_the_answer(door, monkeypatch):
-    monkeypatch.setattr(gw, "update_gstr3b_status",
-                        lambda **kw: {"success": False, "data": None, "error": "The filing date is before the period ends."})
-    out = _record()
-    assert out == {"success": False, "data": None, "error": "The filing date is before the period ends."}
+    def refuses(**_asked):
+        raise HTTPException(status_code=422, detail="The filing date is before the period ends.")
+    monkeypatch.setattr(gw, "update_gstr3b_status", refuses)
+    _refused(422, "The filing date is before the period ends.")
 
 
 def test_the_server_says_which_walk_throughs_may_record(monkeypatch):
@@ -133,8 +134,8 @@ def test_a_retired_walk_through_records_nothing_and_says_there_is_none(door, mon
     assert not door and not touched
     caps = fd.capabilities(current_user=PARTNER)["data"]
     assert flow not in caps["flows"] and flow not in caps["recordable"]
-    out = fd.preview(flow, fd.PreviewRequest(client_id="C", ref={}), current_user=PARTNER)
-    assert out["success"] is False and "Unknown filing demo" in out["error"]
+    out = answer(fd.preview, flow, fd.PreviewRequest(client_id="C", ref={}), current_user=PARTNER)
+    assert out["success"] is False and out["status_code"] == 404 and "Unknown filing demo" in out["error"]
 
 
 def test_a_gstr9_is_recorded_through_the_gst_status_door_and_only_as_a_gstr9(door, monkeypatch):

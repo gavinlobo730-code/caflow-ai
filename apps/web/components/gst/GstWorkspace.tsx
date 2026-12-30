@@ -22,11 +22,8 @@ import { CashInLedgerBoxes } from "@/components/gst/CashInLedgerBoxes";
 import { NO_CASH_TYPED, cashInLedgerBody } from "@/lib/gst/cashInLedger";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { Callout } from "@/components/ui/callout";
-import type { DistributorBlock, GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateBillRow, LateFilingBlock, PapersBehindTheCredit, ReturnPeriodWindow, ReverseChargeTiming, UndeclarableRow } from "@/lib/data/gst";
-import type { ValidationError, PayloadGap, Table13Coverage } from "@/lib/data/gst";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
-import type { CreditLedgerBlock, IffQuarterFile, PortalStatementBlock } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -43,6 +40,7 @@ import dynamic from "next/dynamic";
 import { GstReadOnly, apiFetch, rupees, STATUS_COLORS, UNFILED, LABEL_OF } from "@/components/gst/gstWorkspaceShared";
 import type { GSTTab } from "@/components/gst/gstWorkspaceShared";
 import { OperatorCashLine } from "@/components/gst/OperatorSupplies";
+import type { Body, Data } from "@/lib/api/contract";
 export { GstReadOnly } from "@/components/gst/gstWorkspaceShared";
 
 // Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
@@ -364,7 +362,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
   // CA unticks this. The server decides what is owed; this only says whether to ask.
   const [includeAmendments, setIncludeAmendments] = useState(true);
   const [computing, setComputing] = useState(false);
-  const [computeResult, setComputeResult] = useState<Record<string, unknown> | null>(null);
+  const [computeResult, setComputeResult] = useState<Data<"POST /api/gst/gstr1/from-books"> | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
   const [savingComputed, setSavingComputed] = useState(false);
   // THE ANSWERS ARE READ (POST-A-391). Creating a return and saving a computed one were awaited and dropped, so a refusal (this router answered one as HTTP 200 with success false until POST-A-033)
@@ -433,7 +431,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch("/api/gst-workspace/gstr1", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, period, gstin: reg.choice.gstin }),
+        body: JSON.stringify({ client_id: clientId, period, gstin: reg.choice.gstin } satisfies Body<"POST /api/gst-workspace/gstr1">),
       });
       if (!res?.success) {
         // The dialog stays open with the period and the registration still in it: closing on a refusal lost them and read as a return that was saved.
@@ -461,7 +459,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
     try {
       const r = await apiFetch(`/api/gst-workspace/gstr1/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status, ca_approved: true, ...(extra ?? {}) }),
+        body: JSON.stringify({ status, ca_approved: true, ...(extra ?? {}) } satisfies Body<"PATCH /api/gst-workspace/gstr1/{return_id}/status">),
       });
       if (!r.success) { setRowError(r.error ?? "Couldn't update the return."); return false; }
       if (status === "submitted") { const note = obligationNote(r.data); if (note) setClosureNotes((n) => [...n, note]); }
@@ -522,15 +520,15 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
     // registration could be built from this screen.
     // A request that FAILS is caught and said in the dialog, and the hold is released in a `finally` (POST-A-403): see the TDS tab's compute.
     try {
-      const r = await apiFetch("/api/gst/gstr1/from-books", {
+      const r = await apiFetch<Data<"POST /api/gst/gstr1/from-books">>("/api/gst/gstr1/from-books", {
         method: "POST",
         body: JSON.stringify(withRegistration({
           client_id: clientId,
           period: computePeriod,
           ...(includeAmendments ? {} : { include_amendments: false }),
-        }, reg.choice)),
+        }, reg.choice) satisfies Body<"POST /api/gst/gstr1/from-books">),
       }, "read");
-      if (r.success) setComputeResult(r.data as Record<string, unknown>);
+      if (r.success) setComputeResult(r.data);
       else setComputeError(r.error ?? "Couldn't compute GSTR-1 from books.");
     } catch (e) {
       setComputeError(failureSentence(e, "Couldn't compute GSTR-1 from books.", "read"));
@@ -558,7 +556,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
           total_cgst_paise: d.total_cgst_paise,
           total_sgst_paise: d.total_sgst_paise,
           total_cess_paise: d.total_cess_paise,
-        }),
+        } satisfies Body<"POST /api/gst-workspace/gstr1">),
       });
       if (!res?.success) {
         // The dialog stays open with the computed return in it: closing on a refusal lost it and read as a return that was saved.
@@ -648,9 +646,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
           )}
 
           {computeResult && (() => {
-            const rec = computeResult.reconciliation as Record<string, unknown>;
-            const netOut = rec?.net_output_gst as Record<string, number>;
-            const reconciled = Boolean(rec?.reconciled);
+            const { net_output_gst: netOut, reconciled } = computeResult.reconciliation;
             return (
               <div className="border-t pt-3 space-y-2">
                 <div className={`text-sm px-3 py-2 rounded ${reconciled ? "bg-state-ready-surface text-state-ready" : "bg-state-attention-surface text-state-attention"}`}>
@@ -663,9 +659,9 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                   )}
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
-                  <div><p className="text-xs text-ps-label">Invoices</p><p className="font-medium">{computeResult.invoice_count as number}</p></div>
-                  <div><p className="text-xs text-ps-label">Taxable Total</p><p className="font-medium">{rupees(computeResult.taxable_total_paise as number)}</p></div>
-                  <div><p className="text-xs text-ps-label">Tax Total</p><p className="font-medium">{rupees(computeResult.tax_total_paise as number)}</p></div>
+                  <div><p className="text-xs text-ps-label">Invoices</p><p className="font-medium">{computeResult.invoice_count}</p></div>
+                  <div><p className="text-xs text-ps-label">Taxable Total</p><p className="font-medium">{rupees(computeResult.taxable_total_paise)}</p></div>
+                  <div><p className="text-xs text-ps-label">Tax Total</p><p className="font-medium">{rupees(computeResult.tax_total_paise)}</p></div>
                 </div>
                 {/* WHAT THE VALIDATOR SAID (GST-16). `gstr1_from_books` has run
                     it and returned `validation_errors`, `validation_warnings`
@@ -677,17 +673,17 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                     firm-level /gst/gstr1 page uses, so the two cannot describe
                     one return differently. */}
                 <Gstr1Findings
-                  errors={(computeResult.validation_errors ?? []) as ValidationError[]}
-                  warnings={(computeResult.validation_warnings ?? []) as ValidationError[]}
-                  gaps={(computeResult.payload_gaps ?? []) as PayloadGap[]}
-                  coverage={computeResult.table_13_coverage as Table13Coverage | null | undefined}
+                  errors={computeResult.validation_errors}
+                  warnings={computeResult.validation_warnings}
+                  gaps={computeResult.payload_gaps}
+                  coverage={computeResult.table_13_coverage}
                   compact
                 />
                 {/* WHAT THE BUILD DID ABOUT THE AMENDMENT TABLES (gst-33). The
                     same component the firm-level /gst/gstr1 page renders, so a
                     file never carries amendments nobody was told about. */}
-                <Gstr1Amendments block={computeResult.amendments as GSTR1AmendmentsBlock | undefined} />
-                <IffLeftOut file={computeResult.iff_furnished as IffQuarterFile | null | undefined} />
+                <Gstr1Amendments block={computeResult.amendments} />
+                <IffLeftOut file={computeResult.iff_furnished} />
                 {/* THE INVOICE FURNISHING FACILITY (GST-11). This return's own
                     caveats already say the two interim months' customers are
                     waiting on it — `return_period.IFF_AVAILABLE` — and the
@@ -695,14 +691,13 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                     read it. It renders NOTHING for a monthly filer, so nothing
                     changes on the screen most clients see. */}
                 {(() => {
-                  const w = computeResult.period_window as
-                    { frequency?: string; months?: string[] } | null | undefined;
+                  const w = computeResult.period_window;
                   return (
                     <IffPanel
                       clientId={clientId}
-                      months={w?.months ?? []}
-                      isQuarter={w?.frequency === "quarterly"}
-                      gstin={(computeResult.gstin as string) || undefined}
+                      months={w.months}
+                      isQuarter={w.frequency === "quarterly"}
+                      gstin={computeResult.gstin || undefined}
                       onFurnishedChanged={computeFromBooks}
                     />
                   );
@@ -913,7 +908,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
   // (frontend_ux-19). The form refuses it instead.
   const dates = useDateProblems();
   const [computing, setComputing] = useState(false);
-  const [computeResult, setComputeResult] = useState<Record<string, unknown> | null>(null);
+  const [computeResult, setComputeResult] = useState<Data<"POST /api/gst/gstr3b/from-books"> | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
   const [savingComputed, setSavingComputed] = useState(false);
   // THE ANSWERS ARE READ (POST-A-391). Creating a return and saving a computed one were awaited and dropped, so a refusal (this router answered one as HTTP 200 with success false until POST-A-033)
@@ -956,7 +951,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch("/api/gst-workspace/gstr3b", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, period, gstin: reg.choice.gstin }),
+        body: JSON.stringify({ client_id: clientId, period, gstin: reg.choice.gstin } satisfies Body<"POST /api/gst-workspace/gstr3b">),
       });
       if (!res?.success) {
         // The dialog stays open with the period and the registration still in it: closing on a refusal lost them and read as a return that was saved.
@@ -986,7 +981,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
     try {
       const r = await apiFetch(`/api/gst-workspace/gstr3b/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status, ca_approved: true, ...(extra ?? {}) }),
+        body: JSON.stringify({ status, ca_approved: true, ...(extra ?? {}) } satisfies Body<"PATCH /api/gst-workspace/gstr3b/{return_id}/status">),
       });
       // The server refuses to APPROVE a return whose figures the books no longer
       // support. Surfacing that error is the whole point of the refusal — a
@@ -1082,15 +1077,15 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
     setSaveComputedError(null);
     // A request that FAILS is caught and said in the dialog, and the hold is released in a `finally` (POST-A-403): see the TDS tab's compute.
     try {
-      const r = await apiFetch("/api/gst/gstr3b/from-books", {
+      const r = await apiFetch<Data<"POST /api/gst/gstr3b/from-books">>("/api/gst/gstr3b/from-books", {
         method: "POST",
         body: JSON.stringify(withRegistration({
           client_id: clientId, period: computePeriod,
           ...(filedOn ? { filed_on: filedOn } : {}),
           ...(filedOn && cash.body ? { cash_in_ledger: cash.body } : {}),
-        }, reg.choice)),
+        }, reg.choice) satisfies Body<"POST /api/gst/gstr3b/from-books">),
       }, "read");
-      if (r.success) setComputeResult(r.data as Record<string, unknown>);
+      if (r.success) setComputeResult(r.data);
       else setComputeError(r.error ?? "Couldn't compute GSTR-3B from books.");
     } catch (e) {
       setComputeError(failureSentence(e, "Couldn't compute GSTR-3B from books.", "read"));
@@ -1129,7 +1124,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           // save turns it into (gst-06). Dropped silently by Pydantic if the
           // request model did not declare it — it does.
           credit_ledger: d.credit_ledger,
-        }),
+        } satisfies Body<"POST /api/gst-workspace/gstr3b">),
       });
       if (!res?.success) {
         // The dialog stays open with the computed return in it: closing on a refusal lost it and read as a return that was saved.
@@ -1261,11 +1256,8 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           )}
 
           {computeResult && (() => {
-            const rec = computeResult.reconciliation as Record<string, unknown>;
-            const output = rec?.output_gst as Record<string, number>;
-            const itc = rec?.itc as Record<string, number>;
-            const reconciled = Boolean(rec?.reconciled);
-            const cf = (computeResult.itc_carried_forward_paise as number) ?? 0;
+            const { output_gst: output, itc, reconciled } = computeResult.reconciliation;
+            const cf = computeResult.itc_carried_forward_paise;
             return (
               <div className="border-t pt-3 space-y-2">
                 <div className={`text-sm px-3 py-2 rounded ${reconciled ? "bg-state-ready-surface text-state-ready" : "bg-state-attention-surface text-state-attention"}`}>
@@ -1282,14 +1274,14 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   )}
                 </div>
                 <div className="grid grid-cols-4 gap-3 text-sm max-sm:grid-cols-2">
-                  <div><p className="text-xs text-ps-label">Tax Liability</p><p className="font-medium">{rupees(computeResult.tax_liability_paise as number)}</p></div>
-                  <div><p className="text-xs text-ps-label">ITC Claimed</p><p className="font-medium">{rupees(computeResult.itc_claimed_paise as number)}</p></div>
+                  <div><p className="text-xs text-ps-label">Tax Liability</p><p className="font-medium">{rupees(computeResult.tax_liability_paise)}</p></div>
+                  <div><p className="text-xs text-ps-label">ITC Claimed</p><p className="font-medium">{rupees(computeResult.itc_claimed_paise)}</p></div>
                   {/* The set-off residual, LABELLED as such. Beside it is a
                       "Tax Liability" tile that already includes the reverse
                       charge, so a bare "Net Tax" left this panel showing a
                       liability with 3.1(d) in it and a net without, and nothing
                       bridging the two. */}
-                  <div><p className="text-xs text-ps-label">After set-off</p><p className="font-medium">{rupees(computeResult.net_tax_paise as number)}</p></div>
+                  <div><p className="text-xs text-ps-label">After set-off</p><p className="font-medium">{rupees(computeResult.net_tax_paise)}</p></div>
                   {/* Net Tax of zero is true both when liability and credit cancel
                       out and when credit exceeds liability by lakhs. Apex's April
                       2026 showed zero over Rs 36,54,961.65 of unused credit, with
@@ -1310,20 +1302,20 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                 <div className="rounded-lg border border-ps-border bg-ps-bg p-3 text-sm space-y-1">
                   <div className="flex justify-between">
                     <span className="text-ps-label">Table 6 — payable after set-off</span>
-                    <span className="font-mono">{rupees(computeResult.net_tax_paise as number)}</span>
+                    <span className="font-mono">{rupees(computeResult.net_tax_paise)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-ps-label">
                       Table 3.1(d) — reverse charge, payable in cash
                     </span>
-                    <span className="font-mono">{rupees((computeResult.rcm_cash_paise as number) ?? 0)}</span>
+                    <span className="font-mono">{rupees(computeResult.rcm_cash_paise)}</span>
                   </div>
-                  <OperatorCashLine paise={computeResult.operator_cash_paise as number | undefined} />
+                  <OperatorCashLine paise={computeResult.operator_cash_paise} />
                   <div className="flex justify-between border-t border-ps-border pt-1 font-semibold text-ps-ink">
                     <span>Cash payable — the challan</span>
-                    <span className="font-mono">{rupees((computeResult.cash_payable_paise as number) ?? (computeResult.net_tax_paise as number))}</span>
+                    <span className="font-mono">{rupees(computeResult.cash_payable_paise)}</span>
                   </div>
-                  {((computeResult.rcm_cash_paise as number) ?? 0) > 0 && (
+                  {computeResult.rcm_cash_paise > 0 && (
                     <p className="text-2xs text-ps-label pt-0.5">
                       Input credit cannot pay reverse-charge tax (CGST §49(4) read with §2(82)),
                       so it is paid in cash whatever credit is available.
@@ -1342,16 +1334,16 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                     set-off assumed nil, and the CA can key what the portal shows. */}
                 <Gstr3bCreditLedger
                   clientId={clientId}
-                  period={computeResult.period as string}
-                  gstin={computeResult.gstin as string | undefined}
-                  ledger={computeResult.credit_ledger as CreditLedgerBlock | undefined}
+                  period={computeResult.period}
+                  gstin={computeResult.gstin}
+                  ledger={computeResult.credit_ledger}
                   onChanged={computeFromBooks}
                 />
                 <Gstr3bPortalStatements
                   clientId={clientId}
-                  period={computeResult.period as string}
-                  gstin={computeResult.gstin as string | undefined}
-                  statements={computeResult.portal_statements as PortalStatementBlock[] | undefined}
+                  period={computeResult.period}
+                  gstin={computeResult.gstin}
+                  statements={computeResult.portal_statements}
                   onChanged={computeFromBooks}
                 />
                 {/* THE THREE PARTS OF THE RETURN'S FACE THAT ARE NOT FIGURES.
@@ -1364,19 +1356,19 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                     show. One component, both screens; every sentence in it is
                     the server's. */}
                 <Gstr3bFindings
-                  periodWindow={computeResult.period_window as ReturnPeriodWindow | undefined}
-                  monthsWithout2b={computeResult.months_without_gstr2b as string[] | undefined}
-                  lateFiling={computeResult.late_filing as LateFilingBlock | undefined}
-                  reconciliation={computeResult.reconciliation as GLReconciliation | undefined}
-                  bankLineCaveats={computeResult.bank_line_caveats as string[] | undefined}
-                  undeclarableRows={computeResult.undeclarable_rows as UndeclarableRow[] | undefined}
-                  registrationCaveat={computeResult.registration_caveat as string | null | undefined}
-                  gstr1TieOut={computeResult.gstr1_tie_out as Gstr1TieOutBlock | null | undefined}
-                  reverseChargeTiming={computeResult.reverse_charge_timing as ReverseChargeTiming | null | undefined}
-                  lateBills={computeResult.late_bills as LateBillRow[] | null | undefined}
-                  papersBehindTheCredit={computeResult.papers_behind_the_credit as PapersBehindTheCredit | null | undefined}
-                  distributor={computeResult.distributor as DistributorBlock | null | undefined}
-                  importsWaiting={computeResult.imports_waiting as string | null | undefined}
+                  periodWindow={computeResult.period_window}
+                  monthsWithout2b={computeResult.months_without_gstr2b}
+                  lateFiling={computeResult.late_filing}
+                  reconciliation={computeResult.reconciliation}
+                  bankLineCaveats={computeResult.bank_line_caveats}
+                  undeclarableRows={computeResult.undeclarable_rows}
+                  registrationCaveat={computeResult.registration_caveat}
+                  gstr1TieOut={computeResult.gstr1_tie_out}
+                  reverseChargeTiming={computeResult.reverse_charge_timing}
+                  lateBills={computeResult.late_bills}
+                  papersBehindTheCredit={computeResult.papers_behind_the_credit}
+                  distributor={computeResult.distributor}
+                  importsWaiting={computeResult.imports_waiting}
                 />
                 {/* THE TABLES, not just the totals.
                     The GSTN offline utility is table by table, and a CA
@@ -1391,18 +1383,12 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                     Table-by-table breakdown
                   </summary>
                   {(() => {
-                    const w = computeResult.working as Record<string, Record<string, number>> | undefined;
-                    if (!w) return <p className="px-3 pb-3 text-xs text-ps-hint">No working available.</p>;
-                    const out = w.outward ?? {};
-                    const itcW = w.itc ?? {};
-                    const revP = (w.itc_reversal as unknown as { permanent_paise?: Record<string, number> })?.permanent_paise ?? {};
-                    const revR = (w.itc_reversal as unknown as { reclaimable_paise?: Record<string, number> })?.reclaimable_paise ?? {};
-                    const np = w.net_payable ?? {};
+                    const { outward: out, itc: itcW, itc_reversal: reversed, net_payable: np } = computeResult.working;
                     // Table 3.1(d). The reverse-charge liability the credit
                     // ledger may not pay (§49(4) with §2(82)), which this
                     // breakdown listed nowhere — so 4(C) minus 3.1(a) appeared
                     // to explain Table 6 and did not.
-                    const rcmW = w.rcm_inward ?? {};
+                    const rcmW = computeResult.working.rcm_inward;
                     // A line is clickable only where documents exist behind it.
                     // 4(C) and Table 6 are arithmetic over the lines above, not
                     // things you can list — offering a drill-down that opened
@@ -1416,8 +1402,8 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                             {drill ? (
                               <button
                                 onClick={() => setDetail({
-                                  period: computeResult.period as string,
-                                  gstin: (computeResult.gstin as string | undefined) || undefined,
+                                  period: computeResult.period,
+                                  gstin: computeResult.gstin || undefined,
                                   line: drill, label, expected: total,
                                 })}
                                 className="text-link hover:underline text-left"
@@ -1451,9 +1437,9 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                             {row("4(A) ITC available (gross)",
                                  itcW.avail_igst_paise, itcW.avail_cgst_paise, itcW.avail_sgst_paise, "4A")}
                             {row("4(B)(1) Reversed — permanent",
-                                 revP.igst_paise, revP.cgst_paise, revP.sgst_paise, "4B1")}
+                                 reversed.permanent_paise.igst_paise, reversed.permanent_paise.cgst_paise, reversed.permanent_paise.sgst_paise, "4B1")}
                             {row("4(B)(2) Reversed — reclaimable",
-                                 revR.igst_paise, revR.cgst_paise, revR.sgst_paise, "4B2")}
+                                 reversed.reclaimable_paise.igst_paise, reversed.reclaimable_paise.cgst_paise, reversed.reclaimable_paise.sgst_paise, "4B2")}
                             {row("4(C) Net ITC available",
                                  itcW.net_igst_paise, itcW.net_cgst_paise, itcW.net_sgst_paise)}
                             {row("6 Tax payable after set-off",

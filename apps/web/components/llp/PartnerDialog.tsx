@@ -10,10 +10,11 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { paiseFromRupeeInput, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { BODY_KINDS, boxOf, LLP, NUMBER_KINDS, saidFrom, saidText, saveLlp, type LlpPartner } from "@/lib/llp/llpAnnual";
+import type { Body } from "@/lib/api/contract";
 
 function starting(p: LlpPartner | null) {
   return {
-    kind: (p?.kind ?? "individual") as LlpPartner["kind"], body_type: p?.body_type ?? "", name: p?.name ?? "", designated: saidText(p ? p.designated : null), identifier_kind: p?.identifier_kind ?? "",
+    kind: (p?.kind ?? "individual") as LlpPartner["kind"], body_type: (p?.body_type ?? "") as NonNullable<LlpPartner["body_type"]> | "", name: p?.name ?? "", designated: saidText(p ? p.designated : null), identifier_kind: (p?.identifier_kind ?? "") as NonNullable<LlpPartner["identifier_kind"]> | "",
     identifier: p?.identifier ?? "", address: p?.address ?? "", country: p?.country ?? "", nominee_name: p?.nominee_name ?? "", nominee_identifier: p?.nominee_identifier ?? "",
     nominee_designation: p?.nominee_designation ?? "", appointed_on: p?.appointed_on ?? "", ceased_on: p?.ceased_on ?? "", designation_changed_on: p?.designation_changed_on ?? "",
     previous_designation: p?.previous_designation ?? "", previous_name: p?.previous_name ?? "", obligation: boxOf(p?.obligation_paise), received: boxOf(p?.received_paise),
@@ -47,13 +48,15 @@ export function PartnerDialog({ clientId, partner, onClose, onSaved }: { clientI
     const typedSum = (typed: string) => (typed.trim() ? paiseFromRupeeInput(typed) : null);
     setSaving(true); setErr(null);
     try {
-      await saveLlp(partner ? LLP.partner(clientId, partner.id) : LLP.partners(clientId), partner ? "PUT" : "POST", {
-        kind: f.kind, body_type: person ? null : f.body_type || null, name: f.name, designated: saidFrom(f.designated), identifier_kind: f.identifier_kind || null, identifier: f.identifier || null,
+      const said = {
+        kind: f.kind, body_type: person ? null : f.body_type || null, name: f.name, designated: saidFrom(f.designated) === true, identifier_kind: f.identifier_kind || null, identifier: f.identifier || null,
         address: f.address, country: f.country, nominee_name: person ? null : f.nominee_name, nominee_identifier: person ? null : f.nominee_identifier,
         nominee_designation: person ? null : f.nominee_designation, appointed_on: f.appointed_on || null, ceased_on: f.ceased_on || null, designation_changed_on: f.designation_changed_on || null,
         previous_designation: f.previous_designation, previous_name: f.previous_name, obligation_paise: typedSum(f.obligation), received_paise: typedSum(f.received),
         resident_in_india: saidFrom(f.resident), llps_count: count(f.llps), companies_count: count(f.companies), notes: f.notes,
-      });
+      };
+      if (partner) await saveLlp(LLP.partner(clientId, partner.id), "PUT", said satisfies Body<"PUT /api/llp/{client_id}/partners/{partner_id}">);
+      else await saveLlp(LLP.partners(clientId), "POST", said satisfies Body<"POST /api/llp/{client_id}/partners">);
       onSaved(f.name.trim());
     } catch (e) { setErr(e instanceof Error ? e.message : "That did not save."); }
     finally { setSaving(false); }

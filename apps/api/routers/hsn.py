@@ -24,7 +24,7 @@ import logging
 from datetime import date
 from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access
@@ -149,9 +149,8 @@ async def search_hsn(
     # No client_id means a firm-level library search with nothing to check.
     #
     # OUTSIDE the try on purpose: the handler ends in a blanket
-    # `except Exception -> api_response(False, ...)`, and HTTPException is an
-    # Exception, so a check placed inside would be swallowed into a generic
-    # "Unable to search" 200 — the denial silently downgraded to a soft error.
+    # `except Exception`, and HTTPException is an Exception, so a check placed
+    # inside would be swallowed into a generic "Unable to search" failure.
     # Same trap as einvoice.py's IRN routes.
     if client_id:
         assert_client_access(current_user, client_id)
@@ -275,4 +274,4 @@ async def search_hsn(
         return api_response(True, out)
     except Exception as e:
         _logger.error("search_hsn: %s", e)
-        return api_response(False, None, "Unable to search HSN/SAC. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to search HSN/SAC. Please try again.") from e

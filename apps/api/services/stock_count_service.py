@@ -17,6 +17,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from core.exceptions import failure_sentence
 from core.ist_clock import ist_today
 from domain.inventory import count_session as cs
 
@@ -319,7 +320,7 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
         except Exception as e:  # noqa: BLE001 — one bad line must not hide the rest
             _logger.exception("count session %s: %s failed", session_id,
                               p.line.service_catalogue_id)
-            failed.append({"item": p.line.item_name, "why": str(e)[:200]})
+            failed.append({"item": p.line.item_name, "why": failure_sentence(e, action="post this line")})
 
     privileged_for(db).table("stock_count_sessions").update({
         "status": cs.STATUS_POSTED,

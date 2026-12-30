@@ -48,6 +48,7 @@ import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsSh
 import { assetLifecycle, fmt, grossOf, refusalMessage, standsAt, valueSaid } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 /** Four tabs load when they are opened (POST-A-133): their code is no part of the screen's first load, and one on its way says so. */
 const DepreciationTab = dynamic(() => import("@/components/fixed-assets/DepreciationTab").then((m) => m.DepreciationTab), {
@@ -515,11 +516,10 @@ function CorrectAssetDrawer({ clientId, asset, onClose, onSaved, wholeAssets, ha
     setSaving(true);
     try {
       const j = await request<ApiEnvelope>(`/api/fixed-assets/${asset.id}`, {
-        method: "PATCH", body: JSON.stringify(body),
+        method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/fixed-assets/{asset_id}">),
       });
-      // This router may answer a refusal as HTTP 200 with success:false (it is
-      // not yet converted, POST-A-033): an unchecked call would show "saved"
-      // for a request the server declined.
+      // A refusal comes back from this page's own fetch as success false with the
+      // server's sentence: it is never shown as "saved".
       if (!j.success) throw new Error(refusalMessage(j, "Could not correct the asset."));
       onSaved(); onClose();
     } catch (e: unknown) {
@@ -887,7 +887,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
       if (body.useful_life_years !== undefined && !Number.isInteger(body.useful_life_years)) {
         setError("The useful life must be a whole number of years."); return;
       }
-      const j = await request<ApiEnvelope>("/api/fixed-assets", { method: "POST", body: JSON.stringify(body) });
+      const j = await request<ApiEnvelope>("/api/fixed-assets", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/fixed-assets">) });
       if (!j.success) throw new Error(refusalMessage(j, "Failed to add asset"));
       onSaved(); onClose();
     } catch (e: unknown) {

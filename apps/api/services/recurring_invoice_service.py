@@ -38,6 +38,7 @@ from services.numbering import draft_placeholder_invoice_no
 from services import named_row_ownership
 from services.line_item_ownership import assert_items_are_the_clients
 from core import db_provider
+from core.exceptions import failure_sentence
 from core.db_provider import privileged_for
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -397,7 +398,8 @@ def _record_run(firm_id: str, template_id: str, occurrence_iso: str, invoice_id:
     if _USE_MOCK:
         rec["id"] = str(uuid.uuid4())
         rec["created_at"] = _now_iso()
-        MOCK_RECURRING_RUNS.append(rec)
+        # One row an occurrence, as the table's own key holds it: a run that succeeds takes the place of the one that failed.
+        MOCK_RECURRING_RUNS[:] = [r for r in MOCK_RECURRING_RUNS if (r["template_id"], r["occurrence_date"]) != (template_id, occurrence_iso)] + [rec]
         return
     db = db or _db()
     try:
@@ -467,10 +469,12 @@ def _generate_one(firm_id: str, template: dict, actor: dict, occurrence_iso: str
     # REUSE the existing invoice engine — identical to a manually created invoice
     # (GST, FY-lock). It creates the invoice as a DRAFT; we never issue.
     from routers.sales_invoices import create_invoice
-    resp = create_invoice(inv_in, actor)
-    if not resp.get("success"):
-        _record_run(firm_id, template["id"], occurrence_iso, None, "failed", {"error": resp.get("error")}, db)
-        raise HTTPException(status_code=500, detail=resp.get("error") or "Recurring invoice generation failed.")
+    try:
+        resp = create_invoice(inv_in, actor)
+    except Exception as refused:
+        # Kept in the template's history, where the screen sends a person to look; the next run that succeeds writes over it.
+        _record_run(firm_id, template["id"], occurrence_iso, None, "failed", {"error": failure_sentence(refused, action="make this draft")}, db)
+        raise
 
     invoice = _stamp_recurring(firm_id, resp["data"], template["id"], occurrence_iso, db)
     _record_run(firm_id, template["id"], occurrence_iso, invoice.get("id"), "generated", None, db)
@@ -518,7 +522,7 @@ def generate_due_recurring_invoices(firm_id: str, client_id: Optional[str] = Non
                     {"template_id": t["id"], "occurrence": occ, "invoice_id": res["invoice"].get("id")})
             except Exception as e:
                 _logger.error("recurring generation failed (%s/%s): %s", t["id"], occ, e)
-                failed.append({"template_id": t["id"], "occurrence": occ, "error": str(e)})
+                failed.append({"template_id": t["id"], "occurrence": occ, "error": failure_sentence(e, action="make this draft")})
                 break  # stop this template; other templates still run
             nxt = next_occurrence(t["frequency"], t["start_date"], nrd)
             _set_next_run(firm_id, t["id"], nxt.isoformat() if nxt else None, db)
@@ -551,7 +555,7 @@ def run_for_template(firm_id: str, template_id: str, as_of=None, actor: Optional
             (generated if res["created"] else skipped).append(
                 {"template_id": t["id"], "occurrence": occ, "invoice_id": res["invoice"].get("id")})
         except Exception as e:
-            failed.append({"template_id": t["id"], "occurrence": occ, "error": str(e)})
+            failed.append({"template_id": t["id"], "occurrence": occ, "error": failure_sentence(e, action="make this draft")})
             break
         nxt = next_occurrence(t["frequency"], t["start_date"], nrd)
         _set_next_run(firm_id, t["id"], nxt.isoformat() if nxt else None, db)

@@ -22,6 +22,7 @@ import { openedAt } from "@/lib/accounting/sourceDocument";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { GratuityNotice } from "@/components/year-end/GratuityNotice";
+import type { Body } from "@/lib/api/contract";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -156,7 +157,7 @@ export default function YearEndPage() {
     try {
       const res = await apiFetch("/api/year-end/engagements", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, financial_year: selectedFY }),
+        body: JSON.stringify({ client_id: clientId, financial_year: selectedFY } satisfies Body<"POST /api/year-end/engagements">),
       });
       if (!res.success) throw new Error(res.error ?? "Failed to create");
       setShowCreate(false);

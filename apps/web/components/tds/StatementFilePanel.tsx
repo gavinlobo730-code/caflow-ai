@@ -15,7 +15,7 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { triggerDownload } from "@/lib/data/gst";
 import {
   buildTdsStatementFile, fetchTdsStatementFileDetails, saveTdsSignatory, saveTdsSupplierAnswers,
-  type TdsFilingAnswers, type TdsSignatory, type TdsStatementFile, type TdsStatementFileDetails, type TdsSupplierAnswers, type TdsSupplierAsk,
+  type TdsFilingAnswers, type TdsSignatory, type TdsStatementAsk, type TdsStatementFile, type TdsStatementFileDetails, type TdsSupplierAnswers, type TdsSupplierAsk,
 } from "@/lib/data/tdsStatementFile";
 
 const NOBODY: TdsSignatory = {
@@ -170,7 +170,7 @@ function Outcome({ file }: { file: TdsStatementFile }) {
 }
 
 export function StatementFilePanel({ clientId, financialYear, quarter, returnType }: {
-  clientId: string; financialYear: string; quarter: string; returnType: string;
+  clientId: string; financialYear: string; quarter: TdsStatementAsk["quarter"]; returnType: TdsStatementAsk["return_type"];
 }) {
   const [details, setDetails] = useState<TdsStatementFileDetails | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -6,6 +6,7 @@
  */
 
 import { request } from "./index";
+import type { Body } from "@/lib/api/contract";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -69,6 +70,6 @@ export const partyCreditsApi = {
   }) =>
     request<ApiResp<PartyCreditLedgerEntry>>(`/api/party-credits/apply`, {
       method: "POST",
-      body: JSON.stringify(body),
+      body: JSON.stringify(body satisfies Body<"POST /api/party-credits/apply">),
     }),
 };

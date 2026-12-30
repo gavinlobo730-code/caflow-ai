@@ -10,6 +10,7 @@ import { returnYearEnding } from "@/lib/income-tax/assessmentYear";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 import { Input } from "@/components/ui/field";
+import type { Body } from "@/lib/api/contract";
 
 /** §115JB / §115JC as the server answers it, with the §115JAA credit brought forward and set off by s. 206(3). */
 export interface MinimumTaxAnswerData {
@@ -34,9 +35,10 @@ export function matCreditProblem(rows: MatCreditRow[]): string | null {
 }
 
 /** What the computation is sent: each typed credit, read by the one reader, with its last tax year as typed. */
-export function matCreditPayload(rows: MatCreditRow[]) {
+/** Asked for after `matCreditProblem` has said nothing: an amount that cannot be read was refused there, so each one here is a number. */
+export function matCreditPayload(rows: MatCreditRow[]): NonNullable<Body<"POST /api/income-tax/compute">["mat_credit_brought_forward"]> {
   return rows.filter((c) => c.amount.trim() !== "")
-    .map((c) => ({ amount_paise: paiseFromRupeeInput(c.amount), last_tax_year: c.lastYear.trim() }));
+    .map((c) => ({ amount_paise: paiseFromRupeeInput(c.amount) as number, last_tax_year: c.lastYear.trim() }));
 }
 
 export function MatCreditRows({ rows, onChange }: { rows: MatCreditRow[]; onChange: (rows: MatCreditRow[]) => void }) {

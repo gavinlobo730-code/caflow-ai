@@ -43,6 +43,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Input, Select } from "@/components/ui/field";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
+import type { Body } from "@/lib/api/contract";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -322,7 +323,7 @@ export default function RelationshipsPage() {
           gstin: form.gstin.trim().toUpperCase() || null,
           email: form.email.trim() || null,
           phone: form.phone.trim() || null,
-        }),
+        } satisfies Body<"POST /api/relationships/entities">),
       });
       if (!json.success) throw new Error(json.error ?? "Failed to create entity");
       const created = objectOrNull<Entity>(json.data);
@@ -344,7 +345,7 @@ export default function RelationshipsPage() {
       const json: ApiResponse<{ new_matches_detected: number }> = await apiFetch(
         "/api/relationships/cross-client-matches/detect",
         // Every entity of the firm is compared in one request: the long bound (POST-A-470).
-        { method: "POST", body: JSON.stringify({}), signal: AbortSignal.timeout(LONG_REQUEST_BOUND_MS) }
+        { method: "POST", signal: AbortSignal.timeout(LONG_REQUEST_BOUND_MS) }
       );
       if (!json.success) throw new Error(json.error ?? "Detection failed");
       setDetectToast(`Detection complete — ${json.data.new_matches_detected} match(es) found`);

@@ -239,8 +239,9 @@ function unwrap<T>(res: unknown, fallback: string): T | undefined {
 /** What a task form sends, in the API's own vocabulary. Only the fields the caller names are sent. `assignee_id` is the
  *  users.id the server calls `assigned_to`; an emptied assignee or due date is sent as null, which the server reads as
  *  "clear it" (an absent field means "leave it"). */
-function toApiBody(input: Partial<CreateTaskInput>): Record<string, unknown> {
-  const body: Record<string, unknown> = {};
+function toApiBody(input: Partial<CreateTaskInput>) {
+  // Held to both doors: what the PATCH may clear with a null, the create takes too, and the rest is a value or not there.
+  const body: { title?: string; description?: string; status?: string; priority?: string; client_id?: string; assigned_to?: string | null; due_date?: string | null } = {};
   for (const key of ["title", "description", "status", "priority", "client_id"] as const) {
     if (key in input && input[key] !== undefined) body[key] = input[key];
   }
@@ -264,7 +265,7 @@ export async function updateTask(id: string, input: Partial<CreateTaskInput>): P
 }
 
 export async function createTask(input: CreateTaskInput): Promise<Task> {
-  const created = unwrap<{ task?: Task }>(await api.tasks.create(toApiBody(input)), "The task was not created.");
+  const created = unwrap<{ task?: Task }>(await api.tasks.create({ ...toApiBody(input), client_id: input.client_id, title: input.title }), "The task was not created.");
   if (!created?.task) throw new Error("The task was not created.");
   return created.task;
 }

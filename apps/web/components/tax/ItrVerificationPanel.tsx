@@ -16,6 +16,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
+import type { Answer } from "@/lib/api/contract";
 
 const TONE: Record<ItrVerification["state"], string> = {
   signed: "border-state-ready-border bg-state-ready-surface text-state-ready",
@@ -106,7 +107,7 @@ export function ItrVerificationPanel({ filingId, filedOn, mayRecord, mayAsk }: {
           <Button variant="plain" size="none" disabled={busy || !how || !day}
             onClick={() => {
               if (dates.first) { dates.refuseWith(setError); return; }
-              send(() => api.itrVerification.record(filingId, { how, verified_on: day }), "The verification could not be recorded.");
+              send(() => api.itrVerification.record(filingId, { how: how as Answer<"POST /api/itr/filings/{filing_id}/verification", "how">, verified_on: day }), "The verification could not be recorded.");
             }}
             className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
             Record verification

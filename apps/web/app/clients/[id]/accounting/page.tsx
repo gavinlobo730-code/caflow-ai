@@ -276,8 +276,8 @@ function AccountingDashboard({
       let revenue = 0, expenses = 0, cash = 0;
       try {
         const [plRes, cfRes, recentRes, journalCount] = await Promise.all([
-          (api.accounting.profitLoss({ client_id: clientId, start_date: start, end_date: end }) as Promise<{ success: boolean; data: { revenue: { total_paise: number }; cost_of_sales: { total_paise: number }; operating_expenses: { total_paise: number } } }>).catch(() => /* no answer: read as unknown by reportReading below, a dash and never a zero */ null),
-          (api.accounting.cashFlow({ client_id: clientId, start_date: start, end_date: end }) as Promise<{ success: boolean; data: { closing_cash_paise: number } }>).catch(() => /* no answer: read as unknown by reportReading below, a dash and never a zero */ null),
+          api.accounting.profitLoss({ client_id: clientId, start_date: start, end_date: end }).catch(() => /* no answer: read as unknown by reportReading below, a dash and never a zero */ null),
+          api.accounting.cashFlow({ client_id: clientId, start_date: start, end_date: end }).catch(() => /* no answer: read as unknown by reportReading below, a dash and never a zero */ null),
           // Recent journal entries
           supabase
             .from("journal_entries")
@@ -628,7 +628,7 @@ function ApprovalQueue({ clientId }: { clientId: string }) {
     if (!clientId || clientId === "_placeholder") return;
     setLoading(true);
     try {
-      const res = (await api.accounting.journalsQueue({ client_id: clientId, status })) as { success: boolean; data: QueueJournal[] };
+      const res = await api.accounting.journalsQueue({ client_id: clientId, status });
       if (!res.success) throw new Error("Couldn't load the approval queue.");
       setRows(res.data ?? []);
       setError(null);

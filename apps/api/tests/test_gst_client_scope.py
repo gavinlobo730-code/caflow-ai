@@ -27,6 +27,7 @@ import routers.gst_workspace as gw
 import routers.gst_portal as gp
 import routers.gst as g
 from domain.gst import registrations
+from tests import _gst_answers
 from tests._route_answer import answer
 
 FIRM = "firm-1"
@@ -480,13 +481,13 @@ def test_building_a_return_from_another_clients_books_is_refused(fn, service, de
 def test_building_from_your_own_books_still_works(fn, service, deny, monkeypatch):
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(g, "_client_registration", lambda *a, **k: _REGISTRATION)
-    monkeypatch.setattr(g.gst_return_service, service, lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(g.gst_return_service, service, lambda *a, **k: _gst_answers.gstr1() if "gstr1" in service else _gst_answers.gstr3b())
     # GSTR-1's default build folds in the outstanding amendments (gst-33). What
     # they are is not this test's question — whose books are read is — so the
     # fold is stubbed; tests/test_the_gstr1_build_carries_the_amendments_it_owes
     # exercises it for real.
     monkeypatch.setattr(g, "_with_outstanding_amendments",
-                        lambda *a, **k: ({}, {"included": True}))
+                        lambda *a, **k: ({}, _gst_answers.amendments()))
     out = getattr(g, fn)(_from_books(MINE), current_user=USER)
     assert out["success"] is True
 

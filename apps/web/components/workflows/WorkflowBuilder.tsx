@@ -21,6 +21,8 @@ import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { blankStep, isAiStep, daysFromSaved, daysToSave, laterSteps, stepsFromSaved, stepsToSave, wholeNumber, type Days, type DraftStep, type SavedStep } from "@/lib/workflows/builderSteps";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
+import type { Body } from "@/lib/api/contract";
+import { oneOf } from "@/lib/forms/oneOf";
 
 export interface BuilderChoice { key: string; label: string }
 export interface StarterState {
@@ -59,11 +61,13 @@ export interface EditableTemplate {
   steps?: SavedStep[];
 }
 
-const CATEGORIES: BuilderChoice[] = [
-  { key: "general", label: "General" }, { key: "gst", label: "GST" }, { key: "tds", label: "TDS" },
-  { key: "income_tax", label: "Income tax" }, { key: "mca", label: "MCA" }, { key: "payroll", label: "Payroll" },
-  { key: "accounting", label: "Accounting" }, { key: "onboarding", label: "Onboarding" }, { key: "compliance", label: "Compliance" },
-];
+type Category = NonNullable<Body<"POST /api/workflows/templates">["category"]>;
+/** Every area the route takes, which the type holds it to: a workflow saved under one left off this list was filed under General the next time it was saved. */
+const AREA_LABEL: Record<Category, string> = {
+  general: "General", gst: "GST", tds: "TDS", income_tax: "Income tax", mca: "MCA", payroll: "Payroll", accounting: "Accounting", onboarding: "Onboarding",
+  compliance: "Compliance", lifecycle: "Client lifecycle", health: "Client health", relationship: "Relationships",
+};
+const AREAS = Object.keys(AREA_LABEL) as Category[];
 
 const PRIORITIES: BuilderChoice[] = [
   { key: "low", label: "Low" }, { key: "medium", label: "Medium" }, { key: "high", label: "High" }, { key: "critical", label: "Critical" },
@@ -91,7 +95,7 @@ export function WorkflowBuilderDialog({
   const [{ steps: savedSteps, unreadable }] = useState(() => stepsFromSaved(template?.steps ?? []));
   const [name, setName] = useState(template?.name ?? "");
   const [description, setDescription] = useState(template?.description ?? "");
-  const [category, setCategory] = useState(template?.category ?? "general");
+  const [category, setCategory] = useState<Category>(oneOf(AREAS, template?.category ?? "") ?? "general");
   const offered = options.triggers.some((t) => t.key === template?.trigger_type);
   const [trigger, setTrigger] = useState(offered && template ? template.trigger_type : (options.triggers[0]?.key ?? "manual"));
   const savedDays = template?.trigger_config && typeof template.trigger_config.days_before === "number"
@@ -146,7 +150,7 @@ export function WorkflowBuilderDialog({
       : trigger === "document_uploaded" && docType ? { field: "doc_type", value: docType } : null;
     if (only) conditions = { logic: "AND", groups: [], rules: [{ ...only, operator: "equals", value_type: "string" }] };
     if (trigger === "scheduled") triggerConfig = daysToSave(days);
-    const body = { name: name.trim(), description: description.trim() || null, category, trigger_type: trigger,
+    const body: Body<"POST /api/workflows/templates"> = { name: name.trim(), description: description.trim() || null, category, trigger_type: trigger,
       trigger_config: triggerConfig, conditions, steps: built.steps, is_active: trigger === "manual" ? false : switchOn };
     try {
       const res = template
@@ -187,8 +191,8 @@ export function WorkflowBuilderDialog({
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Area">
-            <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-              {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+            <Select value={category} onChange={(e) => setCategory(oneOf(AREAS, e.target.value) ?? category)}>
+              {AREAS.map((area) => <option key={area} value={area}>{AREA_LABEL[area]}</option>)}
             </Select>
           </Field>
           <Field label="What starts it">

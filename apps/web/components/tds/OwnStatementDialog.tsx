@@ -13,7 +13,7 @@ import { todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { bpsFromPercentInput } from "@/lib/money/rupeeInput";
 import {
-  asked, FACTS, KINDS, kindOf, PAYEE, startingFacts, startingPayee, typedFrom, whatIsSent, whatIsWrong, type Box, type OtherPayer, type OwnStatement, type Said, type StatementKind, type Typed,
+  asked, FACTS, KINDS, kindOf, PAYEE, startingFacts, startingPayee, typedFrom, whatIsSent, whatIsWrong, type Box, type OtherPayer, type OwnStatement, type Said, type Statement, type StatementKind, type Typed,
 } from "@/lib/tds/ownStatements";
 import { keepOwnStatement } from "@/lib/tds/ownStatementRequests";
 const SHARE: Box = { key: "share_bps", label: "Share", how: "percent" };
@@ -76,10 +76,12 @@ export function OwnStatementDialog({ clientId, row, personOrHuf, onClose, onSave
     const spread = f.kind === "property" || f.kind === "property_non_resident" ? { stamp_method: f.stamp_method || null } : {};
     setSaving(true); setErr(null);
     try {
-      onSaved(await keepOwnStatement(clientId, row?.id ?? null, {
+      // Put together box by box, so the checker cannot follow it; the boxes' own names are the model's (`FACTS` and `PAYEE`).
+      const statement = {
         kind: f.kind, event_on: f.event_on, deducted_on: f.deducted_on || null, facts: { ...whatIsSent(FACTS[f.kind], f.facts), ...shared, ...spread },
         payees: f.payees.map((p) => whatIsSent(PAYEE[f.kind], { ...f.facts, ...p })),
-      }));
+      } as unknown as Statement;
+      onSaved(await keepOwnStatement(clientId, row?.id ?? null, statement));
     } catch (e) { setErr(failureSentence(e, "It was not saved.")); }
     finally { setSaving(false); }
   }

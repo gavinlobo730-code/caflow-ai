@@ -22,12 +22,14 @@ import routers.gst_workspace as gw
 from domain.gst import credit_ledger as cl
 from domain.gst.credit_ledger import CreditBalance
 from models.common import api_response
+from tests import _answers_checked, _gst_answers
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "firm-1"
 CLIENT = "client-1"
 GSTIN = "27AAPFU0939F1ZV"          # checksum-valid (tests/fixtures/gstin.json)
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "p@f.test", "role": "Partner"}
+A_WARNING = _gst_answers.problem("a warning", severity="warning")
 EXECUTIVE = {"id": "u2", "firm_id": FIRM, "auth_user_id": "u2", "email": "e@f.test", "role": "Executive"}
 
 
@@ -47,22 +49,21 @@ def _ledger(closing_igst=365396165):
 
 
 def _stub_3b(monkeypatch, period="042026", ledger=None, net_tax=1000):
-    built = {
-        "period": period, "gstin": GSTIN, "payload": {"gstin": GSTIN, "ret_period": period},
-        "working": {"net_payable": {"igst_paise": net_tax, "cgst_paise": 0, "sgst_paise": 0,
-                                    "rcm_cash_paise": 250, "challan_total_paise": net_tax + 250}},
-        "validation_errors": [], "validation_warnings": [{"code": "W1", "message": "a warning"}],
-        "tax_liability_paise": 5000, "itc_claimed_paise": 4000, "net_tax_paise": net_tax,
-        "rcm_cash_paise": 250, "cash_payable_paise": net_tax + 250,
-        "credit_ledger": _ledger() if ledger is None else ledger,
-    }
+    working = _gst_answers.gstr3b()["working"]
+    built = _gst_answers.gstr3b(
+        period=period, gstin=GSTIN, payload={"gstin": GSTIN, "ret_period": period},
+        working={**working, "net_payable": {**working["net_payable"], "igst_paise": net_tax, "cgst_paise": 0, "sgst_paise": 0,
+                                            "rcm_cash_paise": 250, "challan_total_paise": net_tax + 250}},
+        validation_errors=[], validation_warnings=[A_WARNING],
+        tax_liability_paise=5000, itc_claimed_paise=4000, net_tax_paise=net_tax,
+        rcm_cash_paise=250, cash_payable_paise=net_tax + 250,
+        credit_ledger=_ledger() if ledger is None else ledger)
     monkeypatch.setattr(gst_router, "gstr3b_from_books_endpoint", lambda req, current_user: api_response(True, built))
     return built
 
 
 def _stub_1(monkeypatch, errors=(), gaps=()):
-    built = {"period": "042026", "gstin": GSTIN, "payload": {"b2b": []}, "summary": {"counts": {}},
-             "validation_errors": list(errors), "validation_warnings": [], "payload_gaps": list(gaps)}
+    built = _gst_answers.gstr1(period="042026", gstin=GSTIN, payload={"b2b": []}, validation_errors=list(errors), validation_warnings=[], payload_gaps=list(gaps))
     monkeypatch.setattr(gst_router, "gstr1_from_books_endpoint", lambda req, current_user: api_response(True, built))
 
 
@@ -87,7 +88,7 @@ def test_a_gstr3b_build_is_kept_as_a_draft_under_the_period_the_build_answers(db
     assert (row["tax_liability_paise"], row["itc_claimed_paise"], row["net_tax_paise"]) == (5000, 4000, 1000)
     assert row["net_igst_paise"] == 1000 and row["rcm_cash_paise"] == 250 and row["cash_payable_paise"] == 1250
     assert row["credit_closing_igst_paise"] == 365396165 and row["credit_closing_as_of"] == "2026-06-30"
-    assert row["validation_errors"] == [{"code": "W1", "message": "a warning"}]
+    assert row["validation_errors"] == [A_WARNING]
 
 
 def test_a_second_build_revises_the_same_row(db, monkeypatch):
@@ -136,12 +137,13 @@ def test_a_ledger_block_missing_a_part_leaves_what_the_row_records(db, monkeypat
     row = db.rows("gstr3b_returns")[0]
     assert row["net_tax_paise"] == 9, "the return itself is still kept"
     assert row["credit_closing_igst_paise"] == 365396165, "never half a ledger, never a zero"
+    _answers_checked.forgive()        # the builder never gives half a ledger: this one was put there on purpose
 
 
 @pytest.mark.parametrize("errors,gaps,status", [
     ((), (), "validated"),
-    (({"code": "E1", "message": "duplicate invoice number"},), (), "draft"),
-    ((), ({"section": "b2b", "reason": "not carried"},), "draft"),
+    ((_gst_answers.problem("duplicate invoice number"),), (), "draft"),
+    ((), ({"kind": "b2b", "reference_no": "INV-1", "reason": "not carried", "withheld": True},), "draft"),
 ])
 def test_a_gstr1_is_validated_only_with_no_error_and_no_gap(db, monkeypatch, errors, gaps, status):
     _stub_1(monkeypatch, errors=errors, gaps=gaps)

@@ -58,8 +58,7 @@ export const ServiceCataloguePicker = React.forwardRef<ComboboxHandle, {
   const fetchOptions = React.useCallback(async (q: string): Promise<ServiceCatalogueItem[]> => {
     if (!clientId) return [];
     const res = (await api.serviceCatalogue.list(clientId, { q, limit: 15 })) as ApiResp<ServiceCatalogueItem[]>;
-    // An app-level failure (success:false, e.g. a caught backend exception —
-    // still HTTP 200) must THROW, not silently resolve to []: useCombobox
+    // An answer that did not succeed must THROW, not silently resolve to []: useCombobox
     // already has a real error+Retry path for a rejected fetchOptions call,
     // but only if it actually rejects. Swallowing this here would show the
     // exact same "no matches" panel as a genuinely empty result — a false

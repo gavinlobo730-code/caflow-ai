@@ -13,6 +13,8 @@ from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, ConfigDict, Field, ValidationError as PydanticValidationError, field_validator
+from models.answers import answers
+from models.money_answers import PurchaseBillDetail, PurchaseBillRow
 from models.iso_date import a_real_date_text
 from dataclasses import asdict, replace
 from domain.purchases import near_duplicate, supplier_date
@@ -197,7 +199,7 @@ def _get_state_code_from_gstin(gstin: Optional[str]) -> Optional[str]:
 # Endpoints
 # ---------------------------------------------------------------------------
 
-@router.get("/")
+@router.get("/", responses=answers(list[PurchaseBillRow]))
 def list_purchase_bills(
     client_id: str = Query(..., description="CA client ID — required"),
     vendor_id: Optional[str] = Query(None),
@@ -1643,7 +1645,7 @@ def bulk_create_purchase_bills(
     return api_response(True, {"created": created, "errors": errors, "skipped": skipped, "notes": notes})
 
 
-@router.get("/{bill_id}")
+@router.get("/{bill_id}", responses=answers(PurchaseBillDetail))
 def get_purchase_bill(
     bill_id: str,
     current_user: dict = Depends(rbac("accounting", "read")),

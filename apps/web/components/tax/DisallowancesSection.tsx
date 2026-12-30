@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/use-toast";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { statusWords } from "@/lib/text/statusWords";
 import { actWords } from "@/lib/incomeTax/actWords";
+import type { Body } from "@/lib/api/contract";
 
 const SECTION_OPTIONS = ["40A(3)", "43B_pf", "43B_gst", "43B_bonus", "43B_leave", "other"];
 
@@ -55,7 +56,7 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
     try {
       const res = await apiFetch(`/api/itr/disallowances/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status } satisfies Body<"PATCH /api/itr/disallowances/{disallowance_id}/status">),
       });
       if (res?.success) await reload();
       else setStatusError(res?.error ?? "The status was not changed.");
@@ -67,6 +68,7 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
   };
 
   async function save() {
+    if (!clientId) return;            // the page draws this section once it knows the client
     // A disallowance is an ADD-BACK to business income, so a mis-read amount
     // moves the tax directly.
     const amountPaise = paiseFromRupeeInput(amount);
@@ -87,7 +89,7 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
           section,
           description,
           amount_paise: amountPaise,
-        }),
+        } satisfies Body<"POST /api/itr/disallowances">),
       });
       if (!res.success) throw new Error(res.error);
       setShowForm(false);

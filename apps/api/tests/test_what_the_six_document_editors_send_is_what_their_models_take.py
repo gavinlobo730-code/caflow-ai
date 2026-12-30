@@ -181,6 +181,10 @@ def _object_literals(expr: str) -> list[str]:
     return out
 
 
+#: What says which route a body is for (POST-A-033): the type checker reads it, and it is no part of the body.
+_FOR_THE_ROUTE = re.compile(r'\s+satisfies\s+Body<"[^"]*">$')
+
+
 def _calls(src: str):
     """Every `apiCall(...)` as (url text, method text, body text or None)."""
     for m in re.finditer(r"\bapiCall\(", src):
@@ -188,7 +192,7 @@ def _calls(src: str):
         end = _skip_balanced(src, start)
         args = _split_top_level(src[start + 1:end])
         if len(args) >= 2:
-            yield args[0], args[1].strip("\"'`"), (args[2] if len(args) > 2 else None)
+            yield args[0], args[1].strip("\"'`"), (_FOR_THE_ROUTE.sub("", args[2]) if len(args) > 2 else None)
 
 
 def _bodies(src: str, url: str, method: str) -> list[str]:

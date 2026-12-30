@@ -35,6 +35,7 @@ import { statusWords } from "@/lib/text/statusWords";
 import { mainAction } from "@/lib/keys/onScreen";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList, useShownSelection } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 // ── Recurring Invoices (Phase 4.3) — draft generation from templates ─────────
 // Templates generate DRAFT invoices via the existing invoice engine. Never
@@ -463,7 +464,7 @@ function RecurringEditor({
       return;
     }
     const payloadLines = filled.map((l) => ({
-      service_catalogue_id: l.service_catalogue_id,
+      service_catalogue_id: l.service_catalogue_id as string,            // a line without one was refused above
       description: l.description.trim(), hsn_sac: l.hsn_sac.trim() || null,
       quantity: l.quantity as number, rate_paise: l.rate as number,
       gst_rate_percent: l.gst, is_service: l.is_service,
@@ -472,7 +473,7 @@ function RecurringEditor({
     setSaving(true); setError(null);
     try {
       const token = await getAuthToken();
-      const body: Record<string, unknown> = {
+      const body = {
         title: title.trim(), description: description.trim() || null, frequency,
         start_date: startDate, end_date: endDate || null, is_inter_state: isInterState,
         notes: notes.trim() || null, lines: payloadLines,
@@ -480,10 +481,9 @@ function RecurringEditor({
       };
       let res;
       if (existing) {
-        res = await apiCall(`/api/recurring-invoices/${existing.id}`, "PUT", body, token, { timeoutMs: HELD_DIALOG_MS });
+        res = await apiCall(`/api/recurring-invoices/${existing.id}`, "PUT", body satisfies Body<"PUT /api/recurring-invoices/{template_id}">, token, { timeoutMs: HELD_DIALOG_MS });
       } else {
-        body.client_id = clientId; body.customer_id = customerId;
-        res = await apiCall(`/api/recurring-invoices`, "POST", body, token, { timeoutMs: HELD_DIALOG_MS });
+        res = await apiCall(`/api/recurring-invoices`, "POST", { ...body, client_id: clientId, customer_id: customerId } satisfies Body<"POST /api/recurring-invoices">, token, { timeoutMs: HELD_DIALOG_MS });
       }
       if (!res.success) throw new Error(res.error ?? "Save failed");
       onSaved(existing ? "Template updated" : "Template created");

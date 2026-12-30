@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { useEngagementId } from "../_engagementId";
 import { formatPaise } from "@/lib/money/format";
+import { errorMessage } from "@/lib/api";
 import { fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 
 /** Format paise → ₹ Indian number format, WITH THE SIGN PRESERVED.
@@ -104,10 +105,7 @@ async function fetchSchedule(engagementId: string, type: ScheduleType): Promise<
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   }, "read");
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`API error ${res.status}: ${text}`);
-  }
+  if (!res.ok) throw new Error(await errorMessage(res));
   const json = await jsonPlain<UntypedJson>(res, "read");
   if (!json.success) throw new Error(json.error ?? "Failed to load schedule");
   return toScheduleData(json.data as ScheduleResponse);

@@ -18,6 +18,7 @@ from __future__ import annotations
 import pytest
 
 from domain.income_tax import tax_audit as ta
+from tests._route_answer import from_response
 
 CRORE = ta.CRORE_PAISE
 LAKH = ta.LAKH_PAISE
@@ -297,8 +298,8 @@ def test_the_endpoint_carries_no_dates_where_no_audit_is_required():
 def test_the_endpoint_refuses_a_nature_it_does_not_recognise():
     r = _client().get("/api/income-tax/tax-audit/applicability",
                       params={"nature": "guess", "turnover_paise": 5 * CRORE})
-    body = r.json()
-    assert body["success"] is False
+    body = from_response(r)
+    assert body["success"] is False and body["status_code"] == 422
     assert "fact about the client" in body["error"]
 
 

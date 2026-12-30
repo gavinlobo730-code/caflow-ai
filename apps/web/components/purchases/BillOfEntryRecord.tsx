@@ -20,6 +20,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { Drawer } from "@/components/ui/drawer";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import type { Answer } from "@/lib/api/contract";
 
 interface Shared { clientId: string; row: BillOfEntry; accounts: AccountLike[]; authorities: BillOfEntryAuthorities | null; onChanged: (said: string) => void }
 
@@ -154,11 +155,13 @@ function DutyRefunds(shared: Shared) {
   );
 }
 
+type Basis = Answer<"POST /api/bills-of-entry/{be_id}/refunds", "basis">;
+
 function NewClaim({ clientId, row, authorities, onChanged, onClose }: Shared & { onClose: () => void }) {
   const bases = arrayOrEmpty<BillOfEntryAuthorities["refund_bases"][number]>(authorities?.refund_bases);
   const [appliedOn, setAppliedOn] = useState("");
   const [amount, setAmount] = useState("");
-  const [basis, setBasis] = useState("payment");
+  const [basis, setBasis] = useState<Basis>("payment");
   const [basisDate, setBasisDate] = useState("");
   const [reason, setReason] = useState("");
   const [passedOn, setPassedOn] = useState("");
@@ -192,7 +195,7 @@ function NewClaim({ clientId, row, authorities, onChanged, onClose }: Shared & {
           <DateInput id="boe-refund-applied-on" max={todayIstISO()} notAfter={todayIstISO()} value={appliedOn} onChange={setAppliedOn} onStateChange={dates.watch("applied_on", "Applied on", { afterMax: true })} className="px-2.5 py-1.5" />
         </label>
         <Field label="Amount claimed (₹)"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        <Field label="Why it is refundable"><Select value={basis} onChange={(e) => setBasis(e.target.value)}>{bases.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</Select></Field>
+        <Field label="Why it is refundable"><Select value={basis} onChange={(e) => setBasis(e.target.value as Basis)}>{bases.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</Select></Field>
         {dayLabel && (
           <label className="text-xs font-medium text-ps-label">{dayLabel}
             <DateInput id="boe-refund-basis-date" max={todayIstISO()} notAfter={todayIstISO()} value={basisDate} onChange={setBasisDate} onStateChange={dates.watch("basis_date", dayLabel, { afterMax: true })} className="px-2.5 py-1.5" />

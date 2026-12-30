@@ -20,7 +20,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
-from core.exceptions import document_failure_detail
+from core.exceptions import document_failure_detail, refusal_sentence
 from domain.banking.matcher import bill_open_paise, invoice_open_paise
 from domain.spreadsheet_cells import fold_name
 from domain.tally.migration_service import WAITING
@@ -196,7 +196,7 @@ def put_money(db: Any, *, firm_id: str, client_id: str, items: list[dict], actor
             refused.setdefault(str(why), []).append(voucher["name"])
             continue
         except HTTPException as why:
-            refused.setdefault(str(why.detail), []).append(voucher["name"])
+            refused.setdefault(refusal_sentence(why), []).append(voucher["name"])
             continue
         except Exception as why:                                                # noqa: BLE001 - said on this one, and the rest go on
             _logger.exception("A %s imported from Tally was not recorded", voucher["base_type"])

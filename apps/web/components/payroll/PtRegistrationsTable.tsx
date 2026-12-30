@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
+import type { Answer } from "@/lib/api/contract";
 
 export type PTRegistration = {
   state: string; ptrc_number?: string | null; ptec_number?: string | null;
@@ -32,7 +33,7 @@ export function PtRegistrationsTable({ clientId, rows, filing, busy, onRemove, o
     setSaving(true); setError(null); setSaid(null);
     try {
       const res = await api.payroll.savePtFilingFrequency({
-        client_id: clientId, state, return_frequency: value || null, return_frequency_fy: value ? year : null,
+        client_id: clientId, state, return_frequency: (value || null) as Answer<"PUT /api/payroll/statutory-identity/pt", "return_frequency"> | null, return_frequency_fy: value ? year : null,
       });
       if (!res.success) { setError(res.error || "Couldn't save how often this client files."); return; }
       setSaid(res.data?.calendar ?? null);

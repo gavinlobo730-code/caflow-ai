@@ -76,6 +76,7 @@ export interface ServerTdsPreview {
  *  module's callers know it by that. */
 export type { BillLinePayload as TdsPreviewLine } from "./billEditor.ts";
 import type { BillLinePayload as TdsPreviewLine } from "./billEditor.ts";
+import type { Body } from "@/lib/api/contract";
 
 export interface TdsPreviewInput {
   clientId: string;
@@ -157,7 +158,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
             tds_exchange_rate: tdsExchangeRate || undefined,
             tds_exchange_rate_date: tdsExchangeRateDate || undefined,
             printed: JSON.parse(printedKey) ?? undefined,
-          },
+          } satisfies Body<"POST /api/purchase-bills/tds-preview">,
           token,
         );
         if (mine !== seq.current) return;

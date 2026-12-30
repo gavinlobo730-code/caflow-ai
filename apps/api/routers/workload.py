@@ -1,3 +1,4 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from models.common import api_response
@@ -14,6 +15,7 @@ from datetime import timedelta
 from core.ist_clock import ist_today
 from core import db_provider
 
+_logger = logging.getLogger("caflow.workload")
 router = APIRouter(prefix="/api/workload", tags=["workload"])
 
 #: How many of a person's open tasks ride on their card, and how many unassigned
@@ -216,7 +218,8 @@ def capacity_risk_forecast(
         return api_response(True, capacity_risk_service.capacity_risk(
             _get_db(), current_user, weeks_ahead=weeks_ahead))
     except Exception as e:
-        return api_response(False, None, str(e))
+        _logger.error("capacity_risk: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="The weeks ahead could not be worked out just now. Please try again.") from e
 
 
 @router.get("")

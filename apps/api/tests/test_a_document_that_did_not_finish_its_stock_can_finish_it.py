@@ -476,6 +476,7 @@ from fastapi import HTTPException  # noqa: E402
 
 import routers.inventory as inv_router  # noqa: E402
 from models.inventory import StockEffectRetryIn  # noqa: E402
+from tests._route_answer import answer
 
 API = pathlib.Path(__file__).resolve().parents[1]
 WEB = API.parents[1] / "apps" / "web"
@@ -545,8 +546,8 @@ def test_a_list_that_could_not_be_read_is_a_failure_and_never_an_empty_list(monk
     monkeypatch.setattr(inv_router, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(svc, "unrecorded_documents", lambda *a, **k: None)
-    res = inv_router.documents_with_unrecorded_stock(CLIENT, CALLER)
-    assert res["success"] is False and res["data"] is None and "not the same as there being none" in res["error"]
+    res = answer(inv_router.documents_with_unrecorded_stock, CLIENT, CALLER)
+    assert res["success"] is False and res["status_code"] == 500 and res["data"] is None and "not the same as there being none" in res["error"]
     monkeypatch.setattr(svc, "unrecorded_documents", lambda *a, **k: {"total": 0, "documents": []})
     assert inv_router.documents_with_unrecorded_stock(CLIENT, CALLER)["data"] == {"total": 0, "documents": []}
 

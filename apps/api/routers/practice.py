@@ -14,7 +14,7 @@ by Guardrail G2 (clients_external + repository/router exclusions).
 import os
 import logging
 from typing import Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from domain.firm import identity as firm_identity
 from models.common import api_response
 from models.client import EntityType, PracticeIdentityUpdate
@@ -91,7 +91,7 @@ def provision_practice(current_user: dict = Depends(rbac("practice", "write"))):
             .select("name, pan, state, gstin")
             .eq("id", firm_id).maybe_single().execute().data)
     if not firm:
-        return api_response(False, None, "Firm not found")
+        raise HTTPException(status_code=404, detail="Firm not found")
     internal_client_id = provision(
         firm_id, firm.get("name") or "Practice", firm.get("pan"),
         gstin=firm_identity.gstin_of(firm), state=firm.get("state"),
@@ -123,8 +123,7 @@ def update_practice_identity(
     firm_id = current_user.get("firm_id")
     internal_client_id = get_internal_client_id(firm_id)
     if not internal_client_id:
-        return api_response(False, None,
-                            "No practice client provisioned yet. Provision it first.")
+        raise HTTPException(status_code=409, detail="No practice client provisioned yet. Provision it first.")
     if _USE_MOCK:
         return api_response(True, {"internal_client_id": internal_client_id, "updated": False,
                                    "message": "Identity update is a no-op in mock mode."})
@@ -142,21 +141,21 @@ def update_practice_identity(
     if body.state_code is not None:
         err = validate_state_code(body.state_code)
         if err:
-            return api_response(False, None, err)
+            raise HTTPException(status_code=422, detail=err)
         update["state_code"] = body.state_code
     elif body.state is not None or body.gstin is not None:
         derived = derive_state_code(None, body.state, body.gstin)
         if derived:
             update["state_code"] = derived
     if not update:
-        return api_response(False, None, "No identity fields supplied.")
+        raise HTTPException(status_code=422, detail="No identity fields supplied.")
 
     db = _db()
     before = (db.table("clients").select("pan, gstin, state, state_code, entity_type")
               .eq("id", internal_client_id).eq("firm_id", firm_id)
               .eq("is_internal", True).maybe_single().execute().data)
     if not before:
-        return api_response(False, None, "Practice client not found.")
+        raise HTTPException(status_code=404, detail="Practice client not found.")
 
     db_provider.privileged_for(db).table("clients").update(update).eq("id", internal_client_id).eq("firm_id", firm_id).eq("is_internal", True).execute()
 

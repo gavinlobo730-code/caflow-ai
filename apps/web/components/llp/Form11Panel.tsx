@@ -14,9 +14,10 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
-import { boxOf, type CompoundingRow, type Form11, type PenaltyRow } from "@/lib/llp/llpAnnual";
+import { boxOf, LLP, saveLlp, type CompoundingRow, type Form11, type PenaltyRow } from "@/lib/llp/llpAnnual";
 import { FilingFacts, HowToFile } from "./FilingFacts";
 import { useLlpForm } from "./useLlpForm";
+import type { Body } from "@/lib/api/contract";
 
 const NAME = "LLP Form 11";
 const shape = (data: unknown) => objectWithLists<Form11>(data, "partners", "summary", "gaps", "steps");
@@ -55,7 +56,9 @@ export function Form11Panel({ clientId, year }: { clientId: string; year: string
     const typedSum = (text: string) => (text.trim() ? paiseFromRupeeInput(text) : null);
     const said = Object.fromEntries(Object.entries(figures).filter(([, v]) => v.agreed.trim() || v.received.trim())
       .map(([id, v]) => [id, { obligation_paise: typedSum(v.agreed), received_paise: typedSum(v.received) }]));
-    const refusal = await save({ partner_figures: said, penalties, compounding: compounding.map((r) => ({ ...r, compounded_on: r.compounded_on || null })) });
+    const refusal = await save(() => saveLlp(LLP["form-11"](clientId, year), "PUT", {
+      partner_figures: said, penalties, compounding: compounding.map((r) => ({ ...r, compounded_on: r.compounded_on || null })),
+    } satisfies Body<"PUT /api/llp/{client_id}/form-11">));
     setErr(refusal);
     if (!refusal) toast({ title: "Form 11 saved." });
   }

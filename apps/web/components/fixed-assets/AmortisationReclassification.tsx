@@ -41,6 +41,7 @@ import {
   type ReclassPostResult, type ReclassPreview, type ReclassSummary,
 } from "@/lib/fixedAssets/amortisationReclass";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
+import type { Body } from "@/lib/api/contract";
 
 interface Envelope<T = unknown> { success: boolean; data?: T; error?: string | null; detail?: unknown }
 
@@ -170,7 +171,7 @@ export function AmortisationReclassification({ clientId, onChanged }: {
           client_id: clientId, as_at: preview.as_at, asset_ids: preview.assets.map((a) => a.asset_id),
           expected_total_paise: preview.total_to_move_paise,
           carried_over_from_account_id: preparedCarried || null,
-        }),
+        } satisfies Body<"POST /api/fixed-assets/amortisation-reclassification">),
       });
       if (!body.success) { setError(sentence(body, "The reclassification was not posted.")); return; }
       const read = readPostResult(body.data);

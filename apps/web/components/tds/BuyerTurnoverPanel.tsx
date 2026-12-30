@@ -17,6 +17,7 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatPaise } from "@/lib/services/formatting";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import type { Body } from "@/lib/api/contract";
 
 type Envelope = { success: boolean; data?: unknown; error?: string | null };
 type Fetcher = (path: string, opts?: RequestInit) => Promise<Envelope>;
@@ -90,7 +91,7 @@ export function BuyerTurnoverPanel({ clientId, apiFetch, mayRecord }: { clientId
     try {
       const r = await apiFetch("/api/tds-workspace/buyer-turnover", {
         method: "PUT",
-        body: JSON.stringify({ client_id: clientId, financial_year: preceding, turnover_paise: paise, note: note.trim() || null }),
+        body: JSON.stringify({ client_id: clientId, financial_year: preceding, turnover_paise: paise, note: note.trim() || null } satisfies Body<"PUT /api/tds-workspace/buyer-turnover">),
       });
       if (!r.success) {
         setSaveError(r.error ?? "The turnover was not recorded.");

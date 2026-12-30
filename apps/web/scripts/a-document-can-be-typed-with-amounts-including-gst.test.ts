@@ -15,9 +15,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (p: string) => stripComments(fs.readFileSync(path.join(WEB, p), "utf8"));
+const read = (p: string) => stripComments(withoutTypes(fs.readFileSync(path.join(WEB, p), "utf8")));
 const HOOK = read("components/invoices/useInclusivePrices.ts");
 const CELL = read("components/invoices/AmountsAre.tsx");
 const INVOICE = read("components/invoices/InvoiceEditor.tsx");

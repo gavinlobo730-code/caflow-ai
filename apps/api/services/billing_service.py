@@ -299,8 +299,6 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
     # REUSE the Sales engine (GST + insert + timeline + mock/DB paths).
     from routers.sales_invoices import create_invoice
     resp = create_invoice(inv_in, current_user)
-    if not resp.get("success"):
-        raise HTTPException(status_code=500, detail=resp.get("error") or "Invoice generation failed")
     invoice = _stamp_billing_fields(firm_id, resp["data"], schedule["id"], period)
 
     _advance_schedule(firm_id, schedule, cadence)

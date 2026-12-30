@@ -103,7 +103,7 @@ export function toDestinationPayload(s: { deliveryAddress: string; destinationCo
 }
 
 /** What the create and draft-edit endpoints receive. Both are always sent, so an answer taken back is cleared; "no" is sent as null. */
-export function toEcommercePayload(s: EcommerceState): { ecommerce_supply: string | null; ecommerce_gstin: string | null } {
+export function toEcommercePayload(s: EcommerceState): { ecommerce_supply: Exclude<EcommerceSupply, ""> | null; ecommerce_gstin: string | null } {
   return s.ecommerceSupply
     ? { ecommerce_supply: s.ecommerceSupply, ecommerce_gstin: s.ecommerceGstin.trim().toUpperCase() || null }
     : { ecommerce_supply: null, ecommerce_gstin: null };

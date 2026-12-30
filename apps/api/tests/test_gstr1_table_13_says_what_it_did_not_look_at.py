@@ -25,6 +25,7 @@ import services.gst_return_service as grs
 import services.table_13_coverage_service as t13svc
 from domain.gst import delivery_challan as dc
 from domain.gst import gstr1_builder, registrations, table_13_coverage as t13
+from tests import _gst_answers
 from tests.e2e_harness import FakeDB
 import pytest
 
@@ -389,7 +390,7 @@ def routed(monkeypatch):
     monkeypatch.setattr(g, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(g, "_client_registration",
                         lambda *a, **k: registrations.Registration(gstin=GSTIN, state_code="27", is_primary=True))
-    monkeypatch.setattr(g, "_with_outstanding_amendments", lambda *a, **k: ({}, {"included": True}))
+    monkeypatch.setattr(g, "_with_outstanding_amendments", lambda *a, **k: ({}, _gst_answers.amendments()))
     user = {"firm_id": FIRM, "id": "u-13", "auth_user_id": "auth-13", "email": "ca@13.test", "role": "Partner"}
     return g, user
 

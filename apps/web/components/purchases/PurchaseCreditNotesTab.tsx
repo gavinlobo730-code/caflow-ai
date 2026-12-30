@@ -35,6 +35,7 @@ import { formatDate } from "@/lib/dates/format";
 import { apiCall, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { fmt, fyRange, lookupOriginalBills, STATUS_COLORS, type Vendor } from "@/components/purchases/purchasesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Body } from "@/lib/api/contract";
 
 // ── Purchase Credit Notes (CGST Act §34(3) — vendor undercharge correction) ──
 // The increase-side mirror of Debit Notes above: a vendor undercharged us on
@@ -158,7 +159,7 @@ export default function PurchaseCreditNotes({ clientId, financialYear, onFinanci
     let imported = 0;
     const workedBack: string[] = [];
     for (const note of notes) {
-      const result = await apiCall(noteCreatePath("/api/purchase-credit-notes/", importRatesIncludeGst), "POST", note, token);
+      const result = await apiCall(noteCreatePath("/api/purchase-credit-notes/", importRatesIncludeGst), "POST", note satisfies Body<"POST /api/purchase-credit-notes/">, token);
       if (result.success) workedBack.push(...importNotesOf(result.data));
       if (result.success) imported += 1;
       else errors.push(result.error ?? "Bulk import failed");

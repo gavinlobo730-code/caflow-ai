@@ -16,6 +16,7 @@ import { formatDate, formatMonthYear } from "@/lib/dates/format";
 import { formatPaise } from "@/lib/money/format";
 import { bpsFromPercentInput, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { readSplitPreview, type SplitPreview, type SplitRow } from "@/lib/fixedAssets/split";
+import type { Body } from "@/lib/api/contract";
 
 interface Envelope<T> { success: boolean; data: T | null; error?: string | null }
 interface SplitAsset {
@@ -45,7 +46,7 @@ function SplitForm({ asset, onChanged }: { asset: SplitAsset; onChanged: () => v
   const set = (k: keyof typeof EMPTY, v: string) => { setForm((f) => ({ ...f, [k]: v })); setShown(null); };
 
   /** What was typed, or the sentence that says which box cannot be read. */
-  function typed(): { body: Record<string, unknown> } | { problem: string } {
+  function typed(): { body: Body<"POST /api/fixed-assets/{asset_id}/split"> } | { problem: string } {
     const cost = paiseFromRupeeInput(form.cost);
     if (!form.name.trim()) return { problem: "Say what the part is." };
     if (cost === null || cost <= 0) return { problem: "Cost of the part: enter an amount in rupees." };
@@ -65,7 +66,7 @@ function SplitForm({ asset, onChanged }: { asset: SplitAsset; onChanged: () => v
     setError(null);
     try {
       const j = await request<Envelope<unknown>>(`/api/fixed-assets/${encodeURIComponent(asset.id)}/split`, {
-        method: "POST", body: JSON.stringify({ ...t.body, preview }) });
+        method: "POST", body: JSON.stringify({ ...t.body, preview } satisfies Body<"POST /api/fixed-assets/{asset_id}/split">) });
       const answer = j.success ? readSplitPreview(j.data) : null;
       if (!answer) { setError(j.error || NOT_WORKED_OUT); return; }
       if (preview) { setShown(answer); return; }

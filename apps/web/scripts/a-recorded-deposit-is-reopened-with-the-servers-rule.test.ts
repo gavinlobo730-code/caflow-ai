@@ -23,10 +23,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
-const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
+const read = (rel: string) => stripComments(withoutTypes(fs.readFileSync(path.join(WEB, rel), "utf8")));
 
 const DEADLINES = read("app/deadlines/page.tsx");
 const CLIENT_TAB = read("app/clients/[id]/compliance/page.tsx");

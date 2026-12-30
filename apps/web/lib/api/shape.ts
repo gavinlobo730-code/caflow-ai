@@ -13,12 +13,10 @@
  * the smoke walk was able to render them (16 Sep 2026); before that the walk
  * redirected to onboarding and none of it was visible.
  *
- * THIS IS NOT ONLY A TEST-HARNESS PROBLEM. Three production paths deliver a
- * body without the expected fields:
+ * THIS IS NOT ONLY A TEST-HARNESS PROBLEM. Production paths deliver a body
+ * without the expected fields (a refusal is no longer one of them: every
+ * route answers it as an error status, which is thrown, POST-A-033):
  *
- *   * a router not yet converted (POST-A-033) answers a refusal as HTTP 200
- *     with `{success: false}` — CLAUDE.md records a screen that showed "Filed"
- *     for a request the server had declined;
  *   * `lib/api` aborts at 45 seconds and deliberately never retries;
  *   * Render's free tier cold-starts, so the first call after a sleep can
  *     return before the app is ready.
@@ -71,7 +69,12 @@ export function arrayOrEmpty<T>(data: unknown): T[] {
  * field throw.
  *
  *     setData(objectWithLists<StockAgeing>(r.data, "bands", "items", "notes"))
+ *
+ * Where the answer is typed already (`apiGet<Data<"GET /api/…">>`) no type is
+ * named here, and what comes out is what the route says it answers.
  */
+export function objectWithLists<T extends object>(data: T | null, ...listFields: (keyof T & string)[]): T | null;
+export function objectWithLists<T extends object>(data: unknown, ...listFields: (keyof T & string)[]): T | null;
 export function objectWithLists<T extends object>(
   data: unknown,
   ...listFields: (keyof T & string)[]

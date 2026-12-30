@@ -29,6 +29,7 @@ import { Input, Select } from "@/components/ui/field";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { RETURN_YEAR_LABEL, returnYearText, returnYearTitle } from "@/lib/income-tax/assessmentYear";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import type { Body } from "@/lib/api/contract";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -507,7 +508,7 @@ export default function ITRFilingPage() {
           // nothing: its text was still in the state and the server judged it.
           original_acknowledgement_number: selectedKind?.needs_the_earlier_receipt ? (originalAck.trim() || null) : null,
           original_filing_date: selectedKind?.needs_the_earlier_receipt ? (originalAckDate || null) : null,
-        }),
+        } satisfies Body<"POST /api/itr/filings">),
       });
       if (!res.success) throw new Error(res.error ?? "Failed");
       // What the server says of a return it created all the same: a form some question of which is open, a second updated return.
@@ -528,7 +529,7 @@ export default function ITRFilingPage() {
     try {
       const res = await apiFetch(`/api/itr/filings/${filing.id}/transition`, {
         method: "POST",
-        body: JSON.stringify({ new_status: newStatus }),
+        body: JSON.stringify({ new_status: newStatus } satisfies Body<"POST /api/itr/filings/{filing_id}/transition">),
       });
       if (!res.success) throw new Error(res.error ?? "Failed");
       chooseFiling(res.data);
@@ -566,7 +567,7 @@ export default function ITRFilingPage() {
     try {
       if (pinFirst) {
         const pinned = await apiFetch(`/api/itr/filings/${filing.id}/computation`, {
-          method: "POST", body: JSON.stringify({ computation_snapshot_id: pinFirst }),
+          method: "POST", body: JSON.stringify({ computation_snapshot_id: pinFirst } satisfies Body<"POST /api/itr/filings/{filing_id}/computation">),
         });
         if (!pinned.success) throw new Error(pinned.error ?? "Could not choose that computation");
       }
@@ -590,7 +591,7 @@ export default function ITRFilingPage() {
     try {
       const res = await apiFetch(`/api/itr/filings/${filing.id}/acknowledge`, {
         method: "POST",
-        body: JSON.stringify({ acknowledgement_number: ackNumber, filing_date: ackDate }),
+        body: JSON.stringify({ acknowledgement_number: ackNumber, filing_date: ackDate } satisfies Body<"POST /api/itr/filings/{filing_id}/acknowledge">),
       });
       if (!res.success) throw new Error(res.error ?? "Failed");
       setCalendarNote(obligationNote(res.data));
@@ -617,9 +618,8 @@ export default function ITRFilingPage() {
     try {
       const res = await apiFetch(`/api/itr/filings/${filing.id}/keying-sheet`);
       if (sheetFor.current !== filing.id) return;
-      // The router answers a filing with no pinned snapshot as HTTP 200 with
-      // success:false and the sentence saying what to do, so an unchecked call
-      // would render an empty sheet — which reads as "nothing to key".
+      // A filing with no pinned snapshot is refused with the sentence saying what
+      // to do, which is shown: an empty sheet would read as "nothing to key".
       if (!res.success) { setSheetError(res.error ?? "Could not build the sheet"); return; }
       setSheet(objectWithLists<KeyingSheet>(res.data, "gaps", "notes", "schedules"));
     } catch (err) {
@@ -629,9 +629,8 @@ export default function ITRFilingPage() {
     }
   }
 
-  // POST-A-070. The books laid out as Part A of the return. The router answers a form with no balance sheet, and books that do not
-  // balance, as HTTP 200 with success:false and the sentence saying why, so the call is checked: an unchecked one would render an
-  // empty layout, which reads as "nothing to key".
+  // POST-A-070. The books laid out as Part A of the return. A form with no balance sheet, and books that do not balance, are refused
+  // with the sentence saying why, which is shown: an empty layout would read as "nothing to key".
   // `keep`: the layout on the page stays while it is read again, after a head of the return was saved on it (POST-A-343).
   async function loadBooksSchedules(filing: Filing, keep = false) {
     setBooksLoading(true);

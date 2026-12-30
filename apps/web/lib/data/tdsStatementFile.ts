@@ -6,6 +6,7 @@
  */
 import { objectWithLists } from "@/lib/api/shape";
 import { authedFetch } from "@/lib/data/tds";
+import type { Answer, Body } from "@/lib/api/contract";
 
 export interface TdsSignatory {
   name: string;
@@ -60,12 +61,13 @@ export interface TdsStatementFile {
   checked_as_far_as: string;
 }
 
-export interface TdsStatementAsk {
+/** A type and not an interface, so it can be handed to URLSearchParams as it is. */
+export type TdsStatementAsk = {
   client_id: string;
   financial_year: string;
-  quarter: string;
-  return_type: string;
-}
+  quarter: Body<"POST /api/tds/statement-file">["quarter"];
+  return_type: Answer<"POST /api/tds/statement-file", "return_type">;
+};
 
 /** What the statement asks that no posted document says. Null means nobody has answered, and the server then asks for it. */
 export interface TdsFilingAnswers {
@@ -87,7 +89,7 @@ export async function fetchTdsStatementFileDetails(ask: TdsStatementAsk): Promis
 
 export async function saveTdsSignatory(clientId: string, person: TdsSignatory): Promise<TdsSignatory> {
   const resp = await authedFetch<TdsSignatory>("/api/tds/statement-file/person", {
-    method: "PUT", body: JSON.stringify({ client_id: clientId, ...person }),
+    method: "PUT", body: JSON.stringify({ client_id: clientId, ...person } satisfies Body<"PUT /api/tds/statement-file/person">),
   });
   if (!resp.success) throw new Error(resp.error ?? "The details were not saved.");
   return resp.data;
@@ -96,7 +98,7 @@ export async function saveTdsSignatory(clientId: string, person: TdsSignatory): 
 /** Keeps what the CA said about a supplier on the supplier's own record, so it is asked once. */
 export async function saveTdsSupplierAnswers(clientId: string, vendorId: string, answers: TdsSupplierAnswers): Promise<void> {
   const resp = await authedFetch<unknown>("/api/tds/statement-file/supplier", {
-    method: "PUT", body: JSON.stringify({ client_id: clientId, vendor_id: vendorId, ...answers }),
+    method: "PUT", body: JSON.stringify({ client_id: clientId, vendor_id: vendorId, ...answers } satisfies Body<"PUT /api/tds/statement-file/supplier">),
   });
   if (!resp.success) throw new Error(resp.error ?? "The answers were not saved.");
 }
@@ -104,7 +106,7 @@ export async function saveTdsSupplierAnswers(clientId: string, vendorId: string,
 /** Asks for the file. It saves nothing, so a request that got no answer is asked again and not checked for. */
 export async function buildTdsStatementFile(ask: TdsStatementAsk, answers: TdsFilingAnswers): Promise<TdsStatementFile> {
   const resp = await authedFetch<TdsStatementFile>("/api/tds/statement-file", {
-    method: "POST", body: JSON.stringify({ ...ask, ...answers }),
+    method: "POST", body: JSON.stringify({ ...ask, ...answers } satisfies Body<"POST /api/tds/statement-file">),
   }, "read");
   if (!resp.success) throw new Error(resp.error ?? "The statement file could not be prepared.");
   const shaped = objectWithLists<TdsStatementFile>(resp.data, "stops", "notes", "asks");

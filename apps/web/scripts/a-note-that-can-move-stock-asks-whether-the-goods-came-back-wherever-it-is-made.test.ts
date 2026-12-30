@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.join(import.meta.dirname, "..");
 
@@ -36,7 +37,7 @@ function sourceFiles(dir: string): string[] {
   }
   return out;
 }
-const read = (rel: string) => fs.readFileSync(path.join(WEB, rel), "utf8");
+const read = (rel: string) => withoutTypes(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
 const NOTE_ENDPOINTS = new Set(["/api/credit-notes/", "/api/debit-notes/"]);
 

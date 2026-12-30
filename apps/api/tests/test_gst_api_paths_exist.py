@@ -43,7 +43,7 @@ def _called_paths() -> set[str]:
     """
     code = _code_only(GST_DATA.read_text(encoding="utf-8"))
     out = set()
-    for m in re.finditer(r"api(?:Get|Post)<[^>]*>\(\s*[`\"']([^`\"'$?]+)", code):
+    for m in re.finditer(r"api(?:Get|Post)<[^(]*>\(\s*[`\"']([^`\"'$?]+)", code):
         out.add(m.group(1).rstrip("/"))
     return out
 

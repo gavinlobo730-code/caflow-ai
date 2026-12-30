@@ -37,7 +37,7 @@ def _between(text: str, start: str, end: str) -> str:
 
 def test_the_post_sends_the_date_and_ledger_the_preview_was_made_for_and_not_the_fields():
     src = _source()
-    body = _between(src, "JSON.stringify({", "}),")
+    body = _between(src, "JSON.stringify({", "} satisfies Body<")
     assert "as_at: preview.as_at" in body and "preparedCarried" in body and "expected_total_paise: preview.total_to_move_paise" in body, body
     assert "asAt" not in body and "carriedId" not in body, "the fields can have been edited since the preview was made"
     assert "asset_ids: preview.assets.map" in body, "the assets are the preview's, not a selection made elsewhere"

@@ -20,6 +20,7 @@ import { formatDate } from "@/lib/dates/format";
 import { OldBooksNote } from "@/components/ui/old-books-note";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 interface Recon2BSummary {
   matched_count: number;
@@ -176,7 +177,7 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
         // It carries the whole GSTR-2B file: the long bound (POST-A-470).
         signal: AbortSignal.timeout(LONG_REQUEST_BOUND_MS),
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, raw_data: read.raw }),
+        body: JSON.stringify({ client_id: clientId, raw_data: read.raw } satisfies Body<"POST /api/gst-workspace/gstr2b/inspect">),
       }, "read");
       if (resp.success) {
         setInspection(objectWithLists<Inspection2B>(resp.data, "refusals", "problems"));
@@ -201,7 +202,7 @@ export default function GSTR2BTab({ clientId }: { clientId: string }) {
         // It carries the whole GSTR-2B file and reconciles it against the books: the long bound (POST-A-470).
         signal: AbortSignal.timeout(LONG_REQUEST_BOUND_MS),
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, raw_data: raw }),
+        body: JSON.stringify({ client_id: clientId, raw_data: raw } satisfies Body<"POST /api/gst-workspace/gstr2b/upload">),
       });
       if (resp.success) {
         const read = objectWithLists<Recon2BResult>(resp.data, "defaulters", "problems", "probable_matches");

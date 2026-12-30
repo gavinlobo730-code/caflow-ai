@@ -25,6 +25,7 @@ import routers.inventory as inv
 from core import db_paging
 from domain.inventory.latest_rows import latest_rows
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM, CLIENT = "FIRM-SR", "CLI-SR"
 CALLER = {"firm_id": FIRM, "id": "u", "auth_user_id": "auth", "email": "ca@f.test", "role": "Partner"}
@@ -108,8 +109,8 @@ def test_no_items_asks_nothing():
     assert inv._last_ledger_rows(Refuses(), FIRM, CLIENT, set()) == {}
 
 
-@pytest.mark.parametrize("answer", [None, {"rows": []}, "oops"])
-def test_an_answer_that_is_not_a_list_refuses_the_register_in_words_rather_than_showing_zeros(monkeypatch, answer):
+@pytest.mark.parametrize("given", [None, {"rows": []}, "oops"])
+def test_an_answer_that_is_not_a_list_refuses_the_register_in_words_rather_than_showing_zeros(monkeypatch, given):
     db = _register(monkeypatch)
     _good(db, "A", "Anvil")
     _row(db, "A", "2025-01-01T00:00:00+00:00", 3, 300)
@@ -119,14 +120,14 @@ def test_an_answer_that_is_not_a_list_refuses_the_register_in_words_rather_than_
             class R:
                 def execute(self_inner):
                     class Res:
-                        data = answer
+                        data = given
                     return Res()
             return R()
 
     monkeypatch.setattr("core.db_provider.service_db_or_none", lambda: Odd())
     monkeypatch.setattr("core.acting_client.acting_as_request_person", lambda client: client)
-    out = inv.list_stock_items(client_id=CLIENT, current_user=CALLER)
-    assert out["success"] is False and out["data"] is None and "Unable to load the stock register" in out["error"]
+    out = answer(inv.list_stock_items, client_id=CLIENT, current_user=CALLER)
+    assert out["success"] is False and out["status_code"] == 500 and out["data"] is None and "Unable to load the stock register" in out["error"]
 
 
 def _answers_at_most_a_page(db, monkeypatch):

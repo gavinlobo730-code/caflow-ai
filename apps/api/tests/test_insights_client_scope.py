@@ -14,6 +14,7 @@ alias kept it open for the generic status transition.
 import pytest
 
 import routers.insights as ins
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -73,8 +74,8 @@ def test_updating_status_of_another_clients_insight_is_refused(deny, monkeypatch
     written = []
     monkeypatch.setattr(ins.ai_insights_repo, "update_status",
                         lambda *a, **kw: written.append(a) or {"id": "I1"})
-    out = ins.update_insight_status("I1", "resolved", current_user=USER)
-    assert out["success"] is False
+    out = answer(ins.update_insight_status, "I1", "resolved", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Insight not found"
     assert not written   # refused BEFORE the update ever ran
 
@@ -94,10 +95,10 @@ def test_a_missing_insight_and_a_hidden_one_read_identically(deny, monkeypatch):
     monkeypatch.setattr(ins.ai_insights_repo, "update_status", lambda *a, **kw: None)
 
     _seed(monkeypatch, None)
-    missing = ins.update_insight_status("I1", "resolved", current_user=USER)
+    missing = answer(ins.update_insight_status, "I1", "resolved", current_user=USER)
 
     _seed(monkeypatch, {"id": "I1", "client_id": THEIRS})
-    hidden = ins.update_insight_status("I1", "resolved", current_user=USER)
+    hidden = answer(ins.update_insight_status, "I1", "resolved", current_user=USER)
 
     assert missing == hidden
     assert missing["error"] == "Insight not found"
@@ -106,9 +107,9 @@ def test_a_missing_insight_and_a_hidden_one_read_identically(deny, monkeypatch):
 def test_an_invalid_status_is_still_rejected_before_anything_is_resolved(deny, monkeypatch):
     """The scope guard must not have displaced the pre-existing validation."""
     _seed(monkeypatch, {"id": "I1", "client_id": MINE})
-    out = ins.update_insight_status("I1", "bogus", current_user=USER)
-    assert out["success"] is False
-    assert "status must be one of" in out["error"]
+    out = answer(ins.update_insight_status, "I1", "bogus", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 422
+    assert out["error"] == "An insight is acknowledged, resolved or dismissed."
 
 
 # ══════════════════════════════════════════════════════════════════════════════

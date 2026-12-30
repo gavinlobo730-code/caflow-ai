@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from core.authz import assert_client_access
 from core.db_provider import request_db as _db
+from core.exceptions import refusal_sentence
 from core.permissions import rbac, can_user
 from domain.payroll import gratuity
 from domain.payroll import gratuity_provision as G
@@ -88,7 +89,7 @@ def gratuity_of_the_year(engagement_id: str, current_user: dict = Depends(rbac("
     try:
         held, name = gratuity_provision_service.in_the_ledger(db, engagement["firm_id"], engagement["client_id"], year)
     except HTTPException as cannot:
-        unread = str(cannot.detail)
+        unread = refusal_sentence(cannot)
     client = (db.table("clients").select("entity_type").eq("id", engagement["client_id"]).eq("firm_id", engagement["firm_id"]).limit(1).execute().data or [{}])[0]
     if "limited" in str(client.get("entity_type") or "").lower():
         notes["company"] = G.COMPANY_RULE

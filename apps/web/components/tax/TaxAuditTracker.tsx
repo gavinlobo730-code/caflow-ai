@@ -342,8 +342,8 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
         // A refusal is SHOWN. The old badge could not fail, so it always said
         // something — which is how it came to say something wrong.
         else { setApplicability(null); setApplicabilityError(r.error ?? say("Couldn't check §44AB.")); }
-      }).catch(() => {
-        if (!cancelled) { setApplicability(null); setApplicabilityError(say("Couldn't check §44AB.")); }
+      }).catch((e: unknown) => {
+        if (!cancelled) { setApplicability(null); setApplicabilityError(failureSentence(e, say("Couldn't check §44AB."), "read")); }
       });
     }, 400);
     return () => { cancelled = true; clearTimeout(t); };

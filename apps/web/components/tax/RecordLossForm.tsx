@@ -15,6 +15,7 @@ import { Callout } from "@/components/ui/callout";
 import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import type { Body } from "@/lib/api/contract";
 
 export interface LossTypeRule {
   loss_type: string;
@@ -74,7 +75,7 @@ export function RecordLossForm({ clientId, lossTypes, disabled, apiFetch, onSave
           loss_type: lossForm.loss_type,
           original_amount_paise: paise,
           ...(lossForm.expiry ? { expiry_assessment_year: lossForm.expiry } : {}),
-        }),
+        } satisfies Body<"POST /api/itr/bf-losses">),
       });
       if (res?.success) await onSaved();
       else setLossError(res?.error ?? "It was not recorded.");

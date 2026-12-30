@@ -130,7 +130,10 @@ BUDGET: dict[str, int] = {
     # as long as they existed; the Profitability screen's cost-rate panel is their
     # first caller, because profitability now prices an hour at that rate.
     # /api/billing 5 -> 4 on 3-12-2026 (POST-B-193): the earlier fee engine's receipt route DELETED (read-only history).
-    "/api/billing": 4, "/api/engagements": 4, "/api/income-tax": 5,
+    "/api/billing": 4, "/api/engagements": 4,
+    # /api/income-tax 5 -> 2 and /api/public 6 -> 0 on 30-12-2026 (POST-A-033): each request names the route it is held to
+    # (`Body<"POST /api/…">`), so a path built from a scheme or a token is read as the route it is.
+    "/api/income-tax": 2,
     # /api/ai-insights 6 -> 4 on 25-09-2026 (Phase 3a-6): the client AI
     # Insights screen read `ai_insights` over PostgREST and nothing could
     # write it — `generate_insights_for_client` is written and tested and
@@ -216,10 +219,7 @@ BUDGET: dict[str, int] = {
     "/api/tds": 3, "/api/accounting": 1,
     "/api/assignments": 2, "/api/customers": 2, "/api/form-26as": 1,
     "/api/identity": 2, "/api/insights": 2, "/api/notifications": 1,
-    # /api/public: the letter's sign and reject, the proposal's accept and decline (POST-A-201) and the document acceptance's accept
-    # and decline (POST-A-202) are posted by their public pages through a path built from the token and the action, which the scan
-    # cannot read as a literal.
-    "/api/public": 6, "/api/sales-cycle": 2,
+    "/api/sales-cycle": 2,
     "/api/scheduler": 2, "/api/settings": 2, "/api/vendors": 1,
     "/api/approvals": 1,
     "/api/document-intelligence-v2": 1,
@@ -378,7 +378,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
 # settings and the ECR retract (now the way a declared month is withdrawn).
 # 159 -> 155 on 26-12-2026 (POST-C-170): `/api/xbrl` 4 -> 0.
-TOTAL_BUDGET = 151
+TOTAL_BUDGET = 142
 
 
 # ---------------------------------------------------------------------------

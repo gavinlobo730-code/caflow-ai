@@ -5,6 +5,7 @@
  * advance, which section charges it and at what rate are facts this screen does not hold, so nothing is worked out here: the answer is the one the save
  * will use, or the sentence it will refuse with (`lib/api/useServerPreview`).
  */
+import type { Body } from "@/lib/api/contract";
 import { useServerPreview, type Preview } from "@/lib/api/useServerPreview";
 
 export interface AdvanceTax {
@@ -26,6 +27,6 @@ export interface AdvanceTax {
 export type AdvanceTaxState = Preview<AdvanceTax>;
 
 /** `body` is what the save would send, or null while the form is not ready to be asked about. */
-export function useAdvanceTax(body: Record<string, unknown> | null): AdvanceTaxState {
-  return useServerPreview<AdvanceTax>("/api/purchase-payments/tds-preview", body, "The TDS on this payment could not be worked out.");
+export function useAdvanceTax(body: Body<"POST /api/purchase-payments/tds-preview"> | null): AdvanceTaxState {
+  return useServerPreview<AdvanceTax>("/api/purchase-payments/tds-preview", body satisfies Body<"POST /api/purchase-payments/tds-preview"> | null, "The TDS on this payment could not be worked out.");
 }

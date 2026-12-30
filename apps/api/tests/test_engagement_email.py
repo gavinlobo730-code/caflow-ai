@@ -17,6 +17,7 @@ import pytest
 
 import routers.engagement_letters as el
 from routers.engagement_letters import send_engagement, SendIn
+from tests._route_answer import answer
 
 FIRM = "firm-aaa"
 USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
@@ -168,8 +169,8 @@ def test_no_email_anywhere_fails_and_does_not_advance():
     db = FakeDB()
     db.selects["engagements"] = [_eng(recipient_email=None, lead_id=None, client_id=None)]
     with mock_send(db) as (email_mock, _):
-        res = send_engagement("E1", current_user=USER)
-    assert res["success"] is False
+        res = answer(send_engagement, "E1", current_user=USER)
+    assert res["success"] is False and res["status_code"] == 422
     assert "No email address" in res["error"]
     email_mock.assert_not_called()
     assert "engagements" not in db.updates  # status never changed
@@ -182,15 +183,14 @@ def test_delivery_failure_does_not_advance():
     db.selects["engagements"] = [_eng()]
     db.selects["firms"] = [{"name": "Sharma & Co"}]
     with mock_send(db, email_result=(False, None)) as (email_mock, _):
-        res = send_engagement("E1", current_user=USER)
-    assert res["success"] is False
-    # The user sees a friendly, non-technical message — and the SAME message is
-    # echoed in data.delivery.error. Internal config/provider details never leak.
+        res = answer(send_engagement, "E1", current_user=USER)
+    assert res["success"] is False and res["status_code"] == 502
+    # The user sees a friendly, non-technical message. Internal config/provider
+    # details never leak.
     assert res["error"] == (
         "We couldn't send the engagement email right now. "
         "Please try again later or contact your administrator."
     )
-    assert res["data"]["delivery"]["error"] == res["error"]
     for leak in ("RESEND_API_KEY", "Resend", "recipient address", "httpx"):
         assert leak not in res["error"]
     email_mock.assert_called_once()
@@ -203,8 +203,8 @@ def test_invalid_email_is_rejected():
     db = FakeDB()
     db.selects["engagements"] = [_eng(recipient_email="not-an-email")]
     with mock_send(db) as (email_mock, _):
-        res = send_engagement("E1", current_user=USER)
-    assert res["success"] is False
+        res = answer(send_engagement, "E1", current_user=USER)
+    assert res["success"] is False and res["status_code"] == 422
     assert "Invalid email" in res["error"]
     email_mock.assert_not_called()
     assert "engagements" not in db.updates

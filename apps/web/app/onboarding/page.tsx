@@ -38,12 +38,32 @@ import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { Input, Select } from "@/components/ui/field";
 import { AI_NAME, PRODUCT_NAME } from "@/lib/brand";
+import type { EntityType } from "@/lib/api/contract";
 
 // The sign-up page's hand-over across the emailed link: lib/auth/signupStash (it now keeps the address too).
 function browserStorage(): Storage | null {
   try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; }
 }
 function readSignupStash() { return readStash(browserStorage()); }
+
+/** Set up the practice's own books and record its legal form on them. The answer is what to say about either that was not done, or null, and neither stops the
+ *  step. They are two requests with a sentence each: a refused legal form used to say that the books, which were set up, "will be set up later" (POST-A-033). */
+async function setUpThePracticeBooks(entityType: EntityType | ""): Promise<string | null> {
+  const later = "Your practice books could not be set up just now. You can set them up later from the Practice section.";
+  try {
+    const made = await api.practice.provision() as ApiResp<{ provisioned: boolean; message?: string | null }>;
+    if (!made.data?.provisioned) return made.data?.message || later;
+  } catch (e) {
+    return `${later} ${e instanceof Error ? e.message : ""}`.trim();
+  }
+  if (!entityType) return null;
+  try {
+    await api.practice.updateIdentity({ entity_type: entityType });
+    return null;
+  } catch (e) {
+    return `Your practice books are set up. Your firm's legal form could not be recorded on them, and you can set it on Practice home. ${e instanceof Error ? e.message : ""}`.trim();
+  }
+}
 
 // ─── Indian states list ────────────────────────────────────────────────────
 const INDIAN_STATES = [
@@ -113,7 +133,7 @@ function otpTrace(step: string, detail: Record<string, unknown> = {}) {
 interface FirmForm {
   name: string;
   /** The firm's own legal form, "" until chosen. The practice's own books are set up as this (POST-A-533). */
-  entity_type: string;
+  entity_type: EntityType | "";
   pan: string;
   gstin: string;
   phone: string;
@@ -428,7 +448,7 @@ export default function OnboardingPage() {
   // RLS that forbids a firm-less user from inserting a firms row. Single
   // entrypoint (called from Save and Skip) so there is no create race.
   const ensureFirmExists = useCallback(
-    async (extra?: { pan?: string; gstin?: string; phone?: string; address?: string; city?: string; state?: string; entity_type?: string }): Promise<string | null> => {
+    async (extra?: { pan?: string; gstin?: string; phone?: string; address?: string; city?: string; state?: string; entity_type?: EntityType }): Promise<string | null> => {
       if (firmId) return firmId;
       if (!user?.email) return null;
       const stash = readSignupStash();
@@ -758,25 +778,7 @@ export default function OnboardingPage() {
       // never seeded (e.g. partial onboarding). Non-blocking; failure is not fatal.
       api.account.seedCoa().catch(() => { /* idempotent top-up for a firm whose chart was never seeded; non-blocking by design, as the note above says */ });
       // Provision the internal practice client now that a PAN may be set (non-fatal).
-      if (firmForm.pan.trim()) {
-        try {
-          const res = await api.practice.provision() as ApiResp<{ provisioned: boolean; message?: string | null }>;
-          if (!res?.success || !res.data?.provisioned) {
-            setProvisionNote(res?.data?.message || res?.error ||
-              "Your practice books could not be set up automatically. You can set them up later from the Practice section.");
-          } else {
-            setProvisionNote(null);
-            // The books exist now: record the legal form chosen here on them. A refusal is said and does not stop the
-            // step, because the form can be corrected on Practice home.
-            if (firmForm.entity_type) {
-              const kept = await api.practice.updateIdentity({ entity_type: firmForm.entity_type }) as ApiResp<unknown>;
-              if (!kept?.success) setProvisionNote(kept?.error || "Your firm's legal form could not be recorded just now. You can set it on Practice home.");
-            }
-          }
-        } catch {
-          setProvisionNote("Your practice books will be set up later — you can trigger it from the Practice section.");
-        }
-      }
+      if (firmForm.pan.trim()) setProvisionNote(await setUpThePracticeBooks(firmForm.entity_type));
       setStep(3);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save firm profile");
@@ -1040,7 +1042,7 @@ export default function OnboardingPage() {
                 <label htmlFor="firm-entity-type" className="text-xs font-medium text-ps-label block mb-1">Your firm&apos;s legal form</label>
                 <Select id="firm-entity-type" data-firm-entity-type
                   value={firmForm.entity_type}
-                  onChange={(e) => setFirmForm((p) => ({ ...p, entity_type: e.target.value }))}
+                  onChange={(e) => setFirmForm((p) => ({ ...p, entity_type: e.target.value as FirmForm["entity_type"] }))}
                   className="bg-ps-bg"
                 >
                   <option value="">Select…</option>

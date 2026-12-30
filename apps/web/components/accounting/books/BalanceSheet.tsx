@@ -98,15 +98,15 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
     try {
       const results = await Promise.all(columnDefs.map(async (col): Promise<BSColumnResult> => {
         try {
-          const res = (await cachedReport(
+          const res = await cachedReport(
             reportKey([clientId, col.end, basis, "bs"]),
             () => api.accounting.balanceSheet({ basis, as_of_date: col.end, client_id: clientId }),
             { force },
-          )) as { success: boolean; data: BSApiData | null };
+          );
           // See ProfitAndLoss.load — res.success===false is always a real backend
           // failure, never legitimate emptiness.
           if (!res.success || !res.data) return { label: col.label, balances: [], totals: { assets: 0, liab: 0, equity: 0, liabEquity: 0, balanced: true }, error: true };
-          const d = res.data;
+          const d: BSApiData = res.data;
           const fromSection = (secs: BSApiSection[] | undefined, type: string): AccountBalance[] =>
             (secs ?? []).flatMap((s) => (s.lines ?? []).map((l) => ({
               account_id: l.account_id ?? l.account_name, account_code: l.account_code ?? "",

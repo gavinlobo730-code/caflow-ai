@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client, effective_client_ids, filter_by_client
@@ -79,10 +79,10 @@ def generate_insights(client_id: str, current_user: dict = Depends(rbac("report"
 def ack_insight(insight_id: str, current_user: dict = Depends(rbac("report", "write"))):
     firm_id = current_user.get("firm_id")
     if _assert_insight_scope(current_user, insight_id) is None:
-        return api_response(False, None, "Insight not found")
+        raise HTTPException(status_code=404, detail="Insight not found")
     insight = acknowledge_insight(insight_id, firm_id=firm_id)
     if insight is None:
-        return api_response(False, None, "Insight not found")
+        raise HTTPException(status_code=404, detail="Insight not found")
     return api_response(True, insight)
 
 
@@ -91,8 +91,8 @@ def ack_insight(insight_id: str, current_user: dict = Depends(rbac("report", "wr
 def dis_insight(insight_id: str, current_user: dict = Depends(rbac("report", "write"))):
     firm_id = current_user.get("firm_id")
     if _assert_insight_scope(current_user, insight_id) is None:
-        return api_response(False, None, "Insight not found")
+        raise HTTPException(status_code=404, detail="Insight not found")
     insight = dismiss_insight(insight_id, firm_id=firm_id)
     if insight is None:
-        return api_response(False, None, "Insight not found")
+        raise HTTPException(status_code=404, detail="Insight not found")
     return api_response(True, insight)

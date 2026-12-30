@@ -20,7 +20,7 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { pageFrameClass } from "@/components/ui/page-frame";
-import { api, type RecurringTask, type RecurringTaskBody } from "@/lib/api";
+import { api, type RecurringTask } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -226,7 +226,7 @@ function RecurringTaskForm({ stored, onClose, onSaved }: { stored: RecurringTask
     try {
       const shared = { title: form.title.trim(), priority: form.priority, frequency: form.frequency, next_due_date: form.next_due_date };
       if (stored) {
-        const body: Partial<RecurringTaskBody> = { ...shared,
+        const body: Parameters<typeof api.recurringTasks.update>[1] = { ...shared,
           description: editedText(form.description, stored.description), assignee_id: editedText(form.assignee_id, stored.assignee_id) };
         // The practice's own task stays the practice's until a client is chosen for it.
         if (form.client_id && form.client_id !== stored.client_id) body.client_id = form.client_id;

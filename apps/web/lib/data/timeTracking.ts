@@ -4,6 +4,7 @@ import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -96,7 +97,7 @@ export async function getEngagementChoices(clientId: string): Promise<Engagement
 export async function setEntryRate(entryId: string, billableRatePaise: number): Promise<void> {
   const resp = await apiFetch<unknown>(`/api/time-entries/${entryId}`, {
     method: "PATCH",
-    body: JSON.stringify({ billable_rate_paise: billableRatePaise }),
+    body: JSON.stringify({ billable_rate_paise: billableRatePaise } satisfies Body<"PATCH /api/time-entries/{entry_id}">),
   });
   if (!resp.success) throw refusal(resp, "Failed to set the rate");
 }
@@ -154,7 +155,7 @@ export async function startTimer(payload: {
 }): Promise<RecordedTime> {
   const resp = await apiFetch<{ entry: TimeEntry }>("/api/time-entries/start", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload satisfies Body<"POST /api/time-entries/start">),
   });
   if (!resp.success) throw refusal(resp, "Failed to start timer");
   return { entry: resp.data.entry, rate: readRate(resp.data) };
@@ -180,7 +181,7 @@ export async function createManualEntry(payload: {
 }): Promise<RecordedTime> {
   const resp = await apiFetch<{ entry: TimeEntry }>("/api/time-entries", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload satisfies Body<"POST /api/time-entries">),
   });
   if (!resp.success) throw refusal(resp, "Failed to create entry");
   return { entry: resp.data.entry, rate: readRate(resp.data) };

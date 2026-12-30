@@ -21,6 +21,7 @@ import { obligationNote } from "@/lib/compliance/obligationNote";
 import { TDS_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
 import { readWindow } from "@/lib/lists/readWindow";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
+import type { Body } from "@/lib/api/contract";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -287,7 +288,7 @@ export async function buildTDSReturn(
   // BUILT AND KEPT BY THE SERVER IN ONE REQUEST (POST-B-328), as the GST returns have been since POST-A-619. This used to ask for the statement and then
   // send the answer back to be saved, so the figures a CA approved were the ones a browser had sent.
   const json = await authedFetch<TDSReturnPayload & { saved?: { id?: string } }>("/api/tds-workspace/returns/build", {
-    method: "POST", body: JSON.stringify({ ...params, return_type: returnType }),
+    method: "POST", body: JSON.stringify({ ...params, return_type: returnType as Exclude<TDSReturnType, "27EQ"> } satisfies Body<"POST /api/tds-workspace/returns/build">),
   });
   if (!json.success || !json.data?.saved?.id) {
     // A 422 from FastAPI is `{detail: "…"}`, not the `{success, data, error}`
@@ -442,7 +443,7 @@ export async function computeTdsAmount(params: {
 }): Promise<TDSAmountResult> {
   const resp = await authedFetch<TDSAmountResult>("/api/tds/compute-amount", {
     method: "POST",
-    body: JSON.stringify(params),
+    body: JSON.stringify(params satisfies Body<"POST /api/tds/compute-amount">),
   }, "read");
   if (!resp.success) throw new Error(resp.error ?? "TDS calculation failed");
   return resp.data;
@@ -530,7 +531,7 @@ export async function createTdsDeduction(body: {
 }): Promise<RecordedDeduction> {
   const resp = await authedFetch<RecordedDeduction>("/api/tds-workspace/deductions", {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify(body satisfies Body<"POST /api/tds-workspace/deductions">),
   });
   if (!resp.success) throw new Error(resp.error ?? "Could not record the deduction");
   return resp.data;
@@ -564,7 +565,7 @@ export async function previewTdsDeduction(body: {
     financial_year: string; explain: DeductionExplain;
   }>("/api/tds-workspace/deductions/preview", {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify(body satisfies Body<"POST /api/tds-workspace/deductions/preview">),
   }, "read");
   if (!resp.success) throw new Error(resp.error ?? "Could not compute the deduction");
   // The screen reads `explain.applies` and `explain.fy_prior_tds_paise`: a preview without its explanation is no preview (POST-A-149).
@@ -593,7 +594,7 @@ export async function updateTdsDeduction(
 ): Promise<RecordedDeduction> {
   const resp = await authedFetch<RecordedDeduction>(
     `/api/tds-workspace/deductions/${encodeURIComponent(id)}`,
-    { method: "PATCH", body: JSON.stringify(body) });
+    { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/tds-workspace/deductions/{deduction_id}">) });
   if (!resp.success) throw new Error(resp.error ?? "Could not update the deduction");
   return resp.data;
 }
@@ -722,7 +723,7 @@ export async function fetchTdsStatementPack(financialYear: string, quarter: stri
  *  pushed a row into React state and the endpoint had no caller (TDS-15). */
 export async function createTdsChallan(input: CreateChallanInput): Promise<RecordedChallan> {
   const resp = await authedFetch<RecordedChallan>("/api/tds-workspace/challans", {
-    method: "POST", body: JSON.stringify(input),
+    method: "POST", body: JSON.stringify(input satisfies Body<"POST /api/tds-workspace/challans">),
   });
   if (!resp.success) throw new Error(resp.error ?? "Could not record the challan");
   return resp.data;
@@ -937,7 +938,7 @@ export interface RetractedChallan {
  *  whole challan in the audit log; the server's refusal (no reason, locked year, already gone) is thrown as written. */
 export async function retractTdsChallan(id: string, reason: string): Promise<RetractedChallan> {
   const resp = await authedFetch<RetractedChallan>(
-    `/api/tds-workspace/challans/${encodeURIComponent(id)}/retract`, { method: "POST", body: JSON.stringify({ reason }) });
+    `/api/tds-workspace/challans/${encodeURIComponent(id)}/retract`, { method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/tds-workspace/challans/{challan_id}/retract">) });
   if (!resp.success) throw new Error(resp.error ?? "Could not retract the challan");
   return resp.data;
 }
@@ -993,7 +994,7 @@ export async function fetchChallanLedgerCandidates(id: string): Promise<ChallanL
 export async function linkChallanPayment(id: string, journalEntryId: string): Promise<{ challan_id: string; journal_entry_id: string }> {
   const resp = await authedFetch<{ challan_id: string; journal_entry_id: string }>(
     `/api/tds-workspace/challans/${encodeURIComponent(id)}/link-payment`,
-    { method: "POST", body: JSON.stringify({ journal_entry_id: journalEntryId }) });
+    { method: "POST", body: JSON.stringify({ journal_entry_id: journalEntryId } satisfies Body<"POST /api/tds-workspace/challans/{challan_id}/link-payment">) });
   if (!resp.success) throw new Error(resp.error ?? "Could not tie the challan to the ledger entry");
   return resp.data;
 }
@@ -1043,7 +1044,7 @@ export async function getTDSReturns(clientId: string): Promise<TDSReturn[]> {
 export async function approveTDSReturn(returnId: string, recordAnyway = false): Promise<void> {
   const resp = await authedFetch(`/api/tds-workspace/returns/${returnId}/status`, {
     method: "PATCH",
-    body: JSON.stringify({ status: "ca_approved", ca_approved: true, ...(recordAnyway ? { acknowledge_incomplete: true } : {}) }),
+    body: JSON.stringify({ status: "ca_approved", ca_approved: true, ...(recordAnyway ? { acknowledge_incomplete: true } : {}) } satisfies Body<"PATCH /api/tds-workspace/returns/{return_id}/status">),
   });
   if (!resp.success) throw refusalOf(resp, "Approval failed");
 }
@@ -1081,7 +1082,7 @@ export async function markTDSFiled(
     body: JSON.stringify({
       status: "filed", ca_approved: true, prn, ack_number: ackNumber || null, filing_date: filingDate,
       ...(recordAnyway ? { acknowledge_incomplete: true } : {}),
-    }),
+    } satisfies Body<"PATCH /api/tds-workspace/returns/{return_id}/status">),
   });
   if (!resp.success) throw refusalOf(resp, "Failed to mark as filed");
   return { calendarNote: obligationNote(resp.data) };

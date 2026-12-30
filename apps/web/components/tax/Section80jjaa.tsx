@@ -30,6 +30,7 @@ import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import type { Body } from "@/lib/api/contract";
 
 const FY_OPTIONS = financialYearChoicesAround(null);
 
@@ -184,7 +185,7 @@ export default function Section80jjaa({ clientId: fixedClientId }: { clientId?: 
           claimed_amount_paise: d.deduction_paise,
           notes: `From the additional employee cost working: ${d.shares.map((s) => `${s.employment_year} ${amount(
             s.share_low_paise, s.share_high_paise, s.share_paise)}`).join("; ")}. ${working.report_form}.`,
-        }),
+        } satisfies Body<"POST /api/itr/deductions">),
       });
       if (!j.success) throw new Error(j.error ?? "The claim could not be recorded.");
       setRecorded(`Recorded as a claim of ${formatPaise(d.deduction_paise)} for ${working.financial_year}.`);

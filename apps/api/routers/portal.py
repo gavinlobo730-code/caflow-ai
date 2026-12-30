@@ -8,7 +8,7 @@ Provides the CA-facing API for managing client portal content:
 
 All monetary values stored in integer paise (₹1 = 100 paise) — never float.
 """
-from fastapi import APIRouter, Query, Depends
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone
@@ -166,7 +166,7 @@ def complete_document_request(
     # M2 audit finding: row-addressed by request_id, checked only firm_id —
     # never checked the caller's assignment to its client.
     if _assert_doc_request_scope(current_user, request_id) is None:
-        return api_response(False, None, "Document request not found")
+        raise HTTPException(status_code=404, detail="Document request not found")
 
     db = _db()
     now = _now()
@@ -178,10 +178,12 @@ def complete_document_request(
     res = (
         privileged_for(db).table("document_requests")
         .update({"status": "fulfilled", "fulfilled_at": now})
-        .eq("id", request_id)
+        .eq("id", request_id).eq("firm_id", current_user["firm_id"])
         .execute()
     )
-    return api_response(True, res.data[0] if res.data else {"id": request_id, "status": "fulfilled"})
+    if not (res.data or []):                # withdrawn since it was read above: nothing was marked, so nothing is said to have been
+        raise HTTPException(status_code=404, detail="Document request not found")
+    return api_response(True, res.data[0])
 
 
 @router.delete("/document-requests/{request_id}")
@@ -198,13 +200,13 @@ def delete_document_request(
     the audit trigger still names them. The answer says whether a row went: a delete that matched nothing removes
     nothing and is reported as not found, never as done."""
     if _assert_doc_request_scope(current_user, request_id) is None:
-        return api_response(False, None, "Document request not found")
+        raise HTTPException(status_code=404, detail="Document request not found")
 
     db = _db()
     if db is None:
-        removed = portal_svc.delete_document_request(request_id)
-        return api_response(True, {"deleted": True}) if removed else api_response(
-            False, None, "Document request not found")
+        if not portal_svc.delete_document_request(request_id):
+            raise HTTPException(status_code=404, detail="Document request not found")
+        return api_response(True, {"deleted": True})
 
     res = (
         privileged_for(db).table("document_requests").delete()
@@ -212,7 +214,7 @@ def delete_document_request(
         .execute()
     )
     if not (res.data or []):
-        return api_response(False, None, "Document request not found")
+        raise HTTPException(status_code=404, detail="Document request not found")
     return api_response(True, {"deleted": True})
 
 

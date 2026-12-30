@@ -46,6 +46,7 @@ import type { Column } from "@/lib/table/types";
 import { PageHeader } from "@/components/ui/page-header";
 import { istToday } from "@/lib/dateMath";
 import { SectionPlaceholder, PagePlaceholder } from "@/components/ui/page-frame";
+import type { Body } from "@/lib/api/contract";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -587,7 +588,7 @@ export default function AttendancePage() {
    */
   async function saveEarnings() {
     const month = `${attYear}-${String(attMonth).padStart(2, "0")}`;
-    const rows: Array<Record<string, unknown>> = [];
+    const rows: Body<"PUT /api/payroll/one-time-earnings">["rows"] = [];
     const bad: string[] = [];
 
     for (const r of earnings) {

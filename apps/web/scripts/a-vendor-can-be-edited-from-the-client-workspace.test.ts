@@ -23,11 +23,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { stripComments } from "./stripComments.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 // The client Purchases screen and its Vendors tab (in its own file since POST-A-133), read as one source.
 const SRC = stripComments(["app/clients/[id]/purchases/page.tsx", "components/purchases/PurchaseVendors.tsx"]
-  .map((rel) => fs.readFileSync(path.join(WEB, rel), "utf8")).join("\n"));
+  .map((rel) => withoutTypes(fs.readFileSync(path.join(WEB, rel), "utf8"))).join("\n"));
 
 // The page defines several tabs' worth of near-identical row-menu blocks
 // (Bills, Vendors, Payments, Debit/Credit Notes) — scope to the Vendors

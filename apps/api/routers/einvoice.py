@@ -538,8 +538,7 @@ def invoices_that_owe_an_irn_and_have_none(
         raise
     except Exception as e:                                       # noqa: BLE001
         _logger.error("invoices_that_owe_an_irn_and_have_none: %s", e, exc_info=True)
-        return api_response(False, None,
-                            "Unable to load the invoices that need an IRN. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the invoices that need an IRN. Please try again.") from e
 
 
 @router.get("/records")

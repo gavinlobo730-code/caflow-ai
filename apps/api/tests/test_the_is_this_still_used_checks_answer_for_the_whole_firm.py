@@ -116,8 +116,8 @@ def _wire(monkeypatch, module, *, privileged_sees_the_line: bool, privileged: bo
 
 def test_a_code_another_clients_invoice_uses_cannot_be_purged_by_a_manager_who_cannot_see_that_invoice(monkeypatch):
     caller, server = _wire(monkeypatch, hsn, privileged_sees_the_line=True)
-    out = hsn.purge_code("LIB1", current_user=USER)
-    assert out["success"] is False and "a sales invoice" in out["error"], out
+    out = answer(hsn.purge_code, "LIB1", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 409 and "a sales invoice" in out["error"], out
     assert caller.deleted == [] and server.deleted == [], "the code was deleted"
 
 
@@ -159,8 +159,8 @@ def test_a_line_of_another_firm_with_the_same_code_does_not_block_the_purge(monk
 def test_the_firms_own_catalogue_entry_with_the_code_still_blocks_the_purge(monkeypatch):
     _caller, server = _wire(monkeypatch, hsn, privileged_sees_the_line=True, with_use=False)
     server.rows["service_catalogue"] = [{"id": "S9", "firm_id": "F1", "hsn_sac": "9983"}]
-    out = hsn.purge_code("LIB1", current_user=USER)
-    assert out["success"] is False and "Product/Service catalogue" in out["error"], out
+    out = answer(hsn.purge_code, "LIB1", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 409 and "Product/Service catalogue" in out["error"], out
 
 
 def test_the_bulk_delete_blocks_a_used_code_the_caller_cannot_see_used(monkeypatch):

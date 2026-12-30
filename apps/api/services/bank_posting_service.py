@@ -34,6 +34,7 @@ from services import loan_schedule_service
 from services.bank_transfer_service import bank_transfer_service
 from services.bank_reconciliation_service import bank_reconciliation_service
 from services.banking_service import assert_bank_account_is_inr
+from core.exceptions import refusal_sentence
 from core.ist_clock import ist_today
 from core.observability import capture_soft_failure
 from services.document_header_writer import update_header
@@ -693,7 +694,7 @@ class BankPostingService:
                 # ordinary charge: a closed year stops that post too (the kernel asks the closures), and an unverifiable
                 # check is a failure to ask, which is no reason to give up the credit on this line. Say the way out only
                 # where it exists, and say what it costs.
-                reason = str(locked.detail)
+                reason = refusal_sentence(locked)
                 way_out = ""
                 if (reason != period_lock_service.UNVERIFIABLE
                         and period_lock_service.closure_reason(db, firm_id or "", client_id, entry_date) is None):

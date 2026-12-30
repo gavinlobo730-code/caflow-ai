@@ -506,6 +506,17 @@ test("a validation list is flattened without the framework's label, and a page u
   assert.ok(functionCalls(rel, read(rel), "request", "jsonPlain"), "request() reads the body of a success without jsonPlain");
 });
 
+test("no screen takes a request's error apart by its words: what a refusal carries is on the error (POST-A-033)", () => {
+  // `request()` once threw `API error 409: {"detail": …}`, and a client's permanent delete read the list of what stood in its way out of that text. The day the text
+  // became the server's own sentence, the list was never found again and the screen said nothing of it. `ApiRefusal.data` holds it. The three that may name it: the
+  // reader, whose last resort for a body that is not JSON it is, and the two that tell that last resort from a sentence.
+  const may = new Set(["lib/api/index.ts", "lib/invoices/shared.ts", "lib/export/reportExport.ts"]);
+  const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  const found = ["app", "components", "lib"].flatMap((dir) => sourceFiles(dir)).filter((rel) => !may.has(rel) && code(read(rel)).includes("API error"));
+  assert.deepEqual(found, []);
+  assert.ok(functionCalls("lib/api/index.ts", read("lib/api/index.ts"), "request", "refusalData"), "request() no longer keeps what a refusal carries beside its sentence");
+});
+
 test("the readers say what a request was: a change is never called a read, and the two readers pass the right word", () => {
   for (const dir of ["app", "components", "lib"]) {
     for (const rel of sourceFiles(dir)) {
@@ -533,10 +544,11 @@ test("a request is called a read only where it asks: the estimators, the preview
     assert.deepEqual(readCallsToAChange(rel, read(rel), "apiFetch"), [], `${rel} calls a change a read`);
   }
   assert.deepEqual(readCallsToAChange("lib/data/tds.ts", read("lib/data/tds.ts"), "authedFetch"), [], "lib/data/tds.ts calls a change a read");
-  // the population the rule reads: the four estimators on the GST page, the one on the TDS page and the two in the TDS data layer. A statement
+  // the population the rule reads: the four estimators on the GST page, the one on the TDS page (written once for each of its three forms, so that each is held to
+  // its own route) and the two in the TDS data layer. A statement
   // built from the books is a write since POST-B-328: the server builds it and keeps it in one request, so no browser sends the figures back.
   assert.equal(readCallsOf(GST_PAGE, read(GST_PAGE), "apiFetch").length, 4, "the GST page's estimators are not the four the rule expects");
-  assert.equal(readCallsOf(TDS_PAGE, read(TDS_PAGE), "apiFetch").length, 1, "the TDS page's estimator is not the one the rule expects");
+  assert.equal(readCallsOf(TDS_PAGE, read(TDS_PAGE), "apiFetch").length, 3, "the TDS page's estimator is not the one the rule expects");
   assert.equal(readCallsOf("lib/data/tds.ts", read("lib/data/tds.ts"), "authedFetch").length, 2, "the TDS data layer's estimators are not the two the rule expects");
   // the walk-through itself transmits, files and records nothing, so what the wizard sends is a read, except its one write: the
   // record step at the end (POST-A-649), which is sent as a write so a failure there is never retried

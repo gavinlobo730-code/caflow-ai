@@ -37,7 +37,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { paiseFromRupeeInput, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { request } from "@/lib/api";
@@ -48,6 +48,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { actWords, cited } from "@/lib/incomeTax/actWords";
+import type { Body } from "@/lib/api/contract";
 
 interface BridgeLine {
   label: string;
@@ -124,22 +125,26 @@ export default function BookToTaxBridge({ clientId: fixedClientId }: { clientId?
 
   const load = useCallback(async () => {
     if (!clientId || !fy) { setBridge(null); return; }
+    // A box that cannot be read is said, and nothing is asked: sent as nothing, it read as "derive this", and the bridge showed the books' own
+    // figure beside the one that had been typed.
+    const unread = unreadableBoxesSentence([...DERIVED_BOXES.map((b) => [b.label, typed[b.key] ?? ""] as const), ["Brought-forward loss set off", bfLoss]]);
+    if (unread) { setBridge(null); setError(unread); return; }
     setLoading(true);
     setError(null);
     try {
       // An EMPTY box sends nothing, which is what tells the server to derive.
       // Sending 0 would be a figure, and a figure suppresses the derivation —
       // the difference between "nobody said" and "it is nil".
-      const body: Record<string, unknown> = { client_id: clientId, fy };
+      const body: Body<"POST /api/income-tax/book-to-tax-bridge"> = { client_id: clientId, fy };
       for (const box of DERIVED_BOXES) {
         const raw = (typed[box.key] ?? "").trim();
-        if (raw !== "") body[box.field] = paiseFromRupeeInput(raw);
+        if (raw !== "") Object.assign(body, { [box.field]: paiseFromRupeeInput(raw) });
       }
       body.brought_forward_loss_set_off_paise =
-        bfLoss.trim() === "" ? 0 : paiseFromRupeeInput(bfLoss);
+        bfLoss.trim() === "" ? 0 : paiseFromRupeeInput(bfLoss) ?? undefined;
 
       const r = await request<{ success: boolean; data: Bridge; error: string | null }>(
-        "/api/income-tax/book-to-tax-bridge", { method: "POST", body: JSON.stringify(body) });
+        "/api/income-tax/book-to-tax-bridge", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/income-tax/book-to-tax-bridge">) });
       if (!r.success) { setBridge(null); setError(r.error ?? "Could not build the bridge"); return; }
       setBridge(objectWithLists<Bridge>(r.data, "lines", "missing", "reasons"));
     } catch (e) {

@@ -913,7 +913,7 @@ def tax_audit_applicability(
             opted_out_within_five_years=opted_out_within_five_years,
         )
     except ValueError as e:
-        return api_response(False, None, str(e))
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
     data = result.to_dict()
     # The SPECIFIED DATE, derived rather than restated — Explanation (ii) to
@@ -971,12 +971,11 @@ def regime_election(
 
     filed_on = None
     if form_10iea_filed_on:
-        # The shared rule (POST-A-380), in this router's envelope: a real day, and no longer only its first ten characters.
+        # The shared rule (POST-A-380): a real day, and no longer only its first ten characters.
         try:
             filed_on = date.fromisoformat(a_real_date(form_10iea_filed_on, "form_10iea_filed_on"))
-        except ValueError:
-            return api_response(False, None,
-                                "form_10iea_filed_on must be a date (YYYY-MM-DD).")
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail="The day Form 10-IEA was filed must be a date written YYYY-MM-DD.") from e
 
     # `FY:action`, parsed HERE rather than in the domain module: the wire
     # format is this endpoint's business and the rule is not.
@@ -985,13 +984,13 @@ def regime_election(
         fy, _, action = str(raw).partition(":")
         action = action.strip().lower()
         if action not in re_mod.ACTION_WORDS:
-            return api_response(False, None, (
+            raise HTTPException(status_code=422, detail=(
                 f"'{raw}' is not a prior election. Use FY:action, where action "
                 f"is opted_out, withdrew or none_before, e.g. 2024-25:withdrew."))
         try:
             fy = normalise_fy_label(fy)
         except ValueError as e:
-            return api_response(False, None, f"'{raw}': {e}")
+            raise HTTPException(status_code=422, detail=f"'{raw}': {e}") from e
         prior_elections.append(re_mod.PriorElection(fy=fy, action=action))
 
     facts = {
@@ -2581,7 +2580,7 @@ def create_self_assessment_challan(
                 .eq("challan_serial_no", req.challan_serial_no)
                 .limit(1).execute())
     if existing.data:
-        return api_response(False, None, (
+        raise HTTPException(status_code=409, detail=(
             f"Challan {req.challan_serial_no} deposited on "
             f"{day_text(req.deposit_date)} at BSR {req.bsr_code} is already "
             f"recorded. The same three particulars are the same payment, and "

@@ -116,6 +116,11 @@ export function toInvoiceLinePayload(line: InvoiceLineInput): InvoiceLinePayload
   };
 }
 
+/** A sales note's line: an invoice's, without the two things a note's own route has no place for and would ignore, a discount and the order line it bills. */
+export function toNoteLinePayload(line: InvoiceLineInput): Omit<InvoiceLinePayload, "discount_percent_bps" | "sales_order_line_id"> {
+  return toInvoiceLinePayload({ ...line, discountPercent: undefined, salesOrderLineId: null });
+}
+
 /** The two compensation-cess limbs of a line as the API takes them, each omitted when nothing was typed (the truth for a line that
  *  bears no cess). Shared by every editor that sends a line, the two purchase-side notes included, so a limb is parsed one way. */
 export function cessPayload(line: Pick<InvoiceLineInput, "cessPercent" | "cessPerUnit">): Pick<InvoiceLinePayload, "cess_rate_bps" | "cess_specific_paise_per_unit"> {

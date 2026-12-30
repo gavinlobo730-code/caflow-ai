@@ -3,6 +3,7 @@ import { api, request, type ApiResp } from "@/lib/api";
 import { approveTDSReturn, markTDSFiled } from "@/lib/data/tds";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { objectOrNull } from "@/lib/api/shape";
+import type { Body } from "@/lib/api/contract";
 
 export type DeskKind = "gstr1" | "gstr3b" | "tds" | "mca";
 export type DeskStep = "prepare" | "approve" | "record";
@@ -36,6 +37,11 @@ const part = (asked: DeskAsked) => ({
   limit: String(asked.limit), offset: String(asked.offset), ...(asked.state ? { state: asked.state } : {}), ...(asked.search ? { search: asked.search } : {}),
 });
 
+type Statement = Body<"POST /api/tds-workspace/returns/build">;
+type Quarter = Body<"POST /api/returns-desk/tds/references">["quarter"];
+/** A row of a GST list always names its month and its registration; one that did not would be refused by the server in words, and never guessed at here. */
+const ofGst = (row: DeskRow) => ({ client_id: row.client_id, period: row.period ?? "", gstin: row.gstin ?? "" });
+
 export const returnsDeskApi = {
   gst: (form: "gstr1" | "gstr3b", month: string, asked: DeskAsked) =>
     request<ApiResp<DeskPage>>(`/api/returns-desk/gst?${new URLSearchParams({ form, period: month, ...part(asked) })}`),
@@ -44,18 +50,18 @@ export const returnsDeskApi = {
   mca: (financialYear: string, asked: DeskAsked) =>
     request<ApiResp<DeskPage>>(`/api/returns-desk/mca?${new URLSearchParams({ financial_year: financialYear, ...part(asked) })}`),
   readGstReferences: (form: "gstr1" | "gstr3b", month: string, text: string) =>
-    request<ApiResp<PastedReferences>>("/api/returns-desk/gst/references", { method: "POST", body: JSON.stringify({ form, period: month, text }) }),
+    request<ApiResp<PastedReferences>>("/api/returns-desk/gst/references", { method: "POST", body: JSON.stringify({ form, period: month, text } satisfies Body<"POST /api/returns-desk/gst/references">) }),
   readTdsReferences: (financialYear: string, quarter: string, text: string) =>
-    request<ApiResp<PastedReferences>>("/api/returns-desk/tds/references", { method: "POST", body: JSON.stringify({ financial_year: financialYear, quarter, text }) }),
+    request<ApiResp<PastedReferences>>("/api/returns-desk/tds/references", { method: "POST", body: JSON.stringify({ financial_year: financialYear, quarter: quarter as Quarter, text } satisfies Body<"POST /api/returns-desk/tds/references">) }),
   readMcaReferences: (financialYear: string, text: string) =>
-    request<ApiResp<PastedReferences>>("/api/returns-desk/mca/references", { method: "POST", body: JSON.stringify({ financial_year: financialYear, text }) }),
+    request<ApiResp<PastedReferences>>("/api/returns-desk/mca/references", { method: "POST", body: JSON.stringify({ financial_year: financialYear, text } satisfies Body<"POST /api/returns-desk/mca/references">) }),
   buildGstr1: (row: DeskRow) =>
-    request<ApiResp<unknown>>("/api/gst-workspace/gstr1/build", { method: "POST", body: JSON.stringify({ client_id: row.client_id, period: row.period, gstin: row.gstin }) }),
+    request<ApiResp<unknown>>("/api/gst-workspace/gstr1/build", { method: "POST", body: JSON.stringify(ofGst(row) satisfies Body<"POST /api/gst-workspace/gstr1/build">) }),
   buildGstr3b: (row: DeskRow) =>
-    request<ApiResp<unknown>>("/api/gst-workspace/gstr3b/build", { method: "POST", body: JSON.stringify({ client_id: row.client_id, period: row.period, gstin: row.gstin }) }),
+    request<ApiResp<unknown>>("/api/gst-workspace/gstr3b/build", { method: "POST", body: JSON.stringify(ofGst(row) satisfies Body<"POST /api/gst-workspace/gstr3b/build">) }),
   buildStatement: (row: DeskRow) =>
     request<ApiResp<unknown>>("/api/tds-workspace/returns/build", {
-      method: "POST", body: JSON.stringify({ client_id: row.client_id, financial_year: row.financial_year, quarter: row.quarter, return_type: row.form }) }),
+      method: "POST", body: JSON.stringify({ client_id: row.client_id, financial_year: row.financial_year ?? "", quarter: row.quarter as Quarter, return_type: row.form as Statement["return_type"] } satisfies Body<"POST /api/tds-workspace/returns/build">) }),
 };
 
 export function readDesk(kind: DeskKind, at: DeskPeriod, asked: DeskAsked) {

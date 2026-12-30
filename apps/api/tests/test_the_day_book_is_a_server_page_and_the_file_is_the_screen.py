@@ -343,6 +343,7 @@ from fastapi.testclient import TestClient              # noqa: E402
 
 import routers.accounting as door                      # noqa: E402
 from core.auth import get_current_user                 # noqa: E402
+from tests._route_answer import from_response
 
 PARTNER = {"id": "u1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test", "auth_user_id": "auth-1"}
 REVIEWER = {**PARTNER, "id": "u2", "role": "Reviewer"}
@@ -397,8 +398,8 @@ def test_the_last_page_says_there_is_no_more(monkeypatch):
 def test_a_failed_read_is_said_in_words_and_is_never_an_empty_book(monkeypatch):
     r = _http(monkeypatch, service=_Svc(boom=RuntimeError("db down"))).get(
         "/api/accounting/day-book", params={"client_id": CLIENT})
-    body = r.json()
-    assert body["success"] is False and body["data"] is None
+    body = from_response(r)
+    assert body["success"] is False and body["status_code"] == 500 and body["data"] is None
     assert "could not be read" in body["error"] and "db down" not in body["error"]
 
 

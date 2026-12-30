@@ -4,18 +4,21 @@
  */
 import { choiceIn, dayIn, amountIn, words, type Cells } from "./cells.ts";
 import { bpsFromPercentInput } from "../money/rupeeInput.ts";
+import type { Answer, Body } from "../api/contract.ts";
 
 export interface NamedClient { id: string; name: string }
-type Built = { records: { row: number; body: Record<string, unknown> }[]; errors: string[] };
+type Loan = "POST /api/accounting/loans";
+type Deposit = "POST /api/accounting/fixed-deposits";
+type Built<R extends Loan | Deposit> = { records: { row: number; body: Body<R> }[]; errors: string[] };
 
 const CLIENT = { key: "client", label: "Client", required: true, hint: "The client's name, as on the client list" };
-const LOAN_TYPES: Record<string, readonly string[]> = {
+const LOAN_TYPES: Record<Answer<Loan, "loan_type">, readonly string[]> = {
   term_loan: ["term loan"], overdraft: ["od", "bank overdraft"], cc: ["cash credit"], home_loan: ["housing loan"], vehicle_loan: ["car loan"], personal_loan: [], other: [],
 };
-const PAID: Record<string, readonly string[]> = { compounded: ["added to the deposit", "cumulative"], paid_out: ["paid as it falls due", "non cumulative"], at_maturity: ["simple interest at maturity"] };
-const EVERY: Record<string, readonly string[]> = { "1": ["month", "monthly"], "3": ["quarter", "quarterly"], "6": ["half year", "half yearly"], "12": ["year", "yearly"] };
-const DAYS: Record<string, readonly string[]> = { simple_365: ["365"], simple_actual: ["actual"], none: ["no"] };
-const YES_NO: Record<string, readonly string[]> = { yes: ["y", "true"], no: ["n", "false"] };
+const PAID: Record<Answer<Deposit, "interest_terms">, readonly string[]> = { compounded: ["added to the deposit", "cumulative"], paid_out: ["paid as it falls due", "non cumulative"], at_maturity: ["simple interest at maturity"] };
+const EVERY: Record<`${Answer<Deposit, "compounding_months">}`, readonly string[]> = { "1": ["month", "monthly"], "3": ["quarter", "quarterly"], "6": ["half year", "half yearly"], "12": ["year", "yearly"] };
+const DAYS: Record<Answer<Deposit, "days_left_terms">, readonly string[]> = { simple_365: ["365"], simple_actual: ["actual"], none: ["no"] };
+const YES_NO: Record<"yes" | "no", readonly string[]> = { yes: ["y", "true"], no: ["n", "false"] };
 
 const LOAN = [
   { key: "lender", label: "Lender", required: true, hint: "The bank or company that lent it" },
@@ -53,24 +56,24 @@ function rateIn(v: string | undefined): number | null {
   return bps === null || bps <= 0 ? null : bps / 100;
 }
 
-function eachRow(rows: Cells[], clients: NamedClient[], clientId: string | undefined, rowNumbers: number[] | undefined,
-  read: (r: Cells, wrong: (what: string) => null) => Record<string, unknown> | null): Built {
+function eachRow<R extends Loan | Deposit>(rows: Cells[], clients: NamedClient[], clientId: string | undefined, rowNumbers: number[] | undefined,
+  read: (r: Cells, wrong: (what: string) => null, client_id: string) => Body<R> | null): Built<R> {
   const byName = new Map<string, string[]>();
   for (const c of clients) byName.set(c.name.trim().toLowerCase(), [...(byName.get(c.name.trim().toLowerCase()) ?? []), c.id]);
-  const out: Built = { records: [], errors: [] };
+  const out: Built<R> = { records: [], errors: [] };
   rows.forEach((r, i) => {
     const row = rowNumbers?.[i] ?? i + 1;
     const wrong = (what: string) => { out.errors.push(`Row ${row}: ${what}`); return null; };
     const ids = clientId ? [clientId] : byName.get(words(r.client).toLowerCase()) ?? [];
     if (ids.length !== 1) { wrong(ids.length ? `two clients are called "${words(r.client)}". Record this one on the form.` : `no client is called "${words(r.client)}".`); return; }
-    const body = read(r, wrong);
-    if (body) out.records.push({ row, body: { client_id: ids[0], ...body } });
+    const body = read(r, wrong, ids[0]);
+    if (body) out.records.push({ row, body });
   });
   return out;
 }
 
-export function buildLoans(rows: Cells[], clients: NamedClient[], clientId?: string, rowNumbers?: number[]): Built {
-  return eachRow(rows, clients, clientId, rowNumbers, (r, wrong) => {
+export function buildLoans(rows: Cells[], clients: NamedClient[], clientId?: string, rowNumbers?: number[]): Built<Loan> {
+  return eachRow<Loan>(rows, clients, clientId, rowNumbers, (r, wrong, client_id) => {
     const type = choiceIn(r.loan_type, LOAN_TYPES), principal = amountIn(r.principal), outstanding = amountIn(r.outstanding), rate = rateIn(r.interest_rate);
     const emi = words(r.emi) ? amountIn(r.emi) : 0, from = dayIn(r.disbursed_on), to = words(r.matures_on) ? dayIn(r.matures_on) : "";
     if (!words(r.lender)) return wrong("say who lent it.");
@@ -81,16 +84,16 @@ export function buildLoans(rows: Cells[], clients: NamedClient[], clientId?: str
     if (emi === null) return wrong("the EMI must be a sum in rupees, or blank.");
     if (!from) return wrong("the day it was disbursed must be written as YYYY-MM-DD.");
     if (to === null) return wrong("the day it ends must be written as YYYY-MM-DD, or left blank.");
-    return { loan_type: type, lender_name: words(r.lender), account_number: words(r.account_number) || null, principal_paise: principal, outstanding_paise: outstanding,
+    return { client_id, loan_type: type, lender_name: words(r.lender), account_number: words(r.account_number) || null, principal_paise: principal, outstanding_paise: outstanding,
       interest_rate_percent: rate, emi_paise: words(r.emi) ? emi : null, disbursement_date: from, maturity_date: to || null, notes: words(r.notes) || null };
   });
 }
 
-export function buildDeposits(rows: Cells[], clients: NamedClient[], clientId?: string, rowNumbers?: number[]): Built {
-  return eachRow(rows, clients, clientId, rowNumbers, (r, wrong) => {
+export function buildDeposits(rows: Cells[], clients: NamedClient[], clientId?: string, rowNumbers?: number[]): Built<Deposit> {
+  return eachRow<Deposit>(rows, clients, clientId, rowNumbers, (r, wrong, client_id) => {
     const principal = amountIn(r.principal), rate = rateIn(r.interest_rate), from = dayIn(r.start_date), to = dayIn(r.maturity_date);
     const gives = words(r.maturity_amount) ? amountIn(r.maturity_amount) || null : 0;
-    const terms = (cell: string | undefined, choices: Record<string, readonly string[]>) => (words(cell) ? choiceIn(cell, choices) : "");
+    const terms = <K extends string>(cell: string | undefined, choices: Record<K, readonly string[]>): K | "" | null => (words(cell) ? choiceIn(cell, choices) : "");
     const paid = terms(r.interest_paid, PAID), every = terms(r.added_every, EVERY), days = terms(r.days_left, DAYS), tds = terms(r.tds, YES_NO);
     if (!words(r.bank)) return wrong("say which bank it is with.");
     if (principal === null || principal <= 0) return wrong("the principal must be a sum in rupees, more than nothing.");
@@ -101,8 +104,8 @@ export function buildDeposits(rows: Cells[], clients: NamedClient[], clientId?: 
     if (every === null) return wrong("interest is added every month, quarter, half year or year. Or leave it blank.");
     if (days === null) return wrong("the days left over are counted on 365, on the actual days, or not at all (no). Or leave it blank.");
     if (tds === null) return wrong("write yes or no for TDS, or leave it blank for yes.");
-    return { bank_name: words(r.bank), fd_number: words(r.fd_number) || null, principal_paise: principal, interest_rate_percent: rate, start_date: from, maturity_date: to,
-      maturity_amount_paise: gives || null, interest_terms: paid || null, compounding_months: every ? Number(every) : null, days_left_terms: days || null,
+    return { client_id, bank_name: words(r.bank), fd_number: words(r.fd_number) || null, principal_paise: principal, interest_rate_percent: rate, start_date: from, maturity_date: to,
+      maturity_amount_paise: gives || null, interest_terms: paid || null, compounding_months: every ? (Number(every) as Answer<Deposit, "compounding_months">) : null, days_left_terms: days || null,
       tds_applicable: tds !== "no", is_auto_renewed: false, notes: words(r.notes) || null };
   });
 }

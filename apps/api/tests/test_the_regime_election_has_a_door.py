@@ -29,6 +29,7 @@ from fastapi.testclient import TestClient
 
 import routers.income_tax as it
 from core.auth import get_current_user
+from tests._route_answer import from_response
 
 API = Path(__file__).resolve().parents[1]
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
@@ -60,7 +61,7 @@ def _ask(**kw):
         params.append((k, str(v).lower() if isinstance(v, bool) else str(v)))
     for one in prior:
         params.append(("prior", one))
-    return _client().get("/api/income-tax/regime-election", params=params).json()
+    return from_response(_client().get("/api/income-tax/regime-election", params=params))
 
 
 # ── the two clauses reach the caller ─────────────────────────────────────────
@@ -123,7 +124,7 @@ def test_a_prior_OPT_OUT_does_not_spend_it():
 ])
 def test_a_malformed_prior_election_is_REFUSED_with_the_format(bad):
     out = _ask(has_business_income=True, prior=[bad])
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 422
     assert "opted_out" in (out["error"] or "") and "withdrew" in (out["error"] or "")
 
 
@@ -134,12 +135,12 @@ def test_the_action_is_case_and_space_insensitive():
 
 def test_a_malformed_FY_in_a_prior_election_is_refused():
     out = _ask(has_business_income=True, prior=["2024-28:withdrew"])
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 422
 
 
 def test_a_malformed_filing_date_is_refused_with_the_format():
     out = _ask(has_business_income=True, form_10iea_filed_on="31-07-2026")
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 422
     assert "YYYY-MM-DD" in (out["error"] or "")
 
 

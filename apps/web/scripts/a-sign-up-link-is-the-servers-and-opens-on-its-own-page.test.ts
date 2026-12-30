@@ -28,10 +28,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { stripComments } from "./stripComments.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 function code(rel: string): string {
-  return stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
+  return stripComments(withoutTypes(fs.readFileSync(path.join(WEB, rel), "utf8")));
 }
 /** The text of `async function name(...) {...}` up to the next top-level `}` at the same indent. */
 function bodyOf(src: string, name: string): string {

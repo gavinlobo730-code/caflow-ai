@@ -95,7 +95,7 @@ export function entryPayload(form: EntryForm, clientId: string): BillOfEntryWrit
     client_id: clientId, be_number: form.be_number.trim(), be_date: form.be_date, port_code: form.port_code.trim() || null, is_sez: form.is_sez,
     purchase_bill_id: form.purchase_bill_id || null, payment_account_id: form.payment_account_id || null, duty_expense_account_id: form.duty_expense_account_id || null,
     notes: form.notes.trim() || null, ...figures(form),
-    is_deferred: form.is_deferred, deferral_class: (form.is_deferred && form.deferral_class) || null,
+    is_deferred: form.is_deferred, deferral_class: ((form.is_deferred && form.deferral_class) || null) as BillOfEntryWrite["deferral_class"],
     returned_for_payment_on: (form.is_deferred && form.returned_for_payment_on) || null, duty_due_on: (form.is_deferred && form.duty_due_on) || null,
     tax_waiting_account_id: (form.is_deferred && form.tax_waiting_account_id) || null,
     lines: form.items.map((item) => ({

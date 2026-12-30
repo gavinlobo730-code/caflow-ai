@@ -12,9 +12,10 @@ import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
-import { boxOf, saidFrom, saidText, type Form8, type Form8Answers, type FormLine, type Turnover } from "@/lib/llp/llpAnnual";
+import { boxOf, LLP, saidFrom, saidText, saveLlp, type Form8, type Form8Answers, type FormLine, type Turnover } from "@/lib/llp/llpAnnual";
 import { FilingFacts, HowToFile } from "./FilingFacts";
 import { useLlpForm } from "./useLlpForm";
+import type { Body } from "@/lib/api/contract";
 
 const NAME = "LLP Form 8";
 const shape = (data: unknown) => objectWithLists<Form8>(data, "lines", "accounts", "turnover_kinds", "said", "gaps", "steps", "totals", "appropriation");
@@ -65,11 +66,11 @@ export function Form8Panel({ clientId, year }: { clientId: string; year: string 
     if (d.contingent === "yes" && d.rows.some((r) => !r.description.trim() || !r.amount.trim())) { setErr("Contingent liabilities: give each a description and an amount, or take the row out."); return; }
     const typedSum = (text: string, loss = false) => { const p = text.trim() ? paiseFromRupeeInput(text) : null; return p !== null && loss ? 0 - p : p; };
     const kinds = (typed: Record<string, string>) => Object.fromEntries(form.turnover_kinds.map((k) => [k.key, typedSum(typed[k.key] ?? "")]));
-    const refusal = await save({
+    const refusal = await save(() => saveLlp(LLP["form-8"](clientId, year), "PUT", {
       account_lines: Object.fromEntries(Object.entries(d.lines).filter(([, line]) => line)), turnover: kinds(d.now), turnover_before: kinds(d.before), able_to_pay: saidFrom(d.able), charges_filed: saidFrom(d.charges),
-      has_contingent: saidFrom(d.contingent), contingent: d.contingent === "yes" ? d.rows.map((r) => ({ description: r.description.trim(), amount_paise: typedSum(r.amount) })) : [],
+      has_contingent: saidFrom(d.contingent), contingent: d.contingent === "yes" ? d.rows.map((r) => ({ description: r.description.trim(), amount_paise: typedSum(r.amount) as number })) : [],
       to_partners_paise: typedSum(d.toPartners, lossNow), to_partners_before_paise: typedSum(d.toPartnersBefore, lossBefore),
-    });
+    } satisfies Body<"PUT /api/llp/{client_id}/form-8">));
     setErr(refusal);
     if (!refusal) toast({ title: "Form 8 saved." });
   }

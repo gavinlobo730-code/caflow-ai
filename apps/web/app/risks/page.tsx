@@ -246,9 +246,8 @@ export default function RisksPage() {
     setLoading(true);
     setPageError(null);
     try {
-      // A router may answer a refusal as HTTP 200 with `{success: false}`
-      // (those not yet converted, POST-A-033), so an unchecked call renders an
-      // empty register as though it were a clean one. Check it.
+      // An answer that did not succeed is never drawn as an empty register, which
+      // reads as a clean one.
       const res = (await api.risks.register()) as
         { success: boolean; data: RegisterPayload | null; error?: string | null };
       if (!res.success || !res.data) {

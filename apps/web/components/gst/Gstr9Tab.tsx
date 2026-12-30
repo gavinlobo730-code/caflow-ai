@@ -12,6 +12,7 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
+import type { Body } from "@/lib/api/contract";
 
 // ── GSTR-9 ─────────────────────────────────────────────────────────────────
 
@@ -62,7 +63,7 @@ export default function GSTR9Tab({ clientId }: { clientId: string }) {
     setMoving(true); setMoveError("");
     try {
       const r = await apiFetch(`/api/gst-workspace/gstr1/${id}/status`, {
-        method: "PATCH", body: JSON.stringify({ status, ca_approved: true }),
+        method: "PATCH", body: JSON.stringify({ status, ca_approved: true } satisfies Body<"PATCH /api/gst-workspace/gstr1/{return_id}/status">),
       });
       if (!r.success) { setMoveError(r.error ?? "The draft's status was not changed."); return; }
       load();

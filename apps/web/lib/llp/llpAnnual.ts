@@ -2,11 +2,13 @@
  * An LLP's partners and its two yearly forms, as the server sends them (POST-A-614). Every figure, sentence and date is the server's; these are the shapes, the
  * requests and what turns a typed box into what is sent.
  */
+import type { Answer } from "@/lib/api/contract";
 import { apiCall, apiGet, getAuthToken } from "@/lib/invoices/shared";
 import { rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 
+type Said<K extends "kind" | "body_type" | "identifier_kind"> = Answer<"POST /api/llp/{client_id}/partners", K>;
 export interface LlpPartner {
-  id: string; kind: "individual" | "body_corporate"; body_type: string | null; name: string; designated: boolean; identifier_kind: string | null; identifier: string | null;
+  id: string; kind: Said<"kind">; body_type: Said<"body_type"> | null; name: string; designated: boolean; identifier_kind: Said<"identifier_kind"> | null; identifier: string | null;
   address: string | null; country: string | null; nominee_name: string | null; nominee_identifier: string | null; nominee_designation: string | null; appointed_on: string | null;
   ceased_on: string | null; designation_changed_on: string | null; previous_designation: string | null; previous_name: string | null; obligation_paise: number | null;
   received_paise: number | null; resident_in_india: boolean | null; llps_count: number | null; companies_count: number | null; notes: string | null;

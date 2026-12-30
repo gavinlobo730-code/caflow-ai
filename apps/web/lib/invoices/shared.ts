@@ -104,10 +104,11 @@ export async function getAuthToken(): Promise<string> {
   return session?.access_token ?? "";
 }
 
-export async function apiGet(
+/** `T` is what the route says it answers: `apiGet<Data<"GET /api/…">>`. */
+export async function apiGet<T = unknown>(
   endpoint: string,
   token?: string
-): Promise<{ success: boolean; data: unknown; error: string | null }> {
+): Promise<{ success: true; data: T; error: string | null } | { success: false; data: null; error: string | null }> {
   // A read: bounded at lib/api's 45 seconds, as every `request()` read is (POST-A-470).
   const doFetch = (t?: string) => fetchBounded(`${API}${endpoint}`, {
     method: "GET",
@@ -124,5 +125,5 @@ export async function apiGet(
   if (!res.ok) {
     return { success: false, data: null, error: await refusalSentence(res) };
   }
-  return jsonPlain<{ success: boolean; data: unknown; error: string | null }>(res, "read");
+  return jsonPlain<{ success: true; data: T; error: string | null }>(res, "read");
 }

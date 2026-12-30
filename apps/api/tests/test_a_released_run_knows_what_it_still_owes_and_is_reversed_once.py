@@ -24,6 +24,7 @@ from fastapi import HTTPException
 
 import routers.payroll as payroll_mod
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "FIRM-OWED"
 CALLER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "auth-1",
@@ -225,10 +226,10 @@ def test_an_owed_write_down_that_fails_again_keeps_the_debt(db, monkeypatch):
     run_id = _released_with_the_debt(db, monkeypatch)
     restore = _break_the_balance_write(monkeypatch, db)
 
-    out = payroll_mod.write_down_owed_loans(run_id, CALLER)
+    out = answer(payroll_mod.write_down_owed_loans, run_id, CALLER)
 
     restore()
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 500
     assert _row(db, run_id)["loan_writedown_owed_at"] is not None, "the screen must keep offering it"
     assert _loan(db)["outstanding_paise"] == 200_000
 

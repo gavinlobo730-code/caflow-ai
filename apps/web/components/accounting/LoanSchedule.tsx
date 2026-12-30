@@ -25,6 +25,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SCHEDULE_COLUMNS, scheduleRowProblems, scheduleRows, type LedgerChoice, type LoanScheduleRead } from "@/lib/loans/schedule";
 import { formatPaise } from "@/lib/money/format";
 import { bpsFromPercentInput, paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
+import type { Body } from "@/lib/api/contract";
 
 export interface LoanForSchedule { id: string; lender_name: string; outstanding_paise: number; interest_rate_percent: number | string; emi_paise: number | null }
 
@@ -73,7 +74,7 @@ export function LoanScheduleDialog({ loan, mayWrite, onClose, onChanged }: { loa
     return { principal_account_id: loanLedger, interest_account_id: interestLedger, lender_is_a_bank: LENDER[lender] };
   };
 
-  async function keep(body: Record<string, unknown>): Promise<LoanScheduleRead> {
+  async function keep(body: Body<"PUT /api/accounting/loans/{loan_id}/schedule">): Promise<LoanScheduleRead> {
     const res = await api.loansAndDeposits.keepSchedule(loan.id, body);
     if (!res.success || !take(res.data)) throw new Error(res.error ?? "The schedule was not kept.");
     setEditing(false);

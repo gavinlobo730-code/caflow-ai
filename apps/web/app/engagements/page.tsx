@@ -36,14 +36,23 @@ import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
-import { errorMessage } from "@/lib/api/index";
+import { errorMessage, refusalData } from "@/lib/api/index";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+/** A refusal with what the server said beside its sentence (POST-A-033): a resend refused because the letter has expired says so, and can be asked again. */
+class LetterRefusal extends Error {
+  constructor(message: string, readonly beside: Record<string, unknown> | null) {
+    super(message);
+    this.name = "LetterRefusal";
+  }
+}
 
 async function apiFetch(path: string, opts?: RequestInit) {
   const { data: { session } } = await getSupabaseClient().auth.getSession();
@@ -61,8 +70,17 @@ async function apiFetch(path: string, opts?: RequestInit) {
   }, doing);
   // The sentence out of a refusal, through the one helper every screen that calls `fetch` itself is meant to use: a validation error's `detail` is a LIST of
   // {loc, msg} and this page's own reading of it put "[object Object]" in front of the person.
-  if (!res.ok) throw new Error(await errorMessage(res));
+  if (!res.ok) {
+    const beside = await refusalData(res);
+    throw new LetterRefusal(await errorMessage(res), beside);
+  }
   return jsonPlain<UntypedJson>(res, doing);
+}
+
+/** Why the letter was not emailed although what was asked was saved (the new address, the new link), or null when it went. */
+function notEmailed(data: UntypedJson): string | null {
+  const delivery = data?.delivery as { success?: boolean; error?: string | null } | undefined;
+  return delivery && delivery.success === false ? delivery.error ?? "The mail service did not take it. Please try again." : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -278,7 +296,7 @@ function CreateEngagementModal({ open, onClose, templates, onCreated, initialLea
           expiry_date: form.expiry_date || null,
           // Carry the originating lead so the engagement is linked for lead conversion (H16)
           lead_id: initialLeadId || undefined,
-        }),
+        } satisfies Body<"POST /api/engagement-letters">),
       });
       if (!json.success) throw new Error(json.error ?? "Failed to create engagement");
       // Backend wraps the row as { engagement: {...} } — unwrap it (not the raw data envelope).
@@ -437,12 +455,12 @@ function TemplateModal({ open, onClose, initial, onSaved }: TemplateModalProps) 
       if (initial) {
         json = await apiFetch(`/api/engagement-letters/templates/${initial.id}`, {
           method: "PATCH",
-          body: JSON.stringify({ name: form.name.trim(), service_type: form.service_type, content: form.content.trim() }),
+          body: JSON.stringify({ name: form.name.trim(), service_type: form.service_type, content: form.content.trim() } satisfies Body<"PATCH /api/engagement-letters/templates/{template_id}">),
         });
       } else {
         json = await apiFetch("/api/engagement-letters/templates", {
           method: "POST",
-          body: JSON.stringify({ name: form.name.trim(), service_type: form.service_type, content: form.content.trim() }),
+          body: JSON.stringify({ name: form.name.trim(), service_type: form.service_type, content: form.content.trim() } satisfies Body<"POST /api/engagement-letters/templates">),
         });
       }
       if (!json.success) throw new Error(json.error ?? "Failed to save template");
@@ -576,13 +594,13 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
   // A link belongs to the letter it was created for: opening another letter forgets it.
   useEffect(() => { setFreshLink(null); setCopied(false); setStarted([]); }, [letter?.id]);
 
-  async function doAction(path: string, body?: Record<string, unknown>) {
+  async function doAction(path: string, body?: object) {
     setActionLoading(true);
     setActionErr(null);
     try {
       const json = await apiFetch(path, {
         method: "POST",
-        body: JSON.stringify(body ?? {}),
+        body: body ? JSON.stringify(body) : undefined,
       });
       if (!json.success) throw new Error(json.error ?? "Action failed");
       // generate/send/sign/reject all return { engagement: {...} } — unwrap the row
@@ -631,24 +649,19 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
     try {
       const json = await apiFetch(`/api/engagement-letters/${letter.id}/resend`, {
         method: "POST",
-        body: JSON.stringify({ force }),
+        body: JSON.stringify({ force } satisfies Body<"POST /api/engagement-letters/{engagement_id}/resend">),
       });
-      if (!json.success) {
-        if (json.data?.needs_confirmation && !force) {
-          const when = json.data?.expiry_date ? ` on ${formatDate(json.data.expiry_date)}` : "";
-          if (await confirmDialog(`This engagement letter expired${when}. Resend anyway?`)) {
-            await doResend(true);
-          }
-          return;
-        }
-        throw new Error(json.error ?? "Resend failed");
-      }
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
       const to = json.data?.delivery?.to ?? letter.recipient_email ?? "the client";
       const link = json.data?.delivery?.sign_url as string | undefined;
       if (link) setFreshLink(link);
       toast({ title: "Email resent with a new signing link", description: `Sent to ${to}. The earlier link no longer works.` });
     } catch (e) {
+      // An expired letter is refused until the person says so: the sentence is the question, and a yes sends it (`force`).
+      if (e instanceof LetterRefusal && e.beside?.needs_confirmation === true && !force) {
+        if (await confirmDialog(e.message)) await doResend(true);
+        return;
+      }
       setActionErr(e instanceof Error ? e.message : "Resend failed");
     } finally {
       setActionLoading(false);
@@ -684,7 +697,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
     try {
       const json = await apiFetch(`/api/engagement-letters/${letter.id}/recipient`, {
         method: "PATCH",
-        body: JSON.stringify({ recipient_email: email, resend, force }),
+        body: JSON.stringify({ recipient_email: email, resend, force } satisfies Body<"PATCH /api/engagement-letters/{engagement_id}/recipient">),
       });
       if (json.success && json.data?.needs_confirmation && resend && !force) {
         if (await confirmDialog("This engagement letter has expired. Send to the new address anyway?")) {
@@ -695,11 +708,15 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
         }
         return;
       }
-      if (!json.success) throw new Error(json.error ?? "Couldn't update recipient");
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
       const link = json.data?.delivery?.sign_url as string | undefined;
       if (link) setFreshLink(link);      // a resend to the new address carries a new link (POST-B-021)
       setShowRecipientInput(false);
+      const undelivered = notEmailed(json.data);
+      if (undelivered) {
+        toast({ title: "Recipient updated, but the email was not sent", description: undelivered, variant: "destructive" });
+        return;
+      }
       toast({
         title: resend ? "Recipient updated & email resent with a new signing link" : "Recipient updated",
         description: email,
@@ -719,21 +736,25 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
     try {
       let json = await apiFetch(`/api/engagement-letters/${letter.id}/regenerate-link`, {
         method: "POST",
-        body: JSON.stringify({ resend: alsoSend }),
+        body: JSON.stringify({ resend: alsoSend } satisfies Body<"POST /api/engagement-letters/{engagement_id}/regenerate-link">),
       });
       if (json.success && json.data?.needs_confirmation && alsoSend) {
         if (await confirmDialog("This engagement letter has expired. Email the new link anyway?")) {
           json = await apiFetch(`/api/engagement-letters/${letter.id}/regenerate-link`, {
             method: "POST",
-            body: JSON.stringify({ resend: true, force: true }),
+            body: JSON.stringify({ resend: true, force: true } satisfies Body<"POST /api/engagement-letters/{engagement_id}/regenerate-link">),
           });
         }
       }
-      if (!json.success) throw new Error(json.error ?? "Couldn't regenerate the link");
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
       const link = (json.data as { sign_url?: string | null } | null)?.sign_url;
       if (link) setFreshLink(link);
       setShowRegenConfirm(false);
+      const undelivered = notEmailed(json.data);
+      if (undelivered) {
+        toast({ title: "New signing link generated, but the email was not sent", description: `${undelivered} The link is shown below once; earlier links no longer work.`, variant: "destructive" });
+        return;
+      }
       toast({
         title: "New signing link generated",
         description: "It is shown below once. Previously shared links no longer work.",
@@ -919,7 +940,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                   <div className="flex gap-2">
                     <Button variant="plain" size="none" spinner={false}
                       disabled={actionLoading || !sendEmail.trim()}
-                      onClick={() => doAction(`/api/engagement-letters/${letter.id}/send`, { to_email: sendEmail.trim() })}
+                      onClick={() => doAction(`/api/engagement-letters/${letter.id}/send`, { to_email: sendEmail.trim() } satisfies Body<"POST /api/engagement-letters/{engagement_id}/send">)}
                       className="flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
                     >
                       {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
@@ -1072,7 +1093,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                     <div className="flex gap-2">
                       <Button variant="plain" size="none" spinner={false}
                         disabled={actionLoading}
-                        onClick={() => doAction(`/api/engagement-letters/${letter.id}/sign`, { signed_pdf_url: signedPdfUrl || undefined })}
+                        onClick={() => doAction(`/api/engagement-letters/${letter.id}/sign`, { signed_pdf_url: signedPdfUrl || undefined } satisfies Body<"POST /api/engagement-letters/{engagement_id}/sign">)}
                         className="flex items-center gap-1.5 rounded-lg bg-state-ready px-4 py-2 text-sm font-medium text-white hover:bg-state-ready/90 disabled:opacity-50 transition-colors"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
@@ -1096,7 +1117,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                     <div className="flex gap-2">
                       <Button variant="plain" size="none" spinner={false}
                         disabled={actionLoading}
-                        onClick={() => doAction(`/api/engagement-letters/${letter.id}/reject`, { rejection_notes: rejectionNotes || undefined })}
+                        onClick={() => doAction(`/api/engagement-letters/${letter.id}/reject`, { rejection_notes: rejectionNotes || undefined } satisfies Body<"POST /api/engagement-letters/{engagement_id}/reject">)}
                         className="flex items-center gap-1.5 rounded-lg bg-state-problem px-4 py-2 text-sm font-medium text-white hover:bg-state-problem/90 disabled:opacity-50 transition-colors"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <XCircle size={13} />}
@@ -1408,15 +1429,14 @@ function EngagementsPageInner() {
   }, [loadData, toast]);
 
   // Bulk send — emails each selected letter to its recipient via the same
-  // /send endpoint as "Send to Client". The endpoint resolves "no recipient
-  // email on file" / delivery failures as a 200 with success:false rather than
-  // throwing (see _deliver_engagement_email), and rejects the wrong status
-  // (e.g. already Sent/Signed) with a thrown 409 — both are caught per-row here.
+  // /send endpoint as "Send to Client". A letter with no recipient email on file,
+  // one whose email did not go and one in the wrong status (already Sent or
+  // Signed) are each refused with a sentence, caught per row here.
   const handleBulkSendLetters = useCallback(async (selected: EngagementLetter[]) => {
     const results = await Promise.all(
       selected.map((l) =>
-        apiFetch(`/api/engagement-letters/${l.id}/send`, { method: "POST", body: JSON.stringify({}) })
-          .then((json) => ({ ok: !!json.success, error: json.success ? undefined : (json.error ?? "Send failed") }))
+        apiFetch(`/api/engagement-letters/${l.id}/send`, { method: "POST", body: JSON.stringify({} satisfies Body<"POST /api/engagement-letters/{engagement_id}/send">) })
+          .then((): { ok: boolean; error?: string } => ({ ok: true }))
           .catch((e) => ({ ok: false, error: e instanceof Error ? e.message : "Send failed" }))
       )
     );

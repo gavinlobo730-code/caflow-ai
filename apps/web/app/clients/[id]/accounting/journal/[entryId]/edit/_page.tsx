@@ -24,7 +24,7 @@ import { selectAll } from "@/lib/supabase/selectAll";
 import { writeTimelineEvent } from "@/lib/services/timeline";
 import { clearReports } from "@/lib/accounting/reportCache";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
-import { api, type ApiResp, type JournalEntryDetail, type JournalLineIO } from "@/lib/api";
+import { api, type ApiResp, type JournalEntryDetail, type JournalLineSent } from "@/lib/api";
 import { JournalEditor, type EditorAccount, type JournalSaveMode } from "@/components/journal/JournalEditor";
 import { ErrorState } from "@/components/ui/states";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -104,7 +104,7 @@ export default function JournalEntryPageClient() {
 
     Promise.all([
       loadAccounts,
-      api.accounting.getJournalEntry(entryId) as Promise<ApiResp<JournalEntryDetail>>,
+      api.accounting.getJournalEntry(entryId),
     ])
       .then(([a, res]) => {
         if (cancelled) return;
@@ -147,7 +147,7 @@ export default function JournalEntryPageClient() {
    */
   async function handleSave(mode: JournalSaveMode, payload: {
     entry_date: string; entry_type: string; reference_no: string;
-    narration: string; lines: JournalLineIO[];
+    narration: string; lines: JournalLineSent[];
     attachments: KeptDocument[];
   }): Promise<boolean> {
     setSaving(true); setSaveError(null);

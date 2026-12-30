@@ -119,7 +119,7 @@ export default function ClientRelatedPartiesPage() {
         api.relatedParties.disclosure(clientId),
       ]);
       // The envelope before the payload, and the payload before it is treated
-      // as a list — several routers answer a refusal as HTTP 200.
+      // as a list.
       if (!rolesRes?.success) throw new Error(rolesRes?.error || "Could not load the roles.");
       setRoles(arrayOrEmpty<ClientEntityRole>(rolesRes.data));
       setNote(

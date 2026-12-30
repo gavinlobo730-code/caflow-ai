@@ -18,6 +18,7 @@ import { AccountLookup } from "@/components/lookups/AccountLookup";
 import { api, type Clause40Setup } from "@/lib/api";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import type { Answer } from "@/lib/api/contract";
 
 /** The answer as this panel can draw it, or null: an answer without its lists is one that was not read, never an empty one. */
 function readable(res: { success: boolean; data: Clause40Setup | null }): Clause40Setup | null {
@@ -64,7 +65,7 @@ export function Clause40Panel({ clientId, onChanged }: { clientId: string; onCha
   }, [onChanged]);
 
   const mark = (accountId: string, to: string | null) =>
-    record(() => api.incomeTax.recordClause40Ledger({ client_id: clientId, account_id: accountId, part: to }));
+    record(() => api.incomeTax.recordClause40Ledger({ client_id: clientId, account_id: accountId, part: to as Answer<"PUT /api/income-tax/form-3cd/clause-40/ledger", "part"> | null }));
 
   if (!setup) return problem ? <p role="alert" className="text-xs text-state-problem">{problem}</p> : null;
 
@@ -77,7 +78,7 @@ export function Clause40Panel({ clientId, onChanged }: { clientId: string; onCha
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-ps-ink">Clause 40: what this client does</p>
         <Select aria-label="What this client does" value={setup.concern ?? ""} disabled={!mayWrite || busy} className="max-w-full py-1.5 w-auto"
-          onChange={(e) => { const to = e.target.value; void record(() => api.incomeTax.recordClause40Concern({ client_id: clientId, concern: to || null })); }}>
+          onChange={(e) => { const to = e.target.value; void record(() => api.incomeTax.recordClause40Concern({ client_id: clientId, concern: (to || null) as Answer<"PUT /api/income-tax/form-3cd/clause-40", "concern"> | null })); }}>
           <option value="">Not recorded</option>
           {setup.concerns.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
         </Select>

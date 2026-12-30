@@ -39,6 +39,7 @@ import { Textarea } from "@/components/ui/field";
 import { GstFilingBarPanel } from "@/components/gst/GstFilingBarPanel";
 import { CalendarNotes } from "@/components/compliance/CalendarNotes";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -138,7 +139,7 @@ function NoticesSection({ clientId }: { clientId: string }) {
         // A model reads the notice: the long bound, so a slow reading is not cut off and one that never answers still ends (POST-A-470).
         signal: AbortSignal.timeout(LONG_REQUEST_BOUND_MS),
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, document_text: noticeText }),
+        body: JSON.stringify({ client_id: clientId, document_text: noticeText } satisfies Body<"POST /api/document-intelligence-v2/notices/extract">),
       });
       if (!res?.success) {
         setExtractError(res?.error ?? "The notice could not be extracted. Nothing was saved.");
@@ -184,7 +185,7 @@ function NoticesSection({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch(`/api/document-intelligence-v2/notices/${editing.id as string}/reading`, {
         method: "PATCH",
-        body: JSON.stringify(patch),
+        body: JSON.stringify(patch satisfies Body<"PATCH /api/document-intelligence-v2/notices/{notice_id}/reading">),
       });
       if (!res?.success) {
         setEditError(res?.error ?? "The correction could not be saved. Nothing was changed.");

@@ -45,7 +45,7 @@ from core.search_text import typed
 from services import catalogue_usage, gst_rate_list_service, income_ledger
 from services.audit_service import audited
 from core.authz import assert_client_access, can_access_client
-from core.exceptions import unexpected_failure
+from core.exceptions import refusal_sentence, unexpected_failure
 from core.ist_clock import ist_today
 from services.period_validation_service import period_validation_service
 from domain.inventory.capital_goods import is_capital_good
@@ -279,7 +279,7 @@ def _resolve_opening_balance_date(
         period_validation_service.validate_posting_date_cached(firm_id, date, locked_fy_cache)
     except HTTPException as e:
         _logger.warning("_resolve_opening_balance_date: %s is in a locked period for client %s: %s", date, client_id, e.detail)
-        return None, str(e.detail)
+        return None, refusal_sentence(e)
     except Exception as e:
         _logger.error("_resolve_opening_balance_date: unexpected error validating %s for client %s: %s", date, client_id, e, exc_info=True)
         return None, "Could not verify the opening balance date. Please try again."

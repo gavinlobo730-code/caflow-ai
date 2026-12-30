@@ -15,10 +15,11 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { failureSentence } from "@/lib/api/failureSentence";
 import type { Employee, SalaryStructure } from "@/components/payroll/payrollShared";
 import { PayrollTextField, apiFetch, refusalText } from "@/components/payroll/payrollShared";
+import type { Body } from "@/lib/api/contract";
 
 // ─── Salary Structures Tab ────────────────────────────────────────────────────
 
-export function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: string }) {
+export function SalaryStructuresTab({ clientId }: { clientId: string }) {
   const [structures, setStructures] = useState<SalaryStructure[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -76,8 +77,8 @@ export function SalaryStructuresTab({ clientId, firmId }: { clientId: string; fi
     try {
       const res = await apiFetch("/api/payroll/salary-structures", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, firm_id: firmId, ...form,
-                               basic_percent: basicBps / 100, hra_percent: hraBps / 100 }),
+        body: JSON.stringify({ client_id: clientId, ...form,
+                               basic_percent: basicBps / 100, hra_percent: hraBps / 100 } satisfies Body<"POST /api/payroll/salary-structures">),
       }) as { success?: boolean; error?: string | null } | null;
       // task #229: previously discarded — a rejected structure looked identical
       // to a saved one, and the modal closed as if it had worked.

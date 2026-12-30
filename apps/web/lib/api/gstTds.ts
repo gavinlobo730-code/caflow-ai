@@ -1,6 +1,7 @@
 /** GST deducted at source: a client that deducts it from its suppliers (FORM GSTR-7) and one its customers deduct it from (POST-B-102). Every figure and sentence is the server's
  *  (`services/gst_tds_service.py`, `services/gst_tds_credit_service.py`). */
 import { request, type ApiResp } from "./index";
+import type { Body } from "@/lib/api/contract";
 
 export interface TaxHeads { igst_paise: number; cgst_paise: number; sgst_paise: number }
 export type DeductsOn = "every_supply" | "metal_scrap";
@@ -25,7 +26,7 @@ export interface Gstr7 extends TaxHeads {
 }
 export interface Gstr7Month {
   gstin: string; state: string; period: string; month: string; first_day: string; last_day: string; due_on: string; deducts_on: DeductsOn | null; deducts_from: string;
-  choices: { value: DeductsOn; label: string }[]; reasons: { value: string; label: string }[]; limit_paise: number; filed: { filed_on: string; arn: string | null } | null; owed_though_nil: boolean;
+  choices: { value: DeductsOn; label: string }[]; reasons: { value: Body<"POST /api/gst-tds/not-due">["reason"]; label: string }[]; limit_paise: number; filed: { filed_on: string; arn: string | null } | null; owed_though_nil: boolean;
   bills: BillToLookAt[]; bills_in_all: number; no_code: BillToLookAt[]; no_code_in_all: number; no_gstin: number; not_due: NotDueBill[]; deductions: Deduction[]; return: Gstr7; correctable: Correctable[]; /** Earlier months tax was deducted in whose return is not recorded as filed. */ not_filed_before: string[];
 }
 export interface Deducted { id: string; voucher_no: string; on: string; supplier: string; number: string; tax_paise: number }
@@ -44,21 +45,21 @@ export const gstTdsApi = {
   /** Where a ledger entry's deduction is: the registration and month it was made in, or that a customer made it. */
   entry: (clientId: string, id: string) =>
     request<ApiResp<{ kind: "deduction" | "credit"; gstin: string; period: string | null }>>(`/api/gst-tds/entries/${encodeURIComponent(id)}?${of(clientId)}`),
-  deductsOn: (body: Record<string, unknown>) => request<ApiResp<{ deducts_on: DeductsOn }>>("/api/gst-tds/deducts-on", { method: "POST", body: JSON.stringify(body) }),
-  fromBill: (body: Record<string, unknown>) => request<ApiResp<Deducted>>("/api/gst-tds/deductions/bill", { method: "POST", body: JSON.stringify(body) }),
-  fromDocument: (body: Record<string, unknown>) => request<ApiResp<Deducted>>("/api/gst-tds/deductions/document", { method: "POST", body: JSON.stringify(body) }),
-  correct: (body: Record<string, unknown>) => request<ApiResp<Deducted>>("/api/gst-tds/deductions/correct", { method: "POST", body: JSON.stringify(body) }),
+  deductsOn: (body: Body<"POST /api/gst-tds/deducts-on">) => request<ApiResp<{ deducts_on: DeductsOn }>>("/api/gst-tds/deducts-on", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/deducts-on">) }),
+  fromBill: (body: Body<"POST /api/gst-tds/deductions/bill">) => request<ApiResp<Deducted>>("/api/gst-tds/deductions/bill", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/deductions/bill">) }),
+  fromDocument: (body: Body<"POST /api/gst-tds/deductions/document">) => request<ApiResp<Deducted>>("/api/gst-tds/deductions/document", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/deductions/document">) }),
+  correct: (body: Body<"POST /api/gst-tds/deductions/correct">) => request<ApiResp<Deducted>>("/api/gst-tds/deductions/correct", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/deductions/correct">) }),
   takeBack: (clientId: string, id: string) =>
     request<ApiResp<{ voucher_no: string }>>(`/api/gst-tds/deductions/${encodeURIComponent(id)}/take-back?${of(clientId)}`, { method: "POST" }),
-  notDue: (body: Record<string, unknown>) => request<ApiResp<{ bills: string[] }>>("/api/gst-tds/not-due", { method: "POST", body: JSON.stringify(body) }),
+  notDue: (body: Body<"POST /api/gst-tds/not-due">) => request<ApiResp<{ bills: string[] }>>("/api/gst-tds/not-due", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/not-due">) }),
   askAgain: (clientId: string, billId: string) =>
-    request<ApiResp<{ bill_id: string }>>("/api/gst-tds/not-due/ask-again", { method: "POST", body: JSON.stringify({ client_id: clientId, purchase_bill_id: billId }) }),
-  filed: (body: Record<string, unknown>) => request<ApiResp<Gstr7Filed>>("/api/gst-tds/filed", { method: "POST", body: JSON.stringify(body) }),
-  takeBackFiled: (body: Record<string, unknown>) => request<ApiResp<{ month: string }>>("/api/gst-tds/filed/take-back", { method: "POST", body: JSON.stringify(body) }),
+    request<ApiResp<{ bill_id: string }>>("/api/gst-tds/not-due/ask-again", { method: "POST", body: JSON.stringify({ client_id: clientId, purchase_bill_id: billId } satisfies Body<"POST /api/gst-tds/not-due/ask-again">) }),
+  filed: (body: Body<"POST /api/gst-tds/filed">) => request<ApiResp<Gstr7Filed>>("/api/gst-tds/filed", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/filed">) }),
+  takeBackFiled: (body: Body<"POST /api/gst-tds/filed/take-back">) => request<ApiResp<{ month: string }>>("/api/gst-tds/filed/take-back", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/filed/take-back">) }),
   taken: (clientId: string) => request<ApiResp<TaxTakenList>>(`/api/gst-tds/credits?${of(clientId)}`),
-  recordTaken: (body: Record<string, unknown>) => request<ApiResp<{ voucher_no: string; customer: string }>>("/api/gst-tds/credits", { method: "POST", body: JSON.stringify(body) }),
+  recordTaken: (body: Body<"POST /api/gst-tds/credits">) => request<ApiResp<{ voucher_no: string; customer: string }>>("/api/gst-tds/credits", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-tds/credits">) }),
   accepted: (clientId: string, id: string, on: string | null) =>
-    request<ApiResp<{ voucher_no: string }>>(`/api/gst-tds/credits/${encodeURIComponent(id)}/accepted`, { method: "POST", body: JSON.stringify({ client_id: clientId, accepted_on: on }) }),
+    request<ApiResp<{ voucher_no: string }>>(`/api/gst-tds/credits/${encodeURIComponent(id)}/accepted`, { method: "POST", body: JSON.stringify({ client_id: clientId, accepted_on: on } satisfies Body<"POST /api/gst-tds/credits/{credit_id}/accepted">) }),
   takeBackTaken: (clientId: string, id: string) =>
     request<ApiResp<{ voucher_no: string }>>(`/api/gst-tds/credits/${encodeURIComponent(id)}/take-back?${of(clientId)}`, { method: "POST" }),
 };

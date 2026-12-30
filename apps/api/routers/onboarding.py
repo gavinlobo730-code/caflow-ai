@@ -166,7 +166,7 @@ def seed_coa(current_user: dict = Depends(rbac("accounting", "write"))):
     instead of inserting accounts directly from the browser (Phase 3.3A, Part E)."""
     firm_id = current_user.get("firm_id")
     if not firm_id:
-        return api_response(False, None, "No firm found for the current user.")
+        raise HTTPException(status_code=404, detail="No firm found for the current user.")
     from services.coa_seed_service import seed_firm_coa
     return api_response(True, seed_firm_coa(firm_id))
 

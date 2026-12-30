@@ -37,6 +37,7 @@ import { Input } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Body } from "@/lib/api/contract";
 const CLIENT_IMPORT_COLUMNS = [
   { key: "client_name",  label: "Client Name",    required: true,  hint: "e.g. ABC Pvt Ltd" },
   { key: "entity_type",  label: "Entity Type",    required: true,  hint: "Proprietorship | Partnership | LLP | Private Limited | Public Limited | Trust | Society | Individual | HUF | AOP | BOI" },
@@ -510,7 +511,7 @@ export default function ClientsPage() {
       try {
         const res = (await api.clients.create({
           client_name: row.client_name,
-          entity_type: row.entity_type,
+          entity_type: row.entity_type as Body<"POST /api/clients">["entity_type"],
           pan: row.pan.toUpperCase(),
           gstin: row.gstin?.toUpperCase() || null,
           mobile: row.mobile || null,
@@ -518,7 +519,7 @@ export default function ClientsPage() {
           city: row.city || null,
           state: row.state || null,
           pincode: row.pincode || null,
-          gst_filing_frequency: row.gst_filing_frequency || "monthly",
+          gst_filing_frequency: (row.gst_filing_frequency || "monthly") as Body<"POST /api/clients">["gst_filing_frequency"],
         })) as { success?: boolean; error?: string | null };
         if (!res?.success) errors.push(`${row.client_name}: ${res?.error || "not created"}`);
         else imported++;

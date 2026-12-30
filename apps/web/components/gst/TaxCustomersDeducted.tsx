@@ -24,15 +24,19 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { oneOf } from "@/lib/forms/oneOf";
 import { headsInWords } from "@/lib/gst/isdMonth";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 const NOT_READ = "The tax customers deducted could not be read.";
 const NOT_SAVED = "It was not saved.";
 const HEADS = [["igst_paise", "Integrated tax"], ["cgst_paise", "Central tax"], ["sgst_paise", "State or UT tax"]] as const;
-const WHAT = { tds: "Deducted by a customer", tcs: "Collected by a marketplace" } as const;
+type TakenKind = Body<"POST /api/gst-tds/credits">["kind"];
+const WHAT: Record<TakenKind, string> = { tds: "Deducted by a customer", tcs: "Collected by a marketplace" };
+const TAKEN_KINDS: readonly TakenKind[] = ["tds", "tcs"];
 interface OpenInvoice { id: string; number: string | null; date: string; outstanding_paise: number }
 
 export function TaxCustomersDeducted({ clientId, registrations, open: asked }: { clientId: string; registrations: ClientGstRegistration[]; open: boolean }) {
@@ -150,7 +154,7 @@ function Accept({ clientId, row, onClose, onSaved }: { clientId: string; row: Ta
 
 function TakenForm({ clientId, registrations, onCancel, onSaved }: { clientId: string; registrations: ClientGstRegistration[]; onCancel: () => void; onSaved: (words: string) => Promise<void> }) {
   const { parties, recent, problem } = useJournalParties(clientId, "customer", true);
-  const [form, setForm] = useState({ gstin: registrations[0]?.gstin ?? "", kind: "tds", customer: "", invoice: "", theirs: "", liable: "", igst_paise: "", cgst_paise: "", sgst_paise: "" });
+  const [form, setForm] = useState({ gstin: registrations[0]?.gstin ?? "", kind: "tds" as TakenKind, customer: "", invoice: "", theirs: "", liable: "", igst_paise: "", cgst_paise: "", sgst_paise: "" });
   const [taken, setTaken] = useState("");
   const [accepted, setAccepted] = useState("");
   const [invoices, setInvoices] = useState<OpenInvoice[]>([]);
@@ -193,7 +197,7 @@ function TakenForm({ clientId, registrations, onCancel, onSaved }: { clientId: s
   return (
     <div role="group" aria-label="Tax a customer deducted" className="space-y-3 rounded-lg border border-ps-border bg-ps-bg p-3 text-xs">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Field label="What it is" size="sm"><Select size="sm" value={form.kind} onChange={set("kind")}><option value="tds">{WHAT.tds}</option><option value="tcs">{WHAT.tcs}</option></Select></Field>
+        <Field label="What it is" size="sm"><Select size="sm" value={form.kind} onChange={(e) => setForm({ ...form, kind: oneOf(TAKEN_KINDS, e.target.value) ?? form.kind })}><option value="tds">{WHAT.tds}</option><option value="tcs">{WHAT.tcs}</option></Select></Field>
         <Field label="Our registration" size="sm"><Select size="sm" value={form.gstin} onChange={set("gstin")}>{registrations.map((r) => <option key={r.gstin} value={r.gstin}>{r.gstin}{r.trade_name ? `, ${r.trade_name}` : ""}</option>)}</Select></Field>
         <Field label="Customer" size="sm"><CustomerLookup customers={parties} recent={recent} value={customer} onChange={(v) => setForm({ ...form, customer: v, invoice: "" })} size="sm" ariaLabel="Customer" /></Field>
         <Field label="Invoice" size="sm"><Select size="sm" value={form.invoice} disabled={!customer} onChange={set("invoice")}>

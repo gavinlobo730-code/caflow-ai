@@ -3,9 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { withoutTypes } from "./withoutTypes.ts";
 
-const panel = readFileSync(new URL("../components/gst/Gstr2bDifferences.tsx", import.meta.url), "utf8");
-const tab = readFileSync(new URL("../components/gst/Gstr2bTab.tsx", import.meta.url), "utf8");
+const panel = withoutTypes(readFileSync(new URL("../components/gst/Gstr2bDifferences.tsx", import.meta.url), "utf8"));
+const tab = withoutTypes(readFileSync(new URL("../components/gst/Gstr2bTab.tsx", import.meta.url), "utf8"));
 
 test("the request carries the rows, the decision and the reason, and no amount", () => {
   const body = panel.match(/JSON\.stringify\(\{([^}]*)\}\)/)?.[1] ?? "";

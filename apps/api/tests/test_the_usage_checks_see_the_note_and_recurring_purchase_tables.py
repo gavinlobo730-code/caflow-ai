@@ -35,6 +35,7 @@ from routers.sales_debit_notes import MOCK_SALES_DEBIT_NOTE_LINES, MOCK_SALES_DE
 from routers.sales_invoices import MOCK_SALES_INVOICE_LINES, MOCK_SALES_INVOICES
 from routers.service_catalogue import MOCK_SERVICES
 from tests.e2e_harness import FakeDB
+from tests._route_answer import from_response
 
 FIRM = "firm-312"
 SERVICE = "11111111-0000-0000-0000-000000000312"
@@ -77,9 +78,9 @@ def _add_code(http, code="998312"):
 def test_a_code_used_on_one_of_the_note_tables_cannot_be_purged(http, store, label):
     lid = _add_code(http)
     store.append({"id": "l-1", "hsn_sac": "998312"})
-    resp = http.delete(f"/api/firm-hsn-library/{lid}/purge").json()
-    assert resp["success"] is False and label in resp["error"], resp
-    assert len(http.get("/api/firm-hsn-library/?include_archived=true").json()["data"]["codes"]) == 1      # never removed
+    resp = from_response(http.delete(f"/api/firm-hsn-library/{lid}/purge"))
+    assert resp["success"] is False and resp["status_code"] == 409 and label in resp["error"], resp
+    assert len(from_response(http.get("/api/firm-hsn-library/?include_archived=true"))["data"]["codes"]) == 1      # never removed
 
 
 def test_a_different_codes_use_on_those_tables_does_not_block_this_one(http):

@@ -27,6 +27,7 @@ import {
   type HealthDimensionKey,
 } from "@/lib/health/vocabulary";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -264,7 +265,7 @@ export default function ClientHealthPage() {
             override_score: parseInt(overrideForm.override_score, 10),
             reason: overrideForm.reason.trim(),
             expires_at: overrideForm.expires_at || null,
-          }),
+          } satisfies Body<"POST /api/health/scores/{client_id}/override">),
         }
       );
       if (!json.success) throw new Error(json.error ?? "Failed");

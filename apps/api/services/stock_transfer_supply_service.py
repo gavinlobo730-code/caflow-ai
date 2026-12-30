@@ -122,8 +122,6 @@ def _receiving_registration(db, firm_id: str, client_id: str, gstin: str, actor:
     client = (db.table("clients").select("id, legal_name, client_name").eq("firm_id", firm_id).eq("id", client_id).limit(1).execute().data or [{}])[0]
     name = client.get("legal_name") or client.get("client_name") or "This client"
     made = create_customer(CustomerIn(client_id=client_id, name=f"{name} (registration {gstin})", gstin=gstin, state_code=gstin[:2]), actor)
-    if not made.get("success") or not (made.get("data") or {}).get("id"):
-        raise HTTPException(status_code=422, detail=made.get("error") or "The receiving registration could not be added as a customer.")
     return made["data"]["id"]
 
 
@@ -170,8 +168,6 @@ def prepare_invoice(db, *, actor: dict, client_id: str, supply_id: str, basis: s
         lines=[SalesInvoiceLineIn(service_catalogue_id=line_item, description=item["name"], hsn_sac=item.get("hsn_sac") or "", quantity=quantity, unit=item.get("unit"),
                                   rate_paise=a_unit, gst_rate_percent=int(rate_bps) / 100.0, is_service=False, income_account_id=income_account_id)],
     ), actor)
-    if not invoice.get("success"):
-        raise HTTPException(status_code=422, detail=invoice.get("error") or "The draft invoice could not be prepared.")
     draft = invoice["data"]
     try:
         # Conditional on the invoice this request read, so two clicks leave one draft: the second finds the row moved and takes its own back.

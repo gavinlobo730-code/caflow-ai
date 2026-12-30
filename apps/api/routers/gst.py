@@ -14,6 +14,9 @@ from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from models.answers import answers
+from models.gstr1_answers import Gstr1FromBooks
+from models.gstr3b_answers import Gstr3bFromBooks
 from models.common import api_response
 from models.gst_period import PeriodMMYYYY
 from core.permissions import rbac
@@ -249,6 +252,13 @@ def _parse_invoices_for_gstr1(
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
+def _no_return_for(errors) -> HTTPException:
+    """A registration number or a period no return can be built for, in the sentences a person reads, with each error beside them for a program. It used to carry
+    the list alone, so a screen printed the answer's own text."""
+    said = " ".join(e.message if e.message.endswith(".") else f"{e.message}." for e in errors)
+    return HTTPException(status_code=422, detail={"message": said, "validation_errors": [e.as_dict() for e in errors]})
+
+
 @router.post("/classify")
 def classify_invoices(req: TransactionClassifyRequest, current_user: dict = Depends(rbac("gst", "compute"))):
     """Classify transactions into GSTN invoice categories.
@@ -298,10 +308,7 @@ def compute_gstr3b_endpoint(req: GSTR3BRequest, current_user: dict = Depends(rba
     validation_errors = _validator.validate_gstin(req.gstin)
     validation_errors += _validator.validate_period(req.period)
     if validation_errors:
-        raise HTTPException(
-            status_code=422,
-            detail={"validation_errors": [e.as_dict() for e in validation_errors]},
-        )
+        raise _no_return_for(validation_errors)
 
     sales = _parse_sales(req.sales)
     purchases = _parse_purchases(req.purchases)
@@ -437,7 +444,7 @@ def _client_gstin(db, firm_id: str, client_id: str,
     return _client_registration(db, firm_id, client_id, gstin).gstin
 
 
-@router.post("/gstr3b/from-books")
+@router.post("/gstr3b/from-books", responses=answers(Gstr3bFromBooks))
 def gstr3b_from_books_endpoint(req: FromBooksRequest, current_user: dict = Depends(rbac("gst", "compute"))):
     """Compute GSTR-3B ENTIRELY from posted accounting data and reconcile it to the
     General Ledger — the single source of truth (audit H8). Returns a reconciliation
@@ -454,7 +461,7 @@ def gstr3b_from_books_endpoint(req: FromBooksRequest, current_user: dict = Depen
     gstin = reg.gstin
     errs = _validator.validate_gstin(gstin) + _validator.validate_period(req.period)
     if errs:
-        raise HTTPException(status_code=422, detail={"validation_errors": [e.as_dict() for e in errs]})
+        raise _no_return_for(errs)
     try:
         data = gst_return_service.gstr3b_from_books(
             db, firm_id, req.client_id, req.period, gstin, filed_on=req.filed_on,
@@ -501,7 +508,7 @@ def gstr3b_detail_endpoint(
     firm_id = current_user.get("firm_id")
     errs = _validator.validate_period(period)
     if errs:
-        raise HTTPException(status_code=422, detail={"validation_errors": [e.as_dict() for e in errs]})
+        raise _no_return_for(errs)
     reg = _client_registration(db, firm_id, client_id, gstin)
     try:
         data = gst_return_service.gstr3b_detail(
@@ -541,7 +548,7 @@ def gstr1_irn_check(
         raise HTTPException(status_code=422, detail=str(ve)) from ve
 
 
-@router.post("/gstr1/from-books")
+@router.post("/gstr1/from-books", responses=answers(Gstr1FromBooks))
 def gstr1_from_books_endpoint(req: GSTR1FromBooksRequest, current_user: dict = Depends(rbac("gst", "compute"))):
     """Build GSTR-1 ENTIRELY from posted sales invoices + issued credit notes and
     reconcile the net output tax to the General Ledger (audit H8).
@@ -572,7 +579,7 @@ def gstr1_from_books_endpoint(req: GSTR1FromBooksRequest, current_user: dict = D
     gstin = reg.gstin
     errs = _validator.validate_gstin(gstin) + _validator.validate_period(req.period)
     if errs:
-        raise HTTPException(status_code=422, detail={"validation_errors": [e.as_dict() for e in errs]})
+        raise _no_return_for(errs)
     try:
         data = gst_return_service.gstr1_from_books(
             db, firm_id, req.client_id, req.period, gstin,
@@ -602,7 +609,7 @@ def gstr1_from_books_endpoint(req: GSTR1FromBooksRequest, current_user: dict = D
                                **gst_iff_service.quarter_file(db, firm_id, req.client_id, data, payload)})
 
 
-@router.post("/gstr1/with-amendments")
+@router.post("/gstr1/with-amendments", responses=answers(Gstr1FromBooks))
 def gstr1_with_amendments_endpoint(req: FromBooksRequest, current_user: dict = Depends(rbac("gst", "compute"))):
     """GSTR-1 from books, with the amendment tables this period has to carry.
 
@@ -633,7 +640,7 @@ def gstr1_with_amendments_endpoint(req: FromBooksRequest, current_user: dict = D
     gstin = reg.gstin
     errs = _validator.validate_gstin(gstin) + _validator.validate_period(req.period)
     if errs:
-        raise HTTPException(status_code=422, detail={"validation_errors": [e.as_dict() for e in errs]})
+        raise _no_return_for(errs)
     try:
         base = gst_return_service.gstr1_from_books(
             db, firm_id, req.client_id, req.period, gstin,
@@ -664,10 +671,7 @@ def build_gstr1_endpoint(req: GSTR1Request, current_user: dict = Depends(rbac("g
     validation_errors = _validator.validate_gstin(req.gstin)
     validation_errors += _validator.validate_period(req.period)
     if validation_errors:
-        raise HTTPException(
-            status_code=422,
-            detail={"validation_errors": [e.as_dict() for e in validation_errors]},
-        )
+        raise _no_return_for(validation_errors)
 
     invoices = _parse_invoices_for_gstr1(req.invoices, req.invoice_lines)
 

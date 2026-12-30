@@ -62,7 +62,7 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 // form an <input> takes back, so it groups nothing (₹100000.00).
 import { formatPaise } from "@/lib/money/format";
 import { todayIstISO } from "@/lib/dates/format";
-import { api, type JournalEntryDetail, type JournalLineIO } from "@/lib/api";
+import { api, type JournalEntryDetail, type JournalLineIO, type JournalLineSent } from "@/lib/api";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { mainAction } from "@/lib/keys/onScreen";
 
@@ -155,7 +155,7 @@ export interface JournalEditorProps {
    */
   onSave: (mode: JournalSaveMode, payload: {
     entry_date: string; entry_type: string; reference_no: string;
-    narration: string; lines: JournalLineIO[];
+    narration: string; lines: JournalLineSent[];
     attachments: KeptDocument[];
   }) => void | boolean | Promise<boolean | void>;
   onCancel: () => void;
@@ -411,7 +411,7 @@ export function JournalEditor({
   }
 
   function buildPayload() {
-    const out: JournalLineIO[] = [];
+    const out: JournalLineSent[] = [];
     lines.forEach((l, i) => {
       const debit = parsed[i].debit ?? 0;
       const credit = parsed[i].credit ?? 0;

@@ -255,7 +255,8 @@ def test_a_failed_occurrence_is_recorded_and_the_template_does_not_advance(monke
     t = _template(vend)
 
     def _boom(bill_in, actor):
-        return {"success": False, "data": None, "error": "vendor is inactive"}
+        raise HTTPException(422, {"message": "This supplier is not active.", "code": "vendor_inactive", "problems": ["Make the supplier active first."]})
+    made = pb.create_purchase_bill
     monkeypatch.setattr(pb, "create_purchase_bill", _boom)
 
     out = rpb.run_one_recurring_bill(t["id"], as_of="2026-04-05",
@@ -265,7 +266,12 @@ def test_a_failed_occurrence_is_recorded_and_the_template_does_not_advance(monke
     assert svc.get_template(FIRM, t["id"])["next_run_date"] == "2026-04-01"
     runs = svc.template_history(FIRM, t["id"])
     assert [r["status"] for r in runs] == ["failed"]
-    assert "vendor is inactive" in str(runs[0]["detail"])
+    assert runs[0]["detail"] == {"error": "This supplier is not active. Make the supplier active first."}, "in the refusal's own words, and never the object it came in"
+
+    monkeypatch.setattr(pb, "create_purchase_bill", made)
+    again = rpb.run_one_recurring_bill(t["id"], as_of="2026-04-05", current_user=CALLER)["data"]
+    assert again["generated_count"] == 1
+    assert [r["status"] for r in svc.template_history(FIRM, t["id"])] == ["generated"], "the month that was made is no longer said to have failed"
 
 
 def test_the_history_names_the_bill_each_occurrence_produced(monkeypatch):

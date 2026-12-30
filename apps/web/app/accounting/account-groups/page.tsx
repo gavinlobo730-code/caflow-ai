@@ -15,6 +15,8 @@ import { Input, Select } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { Can } from "@/components/Can";
 import { LedgerUses } from "@/components/accounting/LedgerUses";
+import type { Body } from "@/lib/api/contract";
+import { oneOf } from "@/lib/forms/oneOf";
 
 interface CoaRow {
   id: string;
@@ -35,7 +37,8 @@ interface CoaRow {
 // ledger at all. The backend now folds "Income" to "Revenue" on the way in
 // (models/accounting.AccountType._missing_) so an older caller keeps working;
 // this list sends the canonical spelling.
-const ACCOUNT_TYPES = ["Asset", "Liability", "Equity", "Revenue", "Expense"] as const;
+type AccountType = Body<"POST /api/accounting/accounts">["account_type"];
+const ACCOUNT_TYPES: readonly AccountType[] = ["Asset", "Liability", "Equity", "Revenue", "Expense"];
 
 /** ACC-09. chart_of_accounts has carried parent_group and sub_group since
  *  migration 057 and nothing but the CSV import ever wrote them, so this screen
@@ -53,7 +56,8 @@ function LedgerDialog({ account, onClose, onSaved }:
   const [form, setForm] = useState({
     name:         account?.account_name ?? "",
     code:         account?.account_code ?? "",
-    account_type: account?.account_type ?? "Asset",
+    // Asked for a new ledger only: the edit form shows the stored one and sends none.
+    account_type: "Asset" as AccountType,
     parent_group: account?.parent_group ?? "",
     sub_group:    account?.sub_group ?? "",
     // ACC-11. Only the CSV importer ever set this, so a ledger created here
@@ -88,15 +92,12 @@ function LedgerDialog({ account, onClose, onSaved }:
         sub_group: form.sub_group.trim(),
         account_subtype: form.account_subtype.trim(),
         is_active: form.is_active,
-        ...(account ? {} : { account_type: form.account_type }),
       };
       const res = (account
         ? await api.accounting.updateAccount(account.id, body)
-        : await api.accounting.createAccount(body)) as { success: boolean; error?: string | null; detail?: string };
+        : await api.accounting.createAccount({ ...body, account_type: form.account_type })) as { success: boolean; error?: string | null; detail?: string };
       forgetAccountLists();
-      // Checked, not assumed: this router answers a refusal as HTTP 200 with
-      // success:false, so an unchecked call would report "saved" for a request
-      // the server declined.
+      // Checked, not assumed: an answer that did not succeed is never reported as saved.
       if (!res.success) throw new Error(res.detail ?? res.error ?? "Could not save the ledger.");
       onSaved(); onClose();
     } catch (e) {
@@ -138,7 +139,7 @@ function LedgerDialog({ account, onClose, onSaved }:
               <Select aria-label="Account type" id={typeId} name="account_type"
                       size="sm" className="pl-3 py-2"
                       value={form.account_type}
-                      onChange={e => setForm(f => ({ ...f, account_type: e.target.value }))}>
+                      onChange={e => setForm(f => ({ ...f, account_type: oneOf(ACCOUNT_TYPES, e.target.value) ?? f.account_type }))}>
                 {ACCOUNT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </Select>
             )}

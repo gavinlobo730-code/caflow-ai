@@ -39,6 +39,7 @@ import routers.filing_demo as fd_router
 import services.filing_demo as fd
 from services.filing_demo import common, gstr1
 from tests.e2e_harness import FakeDB
+from tests._route_answer import answer, from_response
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
@@ -340,18 +341,18 @@ def test_the_per_person_grid_decides_who_is_offered_and_built_a_walk_through(mon
             "id": "m-1", "role": "Manager", "firm_id": FIRM, "permission_overrides": overrides}
 
     def _preview(flow):
-        return client.post(f"/api/filing-demo/{flow}/preview", json={"client_id": CLIENT, "ref": {}}).json()
+        return from_response(client.post(f"/api/filing-demo/{flow}/preview", json={"client_id": CLIENT, "ref": {}}))
     try:
         _as({})
-        flows = client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
+        flows = from_response(client.get("/api/filing-demo/capabilities"))["data"]["flows"]
         assert {"gstr1", "itr"} <= set(flows) and _preview("gstr1")["success"] is True and built == ["gstr1"]
         _as({"gst:read": False})
-        flows = client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
+        flows = from_response(client.get("/api/filing-demo/capabilities"))["data"]["flows"]
         assert "gstr1" not in flows and "itr" in flows
-        body = _preview("gstr1")
-        assert body["success"] is False and "do not have access" in body["error"] and built == ["gstr1"]
+        body = answer(_preview, "gstr1")
+        assert body["success"] is False and body["status_code"] == 403 and "do not have access" in body["error"] and built == ["gstr1"]
         _as({"income_tax:read": False})
-        assert "itr" not in client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
+        assert "itr" not in from_response(client.get("/api/filing-demo/capabilities"))["data"]["flows"]
         assert _preview("itr")["success"] is False and built == ["gstr1"]
     finally:
         app.dependency_overrides.pop(get_current_user, None)

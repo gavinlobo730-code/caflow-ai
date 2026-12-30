@@ -11,7 +11,7 @@ import logging
 import os
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from models.common import api_response
 from core.permissions import rbac
@@ -38,9 +38,11 @@ def _run(fn, empty):
         return api_response(True, empty)
     try:
         return api_response(True, fn(db))
+    except HTTPException:
+        raise
     except Exception as e:  # noqa: BLE001
         _logger.error("fx-report failed: %s", e)
-        return api_response(False, None, "Unable to generate FX report. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to generate FX report. Please try again.") from e
 
 
 @router.get("/realized")

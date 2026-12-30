@@ -241,8 +241,7 @@ function BulkMarkFiledModal({
     setRowErrors({});
 
     // THROUGH THE API (POST-A-226), like the GST tracker: the route cleans the date (no future or malformed one),
-    // writes the audit event and answers a refusal as HTTP 200 with { success: false }, so the envelope is
-    // checked. A direct write skipped all three, and a policy cannot tell an ITR calendar row from a GST one.
+    // writes the audit event and refuses with an error status, which the API client throws. A direct write skipped all three, and a policy cannot tell an ITR calendar row from a GST one.
     // CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: this records a filing the CA made on the portal.
     const results = await Promise.all(
       remaining.map(async (entry) => {

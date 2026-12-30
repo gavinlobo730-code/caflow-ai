@@ -101,7 +101,7 @@ export default function TDSReturnsPage() {
   // Computing a statement saves it, which asks `tds` `compute`, a Reviewer's access does not hold (POST-A-455).
   const mayCompute = canDo("tds", "compute");
   const { clients, clientId, setClientId } = useClientPicker();
-  const [returnType, setReturnType] = useState<TDSReturnType>("26Q");
+  const [returnType, setReturnType] = useState<Exclude<TDSReturnType, "27EQ">>("26Q");
   const [financialYear, setFinancialYear] = useState(currentFinancialYear());
   const [quarter, setQuarter] = useState<TDSQuarter>(currentQuarter());
 
@@ -306,7 +306,7 @@ export default function TDSReturnsPage() {
                 24Q and 26Q had no way to reach the statement they belong on
                 and rebuilt it by hand from the deduction list.
                 27EQ (TCS) is deliberately absent: nothing builds it. */}
-            <Select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as TDSReturnType)}
+            <Select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as Exclude<TDSReturnType, "27EQ">)}
               className="border-ps-border-strong">
               <option value="26Q">26Q (Form 140 from FY 2026-27) — Non-salary, resident (194 series)</option>
               <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary (192)</option>

@@ -179,6 +179,8 @@ def _browser_sources() -> list[pathlib.Path]:
 # eight activity lists as refusals. A refusal body is always bound to a name here, and the one helper that bound it to `r`
 # (lib/data/timeTracking.ts) translates it.
 _REFUSAL_DETAIL_READ = re.compile(r"(?:\b[A-Za-z_$][\w$]+|\))\s*\??\.\s*detail\b")
+# The type of what a route takes or answers names the route and asks it for nothing: `Body<"PUT /api/payroll/attendance">` (lib/api/contract, POST-A-033).
+_A_ROUTES_TYPE = re.compile(r"\b(?:Body|Answer|Data)<\s*\"[^\"]*\"")
 
 
 def test_every_browser_reader_of_a_guarded_refusal_translates_it():
@@ -199,7 +201,8 @@ def test_every_browser_reader_of_a_guarded_refusal_translates_it():
     whole = {part: _code(read_screen(screen)) for screen, parts in screen_parts().items() for part in (screen, *parts)}
     for path in sources:
         src = _code(path.read_text())
-        names_a_guarded_path = any(re.search(re.escape(p) + r"(?![\w-])", src) for p in prefixes)
+        asks = _A_ROUTES_TYPE.sub("", src)
+        names_a_guarded_path = any(re.search(re.escape(p) + r"(?![\w-])", asks) for p in prefixes)
         if names_a_guarded_path and _REFUSAL_DETAIL_READ.search(src) and "explainMfaRefusal" not in whole.get(path.relative_to(_WEB).as_posix(), src):
             offenders.append(str(path.relative_to(_WEB)))
     assert not offenders, f"these read a guarded refusal's detail without translating it: {offenders}"

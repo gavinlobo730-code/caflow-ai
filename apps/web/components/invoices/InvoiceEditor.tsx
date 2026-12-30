@@ -88,6 +88,7 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { useSaveKey } from "@/lib/api/saveKey";
 import { mainAction } from "@/lib/keys/onScreen";
+import type { Body } from "@/lib/api/contract";
 
 type SaveAction = "draft" | "issue" | "send";
 
@@ -996,7 +997,7 @@ export function InvoiceEditor({
             // This is the only moment the shipping bill exists to be recorded.
             ...shippingBillSent,
             line_units: Object.keys(lineUnits).length ? lineUnits : undefined,
-          }, token);
+          } satisfies Body<"PATCH /api/sales-invoices/{invoice_id}">, token);
           if (!upd.success) throw new Error(upd.error ?? "Failed to update invoice");
           onDone(`${trimmedInvoiceNo || "Invoice"} updated`);
           return;
@@ -1027,7 +1028,7 @@ export function InvoiceEditor({
           attachments: documentsToSend(kept),
           ...docDiscountPayload,
           ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
-        }, token);
+        } satisfies Body<"PATCH /api/sales-invoices/{invoice_id}">, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update invoice");
         // The draft on the server is what the editor shows now, so a failed issue below leaves nothing unsaved.
         initialSnapshot.current = snapshotOfWhatWasSaved();
@@ -1056,7 +1057,7 @@ export function InvoiceEditor({
           currency: isForeign ? currency : undefined,
           exchange_rate: isForeign ? exchangeRate : undefined,
           ...registrationPayload(registrations.list, chosenRegistration, null),
-        }, token, { saveKey: saveKey.current() });
+        } satisfies Body<"POST /api/sales-invoices/">, token, { saveKey: saveKey.current() });
         if (!created.success) throw new Error(created.error ?? "Failed to create invoice");
         // Saved: the next document this editor makes gets a key of its own (POST-B-279), and the tab's copy of the typing is not wanted.
         saveKey.renew();
@@ -1090,7 +1091,7 @@ export function InvoiceEditor({
         stockWarning = stockEffectProblem(iss.data);
       }
       if (action === "send") {
-        const snd = await apiCall(`/api/sales-invoices/${invoiceId}/send`, "POST", { to_email: custEmail }, token);
+        const snd = await apiCall(`/api/sales-invoices/${invoiceId}/send`, "POST", { to_email: custEmail } satisfies Body<"POST /api/sales-invoices/{invoice_id}/send">, token);
         if (!snd.success) {
           // The invoice IS issued — only delivery failed. Return to the list with a
           // warning rather than stranding the user on an already-issued invoice.

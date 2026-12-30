@@ -179,11 +179,11 @@ def run_revaluation(
                     "guessed. Run the preview to see which currencies need one."))
 
     if _USE_MOCK:
-        return api_response(False, None, _NOT_ACTIVE)
+        raise HTTPException(status_code=409, detail=_NOT_ACTIVE)
 
     db, firm_id, policy = _db_and_policy(current_user, client_id)
     if not policy.active:
-        return api_response(False, None, _NOT_ACTIVE)
+        raise HTTPException(status_code=409, detail=_NOT_ACTIVE)
 
     out = fx_revaluation_service.revalue(
         db, firm_id, client_id, period_end,

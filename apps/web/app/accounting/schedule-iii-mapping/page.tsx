@@ -168,9 +168,7 @@ export default function ScheduleIIIMappingPage() {
         acc.id, { schedule_iii_mapping: value })) as
         { success: boolean; error?: string | null; detail?: string };
       forgetAccountLists();
-      // The router answers a refusal as HTTP 200 with {success:false}. An
-      // unchecked call would show the CA a mapping the server declined —
-      // exactly the bug the GST filing path had.
+      // An answer that did not succeed is never shown as a mapping that was saved.
       if (!res.success) throw new Error(res.detail ?? res.error ?? "The server declined the change");
     } catch (e) {
       setAccounts(rows => rows.map(r => (r.id === acc.id ? { ...r, schedule_iii_mapping: previous } : r)));

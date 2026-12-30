@@ -30,8 +30,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type {
   GSTAmendmentWindow, GSTExceptionDoc, GSTHeads, GSTR1AmendmentsReport, GSTR1ExceptionReport,
-  GSTR1WithAmendments,
 } from "@/lib/api";
+import type { Data } from "@/lib/api/contract";
 // MMYYYY, and NOT the YYYY-MM every other month in this product uses — see
 // lib/gst/period. The two transpose, and "202606" is a well-formed six-digit
 // string that GSTN reads as month 20.
@@ -156,7 +156,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
 
   const [exceptions, setExceptions] = useState<GSTR1ExceptionReport | null>(null);
   const [amendments, setAmendments] = useState<GSTR1AmendmentsReport | null>(null);
-  const [built, setBuilt] = useState<GSTR1WithAmendments | null>(null);
+  const [built, setBuilt] = useState<Data<"POST /api/gst/gstr1/with-amendments"> | null>(null);
   const [busy, setBusy] = useState<"exceptions" | "amendments" | "build" | null>(null);
   /** The filed period whose GSTR-1A is on the screen (POST-B-097). */
   const [asked1a, setAsked1a] = useState<string | null>(null);
@@ -456,7 +456,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
             </p>
             <p className="text-2xs text-ps-label">
               Amendment sections in the payload:{" "}
-              {built.amendments?.sections?.length
+              {built.amendments.included && built.amendments.sections.length
                 ? <b>{built.amendments.sections.join(", ")}</b>
                 : <span className="text-ps-hint">none</span>}
             </p>
@@ -469,7 +469,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
             <div className="flex items-center gap-2 pt-1 flex-wrap">
               <button
                 onClick={() => {
-                  const blob = new Blob([JSON.stringify(built.file_payload ?? built.payload ?? {}, null, 2)],
+                  const blob = new Blob([JSON.stringify(built.file_payload, null, 2)],
                                         { type: "application/json" });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");

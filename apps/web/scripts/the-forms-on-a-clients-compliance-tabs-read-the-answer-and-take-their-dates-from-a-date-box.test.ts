@@ -150,7 +150,7 @@ test("the three client compliance pages hand a refusal back in the envelope ever
   for (const rel of [MCA, TDS, GST]) {
     const code = read(rel);
     // (the GST and TDS pages' helper also takes `asked`: the word a caller gives for an estimator that persists nothing, POST-A-406)
-    const helper = bodyOf(code, /async function apiFetch\(path: string, opts\?: RequestInit(?:, asked\?: Doing)?\) \{/);
+    const helper = bodyOf(code, /async function apiFetch(?:<T = UntypedJson>)?\(\s*path: string, opts\?: RequestInit(?:, asked\?: Doing)?,?\s*\)(?:: Promise<[\s\S]{0,200}?error: string \| null \}>)? \{/);
     // The TDS page's refusal also carries what its detail says beside the sentence (the marker that the CA may record a held-back
     // statement anyway), which its status change reads as `data` since the door answers a 409 (POST-A-033); the other two carry none.
     const data = rel === TDS ? "await refusalData\\(res\\)" : "null";
@@ -529,7 +529,8 @@ test("the three compute-from-books handlers catch a request that fails outright,
     const label = `${c.file}: ${c.what} (${c.component}.computeFromBooks)`;
     const onAt = body.indexOf("setComputing(true)");
     const tryAt = body.indexOf("try {");
-    const callAt = body.indexOf("const r = await apiFetch(");
+    // The GST tabs name what the route answers; the TDS tab asks one of three statements, each written out beside its own route.
+    const callAt = body.search(/const r = await (?:apiFetch(?:<Data<"POST [^"]*">>)?\(|ask\[computeForm\.return_type\]\(\))/);
     assert.ok(onAt >= 0 && tryAt > onAt && callAt > tryAt, `${label}: the hold is not taken before a try that holds the request`);
     // the last result, error and save sentence are emptied before the request goes out: a sentence about the last press is not about this one
     for (const cleared of ["setComputeError(null)", "setComputeResult(null)", "setSaveComputedError(null)"]) {
@@ -542,7 +543,7 @@ test("the three compute-from-books handlers catch a request that fails outright,
     assert.match(body, /finally \{\s*setComputing\(false\);\s*\}/, `${label}: setComputing(false) is not in a finally: a failed request leaves the dialog on "Computing…"`);
     assert.equal(body.match(/setComputing\(false\)/g)?.length, 1, `${label}: the hold is released somewhere other than the finally`);
     // a refusal says its sentence (unchanged) and a success shows the result; neither returns before the finally runs
-    assert.match(body, /if \(r\.success\) setComputeResult\(r\.data as Record<string, unknown>\);\s*else setComputeError\(r\.error \?\? /, `${label}: the answer is no longer read`);
+    assert.match(body, /if \(r\.success\) setComputeResult\(r\.data(?: as Record<string, unknown>)?\);\s*else setComputeError\(r\.error \?\? /, `${label}: the answer is no longer read`);
     // the sentence is an alert, so a screen reader announces it, and it is drawn inside the dialog that raised it
     const dialog = blockOf(tab, "{showCompute && (", label);
     const drawn = /\{computeError && <p role="alert" className="text-state-problem text-sm">\{computeError\}<\/p>\}/.exec(dialog.text);

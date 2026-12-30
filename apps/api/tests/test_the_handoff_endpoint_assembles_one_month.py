@@ -14,6 +14,7 @@ from fastapi import HTTPException
 
 import routers.payroll as pay
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "auth",
@@ -154,28 +155,23 @@ def test_a_draft_run_is_refused_with_the_reason(monkeypatch):
     """The returns report contributions actually made, and a draft run's
     figures can still change.
 
-    apex-payroll-yearend-08: this used to raise HTTPException(409) straight
-    through — a bare FastAPI {"detail": ...} body that breaks the frontend's
-    normal `res.success` / `res.error` envelope check (CLAUDE.md: "All API
-    responses must follow: { success: bool, data: any, error: string | null
-    }"). "Not finalised yet" is an expected business-rule refusal a CA can
-    act on, not a server error, so it now comes back as an ordinary 200 with
-    `success: false` — the same shape `pay.run_handoff` returns for every
-    other answer."""
+    A 409 with that sentence (POST-A-033): the shared client throws it, and the
+    payroll outputs tab says it where the working papers would be. It was an
+    HTTP 200 with `success: false` from apex-payroll-yearend-08 until
+    30-12-2026."""
     _setup(monkeypatch, status="draft")
-    res = pay.run_handoff("RUN-1", CALLER)
-    assert res["success"] is False
+    res = answer(pay.run_handoff, "RUN-1", CALLER)
+    assert res["success"] is False and res["status_code"] == 409
     assert res["data"] is None
     assert "not finalised" in res["error"]
     assert "statutory return" in res["error"]
 
 
 def test_a_review_run_is_refused_the_same_way(monkeypatch):
-    """'review' is unreleased too (domain.payroll.run_status.PAYROLL_UNRELEASED)
-    and goes through the identical 409-caught-and-enveloped path."""
+    """'review' is unreleased too (domain.payroll.run_status.PAYROLL_UNRELEASED)."""
     _setup(monkeypatch, status="review")
-    res = pay.run_handoff("RUN-1", CALLER)
-    assert res["success"] is False
+    res = answer(pay.run_handoff, "RUN-1", CALLER)
+    assert res["success"] is False and res["status_code"] == 409
     assert res["data"] is None
     assert "not finalised" in res["error"]
 

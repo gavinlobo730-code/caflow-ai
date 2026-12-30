@@ -83,7 +83,7 @@ def test_a_director_with_no_kyc_date_is_not_due_in_zero_days():
 def test_the_client_workspace_records_the_date():
     src = _CLIENT_MCA.read_text(encoding="utf-8")
     assert 'kyc_due_date: form.kyc_due_date || null' in src
-    assert "JSON.stringify({ kyc_due_date: due })" in src
+    assert "JSON.stringify({ kyc_due_date: due } satisfies" in src
 
 
 @pytest.fixture

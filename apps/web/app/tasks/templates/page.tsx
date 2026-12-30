@@ -21,7 +21,9 @@ import {
   instantiateTemplate,
 } from "@/lib/data/taskTemplates";
 import { getClients } from "@/lib/data/clients";
-import type { TaskTemplate, Client } from "@/lib/types";
+import { getTeamMembers } from "@/lib/data/tasks";
+import { offeredPeople } from "@/lib/team/people";
+import type { TaskTemplate, Client, FirmUser } from "@/lib/types";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { Callout } from "@/components/ui/callout";
@@ -29,7 +31,7 @@ import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
-import { Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
 const PRIORITY_COLORS: Record<string, string> = {
@@ -79,6 +81,7 @@ export default function TaskTemplatesPage() {
   // Instantiate dialog
   const [instantiateId, setInstantiateId] = useState<string | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
+  const [members, setMembers] = useState<FirmUser[]>([]);
   const [instClientId, setInstClientId] = useState("");
   const [instDueDate, setInstDueDate] = useState("");
   const [instAssignTo, setInstAssignTo] = useState("");
@@ -184,6 +187,8 @@ export default function TaskTemplatesPage() {
       const list = await getClients().catch(() => [] as Client[]);
       setClients(list);
     }
+    // Without the list the box is not drawn and the task is made for nobody yet, as it always was here.
+    if (members.length === 0) setMembers(await getTeamMembers().catch(() => [] as FirmUser[]));
   };
 
   const handleInstantiate = async () => {
@@ -201,7 +206,7 @@ export default function TaskTemplatesPage() {
       const made = await instantiateTemplate(instantiateId, {
         client_id: instClientId,
         due_date: instDueDate || undefined,
-        assigned_to: instAssignTo || undefined,
+        assignee_id: instAssignTo || undefined,
       });
       const steps = made.checklist_steps ?? 0, written = made.checklist_written ?? 0;
       setInstSuccess(`Task "${made.task.title}" created` + (steps === 0 ? ""
@@ -446,6 +451,14 @@ export default function TaskTemplatesPage() {
                     onStateChange={instDates.watch("due", "Due date")}
                   />
                 </div>
+                {members.length > 0 && (
+                  <Field label="Assign to">
+                    <Select value={instAssignTo} onChange={(e) => setInstAssignTo(e.target.value)}>
+                      <option value="">Nobody yet</option>
+                      {offeredPeople(members, instAssignTo).map((m) => <option key={m.id} value={m.id}>{m.full_name || m.email}</option>)}
+                    </Select>
+                  </Field>
+                )}
                 {instError && (
                   <p className="text-xs text-state-problem">{instError}</p>
                 )}

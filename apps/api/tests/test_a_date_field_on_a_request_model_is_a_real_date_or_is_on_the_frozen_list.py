@@ -15,7 +15,8 @@ THE RULE, NOT A SPELLING OF IT
 
     The scan is over the Pydantic models of the API tree it can resolve: a `BaseModel` subclass (also under an alias, `from pydantic import BaseModel as _BaseModel`), or a subclass of
     one in the same module or imported from `models`, `routers` or `services`. A dataclass in `domain/` is not a request model, and a class whose name ends in `Out`, `Response` or
-    `Record` is a shape the API sends, not one it takes, and is not judged. The annotation is read in its common spellings (`Optional[str]`, `str | None`, `Union[str, None]`, quoted,
+    `Record`, or that says what a route answers (`models/answers`: a `Part`, a `StoredRow` or a subclass of one), is a shape the API sends, not one it takes, and is not judged;
+    `tests/test_a_new_route_says_what_it_answers.py` refuses a route that takes one as its body. The annotation is read in its common spellings (`Optional[str]`, `str | None`, `Union[str, None]`, quoted,
     `typing.`-prefixed, inside `Annotated[...]`). THE NAME RULE IS A HEURISTIC and says so: a date called `valid_from`, `dob` or `expiry` is not matched, and a `field_validator` that
     does nothing counts as judging; this is a ratchet against the commonest spelling of the defect and not a proof that no request model takes a bad date.
 
@@ -31,6 +32,7 @@ import re
 from pathlib import Path
 
 from models.iso_date import DATE_TYPE_NAMES
+from tests._answers_checked import answer_classes
 
 API = Path(__file__).resolve().parent.parent
 LIST = API / "tests" / "fixtures" / "bare_date_fields.txt"
@@ -100,7 +102,7 @@ def scan() -> tuple[frozenset[str], frozenset[str]]:
             tree = ast.parse(path.read_text(encoding="utf-8"))
         except (SyntaxError, UnicodeDecodeError):
             continue
-        models = _pydantic_models(tree)
+        models = _pydantic_models(tree) - answer_classes(tree)
         for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name in models):
             validated = _validated_fields(cls)
             for stmt in cls.body:

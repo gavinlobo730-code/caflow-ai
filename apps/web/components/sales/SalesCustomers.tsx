@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { Toast, SalesTab } from "@/components/sales/salesShared";
+import type { Body } from "@/lib/api/contract";
 
 // ── Customers Tab ──────────────────────────────────────────────────────────
 
@@ -273,7 +274,7 @@ export default function Customers({
 
     let imported = 0;
     if (toCreate.length > 0) {
-      const result = await apiCall("/api/customers/bulk", "POST", { customers: toCreate }, token);
+      const result = await apiCall("/api/customers/bulk", "POST", { customers: toCreate } satisfies Body<"POST /api/customers/bulk">, token);
       forgetCustomerLists();  // a write of this family: the cached list is forgotten whatever the answer (POST-A-124)
       if (result.success) {
         const data = result.data as {

@@ -158,8 +158,7 @@ function Benchmark() {
       const res = await api.analytics.benchmark(fy);
       if (!res?.success) throw new Error(res?.error || "Could not load the benchmark");
       // The payload's two lists and the two maps are narrowed together: a
-      // frontend ahead of its backend, or a refusal answered as HTTP 200,
-      // would otherwise reach `.map` on undefined. See CLAUDE.md on
+      // frontend ahead of its backend would otherwise reach `.map` on undefined. See CLAUDE.md on
       // `objectWithLists`.
       setData(objectWithLists<BenchmarkPayload>(
         res.data,

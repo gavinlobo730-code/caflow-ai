@@ -43,6 +43,7 @@ import { useAuth } from "@/lib/auth/AuthContext";
 import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
 import { ListSearch } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 async function apiFetch(path: string, opts?: RequestInit) {
@@ -265,7 +266,7 @@ async function apiLoadLeads(): Promise<{ leads: Lead[]; capped: boolean }> {
 async function apiCreateLead(lead: Lead): Promise<Lead> {
   const json = await apiFetch("/api/lifecycle/leads", {
     method: "POST",
-    body: JSON.stringify(toApiBody(lead)),
+    body: JSON.stringify(toApiBody(lead) satisfies Body<"POST /api/lifecycle/leads">),
   });
   if (!json.success) throw new Error(json.error ?? "Failed to create lead");
   return fromApiLead(json.data as Record<string, unknown>);
@@ -275,7 +276,7 @@ async function apiCreateLead(lead: Lead): Promise<Lead> {
 async function apiUpdateLead(lead: Lead): Promise<{ lead: Lead; yours: boolean }> {
   const json = await apiFetch(`/api/lifecycle/leads/${lead.id}`, {
     method: "PATCH",
-    body: JSON.stringify(toApiBody(lead)),
+    body: JSON.stringify(toApiBody(lead) satisfies Body<"PATCH /api/lifecycle/leads/{lead_id}">),
   });
   if (!json.success) throw new Error(json.error ?? "Failed to update lead");
   const row = json.data as Record<string, unknown>;
@@ -286,7 +287,7 @@ async function apiDeleteLead(id: string): Promise<void> {
   // Backend has no DELETE endpoint — use PATCH to mark as deleted via a special stage
   const json = await apiFetch(`/api/lifecycle/leads/${id}`, {
     method: "PATCH",
-    body: JSON.stringify({ stage: "_deleted" }),
+    body: JSON.stringify({ stage: "_deleted" } satisfies Body<"PATCH /api/lifecycle/leads/{lead_id}">),
   });
   if (!json.success) throw new Error(json.error ?? "Failed to delete lead");
 }
@@ -829,7 +830,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
           pan: pan.trim().toUpperCase() || null,
           gstin: gstin.trim().toUpperCase() || null,
           create_onboarding: true,
-        }),
+        } satisfies Body<"POST /api/lifecycle/leads/{lead_id}/convert">),
       });
       if (!json.success) throw new Error(json.error ?? "Conversion failed");
       const clientId = json.data?.converted_client_id ?? "";

@@ -21,7 +21,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
-from core.exceptions import document_failure_detail
+from core.exceptions import document_failure_detail, refusal_sentence
 from core.ist_clock import fy_bounds
 from core.observability import capture_posting_failure
 from domain.accounting import opening_document_import as imp
@@ -56,7 +56,7 @@ def why_the_day_is_shut(db: Any, firm_id: str, client_id: str, on: str) -> Optio
         period_validation_service.validate_posting_date(firm_id, on)
         period_lock_service.assert_not_closed(db, firm_id, client_id, on)
     except HTTPException as refused:
-        return str(refused.detail)
+        return refusal_sentence(refused)
     return None
 
 

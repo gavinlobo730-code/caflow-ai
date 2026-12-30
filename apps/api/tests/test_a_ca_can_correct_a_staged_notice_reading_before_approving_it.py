@@ -32,6 +32,7 @@ import routers.document_intelligence_v2 as v2
 from core.auth import get_current_user
 from domain.ai import extraction_schemas as X
 from tests.test_a_notice_reading_stages_and_a_ca_approves import CLIENT, PARTNER, READING, FakeDB
+from tests._route_answer import from_response
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
@@ -179,7 +180,7 @@ def test_approval_afterwards_makes_the_task_from_the_corrected_date(env):
 def test_a_refused_correction_stores_nothing(env):
     notice_id = _stage(env)
     r = _patch(env, notice_id, {"response_due_date": "2026-09-01"})
-    assert r.status_code == 422 and r.json()["success"] is False and "correction was refused" in r.json()["error"]
+    assert r.status_code == 422 and from_response(r)["success"] is False and "correction was refused" in from_response(r)["error"]
     (row,) = env.db.rows["government_notices"]
     assert row["response_due_date"] == "2026-10-15" and "corrections" not in row["extracted_data"]
     assert [a[0][3] for a in env.audit] == ["create"]
@@ -189,7 +190,7 @@ def test_an_approved_notice_cannot_be_corrected(env):
     notice_id = _stage(env)
     env.client.post(f"/api/document-intelligence-v2/notices/{notice_id}/approve")
     r = _patch(env, notice_id, {"response_due_date": "2026-10-20"})
-    assert r.status_code == 409 and "Correct the task instead" in r.json()["error"]
+    assert r.status_code == 409 and "Correct the task instead" in from_response(r)["error"]
     assert env.db.rows["government_notices"][0]["response_due_date"] == "2026-10-15"
 
 
@@ -199,7 +200,7 @@ def test_a_correction_that_races_an_approval_loses_cleanly(env, monkeypatch):
     env.db.rows["government_notices"][0]["ca_approved"] = True            # somebody approved in the meantime
     monkeypatch.setattr(v2, "_assert_notice_scope", lambda user, nid: stale)
     r = _patch(env, notice_id, {"response_due_date": "2026-10-20"})
-    assert r.status_code == 409 and "approved while you were correcting it" in r.json()["error"]
+    assert r.status_code == 409 and "approved while you were correcting it" in from_response(r)["error"]
     assert env.db.rows["government_notices"][0]["response_due_date"] == "2026-10-15"
     assert [a[0][3] for a in env.audit] == ["create"], "no correction was logged for a write that did not happen"
 
@@ -209,7 +210,7 @@ def test_an_unknown_notice_and_one_outside_the_callers_clients_are_the_same_404(
     notice_id = _stage(env)
     monkeypatch.setattr(v2, "can_access_client", lambda user, client_id: False)
     r = _patch(env, notice_id, {"authority": "X"})
-    assert r.status_code == 404 and r.json()["error"] == "Notice not found"
+    assert r.status_code == 404 and from_response(r)["error"] == "Notice not found"
 
 
 def test_the_door_asks_compliance_write_and_forbids_a_field_it_does_not_correct(env):

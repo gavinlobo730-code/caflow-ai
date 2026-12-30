@@ -80,6 +80,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
+from core.exceptions import refusal_sentence
 from core.ist_clock import ist_today
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
@@ -601,10 +602,7 @@ def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Op
         try:
             resp = _DRAFTED_AS[on](client_id, customer_id, group, as_of, item_id, preview_doc["convention"]["statement"], actor)
         except HTTPException as e:
-            failed.append({"reason": str(e.detail), "invoice_nos": nos})
-            continue
-        if not resp.get("success"):
-            failed.append({"reason": resp.get("error") or "The sales engine refused the draft.", "invoice_nos": nos})
+            failed.append({"reason": refusal_sentence(e), "invoice_nos": nos})
             continue
         draft = resp["data"]
         try:

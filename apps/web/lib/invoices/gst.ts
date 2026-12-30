@@ -135,7 +135,7 @@ export interface SalesInvoice {
    *  is built from — see SALES-19. */
   gst_treatment?: import("@/lib/invoices/compliance").GstTreatment | null;
   txn_currency?: string | null;
-  exchange_rate?: string | null;
+  exchange_rate?: number | null;
   txn_total?: number | null;
   paid_txn?: number | null;
 }
@@ -150,7 +150,7 @@ export interface SalesInvoice {
  * by looking here rather than by re-reading five subtractions. Every caller in
  * the sales screen selects the column.
  */
-export function outstandingOf(inv: Pick<SalesInvoice, "total_paise" | "paid_paise" | "outstanding_paise">): number {
+export function outstandingOf(inv: { total_paise: number; paid_paise?: number | null; outstanding_paise?: number | null }): number {
   if (typeof inv.outstanding_paise === "number") return inv.outstanding_paise;
   return inv.total_paise - (inv.paid_paise ?? 0);
 }
@@ -357,7 +357,7 @@ export interface InvoiceDetail {
    *  is built from — see SALES-19. */
   gst_treatment?: import("@/lib/invoices/compliance").GstTreatment | null;
   txn_currency?: string | null;
-  exchange_rate?: string | null;
+  exchange_rate?: number | null;
   txn_total?: number | null;
   rate_overridden?: boolean | null;
 }

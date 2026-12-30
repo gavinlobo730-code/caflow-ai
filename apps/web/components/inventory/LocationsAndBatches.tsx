@@ -44,6 +44,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { TransferSupplies } from "@/components/inventory/TransferSupplies";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 interface Godown {
   id: string;
@@ -582,7 +583,7 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
           client_id: clientId, service_catalogue_id: item,
           from_godown_id: from, to_godown_id: to,
           quantity: plainQuantity, movement_date: when,
-        }),
+        } satisfies Body<"POST /api/inventory/transfer">),
       });
       setQuantity("");
       if (res?.data?.invoice_note_not_kept) setError(res.data.invoice_note_not_kept);
@@ -678,7 +679,7 @@ function GodownModal({ clientId, onClose, onSaved }: {
           client_id: clientId, name: name.trim(), code: code.trim() || null,
           address: address.trim() || null, state_code: stateCode.trim() || null,
           gstin: gstin.trim().toUpperCase() || null, is_default: isDefault,
-        }),
+        } satisfies Body<"POST /api/inventory/godowns">),
       });
       onSaved();
     } catch (e) {
@@ -776,7 +777,7 @@ function BatchModal({ clientId, items, onClose, onSaved }: {
           // is reported as having none, which is a different fact from stock
           // that does not expire.
           expiry_date: expires || null,
-        }),
+        } satisfies Body<"POST /api/inventory/batches">),
       });
       onSaved();
     } catch (e) {

@@ -28,6 +28,7 @@ import { fetchBounded, jsonPlain, type Doing } from "@/lib/api/failureSentence";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import type { CreditLedgerBlock, PortalStatementBlock } from "@/lib/api";
 import { getFirmId } from "./getFirmId";
+import type { Body, Data } from "@/lib/api/contract";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -511,7 +512,7 @@ export interface GSTR1AmendmentsBlock {
 }
 
 /** Raw shape of POST /api/gst/gstr1/from-books. */
-interface FromBooksGSTR1 {
+export interface FromBooksGSTR1 {
   period: string;
   gstin: string;
   payload: Record<string, unknown>;
@@ -644,7 +645,7 @@ export interface Gstr1TieOutCause {
   amount_changed?: Gstr1TieOutDocuments;
   reclassified?: Gstr1TieOutDocuments;
   b2cs_changed?: Gstr1TieOutDocuments;
-  documents_the_gstr1_could_not_carry?: { kind?: string; reference_no?: string; reason?: string }[];
+  documents_the_gstr1_could_not_carry?: { kind?: string | null; reference_no?: string | null; reason?: string | null }[];
 }
 export interface Gstr1TieOutBlock {
   status: "ok" | "not_filed" | "payload_missing" | "unavailable";
@@ -675,7 +676,7 @@ export interface BankLineTotals {
   outward_line_count?: number;
 }
 
-interface FromBooksGSTR3B {
+export interface FromBooksGSTR3B {
   period: string;
   gstin: string;
   payload: Record<string, unknown>;
@@ -1078,7 +1079,7 @@ export async function computeRule42Working(
   nonBusinessCommon: boolean,
 ): Promise<Rule42Working> {
   return apiPost<Rule42Working>("/api/gst-workspace/itc/rule-42",
-    { client_id: clientId, period, declared, non_business_common: nonBusinessCommon });
+    { client_id: clientId, period, declared, non_business_common: nonBusinessCommon } satisfies Body<"POST /api/gst-workspace/itc/rule-42">);
 }
 
 export interface Rule42TrueUpHead {
@@ -1114,7 +1115,7 @@ export async function computeRule42TrueUp(
     client_id: clientId, financial_year: financialYear, declared, non_business_common: nonBusinessCommon,
     reversed_igst_paise: reversed.igst, reversed_cgst_paise: reversed.cgst, reversed_sgst_paise: reversed.sgst,
     exempt_turnover_paise: turnover.exempt, total_turnover_paise: turnover.total, paid_on: paidOn,
-  });
+  } satisfies Body<"POST /api/gst-workspace/itc/rule-42/year">);
 }
 
 
@@ -1138,11 +1139,11 @@ export async function computeGSTR3B(
   // return and then write the row itself over PostgREST, so rbac() and the person's own grid never ran on the save of
   // the draft a return is approved and filed from. The server's build-and-keep refuses a filed return, voids an
   // approval only in the hands of someone who may approve, and keeps the period the build answers (GST-11).
-  const result = await apiPost<FromBooksGSTR3B>("/api/gst-workspace/gstr3b/build", {
+  const result: FromBooksGSTR3B = await apiPost<Data<"POST /api/gst-workspace/gstr3b/build">>("/api/gst-workspace/gstr3b/build", {
     client_id: clientId,
     period,
     ...(gstin ? { gstin } : {}),
-  });
+  } satisfies Body<"POST /api/gst-workspace/gstr3b/build">);
 
   // Carried, not assumed empty. This said "the from-books endpoint reports no
   // validation_warnings", which described the endpoint rather than the rules:
@@ -1296,13 +1297,13 @@ export async function buildGSTR1(
   // that, and only the OPT-OUT is sent. Sending `true` would freeze today's
   // default into every caller; omitting it leaves the server's own.
   // Built and kept by the server in one request (POST-A-619), as GSTR-3B above.
-  const result = await apiPost<FromBooksGSTR1>("/api/gst-workspace/gstr1/build", {
+  const result: FromBooksGSTR1 = await apiPost<Data<"POST /api/gst-workspace/gstr1/build">>("/api/gst-workspace/gstr1/build", {
     client_id: clientId,
     period,
     ...(options.includeAmendments === false ? { include_amendments: false } : {}),
     // WHICH REGISTRATION (GST-17) — see computeGSTR3B.
     ...(options.gstin ? { gstin: options.gstin } : {}),
-  });
+  } satisfies Body<"POST /api/gst-workspace/gstr1/build">);
 
   const shaped: GSTR1BuildResult = {
     payload: result.payload,

@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 
 interface Charge {
   id: string;
@@ -140,7 +141,7 @@ export function LandedCostPanel({
       const token = await getAuthToken();
       const res = await apiCall(`/api/purchase-bills/${billId}/landed-costs`, "POST", {
         client_id: clientId, description: description.trim(), amount_paise: paise,
-      }, token, { timeoutMs: HELD_DIALOG_MS });
+      } satisfies Body<"POST /api/purchase-bills/{bill_id}/landed-costs">, token, { timeoutMs: HELD_DIALOG_MS });
       if (!res.success) throw new Error(res.error ?? "Couldn't record the charge.");
       setDescription(""); setAmount("");
       written = true;
@@ -184,7 +185,7 @@ export function LandedCostPanel({
         client_id: clientId,
         basis: basis || null,
         bill_id: scope === "bill" ? billId : null,
-      }, token, { timeoutMs: HELD_DIALOG_MS });
+      } satisfies Body<"PUT /api/purchase-bills/landed-cost-basis">, token, { timeoutMs: HELD_DIALOG_MS });
       if (!res.success) throw new Error(res.error ?? "Couldn't record the basis.");
       written = true;
     } catch (e) {

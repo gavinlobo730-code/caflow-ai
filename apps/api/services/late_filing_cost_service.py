@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all_in
+from core.exceptions import refusal_sentence
 from core.ist_clock import ist_fy_label
 from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_LATE_FEE
@@ -281,7 +282,7 @@ def _llp_form(facts: Facts, row: dict) -> LateCost:
         cost = build(facts.db, facts.firm_id, row["client_id"], _fy(row), _day(row["filed_date"]))["cost"]
     except HTTPException as refused:
         # The form cannot be prepared (a balance sheet that does not balance, say), and its reason is why there is no figure.
-        return LateCost(why=str(refused.detail))
+        return LateCost(why=refusal_sentence(refused))
     return LateCost(fee_paise=cost["late_fee_paise"], basis="The Registrar's additional fee, by the partners' contribution and the days late.", why=cost["why"])
 
 

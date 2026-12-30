@@ -13,6 +13,7 @@
  * The sentence is the server's, word for word (tests/test_the_drives_filing_sentences_are_the_servers.py). No scenario has a date of its own, so none has a zone.
  */
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { until, pick } from "../kit.mjs";
 import { ok, notJson } from "../stub.mjs";
 import { CLIENT_ID } from "../fixtures.mjs";
@@ -291,14 +292,10 @@ const TDS_RESULT = {
   total_tds_deducted_paise: 1000000, total_tds_deposited_paise: 1000000, deductee_count: 1, deductees: [], challans: [], validation_errors: [], warnings: [], challan_gaps: [],
   reconciliation: { matched: true, account_found: true },
 };
-const GSTR1_RESULT = {
-  payload: {}, summary: {}, invoice_count: 3, taxable_total_paise: 1000000, tax_total_paise: 180000, total_igst_paise: 0, total_cgst_paise: 90000, total_sgst_paise: 90000, total_cess_paise: 0,
-  validation_errors: [], validation_warnings: [], payload_gaps: [], reconciliation: { reconciled: true, net_output_gst: { books_paise: 180000, ledger_paise: 180000, difference_paise: 0 } },
-};
-const GSTR3B_RESULT = {
-  payload: {}, working: {}, tax_liability_paise: 180000, itc_claimed_paise: 100000, net_tax_paise: 80000, cash_payable_paise: 80000, rcm_cash_paise: 0, itc_carried_forward_paise: 0,
-  reconciliation: { reconciled: true, output_gst: { ledger_paise: 180000, computed_paise: 180000 }, itc: { ledger_paise: 100000, computed_paise: 100000 } },
-};
+// The routes' whole answers, as the builders write them (gst-answers.json): the screen reads every key the route says it answers.
+const GST_ANSWERS = JSON.parse(fs.readFileSync(new URL("../gst-answers.json", import.meta.url), "utf8"));
+const GSTR1_RESULT = GST_ANSWERS.gstr1_from_books;
+const GSTR3B_RESULT = GST_ANSWERS.gstr3b_from_books;
 
 async function openTdsComputeDialog(env) {
   const { page, stub } = env;

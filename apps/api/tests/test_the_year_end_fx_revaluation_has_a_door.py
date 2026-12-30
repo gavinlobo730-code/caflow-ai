@@ -34,6 +34,7 @@ from fastapi import HTTPException
 from models.invoices import InvoiceLineIn, SalesInvoiceIn
 from models.parties import CustomerIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests._route_answer import answer
 
 API = Path(__file__).resolve().parents[1]
 
@@ -213,11 +214,11 @@ def test_a_gate_that_is_down_REFUSES_and_posts_nothing(monkeypatch, entitled, cl
     """A run that ignored the gates would post journals for a feature nobody
     switched on — the reason the three gates exist."""
     fxr, db = _exposed(monkeypatch, entitled=entitled, client_on=client_on)
-    out = fxr.run_revaluation(client_id="CLI",
+    out = answer(fxr.run_revaluation, client_id="CLI",
                               payload={"period_end": "2026-03-31",
                                        "closing_rates": {"USD": "84.00"}},
                               current_user=CALLER)
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 409
     assert "Multi-Currency" in (out["error"] or "")
     assert (db.table("fx_revaluations").select("*").execute().data or []) == []
 
@@ -442,5 +443,5 @@ def test_a_refused_run_records_nothing(monkeypatch):
     fx, db = _exposed(monkeypatch, entitled=False)
     seen = []
     monkeypatch.setattr(fxr, "log_event", lambda *a, **k: seen.append(a))
-    fx.run_revaluation(client_id="CLI", payload={"period_end": "2026-03-31", "closing_rates": {"USD": "84.00"}}, current_user=CALLER)
-    assert seen == []
+    out = answer(fx.run_revaluation, client_id="CLI", payload={"period_end": "2026-03-31", "closing_rates": {"USD": "84.00"}}, current_user=CALLER)
+    assert out["status_code"] == 409 and seen == []

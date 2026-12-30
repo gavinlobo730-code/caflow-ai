@@ -26,7 +26,7 @@ export interface ChennaiRecord {
 }
 
 export type ChennaiFields = {
-  pt_local_body?: LocalBody | null;
+  pt_local_body?: Exclude<LocalBody, ""> | null;
   pt_half_yearly_income_paise?: number | null;
   pt_half_yearly_income_fy?: string | null;
 };

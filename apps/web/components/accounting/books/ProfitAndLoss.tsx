@@ -102,17 +102,17 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
     try {
       const results = await Promise.all(columnDefs.map(async (col): Promise<PLColumnResult> => {
         try {
-          const res = (await cachedReport(
+          const res = await cachedReport(
             reportKey([clientId, col.start, col.end, basis, "pl"]),
             () => api.accounting.profitLoss({ basis, start_date: col.start, end_date: col.end, client_id: clientId }),
             { force },
-          )) as { success: boolean; data: PLApiData | null };
+          );
           // res.success===false only ever comes from a backend error path (see
           // api_response(False, ...) call sites) — a genuinely empty period still
           // returns success=true with empty line arrays. So this branch is always
           // a real failure, never legitimate emptiness; tag it as such.
           if (!res.success || !res.data) return { label: col.label, balances: [], totals: { revenue: 0, expenses: 0, net: 0 }, error: true };
-          const d = res.data;
+          const d: PLApiData = res.data;
           // Cash-basis lines carry no account_code/account_subtype (the cash
           // engine doesn't classify by Schedule III subtype) — they default
           // to "" / null and fall into that bucket's catch-all below, same

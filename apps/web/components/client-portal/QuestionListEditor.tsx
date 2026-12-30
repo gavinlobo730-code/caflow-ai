@@ -3,7 +3,7 @@
 /** One list of questions of the firm's own, written or changed (POST-A-207). What a list may hold is the server's rule; it answers in words where it cannot be kept. */
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import type { QuestionList, QuestionLists } from "@/lib/api/questions";
+import type { QuestionList, QuestionListInput, QuestionLists } from "@/lib/api/questions";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { mayDependOn, newQuestion, tidied, without, type Question, type QuestionKind } from "@/lib/questions/answers";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ const SAYS: Record<string, string> = { yes: "Yes", no: "No" };
 export function QuestionListEditor({ from, kinds, purposes, most, busy, problem, onSave, onCancel }: {
   /** The list to change, or one to start from (a copy of the product's own has no id). */
   from: QuestionList; kinds: QuestionLists["kinds"]; purposes: QuestionLists["purposes"]; most: number; busy: boolean; problem: string | null;
-  onSave: (body: { name: string; purpose: string; about: string | null; questions: Question[] }) => Promise<void>; onCancel: () => void;
+  onSave: (body: QuestionListInput) => Promise<void>; onCancel: () => void;
 }) {
   const [name, setName] = useState(from.name);
   const [purpose, setPurpose] = useState(from.purpose);
@@ -35,7 +35,7 @@ export function QuestionListEditor({ from, kinds, purposes, most, busy, problem,
     <section aria-label={from.id ? `Change ${from.name}` : "A new list"} className="space-y-4 rounded-xl border border-ps-border bg-white p-4 shadow-sm">
       <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Name of the list<Input size="sm" className="mt-1" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></label>
-        <label className={LABEL}>What it is for<Select size="sm" className="mt-1" value={purpose} onChange={(e) => setPurpose(e.target.value)}>{purposes.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</Select></label>
+        <label className={LABEL}>What it is for<Select size="sm" className="mt-1" value={purpose} onChange={(e) => setPurpose(e.target.value as QuestionListInput["purpose"])}>{purposes.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</Select></label>
         <label className={LABEL}>A line for the client, above the questions<Input size="sm" className="mt-1" value={about} maxLength={500} onChange={(e) => setAbout(e.target.value)} /></label>
       </div>
       <ol className="space-y-3">

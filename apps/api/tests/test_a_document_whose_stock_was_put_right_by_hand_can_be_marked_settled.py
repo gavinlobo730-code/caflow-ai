@@ -30,6 +30,7 @@ from domain.inventory import stock_settlement
 from models.inventory import StockEffectSettleIn
 from services import stock_effect_retry_service as svc
 from tests.e2e_harness import FakeDB
+from tests._route_answer import answer
 
 API = pathlib.Path(__file__).resolve().parents[1]
 FIRM, OTHER_FIRM = "firm-mark", "firm-other"
@@ -380,8 +381,8 @@ def test_the_take_back_proves_the_access_of_the_marks_own_client(routes, monkeyp
 
 def test_a_list_of_marks_that_cannot_be_read_is_a_failure_and_never_an_empty_list(routes, monkeypatch):
     monkeypatch.setattr(svc, "settlements", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("read failed")))
-    res = inv_router.documents_marked_settled(CLIENT, CALLER)
-    assert res["success"] is False and res["data"] is None and "not the same as there being none" in res["error"]
+    res = answer(inv_router.documents_marked_settled, CLIENT, CALLER)
+    assert res["success"] is False and res["status_code"] == 500 and res["data"] is None and "not the same as there being none" in res["error"]
 
 
 # ── where the table is read and written ──────────────────────────────────────
