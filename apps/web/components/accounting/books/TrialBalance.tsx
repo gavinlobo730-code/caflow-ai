@@ -15,6 +15,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { type TrialRow, type TBApiData } from "@/lib/accounting/statementShapes";
 import { NO_FILTER, accountCounts, filterNotice, filterRows, isFiltering, typeChoices, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
 import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
+import { ByGroupSwitch, StatementByGroup, useByGroup } from "@/components/accounting/StatementByGroup";
 import { fmt } from "@/components/accounting/books/shared";
 
 /** The client's Trial Balance. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -26,6 +27,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
   const router = useRouter();
   const reportBasis = useReportBasis(clientId);
   const { basis, ready: basisReady } = reportBasis;
+  const { byGroup, setByGroup } = useByGroup();
 
   const [rows, setRows] = useState<TrialRow[]>([]);
   // Authoritative totals come from the backend — never recomputed here.
@@ -170,6 +172,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
             onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
             ariaLabel="As at"
           />
+          <ByGroupSwitch value={byGroup} onChange={setByGroup} plain="Every account" />
           <ReportBasisSwitch value={reportBasis} />
           <button aria-label="Load the trial balance again" disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server builds this PDF from the same trial_balance call the
@@ -183,12 +186,13 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
       <ReportBasisNote value={reportBasis} />
       {/* ACC-08. The backend's sentence, shown because the alternative is a
           report that looks like the year and is not one. */}
-      {periodGap && (
+      {byGroup && <StatementByGroup clientId={clientId} what="trial-balance" columns={[period]} basis={basis} ready={basisReady} onDrillDown={onDrillDown} />}
+      {!byGroup && periodGap && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded px-3 py-2 text-xs text-state-attention">
           {periodGap}
         </div>
       )}
-      {loading || !basisReady ? <TableSkeleton cols={5} rows={6} /> : loaded && rows.length > 0 ? (
+      {byGroup ? null : loading || !basisReady ? <TableSkeleton cols={5} rows={6} /> : loaded && rows.length > 0 ? (
         <>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="tb-search" className="sr-only">Search accounts by code or name</label>

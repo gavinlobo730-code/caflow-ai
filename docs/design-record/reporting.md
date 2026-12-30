@@ -265,3 +265,15 @@ over 68 files is the shape that gets raised until it means nothing.
   back to a past day. **A send is one person's click, to the client's own people** (`report_schedule.resolve_recipients`), one at a time for a month (a partial unique index), and
   what went is kept as it went and printed again from those figures, because the books move and the question "what did we tell them" does not. No job calls it, and a test holds
   that. It is the practice's document, so it wears the practice's name, logo and colour.
+- **A CLIENT HAS ITS OWN GROUPS OF ACCOUNTS, TO ANY DEPTH, AND A GROUP CHANGES NOTHING THE LAW PRINTS** (POST-B-189, migration 996, 29-12-2026, the owner's decision of 30-11-2026).
+  `domain/reporting/chart_groups.py` says where a group may go and adds a statement up; `services/chart_group_service.py` reads and writes the two server-only tables; the screens are Groups beside
+  the chart of accounts and "By group" on the trial balance, the profit and loss and the balance sheet, with "Group summary" under Reports.
+  **A group's total is a sum of the statement's own lines.** `grouped_statement` asks the reporting engine for the same dates and basis the ordinary screen asks for and adds those lines up, so a total
+  can never be a second reading of the ledger; the totals at the foot are the engine's. The Schedule III captions still come from each account's own mapping and nothing else.
+  **A group holds one kind of account** (assets, liabilities, capital, income or expenses) and its sub-groups the same kind, by a key on (parent, client, kind) and not by a promise: a statement shows each
+  kind in its own part, so a mixed group would have two totals and neither would be its own.
+  **Membership is its own table and not a column of the chart**, because a firm-level account is on every client's chart and may be in one client's group and in none of another's.
+  **An account in no group is shown after the groups of its kind**, and a circle two people could store by moving groups at once is opened at the top, so no account can fall off a statement.
+  **The Tally import carries every group across** (`group_path`), where it had kept only the nearest and the topmost. An account is grouped by its own kind here, so an input tax ledger Tally keeps under
+  Duties & Taxes, and this chart holds as an asset, has a group of that name among the assets. Undoing the import takes away the groups it made that nothing is in; one a person has used stays, and so
+  does the group of an account that was on the chart before.

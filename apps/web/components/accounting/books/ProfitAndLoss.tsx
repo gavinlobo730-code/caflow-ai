@@ -21,6 +21,7 @@ import { type PLApiLine, type PLApiData } from "@/lib/accounting/statementShapes
 import { NO_FILTER, filterStatementRows, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
 import { StatementFilterBar } from "@/components/accounting/StatementFilterBar";
 import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
+import { ByGroupSwitch, StatementByGroup, useByGroup } from "@/components/accounting/StatementByGroup";
 import { type AccountBalance, fmt, groupBy } from "@/components/accounting/books/shared";
 
 /** The client's Statement of Profit and Loss. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -46,6 +47,7 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
   const router = useRouter();
   const reportBasis = useReportBasis(clientId);
   const { basis, ready: basisReady } = reportBasis;
+  const { byGroup, setByGroup } = useByGroup();
 
   // Period + "Display columns by" (QuickBooks-style multi-period comparison):
   // pick a window (PeriodPicker), then optionally split it into Monthly/
@@ -239,6 +241,7 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
             customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
             ariaLabel="Period"
           />
+          <ByGroupSwitch value={byGroup} onChange={setByGroup} plain="By heading" />
           <ReportBasisSwitch value={reportBasis} />
           <button aria-label="Load the profit and loss again" disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server-made Profit and Loss for the whole period, from the same function the columns call (POST-B-171). */}
@@ -271,13 +274,15 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
 
       <ReportBasisNote value={reportBasis} />
 
-      {(loading || !basisReady) && <StatementSkeleton sections={2} rowsPerSection={3} />}
+      {byGroup && <StatementByGroup clientId={clientId} what="profit-loss" columns={columnDefs} basis={basis} ready={basisReady} onDrillDown={onDrillDown} />}
 
-      {!loading && loaded && unionAccounts.length > 0 && (
+      {!byGroup && (loading || !basisReady) && <StatementSkeleton sections={2} rowsPerSection={3} />}
+
+      {!byGroup && !loading && loaded && unionAccounts.length > 0 && (
         <StatementFilterBar idPrefix="pl" accounts={unionAccounts} filter={filter} onChange={setFilter} />
       )}
 
-      {!loading && loaded && (
+      {!byGroup && !loading && loaded && (
         <div className="bg-white rounded-xl border border-ps-border overflow-x-auto print:border-0 shadow-sm">
           <div className="px-5 py-4 bg-ps-bg border-b border-ps-border print:bg-white">
             <p className="text-xs font-bold text-ps-label uppercase tracking-wide">Statement of Profit & Loss{basis === "cash" ? " (Cash Basis)" : ""}</p>

@@ -23,6 +23,7 @@ FUNCTION = max((p for p in (Path(__file__).resolve().parents[1] / "migrations").
 
 #: Names an account and is not asked, and why that is right.
 NOT_A_USE = {
+    "chart_group_accounts.account_id": "the group an account is shown under, which goes with the account (POST-B-189): a heading is no reason to keep one",
     "account_period_balances.account_id": "the monthly totals the triggers keep of the ledger's own lines, which are asked for",
 }
 

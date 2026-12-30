@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/ui/states";
 import { NO_FILTER, filterStatementRows, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
 import { StatementFilterBar } from "@/components/accounting/StatementFilterBar";
 import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
+import { ByGroupSwitch, StatementByGroup, useByGroup } from "@/components/accounting/StatementByGroup";
 import { type AccountBalance, fmt, isDrillableAccount, groupBy } from "@/components/accounting/books/shared";
 
 /** The client's Balance Sheet. Moved out of the client Accounting page unchanged (the owner's decision of 11-12-2026, IST: a report opens in Reports). */
@@ -45,6 +46,7 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
   const router = useRouter();
   const reportBasis = useReportBasis(clientId);
   const { basis, ready: basisReady } = reportBasis;
+  const { byGroup, setByGroup } = useByGroup();
 
   // Period + "Display columns by" — see ProfitAndLoss for the shared design.
   // A Balance Sheet is a point-in-time snapshot, so each column fetches "as
@@ -256,6 +258,7 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
             customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
             ariaLabel="As of / period"
           />
+          <ByGroupSwitch value={byGroup} onChange={setByGroup} plain="By heading" />
           <ReportBasisSwitch value={reportBasis} />
           <button aria-label="Load the balance sheet again" disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           {/* The server-made Balance Sheet as at the period's end, from the same function the columns call (POST-B-171). */}
@@ -287,13 +290,15 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
 
       <ReportBasisNote value={reportBasis} leavesOut="Unpaid receivables and payables are left out." />
 
-      {(loading || !basisReady) && <StatementSkeleton sections={3} rowsPerSection={3} />}
+      {byGroup && <StatementByGroup clientId={clientId} what="balance-sheet" columns={columnDefs} basis={basis} ready={basisReady} onDrillDown={onDrillDown} />}
 
-      {!loading && loaded && everyAccount.length > 0 && (
+      {!byGroup && (loading || !basisReady) && <StatementSkeleton sections={3} rowsPerSection={3} />}
+
+      {!byGroup && !loading && loaded && everyAccount.length > 0 && (
         <StatementFilterBar idPrefix="bs" accounts={everyAccount} filter={filter} onChange={setFilter} />
       )}
 
-      {!loading && loaded && (
+      {!byGroup && !loading && loaded && (
         <div className="space-y-4">
           {columns.length > 1 && (
             <p className="text-3xs text-ps-hint">

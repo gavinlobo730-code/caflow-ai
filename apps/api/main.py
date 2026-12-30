@@ -109,6 +109,7 @@ from routers import gstr1a
 from routers import fixed_asset_splits
 from routers import fixed_asset_verifications
 from routers import cwip as cwip_router
+from routers import chart_groups as chart_groups_router
 from routers import cost_centres as cost_centres_router
 # 3b-2. Its own router rather than a seventh /api/accounting/reports entry:
 # that prefix serves the AS-3 cash flow STATEMENT (migration 277), which is
@@ -571,6 +572,7 @@ app.include_router(fixed_asset_verifications.router, dependencies=_STAFF)
 # Capital work-in-progress (FA-11a). Its own router BECAUSE it is not a fixed
 # asset: no depreciation, and its own Schedule III line and two schedules.
 app.include_router(cwip_router.router, dependencies=_STAFF)
+app.include_router(chart_groups_router.router, dependencies=_STAFF)
 app.include_router(cost_centres_router.router, dependencies=_STAFF)
 app.include_router(cash_flow_forecast.router, dependencies=_STAFF)
 app.include_router(banking.router, dependencies=_STAFF)

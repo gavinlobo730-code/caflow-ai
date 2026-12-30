@@ -389,7 +389,9 @@ def _take_ledger(ledger: dict, groups: dict[str, Group], stock_is_in_items: bool
     account = {"tally_id": name, "name": name, "group": ledger["group"], "opening_balance_paise": balance,
                "account_type": place.account_type if place else None, "account_subtype": place.subtype if place else None,
                "tally_group": place.group if place else None, "parent_group": walked[-1] if walked else None,
-               "sub_group": walked[0] if len(walked) > 1 else None}
+               "sub_group": walked[0] if len(walked) > 1 else None,
+               # Every group it is under, from the top down (POST-B-189): the two words above keep only the ends.
+               "group_path": [g for g in reversed(walked) if g.strip().lower() != "primary"]}
     out.ledgers.append(account)
     if place and place.subtype is None:
         out.own_groups.append(f"{name} (under {place.group})")
