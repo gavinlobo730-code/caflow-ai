@@ -40,7 +40,11 @@ def _is_capped(section_ref: str) -> bool:
     """Whether the gain is one of the three sections whose surcharge the registry caps (its own comment on
     `capital_gains_surcharge_cap_percent`). The engine words s.112 with the law of the day of sale, "Section 112 (Finance (No. 2)
     Act 2024)", so an exact match missed every s.112 gain from 23-07-2024: no surcharge was offered on one until 25-12-2026."""
-    return section_ref in ("Section 111A", _S112A, "Section 112") or section_ref.startswith("Section 112 (")
+    return section_ref in ("Section 111A", _S112A) or _is_s112(section_ref)
+
+
+def _is_s112(section_ref: str) -> bool:
+    return section_ref == "Section 112" or section_ref.startswith("Section 112 (")
 
 
 @dataclass(frozen=True)
@@ -163,7 +167,9 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
         rate: Optional[int] = None
         surcharge = 0
         if held is not None and ladder_applies and total_income_paise is not None and _is_capped(t.section_ref):
-            rate, _ = sr.resolve_surcharge_bracket(total_income_paise, held.surcharge_brackets, held.capital_gains_surcharge_cap_percent)
+            # In FY 2021-22 the 15% limit named s.111A and s.112A and not s.112 (POST-A-959).
+            capped = None if _is_s112(t.section_ref) and not held.s112_gains_are_capped else held.capital_gains_surcharge_cap_percent
+            rate, _ = sr.resolve_surcharge_bracket(total_income_paise, held.surcharge_brackets, capped)
             surcharge = tax * rate // 100
         out.append(Offer(t.register_id, tax, surcharge, tax + surcharge + sr.cess_paise(tax + surcharge, rates), rate))
 
@@ -182,8 +188,8 @@ def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int],
                 "Give the year's total income to include it.")
         else:
             notes.append(
-                "Surcharge is included at the registry's bracket for the total income given, capped for §111A, §112A and §112 "
-                "gains; marginal relief is not modelled.")
+                "Surcharge is included at the registry's bracket for the total income given, capped for §111A"
+                + (", §112A and §112 " if held.s112_gains_are_capped else " and §112A ") + "gains; marginal relief is not modelled.")
             if any(not _is_capped(t.section_ref) for t in transfers):
                 notes.append(
                     "A gain taxed at the assessee's own slab, or a crypto asset's under section 115BBH, carries no surcharge here: it "

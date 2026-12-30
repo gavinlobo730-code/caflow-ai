@@ -418,7 +418,7 @@ def tds_rate_coverage(user: dict = Depends(rbac("tds", "read"))):
     A firm withholding in a year marked unverified should be able to see that
     without asking an engineer.
 
-    Section 195's registry is verified for FY 2025-26 and FY 2026-27, each read
+    Section 195's registry is verified for FY 2020-21 to FY 2026-27, each read
     against Part II of its own year's Finance Act's First Schedule
     (domain/tds/section_195_rates.rates_are_verified; POST-A-722). Confirming a year is a pure data
     change.

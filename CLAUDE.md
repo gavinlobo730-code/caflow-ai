@@ -1335,7 +1335,7 @@ a guess to a verified figure.**
 | `domain/income_tax/presumptive.py` | §44AD, §44ADA, §44AE turnover limits and deemed rates | Finance Act |
 | `domain/income_tax/minimum_tax.py` | MAT §115JB, AMT §115JC rates and thresholds | Finance Act |
 | `domain/tds/section_rates.py` | TDS rates AND per-section thresholds (`LATEST_VERIFIED_TDS_FY`) | Finance Act, and mid-year CBDT notifications |
-| `domain/tds/section_195_rates.py` | §195 rates on payments to non-residents, by NATURE of income, plus the Part II surcharge ladders and cess | Finance Act. FY 2025-26 and FY 2026-27 are read and verified (POST-A-722) |
+| `domain/tds/section_195_rates.py` | §195 rates on payments to non-residents, by NATURE of income, plus the Part II surcharge ladders and cess | Finance Act. FY 2020-21 to FY 2026-27 are read and verified (POST-A-722, POST-A-959) |
 | `domain/income_tax/capital_gains_engine.py` | `CII_BY_FY` + `LATEST_CII_FY` | one CBDT notification, usually around June |
 | `domain/income_tax/tax_audit.py` | §44AB(a)/(b) thresholds, the proviso's ₹10 crore limb, the presumptive declarer's exclusion (FY 2019-20 to 2026-27 read 17-12-2026) | Finance Act |
 
@@ -1442,7 +1442,7 @@ the response. Adding any of them is a human step, like the ITR schemas.
 knowing: `rates_for()` substitutes `LATEST_VERIFIED_FY` for a missing year, and
 §89 is a comparison of years AT THEIR OWN RATES — so a substitute makes the
 whole relief a fiction that looks entirely reasonable. Rates are held from FY
-2015-16 (`earlier_year_rates` before FY 2023-24, for s.89 alone); an earlier arrear is refused.
+2015-16 (`earlier_year_rates` before FY 2021-22, for s.89 alone); an earlier arrear is refused.
 **FY 2024-25 has two capital-gains rates, split on 23-07-2024: read them through
 `gains_by_rate.rows_for`, never off the three rate fields alone.**
 

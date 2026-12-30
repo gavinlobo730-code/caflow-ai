@@ -75,6 +75,8 @@ export default function TaxComputationPage() {
 
   const [fyOptions, setFyOptions] = useState<SupportedFY[]>([]);
   const [fy, setFy] = useState("");
+  // The regime of a person who chose nothing, as the server names it for the year: the old one before FY 2023-24 (POST-A-959).
+  const regimeByDefault = (year: string) => fyOptions.find(o => o.fy === year)?.default_regime ?? "new";
   const say = actWords(fy);
   // DERIVED, NEVER CHOSEN. IT Act §2(9) with §3: the assessment year is the
   // financial year plus one. This was a second, independent picker, so a CA
@@ -928,7 +930,11 @@ export default function TaxComputationPage() {
         </div>
         <Select aria-label="Financial year"
           value={fy}
-          onChange={e => setFy(e.target.value)}
+          onChange={e => {
+            const year = e.target.value;
+            if (regimeByDefault(year) !== regimeByDefault(fy)) setRegime(regimeByDefault(year));
+            setFy(year);
+          }}
           size="sm" className="w-auto"
         >
           {fyOptions.map(o => (
@@ -1027,8 +1033,8 @@ export default function TaxComputationPage() {
                     <label className="text-3xs text-ps-label mb-1 block">Tax Regime</label>
                     <Select aria-label="Tax regime" value={regime} onChange={e => setRegime(e.target.value)}
                       size="sm">
-                      <option value="new">New Regime (Default)</option>
-                      <option value="old">Old Regime</option>
+                      <option value="new">New Regime{regimeByDefault(fy) === "new" ? " (Default)" : ""}</option>
+                      <option value="old">Old Regime{regimeByDefault(fy) === "old" ? " (Default)" : ""}</option>
                     </Select>
                     {/* WHICH REGIME IS CHEAPER IS NOT THE SAME QUESTION AS WHAT
                         CHOOSING IT REQUIRES. §115BAC(6) makes the new regime the

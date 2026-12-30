@@ -1,4 +1,4 @@
-"""Section 89 relief on arrears of FY 2015-16 to FY 2022-23, each year at its own Finance Act's rates (POST-C-136, POST-C-110).
+"""Section 89 relief on arrears of FY 2015-16 to FY 2020-21, each year at its own Finance Act's rates (POST-C-136, POST-C-110).
 
 The rates are held to the STORED TEXT of each Act, not to a second copy typed here; the arithmetic is held to the return engine's own on
 a year both can be given.
@@ -38,9 +38,8 @@ PART_I = {
     "2018-19": (INDIVIDUAL, "Finance (No. 2) Act 2019, First Schedule, Part I,", "Finance (No. 2) Act 2019, First Schedule, Part III,"),
     "2019-20": ("finance-act-2020-first-schedule.txt", "Paragraph A", "Paragraph B"),
     "2020-21": ("finance-act-2021-first-schedule.txt", "Paragraph A", "Paragraph B"),
-    "2021-22": ("finance-act-2022-first-schedule.txt", "Paragraph A", "Paragraph B"),
 }
-_NUMBER = {"twelve": 12, "fifteen": 15, "ten": 10, "twenty-five": 25, "thirty-seven": 37, "thirty-five": 35}
+_NUMBER = {"twelve": 12, "fifteen": 15, "ten": 10, "twenty-five": 25, "thirty-seven": 37}
 _STEP = {"fifty lakh": 50 * LAKH, "one crore": CRORE, "two crore": 2 * CRORE, "five crore": 5 * CRORE}
 
 
@@ -59,16 +58,7 @@ def test_the_second_slab_and_the_surcharge_are_the_acts_own_words(fy):
         if m and "not covered" not in clause:
             read.append((_STEP[m.group(1)], _NUMBER[m.group(2)]))
     held = [(b.above_paise, b.rate_percent) for b in E.YEARS[fy].surcharge_brackets]
-    if fy == "2021-22":
-        assert read[-1] == (5 * CRORE, 35), "the print that disagrees with the year before's Part III"
-        read, held = read[:-1], held[:-1]
     assert read == held
-
-
-def test_fy_2022_23_is_part_i_of_the_finance_act_2023():
-    text = _part("finance-act-2023.txt", "PART I INCOME-TAX Paragraph A", "Paragraph B")
-    assert "5 per cent. of the amount by which the" in text and "thirty-seven per cent." in text and "Rs. 2,50,000" in text
-    assert E.YEARS["2022-23"].old_slabs[1].rate_percent == 5
 
 
 def test_the_rebate_of_each_year_is_the_amendment_that_set_it():
@@ -79,8 +69,7 @@ def test_the_rebate_of_each_year_is_the_amendment_that_set_it():
     bill = _words("finance-bill-2019-interim.txt")
     assert "“twelve thousand and five hundred”" in bill and "with effect from the 1st day of April, 2020" in bill
     assert [(E.YEARS[fy].rebate.threshold_paise // RS, E.YEARS[fy].rebate.max_rebate_paise // RS) for fy in sorted(E.YEARS)] == [
-        (500_000, 2_000), (500_000, 5_000), (350_000, 2_500), (350_000, 2_500), (500_000, 12_500), (500_000, 12_500),
-        (500_000, 12_500), (500_000, 12_500)]
+        (500_000, 2_000), (500_000, 5_000), (350_000, 2_500), (350_000, 2_500), (500_000, 12_500), (500_000, 12_500)]
     assert not any(y.rebate.marginal_relief for y in E.YEARS.values()), "the proviso with the relief begins with FY 2023-24"
 
 
@@ -88,7 +77,7 @@ def test_the_cess_is_three_per_cent_until_fy_2017_18_and_four_after():
     words = _words(INDIVIDUAL)
     assert "“Education Cess on income-tax”, calculated at the rate of two per cent." in words
     assert "“Health and Education Cess on income-tax”, calculated at the rate of four per cent." in words
-    assert [E.YEARS[fy].cess_percent for fy in sorted(E.YEARS)] == [3, 3, 3, 4, 4, 4, 4, 4]
+    assert [E.YEARS[fy].cess_percent for fy in sorted(E.YEARS)] == [3, 3, 3, 4, 4, 4]
 
 
 def test_the_new_regimes_first_table_is_section_115bac_1():
@@ -96,7 +85,7 @@ def test_the_new_regimes_first_table_is_section_115bac_1():
     table = words[words.index("‘115BAC. (1)"):]
     assert [int(r) for r in re.findall(r"(\d+) per cent\.", table[:table.index("Provided")])] == [5, 10, 15, 20, 25, 30]
     assert "beginning on or after the 1st day of April, 2021" in table
-    assert [fy for fy in sorted(E.YEARS) if E.YEARS[fy].new_slabs] == ["2020-21", "2021-22", "2022-23"]
+    assert [fy for fy in sorted(E.YEARS) if E.YEARS[fy].new_slabs] == ["2020-21"]
 
 
 @pytest.mark.parametrize("fy, income_rs, new, tax_rs", [
@@ -110,7 +99,7 @@ def test_the_new_regimes_first_table_is_section_115bac_1():
     ("2019-20", 500_000, False, 0),            # the whole Rs 12,500 rebated
     ("2019-20", 500_010, False, 13_002),       # the cliff: no marginal relief
     ("2020-21", 1_500_000, True, 195_000),     # 12,500 + 25,000 + 37,500 + 50,000 + 62,500, and 4%
-    ("2022-23", 1_500_000, False, 273_000),    # 1,12,500 + 1,50,000, and 4%
+    ("2020-21", 1_500_000, False, 273_000),    # 1,12,500 + 1,50,000, and 4%
     ("2016-17", 12_000_000, False, 4_056_912),   # 34,25,000 with 15%, and 3%: 40,56,912.50, below the limit above Rs 1 crore
 ])
 def test_figures_worked_by_hand(fy, income_rs, new, tax_rs):
@@ -160,10 +149,11 @@ def test_from_fy_2020_21_an_unstated_regime_is_still_said():
     assert r.available and "was not stated" in r.notes[0]
 
 
-def test_the_one_surcharge_two_prints_disagree_on_is_refused_and_not_chosen():
-    r = _relief("2021-22", LAKH, 5 * CRORE)
-    assert not r.available and "35%" in r.gaps[0] and "37%" in r.gaps[0]
-    assert _relief("2021-22", LAKH, 5 * CRORE - 2 * LAKH).available, "at or below Rs 5 crore nothing is in doubt"
+def test_the_one_surcharge_the_act_prints_otherwise_is_charged_and_said():
+    """Refused until 31-12-2026, when the Department's own ITR-2 workbook for the year was read: it charges 37% (POST-A-959)."""
+    r = _relief("2021-22", LAKH, 5 * CRORE, regime=False)
+    assert r.available and "37%" in r.notes[0] and "35%" in r.notes[0]
+    assert _relief("2021-22", LAKH, 5 * CRORE - 2 * LAKH, regime=False).notes == [], "at or below Rs 5 crore the two prints agree"
 
 
 def test_a_year_before_these_is_still_refused():

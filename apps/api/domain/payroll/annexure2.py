@@ -50,6 +50,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from domain.income_tax.statutory_rates import new_regime_is_the_default
 from domain.money_sentence import rupee_text
 from domain.pan import is_pan
 from domain.payroll import claims
@@ -410,7 +411,7 @@ def build_annexure_ii(
         decl = declarations_by_employee.get(emp_id)
         if decl is None:
             any_undeclared = True
-            uses_new_regime, chapter_vi_a = True, 0
+            uses_new_regime, chapter_vi_a = new_regime_is_the_default(financial_year), 0
         else:
             uses_new_regime = decl.uses_new_regime
             declared_exempt, chapter_vi_a = _verified_reliefs(decl, salary)

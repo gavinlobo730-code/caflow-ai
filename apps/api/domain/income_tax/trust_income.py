@@ -424,10 +424,18 @@ def _excess(t: TrustYear, left: int, w: _Words, new_act: bool) -> tuple[int, int
     return spent, kept, [ln for ln in lines if ln["amount_paise"]], []
 
 
+#: The first year the text read here is the law of: the Finance Act 2022 brought in s.115BBI and s.13(10) from AY 2023-24, and the Finance Act 2023 changed
+#: s.11 again from AY 2024-25 (the eighty-five per cent. of a donation to another trust among them). An earlier year is refused, not worked at a later one's rules.
+FIRST_FY_READ = "2023-24"
+
+
 def compute(t: TrustYear, *, fy: str) -> dict:
     """The year worked out: every line with the place it comes from, what is still to be answered, and the three figures the computation takes.
 
     `figures` is None while a question is open, so a half-answered worksheet never hands a figure over."""
+    if fy < FIRST_FY_READ:
+        raise WorksheetRefused(f"The rules held here for a trust's income are those of FY {FIRST_FY_READ} and later, and the Finance Acts 2022 and 2023 changed them, "
+                               f"so FY {fy} is not worked here.")
     _check(t)
     new_act = act_for_fy(fy) == ACT_2025
     w = _2025 if new_act else _1961

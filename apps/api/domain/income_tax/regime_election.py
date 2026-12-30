@@ -90,9 +90,13 @@ ACTION_WORDS: dict[str, str] = {
 #: s.115BAC(6) begins with the assessment year commencing on 1 April 2024. An option of an earlier year was s.115BAC(5)'s, INTO the new regime.
 FIRST_YEAR = "2023-24"
 
+#: The 31 March that ends FY 2020-21, the first year of s.115BAC(1).
+FIRST_OPTION_YEAR_END = 2021
+
 # How the election must be made. "in_the_return_by_due_date" is the 2025 Act's limb (a): in the return, on or before its due
-# date, with the once-only withdrawal (s.202(4)(a) with rule 136, from tax year 2026-27).
-ElectionRoute = Literal["form_10iea", "in_the_return", "in_the_return_by_due_date"]
+# date, with the once-only withdrawal (s.202(4)(a) with rule 136, from tax year 2026-27). "form_10ie" is the option INTO the
+# new regime, of the three years before it became the default.
+ElectionRoute = Literal["form_10ie", "form_10iea", "in_the_return", "in_the_return_by_due_date"]
 
 #: The 31 March that ends tax year 2026-27, the first year the Income-tax Act 2025 governs (s.536(2) speaks of tax years
 #: beginning before 1 April 2026 as the repealed Act's).
@@ -227,6 +231,27 @@ def evaluate_election(**kwargs) -> RegimeElectionResult:
     return replace(result, reasons=(*result.reasons, note)) if note else result
 
 
+def _before_the_default(*, wants_old_regime: bool, has_business_income: bool, financial_year_end: int, is_audit: bool,
+                        has_transfer_pricing_report: bool) -> RegimeElectionResult:
+    """FY 2020-21 to FY 2022-23, whose option was INTO the new regime (s.115BAC(1) and (5)), and the years before it existed (POST-A-959)."""
+    existed = financial_year_end >= FIRST_OPTION_YEAR_END
+    if wants_old_regime or not existed:
+        reason = ("Until FY 2022-23 the new regime was a person's own choice (section 115BAC(1)), so the old regime applies with nothing filed for it."
+                  if existed else "The new regime did not exist in this year: section 115BAC's first year is FY 2020-21.")
+        return RegimeElectionResult(regime="old", route="in_the_return", form_10iea_required=False, due_date=None, election_is_available=True,
+                                    history_unknown=False, reasons=(reason,), said="The old regime applies with no option made")
+    due = form_10iea_due_date(financial_year_end, is_audit=is_audit, has_transfer_pricing_report=has_transfer_pricing_report)
+    reasons = [
+        "Until FY 2022-23 the new regime was a person's own choice (section 115BAC(1)), made in Form 10-IE. "
+        + (f"With income from business or profession it had to be made on or before the due date of the return under section 139(1), {day_text(due)}, "
+           "applied to later years, and could be withdrawn once (section 115BAC(5)(i))." if has_business_income else
+           "Without income from business or profession it had to be made along with the return given under section 139(1) (section 115BAC(5)(ii))."),
+        "If it was not made then, the old regime applies: on those words a later return cannot make it for the first time."]
+    return RegimeElectionResult(regime="new", route="form_10ie", form_10iea_required=False, due_date=due if has_business_income else None,
+                                election_is_available=True, history_unknown=False, reasons=tuple(reasons),
+                                said="The new regime needed its own option, Form 10-IE")
+
+
 def _evaluate_election(
     *,
     wants_old_regime: bool,
@@ -245,6 +270,10 @@ def _evaluate_election(
     clause (i) the option is exercised by filing on or before that date, so a
     late form is no election and the new regime applies.
     """
+    if financial_year_end <= int(FIRST_YEAR[:4]):
+        return _before_the_default(wants_old_regime=wants_old_regime, has_business_income=has_business_income,
+                                   financial_year_end=financial_year_end, is_audit=is_audit,
+                                   has_transfer_pricing_report=has_transfer_pricing_report)
     reasons: list[str] = []
     new_act = under_the_2025_act(financial_year_end)
     route = election_route(has_business_income, financial_year_end)

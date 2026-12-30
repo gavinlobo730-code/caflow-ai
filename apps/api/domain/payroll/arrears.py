@@ -62,7 +62,7 @@ from dataclasses import dataclass, field
 
 from domain.income_tax import earlier_year_rates
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
-from domain.income_tax.statutory_rates import RATES_BY_FY
+from domain.income_tax.statutory_rates import RATES_BY_FY, surcharge_printed_otherwise
 from domain.money_sentence import rupee_text
 from domain.tds import vocabulary
 
@@ -100,8 +100,8 @@ class ReliefResult:
 
 
 def rates_exist_for(fy: str) -> bool:
-    """Whether this year's own rates are held, rather than another year's substituted: the return's registry (FY 2023-24 on) or, for
-    this relief alone, `earlier_year_rates` (FY 2015-16 to FY 2022-23, POST-C-136).
+    """Whether this year's own rates are held, rather than another year's substituted: the return's registry (FY 2021-22 on) or, for
+    this relief alone, `earlier_year_rates` (FY 2015-16 to FY 2020-21, POST-C-136).
 
     THIS CHECK IS THE DIFFERENCE BETWEEN A RELIEF AND A FICTION. `rates_for()`
     returns LATEST_VERIFIED_FY's figures for a year it does not hold — the
@@ -139,11 +139,11 @@ def tax_of_a_year(income_paise: int, fy: str, use_new_regime: bool) -> int:
     )).total_tax_paise
 
 
-def year_refusal(fy: str, income_paise: int, use_new_regime: bool) -> str | None:
-    """Why an earlier year's tax cannot be worked on this income, or None (always None for a year the return's registry holds)."""
+def year_refusal(fy: str, use_new_regime: bool) -> str | None:
+    """Why an earlier year's tax cannot be worked, or None (always None for a year the return's registry holds)."""
     if fy in RATES_BY_FY or fy not in earlier_year_rates.YEARS:
         return None
-    return earlier_year_rates.refusal(fy, income_paise, use_new_regime)
+    return earlier_year_rates.refusal(fy, use_new_regime)
 
 
 def without_the_form(relief_paise: int, receipt_fy: str) -> str:
@@ -187,7 +187,7 @@ def compute_relief(
         out.gaps.append(out.blocked_reason)
         return out
 
-    refused = year_refusal(receipt_fy, total_income_receipt_year_paise, use_new_regime)
+    refused = year_refusal(receipt_fy, use_new_regime)
     if refused:
         out.blocked_reason = refused
         out.gaps.append(refused)
@@ -229,10 +229,13 @@ def compute_relief(
                 f"{slice_.fy}: the regime the employee was taxed under in that year was not stated, so its tax is worked under "
                 f"the {'new' if use_new_regime else 'old'} regime, the one given for {receipt_fy}. If the return of {slice_.fy} "
                 f"was on the other regime, state it for that year: the relief changes with it.")
-        refused = year_refusal(slice_.fy, base + max(0, slice_.amount_paise), year_regime)
+        refused = year_refusal(slice_.fy, year_regime)
         if refused:
             out.gaps.append(refused)
             continue
+        printed = surcharge_printed_otherwise(slice_.fy, base + max(0, slice_.amount_paise))
+        if printed:
+            out.notes.append(printed)
         before = tax_of_a_year(base, slice_.fy, year_regime)
         after = tax_of_a_year(base + max(0, slice_.amount_paise), slice_.fy, year_regime)
         delta = max(0, after - before)

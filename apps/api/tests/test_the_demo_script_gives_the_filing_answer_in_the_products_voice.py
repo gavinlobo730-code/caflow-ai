@@ -92,7 +92,7 @@ AVOID_HEADER = ["Decision", "Screen or claim", "The line to say if it comes up",
 DECIDED_SUBJECTS = (
     "The ECR file", "Importing a real AIS", "Form 26AS",
     "`/practice/profitability`", "The IMS, DSC and MCA-signatory sentences",
-    "Payroll for a state other than", "The s.89 relief worksheet", "Nothing files",
+    "Payroll for a state other than", "Nothing files",
 )
 SWITCH_HEADER = ["What is off", "What it means on the day", "Held by"]
 
@@ -788,7 +788,7 @@ def test_a_dangling_id_fails(script):
 
 
 def test_a_statute_section_written_as_a_document_section_fails(script):
-    assert check_section_references(_broken(script, "The s.89 relief worksheet", "The section 89 relief worksheet"))
+    assert check_section_references(script + "\nThe section 89 relief worksheet.\n")
     assert check_section_references(script + "\nSee section 11.\n")
 
 

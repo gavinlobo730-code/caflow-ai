@@ -70,7 +70,7 @@ from domain.income_tax.statutory_rates import (
     SlabBracket, SurchargeBracket, apply_surcharge_with_marginal_relief, cess_paise, rates_for, resolve_surcharge_bracket, slab_tax_paise,
     surcharge_where_gains_are_capped,
 )
-from domain.money_sentence import rupee_text
+from domain.money_sentence import rupee_text, rupee_whole_text
 
 CRORE_PAISE = 1_00_00_000_00
 
@@ -119,7 +119,8 @@ class EntityTaxRates:
     foreign_company_rate_percent: Optional[int] = None
     foreign_company_legacy_agreement_rate_percent: Optional[int] = None
     foreign_company_surcharge: tuple[SurchargeBracket, ...] = ()
-    # A CO-OPERATIVE SOCIETY (POST-C-104). Paragraph B of the First Schedule, read on 28-12-2026 in the Act that charges each year and the same in all four:
+    # A CO-OPERATIVE SOCIETY (POST-C-104). Paragraph B of the First Schedule, read on 28-12-2026 in the Act that charges each year and the same in the four
+    # from FY 2023-24 (FY 2021-22 and FY 2022-23 are read at their own entries below):
     # the Finance (No. 2) Act 2024 Part I (FY 2023-24), the Finance Act 2025 Part I (FY 2024-25) and the Finance Act 2026 Parts I-A and I-B (FY 2025-26 and
     # 2026-27; Paragraph F Table 1 Sl. No. 3 for the surcharge). Sections 115BAD and 115BAE (203 and 204 of the 2025 Act) are twenty-two and fifteen per cent.,
     # with twenty-two on what is not from manufacture, and their surcharge is ten per cent. in each of those Acts.
@@ -129,7 +130,8 @@ class EntityTaxRates:
     society_surcharge: tuple[SurchargeBracket, ...] = (
         SurchargeBracket(above_paise=1 * CRORE_PAISE, rate_percent=7), SurchargeBracket(above_paise=10 * CRORE_PAISE, rate_percent=12))
     s115bad_rate_percent: int = 22
-    s115bae_rate_percent: int = 15
+    #: None in a year section 115BAE had not begun: the Finance Act 2023 inserted it for the assessment years from 1-4-2024.
+    s115bae_rate_percent: Optional[int] = 15
     s115bae_other_income_rate_percent: int = 22
 
 
@@ -182,7 +184,22 @@ _FY_2023_24 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2023-24", "verifi
                                 "foreign_company_rate_percent": 40})
 _FY_2024_25 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2024-25", "verified": True})
 
+# FY 2021-22 AND FY 2022-23 (POST-A-959), read on 31-12-2026 in Part I of the Finance Act 2022 (AY 2022-23) and of the Finance Act 2023 (AY 2023-24),
+# docs/compliance/sources/income-tax/finance-act-2022.txt and finance-act-2023.txt:
+#   Paragraph C ... a firm 30 per cent., surcharge twelve per cent. above one crore rupees, in both.
+#   Paragraph E ... a domestic company 25 per cent. where the turnover "in the previous year 2019-20" (2020-21 in the 2023 Act: two years before the year
+#                   taxed, in both) does not exceed four hundred crore rupees, 30 per cent. otherwise, surcharge seven and twelve per cent.; a company other
+#                   than a domestic company 50 per cent. on the pre-1976 receipts and 40 per cent. on the balance, surcharge two and five per cent.
+#   Paragraph B ... a co-operative society the same 10, 20 and 30 per cent. Its surcharge is TWELVE per cent. above one crore rupees in the 2022 Act, one step,
+#                   and seven and twelve per cent. above one and ten crore rupees in the 2023 Act.
+#   s.2(3) ........ ten per cent. on ss.115BAA, 115BAB and 115BAD income, in both. s.115BAE did not exist: it begins with AY 2024-25 (Finance Act 2023).
+_FY_2022_23 = EntityTaxRates(**{**_FY_2023_24.__dict__, "fy": "2022-23", "s115bae_rate_percent": None})
+_FY_2021_22 = EntityTaxRates(**{**_FY_2022_23.__dict__, "fy": "2021-22",
+                                "society_surcharge": (SurchargeBracket(above_paise=1 * CRORE_PAISE, rate_percent=12),)})
+
 RATES_BY_FY: dict[str, EntityTaxRates] = {
+    "2021-22": _FY_2021_22,
+    "2022-23": _FY_2022_23,
     "2023-24": _FY_2023_24,
     "2024-25": _FY_2024_25,
     "2025-26": _FY_2025_26,
@@ -284,14 +301,17 @@ def _society_tax(total_income_paise: int, fy: Optional[str], regime: SocietyRegi
         tax = slab_tax_paise(income, slabs)
         surcharge, step, may_be_less = _surcharge(whole, tax, apart, rates.society_surcharge, lambda inc: slab_tax_paise(inc, slabs), slabs[-1].rate_percent)
         rate = 0
-        workings = ["A co-operative society is taxed at 10% up to ₹10,000, 20% up to ₹20,000 and 30% above it (First Schedule, Paragraph B), with surcharge of 7% "
-                    "above ₹1 crore and 12% above ₹10 crore and marginal relief at both."]
+        steps = " and ".join(f"{b.rate_percent}% above {rupee_whole_text(b.above_paise)}" for b in rates.society_surcharge)
+        workings = ["A co-operative society is taxed at 10% up to ₹10,000, 20% up to ₹20,000 and 30% above it (First Schedule, Paragraph B), with surcharge of "
+                    f"{steps}, and marginal relief at each step."]
     elif regime == "115BAD":
         rate = rates.s115bad_rate_percent
         tax = income * rate // 100
         surcharge = (tax + apart.tax_paise) * flat // 100
         workings = [f"§115BAD: {rate}%, with surcharge at a flat {flat}% whatever the income. The option, once used, applies to every later year."]
     else:
+        if rates.s115bae_rate_percent is None:
+            raise ValueError(f"Section 115BAE did not exist in FY {rates.fy}")          # the engine refuses it in words before it comes here
         rate, other_rate = rates.s115bae_rate_percent, rates.s115bae_other_income_rate_percent
         tax, other = _split_by_manufacture(income, other_income_paise, rate, other_rate)
         surcharge = (tax + apart.tax_paise) * flat // 100

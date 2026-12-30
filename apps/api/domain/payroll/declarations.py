@@ -77,7 +77,7 @@ from typing import Optional
 from domain.income_tax.itr_engine import (
     Deductions80C, Deductions80D, HRADetails, ITRComputeRequest, ITREngine,
 )
-from domain.income_tax.statutory_rates import rates_for
+from domain.income_tax.statutory_rates import new_regime_is_the_default, rates_for
 from domain.payroll import age as age_domain
 from domain.money_sentence import rupee_text
 from domain.pan import is_pan
@@ -282,9 +282,10 @@ def validate(decl: Declaration) -> list[str]:
 
     if decl.regime not in VALID_REGIMES:
         problems.append(
-            f"Tax regime {decl.regime!r} is not one of {VALID_REGIMES}. Under "
-            f"{provision('default_regime', fy_label=decl.fy)} the new regime is the default, so an unreadable "
-            f"intimation is not the same as an old-regime one."
+            f"Tax regime {decl.regime!r} is not one of {VALID_REGIMES}. "
+            + (f"Under {provision('default_regime', fy_label=decl.fy)} the new regime is the default, so an unreadable "
+               f"intimation is not the same as an old-regime one." if new_regime_is_the_default(decl.fy) else
+               f"In {decl.fy} the new regime was the employee's own choice and the old one applied without it.")
         )
     if decl.status not in VALID_STATUSES:
         problems.append(f"Status {decl.status!r} is not one of {VALID_STATUSES}.")
@@ -457,8 +458,8 @@ def _build_request(
     cannot disagree about what was claimed — a second copy of this mapping is
     exactly the drift this module exists to avoid.
 
-    `decl` of None is not a special case: it is an employee on the default
-    regime with nothing claimed, and it reproduces what payroll computed before
+    `decl` of None is not a special case: it is an employee on the YEAR's default
+    regime (the old one before FY 2023-24, POST-A-959) with nothing claimed, and it reproduces what payroll computed before
     declarations existed.
     """
     # Part III of the First Schedule: a resident of sixty or more AT ANY TIME
@@ -477,7 +478,7 @@ def _build_request(
     req = ITRComputeRequest(
         gross_salary_paise=max(0, projected_annual_salary_paise),
         fy=fy,
-        use_new_regime=True if decl is None else decl.uses_new_regime,
+        use_new_regime=new_regime_is_the_default(fy) if decl is None else decl.uses_new_regime,
         employer_nps_80ccd2_paise=max(0, employer_nps_paise),
         salary_for_80ccd2_paise=salary_for_80ccd2_paise,
         is_government_employee=is_government_employee,

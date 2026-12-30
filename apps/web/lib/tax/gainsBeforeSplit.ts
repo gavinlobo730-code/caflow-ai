@@ -14,7 +14,7 @@ import { splitIsStated } from "./gainsSplitStated.ts";
 
 /** One year of GET /api/income-tax/financial-years. The years this build can compute are the server's to state:
  *  hard-coding them on the screen is what once let the picker offer a year the engine held no rates for. */
-export interface SupportedFY { fy: string; verified: boolean; capital_gains_split_on?: string | null }
+export interface SupportedFY { fy: string; verified: boolean; capital_gains_split_on?: string | null; default_regime?: "new" | "old" }
 
 /** One amount box of the computation screen's grid (`relief` names the relief a box is shown for, where it has one). */
 export interface GainBox { label: string; value: string; set: (v: string) => void; hint?: string; relief?: string }
