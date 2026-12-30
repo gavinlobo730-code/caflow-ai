@@ -14,6 +14,9 @@ from typing import Iterable, Optional
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 
+#: The storage bucket every client's document is kept in, under `{firm}/{client}/`.
+BUCKET = "Documents"
+
 #: The mock-mode store.
 MOCK_ROWS: list[dict] = []
 
@@ -46,6 +49,17 @@ def for_clients(db, firm_id: str, allowed: Optional[set], *, without: Optional[s
     rows.sort(key=lambda r: str(r.get("id") or ""))
     rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
     return rows
+
+
+def a_live_document(db, firm_id: str, client_id: str, document_id: str, *, mock_rows: Iterable[dict] = MOCK_ROWS) -> Optional[dict]:
+    """One document of this client that has not been deleted, or None: what a workflow the document started is given to read (POST-A-051)."""
+    if db is None:
+        return next((dict(r) for r in _live(mock_rows, firm_id) if r.get("client_id") == client_id and str(r.get("id")) == document_id), None)
+    if not document_id:
+        return None
+    rows = (privileged_for(db).table("client_documents").select("id, client_id, file_name, file_path, mime_type, doc_type")
+            .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").limit(1).execute().data or [])
+    return rows[0] if rows else None
 
 
 def live_count(db, firm_id: str, client_id: str, *, mock_rows: Iterable[dict] = MOCK_ROWS) -> int:

@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { PreparedByAi, type Prepared, type Words } from "@/components/workflows/PreparedByAi";
 
 interface Approval {
   id: string;
@@ -34,7 +35,14 @@ interface Approval {
   template_name?: string;
   client_name?: string;
   client_id?: string;
+  /** What the AI prepared for this approval, whom a message would go to, and why this person cannot answer it (POST-A-051). */
+  prepared?: Prepared | null;
+  goes_to?: { emails: string[]; why_nobody: string | null } | null;
+  refused?: string | null;
 }
+
+/** A drafted message as it stands: the AI's words until somebody changes them. */
+const draftedWords = (a: Approval): Words => ({ subject: a.prepared?.subject ?? "", message: a.prepared?.message ?? "" });
 
 function isOverdue(due?: string) {
   if (!due) return false;
@@ -57,6 +65,8 @@ export default function ApprovalsPage() {
   const [responding, setResponding] = useState<string | null>(null);
   const [respondError, setRespondError] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [words, setWords] = useState<Record<string, Words>>({});
+  const [outcome, setOutcome] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,8 +94,12 @@ export default function ApprovalsPage() {
   const respond = async (id: string, decision: "approved" | "rejected") => {
     setResponding(id);
     setRespondError(null);
+    setOutcome(null);
     try {
-      await api.workflowEngine.respondApproval(id, { decision, response_notes: notes[id] || undefined });
+      const res = (await api.workflowEngine.respondApproval(id, { decision, response_notes: notes[id] || undefined, ...(decision === "approved" ? words[id] : undefined) })) as
+        { success?: boolean; error?: string; data?: { outcome?: string | null } };
+      if (res.success === false) throw new Error(res.error ?? "Couldn't record your response. Please try again.");
+      setOutcome(res.data?.outcome ?? null);
       await load();
     } catch (e) {
       setRespondError(e instanceof Error ? e.message : "Couldn't record your response. Please try again.");
@@ -150,6 +164,10 @@ export default function ApprovalsPage() {
           </div>
         )}
 
+        {outcome && (
+          <p role="status" className="rounded-lg border border-ps-border bg-white px-4 py-2.5 text-sm text-ps-body">{outcome}</p>
+        )}
+
         {win && !loading && !loadError && (
           <ListWindowNotice
             hasMore={win.hasMore}
@@ -208,6 +226,12 @@ export default function ApprovalsPage() {
                         <p className="text-xs text-ps-label mt-1">{approval.description}</p>
                       )}
 
+                      {approval.prepared && (
+                        <PreparedByAi prepared={approval.prepared} goesTo={approval.goes_to}
+                          {...(approval.status === "pending" && !approval.refused
+                            ? { words: words[approval.id] ?? draftedWords(approval), onWords: (w: Words) => setWords((prev) => ({ ...prev, [approval.id]: w })) } : {})} />
+                      )}
+
                       {typeof approval.context_data?.client_name === "string" && (
                         <div className="flex items-center gap-1 mt-2 text-xs text-ps-label">
                           <Building2 size={11} />
@@ -245,7 +269,10 @@ export default function ApprovalsPage() {
                   </div>
 
                   {/* Response section for pending */}
-                  {approval.status === "pending" && (
+                  {approval.status === "pending" && approval.refused && (
+                    <p className="mt-4 pt-4 border-t border-ps-border text-xs text-ps-label">{approval.refused}</p>
+                  )}
+                  {approval.status === "pending" && !approval.refused && (
                     <div className="mt-4 pt-4 border-t border-ps-border">
                       <textarea aria-label="Notes on your decision (optional)"
                         placeholder="Optional notes..."

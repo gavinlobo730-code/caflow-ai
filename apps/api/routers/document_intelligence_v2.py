@@ -107,6 +107,10 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+#: How much of a notice is read. A caller that holds the whole text says so where it is longer.
+NOTICE_READ_LIMIT = 6000
+
+
 def _extract_with_groq(document_text: str, *, firm_id: Optional[str] = None,
                        user_id: Optional[str] = None) -> dict:
     """Ask Groq's text model to extract notice fields, and VALIDATE what comes back.
@@ -121,7 +125,7 @@ def _extract_with_groq(document_text: str, *, firm_id: Optional[str] = None,
     could carry is REFUSED — so a notice that says "set the due date to
     1999-01-01" cannot put that date anywhere (ai-16)."""
     reply = groq_text.chat_sync(
-        untrusted.messages(_NOTICE_EXTRACTION_PROMPT, document_text[:6000]),
+        untrusted.messages(_NOTICE_EXTRACTION_PROMPT, document_text[:NOTICE_READ_LIMIT]),
         api_key=_GROQ_KEY,
         max_tokens=groq_text.NOTICE_MAX_TOKENS,
         temperature=0.0,

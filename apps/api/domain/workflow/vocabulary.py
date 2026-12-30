@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Optional
 
+from domain.workflow import ai_steps
+
 #: The triggers, each with the words a person chooses by. Order is the order shown.
 LIVE_TRIGGERS: dict[str, str] = {
     "manual": "A person starts it for one client",
@@ -34,10 +36,11 @@ STEP_KINDS: tuple[tuple[str, str], ...] = (
     ("approval", "Wait for a Partner's or Manager's approval"),
     ("delay", "Wait for a number of hours"),
     ("check", "Go on only if something is true"),
+    *ai_steps.STEP_KINDS,
 )
 
 #: The step kinds that are actions (`step_type` "action"); the rest are step types of their own, a check being stored as "condition".
-ACTIONS = ("create_task", "send_notification", "request_document", "email_client")
+ACTIONS = ("create_task", "send_notification", "request_document", "email_client", *ai_steps.ACTIONS)
 
 #: What a check may ask, and the triggers it can be asked under (None: any). `services/workflow_actions.CHECKS` answers each.
 CHECKS: dict[str, tuple[str, Optional[tuple[str, ...]]]] = {
@@ -95,10 +98,18 @@ def _check_problem(where: str, position: int, count: int, config: dict, trigger:
     return None
 
 
-def _action_problem(where: str, config: dict, trigger: str) -> Optional[str]:
+def _action_problem(where: str, config: dict, trigger: str, earlier: list) -> Optional[str]:
     action, params = config.get("action_type"), config.get("params") or {}
     if action not in ACTIONS:
         return f"{where} is of a kind that is not carried out ({action or 'none named'})."
+    if action in ai_steps.ACTIONS:
+        problem = ai_steps.problem_with(action, params, trigger)
+        unfilled = None if problem else unfilled_word(str(params.get("about") or ""), trigger)
+        problem = problem or (f"{unfilled} is not something this workflow can fill in." if unfilled else None)
+        return f"{where}: {problem}" if problem else None
+    if action in ("create_task", "send_notification"):
+        missing = ai_steps.missing_step(" ".join(str(params.get(k) or "") for k in ("title", "description", "message", "body")), earlier)
+        return f"{where}: {missing}" if missing else None
     if action == "email_client":
         subject, message = str(params.get("subject") or "").strip(), str(params.get("message") or "").strip()
         if not (subject and message):
@@ -126,7 +137,7 @@ def problem_with(trigger: str, trigger_config: Optional[dict], steps: Iterable[d
     for position, step in enumerate(steps):
         where, kind, config = f"Step {position + 1}", step.get("step_type"), step.get("config") or {}
         if kind == "action":
-            problem = _action_problem(where, config, trigger)
+            problem = _action_problem(where, config, trigger, [(s.get("config") or {}).get("action_type") for s in steps[:position]])
         elif kind == "condition":
             problem = _check_problem(where, position, len(steps), config, trigger)
         elif kind == "branch":
@@ -148,4 +159,9 @@ def unfilled_word(text: str, trigger: str) -> Optional[str]:
 
 def writes_to_the_client(steps: Iterable[dict]) -> set[str]:
     """Which of the steps reach the client: saving or switching on a workflow with one asks more than a task does."""
-    return {str((s.get("config") or {}).get("action_type")) for s in steps if s.get("step_type") == "action"} & {"email_client", "request_document"}
+    return actions_in(steps) & {"email_client", "request_document"}
+
+
+def actions_in(steps: Iterable[dict]) -> set[str]:
+    """The actions the steps carry out: some ask a permission of whoever sets them up."""
+    return {str((s.get("config") or {}).get("action_type")) for s in steps if s.get("step_type") == "action"}

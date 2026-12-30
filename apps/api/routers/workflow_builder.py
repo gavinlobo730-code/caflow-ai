@@ -13,9 +13,9 @@ from core.authz import assert_client_access, effective_client_ids, filter_by_cli
 from core.list_window import probe, split
 from core.db_errors import error_code
 from core.permissions import can_user, rbac
-from domain.workflow import vocabulary
+from domain.workflow import ai_steps, vocabulary
 from repositories.workflow_repository import IN_FLIGHT_STATUSES
-from services import workflow_actions, workflow_schedule_service  # noqa: F401 — the first registers the steps and checks a run may reach
+from services import workflow_actions, workflow_ai_steps, workflow_schedule_service  # noqa: F401 — the first registers the steps and checks a run may reach
 
 router = APIRouter(prefix="/api/workflows", tags=["Workflows Phase 10"])
 
@@ -130,6 +130,9 @@ def builder_options(current_user: dict = Depends(rbac("task", "read"))):
         "step_kinds": [{"key": key, "label": label} for key, label in starters.STEP_KINDS if _may_use(current_user, key)],
         "checks": [{"key": key, "label": label, "triggers": list(only) if only else None} for key, (label, only) in vocabulary.CHECKS.items()],
         "every": [{"key": key, "label": label} for key, label in vocabulary.EVERY.items()],
+        "ai": {"read_as": [{"key": k, "label": v} for k, v in ai_steps.READ_AS.items()], "summary_of": [{"key": k, "label": v} for k, v in ai_steps.SUMMARY_OF.items()],
+               "purposes": [{"key": k, "label": v} for k, v in ai_steps.PURPOSES.items()], "document_triggers": list(ai_steps.DOCUMENT_TRIGGERS),
+               "words": [{"word": word, "made_by": action} for word, action in ai_steps.WORDS_OF.items()]},
         "filled_in": [{"word": word, "deadline_only": deadline_only} for word, deadline_only in vocabulary.FILLED_IN.items()],
         "may_choose_all_clients": _sees_every_client(current_user),
         "starter_days_before": starters.STARTER_DAYS_BEFORE,
@@ -191,10 +194,14 @@ def restore_template(template_id: str, current_user: dict = Depends(rbac("task",
 
 #: What a step that reaches the client asks beyond `task:write`: the pair the same act asks where a person does it by hand (a document request), and, for a mail
 #: that goes by itself in the firm's name, the pair the firm's own reminder rule asks.
-_STEP_ASKS = {"request_document": ("portal", "write"), "email_client": ("firm", "admin")}
+#: An AI step (POST-A-051) asks what the same work asks by hand: writing to the client, or keeping a client's documents.
+_STEP_ASKS = {"request_document": ("portal", "write"), "email_client": ("firm", "admin"), "ai_client_message": ("portal", "write"),
+              "ai_read_document": ("document", "write"), "ai_summary": ("document", "write")}
 
 
 def _may_use(current_user: dict, kind: str) -> bool:
+    if kind in ai_steps.READS_THE_CLIENT and not workflow_ai_steps.may_read_clients(current_user["firm_id"]):
+        return False
     return kind not in _STEP_ASKS or can_user(current_user, *_STEP_ASKS[kind])
 
 
@@ -204,6 +211,11 @@ def _refuse_what_cannot_be_saved(current_user: dict, template: dict) -> None:
     problem = vocabulary.problem_with(str(template.get("trigger_type") or ""), template.get("trigger_config"), steps)
     if problem:
         raise HTTPException(422, problem)
+    used = vocabulary.actions_in(steps)
+    if used & set(ai_steps.READS_THE_CLIENT) and not workflow_ai_steps.may_read_clients(current_user["firm_id"]):
+        raise HTTPException(422, "The AI does not read clients' documents or messages for your firm, so a step that needs it cannot be saved. Leave that step out.")
+    if not all(_may_use(current_user, kind) for kind in used - {"email_client", "request_document"}):
+        raise HTTPException(403, "A step of this workflow uses the AI for work you do not have permission to do yourself. Leave that step out, or ask someone who may to save it.")
     if not all(_may_use(current_user, kind) for kind in vocabulary.writes_to_the_client(steps)):
         raise HTTPException(403, "A step of this workflow writes to the client by itself, which needs a permission you do not have. Leave that step out, or ask "
                                  "someone who may change the practice's settings to save it.")
@@ -447,7 +459,7 @@ def list_approvals(
             a["client_id"] = instance.get("client_id")
     # An approval has no client_id column — the enrichment above borrowed it
     # from the parent instance, and that is what the narrowing acts on.
-    approvals = _scope_by_instance(current_user, approvals)
+    approvals = workflow_ai_steps.shown(current_user, _scope_by_instance(current_user, approvals))
     return api_response(True, {
         "approvals": approvals, "returned": len(approvals), "has_more": has_more,
         "limit": limit, "max_limit": APPROVALS_LIST_MAX,
@@ -469,22 +481,27 @@ def respond_to_approval(
     if not existing:
         raise HTTPException(404, "Approval not found or already responded")
     _assert_instance_scope(current_user, existing["instance_id"])
+    refused = workflow_ai_steps.why_not_theirs(current_user, existing)
+    if refused:
+        raise HTTPException(403, refused)
+    context = workflow_ai_steps.as_approved(existing, payload) or existing.get("context_data") or {}
     # Signature is (firm_id, approval_id, decision, response_notes,
     # responder_id) — the old call swapped the last two, persisting the
     # responder's id as the notes and the notes as the responder.
     approval = _repo().respond_approval(
-        firm_id, approval_id, payload.decision, payload.response_notes or "", user_id)
+        firm_id, approval_id, payload.decision, payload.response_notes or "", user_id, context_data=context)
     if not approval:
         raise HTTPException(404, "Approval not found or already responded")
     # Resume/cancel workflow
-    _engine().resume_after_approval(
+    run = _engine().resume_after_approval(
         firm_id,
         approval["instance_id"],
         approved=(payload.decision == "approved"),
         user_id=user_id,
         approval_step_id=approval.get("step_id"),
+        proposal=context.get("proposal"),
     )
-    return api_response(True, approval)
+    return api_response(True, {**approval, "outcome": workflow_ai_steps.outcome_of(run)})
 
 
 # ── Schedules ─────────────────────────────────────────────────────────────────

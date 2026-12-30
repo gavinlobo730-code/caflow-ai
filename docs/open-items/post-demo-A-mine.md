@@ -25,7 +25,6 @@ IDs `POST-A-NNN` are stable: never renumber; add new items at the next free numb
 
 ## AI
 
-- **POST-A-051** · `ai` · low · weeks — **AI steps inside workflow automation, each ending in an approval (ai-26).** The workflow engine has two actions and records others 'skipped', and no groq/genai import exists in any workflow module. Add approval-gated step types that use the gateway (domain/ai/groq_text): extract this document, summarise a thread or notice, draft a client message (document request or payment reminder) for a person to approve and send. A step with no model available must fail visibly, not be skipped, and nothing sends until approved. Depends on practice_management-07 (triggers/actions) and on the practice mail door (practice_mail_service, switched on by PRACTICE_MAIL_ENABLED, now wired) so drafting does not target a dead send path. _When: Owner parked until after the demo (part of 'which weeks-sized feature next'); behind practice_management-07._ — _Sources:_ ai-26 AI steps inside workflow automation, each ending in an approval — _Refs:_ rm/ai-26
 
 ## GST returns
 

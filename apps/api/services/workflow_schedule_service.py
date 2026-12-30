@@ -16,7 +16,7 @@ from core.observability import capture_soft_failure
 from domain.workflow import vocabulary
 from repositories.client_repository import client_repo
 from repositories.workflow_repository import workflow_repo
-from services import workflow_actions  # noqa: F401 — registers the steps and checks a run may reach
+from services import workflow_actions, workflow_ai_steps  # noqa: F401 — registers the steps and checks a run may reach
 
 
 def keep(firm_id: str, template: dict, user_id: Optional[str]) -> None:

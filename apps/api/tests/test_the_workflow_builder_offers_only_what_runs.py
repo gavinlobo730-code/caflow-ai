@@ -61,9 +61,10 @@ def test_every_trigger_the_builder_offers_can_be_saved_and_no_other_can():
 
 
 def test_every_step_kind_the_builder_offers_is_one_the_engine_carries_out():
-    """Two are the engine's own methods, the ones that reach the client are registered by the service that carries them out, and the rest are step types."""
+    """Two are the engine's own methods, the ones that reach the client and the ones the AI does are registered by the services that carry them out, and the rest are step
+    types."""
     from domain.workflow import outside, vocabulary
-    from services import workflow_actions  # noqa: F401
+    from services import workflow_actions, workflow_ai_steps  # noqa: F401
     src = (API / "domain" / "workflow_engine_v2.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     compared: set[str] = set()
@@ -73,7 +74,8 @@ def test_every_step_kind_the_builder_offers_is_one_the_engine_carries_out():
                 if isinstance(comp, ast.Constant) and isinstance(comp.value, str):
                     compared.add(comp.value)
     own = set(vocabulary.ACTIONS) & compared
-    assert own | set(outside.ACTIONS) == set(vocabulary.ACTIONS) and not own & set(outside.ACTIONS)
+    assert own | set(outside.ACTIONS) | set(outside.PREPARES) == set(vocabulary.ACTIONS) and not own & set(outside.ACTIONS)
+    assert set(outside.PREPARES) == set(outside.CARRIES), "an AI step whose approval would do nothing"
     assert {k for k, _ in starters.STEP_KINDS} - set(vocabulary.ACTIONS) == {"approval", "delay", "check"} and {"approval", "delay"} <= compared
     assert set(outside.CHECKS) == set(vocabulary.CHECKS)
 

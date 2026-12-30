@@ -51,7 +51,8 @@ export type AiDisclosureSurface =
   | "notice_extraction"
   | "assistant"
   | "copilot"
-  | "guide";
+  | "guide"
+  | "workflow";
 
 export interface AiDisclosureEntry {
   /** Every provider the backend behind this screen can send the content to. */
@@ -109,5 +110,12 @@ export const AI_DISCLOSURES: Record<AiDisclosureSurface, AiDisclosureEntry> = {
   guide: {
     providers: ["groq"],
     sentence: `Your question is sent to an AI service outside India that does not store what it is sent, with the names of ${PRODUCT_NAME}'s screens and nothing from your records. Anything shaped like a PAN or a GSTIN is replaced before it is sent; a name you type is sent as written.`,
+  },
+
+  // services/workflow_ai_steps.py: the firm's own words for a message, the text of a document or the client's portal messages go to Groq; a bill is read by
+  // routers/document_intelligence_v1, which sends a photo or a scan to Google Gemini as images. It happens on every run, with no click of its own.
+  workflow: {
+    providers: ["groq", "gemini"],
+    sentence: "Each run sends what an AI step works on (your words for a message, a document's text or the client's messages) to an AI service outside India that does not store what it is sent. PANs and GSTINs in a bill or a notice go as written. A photo or a scanned bill goes as images, to a service that does not use what it is sent to improve its products, and keeps it only for a limited time, to detect misuse or where the law requires.",
   },
 };

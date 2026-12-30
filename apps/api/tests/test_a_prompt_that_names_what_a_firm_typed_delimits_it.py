@@ -323,6 +323,7 @@ NOT_A_PROMPT = {
         "code and not by the firm",
     ("domain/banking/vision.py", "_to_txn"):
         "turns one row the model READ from a bank statement into a transaction; it builds no request to a model",
+    ("domain/workflow/ai_steps.py", "read_message"): "reads the subject and the body out of the model's ANSWER (POST-A-051); nothing it returns goes to a model",
     ("domain/practice/digest.py", "compliance_items"):
         "builds the digest item the user reads: client names go only into its `clients` list and the headline is built "
         "from counts; what the model is given is `narration_messages`, which sends headlines and no name "

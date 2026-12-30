@@ -11,3 +11,11 @@ from typing import Callable
 ACTIONS: dict[str, Callable[[str, str, dict, dict], dict]] = {}
 #: check -> (firm_id, client_id or None, run) -> whether it is true now.
 CHECKS: dict[str, Callable[[str, str | None, dict], bool]] = {}
+#: action type -> (firm_id, client_id, params, run) -> what a person is shown before anything is done with it (POST-A-051). The run then waits for their answer.
+PREPARES: dict[str, Callable[[str, str, dict, dict], dict]] = {}
+#: action type -> (firm_id, client_id, params, run, what was approved) -> what the approval did, recorded on the step.
+CARRIES: dict[str, Callable[[str, str, dict, dict, dict], dict]] = {}
+
+
+class NotYet(Exception):
+    """A step the AI cannot take this minute (too many requests at once): the run waits and asks again."""

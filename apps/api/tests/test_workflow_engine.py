@@ -155,9 +155,9 @@ class TestWorkflowRepository:
             "firm-001", "wfi-001", "step-002",
             "Test Approval", "Manager", "Approve", "Please review", {}
         )
-        responded = repo.respond_approval("firm-001", approval["id"], "approved", "Looks good", "user-001")
+        responded = repo.respond_approval("firm-001", approval["id"], "approved", "Looks good", "user-001", {"kept": 1})
         assert responded["status"] == "approved"
-        assert responded["response_notes"] == "Looks good"
+        assert responded["response_notes"] == "Looks good" and responded["context_data"] == {"kept": 1}
 
     def test_log_failure(self, repo):
         failure = repo.log_failure("firm-001", "wfi-001", "step-001", "ActionFailed", "Task creation failed")

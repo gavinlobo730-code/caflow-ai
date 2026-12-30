@@ -373,6 +373,7 @@ FEATURE_LABELS: dict[str, str] = {
     "statement_analysis": f"{AI_NAME} statement analysis",
     "practice_digest": f"{AI_NAME} practice digest",
     "guide": f"{AI_NAME} \"Where is…?\" guide",
+    "workflow_step": f"{AI_NAME} steps in workflows",
 }
 
 #: The company each call went to, by the name the status page shows. The provider is never hidden behind the product's

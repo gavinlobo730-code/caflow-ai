@@ -16,7 +16,9 @@ import { Field } from "@/components/ui/field";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
-import { blankStep, daysFromSaved, daysToSave, laterSteps, stepsFromSaved, stepsToSave, wholeNumber, type Days, type DraftStep, type SavedStep } from "@/lib/workflows/builderSteps";
+import { AiStepFields, wordsOfEarlierSteps, type AiChoices } from "@/components/workflows/AiStepFields";
+import { AiDisclosure } from "@/components/ai/AiDisclosure";
+import { blankStep, isAiStep, daysFromSaved, daysToSave, laterSteps, stepsFromSaved, stepsToSave, wholeNumber, type Days, type DraftStep, type SavedStep } from "@/lib/workflows/builderSteps";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 
@@ -41,6 +43,8 @@ export interface BuilderOptions {
   /** The words an e-mail to a client may leave for the run to fill in. */
   filled_in?: { word: string; deadline_only: boolean }[];
   may_choose_all_clients?: boolean;
+  /** What the steps the AI does may work on. */
+  ai?: AiChoices;
 }
 
 export interface EditableTemplate {
@@ -253,13 +257,14 @@ export function WorkflowBuilderDialog({
                   </Button>
                 </div>
               </div>
-              {s.kind !== "delay" && s.kind !== "check" && (
+              {isAiStep(s.kind) && <AiStepFields step={s} choices={options.ai} trigger={trigger} words={wordsFor(options, trigger)} onChange={(patch) => update(i, patch)} />}
+              {s.kind !== "delay" && s.kind !== "check" && !isAiStep(s.kind) && (
                 <Field label={s.kind === "request_document" ? "Which document" : s.kind === "email_client" ? "Subject" : "Title"} required>
                   <input className={BOX} value={s.title} onChange={(e) => update(i, { title: e.target.value })} maxLength={200} />
                 </Field>
               )}
               {WORDS[s.kind] && (
-                <Field label={WORDS[s.kind]} required={s.kind === "email_client"} hint={s.kind === "email_client" ? `The run fills in ${wordsFor(options, trigger)}.` : undefined}>
+                <Field label={WORDS[s.kind]} required={s.kind === "email_client"} hint={s.kind === "email_client" ? `The run fills in ${wordsFor(options, trigger)}.` : wordsOfEarlierSteps(options.ai, steps.slice(0, i), s.kind)}>
                   <textarea className={BOX} rows={2} value={s.description} onChange={(e) => update(i, { description: e.target.value })} />
                 </Field>
               )}
@@ -336,6 +341,7 @@ export function WorkflowBuilderDialog({
             ))}
           </div>
         </div>
+        {steps.some((s) => isAiStep(s.kind)) && <AiDisclosure surface="workflow" />}
         {error && <p role="alert" className="text-sm text-state-problem">{error}</p>}
       </div>
     </Modal>

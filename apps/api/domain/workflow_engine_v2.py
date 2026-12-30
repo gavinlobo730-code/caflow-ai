@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, Any
 from core.db_errors import error_code
 from core.ist_clock import ist_today
-from domain.workflow import outside
+from domain.workflow import ai_steps, outside
 import calendar
 import re
 
@@ -505,7 +505,7 @@ class WorkflowEngineV2:
                 self._repo.update_instance_status(
                     firm_id, instance["id"], WAITING_DELAY,
                     current_step_id=step_id,
-                    context_data={**context, RESUME_AT: pause.resume_at},
+                    context_data={**context, RESUME_AT: pause.resume_at, **({RESUME_HERE: True} if pause.here else {})},
                 )
                 self._repo.log_execution(instance["id"], firm_id, "delay_waiting",
                                          {"step_id": step_id, "resume_at": pause.resume_at})
@@ -628,6 +628,9 @@ class WorkflowEngineV2:
         step_type = step["step_type"]
         config = step.get("config", {})
 
+        if step_type == "action" and config.get("action_type") in ai_steps.ACTIONS:
+            self._prepare(step, config, instance, context, firm_id)     # always a pause: for the background, then for a person
+
         if step_type == "action":
             result = self._execute_action(config, instance, context, firm_id)
             return result, step.get("next_step_id")
@@ -690,6 +693,43 @@ class WorkflowEngineV2:
 
         return {}, step.get("next_step_id")
 
+    def _prepare(self, step: dict, config: dict, instance: dict, context: dict, firm_id: str) -> None:
+        """A step the AI does (POST-A-051): what it made is put to a person, and the run waits for them. Raises, always.
+
+        It runs in the background, a minute or so after the run reaches it: a run is often started by somebody uploading a file or by a client on the portal,
+        and they are not kept waiting for an AI's answer. A failure is the step's own sentence and stops the run (`_run_from`); it is not tried three times over,
+        because the AI's gateway has already tried again."""
+        if not instance.get(IN_BACKGROUND):
+            raise _DelayPause(step["id"], datetime.now(timezone.utc).isoformat(), here=True)
+        action, params = config["action_type"], config.get("params") or {}
+        prepare = outside.PREPARES.get(action)
+        if prepare is None:
+            raise WorkflowStepValidationError(f"This step is of a kind that is not carried out ({action}), so the run stopped here.")
+        client_id = self._client_for(action, instance, context, firm_id)
+        try:
+            proposal = prepare(firm_id, client_id, params, {"instance": instance, "context": context, "due_day": self._task_due_date(params, instance, context)})
+        except outside.NotYet:
+            raise _DelayPause(step["id"], (datetime.now(timezone.utc) + timedelta(minutes=2)).isoformat(), here=True) from None
+        approval = self._repo.create_approval(
+            firm_id=firm_id, instance_id=instance["id"], step_id=step["id"], step_name=step["name"], approver_role=params.get("approver_role") or "Partner",
+            title=step["name"], description="", context_data={**context, PROPOSAL: {**proposal, "action": action}},
+            due_at=(datetime.now(timezone.utc) + timedelta(hours=48)).isoformat())
+        self._repo.update_instance_status(firm_id, instance["id"], "waiting_approval", current_step_id=step["id"], context_data=dict(context))
+        raise _ApprovalPause(approval["id"])
+
+    def _carry_out(self, step: Optional[dict], instance: dict, context: dict, firm_id: str, approved: Optional[dict]) -> dict:
+        """What an approval of an AI's work does: send the message as it was approved, or hand the approved words to the steps after. Nothing for a plain approval."""
+        config = (step or {}).get("config") or {}
+        action = config.get("action_type")
+        if action not in ai_steps.ACTIONS:
+            return {}
+        carry = outside.CARRIES.get(action)
+        if carry is None or not approved:
+            raise WorkflowStepValidationError("What was approved is not on record, so nothing was done with it.")
+        params = config.get("params") or {}
+        return carry(firm_id, self._client_for(action, instance, context, firm_id), params,
+                     {"instance": instance, "context": context, "due_day": self._task_due_date(params, instance, context)}, approved)
+
     @staticmethod
     def _task_due_date(params: dict, instance: dict, context: dict) -> Optional[str]:
         """The day a step's task is due: the date the step names, or, for a step that says `due_on_the_deadline` (the starter
@@ -742,7 +782,7 @@ class WorkflowEngineV2:
         if action_type == "create_task":
             return self._create_task(params, instance, context, firm_id)
         if action_type == "send_notification":
-            return self._send_notification(params, instance, firm_id)
+            return self._send_notification({k: ai_steps.with_approved_words(v, context) for k, v in params.items()}, instance, firm_id)
         carry_out = outside.ACTIONS.get(action_type)
         if carry_out is None:
             raise WorkflowStepValidationError(f"This step is of a kind that is not carried out ({action_type or 'none named'}), so the run stopped here.")
@@ -758,8 +798,8 @@ class WorkflowEngineV2:
         task_fields = {
             "firm_id": firm_id,
             "client_id": client_id,
-            "title": params.get("title", "Workflow Task"),
-            "description": params.get("description")
+            "title": ai_steps.with_approved_words(params.get("title", "Workflow Task"), context)[:TASK_TITLE_LIMIT],
+            "description": ai_steps.with_approved_words(params.get("description"), context)
                 or f"Created by workflow instance {instance['id']}",
             "status": "todo",
             "priority": priority,
@@ -818,8 +858,10 @@ class WorkflowEngineV2:
         approved: bool,
         user_id: str,
         approval_step_id: Optional[str] = None,
+        proposal: Optional[dict] = None,
     ) -> Optional[dict]:
-        """Continue workflow execution after an approval decision.
+        """Continue workflow execution after an approval decision. `proposal` is what an AI step made, as it was approved (POST-A-051): the
+        approval is what sends it, or hands its words to the steps after, and the run stops in words where that could not be done.
 
         If rejected the instance is cancelled. If approved, execution goes on
         from the step AFTER the approval, through the same loop a fresh run uses
@@ -858,15 +900,22 @@ class WorkflowEngineV2:
         step_map: dict[str, dict] = {s["id"]: s for s in steps}
         logs = self._repo.list_action_logs(instance_id)
         paused = [log for log in logs if log.get("status") == "paused"]
+        approval_step = step_map.get(paused[-1].get("step_id") if paused else approval_step_id)
+        context = dict(instance.get("context_data") or {})
+        decided = {"decision": "approved", "approved_by": user_id}
+        try:
+            done = self._carry_out(approval_step, instance, context, firm_id, proposal)
+        except Exception as exc:  # noqa: BLE001 — whatever stopped it, the run says so and does not go on as if it were done
+            return self._approved_and_not_done(instance, firm_id, paused, decided, exc)
+        outcome = "skipped" if done.pop("_action_status", None) == "skipped" else "success"
+        context.update(done)
         if paused:
             # The approval step is done now: say so in its log, so the run's
             # history does not end with a step "paused" on a finished run.
             self._repo.update_action_log(
-                paused[-1]["id"], "success",
-                result_data={"decision": "approved", "approved_by": user_id},
+                paused[-1]["id"], outcome, result_data={**decided, **done},
                 firm_id=firm_id, instance_id=instance_id,
             )
-        approval_step = step_map.get(paused[-1].get("step_id") if paused else approval_step_id)
         if approval_step:
             after = approval_step.get("next_step_id")
             current_step = step_map.get(after) if after else None
@@ -876,11 +925,19 @@ class WorkflowEngineV2:
         # What the run has already done is what it may not do again, and what it
         # has already spent of its step budget.
         visited = {log["step_id"] for log in logs if log.get("step_id")}
-        context = dict(instance.get("context_data") or {})
         self._run_from(instance, steps, current_step, context, firm_id,
                        visited=visited, steps_executed=len(logs))
-        return self._repo.get_instance(firm_id, instance_id) or instance
+        return {**(self._repo.get_instance(firm_id, instance_id) or instance), "done": done}
 
+    def _approved_and_not_done(self, instance: dict, firm_id: str, paused: list[dict], decided: dict, exc: Exception) -> dict:
+        """The run of an approval that was given and could not be carried out (a message nobody could be sent): it stops, and says why."""
+        _logger.exception("What an approval settled could not be carried out")
+        why = str(exc) if isinstance(exc, WorkflowStepValidationError) else "What was approved could not be carried out, so the run stopped here."
+        if paused:
+            self._repo.update_action_log(paused[-1]["id"], "failed", result_data=decided, error_message=why, firm_id=firm_id, instance_id=instance["id"])
+        self._repo.update_instance_status(firm_id, instance["id"], "failed", failed_at=datetime.now(timezone.utc).isoformat(), error_message=why)
+        self._repo.log_execution(instance["id"], firm_id, "failed", {"error": why})
+        return self._repo.get_instance(firm_id, instance["id"]) or instance
 
     # ── Resume after a delay ──────────────────────────────────────────────────
 
@@ -895,12 +952,17 @@ class WorkflowEngineV2:
         has been deleted fails in words instead of waiting for ever."""
         now = now or datetime.now(timezone.utc)
         out: list[dict] = []
+        asked = 0
         for waiting in waiting_runs:
             resume_at = (waiting.get("context_data") or {}).get(RESUME_AT)
             moment = _parse_moment(resume_at)
             if moment is not None and moment > now:
                 continue
             firm_id, instance_id = waiting["firm_id"], waiting["id"]
+            here = bool((waiting.get("context_data") or {}).get(RESUME_HERE))
+            if here and asked >= AI_STEPS_A_TICK:
+                continue                                    # the next tick takes it: an AI's answers must not hold up everything else that waits
+            asked += here
             if not self._repo.claim_instance(firm_id, instance_id, WAITING_DELAY, "running"):
                 continue
             if moment is None:
@@ -927,11 +989,11 @@ class WorkflowEngineV2:
             delay_key = paused[-1].get("step_id") if paused else waiting.get("current_step_id")
             delay_step = step_map.get(str(delay_key)) if delay_key else None
             after = (delay_step or {}).get("next_step_id")
-            current_step = step_map.get(after) if after else None
-            context = {k: v for k, v in (waiting.get("context_data") or {}).items() if k != RESUME_AT}
+            current_step = delay_step if here else (step_map.get(after) if after else None)
+            context = {k: v for k, v in (waiting.get("context_data") or {}).items() if k not in (RESUME_AT, RESUME_HERE)}
             self._repo.log_execution(instance_id, firm_id, "delay_resumed", {"resume_at": resume_at})
-            visited = {log["step_id"] for log in logs if log.get("step_id")}
-            out.append(self._run_from(waiting, steps, current_step, context, firm_id,
+            visited = {log["step_id"] for log in logs if log.get("step_id")} - ({delay_step["id"]} if here and delay_step else set())
+            out.append(self._run_from({**waiting, IN_BACKGROUND: True}, steps, current_step, context, firm_id,
                                       visited=visited, steps_executed=len(logs)))
         return out
 
@@ -939,6 +1001,16 @@ class WorkflowEngineV2:
 #: The status of a run that is waiting out a delay step, and the key in its context that says until when (an ISO moment in UTC).
 WAITING_DELAY = "waiting_delay"
 RESUME_AT = "_resume_at"
+#: In that context: the run goes on AT the step it stopped at, which is one the background does (POST-A-051), and not at the one after.
+RESUME_HERE = "_resume_here"
+#: The most AI steps one tick begins: each may take half a minute, and the tick also starts what is due.
+AI_STEPS_A_TICK = 5
+#: On the run handed to the steps by the minute tick, never stored: this is the background, where an AI step may take its time.
+IN_BACKGROUND = "_in_background"
+#: In an approval's context: what the AI prepared, as the person is shown it.
+PROPOSAL = "proposal"
+#: The most a task's title holds once an earlier step's words are put in it.
+TASK_TITLE_LIMIT = 300
 #: The longest a delay may wait. A year: a figure past it is a typing mistake, not a plan.
 MAX_DELAY_HOURS = 24 * 366
 
@@ -968,8 +1040,8 @@ def _parse_moment(value: Any) -> Optional[datetime]:
 
 class _DelayPause(Exception):
     """Raised to halt a run at a delay step until its moment has passed."""
-    def __init__(self, step_id: str, resume_at: str) -> None:
-        self.step_id, self.resume_at = step_id, resume_at
+    def __init__(self, step_id: str, resume_at: str, *, here: bool = False) -> None:
+        self.step_id, self.resume_at, self.here = step_id, resume_at, here
         super().__init__(f"Waiting until {resume_at}")
 
 

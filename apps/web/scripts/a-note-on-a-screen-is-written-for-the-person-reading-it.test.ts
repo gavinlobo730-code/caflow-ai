@@ -88,8 +88,12 @@ const ROLE_NAMED = /\b(?:open|visible|available|limited|restricted) to (?:Partne
 // the screen-access table leaves to the role.
 // components/team/MemberAccessDrawer.tsx (POST-A-879): the practice's own records and its fee billing are a Partner's by role on the
 // server too (`permission_words.PARTNERS_ALONE`), and the access screen says why those boxes cannot be ticked for anybody else.
+// components/workflows/AiStepFields.tsx (POST-A-051): the box that says who approves what the AI prepared. The step stores a role and the
+// server compares the person's ROLE with it (`workflow_ai_steps.why_not_theirs` asks `is_at_least`), so a Partner may stand in for a
+// Manager and no tick makes anybody else an approver.
 const ROLE_NAMED_TRUE: Record<string, number> = {
   "components/practice/PartnerGuard.tsx": 1, "app/pipeline/page.tsx": 1, "components/team/MemberAccessDrawer.tsx": 1,
+  "components/workflows/AiStepFields.tsx": 1,
 };
 
 // EMPTY since 27-11-2026 (POST-A-556): the nineteen sentences were read against what the code asks and each now names the

@@ -1091,7 +1091,10 @@ class WorkflowRepository(BaseRepository):
         decision: str,
         response_notes: str,
         responder_id: str,
+        context_data: dict,
     ) -> Optional[dict]:
+        """Answer an approval that is still waiting. `context_data` is what it holds from then on: what it held, or an AI's message as it was approved
+        (POST-A-051)."""
         if _USE_MOCK:
             for a in MOCK_APPROVALS:
                 if a["id"] == approval_id and a["firm_id"] == firm_id and a["status"] == "pending":
@@ -1099,6 +1102,7 @@ class WorkflowRepository(BaseRepository):
                     a["responded_at"] = _now()
                     a["responder_id"] = responder_id
                     a["response_notes"] = response_notes
+                    a["context_data"] = context_data
                     a["updated_at"] = _now()
                     return a
             return None
@@ -1112,6 +1116,7 @@ class WorkflowRepository(BaseRepository):
                 "responder_id": responder_id,
                 "response_notes": response_notes,
                 "updated_at": _now(),
+                "context_data": context_data,
             })
             .eq("id", approval_id)
             .eq("firm_id", firm_id)
