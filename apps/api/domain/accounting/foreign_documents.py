@@ -42,11 +42,3 @@ def refusal_for_a_bank_line(number: str, currency: str, *, is_bill: bool) -> str
     return (f"{_noun(is_bill)} {number} is billed in {currency}, and a bank line is in rupees. Matching the line to it here would "
             f"settle its rupee amount and leave its {currency} amount outstanding. Open the line, choose to settle {_noun(is_bill).lower()}s, and say how much "
             f"{currency} it paid; or record the {act} in {currency}, with the rate the money moved at, from the {party}'s page. Nothing was posted.")
-
-
-def refusal_for_a_party_credit(number: str, currency: str, *, is_bill: bool) -> str:
-    """A party's credit, which is held in rupees, applied to a document billed in a foreign currency."""
-    act = "payment" if is_bill else "receipt"
-    return (f"{_noun(is_bill)} {number} is billed in {currency}, and a party's credit is held in rupees. Applying it here would "
-            f"settle the rupee amount and leave the {currency} amount outstanding. Record a {act} in {currency} instead. "
-            "Nothing was applied.")

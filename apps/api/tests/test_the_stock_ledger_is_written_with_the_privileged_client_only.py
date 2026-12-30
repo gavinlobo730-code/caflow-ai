@@ -1,22 +1,18 @@
-"""The party-credit tables, the stock ledger and the item's cached stock figures are written with the privileged client, and by nothing else
-(ledger POST-A-299 and POST-A-327).
+"""The stock ledger and the item's cached stock figures are written with the privileged client, and by nothing else
+(ledger POST-A-299 and POST-A-327). It held the two party-credit tables too until POST-A-972 removed the code that used them.
 
 THE DEFECT
-    `party_credit_balances` (the figure `apply_credit` trusts to settle a document), `party_credit_ledger` (the trail behind it)
-    and `inventory_stock_ledger` (the chain every movement is priced from, whose deltas tie to the Inventory control account)
-    are writable by every signed-in member of the firm: a firm policy and nothing else. The migration that follows this change
-    revokes the writes from `authenticated`, so their writers have to be on the privileged client BEFORE it applies, or every
-    movement and credit operation answers 42501 in production while passing in mock mode (a double accepts any caller). The
-    privileged client is a superset of what the request's client could write, so this change is safe on today's grants too. The
-    real-Postgres half is the file of the migration.
+    `inventory_stock_ledger` (the chain every movement is priced from, whose deltas tie to the Inventory control account) was
+    writable by every signed-in member of the firm: a firm policy and nothing else. Migration 536 revoked the write from
+    `authenticated`, so its writers have to be on the privileged client, or every movement answers 42501 in production while
+    passing in mock mode (a double accepts any caller). The real-Postgres half is the file of the migration.
 
 WHAT IS HELD (no database)
-    * (source, derived from the AST of every module of the API, `scripts/` included) the only code that writes the three tables is
-      the set of functions named below, each through the client its helper returned (`_credit_db` in the credit service,
-      `ledger_writer` in the inventory service) and never through the `db` it was handed; a query kept in a variable, the table's
+    * (source, derived from the AST of every module of the API, `scripts/` included) the only code that writes the table is
+      the set of functions named below, each through the client its helper returned (`ledger_writer` in the inventory service) and never through the `db` it was handed; a query kept in a variable, the table's
       name held in a constant, `.from_`, a module-level statement and SQL text are each shown to the detector and each must fire;
-    * the two helpers are the only functions of those modules that name a privileged client (by the accessor names listed in the
-      test, however imported), and the privileged receiver is used ONLY to write the three tables: a read, a compare-and-set on
+    * the helper is the only function of those modules that names a privileged client (by the accessor names listed in the
+      test, however imported), and the privileged receiver is used ONLY to write the table: a read, a compare-and-set on
       the catalogue or a document-table update moved onto it would take row security away from a statement that relies on it;
     * the item's CACHED STOCK FIGURES (`service_catalogue.stock_qty_units`, `avg_cost_paise`, `stock_version`, a copy of the
       ledger's last row, which the catalogue's Stock column, the product form's "stock already started" gate, the item ledger's
@@ -25,13 +21,11 @@ WHAT IS HELD (no database)
       refused ledger insert, and the opening-stock batch's upsert (`_write_opening_cache`, fed by `seed_opening_balances_batch`). The privileged client carries no row security, so the first two name the firm and the
       client, and the batch hands the upsert only the rows whose id the caller's own client reads as that firm's and that
       client's. A catalogue edit of anything else (the name, the rate) stays on the request's client;
-    * the browser does not `.from()` any of them;
-    * the helpers hand out the privileged client where there is one, the request's own where there is none (mock mode), and
+    * the browser does not `.from()` it;
+    * the helper hands out the privileged client where there is one, the request's own where there is none (mock mode), and
       `None` stays `None`;
-    * driven end to end through a request client that REFUSES the tables' writes the way `authenticated` will, every credit
-      operation and every stock movement still succeeds and every write lands on the privileged client; and each statement of
-      the credit service that the privileged client runs names the firm and the client, because the privileged client does not
-      carry row security.
+    * driven end to end through a request client that REFUSES the tables' writes the way `authenticated` does, every
+      stock movement still succeeds and every write lands on the privileged client.
 """
 from __future__ import annotations
 
@@ -47,19 +41,15 @@ from fastapi import HTTPException
 import core.db_provider
 import domain.inventory_service as inventory_service
 import services.inventory_location_service as location_service
-from services.party_credit_service import _credit_db, party_credit_service as PCS
 from tests._table_uses import WRITE_VERBS, sources as _sources, uses as _uses
 from tests.e2e_harness import FakeDB
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
 
-CREDIT_FILE = "services/party_credit_service.py"
 STOCK_FILES = ("domain/inventory_service.py", "services/inventory_location_service.py")
 # table -> {file: the set of functions that write it}
 EXPECTED_WRITERS = {
-    "party_credit_balances": {CREDIT_FILE: {"grant_credit", "revoke_credit", "apply_credit", "_restore_balance"}},
-    "party_credit_ledger": {CREDIT_FILE: {"grant_credit", "revoke_credit", "apply_credit"}},
     "inventory_stock_ledger": {
         "domain/inventory_service.py": {"_insert_and_cache", "_set_ledger_journal_entry_id", "seed_opening_balances_batch"},
         "services/inventory_location_service.py": {"transfer"},
@@ -109,13 +99,13 @@ def test_the_walk_reads_enough_modules_to_mean_something():
     rels = [rel for rel, _ in _sources()]
     assert len(rels) > 300, len(rels)
     assert any(r.startswith("scripts/") for r in rels), "the scripts directory is not walked: a one-off writer would pass"
-    assert CREDIT_FILE in rels and all(f in rels for f in STOCK_FILES)
+    assert all(f in rels for f in STOCK_FILES)
 
 
 def test_each_write_goes_through_the_client_its_helper_returned_and_never_the_one_it_was_handed():
     """A write on `db` itself is the defect; so is a helper called after the write, and so is the helper's name being re-bound
     to something else in the same function."""
-    allowed_name = {CREDIT_FILE: "wdb", "domain/inventory_service.py": None, "services/inventory_location_service.py": "writer"}
+    allowed_name = {"domain/inventory_service.py": None, "services/inventory_location_service.py": "writer"}
     for table, files in EXPECTED_WRITERS.items():
         for rel in files:
             text = (API_ROOT / rel).read_text(encoding="utf-8")
@@ -128,12 +118,11 @@ def test_each_write_goes_through_the_client_its_helper_returned_and_never_the_on
                 assert ok, f"{rel}:{line} {fn} writes {table} through {ast.dump(receiver)[:80]}"
                 if isinstance(receiver, ast.Name):
                     fdef = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == fn)
-                    helper = "_credit_db" if rel == CREDIT_FILE else "ledger_writer"
                     bindings = [a for a in ast.walk(fdef) if isinstance(a, ast.Assign)
                                 and any(isinstance(t, ast.Name) and t.id == receiver.id for t in a.targets)]
                     assert bindings, f"{rel} {fn}: {receiver.id} is never assigned"
-                    assert all(isinstance(a.value, ast.Call) and isinstance(a.value.func, ast.Name) and a.value.func.id == helper
-                               for a in bindings), f"{rel} {fn}: {receiver.id} is bound to something other than {helper}(...)"
+                    assert all(isinstance(a.value, ast.Call) and isinstance(a.value.func, ast.Name) and a.value.func.id == "ledger_writer"
+                               for a in bindings), f"{rel} {fn}: {receiver.id} is bound to something other than ledger_writer(...)"
                     assert min(a.lineno for a in bindings) < line, f"{rel} {fn}: {receiver.id} is bound after its first write"
 
 
@@ -174,16 +163,16 @@ def _eq_columns(chain):
 def test_the_privileged_receivers_are_used_only_to_write_the_protected_tables_and_the_items_cache():
     """The privileged client carries no row security, so it must not be handed a statement that relies on it: a READ of a
     protected table or the update of a document table stays on the caller's client. Every `.table(...)` called on a receiver
-    that came from the helper must name one of the three tables and chain a write verb, or be the item's cache: an UPDATE that
+    that came from the helper must name the stock ledger and chain a write verb, or be the item's cache: an UPDATE that
     names the firm and the client (the compare-and-set and its restore) or the opening batch's UPSERT, which is handed only the
     rows the caller's client has read as this client's."""
     seen = catalogue = 0
-    for rel in (CREDIT_FILE, *STOCK_FILES):
+    for rel in STOCK_FILES:
         tree = ast.parse((API_ROOT / rel).read_text(encoding="utf-8"))
         parents = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
 
         def is_helper_call(node):
-            return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"_credit_db", "ledger_writer"}
+            return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "ledger_writer"
 
         bound = {t.id for a in ast.walk(tree) if isinstance(a, ast.Assign) and is_helper_call(a.value)
                  for t in a.targets if isinstance(t, ast.Name)}
@@ -208,9 +197,9 @@ def test_the_privileged_receivers_are_used_only_to_write_the_protected_tables_an
                 else:
                     assert verbs[:1] == ["upsert"] and fn == "_write_opening_cache", (rel, call.lineno, fn, verbs)
                 continue
-            assert name in EXPECTED_WRITERS, f"{rel}:{call.lineno} the privileged client is used on {name!r}, which is not one of the three tables"
+            assert name in EXPECTED_WRITERS, f"{rel}:{call.lineno} the privileged client is used on {name!r}, which is not the stock ledger"
             assert set(verbs) & WRITE_VERBS, f"{rel}:{call.lineno} the privileged client READS {name} (chain: {verbs}); reads stay on the caller's client"
-    assert seen >= 14 and catalogue >= 4, (seen, catalogue)       # the walk found the writers: a vacuous pass would find none
+    assert seen >= 9 and catalogue >= 4, (seen, catalogue)        # the walk found the writers: a vacuous pass would find none
 
 
 def _cache_mentions(source: str):
@@ -274,10 +263,10 @@ def test_the_cache_guard_sees_every_shape_a_cache_write_can_take():
 PRIVILEGED_NAMES = {"service_db", "service_db_or_none", "service_db_or_503", "get_service_supabase", "_service_client"}
 
 
-def test_the_credit_and_stock_helpers_are_the_only_functions_that_name_a_privileged_client_in_those_modules():
+def test_the_stock_helper_is_the_only_function_that_names_a_privileged_client_in_those_modules():
     """However it is imported or spelled: an attribute (`db_provider.service_db`), a bare name (`from core.db_provider import
     service_db_or_none`) or an import alias."""
-    for rel in (CREDIT_FILE, *STOCK_FILES):
+    for rel in STOCK_FILES:
         tree = ast.parse((API_ROOT / rel).read_text(encoding="utf-8"))
         namers = set()
         for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
@@ -291,7 +280,7 @@ def test_the_credit_and_stock_helpers_are_the_only_functions_that_name_a_privile
         top = [n for n in tree.body if isinstance(n, (ast.ImportFrom, ast.Import))
                and any(a.name.split(".")[-1] in PRIVILEGED_NAMES for a in n.names)]
         assert not top, (rel, "a module-level import of a privileged client accessor")
-        assert namers <= {"_credit_db", "ledger_writer"}, (rel, namers)
+        assert namers <= {"ledger_writer"}, (rel, namers)
 
 
 def test_nothing_in_the_browser_reads_or_writes_the_tables_directly():
@@ -313,8 +302,8 @@ class _Marker:
     pass
 
 
-@pytest.mark.parametrize("helper", [_credit_db, inventory_service.ledger_writer])
-def test_the_helpers_hand_out_the_privileged_client_and_keep_none_none(helper, monkeypatch):
+def test_the_helper_hands_out_the_privileged_client_and_keeps_none_none(monkeypatch):
+    helper = inventory_service.ledger_writer
     privileged, request = _Marker(), _Marker()
     monkeypatch.setattr(core.db_provider, "service_db_or_none", lambda: privileged)
     assert helper(request) is privileged
@@ -380,8 +369,7 @@ class _Statement:
         return result
 
 
-CREDIT_TABLES = {"party_credit_balances", "party_credit_ledger"}
-STOCK_AND_CREDIT = CREDIT_TABLES | {"inventory_stock_ledger"}
+STOCK = {"inventory_stock_ledger"}
 
 
 def _pair(monkeypatch, protected, guard_cache=False):
@@ -395,7 +383,7 @@ def _pair(monkeypatch, protected, guard_cache=False):
 def test_the_refusing_double_refuses_every_write_verb_on_a_protected_table_and_only_there():
     """The double stands in for `authenticated`: if it let a verb through, a writer left on the request's client would pass."""
     inner = FakeDB()
-    request = _Recording(inner, STOCK_AND_CREDIT, True)
+    request = _Recording(inner, STOCK, True)
     for verb in sorted(WRITE_VERBS):
         with pytest.raises(RuntimeError, match="permission denied"):
             getattr(request.table("inventory_stock_ledger"), verb)({})
@@ -403,15 +391,9 @@ def test_the_refusing_double_refuses_every_write_verb_on_a_protected_table_and_o
     before = len(request.refused)
     request.table("service_catalogue").insert({"id": "x", "firm_id": FIRM})       # not protected: allowed
     assert len(request.refused) == before
-    privileged = _Recording(inner, STOCK_AND_CREDIT, False)
+    privileged = _Recording(inner, STOCK, False)
     privileged.table("inventory_stock_ledger").insert({"id": "y", "firm_id": FIRM}).execute()
     assert privileged.refused == [] and [e["verb"] for e in privileged.log] == ["insert"]
-
-
-def _invoice(inner, **over):
-    return inner.seed("client_sales_invoices", {
-        "id": "inv-1", "firm_id": FIRM, "client_id": CLIENT, "customer_id": CUST, "invoice_no": "INV-1",
-        "total_paise": 100000, "paid_paise": 0, "status": "issued", **over})
 
 
 def _statements_name_the_firm_and_client(log, clients=(CLIENT,)):
@@ -426,63 +408,7 @@ def _statements_name_the_firm_and_client(log, clients=(CLIENT,)):
                                  f"and a delete or upsert here would carry no firm or client filter: {entry}")
 
 
-def test_a_grant_an_application_and_a_revocation_succeed_with_a_request_client_that_refuses_the_writes(monkeypatch):
-    inner, request, privileged = _pair(monkeypatch, CREDIT_TABLES)
-    _invoice(inner)
-
-    PCS.grant_credit(request, FIRM, CLIENT, "customer", CUST, 50000, source_type="bank_overpayment",
-                     source_id="txn-1", created_by="u1")
-    assert PCS.get_balance(request, FIRM, CLIENT, "customer", CUST) == 50000
-    PCS.apply_credit(request, FIRM, CLIENT, "customer", CUST, 20000, "sales_invoice", "inv-1", created_by="u1")
-    assert PCS.get_balance(request, FIRM, CLIENT, "customer", CUST) == 30000
-    assert next(r for r in inner.rows("client_sales_invoices") if r["id"] == "inv-1")["paid_paise"] == 20000
-    PCS.revoke_credit(request, FIRM, CLIENT, "customer", CUST, 30000, source_type="bank_overpayment", source_id="txn-1")
-    assert PCS.get_balance(request, FIRM, CLIENT, "customer", CUST) == 0
-
-    assert request.log == [] and request.refused == []                       # nothing was written through the request's client
-    kinds = [(e["table"], e["verb"]) for e in privileged.log]
-    assert kinds.count(("party_credit_balances", "insert")) == 1
-    assert kinds.count(("party_credit_balances", "update")) == 2          # the application and the revocation
-    assert kinds.count(("party_credit_ledger", "insert")) == 3
-    _statements_name_the_firm_and_client(privileged.log)
-
-
-def test_a_failed_application_restores_the_balance_through_the_privileged_client(monkeypatch):
-    inner, request, privileged = _pair(monkeypatch, CREDIT_TABLES)
-    PCS.grant_credit(request, FIRM, CLIENT, "customer", CUST, 50000, source_type="bank_overpayment")
-    with pytest.raises(HTTPException):
-        PCS.apply_credit(request, FIRM, CLIENT, "customer", CUST, 20000, "sales_invoice", "no-such-invoice")
-    assert PCS.get_balance(request, FIRM, CLIENT, "customer", CUST) == 50000      # restored
-    assert request.log == [] and request.refused == []
-    updates = [e for e in privileged.log if e["table"] == "party_credit_balances" and e["verb"] == "update"]
-    assert len(updates) == 2                                                       # the decrement and the compensation
-    _statements_name_the_firm_and_client(privileged.log)
-
-
-def test_the_credit_of_another_client_is_not_touched_by_a_write_for_this_one(monkeypatch):
-    inner, request, privileged = _pair(monkeypatch, CREDIT_TABLES)
-    PCS.grant_credit(request, FIRM, OTHER_CLIENT, "customer", CUST, 9000, source_type="bank_overpayment")
-    PCS.grant_credit(request, FIRM, CLIENT, "customer", CUST, 5000, source_type="bank_overpayment")
-    PCS.grant_credit(request, FIRM, CLIENT, "customer", CUST, 1000, source_type="bank_overpayment")
-    assert PCS.get_balance(request, FIRM, OTHER_CLIENT, "customer", CUST) == 9000
-    assert PCS.get_balance(request, FIRM, CLIENT, "customer", CUST) == 6000
-    # the second grant to the same party is an UPDATE of the balance, and it names the firm and the client
-    updates = [e for e in privileged.log if e["table"] == "party_credit_balances" and e["verb"] == "update"]
-    assert len(updates) == 1 and dict(a[0:2] for _k, a in updates[0]["filters"]).get("client_id") == CLIENT, updates
-    _statements_name_the_firm_and_client(privileged.log, clients=(CLIENT, OTHER_CLIENT))
-
-
-def test_with_no_privileged_client_the_credit_service_writes_through_the_requests_own(monkeypatch):
-    inner = FakeDB()
-    monkeypatch.setattr(core.db_provider, "service_db_or_none", lambda: None)
-    PCS.grant_credit(inner, FIRM, CLIENT, "customer", CUST, 5000, source_type="bank_overpayment")
-    assert PCS.get_balance(inner, FIRM, CLIENT, "customer", CUST) == 5000
-
-
 # ── the stock ledger ─────────────────────────────────────────────────────────
-
-STOCK = {"inventory_stock_ledger"}
-
 
 def _item(inner, item_id="item-1"):
     inner.seed("service_catalogue", {"id": item_id, "firm_id": FIRM, "client_id": CLIENT, "name": "Widget",

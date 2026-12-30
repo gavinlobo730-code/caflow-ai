@@ -172,10 +172,8 @@ USERS_VALUE = re.compile(rf"\b{PRINCIPALS}\b[^\n]*?(?:\.get\(\s*['\"]id['\"]\s*\
 #: passes the kind the column holds, it is proven and not listed. What is left is a value that is a conditional or a call, a parameter
 #: that is passed on again, or a function called through an object the scan cannot name (`self.repo.f(...)`). Not a claim that they are
 #: right: the set of writes nobody has traced to the principal the value came from. Equality in both directions.
-#: Every write the scan can see was proven by its chain on 3-11-2026 (POST-A-361). These two have no caller since the bank screen stopped keeping an overpayment apart from its
-#: receipt (POST-A-970, 30-12-2026), so there is no chain to follow; POST-A-972 removes them.
-UNREAD: set[tuple[str, str, str, str]] = {
-    ("services/party_credit_service.py", fn, "party_credit_ledger", "created_by") for fn in ("grant_credit", "revoke_credit")}
+#: Every write the scan can see was proven by its chain on 3-11-2026 (POST-A-361).
+UNREAD: set[tuple[str, str, str, str]] = set()
 
 
 #: Mapped columns with NO direct dict-literal writer anywhere in the API as the scan reads it: their rows are written through a payload built
@@ -229,7 +227,9 @@ TYPED_AND_CHECKED: dict[tuple[str, str], list[tuple[str, str, str]]] = {
 }
 
 #: Mapped columns with no direct writer the scan can see: proven through their builders, or through the check on the typed body.
-NOT_SEEN: set[tuple[str, str]] = set(BUILT_ELSEWHERE) | set(TYPED_AND_CHECKED)
+NOT_SEEN: set[tuple[str, str]] = set(BUILT_ELSEWHERE) | set(TYPED_AND_CHECKED) | {
+    ("party_credit_ledger", "created_by"),      # its writer went with POST-A-972; the table goes with the migration after it
+}
 
 #: A value that is another mapped column READ OFF ITS ROW carries that column's kind: an obligation generated for an engagement is staffed by
 #: the engagement's own people. (file, function, the value as written) -> (table, column) it is read from.

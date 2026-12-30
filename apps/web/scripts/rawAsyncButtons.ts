@@ -27,7 +27,7 @@
  *     same-file function it calls — an `async` function whose body reaches a
  *     WRITE: a Supabase `.insert/.update/.upsert/.delete/.rpc`, a call on one of
  *     the product's API clients (`api.<namespace>.<verb>(`, `yearEndApi.…`,
- *     `partyCreditsApi.…`) that WRITES, or an `apiCall`/`apiFetch`/`fetch`/
+ *     `gstTdsApi.…`) that WRITES, or an `apiCall`/`apiFetch`/`fetch`/
  *     `request` carrying a non-GET method. Reads are left out on purpose: a
  *     second click on Retry costs a wasted request, a second click on Post costs
  *     a duplicate voucher, and a ratchet that counts both is a number nobody acts
@@ -133,7 +133,6 @@ const WEB = join(import.meta.dirname, "..");
 export const API_CLIENTS: Readonly<Record<string, string>> = {
   api: "lib/api/index.ts",
   yearEndApi: "lib/api/yearEnd.ts",
-  partyCreditsApi: "lib/api/partyCredits.ts",
   leaveApi: "lib/api/leave.ts",
   assetValuesApi: "lib/api/assetValues.ts",
   isdApi: "lib/api/isd.ts",
@@ -274,7 +273,7 @@ function tail(e: ts.Expression): string | null {
 }
 
 /** `api.accounting.createJournalEntry` -> that text, when the chain is rooted at one of the
- *  product's API clients (`api`, `yearEndApi`, `partyCreditsApi`) and may run any number of
+ *  product's API clients (`api`, `yearEndApi`, `gstTdsApi`) and may run any number of
  *  namespaces deep (`api.accounting.fxRevaluation.run`). */
 function apiChain(e: ts.Expression, sf: ts.SourceFile): string | null {
   if (!ts.isPropertyAccessExpression(e)) return null;

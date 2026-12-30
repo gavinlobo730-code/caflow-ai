@@ -231,30 +231,6 @@ def test_the_bank_lines_are_read_with_the_servers_access_and_not_the_callers(mon
     assert (doc["interest_paise"], doc["balance_basis"]) == (147_945, "history")
 
 
-def test_what_a_bank_line_overpaid_went_to_the_customers_credit_and_not_to_the_invoice(monkeypatch):
-    """A line of 60,000.00 against 50,000.00 open: the posting put 10,000.00 on the customer's credit. Granted, undone and granted
-    again (a correction loop) nets to that one 10,000.00."""
-    db = _book(monkeypatch)
-    inv = _invoice(db, paid=LAKH // 2)
-    line = _bank_line(db, inv, "2026-09-21", 6_000_000)
-    for amount, kind in ((1_000_000, "grant"), (-1_000_000, "revocation"), (1_000_000, "grant")):
-        db.seed("party_credit_ledger", {"firm_id": FIRM, "client_id": CLIENT, "party_type": "customer", "party_id": CUST,
-                                        "source_type": "bank_overpayment", "source_id": line["id"], "amount_paise": amount,
-                                        "kind": kind})
-    doc = _doc(db)[1]
-    assert (doc["interest_paise"], doc["balance_basis"]) == (147_945, "history")
-
-
-def test_a_credit_applied_from_the_customers_balance_counts_from_the_start(monkeypatch):
-    db = _book(monkeypatch)
-    inv = _invoice(db, paid=LAKH // 2)
-    db.seed("party_credit_ledger", {"firm_id": FIRM, "client_id": CLIENT, "party_type": "customer", "party_id": CUST,
-                                    "kind": "application", "applied_to_type": "sales_invoice", "applied_to_id": inv["id"],
-                                    "amount_paise": -(LAKH // 2)})
-    doc = _doc(db)[1]
-    assert (doc["interest_paise"], doc["balance_basis"]) == (L.interest_paise(LAKH // 2, 1800, 40), "history")
-
-
 def test_a_history_that_does_not_account_for_the_settlement_falls_back_and_says_which_way_it_errs(monkeypatch):
     db = _book(monkeypatch)
     _invoice(db, paid=LAKH // 2)                              # paid recorded, no receipt behind it
