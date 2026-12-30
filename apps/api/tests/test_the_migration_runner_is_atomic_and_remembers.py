@@ -69,7 +69,7 @@ am = _load()
     "COMMENT ON TABLE a IS 'COMMIT;';",
 ])
 def test_a_plain_file_is_wrapped(sql):
-    plan = am.transaction_plan("900_plain.sql", sql)
+    plan = am.transaction_plan(sql)
     assert plan.wrap, plan.reason
 
 
@@ -89,26 +89,26 @@ def test_a_plain_file_is_wrapped(sql):
      "no-transaction"),
 ])
 def test_a_file_that_cannot_or_should_not_be_wrapped_says_why(sql, why):
-    plan = am.transaction_plan("900_x.sql", sql)
+    plan = am.transaction_plan(sql)
     assert not plan.wrap
     assert why in plan.reason, plan.reason
 
 
 def test_a_marker_in_a_comment_is_the_opt_out_and_nothing_else_is():
     sql = "-- migration: no-transaction\nCREATE TABLE a (id int);\n"
-    assert not am.transaction_plan("900_x.sql", sql).wrap
+    assert not am.transaction_plan(sql).wrap
     # a mention that is not the marker line
-    assert am.transaction_plan("900_x.sql", "-- we do not use a no-transaction marker here\nSELECT 1;").wrap
+    assert am.transaction_plan("-- we do not use a no-transaction marker here\nSELECT 1;").wrap
 
 
 def test_the_words_inside_a_dollar_quote_do_not_hide_a_real_statement_after_it():
     sql = "CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN NULL; END; $$;\nCOMMIT;\n"
-    assert not am.transaction_plan("900_x.sql", sql).wrap
+    assert not am.transaction_plan(sql).wrap
 
 
 def test_a_positional_parameter_is_not_a_dollar_quote():
     sql = "PREPARE p AS SELECT $1, $2;\nCOMMIT;\n"
-    assert not am.transaction_plan("900_x.sql", sql).wrap
+    assert not am.transaction_plan(sql).wrap
 
 
 # ── the scanner against every real migration ───────────────────────────────────
@@ -123,13 +123,11 @@ def test_the_scan_found_the_migrations():
 
 def test_the_scanner_and_an_independent_line_search_agree_on_which_files_run_their_own_transaction():
     """The lexer strips strings, comments and function bodies; a line-start regex does not. They must give the
-    same answer on every file, once the baseline files (classified by name before any scan) are set aside."""
+    same answer on every file."""
     disagree = []
     for path in _FORWARD:
-        if path.name in am.BASELINE_FAILURES:
-            continue
         text = path.read_text(encoding="utf-8")
-        plan = am.transaction_plan(path.name, text)
+        plan = am.transaction_plan(text)
         scanner_says_own = (not plan.wrap) and "own transaction" in plan.reason
         # A line-start BEGIN; / COMMIT; inside a $$ body would make this fire without a real statement, so the
         # cross-check only has to hold in one direction strictly and in the other for files that are not bodies.
@@ -142,35 +140,27 @@ def test_the_scanner_and_an_independent_line_search_agree_on_which_files_run_the
 
 
 def test_no_existing_migration_needs_the_marker_or_trips_a_hazard():
-    """Every forward file is run by the runner as one of three things: wrapped, own transaction, or a baseline
-    failure. If a fourth reason appears for an EXISTING file, wrapping would have changed a migration that
-    production already applied - which is the thing this change must not do."""
+    """Every forward file is wrapped or carries its own transaction. If a third reason appears for an EXISTING file,
+    wrapping would have changed a migration that production already applied - which must not happen."""
     reasons = {}
     for path in _FORWARD:
-        plan = am.transaction_plan(path.name, path.read_text(encoding="utf-8"))
+        plan = am.transaction_plan(path.read_text(encoding="utf-8"))
         if not plan.wrap:
             reasons.setdefault(plan.reason, []).append(path.name)
-    assert set(reasons) <= {
-        "a baseline failure keeps its legacy partial-apply behaviour",
-        "it carries its own transaction control (BEGIN/COMMIT)",
-    }, {r: names[:3] for r, names in reasons.items()}
+    assert set(reasons) == {"it carries its own transaction control (BEGIN/COMMIT)"}, {r: names[:3] for r, names in reasons.items()}
 
 
 def test_the_count_of_files_that_run_their_own_transaction_is_what_the_grep_said():
     own = [p.name for p in _FORWARD
-           if "own transaction" in am.transaction_plan(p.name, p.read_text(encoding="utf-8")).reason]
-    baseline_own = [n for n in am.BASELINE_FAILURES
-                    if _OWN_TX_LINE.search((MIGRATIONS / n).read_text(encoding="utf-8"))]
-    # Counted 1-10-2026: 109 files carry a line-start BEGIN;/COMMIT;. Some baseline files are among them and are
-    # classified by NAME first, so the two sets overlap and the union is what the grep counted.
-    assert len(set(own) | set(baseline_own)) >= 100
-    assert len(own) >= 90
+           if "own transaction" in am.transaction_plan(p.read_text(encoding="utf-8")).reason]
+    # Counted 1-10-2026: 109 files carried a line-start BEGIN;/COMMIT;.
+    assert len(own) >= 109
 
 
-# ── the baseline ───────────────────────────────────────────────────────────────
+# ── the ten early files that cannot run whole on an empty database ─────────────
 
 # Frozen, and it may only SHRINK. Written out here rather than imported so that adding a name to the runner's
-# set cannot also move this ceiling.
+# table cannot also move this ceiling.
 _THE_TEN = {
     "008_linter_fixes.sql", "045_assignment_rules.sql", "053_hardening.sql",
     "054_v13_payroll_assets_banking.sql", "055_v131_hardening.sql", "068_workflow_engine.sql",
@@ -179,22 +169,28 @@ _THE_TEN = {
 }
 
 
-def test_the_baseline_may_only_shrink():
-    assert set(am.BASELINE_FAILURES) <= _THE_TEN, (
-        f"a name was ADDED to BASELINE_FAILURES: {sorted(set(am.BASELINE_FAILURES) - _THE_TEN)}. A file that "
-        "fails is a defect to fix, not a debt to take on.")
+def test_the_ten_may_only_shrink():
+    assert set(am.STOPS_FROM_ZERO) <= _THE_TEN, (
+        f"a name was ADDED to STOPS_FROM_ZERO: {sorted(set(am.STOPS_FROM_ZERO) - _THE_TEN)}. A new file that cannot "
+        "run on an empty database is a file to correct before it is merged, not one to cut short.")
 
 
-def test_the_runners_baseline_is_the_harness_baseline():
-    """One list in two places. The harness test (real Postgres) ratchets the actual failures against its own set;
-    the runner uses the same names to tolerate a remembered failure and to keep the legacy behaviour."""
-    from tests.test_migrations_apply import EXPECTED_MIGRATION_FAILURES
-    assert set(am.BASELINE_FAILURES) == set(EXPECTED_MIGRATION_FAILURES)
+@pytest.mark.parametrize("name", sorted(am.STOPS_FROM_ZERO))
+def test_a_stop_is_found_once_in_its_file_and_cuts_between_two_statements(name):
+    sql = (MIGRATIONS / name).read_text(encoding="utf-8")
+    before = am.sql_from_zero(name, sql)
+    after = sql[len(before):]
+    assert sql.startswith(before) and after.startswith(am.STOPS_FROM_ZERO[name].before)
+    assert am.strip_sql(before).rstrip()[-1:] in {"", ";"}, "it cuts a statement in two"
+    assert am.strip_sql(after).strip(), "nothing is left out, so there is nothing to stop for"
+    assert am.STOPS_FROM_ZERO[name].why
 
 
-def test_every_baseline_file_exists():
-    for name in am.BASELINE_FAILURES:
-        assert (MIGRATIONS / name).is_file(), f"{name} is in the baseline but is not a migration"
+def test_a_stop_that_is_not_in_the_file_exactly_once_is_refused():
+    stop = am.STOPS_FROM_ZERO["008_linter_fixes.sql"].before
+    for sql in ("SELECT 1;\n", f"{stop} x;\n{stop} y;\n"):
+        with pytest.raises(RuntimeError, match="was to stop before"):
+            am.sql_from_zero("008_linter_fixes.sql", sql)
 
 
 # ── the runner, against a psql that records how it was called ──────────────────
@@ -249,15 +245,23 @@ def test_a_file_that_fails_on_its_third_statement_leaves_nothing_behind(env, tmp
     assert "900_bad.sql" in state["failed"], "the failure must be remembered"
 
 
-def test_a_baseline_file_keeps_the_legacy_partial_apply(env, tmp_path):
-    """The ten are exempt BY NAME, because the rest of the schema build was written against what they leave."""
-    d = _dir(tmp_path, {"055_v131_hardening.sql": "CREATE TABLE one (id int);\nINSERT INTO one VALUES (1);\nFAIL_HERE;\n"})
+# The first line of 055's stop, whole, for a file of a test's own that has the name.
+_055 = "055_v131_hardening.sql"
+_055_CUT = f"CREATE TABLE one (id int);\n{am.STOPS_FROM_ZERO[_055].before}\nFAIL_HERE;\n"
+
+
+def test_one_of_the_ten_is_applied_up_to_its_stop_and_recorded_whole(env, tmp_path):
+    d = _dir(tmp_path, {_055: _055_CUT})
     report = am.run(None, migrations_dir=d)
-    assert [f["file"] for f in report.failed] == ["055_v131_hardening.sql"]
+    assert report.ok and report.applied == [_055] and report.failed == []
+    assert report.stopped_short == {_055: am.STOPS_FROM_ZERO[_055].why}
     state = _fake_psql.read(env)
-    assert state["committed"] == ["CREATE TABLE one (id int)", "INSERT INTO one VALUES (1)"]
+    assert state["committed"] == ["CREATE TABLE one (id int)"]
+    assert state["applied"][_055] == am.discover_migrations(d)[0].checksum(), "it is recorded at the checksum of the whole file, as production has it"
     (call,) = _migration_calls(env)
-    assert "--single-transaction" not in call["argv"]
+    assert "--single-transaction" in call["argv"]
+    again = am.run(None, migrations_dir=d)
+    assert again.skipped_already == [_055] and again.stopped_short == {}
 
 
 def test_the_second_run_over_the_same_broken_file_fails_and_does_not_retry_it(env, tmp_path, capsys):
@@ -289,13 +293,41 @@ def test_a_remembered_failure_does_not_stop_a_later_migration_applying(env, tmp_
     assert not report.ok
 
 
-def test_a_remembered_baseline_failure_does_not_turn_the_pipeline_red(env, tmp_path):
-    d = _dir(tmp_path, {"008_linter_fixes.sql": "FAIL_HERE;\n"})
+@pytest.mark.parametrize("retry_failed", [False, True])
+def test_the_ten_as_the_older_runner_left_them_are_recorded_as_applied_and_not_run_again(env, tmp_path, retry_failed):
+    d = _dir(tmp_path, {_055: _055_CUT})
+    state = _fake_psql.read(env)
+    state["failed"] = {_055: {"checksum": am.discover_migrations(d)[0].checksum(), "attempts": 1}}
+    Path(env["FAKE_PSQL_STATE"]).write_text(json.dumps(state))
+    report = am.run(None, migrations_dir=d, retry_failed=retry_failed)
+    assert report.ok and report.skipped_already == [_055] and report.skipped_failed_before == []
+    assert _migration_calls(env) == [], "what it left behind is there; a second run would undo what later files did to the same objects"
+    after = _fake_psql.read(env)
+    assert after["failed"] == {} and _055 in after["applied"]
+
+
+def test_no_remembered_failure_is_tolerated(env, tmp_path):
+    d = _dir(tmp_path, {"900_bad.sql": "FAIL_HERE;\n"})
     am.run(None, migrations_dir=d, continue_on_error=True)
     again = am.run(None, migrations_dir=d)
-    assert again.skipped_failed_before == ["008_linter_fixes.sql"]
-    assert again.unresolved_failures == []
-    assert again.ok, "the ten are tolerated by name; production must not start failing on them"
+    assert again.unresolved_failures == again.skipped_failed_before == ["900_bad.sql"] and not again.ok
+
+
+def test_the_default_privileges_are_set_before_the_first_file_of_an_empty_database_and_never_again(env, tmp_path):
+    """A new Supabase project gives the API roles whatever it gave that year; the files are written against one set. A database with a record is left as it is."""
+    d = _dir(tmp_path, {"900_a.sql": "CREATE TABLE a (id int);\n"})
+
+    def set_in_run() -> list[int]:
+        calls = _fake_psql.read(env)["calls"]
+        return [i for i, c in enumerate(calls) if am.DEFAULTS_FROM_ZERO in c["argv"]]
+
+    am.run(None, migrations_dir=d)
+    (at,) = set_in_run()
+    first = next(i for i, c in enumerate(_fake_psql.read(env)["calls"]) if "-f" in c["argv"])
+    assert at < first
+    (d / "901_b.sql").write_text("CREATE TABLE b (id int);\n")
+    assert am.run(None, migrations_dir=d).applied == ["901_b.sql"]
+    assert set_in_run() == [at]
 
 
 def test_editing_the_broken_file_runs_it_again_and_clears_the_memory(env, tmp_path):

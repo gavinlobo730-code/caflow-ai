@@ -49,7 +49,7 @@ _ADMIN = os.environ.get("HARNESS_PG")
 
 #: Only ever lowered. Raising one is a decision a reviewer sees in the diff: a new table a signed-in session reaches that the matrix
 #: does not observe.
-CEILING = 173  # 958 takes SELECT on six tables nothing reads for anybody signed in (POST-A-008); who reads each of the rest is a reviewed file since
+CEILING = 177  # 999 makes four tables on a new database that production always had and signed-in people read there (POST-B-307); 958 takes SELECT on six tables nothing reads for anybody signed in (POST-A-008); who reads each of the rest is a reviewed file since
 WRITABLE_CEILING = 0  # 902 to 906, 910 and 957 take the signed-in write away from fifty-nine tables (POST-A-008, 879); they stay listed as `read`
 
 _REACHABLE = """

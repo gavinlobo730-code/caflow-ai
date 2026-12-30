@@ -78,16 +78,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _backend_query_parser import (  # noqa: E402
-    relation_refs,
-    rpc_calls,
-    unverifiable_functions,
-    unverifiable_relations,
-)
-from test_migrations_apply import EXPECTED_MIGRATION_FAILURES  # noqa: E402
+from _backend_query_parser import relation_refs, rpc_calls  # noqa: E402
 
 API_ROOT = Path(__file__).resolve().parents[1]
-MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _ADMIN = os.environ.get("HARNESS_PG")
 
@@ -157,21 +150,19 @@ def catalog(pg_template):
 
 
 def _rel_offenders(relations: set[str]) -> dict[str, set[str]]:
-    skip = unverifiable_relations(MIGRATIONS, EXPECTED_MIGRATION_FAILURES)
     bad: dict[str, set[str]] = {}
     for path, rel in relation_refs(API_ROOT):
-        if rel in relations or rel in skip or rel in EXEMPT_RELATIONS:
+        if rel in relations or rel in EXEMPT_RELATIONS:
             continue
         bad.setdefault(rel, set()).add(str(Path(path).relative_to(API_ROOT)))
     return bad
 
 
 def _fn_offenders(functions: set[str]) -> dict[str, set[str]]:
-    skip = unverifiable_functions(MIGRATIONS, EXPECTED_MIGRATION_FAILURES)
     found, _ = rpc_calls(API_ROOT)
     bad: dict[str, set[str]] = {}
     for path, lineno, fn in found:
-        if fn in functions or fn in skip or fn in EXEMPT_FUNCTIONS:
+        if fn in functions or fn in EXEMPT_FUNCTIONS:
             continue
         bad.setdefault(fn, set()).add(f"{Path(path).relative_to(API_ROOT)}:{lineno}")
     return bad
@@ -197,60 +188,16 @@ def test_the_scan_finds_enough_to_be_meaningful(catalog):
 
 
 @_NEEDS_PG
-def test_the_baseline_exclusion_is_derived_and_small(catalog):
-    """The one place this check gives ground. It must actually derive something
-    — an empty set means the migration reader broke and the first CI run would
-    cry wolf — and it must stay far smaller than the schema it excludes from."""
-    relations, _functions = catalog
-    skip = unverifiable_relations(MIGRATIONS, EXPECTED_MIGRATION_FAILURES)
-    assert skip, "derived no relations — the migration reader likely broke"
-    assert len(skip) < len(relations) * 0.15, (
-        f"{len(skip)} relations excluded against {len(relations)} known — "
-        "the exclusion has grown into a blind spot")
-    # 068_workflow_engine.sql is on the baseline and creates these.
-    for rel in ("workflow_triggers", "workflow_conditions"):
-        assert rel in skip, f"{rel} should be excluded but is not"
-
-
-def test_a_view_is_a_relation():
+def test_a_view_is_a_relation(catalog):
     """public.accounts is a VIEW, and reading it as a phantom is the specific
     mistake this file is built around — made twice in this repository, once by
     the frontend guard and once by the sweep that led here. Pinned so a later
     'tidy-up' to relkind='r' fails rather than reintroduces it."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from _backend_query_parser import relations_declared_in
-    sql = (MIGRATIONS / "016_security_fixes.sql").read_text()
-    assert "accounts" in relations_declared_in(sql), (
-        "a CREATE VIEW is not being read as declaring a relation")
+    relations, _functions = catalog
+    assert "accounts" in relations
     assert any(rel == "accounts" for _p, rel in relation_refs(API_ROOT)), (
         "nothing names public.accounts any more — this pin no longer pins "
         "anything and should be re-pointed at another view rather than deleted")
-
-
-def test_a_drop_then_recreate_in_one_migration_is_not_a_drop():
-    """016 drops public.accounts and recreates it eleven lines later. A reader
-    that collects every CREATE and then every DROP loses the order and reports
-    the relation as deleted — which is how the sweep that led to this file
-    got its one false positive."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from _backend_query_parser import relations_declared_in
-    sql = (MIGRATIONS / "016_security_fixes.sql").read_text()
-    assert "DROP VIEW IF EXISTS public.accounts" in sql, (
-        "016 no longer drops the view — re-point this test at whichever "
-        "migration now does a drop-then-recreate")
-    assert "accounts" in relations_declared_in(sql)
-
-
-def test_a_commented_out_create_declares_nothing():
-    """Migration 089 carries its rollback as a comment. A reader that does not
-    strip SQL comments widens the exclusion list with relations no migration
-    actually creates — which weakens this guard silently rather than loudly."""
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from _backend_query_parser import functions_declared_in, relations_declared_in
-    assert relations_declared_in("-- CREATE TABLE ghost (id uuid);") == set()
-    assert relations_declared_in("/* CREATE VIEW ghost AS SELECT 1; */") == set()
-    assert functions_declared_in("-- CREATE FUNCTION ghost() RETURNS void") == set()
-    assert relations_declared_in("CREATE TABLE real_one (id uuid);") == {"real_one"}
 
 
 # ── The checks themselves ────────────────────────────────────────────────────

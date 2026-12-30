@@ -210,5 +210,5 @@ def test_786_takes_execute_from_every_signed_in_and_anonymous_role_and_checks_it
 
 
 def test_786_runs_inside_one_transaction():
-    plan = runner.transaction_plan(F786.name, F786.read_text(encoding="utf-8"))
+    plan = runner.transaction_plan(F786.read_text(encoding="utf-8"))
     assert plan.wrap, f"786 would run without a wrapping transaction: {plan.reason}"

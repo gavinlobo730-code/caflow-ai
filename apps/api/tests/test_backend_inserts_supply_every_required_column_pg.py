@@ -39,12 +39,8 @@ WHAT IS DELIBERATELY NOT CHECKED
       when none matches, so both must satisfy NOT NULL.
     * A column with ANY default, an identity column, or a generated column —
       the database supplies those, which is what a default is for.
-    * A table the local template does not have. The CI template is built with
-      --continue-on-error, so the migrations on test_migrations_apply.py's
-      baseline never run and their tables are absent locally while present in
-      production. Reporting those would call one bug two; missing TABLES are
-      test_backend_tables_exist_pg.py's job — which is a real file now, and
-      was not when this line was written.
+    * A table the database does not have. Reporting it here would call one bug
+      two; missing TABLES are test_backend_tables_exist_pg.py's job.
 
 Runs only when HARNESS_PG is set + psql on PATH; skips in the mock-mode CI job.
 """

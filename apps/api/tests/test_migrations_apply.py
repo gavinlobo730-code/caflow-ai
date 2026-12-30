@@ -1,31 +1,12 @@
-"""
-Real-Postgres migration-apply ratchet.
+"""Every migration applies to an empty database, in order, and none fails (POST-B-307).
 
-Purpose
--------
-Apply the ENTIRE migration set to a throwaway PostgreSQL database (with the
-Supabase-compat bootstrap) and assert that the set of migrations that fail to
-apply cleanly equals a DOCUMENTED baseline. This is the guard that would have
-caught the invalid-SQL migrations R0.1 fixed (TEXT(n), `ON CONFLICT DO NOTHING
-WHERE`) and that keeps the known migration-ordering/collision drift (audit
-F20 / roadmap R2.6) from silently growing.
+WHAT THIS HOLDS
+    A new database can be built from the files in `migrations/` and nothing else. Until 29-12-2026 ten early files failed on one, this module held a list of
+    the ten, and a database built here was short of what they add. Now a file that fails is a defect to correct before it is merged, whatever its number: there
+    is no list to put its name on. What the ten do instead is `STOPS_FROM_ZERO` in the runner, and whether the result is production's database is
+    `test_a_database_built_from_nothing_is_the_same_database_pg.py`.
 
-Two ratchet directions, both failing:
-  * a migration NOT in the baseline fails       -> new drift/broken SQL introduced
-  * a migration IN the baseline now applies      -> R2.6 progress; remove it here
-
-Runs only when a Postgres is available (env HARNESS_PG set to a keyword DSN
-without a dbname, e.g. "host=/var/run/postgresql port=5432 user=postgres", and
-`psql` on PATH). Skips otherwise — exactly like the other DB-backed tests, so
-the default mock-mode CI job is unaffected. The dedicated `migrations` CI job
-sets HARNESS_PG against its postgres service.
-
-The baseline below is the drift backlog. Each entry is a real defect scheduled
-under R2.6 (migration hygiene: resolve duplicate numbers, fix
-create-before-referenced ordering, and the workflow_steps / client_profiles
-IF-NOT-EXISTS collisions where migration 002/059 pre-create a legacy-shaped
-table so a later CREATE TABLE IF NOT EXISTS no-ops and its new columns/indexes
-never materialize). Shrink this set as R2.6 lands; do not grow it.
+Runs only where a Postgres is available (HARNESS_PG set to a keyword DSN without a dbname, and `psql` on PATH), which is the `migration apply` job in CI.
 """
 from __future__ import annotations
 
@@ -41,110 +22,72 @@ import pytest
 
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
+sys.path.insert(0, str(RUNNER.parent))
+import apply_migrations as am  # noqa: E402
 
-# ── Drift backlog (R2.6). Migrations that do not cleanly re-apply to a fresh DB.
-# Verified locally against PostgreSQL 16. Each is a real ordering/collision bug.
-#
-# THIS SET IS ALSO scripts/db/apply_migrations.BASELINE_FAILURES (ops-16): the runner
-# tolerates a remembered failure of exactly these ten, and runs exactly these ten
-# without a wrapping transaction because the rest of the schema build was written
-# against what they leave behind. tests/test_the_migration_runner_is_atomic_and_
-# remembers.py asserts the two sets are equal, so removing a name here (a fixed
-# migration) means removing it there in the same commit. It may only shrink.
-EXPECTED_MIGRATION_FAILURES: set[str] = {
-    "008_linter_fixes.sql",              # references relation "transactions" before it exists
-    "045_assignment_rules.sql",          # FK -> task_recurring_configs (created later, in 063); dup 045 number
-    "053_hardening.sql",                 # re-creates policy firm_client_isolation that already exists
-    # 054 has TWO independent apply-blockers (R2.6 must fix both, and the seed's
-    # NULLS-DISTINCT ON CONFLICT is an ineffective de-dup that will double-insert
-    # the 17 template accounts once the blockers are cleared):
-    #   (a) INSERT lists chart_of_accounts.is_system, a column no migration adds
-    #       (092 adds system_account_key, a different column);
-    #   (b) row '6001' uses account_type='Income', which violates the 003 CHECK
-    #       (only Asset/Liability/Equity/Revenue/Expense allowed).
-    "054_v13_payroll_assets_banking.sql",
-    "055_v131_hardening.sql",            # references bank_account_id before it is added
-    "068_workflow_engine.sql",           # workflow_steps CREATE IF NOT EXISTS no-ops (002 pre-created it) -> template_id missing
-    "070_ai_memory.sql",                 # client_profiles CREATE IF NOT EXISTS no-ops (059) -> is_current missing
-    "071_rls_policies.sql",              # references workflow_instances (never created due to 068 failure)
-    "095_grant_reconciliation.sql",      # references ai_memory_triggers before it exists; dup 095 number
-    "144_security_search_path_and_rls.sql",   # references function prevent_snapshot_mutation() not yet defined
-}
-
-_ADMIN_DSN_ENV = "HARNESS_PG"  # keyword DSN WITHOUT dbname
-
-
-def _harness_available() -> tuple[bool, str]:
-    if not os.environ.get(_ADMIN_DSN_ENV):
-        return False, f"{_ADMIN_DSN_ENV} not set"
-    if shutil.which("psql") is None:
-        return False, "psql not on PATH"
-    if not RUNNER.exists():
-        return False, "runner missing"
-    return True, ""
-
-
-_ok, _why = _harness_available()
-pytestmark = pytest.mark.skipif(not _ok, reason=f"migration-apply harness unavailable: {_why}")
+_ADMIN = os.environ.get("HARNESS_PG")
+pytestmark = pytest.mark.skipif(not _ADMIN or shutil.which("psql") is None, reason="needs HARNESS_PG and psql")
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-c", sql],
-        capture_output=True, text=True,
-    )
+    return subprocess.run(["psql", dsn, "-v", "ON_ERROR_STOP=1", "-X", "-q", "-tA", "-c", sql], capture_output=True, text=True)
 
 
-def _run_migrations(dsn: str) -> dict:
-    proc = subprocess.run(
-        [sys.executable, str(RUNNER), "--dsn", dsn,
-         "--with-compat", "--only-schema", "--continue-on-error", "--json"],
-        capture_output=True, text=True, cwd=str(API_ROOT),
-    )
-    # stdout is pure JSON (progress goes to stderr).
-    return json.loads(proc.stdout)
+def _run(dsn: str, *more: str) -> tuple[dict, int]:
+    """The runner's own report and its exit code. stdout is the JSON and nothing else; what it says as it goes is on stderr."""
+    proc = subprocess.run([sys.executable, str(RUNNER), "--dsn", dsn, "--only-schema", "--json", *more], capture_output=True, text=True, cwd=str(API_ROOT))
+    return json.loads(proc.stdout), proc.returncode
 
 
 @pytest.fixture()
-def throwaway_db():
-    admin = os.environ[_ADMIN_DSN_ENV].strip()
-    dbname = f"harness_{uuid.uuid4().hex[:12]}"
-    admin_dsn = f"{admin} dbname=postgres"
-    r = _psql(admin_dsn, f'CREATE DATABASE "{dbname}";')
-    if r.returncode != 0:
-        pytest.skip(f"could not create throwaway db: {r.stderr.strip()}")
+def built(pg_template):
+    """A database of this test's own, from the session's build."""
+    admin = _ADMIN.strip()
+    name = f"harness_{uuid.uuid4().hex[:12]}"
+    if _psql(f"{admin} dbname=postgres", f'CREATE DATABASE "{name}" TEMPLATE "{pg_template.name}";').returncode:
+        pytest.skip("could not clone the migrated template")
     try:
-        yield f"{admin} dbname={dbname}"
+        yield f"{admin} dbname={name}"
     finally:
-        _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE);')
+        _psql(f"{admin} dbname=postgres", f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
 
 
-def test_migration_failures_match_baseline(throwaway_db):
-    report = _run_migrations(throwaway_db)
-    failed = {f["file"] for f in report["failed"]}
-
-    newly_broken = failed - EXPECTED_MIGRATION_FAILURES
-    now_fixed = EXPECTED_MIGRATION_FAILURES - failed
-
-    assert not newly_broken, (
-        "NEW migrations fail to apply cleanly (invalid SQL or new ordering drift). "
-        "Fix the migration; do not add to EXPECTED_MIGRATION_FAILURES:\n"
-        + "\n".join(
-            f"  {f['file']}: {f['error']}"
-            for f in report["failed"] if f["file"] in newly_broken
-        )
-    )
-    assert not now_fixed, (
-        "These baselined migrations now apply cleanly (R2.6 progress) — REMOVE "
-        f"them from EXPECTED_MIGRATION_FAILURES: {sorted(now_fixed)}"
-    )
+def test_every_migration_applies_to_an_empty_database(pg_template):
+    report = pg_template.report
+    assert not report["failed"], ("these migrations do not apply to a new database. Correct each file; there is no list of failures to add it to:\n"
+                                  + "\n".join(f"  {f['file']}: {f['error']}" for f in report["failed"]))
+    files = [m.name for m in am.discover_migrations() if not m.is_seed]
+    assert len(files) > 800, "the runner found almost nothing, so this would pass over an empty set"
+    assert report["applied"] == files and report["ok"]
 
 
-def test_duplicate_migration_numbers_are_tracked(throwaway_db):
-    """Duplicate numeric prefixes are a known hygiene defect (R2.6). Assert the
-    runner still detects them so the fix (renumbering) is visible when it lands."""
-    report = _run_migrations(throwaway_db)
-    dups = report["duplicate_numbers"]
-    assert dups, "expected duplicate migration numbers to be detected (045/046/094-097)"
-    # The known duplicate-numbered set at audit time.
-    assert {int(k) for k in dups} >= {45, 46, 94, 95, 96, 97}
+def test_the_ten_early_files_are_applied_up_to_their_stop_and_say_so(pg_template):
+    assert pg_template.report["stopped_short"] == {name: stop.why for name, stop in am.STOPS_FROM_ZERO.items()}
+
+
+def test_a_second_run_has_nothing_to_do(built, pg_template):
+    report, code = _run(built)
+    assert code == 0 and report["applied"] == [] and report["failed"] == [] and report["stopped_short"] == {}
+    assert report["skipped_already"] == pg_template.report["applied"]
+
+
+def test_a_database_the_older_runner_built_is_taken_as_it_is(built):
+    """It remembers the ten as failures, and holds what each left behind, which is what this runner runs of them. They are recorded as applied and not run
+    again, even when a retry is asked for: a second run of 055 puts back a guard migration 213 replaced, and a posted entry could not be reversed."""
+    ten = ", ".join(f"'{name}'" for name in am.STOPS_FROM_ZERO)
+    moved = _psql(built, f"INSERT INTO schema_migration_failures (filename, checksum, error) SELECT filename, checksum, 'as the older runner left it' "
+                         f"FROM schema_migrations WHERE filename IN ({ten}); DELETE FROM schema_migrations WHERE filename IN ({ten});")
+    assert moved.returncode == 0, moved.stderr
+    guard = "SELECT md5(prosrc) FROM pg_proc WHERE proname = 'prevent_posted_journal_modification';"
+    before = _psql(built, guard).stdout
+    assert before.strip()
+    report, code = _run(built, "--retry-failed")
+    assert code == 0 and report["applied"] == [] and report["unresolved_failures"] == []
+    assert _psql(built, f"SELECT count(*) FROM schema_migrations WHERE filename IN ({ten});").stdout.strip() == "10"
+    assert _psql(built, "SELECT count(*) FROM schema_migration_failures;").stdout.strip() == "0"
+    assert _psql(built, guard).stdout == before
+
+
+def test_the_numbers_used_twice_are_reported(pg_template):
+    """Six numbers were each given to two files before a check stopped it (`test_migration_numbering.py`); the runner orders a pair by name and says so."""
+    assert {int(k) for k in pg_template.report["duplicate_numbers"]} == {45, 46, 94, 95, 96, 97}

@@ -232,6 +232,7 @@ ELSEWHERE: dict[str, str] = {
     "ais_uploads": "a client's own statement, under the client", "approval_requests": "the member who asked or decided", "audit_log": "who changed what",
     "client_portal_sessions": "a portal contact's sign-ins", "client_questionnaire_answers": "a client's answers to a question list, and the portal contact who sent them", "clients_external": "a view of clients without the practice", "customer_statement_deliveries": "counted under the customer",
     "due_date_extensions": "the platform's own staff", "engagements": "counted under the client or the enquiry", "firms": "the practice itself",
+    "form_26as_records": "a deductor on a client's own statement, under the client",
     "gst_rate_list": "the platform's own staff, who checked or added a rate",
     "gstr4_annual_urp_supplies": "a supplier typed on a composition dealer's yearly return", "invoice_deliveries": "the member who sent it", "login_events": "a member's sign-ins",
     "mca_companies": "a company's own address", "mca_filings": "an auditor's number on a filing", "no_deduction_declarations": "counted under the supplier",

@@ -207,8 +207,7 @@ def test_the_closing_check_fails_the_migration_when_a_write_cannot_be_revoked(db
 
 @_NEEDS_PG
 def test_a_table_that_does_not_exist_is_skipped_not_fatal(db):
-    """A scratch database that stops part-way (070, 071 and 095 are on the runner's baseline-failure list) may lack a table;
-    the migration asks to_regclass first."""
+    """A database may lack one of the tables; the migration asks to_regclass first."""
     _ok(db, "DROP TABLE public.leave_balances CASCADE;")
     r = _psql(db, MIGRATION.read_text(encoding="utf-8"), tuples=False)
     assert r.returncode == 0, r.stderr

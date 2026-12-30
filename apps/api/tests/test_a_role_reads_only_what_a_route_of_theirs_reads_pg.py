@@ -100,11 +100,20 @@ def reviewed() -> dict[str, str]:
     return dict(line.split("\t") for line in WHO_READS.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#"))
 
 
-def tiers() -> dict[str, set[tuple[str, str, str]]]:
-    """{table: {(resource, action, minimum role)}} as migration 958 wrote them."""
+def tiers(sql: str = MIGRATION) -> dict[str, set[tuple[str, str, str]]]:
+    """{table: {(resource, action, minimum role)}} as migration 958 wrote them, or as the migration whose text is given did."""
     out = {}
-    for table, body in re.findall(r"CREATE POLICY (\w+)_read_tier ON public\.\w+ AS RESTRICTIVE FOR SELECT TO authenticated\n(.*?);\n", MIGRATION, re.S):
+    for table, body in re.findall(r"CREATE POLICY (\w+)_read_tier ON public\.\w+ AS RESTRICTIVE FOR SELECT TO authenticated\n(.*?);\n", sql, re.S):
         out[table] = set(re.findall(r"my_permission\('(\w+)', '(\w+)', '(\w+)'\)", body))
+    return out
+
+
+def every_tier() -> dict[str, set[tuple[str, str, str]]]:
+    """958's and those of every migration after it, a later one over an earlier."""
+    later = {int(p.name.partition("_")[0]): p for p in MIGRATIONS.glob("[0-9]*_*.sql") if not p.name.endswith("_rollback.sql")}
+    out = tiers()
+    for number in sorted(n for n in later if n > 958):
+        out |= tiers(later[number].read_text(encoding="utf-8"))
     return out
 
 
@@ -137,8 +146,8 @@ def test_the_reviewed_file_names_every_table_outside_the_matrix_and_a_pattern_fo
 
 
 def test_every_pair_a_policy_asks_is_a_real_one_at_its_own_lowest_role():
-    asked = tiers()
-    assert len(asked) >= 60, f"only {len(asked)} read policies found in the migration"
+    asked = every_tier()
+    assert len(tiers()) >= 60 and len(asked) > len(tiers()), f"only {len(asked)} read policies found in the migrations"
     for table, pairs in asked.items():
         for resource, action, minimum in pairs:
             allowed = PERMISSIONS[resource][action]
@@ -236,7 +245,7 @@ def test_no_role_reads_a_table_that_no_route_or_screen_of_theirs_reads(world, re
 def test_no_read_policy_is_narrower_than_a_route(routes_reading):
     """The dangerous direction: a route whose permission the policy does not name reads NOTHING and says so as an empty list."""
     short = {}
-    for table, asked in tiers().items():
+    for table, asked in every_tier().items():
         need = {p for p in routes_reading.pairs_reading(table) if p}
         missing = need - {f"{r}:{a}" for r, a, _m in asked} - ON_THE_SERVERS_CLIENT.get(table, set())
         if missing:

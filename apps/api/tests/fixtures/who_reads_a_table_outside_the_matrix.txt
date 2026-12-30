@@ -8,6 +8,7 @@ account_period_balances	client
 advance_tax_payments	client
 ai_conversations	its own person
 ai_firm_budgets	a Partner, one row
+ai_memory_triggers	client, not a Reviewer
 ai_messages	its own person
 ai_recommendations	client
 ai_usage_events	a Partner
@@ -16,9 +17,10 @@ ais_reconciliations	client
 ais_records	client
 ais_uploads	client
 approval_requests	firm, a Manager up
+assignment_rules	client
 audit_log	a Partner
 auto_journal_suggestions	a Partner
-automation_executions	firm, not a Reviewer
+automation_executions	firm, a Manager up
 automation_rules	firm, a Manager up
 billing_schedules	a Partner
 bills_of_entry	client, not a Reviewer
@@ -111,6 +113,7 @@ onboarding_checklists	client
 onboarding_tasks	client
 party_credit_balances	client
 party_credit_ledger	client
+pattern_anomalies	client, not a Reviewer
 portal_messages	client, and its contact
 post_dated_cheques	client
 practice_email_log	a Partner
@@ -175,3 +178,4 @@ workflow_steps	firm
 workflow_templates	firm
 workflows	firm
 year_end_checklist_items	client, not a Reviewer
+year_end_reports	client, not a Reviewer

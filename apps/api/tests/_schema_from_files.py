@@ -27,8 +27,8 @@ WHERE EACH ANSWER COMES FROM
 
 WHAT IT CANNOT SEE, AND WHAT HOLDS IT
     It is a reader of SQL text, not a database. DDL built at run time (`EXECUTE format(...)`, apart from 319's shape), a column a
-    view gets by `SELECT *`, a statement after the one that fails in a migration that fails part-way on a fresh database, a
-    column or key production has that nothing committed declares, and a column a migration dropped after the snapshot was taken
+    view gets by `SELECT *`, a statement after the one an early migration stops before on a fresh database (`STOPS_FROM_ZERO` in
+    the runner), a column or key production has that nothing committed declares, and a column a migration dropped after the snapshot was taken
     (the snapshot still has it). `test_the_schema_read_from_the_committed_files_agrees_with_a_migration_built_database_pg.py`
     holds the reading to a real migration-built database in the real-Postgres job, in the direction each guard needs: every real
     column is known and every real status value allowed (so the mock guards cannot fail where the real ones pass), the tables

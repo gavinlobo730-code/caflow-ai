@@ -90,15 +90,6 @@ def _ok(dsn: str, sql: str) -> str:
     return r.stdout.strip()
 
 
-def _present(dsn: str) -> set[str]:
-    """The tables of the seven that exist in THIS database. Migration 070 creates `ai_memory_triggers`, `pattern_anomalies` and
-    `year_end_reports` and is on the runner's `BASELINE_FAILURES` list, so a database built from scratch has the other four
-    only; production has all seven. The migration asks `to_regclass` for each and this test follows it."""
-    have = set(_ok(dsn, "SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace "
-                        "AND relkind = 'r';").splitlines())
-    return {t for t in AI_TABLES if t in have}
-
-
 def _as_manager(dsn: str, sql: str) -> subprocess.CompletedProcess:
     claims = json.dumps({"sub": MANAGER_AUTH, "role": "authenticated"})
     return _psql(dsn, f"SET request.jwt.claims = '{claims}'; SET ROLE authenticated; {sql}")
@@ -147,8 +138,9 @@ def _writable_by_a_signed_in_role(dsn: str) -> set[str]:
 
 
 @_NEEDS_PG
-def test_the_tables_a_scratch_database_has_are_the_four_and_the_rule_is_not_vacuous(db):
-    assert _present(db) >= {"ai_insights", "client_profiles", "client_profile_history", "firm_profiles"}, _present(db)
+def test_the_rule_is_not_vacuous_a_new_database_has_all_seven(db):
+    assert _ok(db, "SELECT count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' "
+                   f"AND relname IN ({', '.join(repr(t) for t in AI_TABLES)});") == "7"
 
 
 @_NEEDS_PG
@@ -158,7 +150,7 @@ def test_no_signed_in_role_holds_a_write_on_any_of_them(db):
 
 @_NEEDS_PG
 def test_the_api_keeps_its_write_privileges_on_every_one_of_them(db):
-    lacking = [f"{t}:{v}" for t in sorted(_present(db)) for v in ("INSERT", "UPDATE", "DELETE")
+    lacking = [f"{t}:{v}" for t in AI_TABLES for v in ("INSERT", "UPDATE", "DELETE")
                if _ok(db, f"SELECT has_table_privilege('service_role', 'public.{t}', '{v}');") != "t"]
     assert not lacking, f"service_role lacks a write privilege the API needs: {lacking}"
 
@@ -185,8 +177,6 @@ def test_there_is_a_probe_for_every_table():
 @_NEEDS_PG
 @pytest.mark.parametrize("table", AI_TABLES)
 def test_an_assigned_manager_of_the_firm_is_refused_by_the_privilege(db, table):
-    if table not in _present(db):
-        pytest.skip(f"{table} is not built by the migration chain on a scratch database (migration 070 stops part-way)")
     r = _as_manager(db, PROBES[table].format(f=FIRM, c=CLIENT))
     assert r.returncode != 0 and f"permission denied for table {table}" in r.stderr, (
         f"{table}: a signed-in Manager wrote the table directly: {r.stderr or 'it succeeded'}")
@@ -254,11 +244,9 @@ def test_its_own_rollback_puts_the_grants_back_and_the_refused_statements_go_thr
     privilege and not a malformed statement). `pattern_anomalies` never had a write granted, so it stays refused."""
     r = _psql(db, ROLLBACK.read_text(encoding="utf-8"), tuples=False)
     assert r.returncode == 0, r.stderr
-    present = _present(db)
-    assert _writable_by_a_signed_in_role(db) == {t for t in HAD_A_WRITE if t in present}
-    for table in sorted(t for t in HAD_A_WRITE if t in present):
+    assert _writable_by_a_signed_in_role(db) == set(HAD_A_WRITE)
+    for table in sorted(HAD_A_WRITE):
         again = _as_manager(db, PROBES[table].format(f=FIRM, c=CLIENT))
         assert again.returncode == 0, (table, again.stderr)
-    if "pattern_anomalies" in present:
-        still = _as_manager(db, PROBES["pattern_anomalies"].format(f=FIRM, c=CLIENT))
-        assert still.returncode != 0 and "permission denied for table pattern_anomalies" in still.stderr
+    still = _as_manager(db, PROBES["pattern_anomalies"].format(f=FIRM, c=CLIENT))
+    assert still.returncode != 0 and "permission denied for table pattern_anomalies" in still.stderr

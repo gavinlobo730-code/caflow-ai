@@ -230,8 +230,8 @@ HELPERS = {
     # is not installed and raises where `CI` is set.
     "_property.py",
     # ops-16. A stand-in for `psql` that records how the migration runner CALLED it and models
-    # what a transaction does (a file that fails on its third statement leaves nothing, a
-    # baseline file keeps its partial effects). Imported by
+    # what a transaction does (a file that fails on its third statement leaves nothing).
+    # Imported by
     # `test_the_migration_runner_is_atomic_and_remembers.py`; the real server's half of the
     # proof is `test_a_migration_is_atomic_pg.py`, which needs HARNESS_PG.
     "_fake_psql.py",

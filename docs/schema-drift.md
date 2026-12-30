@@ -81,9 +81,9 @@ Of the 7 tables production lacks, none is queried by live code: the only
 consumers are two `_page.tsx` files, which Next.js does not route.
 
 The 11 tables production has and no migration declares are mostly backups
-(`_backup_247_*`, `_mig247_targets`) and tables from the ten migrations on
-`test_migrations_apply.EXPECTED_MIGRATION_FAILURES`, which do not apply locally
-but did apply to production.
+(`_backup_247_*`, `_mig247_targets`) and tables from ten early migrations that
+stopped part-way on an empty database but did apply to production (they still
+stop, by name, and migration 999 adds what they would have added).
 
 ## What was done about the 35
 
@@ -123,29 +123,36 @@ all of them would be turned off within a week.
 The fixture is a point-in-time capture and goes stale by design — see
 `apps/api/tests/fixtures/README.md` for how to refresh it.
 
-## What is still drifted, and deliberately left alone
+## What is still drifted: nothing, since migration 999 (29 December 2026, POST-B-307)
 
-Re-run on 17 December 2026 (12:45 IST), production at migration 842, against a database built from every migration (POST-B-308). Production
-was captured in full through the SQL console with `INTROSPECT_SQL` and `GUARD_SQL`, and both captures hashed equal to production's own
-answer (the fixtures' README has the proof). The 31 August run's 156 differences are down to **74 in the columns and 19 in the guards**:
+A run of 17 December 2026 counted 74 differences in the columns and 19 in the guards that nobody had a reason for but history: seven tables
+only production had, 43 columns, 24 requirements that stood differently, twelve policies production did not hold. Migration 999 ends them. It
+adds to a database built from the files what production had and no file made, takes off what the files made and production did not have, and
+gives production the little it lacked (the edit log's trigger on four tables and fourteen indexes).
 
-| Columns | Count | Can it reject an insert? |
-|---|---:|---|
-| tables only production has (`ai_memory_triggers`, `assignment_rules`, `pattern_anomalies`, `workflow_conditions`, `workflow_triggers`, `xbrl_tag_mappings`, `year_end_reports`) | 7 | not in production; a NEW environment would lack them, and the server reads and writes four of them (corrected 24 December 2026: this said no code did). Their migrations stop part-way on a database built from scratch: POST-B-307 (`xbrl_tag_mappings`, which nothing used, was dropped by migration 933 on 27 December 2026, so six are left) |
-| columns only production has, on tables both have | 43 | no: every one that is NOT NULL carries a default |
-| nullability: production stricter than the migrations | 19 | no: each carries a default in production |
-| nullability: production looser (`client_timeline_events.actor_type`, `event_type`, `financial_year`, `financial_statement_versions.trial_balance_hash`, `form_26as_uploads.status`) | 5 | no: the safe direction |
-| tables or columns the migrations declare and production lacks | 0 | |
-| type differences | 0 | |
+So the comparison has one answer now, and one test asks all of it:
 
-| Guards | Count | |
-|---|---:|---|
-| row security on the seven production-only tables | 7 | |
-| permissive policies the migrations declare and production does not hold (nine `*_own_firm`, three `firm_isolation`) | 12 | production grants less, not more; the same twelve the 6 December refresh recorded |
+## The whole of it: one answer from each side
 
-None can reject an insert, and nothing in production admits more than the migrations say. Fixing the rest is a separate judgement per
-difference: the seven production-only tables are old features nothing reads (a drop is its own decision), and the 43 columns sit mostly on
-`firm_profiles`, `tax_computation_snapshots` and the Tally migration tables, written by code that already supplies them.
+`scripts/db/shape_snapshot.py` holds one read-only query that fingerprints the whole `public` schema: for each table its columns, constraints,
+indexes, triggers, row rules, column rights, rights and row-security switch; for each function its body, how it runs, its arguments and who may
+run it; the enums and sequences; the rights a new object starts with; the storage buckets and the rules on stored files; and the tables whose
+changes are broadcast. The answer is about 60 KB, small enough to come out of the SQL console in one piece.
+
+```bash
+cd apps/api
+python3 scripts/db/shape_snapshot.py --dsn "$SCRATCH_DSN" --against-production   # prints each part that differs, or that nothing does
+```
+
+`tests/test_a_database_built_from_nothing_is_the_same_database_pg.py` runs it on every change against
+`tests/fixtures/production_shape.json`. A difference is allowed on something a migration later than the kept answer names, for what Supabase makes
+for itself, and for what migration 999 gives production until the answer is taken again after it has run there.
+
+**What it does not see:** the order of a table's columns, comments, what an extension owns, and anything changed by hand in production after the
+answer was taken. `apps/api/tests/fixtures/README.md` says how to take it again. `docs/deploy-migrations.md` says how a new database is built.
+
+The three checks around this one stay, because each keeps the definitions themselves and says what a difference would break; this one keeps only
+fingerprints and says that there is one.
 
 ## The other half: RLS, policies and constraints (3 September 2026)
 

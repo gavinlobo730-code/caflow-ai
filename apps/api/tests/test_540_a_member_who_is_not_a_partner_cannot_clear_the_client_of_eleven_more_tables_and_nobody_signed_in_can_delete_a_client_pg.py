@@ -103,7 +103,9 @@ GUARDED_BY_537 = {"engagements", "properties", "tally_migration_jobs"}      # (a
 # and 836 (a books export job, whose client is NULL for a whole-firm export; prepared, read and removed by the API only, the signed-in
 # role holds no privilege on it)
 READ_ONLY_TO_THE_SIGNED_IN_ROLE = ({"ai_recommendations", "workflow_instances", "gstr2b_bulk_drop_files", "personal_data_access_log",
-                                    "data_principal_requests", "personal_data_breaches", "data_export_jobs"}
+                                    "data_principal_requests", "personal_data_breaches", "data_export_jobs",
+                                    # production's own tables, which a build has too since migration 999 (POST-B-307)
+                                    "ai_memory_triggers", "pattern_anomalies"}
                                    | GUARDED_AND_CLOSED_BY_778)
 
 

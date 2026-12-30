@@ -87,7 +87,6 @@ failure is remembered and not retried, they stayed.
 | it carries its own `BEGIN`/`COMMIT` (109 existing files do) | a second `BEGIN` is a warning, and the file's `COMMIT` would end the runner's transaction early |
 | it uses `CREATE INDEX CONCURRENTLY`, `VACUUM`, `ALTER TYPE ... ADD VALUE`, … | PostgreSQL refuses it inside a transaction block (or, for `ADD VALUE`, forbids using the new value before the block ends) |
 | it contains a line `-- migration: no-transaction` followed by the reason | for what the scanner cannot see, such as a `DO` block that `COMMIT`s. **Only in a NEW file** — an applied migration is never edited (see below) |
-| it is one of the ten files in `BASELINE_FAILURES` | they fail on a fresh database and commit what precedes the failure; the rest of the schema build was written against that, so they keep the legacy behaviour until each is fixed |
 
 The scanner reads the file the way the server does — comments, string literals and
 `$$ … $$` bodies are blanked first — so the `BEGIN … END;` of a plpgsql function is not
@@ -123,9 +122,8 @@ applied migrations, six ran again in production, and the ledger posting function
 **A failure is remembered, and a remembered failure keeps the run red.** A file that fails
 is recorded in `schema_migration_failures` at its checksum and is not attempted again. The
 next run skips it, still applies what else is pending, and **exits non-zero** with an error
-annotation naming the file — it no longer goes green with the change unapplied. The ten
-baseline files are the one exception: a remembered failure of one of those does not turn the
-run red (in production they are recorded as applied and never reach the check at all).
+annotation naming the file — it no longer goes green with the change unapplied. There is no
+exception: the ten early files that used to be one no longer fail (see "Building a new database").
 
 To clear a remembered failure:
 
@@ -154,6 +152,43 @@ its statement finished; now they are held together, so a migration touching `jou
 three other hot tables waits for all four and blocks writers to the first while it waits for the
 last. Keep a migration that touches hot tables short and few in statements, or split it.
 
-**Not run where this was written.** The environment that built this change had no Postgres, so the
-real-database proof (`tests/test_a_migration_is_atomic_pg.py`) is first executed by the
-`migration apply — real Postgres 16` job, which also builds the whole schema through the wrapper.
+The real-database proof is `tests/test_a_migration_is_atomic_pg.py`.
+
+## Building a new database from the files
+
+Written for POST-B-307 (29 December 2026). Every migration, run in order on an empty database, ends where production is. You need it
+for a staging copy, for rehearsing a restore, and for a move to another project or region.
+
+```bash
+cd apps/api
+python3 scripts/db/apply_migrations.py --dsn "$NEW_DSN" --only-schema
+python3 scripts/db/shape_snapshot.py --dsn "$NEW_DSN" --against-production
+```
+
+* **`$NEW_DSN`** is the new project's own connection string: **Session pooler**, the `postgres` user, as in "One-time setup" above.
+  Never production's.
+* **`--only-schema`** leaves out the two files that fill in a first firm and a first owner: they name a firm that is not there yet.
+* **Do not pass `--with-compat`** on a Supabase project. It makes stand-ins for what Supabase already has (its sign-in and storage tables
+  and its three roles), and is for a plain PostgreSQL such as the one the tests use.
+* The second command asks the new database what production was asked and prints each part that differs, or that nothing does. A
+  difference on a table or a function that a migration later than the kept answer names is said to be that.
+
+**Ten early files stop part-way on an empty database, on purpose.** They name things that did not exist when their turn came, because
+production was made by hand before there was a runner. Each is run up to the line where it always stopped and recorded as applied;
+the report names them under `stopped_short`, with the reason for each. Migration 999 adds what they would have added. Production has a
+record for all ten, so none of this touches it.
+
+**What the files do not hold**, and a new project therefore needs by hand:
+
+| what | where it is |
+|---|---|
+| the keys and the address of the new project | Render, GitHub and Cloudflare settings (`docs/operations/incident-runbook.md`, "Moving to the new kind of key") |
+| sign-in settings: the addresses a sign-in link may return to, how long a session lasts, the mail service and its texts | Supabase, under Authentication |
+| the stored files themselves (documents, year-end exports, logos) | Supabase storage: the three buckets and their rules are made by the files, what is in them is not |
+| the people, firms and books | a backup |
+| the dashboard's switch that turns row security on for every new table | Supabase, under Database; every table of ours says it for itself |
+
+**What was tried, and what was not.** The whole build was run on a plain PostgreSQL 16 set up in two ways: with the rights a Supabase
+project gave its roles until 2026, and with today's. Both end as the same database, and
+`tests/test_a_database_built_from_nothing_is_the_same_database_pg.py` holds it to production's own answer on every change. It has
+**not** been run against a real new Supabase project: making one is the owner's decision, and the first rehearsal should be written down here.

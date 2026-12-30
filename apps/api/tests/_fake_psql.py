@@ -63,6 +63,9 @@ if "-c" in argv:
         prev = state["failed"].get(m.group(1), {{"attempts": 0}})
         state["failed"][m.group(1)] = {{"checksum": m.group(2), "attempts": prev["attempts"] + 1}}
     elif "DELETE FROM schema_migration_failures" in sql:
+        recorded = re.search(r"INSERT INTO schema_migrations\(filename, checksum\) VALUES \('([^']*)', '([^']*)'\)", sql)
+        if recorded:
+            state["applied"].setdefault(recorded.group(1), recorded.group(2))
         m = re.search(r"filename = '([^']*)'", sql)
         state["failed"].pop(m.group(1), None)
     save()

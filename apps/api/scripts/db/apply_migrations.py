@@ -35,16 +35,25 @@ ATOMICITY
       * it holds a statement PostgreSQL refuses inside a transaction block
         (CREATE INDEX CONCURRENTLY, VACUUM, ALTER TYPE ... ADD VALUE, ...);
       * it opts out with a `-- migration: no-transaction` line, for the case
-        the scanner cannot see;
-      * it is one of BASELINE_FAILURES, the ten files that already fail on a
-        fresh database and whose partial effects the rest of the schema build
-        (and every tests/test_*_pg.py) was written against. Wrapping them would
-        roll those effects back and change the schema every later migration and
-        test starts from, so they keep the legacy behaviour until each is fixed
-        and leaves the set.
+        the scanner cannot see.
 
-    Which of the four applied to a file is reported (`not_atomic` in --json), so
+    Which of the three applied to a file is reported (`not_atomic` in --json), so
     "ran without a wrapper" is a thing a person can see rather than assume.
+
+A DATABASE BUILT FROM NOTHING (POST-B-307)
+    Ten early files cannot run whole on an empty database: each names something that did not exist yet when its turn came, because
+    production was made by hand before there was a runner. They are applied and recorded in production, so they can never be edited
+    (see below). Until 29-12-2026 a new database ran each of them up to the statement that failed, reported ten failures, and was
+    left without what only production had. Now:
+
+      * STOPS_FROM_ZERO says where each of the ten stops on a database that has no record of it, and why. What comes before is
+        run and recorded, which is exactly what a fresh database always got from it, so no later migration moves;
+      * migration 999 brings what the ten would have added, and everything else production has and no file made, so the database
+        ends where production is. tests/test_a_database_built_from_nothing_is_the_same_database_pg.py holds the two together;
+      * the build starts from ONE set of default privileges (DEFAULTS_FROM_ZERO). A Supabase project's own have changed over the
+        years, and the migrations are written against one of them.
+
+    Nothing here touches a database that has a record: production has one for all ten.
 
 What a migration can say about itself
 -------------------------------------
@@ -66,8 +75,7 @@ Exit code is 0 only when every attempted migration applied (or was already
 applied) AND no failure is still remembered from an earlier run (see run()'s
 "WHY A FAILURE IS REMEMBERED"); non-zero if any failed (unless --continue-on-error,
 which still exits non-zero but runs the whole set first so you get the full failure
-list). A remembered failure that BASELINE_FAILURES names is the one exception: those
-ten are tolerated, explicitly, and the set may only shrink.
+list).
 
 A FILE THAT CHANGED AFTER IT APPLIED IS NOT RUN AGAIN (POST-A-584)
     A file recorded in schema_migrations at ANOTHER checksum was edited after it applied. It used to be run again, the same
@@ -101,41 +109,66 @@ SEED_MIGRATIONS = {
 
 _NUM_PREFIX = re.compile(r"^(\d+)_")
 
-# THE TEN MIGRATIONS THAT ALREADY FAIL ON A FRESH DATABASE, named once, here.
-#
-# tests/test_migrations_apply.py holds the same set as EXPECTED_MIGRATION_FAILURES
-# (with the reason beside each) and a mock-mode test asserts the two are EQUAL, so
-# there is one list in two places that cannot drift apart. Both directions are
-# ratcheted: a migration that starts failing and is not here fails the CI harness,
-# and one here that now applies fails it too, which is what forces this set to shrink.
-#
-# THIS SET DOES TWO THINGS AND BOTH ARE DELIBERATE:
-#   1. A remembered failure of one of these does not turn the pipeline red. In
-#      production they are recorded as applied from the hand-applied era and never
-#      reach the failure check at all; the exemption only matters for a database
-#      built from scratch and run twice, where they would otherwise keep every
-#      later run red for a defect that has been recorded and tolerated for months.
-#   2. They keep the LEGACY partial-apply behaviour instead of being wrapped in a
-#      transaction. Each of them commits what precedes its failing statement on a
-#      fresh database, and the rest of the migration set and every real-Postgres
-#      test was written against the schema that results. Rolling it back would move
-#      the floor under all of them, with no way to run the harness here to find out
-#      which. They leave this set the day they are fixed, not before.
-#
-# Do NOT add a name. A file that fails is a defect to fix; this list is the debt
-# already on the books and it may only get shorter.
-BASELINE_FAILURES: frozenset[str] = frozenset({
-    "008_linter_fixes.sql",
-    "045_assignment_rules.sql",
-    "053_hardening.sql",
-    "054_v13_payroll_assets_banking.sql",
-    "055_v131_hardening.sql",
-    "068_workflow_engine.sql",
-    "070_ai_memory.sql",
-    "071_rls_policies.sql",
-    "095_grant_reconciliation.sql",
-    "144_security_search_path_and_rls.sql",
-})
+@dataclass(frozen=True)
+class Stop:
+    """Where one of the ten early files stops on a database built from nothing."""
+    before: str     # how the first line of the statement that cannot run begins, word for word
+    why: str
+
+
+# THE TEN EARLY FILES THAT CANNOT RUN WHOLE ON AN EMPTY DATABASE, and the statement each stops before. See the module docstring's
+# "A DATABASE BUILT FROM NOTHING". A name is never added: a NEW file that cannot run on an empty database is a file to fix before it
+# is merged (tests/test_migrations_apply.py builds one on every push and fails it). None of the ten is edited either; what is written
+# here is about the files, and tests/test_the_migration_runner_is_atomic_and_remembers.py finds each line in its file exactly once.
+STOPS_FROM_ZERO: dict[str, Stop] = {
+    "008_linter_fixes.sql": Stop(
+        "CREATE INDEX IF NOT EXISTS idx_team_members_user_id",
+        "team_members never had a user_id in any file"),
+    "045_assignment_rules.sql": Stop(
+        "CREATE TABLE IF NOT EXISTS public.assignment_rules (",
+        "it points at task_recurring_configs, which migration 063 makes"),
+    "053_hardening.sql": Stop(
+        'CREATE POLICY "firm_client_isolation" ON purchase_bill_lines',
+        "purchase_bill_lines calls the column bill_id"),
+    "054_v13_payroll_assets_banking.sql": Stop(
+        "INSERT INTO public.chart_of_accounts",
+        "it fills is_system, a column chart_of_accounts never had"),
+    "055_v131_hardening.sql": Stop(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_bank_transactions_import",
+        "bank_transactions has no bank_account_id yet: 054 stopped before it added one"),
+    "068_workflow_engine.sql": Stop(
+        "CREATE INDEX IF NOT EXISTS idx_wf_steps_template ",
+        "workflow_steps is migration 002's older table, with no template_id yet"),
+    "070_ai_memory.sql": Stop(
+        "CREATE INDEX IF NOT EXISTS idx_cp_current ",
+        "client_profiles is migration 059's older table, with no is_current yet"),
+    "071_rls_policies.sql": Stop(
+        "ALTER TABLE workflow_instances ENABLE ROW LEVEL SECURITY;",
+        "068 stopped before it made workflow_instances"),
+    "095_grant_reconciliation.sql": Stop(
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON ai_memory_triggers ",
+        "070 stopped before it made ai_memory_triggers"),
+    "144_security_search_path_and_rls.sql": Stop(
+        "ALTER FUNCTION public.prevent_snapshot_mutation()",
+        "no file made prevent_snapshot_mutation() before migration 999"),
+}
+
+# The default privileges the migrations were written against, put in place before the first of them runs on an empty database: nothing
+# to the three API roles, and PostgreSQL's own EXECUTE for everybody on a new function. Until 2026 Supabase gave those roles
+# everything on each new table and function of a project, and under that sixteen more files fail: some check that a signed-in user
+# cannot run what they have just made, and the others need those. Migration 999 leaves the defaults production has.
+DEFAULTS_FROM_ZERO = """
+DO $$
+BEGIN
+  IF to_regclass('public.firms') IS NOT NULL OR NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    RETURN;
+  END IF;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role;
+  ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated, service_role;
+  ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+END $$;
+"""
 
 # A line comment that opts one migration out of the wrapper, for the case the
 # scanner below cannot see (a DO block that COMMITs, a procedure call). Write the
@@ -285,15 +318,22 @@ class TransactionPlan:
     reason: str = ""
 
 
-def transaction_plan(name: str, sql: str) -> TransactionPlan:
+def sql_from_zero(name: str, sql: str) -> str:
+    """What of one of the ten early files a database with no record of it runs: everything before the statement that cannot."""
+    stop = STOPS_FROM_ZERO[name].before
+    lines = sql.splitlines(keepends=True)
+    at = [i for i, line in enumerate(lines) if line.startswith(stop)]
+    if len(at) != 1:
+        raise RuntimeError(f"{name} was to stop before a line that begins {stop!r}, and {len(at)} lines do.")
+    return "".join(lines[:at[0]])
+
+
+def transaction_plan(sql: str) -> TransactionPlan:
     """Decide how one migration is run. See the module docstring's ATOMICITY.
 
-    The order is the order of cost-of-being-wrong: a baseline file first (its
-    partial effects are load-bearing), then the explicit opt-out, then the
+    The order is the order of cost-of-being-wrong: the explicit opt-out first, then the
     file's own transaction control, then the statements that cannot be wrapped.
     """
-    if name in BASELINE_FAILURES:
-        return TransactionPlan(False, "a baseline failure keeps its legacy partial-apply behaviour")
     if NO_TRANSACTION_MARKER.search(sql):
         return TransactionPlan(False, "it opts out with `-- migration: no-transaction`")
     code = strip_sql(sql)
@@ -342,6 +382,8 @@ class RunReport:
     # Migrations this run APPLIED without a wrapping transaction, and the reason.
     # An applied file that is not here ran atomically.
     not_atomic: dict[str, str] = field(default_factory=dict)
+    # Of the ten early files (STOPS_FROM_ZERO), the ones this run applied up to their stop, and why each stops.
+    stopped_short: dict[str, str] = field(default_factory=dict)
     # What an APPLIED migration said about itself with `RAISE WARNING 'migration NNN: ...'`: the one way a migration
     # can put a fact (how many rows it found that it deliberately left alone) in front of the person reading the
     # run. psql runs with client_min_messages=warning, so a NOTICE never arrives, and a clean run's stderr is
@@ -351,10 +393,8 @@ class RunReport:
 
     @property
     def unresolved_failures(self) -> list[str]:
-        """Remembered failures somebody has not dealt with: every one that
-        BASELINE_FAILURES does not name. The baseline is the tolerated debt, and
-        it is the only thing that is."""
-        return [n for n in self.skipped_failed_before if n not in BASELINE_FAILURES]
+        """Remembered failures somebody has not dealt with, which is every one of them: none is tolerated."""
+        return list(self.skipped_failed_before)
 
     @property
     def ok(self) -> bool:
@@ -454,6 +494,20 @@ def _record_failure(dsn: str | None, name: str, checksum: str, error: str) -> No
     )])
 
 
+def _record_as_applied(dsn: str | None, name: str, checksum: str) -> None:
+    """A file whose statements are already in, as a row that says so, and no failure of it left behind."""
+    q = lambda v: "'" + str(v).replace("'", "''") + "'"          # noqa: E731
+    _psql_or_raise(dsn, (
+        f"INSERT INTO schema_migrations(filename, checksum) VALUES ({q(name)}, {q(checksum)}) ON CONFLICT (filename) DO NOTHING; "
+        f"DELETE FROM schema_migration_failures WHERE filename = {q(name)};"), f"Could not record {name}")
+
+
+def _psql_or_raise(dsn: str | None, sql: str, what: str) -> None:
+    r = _psql(dsn, ["-c", sql])
+    if r.returncode != 0:
+        raise RuntimeError(f"{what}: {r.stderr.strip()}")
+
+
 def _clear_failure(dsn: str | None, name: str) -> None:
     q = "'" + name.replace("'", "''") + "'"
     _psql(dsn, ["-c", f"DELETE FROM schema_migration_failures WHERE filename = {q};"])
@@ -481,6 +535,42 @@ def apply_compat_bootstrap(dsn: str | None, dry_run: bool) -> None:
     if r.returncode != 0:
         raise RuntimeError(f"Compat bootstrap failed: {r.stderr.strip()}")
     print(f"applied compat bootstrap {COMPAT_BOOTSTRAP.name}", file=sys.stderr)
+
+
+@dataclass(frozen=True)
+class Known:
+    """What a database's two tracking tables say, each as filename -> checksum."""
+    done: dict[str, str]
+    remembered: dict[str, str]
+    not_again: dict[str, str]     # the remembered failures this run leaves alone: all of them, or none under --retry-failed
+
+
+def _dealt_with_already(dsn: str | None, mig: Migration, checksum: str, known: Known, report: RunReport,
+                        reapply_changed: frozenset[str]) -> bool:
+    """Whether a file is not to be run now, with why put in the report. See run()'s docstring for each case."""
+    if known.done.get(mig.name) == checksum:
+        report.skipped_already.append(mig.name)
+        return True
+    if mig.name in known.done and mig.name not in reapply_changed:
+        # Applied once, at other bytes. Asked BEFORE the remembered-failure test: a file that applied, was edited
+        # and then failed its second run (442 and 443 on 27-11-2026) is this case, not a failure to retry.
+        report.changed_after_apply.append(mig.name)
+        print(f"NOT running {mig.name} again — it is recorded as applied at another checksum, so it was "
+              "edited after it applied. An applied migration is never edited: put the file back. If a second "
+              f"run is really what you mean, pass --reapply-changed {mig.name}. Until then this run FAILS",
+              file=sys.stderr)
+        return True
+    if mig.name in STOPS_FROM_ZERO and known.remembered.get(mig.name) == checksum:
+        _record_as_applied(dsn, mig.name, checksum)
+        report.skipped_already.append(mig.name)
+        return True
+    if known.not_again.get(mig.name) == checksum:
+        report.skipped_failed_before.append(mig.name)
+        print(f"skipping {mig.name} — it failed at this checksum on an earlier "
+              "run; edit it or pass --retry-failed. Until then this run FAILS: a change "
+              "that is not applied is not a green pipeline", file=sys.stderr)
+        return True
+    return False
 
 
 def run(
@@ -519,9 +609,8 @@ def run(
     runner is pointed at more than once — a long-lived staging box — did not.
 
     So a failure is now recorded, and a file that failed at THIS checksum is
-    not attempted again. First-run behaviour is unchanged: a fresh database
-    still applies 055 partially and still reports it failed, exactly as the
-    baseline in tests/test_migrations_apply.py expects.
+    not attempted again. (055 itself is one of STOPS_FROM_ZERO since 29-12-2026: on
+    a database built from nothing it is applied up to its stop and recorded, once.)
 
     To retry one: fix it (the checksum changes, so it runs), or pass
     --retry-failed to attempt every remembered failure once more.
@@ -530,15 +619,18 @@ def run(
     on to skip it; change the file and it re-runs there on the next deploy and
     reverts the guard on the live database.
 
+    A DATABASE THE OLDER RUNNER BUILT remembers the ten as failures. What each left behind is
+    what this one would run, so they are recorded as applied and not run a second time, even
+    under --retry-failed: 055's second run is the story above.
+
     A REMEMBERED FAILURE KEEPS THE RUN RED, AND THAT IS THE OTHER HALF
 
     "Not attempted again" used to mean "not reported again". The first push after
     a failure exited non-zero; the NEXT push skipped the broken file with one line
     on stderr, applied whatever else was pending and exited 0, so a pipeline that
     had been red for the one commit that mattered went green with that change
-    still unapplied in production. `RunReport.ok` now counts a remembered failure
-    unless BASELINE_FAILURES names it, so the pipeline stays red until somebody
-    fixes the file or retries it. The run still CONTINUES past the remembered
+    still unapplied in production. `RunReport.ok` now counts every remembered failure,
+    so the pipeline stays red until somebody fixes the file or retries it. The run still CONTINUES past the remembered
     file (it applies what is pending, as before): stopping would hold every later
     migration hostage to one broken file, which is a different and larger
     decision than reporting it.
@@ -547,8 +639,7 @@ def run(
     when psql ran WITHOUT --single-transaction, so the statements before a
     failing one committed; a file that fails now rolls back whole (see the module
     docstring's ATOMICITY), which is what makes "remembered, not retried" safe on
-    the live database: the broken file left nothing behind to be re-applied. The
-    legacy behaviour survives for BASELINE_FAILURES alone, by design.
+    the live database: the broken file left nothing behind to be re-applied.
 
     A FILE THAT CHANGED AFTER IT APPLIED IS NOT RUN AGAIN (POST-A-584)
 
@@ -581,40 +672,29 @@ def run(
         apply_compat_bootstrap(dsn, dry_run)
 
     done = {} if dry_run else applied_set(dsn)
-    previously_failed = {} if (dry_run or retry_failed) else failed_set(dsn)
+    remembered = {} if dry_run else failed_set(dsn)
+    known = Known(done=done, remembered=remembered, not_again={} if retry_failed else remembered)
+    if not dry_run and not done and not remembered:
+        _psql_or_raise(dsn, DEFAULTS_FROM_ZERO, "Default privileges for a new database failed")
 
     for mig in migrations:
         if only_schema and mig.is_seed:
             report.skipped_seed.append(mig.name)
             continue
         checksum = mig.checksum()
-        if done.get(mig.name) == checksum:
-            report.skipped_already.append(mig.name)
+        if _dealt_with_already(dsn, mig, checksum, known, report, reapply_changed):
             continue
-        if mig.name in done and mig.name not in reapply_changed:
-            # Applied once, at other bytes. Asked BEFORE the remembered-failure test: a file that applied, was edited
-            # and then failed its second run (442 and 443 on 27-11-2026) is this case, not a failure to retry.
-            report.changed_after_apply.append(mig.name)
-            print(f"NOT running {mig.name} again — it is recorded as applied at another checksum, so it was "
-                  "edited after it applied. An applied migration is never edited: put the file back. If a second "
-                  f"run is really what you mean, pass --reapply-changed {mig.name}. Until then this run FAILS",
-                  file=sys.stderr)
-            continue
-        if previously_failed.get(mig.name) == checksum:
-            report.skipped_failed_before.append(mig.name)
-            print(f"skipping {mig.name} — it failed at this checksum on an earlier "
-                  "run; edit it or pass --retry-failed"
-                  + ("" if mig.name in BASELINE_FAILURES else
-                     ". Until then this run FAILS: a change that is not applied is not "
-                     "a green pipeline"), file=sys.stderr)
-            continue
+        sql = mig.path.read_text(encoding="utf-8")
+        if mig.name in STOPS_FROM_ZERO:
+            sql = sql_from_zero(mig.name, sql)
+            report.stopped_short[mig.name] = STOPS_FROM_ZERO[mig.name].why
+        plan = transaction_plan(sql)
         if dry_run:
             report.applied.append(mig.name)
             # A dry run says how each file WOULD run, so an author sees that a
             # new migration is going to be wrapped (or why it is not) before merge.
-            dry_plan = transaction_plan(mig.name, mig.path.read_text(encoding="utf-8"))
-            if not dry_plan.wrap:
-                report.not_atomic[mig.name] = dry_plan.reason
+            if not plan.wrap:
+                report.not_atomic[mig.name] = plan.reason
             continue
 
         # ONE psql per migration, not two.
@@ -644,8 +724,6 @@ def run(
         # stays there and — because a failure is remembered and not retried — stays
         # there for good. Inside one transaction the file's statements and its
         # schema_migrations row stand or fall together.
-        sql = mig.path.read_text(encoding="utf-8")
-        plan = transaction_plan(mig.name, sql)
         safe_name = mig.name.replace("'", "''")  # filenames are repo-controlled; escape defensively
         r = _psql(dsn, ["-f", "-"] + (["--single-transaction"] if plan.wrap else []), input_sql=(
             sql
@@ -663,7 +741,7 @@ def run(
 
         # Applied cleanly — drop any remembered failure so a fixed migration
         # leaves no trace that would confuse the next run.
-        if mig.name in previously_failed:
+        if mig.name in known.not_again:
             _clear_failure(dsn, mig.name)
         report.applied.append(mig.name)
         said = migration_messages(r.stderr)
@@ -739,6 +817,7 @@ def main(argv: list[str] | None = None) -> int:
             "failed": report.failed,
             "duplicate_numbers": report.duplicate_numbers,
             "not_atomic": report.not_atomic,
+            "stopped_short": report.stopped_short,
             "messages": report.messages,
             "ok": report.ok,
         }, indent=2))
