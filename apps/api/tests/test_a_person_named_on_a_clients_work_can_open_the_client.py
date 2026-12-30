@@ -175,7 +175,7 @@ def task_store(monkeypatch, staff):
     monkeypatch.setattr(tasks_router.client_repo, "find_by_id", lambda cid, fid=None: {"id": cid, "firm_id": FIRM})
     monkeypatch.setattr(tasks_router.task_repo, "find_by_id", lambda tid: rows.get(tid))
     monkeypatch.setattr(tasks_router.task_repo, "create", lambda row: rows.setdefault("task-new", {"id": "task-new", **row}))
-    monkeypatch.setattr(tasks_router.task_repo, "update", lambda tid, row: rows[tid].update(row) or rows[tid])
+    monkeypatch.setattr(tasks_router.task_repo, "update", lambda tid, row, *, firm_id: rows[tid].update(row) or rows[tid])
     monkeypatch.setattr(tasks_router, "log_activity", lambda *a, **k: None)
     monkeypatch.setattr(tasks_router, "log_event", lambda *a, **k: None)
     return rows
@@ -221,7 +221,7 @@ def test_an_engagements_people_can_open_its_client(staff, monkeypatch):
     monkeypatch.setattr(engagements_router.engagement_repo, "find_by_id",
                         lambda *a, **k: {"id": "eng-1", "firm_id": FIRM, "client_id": B, "fee_paise": 1, "assigned_to": "partner-1"})
     monkeypatch.setattr(engagements_router.engagement_repo, "create", lambda row: calls["create"].append(row) or {"id": "e", **row})
-    monkeypatch.setattr(engagements_router.engagement_repo, "update", lambda i, row: calls["update"].append(row) or {"id": i, **row})
+    monkeypatch.setattr(engagements_router.engagement_repo, "update", lambda i, row, *, firm_id: calls["update"].append(row) or {"id": i, **row})
     client = _client(engagements_router)
     base = {"client_id": B, "service_type": "GST", "fee_paise": 100, "billing_cycle": "monthly", "start_date": "2026-04-01"}
     for field in ("assigned_to", "reviewer_id"):

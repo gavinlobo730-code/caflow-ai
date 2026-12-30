@@ -82,12 +82,14 @@ def _mock_find_all(firm_id, client_id, practice, status, compliance_type, exclud
 
 class ComplianceRecordsRepository(BaseRepository[dict]):
 
-    def find_by_id(self, id: str) -> Optional[dict]:
+    def find_by_id(self, id: str, firm_id: Optional[str] = None) -> Optional[dict]:
         if _USE_MOCK:
             return next((r for r in MOCK_COMPLIANCE_RECORDS
-                        if r["id"] == id and not r.get("deleted_at")), None)
-        result = _get_db().table("compliance_records").select("*").eq("id", id).is_("deleted_at", "null").maybe_single().execute()
-        return result.data
+                        if r["id"] == id and not r.get("deleted_at") and (not firm_id or r.get("firm_id") in (None, firm_id))), None)
+        query = _get_db().table("compliance_records").select("*").eq("id", id).is_("deleted_at", "null")
+        if firm_id:
+            query = query.eq("firm_id", firm_id)
+        return query.maybe_single().execute().data
 
     def find_all(
         self,

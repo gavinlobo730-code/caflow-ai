@@ -93,7 +93,7 @@ INVOICES = {
 
 
 def test_invoice_scope_refuses_another_clients_invoice(deny, monkeypatch):
-    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
+    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid, firm_id: INVOICES.get(iid))
     with pytest.raises(HTTPException) as e:
         iv._assert_invoice_scope(USER, "INV-THEIRS")
     assert e.value.status_code == 404
@@ -101,18 +101,17 @@ def test_invoice_scope_refuses_another_clients_invoice(deny, monkeypatch):
 
 
 def test_invoice_scope_returns_your_own_invoice(deny, monkeypatch):
-    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
+    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid, firm_id: INVOICES.get(iid))
     row = iv._assert_invoice_scope(USER, "INV-MINE")
     assert row["id"] == "INV-MINE"
     assert deny == [MINE]
 
 
 def test_invoice_scope_refuses_another_firms_invoice_before_the_client_check(deny, monkeypatch):
-    """invoice_repo.find_by_id() does not filter by firm at all — this
-    router's own firm_id check is the only thing standing between a foreign
-    firm's invoice_id and the client-scope check running against the wrong
-    client entirely."""
-    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
+    """The repository names the firm since POST-A-019. This drives the router with
+    a repository that does not: its own firm check still answers before the
+    client guard is asked about another firm's row."""
+    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid, firm_id: INVOICES.get(iid))
     with pytest.raises(HTTPException) as e:
         iv._assert_invoice_scope(USER, "INV-ALIEN")
     assert e.value.status_code == 404
@@ -120,7 +119,7 @@ def test_invoice_scope_refuses_another_firms_invoice_before_the_client_check(den
 
 
 def test_missing_and_hidden_invoices_use_the_identical_message(deny, monkeypatch):
-    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
+    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid, firm_id: INVOICES.get(iid))
     with pytest.raises(HTTPException) as missing:
         iv._assert_invoice_scope(USER, "INV-NOPE")
     with pytest.raises(HTTPException) as hidden:
@@ -134,7 +133,7 @@ def test_missing_and_hidden_invoices_use_the_identical_message(deny, monkeypatch
 # ══════════════════════════════════════════════════════════════════════════════
 
 def test_downloading_another_clients_invoice_pdf_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
+    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid, firm_id: INVOICES.get(iid))
     reached = []
     monkeypatch.setattr("services.invoice_pdf_service.get_invoice_pdf",
                         lambda *a, **k: reached.append(a) or (b"", "x.pdf"))
@@ -144,7 +143,7 @@ def test_downloading_another_clients_invoice_pdf_is_refused(deny, monkeypatch):
 
 
 def test_downloading_your_own_invoice_pdf_still_works(deny, monkeypatch):
-    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
+    monkeypatch.setattr(iv.invoice_repo, "find_by_id", lambda iid, firm_id: INVOICES.get(iid))
     monkeypatch.setattr("services.invoice_pdf_service.get_invoice_pdf",
                         lambda *a, **k: (b"%PDF-1.4", "invoice.pdf"))
     out = iv.download_invoice_pdf("INV-MINE", current_user=USER)

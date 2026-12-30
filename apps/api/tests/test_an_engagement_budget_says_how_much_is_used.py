@@ -75,7 +75,7 @@ def test_a_refused_budget_is_said_in_words_through_the_route(partner, monkeypatc
     row = {"id": "e-1", "firm_id": "f-1", "client_id": "c-1", "service_type": "GST", "status": "Active"}
 
     class _Repo:
-        def find_by_id(self, eid):
+        def find_by_id(self, eid, *, firm_id):
             return row if eid == "e-1" else None
 
         def find_all(self, **k):

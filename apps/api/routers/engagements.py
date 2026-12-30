@@ -138,7 +138,7 @@ def get_engagement(
     current_user: dict = Depends(rbac("billing", "read")),
 ):
     engagement = _assert_engagement_scope(
-        current_user, engagement_repo.find_by_id(engagement_id))
+        current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
     return api_response(True, {"engagement": engagement})
 
 
@@ -183,7 +183,7 @@ def update_engagement(
 ):
     firm_id = current_user.get("firm_id")
     engagement = _assert_engagement_scope(
-        current_user, engagement_repo.find_by_id(engagement_id))
+        current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
 
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
 
@@ -215,7 +215,7 @@ def update_engagement(
             named_row_ownership.member_reaches_client(
                 _db, firm_id, updates.get(column, (engagement or {}).get(column)), after_client)
 
-    updated = engagement_repo.update(engagement_id, updates)
+    updated = engagement_repo.update(engagement_id, updates, firm_id=current_user["firm_id"])
     return api_response(True, {"engagement": updated})
 
 
@@ -235,7 +235,7 @@ def set_engagement_billable_rate(
     PATCH drops every null (`if v is not None`), so an override set once could
     never be taken off again."""
     engagement = _assert_engagement_scope(
-        current_user, engagement_repo.find_by_id(engagement_id))
+        current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
     from services import time_rates_service
     result = time_rates_service.set_engagement_rate(
         current_user["firm_id"], engagement["id"], body.billable_rate_paise)
@@ -258,7 +258,7 @@ def set_engagement_budget(
     current_user: dict = Depends(rbac("billing", "write")),
 ):
     """Set or clear an engagement's hour budget, fee budget and alert level (POST-B-325)."""
-    engagement = _assert_engagement_scope(current_user, engagement_repo.find_by_id(engagement_id))
+    engagement = _assert_engagement_scope(current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
     from services import engagement_budget_service
     result = engagement_budget_service.set_budget(
         current_user["firm_id"], engagement["id"], body.budget_minutes, body.budget_fee_paise, body.budget_alert_percent)
@@ -271,9 +271,9 @@ def delete_engagement(
     current_user: dict = Depends(rbac("billing", "write")),
 ):
     _assert_engagement_scope(
-        current_user, engagement_repo.find_by_id(engagement_id))
+        current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
 
-    updated = engagement_repo.update(engagement_id, {"status": "Inactive"})
+    updated = engagement_repo.update(engagement_id, {"status": "Inactive"}, firm_id=current_user["firm_id"])
     return api_response(True, {"engagement": updated})
 
 

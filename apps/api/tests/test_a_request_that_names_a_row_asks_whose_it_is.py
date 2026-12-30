@@ -1106,7 +1106,7 @@ def engagement_repo_calls(monkeypatch, staff):
     monkeypatch.setattr(engagements_router.engagement_repo, "find_by_id",
                         lambda *a, **k: {"id": "eng-1", "firm_id": FIRM, "client_id": A, "fee_paise": 1})
     monkeypatch.setattr(engagements_router.engagement_repo, "create", lambda row: calls["create"].append(row) or {"id": "eng-new", **row})
-    monkeypatch.setattr(engagements_router.engagement_repo, "update", lambda i, row: calls["update"].append(row) or {"id": i, **row})
+    monkeypatch.setattr(engagements_router.engagement_repo, "update", lambda i, row, *, firm_id: calls["update"].append(row) or {"id": i, **row})
     return calls
 
 

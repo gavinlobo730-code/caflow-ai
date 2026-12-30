@@ -627,7 +627,7 @@ class _CopilotRepo:
         self.rows.append(row)
         return row
 
-    def list_messages(self, conversation_id, limit=20):
+    def list_messages(self, conversation_id, limit=20, *, firm_id):
         return list(self.rows)
 
     def get_summary(self, *_a, **_k):

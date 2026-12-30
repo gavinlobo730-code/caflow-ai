@@ -47,7 +47,7 @@ class TestMessages:
         conv = repo.create_conversation("firm-msg", "user-001", {})
         repo.add_message("firm-msg", conv["id"], "user", "What is GSTR-1?")
         repo.add_message("firm-msg", conv["id"], "assistant", "GSTR-1 is due on 11th...", tokens_used=150)
-        messages = repo.list_messages(conv["id"])
+        messages = repo.list_messages(conv["id"], firm_id=conv["firm_id"])
         assert len(messages) == 2
         assert messages[0]["role"] == "user"
         assert messages[1]["role"] == "assistant"

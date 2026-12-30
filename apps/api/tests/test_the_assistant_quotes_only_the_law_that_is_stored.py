@@ -18,7 +18,7 @@ from domain.ai_copilot_service import AICopilotService
 from domain.law import passages, quotation, search
 from repositories.ai_copilot_repository import ai_copilot_repo
 from scripts import build_law_texts
-from tests.test_a_clients_ai_chat_is_kept_on_the_server_with_the_books import client, groq, store  # noqa: F401  (fixtures: the route, the provider answered here, and a chat store of its own)
+from tests.test_a_clients_ai_chat_is_kept_on_the_server_with_the_books import PARTNER, client, groq, store  # noqa: F401  (fixtures: the route, the provider answered here, and a chat store of its own)
 
 DOCUMENTS = search.catalogue()
 
@@ -228,7 +228,7 @@ def test_the_client_chat_returns_and_keeps_the_law_under_its_answer(groq, client
     assert data["answer"] == "Hold the invoice first."
     (quoted,) = data["law"]["quotations"]
     assert quoted["where"] == "Section 16" and quoted["title"].startswith("Central Goods and Services Tax Act") and "input tax" in quoted["text"]
-    kept = ai_copilot_repo.list_messages(data["conversation_id"])
+    kept = ai_copilot_repo.list_messages(data["conversation_id"], firm_id=PARTNER["firm_id"])
     assert [m["metadata"].get("law") for m in kept] == [None, data["law"]]  # so a chat opened again next week still shows it
 
 

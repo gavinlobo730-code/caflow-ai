@@ -342,7 +342,7 @@ def update_task(task_id: str, body: TaskUpdate, current_user: dict = Depends(rba
         updates["assignee_id"] = updates["assigned_to"]
 
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
-    updated = task_repo.update(task_id, updates)
+    updated = task_repo.update(task_id, updates, firm_id=current_user["firm_id"])
 
     try:
         from repositories.task_extras_repository import task_extras_repo

@@ -197,7 +197,7 @@ def test_a_reply_that_names_another_figure_is_withheld_and_so_is_the_stored_turn
     groq.respond = _says("Customers owe about ₹2,00,000.")
     data = client.post("/api/assistant", json={"question": "Who owes us money?", "client_id": CLIENT}).json()["data"]
     assert data["withheld"] is True and data["answer"] == book_lookups.WITHHELD
-    stored = [m["content"] for m in ai_copilot_repo.list_messages(data["conversation_id"]) if m["role"] == "assistant"]
+    stored = [m["content"] for m in ai_copilot_repo.list_messages(data["conversation_id"], firm_id=PARTNER["firm_id"]) if m["role"] == "assistant"]
     assert stored == [book_lookups.WITHHELD]
 
 

@@ -140,7 +140,7 @@ class AICopilotRepository(BaseRepository):
             )
             if conv:
                 conv = dict(conv)
-                conv["messages"] = self.list_messages(conversation_id)
+                conv["messages"] = self.list_messages(conversation_id, firm_id=firm_id)
             return conv
 
         query = (
@@ -155,7 +155,7 @@ class AICopilotRepository(BaseRepository):
         result = query.maybe_single().execute()
         conv = result.data
         if conv:
-            conv["messages"] = self.list_messages(conversation_id)
+            conv["messages"] = self.list_messages(conversation_id, firm_id=firm_id)
         return conv
 
     def create_conversation(self, firm_id: str, user_id: str, data: dict) -> dict:
@@ -254,9 +254,9 @@ class AICopilotRepository(BaseRepository):
 
     # ── Messages ──────────────────────────────────────────────────────────────
 
-    def list_messages(self, conversation_id: str, limit: int = 100) -> list[dict]:
+    def list_messages(self, conversation_id: str, limit: int = 100, *, firm_id: str) -> list[dict]:
         if _USE_MOCK:
-            msgs = [m for m in MOCK_MESSAGES if m["conversation_id"] == conversation_id]
+            msgs = [m for m in MOCK_MESSAGES if m["conversation_id"] == conversation_id and m["firm_id"] == firm_id]
             msgs.sort(key=lambda m: m["created_at"])
             return msgs[-limit:]
 
@@ -265,6 +265,7 @@ class AICopilotRepository(BaseRepository):
             .table("ai_messages")
             .select("*")
             .eq("conversation_id", conversation_id)
+            .eq("firm_id", firm_id)
             .order("created_at")
             .limit(limit)
             .execute()

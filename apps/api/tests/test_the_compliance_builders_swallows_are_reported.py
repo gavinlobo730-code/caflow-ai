@@ -109,7 +109,7 @@ def test_a_generated_obligations_audit_and_timeline_that_fail_are_reported(spy, 
 def test_a_reassignment_whose_audit_and_timeline_fail_is_reported_and_still_answers(monkeypatch, spy, broken_logs):
     import services.compliance_obligation_service as mod
     seen = spy(mod)
-    monkeypatch.setattr(mod.compliance_records_repo, "find_by_id", lambda _id: dict(REC))
+    monkeypatch.setattr(mod.compliance_records_repo, "find_by_id", lambda _id, firm_id=None: dict(REC))
     monkeypatch.setattr(mod.compliance_records_repo, "update", lambda _id, updates, **_k: {**REC, **updates})
     out = mod.assign("firm-1", "rec-1", preparer_id="user-9", actor={"email": "a@b.c"})
     assert out["preparer_id"] == "user-9"  # the answer is what it was

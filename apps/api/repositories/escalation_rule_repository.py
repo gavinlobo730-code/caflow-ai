@@ -17,12 +17,6 @@ class EscalationRuleRepository(BaseRepository[dict]):
     NotImplementedError, so a future caller fails loudly instead of reaching a database that would refuse it."""
 
 
-    def find_by_id(self, id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            return None
-        result = _get_db().table("escalation_rules").select("*").eq("id", id).maybe_single().execute()
-        return result.data
-
     def find_all(self, firm_id: Optional[str] = None, rule_type: Optional[str] = None, **filters) -> list[dict]:
         if _USE_MOCK:
             return []

@@ -2399,7 +2399,7 @@ def assign(firm_id: str, record_id: str, preparer_id: Optional[str] = None,
            reviewer_id: Optional[str] = None, approver_id: Optional[str] = None,
            actor: Optional[dict] = None) -> dict:
     """Set/replace the preparer / reviewer / approver on an obligation. Audited + timelined."""
-    rec = compliance_records_repo.find_by_id(record_id)
+    rec = compliance_records_repo.find_by_id(record_id, firm_id=firm_id)
     if not rec or (rec.get("firm_id") and rec["firm_id"] != firm_id):
         raise HTTPException(status_code=404, detail="Compliance obligation not found.")
     updates: dict = {}

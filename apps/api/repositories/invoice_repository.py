@@ -17,11 +17,11 @@ _get_db = db_provider.request_db
 
 class InvoiceRepository(BaseRepository[dict]):
 
-    def find_by_id(self, id: str) -> Optional[dict]:
+    def find_by_id(self, id: str, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
             inv = INVOICE_INDEX.get(id)
-            return inv if inv and not inv.get("is_deleted") else None
-        result = _get_db().table("fee_invoices").select("*").eq("id", id).eq("is_deleted", False).maybe_single().execute()
+            return inv if inv and not inv.get("is_deleted") and inv.get("firm_id") == firm_id else None
+        result = _get_db().table("fee_invoices").select("*").eq("id", id).eq("firm_id", firm_id).eq("is_deleted", False).maybe_single().execute()
         return result.data
 
     def find_all(
@@ -101,8 +101,8 @@ class InvoiceRepository(BaseRepository[dict]):
                .eq("firm_id", firm_id).eq("client_id", client_id).eq("is_deleted", False).execute())
         return res.count if res.count is not None else len(res.data or [])
 
-    def find_by_id_or_raise(self, id: str) -> dict:
-        invoice = self.find_by_id(id)
+    def find_by_id_or_raise(self, id: str, *, firm_id: str) -> dict:
+        invoice = self.find_by_id(id, firm_id=firm_id)
         if not invoice:
             raise NotFoundError("Invoice", id)
         return invoice

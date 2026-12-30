@@ -28,8 +28,7 @@ _logger = logging.getLogger("caflow.invoices.router")
 
 def _assert_invoice_scope(current_user: dict, invoice_id: str) -> dict:
     """Resolve a fee_invoices row and 404 unless the caller may access its
-    client. invoice_repo.find_by_id() does not itself filter by firm, so the
-    firm check below is load-bearing, not redundant with it.
+    client. The read names the caller's firm (POST-A-019), and the firm is asked of the row again below.
 
     404 (not the router's previous 403) and can_access_client (not
     assert_client_access, which raises its own generic message) so a hidden
@@ -39,7 +38,7 @@ def _assert_invoice_scope(current_user: dict, invoice_id: str) -> dict:
     "Access denied": two different status codes on the same not-yours
     outcome is itself a disclosure oracle, independent of the M2 gap this
     fixes."""
-    invoice = invoice_repo.find_by_id(invoice_id)
+    invoice = invoice_repo.find_by_id(invoice_id, firm_id=current_user["firm_id"])
     if (not invoice or invoice.get("firm_id") != current_user.get("firm_id")
             or not can_access_client(current_user, invoice.get("client_id"))):
         raise HTTPException(status_code=404, detail="Invoice not found")
@@ -123,7 +122,7 @@ def download_invoice_pdf(
 
     _assert_invoice_scope(current_user, invoice_id)
 
-    pdf_bytes, filename = get_invoice_pdf(invoice_id)
+    pdf_bytes, filename = get_invoice_pdf(invoice_id, firm_id=current_user["firm_id"])
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

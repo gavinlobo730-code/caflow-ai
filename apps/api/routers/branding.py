@@ -334,7 +334,7 @@ def update_invoice_template(
     current_user: dict = Depends(rbac("branding", "write")),
 ):
     firm_id = current_user["firm_id"]
-    existing = branding_repo.get_invoice_template(template_id)
+    existing = branding_repo.get_invoice_template(template_id, firm_id=firm_id)
     if not existing or existing.get("firm_id") != firm_id:
         raise HTTPException(status_code=404, detail="Template not found")
 
@@ -342,7 +342,7 @@ def update_invoice_template(
     if "template_type" in updates and updates["template_type"] not in _VALID_TEMPLATE_TYPES:
         raise HTTPException(status_code=422, detail=f"template_type must be one of: {', '.join(sorted(_VALID_TEMPLATE_TYPES))}")
 
-    updated = branding_repo.update_invoice_template(template_id, updates)
+    updated = branding_repo.update_invoice_template(template_id, updates, firm_id=firm_id)
     if not updated:
         raise HTTPException(status_code=404, detail="Template not found")
 
@@ -353,7 +353,7 @@ def update_invoice_template(
 @router.post("/invoice-templates/{template_id}/set-default")
 def set_default_template(template_id: str, current_user: dict = Depends(rbac("branding", "write"))):
     firm_id = current_user["firm_id"]
-    existing = branding_repo.get_invoice_template(template_id)
+    existing = branding_repo.get_invoice_template(template_id, firm_id=firm_id)
     if not existing or existing.get("firm_id") != firm_id:
         raise HTTPException(status_code=404, detail="Template not found")
 
@@ -379,13 +379,13 @@ def unset_default_template(template_id: str, current_user: dict = Depends(rbac("
     and says so, rather than 409-ing a CA whose screen was a moment stale.
     """
     firm_id = current_user["firm_id"]
-    existing = branding_repo.get_invoice_template(template_id)
+    existing = branding_repo.get_invoice_template(template_id, firm_id=firm_id)
     if not existing or existing.get("firm_id") != firm_id:
         raise HTTPException(status_code=404, detail="Template not found")
 
     was_default = bool(existing.get("is_default"))
     if was_default:
-        branding_repo.update_invoice_template(template_id, {"is_default": False})
+        branding_repo.update_invoice_template(template_id, {"is_default": False}, firm_id=firm_id)
         _audit(firm_id, template_id, "update", current_user,
                old_data={"is_default": True}, new_data={"is_default": False})
     return api_response(True, {
@@ -409,12 +409,12 @@ def delete_invoice_template(template_id: str, current_user: dict = Depends(rbac(
     CA which layout now applies.
     """
     firm_id = current_user["firm_id"]
-    existing = branding_repo.get_invoice_template(template_id)
+    existing = branding_repo.get_invoice_template(template_id, firm_id=firm_id)
     if not existing or existing.get("firm_id") != firm_id:
         raise HTTPException(status_code=404, detail="Template not found")
 
     was_default = bool(existing.get("is_default"))
-    branding_repo.delete_invoice_template(template_id)
+    branding_repo.delete_invoice_template(template_id, firm_id=firm_id)
     _audit(firm_id, template_id, "delete", current_user, old_data=existing)
     return api_response(True, {
         "deleted": True,
@@ -471,7 +471,7 @@ def update_email_template(
     current_user: dict = Depends(rbac("branding", "write")),
 ):
     firm_id = current_user["firm_id"]
-    existing = branding_repo.get_email_template(template_id)
+    existing = branding_repo.get_email_template(template_id, firm_id=firm_id)
     if not existing or existing.get("firm_id") != firm_id:
         raise HTTPException(status_code=404, detail="Email template not found")
 
@@ -486,7 +486,7 @@ def update_email_template(
     if problem:
         raise HTTPException(status_code=422, detail=problem)
 
-    updated = branding_repo.update_email_template(template_id, updates)
+    updated = branding_repo.update_email_template(template_id, updates, firm_id=firm_id)
     if not updated:
         raise HTTPException(status_code=404, detail="Email template not found")
 
@@ -497,10 +497,10 @@ def update_email_template(
 @router.delete("/email-templates/{template_id}")
 def delete_email_template(template_id: str, current_user: dict = Depends(rbac("branding", "write"))):
     firm_id = current_user["firm_id"]
-    existing = branding_repo.get_email_template(template_id)
+    existing = branding_repo.get_email_template(template_id, firm_id=firm_id)
     if not existing or existing.get("firm_id") != firm_id:
         raise HTTPException(status_code=404, detail="Email template not found")
 
-    branding_repo.delete_email_template(template_id)
+    branding_repo.delete_email_template(template_id, firm_id=firm_id)
     _audit(firm_id, template_id, "delete", current_user, old_data=existing)
     return api_response(True, {"deleted": True})

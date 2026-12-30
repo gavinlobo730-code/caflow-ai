@@ -1096,7 +1096,7 @@ def render_challan_copy(challan: dict, consigner: dict, document: supply_documen
                                report_gaps=True, document=document)
 
 
-def get_invoice_pdf(invoice_id: str) -> tuple[bytes, str]:
+def get_invoice_pdf(invoice_id: str, *, firm_id: str) -> tuple[bytes, str]:
     """
     Load a FEE invoice with its firm, client and engagement records and render
     the PDF. The supplier is the practice.
@@ -1107,7 +1107,7 @@ def get_invoice_pdf(invoice_id: str) -> tuple[bytes, str]:
     from repositories.invoice_repository import invoice_repo
     from repositories.client_repository import client_repo
 
-    invoice = invoice_repo.find_by_id_or_raise(invoice_id)
+    invoice = invoice_repo.find_by_id_or_raise(invoice_id, firm_id=firm_id)
 
     client = {}
     try:
@@ -1121,7 +1121,7 @@ def get_invoice_pdf(invoice_id: str) -> tuple[bytes, str]:
     if invoice.get("engagement_id"):
         try:
             from repositories.engagement_repository import engagement_repo
-            engagement = engagement_repo.find_by_id(invoice["engagement_id"])
+            engagement = engagement_repo.find_by_id(invoice["engagement_id"], firm_id=firm_id)
         except Exception:
             engagement = None
 

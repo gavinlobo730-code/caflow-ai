@@ -93,7 +93,7 @@ class EscalationService:
                                                                   client_id=task.get("client_id"))
                         if new_assignee:
                             old_assignee = task.get("assigned_to")
-                            task_repo.update(task["id"], {"assigned_to": new_assignee["id"]})
+                            task_repo.update(task["id"], {"assigned_to": new_assignee["id"]}, firm_id=firm_id)
 
                             # Log timeline event
                             task_extras_repo.log_event(

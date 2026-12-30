@@ -1,7 +1,6 @@
 import os
 from typing import Optional
 from repositories.base import BaseRepository
-from core.exceptions import NotFoundError
 from core import db_provider
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -19,12 +18,6 @@ def _writer():
 
 class AssignmentRuleRepository(BaseRepository[dict]):
 
-    def find_by_id(self, id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            return None
-        result = _get_db().table("assignment_rules").select("*").eq("id", id).maybe_single().execute()
-        return result.data
-
     def find_all(self, firm_id: Optional[str] = None, recurring_config_id: Optional[str] = None, **filters) -> list[dict]:
         if _USE_MOCK:
             return []
@@ -36,13 +29,14 @@ class AssignmentRuleRepository(BaseRepository[dict]):
         result = query.order("priority").execute()
         return result.data or []
 
-    def find_by_recurring_config(self, recurring_config_id: str) -> list[dict]:
-        """Find all rules for a recurring config, ordered by priority."""
+    def find_by_recurring_config(self, recurring_config_id: str, *, firm_id: str) -> list[dict]:
+        """The rules in force for a recurring task, in the order they are tried."""
         if _USE_MOCK:
             return []
         result = (
             _get_db().table("assignment_rules")
             .select("*")
+            .eq("firm_id", firm_id)
             .eq("recurring_config_id", recurring_config_id)
             .eq("is_active", True)
             .order("priority")
@@ -94,7 +88,7 @@ class AssignmentRuleRepository(BaseRepository[dict]):
         if _USE_MOCK:
             return None
 
-        rules = self.find_by_recurring_config(recurring_config_id)
+        rules = self.find_by_recurring_config(recurring_config_id, firm_id=firm_id)
 
         # Build lookup structures for faster access
         user_by_id = {u["id"]: u for u in available_users}
@@ -145,12 +139,6 @@ class AssignmentRuleRepository(BaseRepository[dict]):
 
         # No matching rule found
         return None
-
-    def get_or_raise(self, id: str) -> dict:
-        rule = self.find_by_id(id)
-        if not rule:
-            raise NotFoundError("AssignmentRule", id)
-        return rule
 
 
 assignment_rule_repo = AssignmentRuleRepository()

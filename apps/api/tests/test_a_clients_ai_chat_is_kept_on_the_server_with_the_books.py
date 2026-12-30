@@ -60,7 +60,7 @@ def test_a_client_question_starts_a_chat_keeps_both_turns_and_reads_the_books(gr
     conv = ai_copilot_repo.get_conversation(PARTNER["firm_id"], cid, user_id=PARTNER["auth_user_id"])
     assert conv["context_type"] == "client" and conv["context_id"] == CLIENT
     assert conv["title"] == "What is the profit this year?"
-    assert [(m["role"], m["content"]) for m in ai_copilot_repo.list_messages(cid)] == [
+    assert [(m["role"], m["content"]) for m in ai_copilot_repo.list_messages(cid, firm_id=PARTNER["firm_id"])] == [
         ("user", "What is the profit this year?"), ("assistant", "GSTR-1 is due on the 11th.")]
     system = [m["content"] for m in groq.sent[-1]["messages"] if m["role"] == "system"]
     assert any("BOOKS: net profit" in s for s in system)

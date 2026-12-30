@@ -433,7 +433,7 @@ def test_only_a_partner_may_set_what_an_hour_bills_at(world):
 
 def test_a_partner_sets_and_clears_an_engagement_override(world, monkeypatch):
     monkeypatch.setattr(engagements_router.engagement_repo, "find_by_id",
-                        lambda eid: next((e for e in rates.MOCK_ENGAGEMENTS if e["id"] == eid), None))
+                        lambda eid, *, firm_id: next((e for e in rates.MOCK_ENGAGEMENTS if e["id"] == eid), None))
     c = _client(PARTNER, engagements_router)
     assert c.put("/api/engagements/eng-1/billable-rate", json={"billable_rate_paise": 450000}).status_code == 200
     assert rates.MOCK_ENGAGEMENTS[0]["billable_rate_paise"] == 450000
@@ -444,7 +444,7 @@ def test_a_partner_sets_and_clears_an_engagement_override(world, monkeypatch):
 
 def test_another_firms_engagement_cannot_be_priced(world, monkeypatch):
     monkeypatch.setattr(engagements_router.engagement_repo, "find_by_id",
-                        lambda eid: {"id": eid, "firm_id": OTHER_FIRM, "client_id": CLIENT})
+                        lambda eid, *, firm_id: {"id": eid, "firm_id": OTHER_FIRM, "client_id": CLIENT})
     res = _client(PARTNER, engagements_router).put(
         "/api/engagements/x/billable-rate", json={"billable_rate_paise": 1})
     assert res.status_code == 404

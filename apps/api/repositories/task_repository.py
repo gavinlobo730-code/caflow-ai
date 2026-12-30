@@ -153,14 +153,14 @@ class TaskRepository(BaseRepository[dict]):
         result = _get_db().table("tasks").insert({**data, "created_at": self.now_iso(), "updated_at": self.now_iso()}).execute()
         return result.data[0]
 
-    def update(self, id: str, data: dict) -> Optional[dict]:
+    def update(self, id: str, data: dict, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
             task = TASK_INDEX.get(id)
-            if not task:
+            if not task or task.get("firm_id") != firm_id:
                 return None
             task.update({**data, "updated_at": self.now_iso()})
             return task
-        result = _get_db().table("tasks").update({**data, "updated_at": self.now_iso()}).eq("id", id).execute()
+        result = _get_db().table("tasks").update({**data, "updated_at": self.now_iso()}).eq("id", id).eq("firm_id", firm_id).execute()
         return result.data[0] if result.data else None
 
     def delete(self, id: str, *, firm_id: str) -> bool:
