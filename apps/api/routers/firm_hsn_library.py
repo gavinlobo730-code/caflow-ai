@@ -132,9 +132,11 @@ def list_library(
         rows = query.order("hsn_code").limit(limit * 2 + 1).execute().data or []
         rows = _rank_library(term, rows) if term else rows
         return _library_window(rows, limit)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_library: %s", e)
-        return api_response(False, None, "Unable to load the HSN/SAC library. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the HSN/SAC library. Please try again.") from e
 
 
 @router.get("/rate-check", dependencies=[Depends(mfa_guard)])
@@ -215,9 +217,11 @@ def add_code(
         payload["updated_at"] = now
         resp = privileged_for(db).table("firm_hsn_library").insert(payload).execute()
         return api_response(True, resp.data[0] if resp.data else payload)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("add_code: %s", e)
-        return api_response(False, None, "Unable to add the code to your library. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to add the code to your library. Please try again.") from e
 
 
 class FirmHsnLibraryBulkIn(BaseModel):
@@ -334,7 +338,7 @@ def bulk_add_codes(
         return api_response(True, {"created": created, "reactivated": reactivated, "duplicates": duplicates, "errors": errors})
     except Exception as e:
         _logger.error("bulk_add_codes: %s", e)
-        return api_response(False, None, "Unable to complete the HSN/SAC library import. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete the HSN/SAC library import. Please try again.") from e
 
 
 @router.patch("/{library_id}", dependencies=[Depends(mfa_guard)])
@@ -374,7 +378,7 @@ def update_code(
         raise
     except Exception as e:
         _logger.error("update_code: %s", e)
-        return api_response(False, None, "Unable to update the code. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to update the code. Please try again.") from e
 
 
 @router.delete("/{library_id}", dependencies=[Depends(mfa_guard)])
@@ -412,7 +416,7 @@ def retire_code(
         raise
     except Exception as e:
         _logger.error("retire_code: %s", e)
-        return api_response(False, None, "Unable to retire the code. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to retire the code. Please try again.") from e
 
 
 # ── Permanent delete ─────────────────────────────────────────────────────────
@@ -541,7 +545,7 @@ def purge_code(
                 raise HTTPException(status_code=404, detail="Code not found in your library.")
             used_in = _find_hsn_usage_mock(row["hsn_code"])
             if used_in:
-                return api_response(False, None, _blocked_message(used_in))
+                raise HTTPException(status_code=409, detail=_blocked_message(used_in))
             MOCK_LIBRARY.remove(row)
             return api_response(True, {"id": library_id})
 
@@ -553,14 +557,14 @@ def purge_code(
             raise HTTPException(status_code=404, detail="Code not found in your library.")
         used_in = _find_hsn_usage(_usage_db(db), firm_id, owned[0]["hsn_code"])
         if used_in:
-            return api_response(False, None, _blocked_message(used_in))
+            raise HTTPException(status_code=409, detail=_blocked_message(used_in))
         privileged_for(db).table("firm_hsn_library").delete().eq("id", library_id).eq("firm_id", firm_id).execute()
         return api_response(True, {"id": library_id})
     except HTTPException:
         raise
     except Exception as e:
         _logger.error("purge_code: %s", e)
-        return api_response(False, None, "Unable to permanently delete the code. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to permanently delete the code. Please try again.") from e
 
 
 class FirmHsnLibraryBulkDeleteIn(BaseModel):
@@ -610,6 +614,8 @@ def bulk_purge_codes(
             privileged_for(db).table("firm_hsn_library").delete().eq("id", row["id"]).eq("firm_id", firm_id).execute()
             deleted.append(row["id"])
         return api_response(True, {"deleted": deleted, "blocked": blocked})
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("bulk_purge_codes: %s", e)
-        return api_response(False, None, "Unable to complete the bulk delete. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete the bulk delete. Please try again.") from e

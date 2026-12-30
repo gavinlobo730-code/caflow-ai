@@ -23,8 +23,10 @@ import { MONTH_ABBREVIATIONS as MONTHS, formatDate, todayIstISO } from "@/lib/da
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
+import type { Answer } from "@/lib/api/contract";
 const AFTER = ["the same month", "the month after", ...Array.from({ length: 10 }, (_, i) => `${i + 2} months after`)];
-const EMPTY = { state: "", from: "", employee: "", employer: "", months: [] as number[], after: 1, day: "", reaches: "", people: "1", out: [] as string[], reference: "", notified: "", note: "" };
+type LeftOut = Answer<"PUT /api/payroll/labour-welfare-fund/amounts", "leaves_out">;
+const EMPTY = { state: "", from: "", employee: "", employer: "", months: [] as number[], after: 1, day: "", reaches: "", people: "1", out: [] as LeftOut, reference: "", notified: "", note: "" };
 
 /** The server's answer with its lists in place, or null for anything else. */
 const answerFrom = (data: unknown) => objectWithLists<LwfFirmAnswer>(data, "recorded", "held_here", "leaves_out");
@@ -122,7 +124,7 @@ function RecordAState({ answer, onClose, onSaved }: { answer: LwfFirmAnswer; onC
             <legend className="text-2xs text-ps-label mb-1">People the Act leaves out</legend>
             {arrayOrEmpty<{ value: string; label: string }>(answer.leaves_out).map((o) => (
               <label key={o.value} className="flex items-center gap-1.5 text-2xs text-ps-body">
-                <input type="checkbox" checked={form.out.includes(o.value)} onChange={() => set({ out: toggled(form.out, o.value) })} />{o.label}
+                <input type="checkbox" checked={form.out.includes(o.value as LeftOut[number])} onChange={() => set({ out: toggled(form.out, o.value as LeftOut[number]) })} />{o.label}
               </label>
             ))}
           </fieldset>

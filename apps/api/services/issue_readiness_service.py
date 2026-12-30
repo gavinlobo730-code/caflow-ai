@@ -32,7 +32,6 @@ from fastapi import HTTPException
 from domain.accounting import draft_integrity
 from domain.gst import invoice_series
 from domain.sales import issue_readiness as ir
-from models.common import api_response
 from services import draft_integrity_service, numbering, period_lock_service
 from services.period_validation_service import period_validation_service
 
@@ -172,10 +171,7 @@ def blockers_without_database(invoice: dict) -> list[ir.Blocker]:
 def refuse(blocker: ir.Blocker):
     """The refusal the issue route answers with for its first blocker.
 
-    Every blocker but one is a 422 whose `detail` is `{message, code, action}`: the browser already reads a `detail` object's `message`
-    (lib/api `errorMessage`), so an old screen shows the same sentence. A missing chart of accounts keeps the answer it has always had,
-    HTTP 200 with `success: false`, because the editor and the bulk callers branch on that; the code and action ride in `data`."""
-    body = {"code": blocker.code, "action": blocker.action}
-    if blocker.code == ir.COA_MISSING:
-        return api_response(False, body, blocker.message)
-    raise HTTPException(status_code=422, detail={"message": blocker.message, **body})
+    Every blocker is a 422 whose `detail` is `{message, code, action}`: the browser reads a `detail` object's `message` (lib/api
+    `errorMessage`), so every screen shows the sentence. A missing chart of accounts was answered as HTTP 200 with `success: false`
+    until POST-A-033; the editor and the bulk callers read an error status the same way."""
+    raise HTTPException(status_code=422, detail={"message": blocker.message, "code": blocker.code, "action": blocker.action})

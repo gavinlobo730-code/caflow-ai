@@ -13,6 +13,7 @@ import { formatPaise } from "@/lib/money/format";
 import { FrontDoor } from "@/components/FrontDoor";
 import { PlainFailure, failureSentence, fetchBounded, jsonPlain, notOursSentence, type UntypedJson } from "@/lib/api/failureSentence";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -67,7 +68,7 @@ export default function ProposalPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function post(path: string, body: Record<string, unknown>) {
+  async function post(path: string, body: object) {
     if (!token) return;
     setSubmitting(true);
     setActionErr(null);
@@ -212,7 +213,7 @@ export default function ProposalPage() {
                     )}
                     <div className="flex flex-wrap gap-2">
                       <Button variant="plain" size="none" spinner={false} disabled={submitting || !name.trim() || !consent || (several && !option)}
-                        onClick={() => post("/accept", { name: name.trim(), consent, option_id: several ? option : null })}
+                        onClick={() => post("/accept", { name: name.trim(), consent, option_id: several ? option : null } satisfies Body<"POST /api/public/proposals/{token}/accept">)}
                         className="flex items-center gap-1.5 rounded-lg bg-gold px-5 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50">
                         {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                         Accept the proposal
@@ -233,7 +234,7 @@ export default function ProposalPage() {
                     {actionErr && <p role="alert" className="text-sm text-state-problem">{actionErr}</p>}
                     <div className="flex flex-wrap gap-2">
                       <Button variant="plain" size="none" spinner={false} disabled={submitting}
-                        onClick={() => post("/decline", { reason: reason.trim() || null })}
+                        onClick={() => post("/decline", { reason: reason.trim() || null } satisfies Body<"POST /api/public/proposals/{token}/decline">)}
                         className="rounded-lg border border-state-problem-border bg-white px-4 py-2.5 text-sm font-medium text-state-problem hover:bg-state-problem-surface disabled:opacity-50">
                         Decline the proposal
                       </Button>

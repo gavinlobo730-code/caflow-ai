@@ -22,6 +22,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
+from tests._route_answer import from_response
 
 FIRM_A = "firm-aaa"
 FIRM_B = "firm-bbb"
@@ -103,7 +104,7 @@ class TestInvoiceExtractionV1:
         data = {"client_id": "c-001"}
         r = c.post("/api/document-intelligence-v1/extract-invoice", files=files, data=data)
         assert r.status_code == 503
-        body = r.json()
+        body = from_response(r)
         assert body["success"] is False
         assert body["data"] is None
         assert "not configured" in body["error"]
@@ -124,7 +125,7 @@ class TestInvoiceExtractionV1:
         data = {"client_id": "c-001"}
         r = c.post("/api/document-intelligence-v1/extract-invoice", files=files, data=data)
         assert r.status_code == 502
-        body = r.json()
+        body = from_response(r)
         assert body["success"] is False
         assert body["data"] is None
         assert "Sample Vendor" not in str(body)
@@ -197,7 +198,7 @@ class TestInvoiceExtractionV1:
         data = {"client_id": "c-001"}
         r = c.post("/api/document-intelligence-v1/extract-invoice", files=files, data=data)
         assert r.status_code == 503
-        body = r.json()
+        body = from_response(r)
         assert body["success"] is False
         assert "not configured" in body["error"]
         assert "GEMINI" not in body["error"]
@@ -315,7 +316,7 @@ class TestNoticeExtractionV2:
             "document_text": "This is a GST scrutiny notice, reference ABC123.",
         })
         assert r.status_code == 503
-        body = r.json()
+        body = from_response(r)
         assert body["success"] is False
         assert body["data"] is None
         assert "not configured" in body["error"]
@@ -335,7 +336,7 @@ class TestNoticeExtractionV2:
             "document_text": "This is a GST scrutiny notice.",
         })
         assert r.status_code == 502
-        body = r.json()
+        body = from_response(r)
         assert body["success"] is False
         assert body["data"] is None
         assert mod._MOCK_NOTICES == {}

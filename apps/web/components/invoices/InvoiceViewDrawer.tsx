@@ -61,6 +61,7 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { useSaveKey } from "@/lib/api/saveKey";
 import { chargeLabel } from "@/lib/invoices/charges";
 import { KeptDocuments } from "@/components/documents/KeptDocuments";
+import type { Body, Data } from "@/lib/api/contract";
 
 const fmtDateTime = formatDateTime;
 
@@ -86,8 +87,6 @@ function DetailRow({ label, value, mono }: { label: string; value: string; mono?
   );
 }
 
-interface JournalLine { account_name?: string; account_id?: string; debit_paise: number; credit_paise: number; narration?: string }
-interface JournalEntry { id: string; reference_no?: string; narration?: string; entry_date?: string; lines?: JournalLine[] }
 
 export function InvoiceViewDrawer({
   invoiceId,
@@ -126,7 +125,7 @@ export function InvoiceViewDrawer({
   const [error, setError] = useState(false);
 
   const [showJournal, setShowJournal] = useState(false);
-  const [journal, setJournal] = useState<JournalEntry | null>(null);
+  const [journal, setJournal] = useState<Data<"GET /api/accounting/journal/{entry_id}"> | null>(null);
   const [journalLoading, setJournalLoading] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [cnOpen, setCnOpen] = useState(false);
@@ -138,12 +137,12 @@ export function InvoiceViewDrawer({
     try {
       const token = await getAuthToken();
       const [d, del, tl] = await Promise.all([
-        apiGet(`/api/sales-invoices/${invoiceId}`, token),
+        apiGet<Data<"GET /api/sales-invoices/{invoice_id}">>(`/api/sales-invoices/${invoiceId}`, token),
         apiGet(`/api/sales-invoices/${invoiceId}/deliveries`, token),
         apiGet(documentActivityUrl(clientId, "sales_invoice", invoiceId), token),
       ]);
       if (!d.success || !d.data) { setError(true); return; }
-      const detail = d.data as InvoiceDetail;
+      const detail: InvoiceDetail = d.data;
       const dels = (del.data as InvoiceDelivery[]) ?? [];
       setInv(detail);
       setDeliveries(dels);
@@ -199,12 +198,12 @@ export function InvoiceViewDrawer({
         // date-windowed LIST search. GET /api/accounting/journal (the list
         // route) reads MOCK_JOURNAL_ENTRIES only, in every deployment, so it
         // always came back with zero rows here (apex-sales-purchases-01).
-        const r = await apiGet(`/api/accounting/journal/${inv.journal_entry_id}`, token);
+        const r = await apiGet<Data<"GET /api/accounting/journal/{entry_id}">>(`/api/accounting/journal/${inv.journal_entry_id}`, token);
         // `{}` is truthy, so a bare `r.data as JournalEntry` would pass an
         // `if (!journal)` guard straight through and then throw on
         // `journal.lines.map(...)` — objectWithLists both kind-checks `data`
         // and guarantees `lines` is a real array either way.
-        setJournal(r.success ? objectWithLists<JournalEntry>(r.data, "lines") : null);
+        setJournal(r.success ? objectWithLists(r.data, "lines") : null);
       } catch {
         onToast("Unable to load the journal entry", "error");
       } finally {
@@ -545,7 +544,7 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
         payment_mode: mode,
         reference_no: reference.trim() || undefined,
         allocations: [{ sales_invoice_id: invoice.id, allocated_paise: amountPaise }],
-      }, token, { saveKey: saveKey.current() });
+      } satisfies Body<"POST /api/receipts/">, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to record payment");
       saveKey.renew();
       onDone();
@@ -629,7 +628,7 @@ function CreateCreditNoteModal({ invoice, clientId, onClose, onDone, onError }: 
         // be silently dropped by pydantic parsing and the reason would never save.
         reason: reason.trim() || undefined,
         goods_returned: namesGoods && goodsReturned !== null ? goodsReturned : undefined,
-      }, token, { saveKey: saveKey.current() });
+      } satisfies Body<"POST /api/credit-notes/">, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to create credit note");
       saveKey.renew();
       const data = r.data as { credit_note_no?: string; cn_no?: string } | null;
@@ -700,7 +699,7 @@ function CreateSalesDebitNoteModal({ invoice, clientId, onClose, onDone, onError
         sales_invoice_id: invoice.id,
         is_interstate: invoice.is_interstate,
         reason: reason.trim() || undefined,
-      }, token, { saveKey: saveKey.current() });
+      } satisfies Body<"POST /api/sales-debit-notes/">, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to create debit note");
       saveKey.renew();
       const data = r.data as { debit_note_no?: string } | null;

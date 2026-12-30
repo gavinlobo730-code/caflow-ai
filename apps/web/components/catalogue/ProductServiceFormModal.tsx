@@ -27,7 +27,7 @@ import { RateListHint } from "@/components/gst/RateListNotes";
 import { gstRateOptions, gstRateToPercent } from "@/lib/invoices/shared";
 import { UQC_CODES } from "@/lib/constants/uqc";
 import {
-  validateServiceForm, serviceFormToPayload, serviceToForm,
+  validateServiceForm, serviceFormToEdit, serviceFormToPayload, serviceToForm,
   type ServiceCatalogueItem, type CatalogueKind, type ServiceFormInput,
 } from "@/lib/catalogue/service";
 import { Callout } from "@/components/ui/callout";
@@ -113,10 +113,9 @@ export function ProductServiceFormModal({
     setSaveError(null);
     try {
       // The item as it was opened goes with an edit, so a box the person emptied is sent as "take this away" (POST-A-399).
-      const payload = serviceFormToPayload(form, clientId, existing);
       const res = existing
-        ? ((await api.serviceCatalogue.update(existing.id, payload)) as ApiResp<ServiceCatalogueItem>)
-        : ((await api.serviceCatalogue.create(payload)) as ApiResp<ServiceCatalogueItem>);
+        ? ((await api.serviceCatalogue.update(existing.id, serviceFormToEdit(form, existing))) as ApiResp<ServiceCatalogueItem>)
+        : ((await api.serviceCatalogue.create(serviceFormToPayload(form, clientId))) as ApiResp<ServiceCatalogueItem>);
       if (!res.success || !res.data) throw new Error(res.error ?? "Save failed");
       if (res.data.duplicate) { fail(`"${form.name.trim()}" already exists for this client.`); return; }
       onSaved(res.data);
@@ -141,11 +140,16 @@ export function ProductServiceFormModal({
         </Field>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Kind">
-            <Select value={form.kind} onChange={(e) => set("kind", e.target.value as CatalogueKind)} className="py-1.5">
+            {/* The server fixes the kind when the item is added: its stock, its unit and the lines that named it follow from it. A box that let a person
+                change it on a saved item said "updated" and changed nothing (POST-A-033). */}
+            <Select value={form.kind} disabled={!!existing} onChange={(e) => set("kind", e.target.value as CatalogueKind)} className="py-1.5">
               <option value="service">Service</option>
               <option value="good">Product</option>
               <option value="capital_good">Capital good (bought to keep, not stocked)</option>
             </Select>
+            {existing && (
+              <span className="block text-2xs text-ps-hint">Set when the item is added. To change it, archive this item and add it again.</span>
+            )}
           </Field>
           <Field label="Item group (optional)">
             {/* A DATALIST, not a select: the groups this client already uses

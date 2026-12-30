@@ -24,6 +24,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { useDirtyFields } from "@/lib/forms/useDirtyFields";
 import { useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { EMPTY_FORM, VALUE_CHANGES, leavesSomeOut, readValueChange, type HeldAsset, type ValueChangeForm, type ValueChangeKind, type YesNo } from "@/lib/fixedAssets/valueChange";
+import type { Body } from "@/lib/api/contract";
 
 const NOT_WORKED_OUT = "What this would do could not be worked out.";
 const NOT_RECORDED = "This was not recorded.";
@@ -32,7 +33,7 @@ export function ValueChangeDrawer({ clientId, held, onClose, onRecorded }: {
   clientId: string; held: readonly HeldAsset[]; onClose: () => void; onRecorded: (id: string, said: string) => void;
 }) {
   const [form, setForm] = useState<ValueChangeForm>(EMPTY_FORM);
-  const [shown, setShown] = useState<{ body: Record<string, unknown>; preview: ValueChangePreview } | null>(null);
+  const [shown, setShown] = useState<{ body: Body<"POST /api/fixed-assets/valuations">; preview: ValueChangePreview } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dates = useDateProblems();
   const { flight, pending } = useSingleFlight();

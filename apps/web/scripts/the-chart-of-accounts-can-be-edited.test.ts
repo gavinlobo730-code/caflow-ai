@@ -47,7 +47,7 @@ const page = ACCOUNTING_PAGE_FILES.map(read).join("\n");
 const api = read(API_FILE);
 
 test("the backend client carries a client_id through to createAccount, as a query param", () => {
-  assert.match(api, /createAccount:\s*\(data:\s*unknown,\s*clientId\?:\s*string\)/,
+  assert.match(api, /createAccount:\s*\(data:\s*Body<"POST \/api\/accounting\/accounts">,\s*clientId\?:\s*string\)/,
     "createAccount must accept the client_id the backend's POST " +
     "/api/accounting/accounts reads as a query param — omitting it silently " +
     "creates a FIRM-LEVEL account shared by every client, which must be a " +

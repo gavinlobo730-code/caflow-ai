@@ -251,7 +251,7 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
       // So the row is added as it is, and the sentence is said where the page can show it (the MCA form does the same).
       let notMarkedFiled: string | null = null;
       if (filedDate) {
-        // The server refuses with a 422, which the API client raises, and some doors answer 200 with success false: both are "declined".
+        // The server refuses with an error status, which the API client raises: that is "declined".
         try {
           const marked = await api.compliance.markFiled((data as { id: string }).id,
                                                         { filed_date: filedDate, arn: arn.trim() });
@@ -735,9 +735,7 @@ export default function GSTPage() {
         filed_date: filedForm.filed_date,
         arn: filedForm.arn.trim(),
       });
-      // The compliance router may answer a refusal as HTTP 200 with
-      // {success:false}; an unchecked call would show "Filed" for a request
-      // the server declined.
+      // An answer that did not succeed is never shown as "Filed".
       if (!res.success) throw new Error(res.error ?? "Failed to update status");
 
       setFilings((prev) =>

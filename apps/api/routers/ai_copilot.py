@@ -276,7 +276,7 @@ async def copilot_chat(request: Request, body: CopilotRequest, current_user: dic
     check_rate_limit(request, current_user["firm_id"])
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
-        return api_response(False, None, "AI Copilot is not configured on the server")
+        raise HTTPException(status_code=503, detail="AI Copilot is not configured on the server")
 
     try:
         firm_context = _build_firm_context(current_user["firm_id"], current_user)
@@ -309,7 +309,7 @@ async def copilot_chat(request: Request, body: CopilotRequest, current_user: dic
             # logged here too, under this route's own name.
             _logger.error("AI Copilot (firm) Groq refused: HTTP %s code=%s kind=%s",
                           exc.provider_status, exc.provider_code, exc.kind)
-            return api_response(False, None, exc.sentence)
+            raise HTTPException(status_code=exc.http_status, detail=exc.sentence) from exc
 
         # `suggested_actions` WAS REMOVED (ai-10). It was a handful of labels —
         # "View overdue compliance", "Open Risk Dashboard" — chosen by whether the
@@ -325,6 +325,8 @@ async def copilot_chat(request: Request, body: CopilotRequest, current_user: dic
             "context_used": body.context,
         })
 
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("AI Copilot (firm) error: %s", e)
-        return api_response(False, None, "AI Copilot is temporarily unavailable. Please try again.")
+        raise HTTPException(status_code=500, detail="AI Copilot is temporarily unavailable. Please try again.") from e

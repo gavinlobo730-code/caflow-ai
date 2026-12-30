@@ -33,6 +33,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { Input, Select } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "@/lib/brand";
+import type { Body } from "@/lib/api/contract";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 async function getToken(): Promise<string> {
@@ -154,8 +155,9 @@ function CompaniesTab({ clientId }: { clientId: string }) {
       toast({ title: "Invalid CIN. Format: U74999MH2020PTC123456 (21 chars, starts with L or U).", variant: "destructive" });
       return;
     }
-    const authorised = paiseFromRupeeInput(form.authorized_capital_rupees);
-    const paidUp = paiseFromRupeeInput(form.paid_up_capital_rupees);
+    const { authorized_capital_rupees, paid_up_capital_rupees, ...company } = form;
+    const authorised = paiseFromRupeeInput(authorized_capital_rupees);
+    const paidUp = paiseFromRupeeInput(paid_up_capital_rupees);
     if (authorised === null || paidUp === null) {
       toast({ title: "Authorised and paid-up capital must be amounts in rupees, e.g. 2500000.", variant: "destructive" });
       return;
@@ -174,7 +176,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
       const res = await apiFetch("/api/mca-workspace/companies", {
         method: "POST",
         body: JSON.stringify({
-          ...form,
+          ...company,
           incorporation_date: form.incorporation_date || null,
           cin: cinUp,
           client_id: clientId,
@@ -184,7 +186,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
           // refused instead of becoming ₹25.
           authorized_capital_paise: authorised,
           paid_up_capital_paise: paidUp,
-        }),
+        } satisfies Body<"POST /api/mca-workspace/companies">),
       });
       if (!res?.success) {
         setSaveError(res?.error ?? "The company was not added.");
@@ -336,7 +338,7 @@ function CompanyDatesForm({ company, onClose, onSaved }: {
     setSaving(true);
     setError(null);
     try {
-      const res = await apiFetch(`/api/mca-workspace/companies/${company.id as string}`, { method: "PATCH", body: JSON.stringify(body) });
+      const res = await apiFetch(`/api/mca-workspace/companies/${company.id as string}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/mca-workspace/companies/{company_id}">) });
       if (!res?.success) { setError((res?.error as string) || "The dates were not saved."); return; }
       const moved = arrayOrEmpty((res.data as { deadlines_moved?: unknown })?.deadlines_moved).length;
       toast({ title: "Saved", description: moved ? `${moved} annual filing deadline${moved === 1 ? "" : "s"} moved to this ${opc ? "resolution" : "AGM"}.` : "The dates are recorded." });
@@ -474,7 +476,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
           date_of_appointment: form.date_of_appointment || null,
           kyc_due_date: form.kyc_due_date || null,
           client_id: clientId,
-        }),
+        } satisfies Body<"POST /api/mca-workspace/directors">),
       });
       if (!res?.success) {
         setSaveError(res?.error ?? "The director was not added.");
@@ -496,7 +498,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch(`/api/mca-workspace/directors/${id}`, {
         method: "PATCH",
-        body: JSON.stringify({ kyc_status }),
+        body: JSON.stringify({ kyc_status } satisfies Body<"PATCH /api/mca-workspace/directors/{director_id}">),
       });
       if (!res?.success) {
         setKycError(res?.error ?? "The KYC status was not changed.");
@@ -668,7 +670,7 @@ function DirectorKycDateForm({ director, onClose, onSaved }: {
     setSaving(true);
     setError(null);
     try {
-      const res = await apiFetch(`/api/mca-workspace/directors/${director.id as string}`, { method: "PATCH", body: JSON.stringify({ kyc_due_date: due }) });
+      const res = await apiFetch(`/api/mca-workspace/directors/${director.id as string}`, { method: "PATCH", body: JSON.stringify({ kyc_due_date: due } satisfies Body<"PATCH /api/mca-workspace/directors/{director_id}">) });
       if (!res?.success) { setError((res?.error as string) || "The KYC due date was not saved."); return; }
       toast({ title: "Saved", description: "The director's next KYC due date is recorded." });
       onSaved();
@@ -824,7 +826,7 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
       // server as "", so a filing with no due date typed was not created at all.
       const res = await apiFetch("/api/mca-workspace/filings", {
         method: "POST",
-        body: JSON.stringify({ ...form, client_id: clientId, company_id: company?.id ?? null }),
+        body: JSON.stringify({ ...form, client_id: clientId, company_id: company?.id ?? null } satisfies Body<"POST /api/mca-workspace/filings">),
       });
       if (!res?.success) {
         setNewError(res?.error ?? "The filing was not created.");
@@ -847,7 +849,7 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
     try {
       const res = await apiFetch(`/api/mca-workspace/filings/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status, ca_approved: true }),
+        body: JSON.stringify({ status, ca_approved: true } satisfies Body<"PATCH /api/mca-workspace/filings/{filing_id}/status">),
       });
       if (!res?.success) {
         setStatusError(res?.error ?? "The filing's status was not changed.");
@@ -887,7 +889,7 @@ function FilingsTab({ clientId, category, forms }: { clientId: string; category:
     try {
       const res = await apiFetch(`/api/mca-workspace/filings/${confirmFiling.id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status: "filed", ca_approved: true, srn: srn.trim(), filing_date: filingDate }),
+        body: JSON.stringify({ status: "filed", ca_approved: true, srn: srn.trim(), filing_date: filingDate } satisfies Body<"PATCH /api/mca-workspace/filings/{filing_id}/status">),
       });
       if (!res.success) throw new Error(res.error ?? "Failed to update status");
       setCalendarNote(obligationNote(res.data));

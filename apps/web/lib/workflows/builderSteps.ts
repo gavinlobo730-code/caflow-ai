@@ -7,6 +7,7 @@
  *
  * Pure: no React and no request.
  */
+import type { Answer } from "../api/contract.ts";
 
 /** One step as the builder edits it. `kind` is a step kind's key from the server. */
 export interface DraftStep {
@@ -102,8 +103,11 @@ export function laterSteps(steps: readonly DraftStep[], at: number): { uid: stri
   return steps.map((step, i) => ({ uid: step.uid, place: i + 1, step })).slice(at + 1);
 }
 
+type StepType = Answer<"POST /api/workflows/templates", "steps">[number]["step_type"];
+type MadeStep = { name: string; type: StepType; config: Record<string, unknown> };
+
 /** An AI step's config, or the sentence that says what is missing. */
-function aiConfigOf(s: DraftStep, where: string): { name: string; type: string; config: Record<string, unknown> } | string {
+function aiConfigOf(s: DraftStep, where: string): MadeStep | string {
   const kind = AI[s.kind], params: Record<string, unknown> = { [kind.param]: s.aiAbout, approver_role: s.approverRole };
   if (!s.aiAbout) return `${where}: ${kind.missing}`;
   if (s.kind === "ai_client_message") {
@@ -123,7 +127,7 @@ function aiConfigOf(s: DraftStep, where: string): { name: string; type: string; 
 }
 
 /** One step's config as the server stores it, or the sentence that says which box cannot be read. */
-function configOf(s: DraftStep, at: number, all: readonly DraftStep[], trigger: string): { name: string; type: string; config: Record<string, unknown> } | string {
+function configOf(s: DraftStep, at: number, all: readonly DraftStep[], trigger: string): MadeStep | string {
   const where = `Step ${at + 1}`, title = s.title.trim(), said = s.description.trim();
   if (isAiStep(s.kind)) return aiConfigOf(s, where);
   if (s.kind === "delay") {
@@ -163,7 +167,7 @@ function configOf(s: DraftStep, at: number, all: readonly DraftStep[], trigger: 
 }
 
 /** The steps as a save sends them, or the sentence that says which one is not finished. */
-export function stepsToSave(steps: readonly DraftStep[], trigger: string): { steps: { step_order: number; step_type: string; name: string; config: Record<string, unknown> }[] } | { problem: string } {
+export function stepsToSave(steps: readonly DraftStep[], trigger: string): { steps: { step_order: number; step_type: StepType; name: string; config: Record<string, unknown> }[] } | { problem: string } {
   const out = [];
   for (const [i, s] of steps.entries()) {
     const made = configOf(s, i, steps, trigger);

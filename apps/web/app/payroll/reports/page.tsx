@@ -42,6 +42,7 @@ import { MonthlyReview } from "@/components/payroll/MonthlyReview";
 import { toLocalISO, dueDateUrgency, fromLocalISO, istToday } from "@/lib/dateMath";
 import { formatDate, formatMonthYear } from "@/lib/dates/format";
 import { api, type ApiResp, type PayrollDepositDueDates_FY, type PayrollTdsProjection } from "@/lib/api";
+import { failureSentence } from "@/lib/api/failureSentence";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { unreadSentence } from "@/lib/export/unread";
 import { toast } from "@/components/ui/use-toast";
@@ -891,7 +892,7 @@ function TdsProjectionTab({ employees, fyOptions }: {
         // is not a projection of zero.
         else { setProj(null); setProjError(r.error ?? "Couldn't load the projected tax."); }
       })
-      .catch(() => { if (!cancelled) { setProj(null); setProjError("Couldn't load the projected tax."); } })
+      .catch((e: unknown) => { if (!cancelled) { setProj(null); setProjError(failureSentence(e, "Couldn't load the projected tax.", "read")); } })
       .finally(() => { if (!cancelled) setProjLoading(false); });
     return () => { cancelled = true; };
   }, [emp, selectedEmpId, selectedFy]);

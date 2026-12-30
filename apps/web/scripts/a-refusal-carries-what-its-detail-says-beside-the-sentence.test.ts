@@ -52,7 +52,7 @@ test("both TDS fetch readers hand an error status's marker to the screen as the 
   const data = code("lib/data/tds.ts");
   assert.match(data, /return \{ success: false, data: \(await refusalData\(res\)\) as unknown as T, error: await errorMessage\(res\) \};/,
     "the TDS data layer's fetch drops what a refusal's detail carries, so the firm-level returns page never asks the question");
-  assert.match(code("lib/api/index.ts"), /export \{ refusalData \} from "@\/lib\/api\/refusal";/, "lib/api does not offer the one reader");
+  assert.match(code("lib/api/index.ts"), /import \{ refusalData \} from "@\/lib\/api\/refusal";\nexport \{ refusalData \};/, "lib/api does not offer the one reader");
 });
 
 test("the supplier statement says the server's sentence when its read or its download is refused", () => {

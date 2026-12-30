@@ -20,7 +20,7 @@ Nothing here transmits anything to any portal.
 import os
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from core.authz import assert_client_access
@@ -302,7 +302,7 @@ def record_turnover(
     """
     assert_client_access(current_user, data.client_id)
     if data.aggregate_turnover_paise < 0:
-        return api_response(False, None, "Aggregate turnover cannot be negative.")
+        raise HTTPException(status_code=422, detail="Aggregate turnover cannot be negative.")
     if _mock_enabled():
         return api_response(True, {"id": "mock-turnover", **data.model_dump()})
     from core.supabase_client import get_supabase

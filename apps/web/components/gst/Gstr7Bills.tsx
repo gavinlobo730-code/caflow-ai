@@ -182,7 +182,8 @@ function DeductForm({ part, bills, onClose }: { part: Gstr7Part; bills: BillToLo
 
 function NotDueForm({ part, bills, onClose }: { part: Gstr7Part; bills: BillToLookAt[]; onClose: () => void }) {
   const { clientId, month, onDone } = part;
-  const [reason, setReason] = useState("");
+  const [chosen, setChosen] = useState("");
+  const reason = month.reasons.find((r) => r.value === chosen)?.value;
   const [note, setNote] = useState("");
   const [refusal, setRefusal] = useState<string | null>(null);
   const { flight } = useSingleFlight();
@@ -202,7 +203,7 @@ function NotDueForm({ part, bills, onClose }: { part: Gstr7Part; bills: BillToLo
     <div role="group" aria-label="No tax is due" className="space-y-2 rounded-lg border border-ps-border bg-ps-bg p-3 text-xs">
       <p className="text-ps-ink">{bills.length === 1 ? `No tax is due on ${bills[0].number}, ${bills[0].supplier}` : `No tax is due on these ${bills.length} bills`}</p>
       <div className="flex flex-wrap items-end gap-2">
-        <Field label="Why" size="sm" className="w-full sm:w-96"><Select size="sm" value={reason} onChange={(e) => setReason(e.target.value)}>
+        <Field label="Why" size="sm" className="w-full sm:w-96"><Select size="sm" value={chosen} onChange={(e) => setChosen(e.target.value)}>
           <option value="">Choose a reason</option>{month.reasons.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
         </Select></Field>
         <Field label="Note" size="sm" className="w-full sm:w-72"><Input size="sm" maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} /></Field>

@@ -46,6 +46,7 @@ import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { actWords } from "@/lib/incomeTax/actWords";
+import type { Body } from "@/lib/api/contract";
 
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on
@@ -195,7 +196,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
     try {
       const j = await request<ApiEnvelope>("/api/income-tax/section-32/business", {
         method: "PUT",
-        body: JSON.stringify({ client_id: clientId, section_32_1_iia_business: within }),
+        body: JSON.stringify({ client_id: clientId, section_32_1_iia_business: within } satisfies Body<"PUT /api/income-tax/section-32/business">),
       });
       if (!j.success) throw new Error(j.error ?? "Could not record it.");
       await load();
@@ -215,7 +216,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
     try {
       const j = await request<ApiEnvelope>("/api/income-tax/section-32/blocks/row", {
         method: "PUT",
-        body: JSON.stringify({ client_id: clientId, financial_year: fy, block_key: blockKey, itr_schedule_row: row }),
+        body: JSON.stringify({ client_id: clientId, financial_year: fy, block_key: blockKey, itr_schedule_row: row } satisfies Body<"PUT /api/income-tax/section-32/blocks/row">),
       });
       if (!j.success) throw new Error(j.error ?? "Could not record the row.");
       await load();
@@ -571,7 +572,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
           assets_remain: assetsRemain === "unknown" ? null : assetsRemain === "yes",
           notes: notes.trim() || null,
           ...(itrRow ? { itr_schedule_row: itrRow } : {}),
-        }),
+        } satisfies Body<"PUT /api/income-tax/section-32/blocks">),
       });
       if (!j.success) throw new Error(j.error ?? "Could not save the block.");
       onSaved();

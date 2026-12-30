@@ -82,9 +82,7 @@ function RuleBasedInsights() {
     try {
       const res = await api.aiInsights.generate(clientId) as
         { success?: boolean; error?: string };
-      // The router answers a refusal as HTTP 200 with `success: false`, the
-      // same shape the GST workspace does — an unchecked call would show
-      // "done" for a request the server declined.
+      // An answer that did not succeed is never shown as "done".
       if (!res?.success) {
         setGenerateError(res?.error || "The insights could not be generated.");
         return;

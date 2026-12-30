@@ -15,6 +15,7 @@ import { readDays, readExtraShift, shiftWords, type ExtraShift } from "@/lib/fix
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 type Envelope = { success: boolean; data: unknown; error?: string | null };
 const saidBy = (e: unknown, otherwise: string) => (e instanceof Error && e.message ? e.message : otherwise);
 
@@ -67,7 +68,7 @@ export function ExtraShiftDays({ assetId, onChanged }: { assetId: string; onChan
   }
 
   const saveClass = async () => {
-    if (await write(() => request<Envelope>(`/api/fixed-assets/${encodeURIComponent(assetId)}`, { method: "PATCH", body: JSON.stringify({ extra_shift_class: cls || null }) }),
+    if (await write(() => request<Envelope>(`/api/fixed-assets/${encodeURIComponent(assetId)}`, { method: "PATCH", body: JSON.stringify({ extra_shift_class: cls || null } satisfies Body<"PATCH /api/fixed-assets/{asset_id}">) }),
       cls ? "Saved. The months still to be charged will bear the shift days you record." : "Saved. No extra shift depreciation is charged.")) await load();
   };
 
@@ -77,7 +78,7 @@ export function ExtraShiftDays({ assetId, onChanged }: { assetId: string; onChan
     if (double === null || triple === null) { setError("Enter the days as whole numbers, 31 at most."); return; }
     const words = shiftWords({ double_days: double, triple_days: triple });
     await write(async () => {
-      const j = await request<Envelope>(`/api/fixed-assets/${encodeURIComponent(assetId)}/shift-days`, { method: "POST", body: JSON.stringify({ month, double_days: double, triple_days: triple }) });
+      const j = await request<Envelope>(`/api/fixed-assets/${encodeURIComponent(assetId)}/shift-days`, { method: "POST", body: JSON.stringify({ month, double_days: double, triple_days: triple } satisfies Body<"POST /api/fixed-assets/{asset_id}/shift-days">) });
       if (j.success) { take(j.data); setForm({ month: "", double: "", triple: "" }); }
       return j;
     }, words ? `Recorded ${words} for ${formatMonthYear(month)}.` : `${formatMonthYear(month)} is back to single shift.`);

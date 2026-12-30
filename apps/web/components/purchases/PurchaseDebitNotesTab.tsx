@@ -37,6 +37,7 @@ import { formatDate } from "@/lib/dates/format";
 import { apiCall, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { fmt, fyRange, lookupOriginalBills, STATUS_COLORS, type Vendor } from "@/components/purchases/purchasesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Body } from "@/lib/api/contract";
 
 // ── Debit Notes (C3) ─────────────────────────────────────────────────────────
 // AP-side mirror of Credit Notes (sales/page.tsx): a debit note reduces a
@@ -169,7 +170,7 @@ export default function DebitNotes({ clientId, financialYear, onFinancialYearCha
     let imported = 0;
     const workedBack: string[] = [];
     for (const note of notes) {
-      const result = await apiCall(noteCreatePath("/api/debit-notes/", importRatesIncludeGst), "POST", note, token);
+      const result = await apiCall(noteCreatePath("/api/debit-notes/", importRatesIncludeGst), "POST", note satisfies Body<"POST /api/debit-notes/">, token);
       if (result.success) workedBack.push(...importNotesOf(result.data));
       if (result.success) imported += 1;
       else errors.push(result.error ?? "Bulk import failed");

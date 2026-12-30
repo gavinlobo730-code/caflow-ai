@@ -13,6 +13,7 @@
  * No scenario has a date, so none has a zone: they are their own group and run every night.
  */
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { until } from "../kit.mjs";
 import { ok, refuse, notJson } from "../stub.mjs";
 import { CLIENT_ID } from "../fixtures.mjs";
@@ -166,7 +167,7 @@ async function openGstNew(env, tab, heading, periodLabel) {
 async function openGstCompute(env, tab, periodLabel, fromBooks, resultBody) {
   const reads = await atGst(env, tab);
   const { page, stub } = env;
-  stub.route({ method: "POST", re: fromBooks, reply: (_req, raw) => ok({ period: JSON.parse(raw).period, gstin: GSTIN_OF_THE_CLIENT, ...resultBody }) });
+  stub.route({ method: "POST", re: fromBooks, reply: (_req, raw) => ok({ ...resultBody, period: JSON.parse(raw).period, gstin: GSTIN_OF_THE_CLIENT }) });
   await page.getByRole("button", { name: "Compute from Books", exact: true }).first().click();
   await page.getByLabel(periodLabel, { exact: true }).fill("092026");
   await page.getByRole("button", { name: "Compute", exact: true }).click();
@@ -198,14 +199,10 @@ async function reopenGstCompute(env) {
   await env.page.getByRole("button", { name: "Save as Draft", exact: true }).waitFor();
 }
 
-const GSTR1_RESULT = {
-  payload: {}, summary: {}, invoice_count: 3, taxable_total_paise: 1000000, tax_total_paise: 180000, total_igst_paise: 0, total_cgst_paise: 90000, total_sgst_paise: 90000, total_cess_paise: 0,
-  validation_errors: [], validation_warnings: [], payload_gaps: [], reconciliation: { reconciled: true, net_output_gst: { books_paise: 180000, ledger_paise: 180000, difference_paise: 0 } },
-};
-const GSTR3B_RESULT = {
-  payload: {}, working: {}, tax_liability_paise: 180000, itc_claimed_paise: 100000, net_tax_paise: 80000, cash_payable_paise: 80000, rcm_cash_paise: 0, itc_carried_forward_paise: 0,
-  reconciliation: { reconciled: true, output_gst: { ledger_paise: 180000, computed_paise: 180000 }, itc: { ledger_paise: 100000, computed_paise: 100000 } },
-};
+// The routes' whole answers, as the builders write them (gst-answers.json): the screen reads every key the route says it answers.
+const GST_ANSWERS = JSON.parse(fs.readFileSync(new URL("../gst-answers.json", import.meta.url), "utf8"));
+const GSTR1_RESULT = GST_ANSWERS.gstr1_from_books;
+const GSTR3B_RESULT = GST_ANSWERS.gstr3b_from_books;
 
 async function openPayrollPt(env) {
   const { page, stub } = env;

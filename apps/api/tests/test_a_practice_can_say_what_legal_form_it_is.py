@@ -30,6 +30,7 @@ import routers.practice as practice
 import services.internal_client_service as ics
 from models.client import EntityType, PracticeIdentityUpdate
 from tests.e2e_harness import FakeDB
+from tests._route_answer import answer
 
 FIRM, OTHER_FIRM = "FIRM-A", "FIRM-B"
 PRACTICE, ORDINARY = "PRACTICE-A", "CLIENT-1"
@@ -128,8 +129,8 @@ def test_the_form_alone_is_a_valid_update_and_derives_no_state_code(world):
 
 
 def test_an_update_with_nothing_in_it_is_still_refused(world):
-    res = _patch()
-    assert res["success"] is False and "No identity fields" in res["error"]
+    res = answer(_patch)
+    assert res["success"] is False and res["status_code"] == 422 and "No identity fields" in res["error"]
 
 
 @pytest.mark.parametrize("word", ["Sole Trader", "partnership", "llp", "Company", "", "Pvt Ltd"])

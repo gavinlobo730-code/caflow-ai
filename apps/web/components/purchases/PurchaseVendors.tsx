@@ -45,6 +45,7 @@ import { fmt, TDS_SECTION_NAMES } from "@/components/purchases/purchasesShared";
 import { computeTdsAmount, listTdsSections, type TDSAmountResult, type TDSSection } from "@/lib/data/tds";
 import { formatPaise } from "@/lib/money/format";
 import { mainAction } from "@/lib/keys/onScreen";
+import type { Body } from "@/lib/api/contract";
 
 // ── Vendors ────────────────────────────────────────────────────────────────
 
@@ -349,7 +350,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
 
     let imported = 0;
     const skippedDetail: string[] = [];
-    const result = await apiCall("/api/vendors/bulk", "POST", { vendors: records }, token);
+    const result = await apiCall("/api/vendors/bulk", "POST", { vendors: records } satisfies Body<"POST /api/vendors/bulk">, token);
     forgetVendorLists();  // a write of this family: the cached list is forgotten whatever the answer (POST-A-124)
     if (result.success) {
       const data = result.data as {
@@ -565,8 +566,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
       };
 
       const result = editingVendor
-        ? await apiCall(`/api/vendors/${editingVendor.id}`, "PATCH", fields, token, { timeoutMs: HELD_DIALOG_MS })
-        : await apiCall("/api/vendors/", "POST", { client_id: clientId, ...fields }, token, { timeoutMs: HELD_DIALOG_MS });
+        ? await apiCall(`/api/vendors/${editingVendor.id}`, "PATCH", fields satisfies Body<"PATCH /api/vendors/{vendor_id}">, token, { timeoutMs: HELD_DIALOG_MS })
+        : await apiCall("/api/vendors/", "POST", { client_id: clientId, ...fields } satisfies Body<"POST /api/vendors/">, token, { timeoutMs: HELD_DIALOG_MS });
       forgetVendorLists();  // a write of this family: the cached list is forgotten whatever the answer (POST-A-124)
       if (!result.success) throw new Error(result.error ?? (editingVendor ? "Failed to save vendor" : "Failed to add vendor"));
       if (!editingVendor) {
@@ -639,7 +640,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
 
   async function reactivateVendor(v: VendorRow) {
     const token = await getAuthToken();
-    const result = await apiCall(`/api/vendors/${v.id}`, "PATCH", { is_active: true }, token, { timeoutMs: HELD_DIALOG_MS });
+    const result = await apiCall(`/api/vendors/${v.id}`, "PATCH", { is_active: true } satisfies Body<"PATCH /api/vendors/{vendor_id}">, token, { timeoutMs: HELD_DIALOG_MS });
     forgetVendorLists();  // a write of this family: the cached list is forgotten whatever the answer (POST-A-124)
     if (!result.success) { setMsg({ type: "err", text: result.error ?? "Failed to reactivate vendor" }); return; }
     setMsg({ type: "ok", text: "Vendor reactivated." });

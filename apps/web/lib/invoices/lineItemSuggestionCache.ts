@@ -25,7 +25,7 @@ const hsnRecentCache = new Map<string, Promise<HsnRow[]>>();
  * this instead of each firing its own request).
  *
  * Rejects (rather than resolving with []) on any failure — a caught
- * app-level error (success:false, still HTTP 200) or a network exception —
+ * answer that did not succeed or a network exception —
  * and evicts the cache entry either way so a caller's retry genuinely
  * re-fetches instead of replaying a stale failure forever. A silent []
  * here would be indistinguishable from "this client has no history yet",

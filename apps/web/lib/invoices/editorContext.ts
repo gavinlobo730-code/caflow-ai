@@ -10,6 +10,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { apiGet, getAuthToken, type Customer, type InvoiceDetail } from "@/lib/invoices/shared";
 import { objectWithLists } from "@/lib/api/shape";
+import type { Data } from "@/lib/api/contract";
 
 export interface InvoiceEditorContext {
   customers: Customer[];
@@ -47,7 +48,7 @@ export async function loadInvoiceEditorContext(clientId: string): Promise<Invoic
 /** Load a single invoice's full detail (Edit route). Returns null when not found. */
 export async function loadInvoiceDetail(invoiceId: string): Promise<InvoiceDetail | null> {
   const token = await getAuthToken();
-  const r = await apiGet(`/api/sales-invoices/${invoiceId}`, token);
+  const r = await apiGet<Data<"GET /api/sales-invoices/{invoice_id}">>(`/api/sales-invoices/${invoiceId}`, token);
   // A detail that came back without its lines is no detail (POST-A-149): the editor reads `.lines.length` off it.
-  return r.success ? objectWithLists<InvoiceDetail>(r.data, "lines") : null;
+  return r.success ? objectWithLists(r.data, "lines") : null;
 }

@@ -59,6 +59,7 @@ from domain import recurrence as _rec
 from core import db_provider
 from domain.money_sentence import rupee_text
 from core.db_provider import privileged_for
+from core.exceptions import refusal_sentence
 
 _logger = logging.getLogger("caflow.recurring_journal")
 
@@ -494,11 +495,11 @@ def generate_for_occurrence(firm_id: str, template: dict, occurrence: str,
         # the template does not advance, so the occurrence is still owed rather
         # than silently skipped.
         run = _record_run(firm_id, template["id"], occurrence, "failed", None,
-                          {"error": str(e.detail)}, db=db)
+                          {"error": refusal_sentence(e)}, db=db)
         _logger.warning("recurring journal %s/%s failed: %s",
                         template["id"], occurrence, e.detail)
         return {"created": False, "run": run, "journal_entry_id": None,
-                "reason": str(e.detail)}
+                "reason": refusal_sentence(e)}
 
     entry_id = entry.get("id")
     _stamp_entry(firm_id, entry_id, template["id"], occurrence, db=db)

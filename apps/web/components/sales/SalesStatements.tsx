@@ -10,7 +10,7 @@ import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import { StatementDeliveryLog } from "@/components/sales/StatementDeliveryLog";
-import { API, apiCall, apiGet, getAuthToken, outstandingOf, type SalesInvoice, HELD_DIALOG_MS } from "@/lib/invoices/shared";
+import { API, apiCall, apiGet, getAuthToken, outstandingOf, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { partyCreditsApi, type PartyCreditDetail } from "@/lib/api/partyCredits";
 import { DrCr, sideOf } from "@/components/ui/drcr";
 import { formatPaiseBare } from "@/lib/money/format";
@@ -25,6 +25,7 @@ import { typedDateText } from "@/lib/dates/typedDate";
 import { formatDate } from "@/lib/dates/format";
 import { failureSentence, fetchBounded, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { fyRange } from "@/components/sales/salesShared";
+import type { Body, Data } from "@/lib/api/contract";
 
 // ── Customer Statements (Phase 4.1) — read-only account statement ────────────
 
@@ -89,7 +90,7 @@ export default function Statements({ clientId }: { clientId: string }) {
   // task #102 — party credit (e.g. from a bank overpayment) sitting against this customer.
   const [credit, setCredit] = useState<PartyCreditDetail | null>(null);
   const [applyModal, setApplyModal] = useState(false);
-  const [applyInvoices, setApplyInvoices] = useState<SalesInvoice[]>([]);
+  const [applyInvoices, setApplyInvoices] = useState<Data<"GET /api/sales-invoices/">>([]);
   const [applyInvoiceId, setApplyInvoiceId] = useState("");
   const [applyAmount, setApplyAmount] = useState("");
   const [applying, setApplying] = useState(false);
@@ -115,9 +116,9 @@ export default function Statements({ clientId }: { clientId: string }) {
     setApplyError(null); setApplyInvoiceId(""); setApplyAmount("");
     setApplyModal(true);
     const token = await getAuthToken();
-    const res = await apiGet(`/api/sales-invoices/?client_id=${clientId}&customer_id=${customerId}`, token);
+    const res = await apiGet<Data<"GET /api/sales-invoices/">>(`/api/sales-invoices/?client_id=${clientId}&customer_id=${customerId}`, token);
     if (res.success) {
-      const open = ((res.data as SalesInvoice[]) ?? []).filter(
+      const open = res.data.filter(
         (i) => !["draft", "cancelled", "paid"].includes(i.status) && outstandingOf(i) > 0
       );
       setApplyInvoices(open);
@@ -214,7 +215,7 @@ export default function Statements({ clientId }: { clientId: string }) {
     try {
       const token = await getAuthToken();
       const res = await apiCall("/api/customer-statements/email", "POST",
-        { client_id: clientId, customer_id: on.customer_id, start_date: on.start_date, end_date: on.end_date, to_email: emailTo || undefined }, token, { timeoutMs: HELD_DIALOG_MS });
+        { client_id: clientId, customer_id: on.customer_id, start_date: on.start_date, end_date: on.end_date, to_email: emailTo || undefined } satisfies Body<"POST /api/customer-statements/email">, token, { timeoutMs: HELD_DIALOG_MS });
       if (res.success) { setEmailModal(false); setEmailMsg(null); setDeliveryRefresh((k) => k + 1); }
       else { setEmailMsg(res.error ?? "Email failed."); setDeliveryRefresh((k) => k + 1); }
     } catch (e) { setEmailMsg(e instanceof Error ? e.message : "Email failed."); }

@@ -2,6 +2,7 @@
 import { apiCall, apiGet, getAuthToken } from "@/lib/invoices/shared";
 import { objectOrNull, objectWithLists } from "@/lib/api/shape";
 import type { OwnStatement, OwnStatements } from "@/lib/tds/ownStatements";
+import type { Body } from "@/lib/api/contract";
 
 const FAILED = "That could not be done. Please try again.";
 const ODD = "The answer came back in a form this screen cannot read.";
@@ -26,8 +27,10 @@ export async function readOwnStatements(clientId: string): Promise<OwnStatements
   return got;
 }
 
-export async function keepOwnStatement(clientId: string, id: string | null, statement: unknown): Promise<OwnStatement> {
-  return one(id ? await asked(`/api/tds/challan-statements/${clientId}/${id}`, "PUT", { statement }) : await asked(`/api/tds/challan-statements/${clientId}`, "POST", { statement }));
+export async function keepOwnStatement(clientId: string, id: string | null, statement: Body<"POST /api/tds/challan-statements/{client_id}">["statement"]): Promise<OwnStatement> {
+  return one(id
+    ? await asked(`/api/tds/challan-statements/${clientId}/${id}`, "PUT", { statement } satisfies Body<"PUT /api/tds/challan-statements/{client_id}/{statement_id}">)
+    : await asked(`/api/tds/challan-statements/${clientId}`, "POST", { statement } satisfies Body<"POST /api/tds/challan-statements/{client_id}">));
 }
 
 export async function removeOwnStatement(clientId: string, id: string): Promise<void> {
@@ -36,8 +39,9 @@ export async function removeOwnStatement(clientId: string, id: string): Promise<
 
 export interface FiledAnswer { statement: OwnStatement; calendar: { closed: boolean; message: string } | null }
 
-export async function recordOwnStatementFiled(clientId: string, id: string, said: { acknowledgement_no: string; filed_on: string; paid_on: string; bsr_code: string | null; challan_serial: string | null }): Promise<FiledAnswer> {
-  const got = objectOrNull<FiledAnswer>(await asked(`/api/tds/challan-statements/${clientId}/${id}/filed`, "POST", said));
+export async function recordOwnStatementFiled(clientId: string, id: string, said: Body<"POST /api/tds/challan-statements/{client_id}/{statement_id}/filed">): Promise<FiledAnswer> {
+  const got = objectOrNull<FiledAnswer>(await asked(`/api/tds/challan-statements/${clientId}/${id}/filed`, "POST",
+    said satisfies Body<"POST /api/tds/challan-statements/{client_id}/{statement_id}/filed">));
   if (!got) throw new Error(ODD);
   return { ...got, statement: one(got.statement) };
 }

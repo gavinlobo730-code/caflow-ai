@@ -27,7 +27,7 @@ from fastapi import HTTPException
 from core.authz import effective_client_ids, filter_by_client
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
-from core.exceptions import ValidationError
+from core.exceptions import ValidationError, refusal_sentence
 from core.observability import capture_soft_failure
 from core.ist_clock import ist_today
 from domain.income_tax import filing_season as rule, return_verification
@@ -188,7 +188,7 @@ def bulk_compute(db, current_user: dict, financial_year: str, client_ids: list[s
         try:
             answer = compute_itr(ComputeITRRequest(**inputs), current_user=current_user)
         except HTTPException as refusal:
-            results.append(_result(cid, name, "refused", str(refusal.detail), version=snap.get("version")))
+            results.append(_result(cid, name, "refused", refusal_sentence(refusal), version=snap.get("version")))
             continue
         except Exception as exc:                                         # noqa: BLE001 - one client's failure must not stop the batch
             capture_soft_failure(exc, operation="filing_season.bulk_compute", firm_id=firm_id, client_id=cid)
@@ -197,9 +197,8 @@ def bulk_compute(db, current_user: dict, financial_year: str, client_ids: list[s
             continue
         data = answer.get("data") or {}
         problems = data.get("validation_errors") or []
-        if not answer.get("success") or problems:
-            results.append(_result(cid, name, "refused", " ".join(problems) or (answer.get("error") or "The engine refused these inputs."),
-                                   version=snap.get("version")))
+        if problems:
+            results.append(_result(cid, name, "refused", " ".join(problems), version=snap.get("version")))
             continue
         if rule.same_answer(snap.get("computation_json") or {}, data):
             results.append(_result(cid, name, "unchanged",

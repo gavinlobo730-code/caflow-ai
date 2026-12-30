@@ -10,10 +10,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 function code(rel: string): string {
-  return fs.readFileSync(path.join(ROOT, rel), "utf8")
+  return withoutTypes(fs.readFileSync(path.join(ROOT, rel), "utf8"))
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 }

@@ -50,6 +50,7 @@ import services.filing_demo as fd
 from routers import gst_workspace as gw
 from services.filing_demo import common, gstr3b
 from tests.e2e_harness import FakeDB
+from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
@@ -291,9 +292,8 @@ def test_the_preview_endpoint_refuses_when_the_switch_is_off(monkeypatch):
     probe — a deployment with real filings must not be able to serve a
     walk-through to a caller that asks for one directly."""
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", "false")
-    out = fd_router.preview(
-        "gstr3b", fd_router.PreviewRequest(client_id=CLIENT, ref={"return_id": "R3B"}),
+    out = answer(fd_router.preview, "gstr3b", fd_router.PreviewRequest(client_id=CLIENT, ref={"return_id": "R3B"}),
         {"role": "Partner", "firm_id": FIRM, "id": "U1",
          "email": "partner@example.com"})
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 409
     assert "switched off" in (out["error"] or "")

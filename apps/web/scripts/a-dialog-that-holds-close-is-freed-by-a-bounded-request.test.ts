@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const WEB = join(import.meta.dirname, "..");
-const page = readFileSync(join(WEB, "app/engagements/page.tsx"), "utf8");
+const page = withoutTypes(readFileSync(join(WEB, "app/engagements/page.tsx"), "utf8"));
 
 test("the engagement letters page's requests are bounded at lib/api's 45 seconds", () => {
   // The bound itself is held over the whole tree by scripts/a-request-a-screen-makes-ends.test.ts (POST-A-470); this page's two calls go through the bounded door with no longer bound.
@@ -39,6 +39,7 @@ test("each dialog's Close and Cancel are held while its request is out", () => {
 import { readdirSync, statSync } from "node:fs";
 import ts from "typescript";
 import { looseDismissers, overlaysInFlight } from "./dialogHolds.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const loose = (src: string) => looseDismissers("t.tsx", src).map((l) => l.what);
 
@@ -71,24 +72,24 @@ function walk(dir: string, out: string[] = []): string[] {
 
 test("no overlay in the product lets the person dismiss it over a write in flight (the list of exceptions is empty)", () => {
   const files = ["app", "components"].flatMap((d) => walk(d));
-  const found = files.flatMap((f) => looseDismissers(f, readFileSync(join(WEB, f), "utf8")).map((l) => `${l.file}:${l.line} ${l.overlay} ${l.what}`));
-  const inFlight = files.reduce((n, f) => n + overlaysInFlight(f, readFileSync(join(WEB, f), "utf8")), 0);
+  const found = files.flatMap((f) => looseDismissers(f, withoutTypes(readFileSync(join(WEB, f), "utf8"))).map((l) => `${l.file}:${l.line} ${l.overlay} ${l.what}`));
+  const inFlight = files.reduce((n, f) => n + overlaysInFlight(f, withoutTypes(readFileSync(join(WEB, f), "utf8"))), 0);
   assert.ok(inFlight >= 80, `only ${inFlight} overlays with a write in flight were found: the scan is not reading the product`);
   assert.deepEqual(found, [], "an overlay can be closed over a write in flight: hold its Cancel, Close and X on the flag its Save is held by, and its onClose or backdrop too");
 });
 
 test("the shared prompt that records a filing holds Escape, the backdrop and its X while the filings are out", () => {
-  const prompt = readFileSync(join(WEB, "components/compliance/MarkFiledModal.tsx"), "utf8");
+  const prompt = withoutTypes(readFileSync(join(WEB, "components/compliance/MarkFiledModal.tsx"), "utf8"));
   assert.match(prompt, /<Modal title=\{title\} onClose=\{\(\) => \{ if \(!busy\) onClose\(\); \}\}/, "MarkFiledModal hands the Modal an onClose that ignores busy");
 });
 
 test("apiCall can be bounded and has no bound of its own, and the supplier form's save is bounded", () => {
-  const shared = readFileSync(join(WEB, "lib/invoices/shared.ts"), "utf8");
+  const shared = withoutTypes(readFileSync(join(WEB, "lib/invoices/shared.ts"), "utf8"));
   assert.match(shared, /export const HELD_DIALOG_MS = REQUEST_BOUND_MS;/);
   // `saveKey` rides beside it since POST-B-279 (the money-document editors' key); the limit is still optional and has no default.
   assert.match(shared, /options: \{ timeoutMs\?: number(; saveKey\?: string)? \} = \{\},/, "apiCall takes no time limit");
   assert.match(shared, /\.\.\.\(options\.timeoutMs \? \{ signal: AbortSignal\.timeout\(options\.timeoutMs\) \} : \{\}\),/, "apiCall's limit is not an abort signal, or it has a default");
-  const purchases = readFileSync(join(WEB, "components/purchases/PurchaseVendors.tsx"), "utf8");   // the supplier form, in the Vendors tab's own file since POST-A-133
+  const purchases = withoutTypes(readFileSync(join(WEB, "components/purchases/PurchaseVendors.tsx"), "utf8"));   // the supplier form, in the Vendors tab's own file since POST-A-133
   for (const call of ['apiCall(`/api/vendors/${editingVendor.id}`, "PATCH", fields, token, { timeoutMs: HELD_DIALOG_MS })', 'apiCall("/api/vendors/", "POST", { client_id: clientId, ...fields }, token, { timeoutMs: HELD_DIALOG_MS })']) {
     assert.ok(purchases.includes(call), `the supplier form's save is not bounded: ${call}`);
   }
@@ -126,7 +127,7 @@ test("a bounded write is never inside a loop: a row of an import or a bulk actio
   const LOOPY = /(^|\.)(map|forEach|mapWithConcurrency|all|allSettled|filter|reduce|flatMap)$/;
   const offenders: string[] = [];
   for (const rel of ["app/clients/[id]/purchases/page.tsx", "components/purchases/PurchaseVendors.tsx", "components/purchases/PurchasePayments.tsx", "components/purchases/PurchaseDebitNotesTab.tsx", "components/purchases/PurchaseCreditNotesTab.tsx", "app/clients/[id]/sales/page.tsx", "components/customers/CustomerFormModal.tsx", "components/purchases/LandedCostPanel.tsx", "components/purchases/RecurringBills.tsx"]) {
-    const sf = ts.createSourceFile(rel, readFileSync(join(WEB, rel), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const sf = ts.createSourceFile(rel, withoutTypes(readFileSync(join(WEB, rel), "utf8")), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     let bounded = 0;
     const visit = (n: ts.Node) => {
       if (ts.isCallExpression(n) && n.expression.getText() === "apiCall" && n.arguments[4]?.getText().includes("timeoutMs")) {

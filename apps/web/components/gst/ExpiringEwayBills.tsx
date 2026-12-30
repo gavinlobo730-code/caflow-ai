@@ -78,10 +78,7 @@ function RecordExtension({ bill, onDone }: { bill: ExpiringEwayBill; onDone: () 
     setError(null);
     try {
       const r = await api.ewayBill.extend(bill.record_id, validUpto, reason);
-      // The GST workspace routers answer a refusal as HTTP 200 with
-      // {success: false}, so an unchecked call would show "recorded" for a
-      // request the server declined — the same defect lib/data/gst.ts had
-      // about a filed return.
+      // An answer that did not succeed is never shown as "recorded".
       if (!r || (r as { success?: boolean }).success === false) {
         setError((r as { error?: string })?.error ?? "Couldn't record the extension.");
         return;

@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Input } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 
 interface Position {
   paid_no: string | null; paid_on: string; currency: string; minor_unit: number; left: number; carried_paise: number;
@@ -61,8 +62,8 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
   const chosen = typed.filter((d) => (d.amount ?? 0) > 0);
   // A day the box could not read, or refuses, hands up "" and its own sentence under the box, so there is nothing to ask about until it is put right.
   const body = position && chosen.length > 0 && !unreadable && day
-    ? { applied_on: day, allocations: chosen.map((d) => ({ document_id: d.document_id, amount: d.amount })) } : null;
-  const preview = useServerPreview<Applied>(`/api/foreign-advances/${kind}/${paidId}/preview`, body, "What applying it would do could not be worked out.");
+    ? { applied_on: day, allocations: chosen.map((d) => ({ document_id: d.document_id, amount: d.amount ?? 0 })) } : null;
+  const preview = useServerPreview<Applied>(`/api/foreign-advances/${kind}/${paidId}/preview`, body satisfies Body<"POST /api/foreign-advances/{kind}/{paid_id}/preview"> | null, "What applying it would do could not be worked out.");
   const money = (minor: number) => (position ? formatMoney(minor, position.currency, position.minor_unit) : "");
 
   async function apply() {
@@ -70,7 +71,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
     if (!body) return;
     setSaving(true); setErr(null);
     try {
-      const res = await apiCall(`/api/foreign-advances/${kind}/${paidId}/apply`, "POST", body, await getAuthToken());
+      const res = await apiCall(`/api/foreign-advances/${kind}/${paidId}/apply`, "POST", body satisfies Body<"POST /api/foreign-advances/{kind}/{paid_id}/apply">, await getAuthToken());
       if (!res.success || !res.data) throw new Error(res.error ?? "That did not save.");
       const done = res.data as Applied;
       onSaved(`${position?.paid_no ?? "The advance"} applied. ${done.why}${done.left_after > 0 ? ` ${money(done.left_after)} is still left of it.` : ""}`);

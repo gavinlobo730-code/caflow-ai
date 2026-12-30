@@ -39,6 +39,7 @@ from pathlib import Path
 import pytest
 
 from models.accounting import AccountType
+from tests._answers_checked import answer_classes
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 
@@ -95,8 +96,10 @@ def test_a_request_that_names_an_account_type_takes_the_databases_words():
     api = MIGRATIONS.parent
     odd = {}
     for path in [*sorted((api / "routers").rglob("*.py")), *sorted((api / "models").rglob("*.py"))]:
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if not isinstance(node, ast.ClassDef):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        sent = answer_classes(tree)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef) or node.name in sent:
                 continue
             for field in node.body:
                 if isinstance(field, ast.AnnAssign) and getattr(field.target, "id", None) == "account_type" and "AccountType" not in ast.unparse(field.annotation):

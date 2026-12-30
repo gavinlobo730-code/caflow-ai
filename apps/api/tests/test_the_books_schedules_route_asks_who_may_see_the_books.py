@@ -25,6 +25,7 @@ from domain.income_tax import itr_workflow
 from main import app
 from services import itr_books_schedules_service as svc
 from tests._books_statements import balanced_statements
+from tests._route_answer import from_response
 
 client = TestClient(app, raise_server_exceptions=False)
 FIRM, CLIENT, FILING = "firm-1", "client-1", "filing-1"
@@ -119,9 +120,8 @@ def test_negative_control_with_both_permissions_the_same_request_is_served(books
 def test_a_filing_whose_form_has_no_balance_sheet_is_refused_in_a_sentence(books, monkeypatch, form):
     monkeypatch.setattr(itr_workflow, "get_filing", lambda firm_id, filing_id: _filing(form))
     r = client.get(f"/api/itr/filings/{FILING}/books-schedules", headers=_h())
-    assert r.status_code == 200
-    body = r.json()
-    assert body["success"] is False and body["data"] is None
+    body = from_response(r)
+    assert body["success"] is False and body["status_code"] == 409 and body["data"] is None
     assert form in body["error"] and "ITR-3, ITR-5, ITR-6" in body["error"]
 
 
@@ -130,8 +130,8 @@ def test_books_that_do_not_balance_are_refused_in_the_statements_own_words(books
     def refuse(*a, **k):
         raise ValueError("Balance Sheet does not balance: Assets=5 paise, Equity+Liabilities=4 paise, Difference=1 paise.")
     monkeypatch.setattr("services.year_end_financial_service.generate_financial_statements", refuse)
-    body = client.get(f"/api/itr/filings/{FILING}/books-schedules", headers=_h()).json()
-    assert body["success"] is False and "does not balance" in body["error"]
+    body = from_response(client.get(f"/api/itr/filings/{FILING}/books-schedules", headers=_h()))
+    assert body["success"] is False and body["status_code"] == 409 and "does not balance" in body["error"]
 
 
 def test_the_route_asks_the_prepare_tier_at_the_door():

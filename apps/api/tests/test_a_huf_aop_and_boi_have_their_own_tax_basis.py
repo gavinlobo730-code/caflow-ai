@@ -514,7 +514,7 @@ ALL_TYPES = [e.value for e in EntityType]
 def test_the_client_form_offers_exactly_the_models_values():
     # The list moved out of the client form when sign-up began to ask the firm's own legal form (POST-A-533): one list,
     # read by both forms, so the question asked in a second place is not a second copy.
-    got = _quoted_run_after(WEB / "lib" / "clients" / "entityTypes.ts", "export const ENTITY_TYPES = [")
+    got = _quoted_run_after(WEB / "lib" / "clients" / "entityTypes.ts", "export const ENTITY_TYPES: EntityType[] = [")
     assert sorted(got) == sorted(ALL_TYPES)
     for form in ("components/ClientFormModal.tsx", "app/onboarding/page.tsx"):
         src = (WEB / form).read_text(encoding="utf-8")

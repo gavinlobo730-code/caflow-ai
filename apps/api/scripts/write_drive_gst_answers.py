@@ -36,7 +36,7 @@ def real_answers(monkeypatch) -> dict:
     """The four answers, computed over a fresh in-memory book. `monkeypatch` is pytest's (a test passes its own)."""
     import routers.gst as gst
     import services.gst_return_service as grs
-    from services import gst_return_closes_obligation as closes
+    from services import gst_iff_service, gst_return_closes_obligation as closes
     from tests import test_gst_return_reconciliation as rec
 
     monkeypatch.setattr(rec, "GSTIN", GSTIN)
@@ -46,7 +46,7 @@ def real_answers(monkeypatch) -> dict:
     g3 = grs.gstr3b_from_books(db, FIRM, CLIENT, PERIOD, GSTIN)
     g1 = grs.gstr1_from_books(db, FIRM, CLIENT, PERIOD, GSTIN)
     payload, block = gst._with_outstanding_amendments(db, FIRM, CLIENT, PERIOD, g1)
-    g1 = {**g1, "payload": payload, "amendments": block}
+    g1 = {**g1, "payload": payload, "amendments": block, **gst_iff_service.quarter_file(db, FIRM, CLIENT, g1, payload)}
     # The client GST tab's openers file August as well as September, so the calendar's answer is kept for both months.
     obligation = {
         kind: {month: closes.close_for_filed_return(

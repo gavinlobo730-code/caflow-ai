@@ -35,6 +35,7 @@ import httpx
 import pytest
 
 import routers.ai_copilot as cp
+from tests._route_answer import answer
 
 _RealAsyncClient = httpx.AsyncClient
 
@@ -100,13 +101,13 @@ def test_the_default_model_matches_the_one_shared_default(monkeypatch):
 
 
 def test_a_revoked_key_and_a_rate_limit_are_told_apart(monkeypatch):
-    unauthorized = _run_chat(monkeypatch, _respond(
+    unauthorized = answer(_run_chat, monkeypatch, _respond(
         401, {"error": {"message": "Invalid API Key", "code": "invalid_api_key"}}))
-    rate_limited = _run_chat(monkeypatch, _respond(
+    rate_limited = answer(_run_chat, monkeypatch, _respond(
         429, {"error": {"message": "Rate limit reached", "code": "rate_limit_exceeded"}}))
 
     for result in (unauthorized, rate_limited):
-        assert result["success"] is False
+        assert result["success"] is False and result["status_code"] == 502
         assert result["error"] is not None
         # The old behaviour: a bare "AI service error: <code>" with nothing a
         # CA could act on.
@@ -119,7 +120,7 @@ def test_a_revoked_key_and_a_rate_limit_are_told_apart(monkeypatch):
 
 def test_a_groq_failure_is_logged_with_status_and_body(monkeypatch, caplog):
     with caplog.at_level(logging.ERROR, logger="caflow.ai_copilot"):
-        _run_chat(monkeypatch, _respond(
+        answer(_run_chat, monkeypatch, _respond(
             401, {"error": {"message": "Invalid API Key", "code": "invalid_api_key"}}))
 
     logged = caplog.text

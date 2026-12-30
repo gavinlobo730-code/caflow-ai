@@ -86,7 +86,7 @@ test("a refused INPUT does not render as a zero tax", () => {
 
 test("the snapshot records the regime the server applied", () => {
   const src = code(PAGE);
-  assert.match(src, /regime: \(computeRes\.data\?\.regime as string\)/,
+  assert.match(src, /regime: \(\(computeRes\.data\?\.regime as string\)/,
     "sending the local new/old dropdown stamped a s.115BAC election on a " +
     "company snapshot that could not have made one");
   assert.match(src, /function regimeLabel/,

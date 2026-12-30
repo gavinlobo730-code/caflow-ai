@@ -16,6 +16,7 @@ import { formatPaise } from "@/lib/money/format";
 import { formatDate } from "@/lib/dates/format";
 import { LLP, readLlp, saveLlp, type LlpPartner, type PartnersAnswer } from "@/lib/llp/llpAnnual";
 import { PartnerDialog } from "./PartnerDialog";
+import type { Body } from "@/lib/api/contract";
 
 export function PartnersPanel({ clientId }: { clientId: string }) {
   const { can } = usePermissions();
@@ -39,7 +40,7 @@ export function PartnersPanel({ clientId }: { clientId: string }) {
 
   async function keepNumber() {
     setSaving(true); setRefused(null);
-    try { await saveLlp(LLP.llpin(clientId), "PUT", { llpin: llpin.trim() || null }); toast({ title: "LLPIN saved." }); await load(); }
+    try { await saveLlp(LLP.llpin(clientId), "PUT", { llpin: llpin.trim() || null } satisfies Body<"PUT /api/llp/{client_id}/llpin">); toast({ title: "LLPIN saved." }); await load(); }
     catch (e) { setRefused(e instanceof Error ? e.message : "That did not save."); }
     finally { setSaving(false); }
   }

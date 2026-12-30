@@ -2,6 +2,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import type { TaskTemplate, Task, ApiResponse } from "@/lib/types";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -46,7 +47,7 @@ export async function createTaskTemplate(payload: {
 }): Promise<TaskTemplate> {
   const resp = await apiFetch<{ template: TaskTemplate }>("/api/task-templates", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload satisfies Body<"POST /api/task-templates">),
   });
   if (!resp.success) throw new Error(resp.error ?? "Failed to create template");
   return resp.data.template;
@@ -64,7 +65,7 @@ export async function updateTaskTemplate(id: string, payload: Partial<{
 }>): Promise<TaskTemplate> {
   const resp = await apiFetch<{ template: TaskTemplate }>(`/api/task-templates/${id}`, {
     method: "PUT",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload satisfies Body<"PUT /api/task-templates/{template_id}">),
   });
   if (!resp.success) throw new Error(resp.error ?? "Failed to update template");
   return resp.data.template;
@@ -75,15 +76,10 @@ export async function deleteTaskTemplate(id: string): Promise<void> {
   if (!resp.success) throw new Error(resp.error ?? "Failed to delete template");
 }
 
-export async function instantiateTemplate(id: string, payload: {
-  client_id: string;
-  assigned_to?: string;
-  due_date?: string;
-  title?: string;
-}): Promise<{ task: Task; checklist_steps?: number; checklist_written?: number }> {
+export async function instantiateTemplate(id: string, payload: Body<"POST /api/task-templates/{template_id}/instantiate">): Promise<{ task: Task; checklist_steps?: number; checklist_written?: number }> {
   const resp = await apiFetch<{ task: Task; checklist_steps?: number; checklist_written?: number }>(`/api/task-templates/${id}/instantiate`, {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload satisfies Body<"POST /api/task-templates/{template_id}/instantiate">),
   });
   if (!resp.success) throw new Error(resp.error ?? "Failed to instantiate template");
   return resp.data;

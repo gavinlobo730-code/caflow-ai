@@ -82,4 +82,28 @@ export const scenarios = [
       assert.deepEqual(step.config, { action_type: "ai_client_message", params: { purpose: "document_request", approver_role: "Manager", about: "Ask for it kindly", title: "Bank statement, May" } });
     },
   },
+  {
+    id: "a-saved-workflow-keeps-its-area-when-only-its-name-is-changed",
+    title: "A workflow kept under Client health is given another name and saved: it is still under Client health",
+    async run({ page, stub, base }) {
+      const kept = { id: "w-9", name: "Check on the client", description: null, category: "health", trigger_type: "manual", trigger_config: {}, conditions: {}, is_active: true, is_system: false,
+        steps: [{ id: "s-1", step_order: 1, name: "Call the client", step_type: "action", config: { action_type: "create_task", params: { title: "Call the client", priority: "medium" } } }] };
+      const ONE = /\/api\/workflows\/templates\/w-9$/;
+      stub.route({ method: "GET", re: /\/api\/workflows\/builder-options/, reply: () => ok({ triggers: [{ key: "manual", label: "A person starts it for one client" }],
+        step_kinds: [{ key: "create_task", label: "Create a task" }], deadline_kinds: [], starter_days_before: 7, starters: [], checks: [], every: [], filled_in: [], may_choose_all_clients: true,
+        ai: { read_as: [], summary_of: [], purposes: [], document_triggers: [], words: [] } }) });
+      stub.route({ method: "GET", re: /\/api\/workflows\/templates(\?|$)/, reply: () => ok({ templates: [kept], total: 1 }) });
+      stub.route({ method: "GET", re: ONE, reply: () => ok(kept) });
+      stub.route({ method: "PATCH", re: ONE, reply: () => ok(kept) });
+      await page.goto(`${base}/workflows/`, { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+      const box = page.getByRole("dialog");
+      assert.equal(await box.getByLabel("Area").inputValue(), "health");
+      await box.getByLabel("Name").first().fill("Check on the client each month");
+      await box.getByRole("button", { name: "Save changes" }).click();
+      await expectWrites(stub, ONE, 1, "one save", "PATCH");
+      const sent = JSON.parse(stub.writesTo(ONE, "PATCH")[0].body);
+      assert.deepEqual([sent.name, sent.category], ["Check on the client each month", "health"]);
+    },
+  },
 ];

@@ -58,7 +58,7 @@ test("the request carries the file and its name and nothing else — no client, 
   const method = API.slice(API.indexOf("reconcileGstr2bFiles:"),
                            API.indexOf("createDraftBillFrom2b:"));
   assert.match(method, /"\/api\/gst-workspace\/gstr2b\/bulk"/);
-  assert.match(method, /JSON\.stringify\(dropId \? \{ files, drop_id: dropId \} : \{ files \}\)/);
+  assert.match(method, /JSON\.stringify\(\(dropId \? \{ files, drop_id: dropId \} : \{ files \}\)/);
   assert.doesNotMatch(method, /client_id|period/);
 });
 

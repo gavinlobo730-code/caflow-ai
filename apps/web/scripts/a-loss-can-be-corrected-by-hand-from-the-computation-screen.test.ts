@@ -24,10 +24,11 @@ import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
 import { lossUsesOf } from "../lib/tax/lossUses.ts";
 import { readScreen } from "./screenParts.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
-const read = (rel: string) => stripComments(readScreen(path.join(WEB, rel)));
+const read = (rel: string) => stripComments(withoutTypes(readScreen(path.join(WEB, rel))));
 
 const PAGE = read("app/clients/[id]/tax/computation/page.tsx");
 const LIST = read("components/tax/LossUses.tsx");

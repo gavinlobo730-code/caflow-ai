@@ -5,8 +5,13 @@
  * anything is recorded, and so is every refusal the Standards give.
  */
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "../money/rupeeInput.ts";
+import type { Body } from "../api/contract.ts";
 
-export type ValueChangeKind = "revaluation" | "impairment" | "impairment_reversal" | "surplus_transfer";
+type Sent = Body<"POST /api/fixed-assets/valuations">;
+export type ValueChangeKind = Sent["kind"];
+type RevaluationIn = Extract<Sent, { kind: "revaluation" }>;
+/** What every entry says, whatever its kind. */
+type Common = Pick<Sent, "client_id" | "valued_on" | "note">;
 
 export const VALUE_CHANGES: readonly { kind: ValueChangeKind; label: string; says: string }[] = [
   { kind: "revaluation", label: "Revalue a class of assets", says: "Carry the assets of one class at their fair value from a day on. When one is revalued, every asset of its class is." },
@@ -60,9 +65,15 @@ export const leavesSomeOut = (form: ValueChangeForm, held: readonly HeldAsset[])
 const amountOf = (typed: string): number | null => (typed.trim() ? paiseFromRupeeInput(typed) : null);
 const text = (typed: string): string | null => typed.trim() || null;
 const WHOLE_YEARS = /^\d{1,3}$/;
+/** A box the form was already asked about: one that holds no amount never goes as nought. */
+function amountIn(typed: string): number {
+  const paise = amountOf(typed);
+  if (paise === null) throw new Error("A figure that could not be read was about to be sent. Check the boxes and try again.");
+  return paise;
+}
 
 /** What its life, residual and rate were revised to, where they were. */
-function revised(b: AssetBoxes): Record<string, unknown> {
+function revised(b: AssetBoxes): Pick<RevaluationIn["assets"][number], "useful_life_years" | "salvage_value_paise" | "wdv_rate_percent"> {
   return { ...(b.life.trim() ? { useful_life_years: Number(b.life) } : {}), ...(b.residual.trim() ? { salvage_value_paise: amountOf(b.residual) } : {}),
     ...(b.rate.trim() ? { wdv_rate_percent: b.rate.trim() } : {}) };
 }
@@ -76,29 +87,33 @@ function boxesOf(form: ValueChangeForm, a: HeldAsset): TypedBox[] {
   return [[`Selling price of ${of}`, b.price], [`Value in use of ${of}`, b.use], ...without, ...life];
 }
 
-export type Read = { ok: true; body: Record<string, unknown> } | { ok: false; error: string };
-const no = (error: string): Read => ({ ok: false, error });
+export type Read = { ok: true; body: Sent } | { ok: false; error: string };
+const no = (error: string): { ok: false; error: string } => ({ ok: false, error });
 
-function revaluation(form: ValueChangeForm, chosen: HeldAsset[], someLeft: boolean): Read {
-  if (!text(form.valuer)) return no("Say who valued the assets.");
+function revaluation(all: Common, form: ValueChangeForm, chosen: HeldAsset[], someLeft: boolean): Read {
+  const valuer = text(form.valuer), method = text(form.method);
+  if (!valuer) return no("Say who valued the assets.");
   if (!form.independent || !form.registered || !form.market) return no("Answer the three questions about the valuation. The notes to the accounts have to say each of them.");
-  if (!text(form.method)) return no("Say how the fair values were found.");
-  return { ok: true, body: { asset_category: form.category, treatment: form.treatment, valuer_name: text(form.valuer), independent_valuer: form.independent === "yes",
-    registered_valuer: form.registered === "yes", from_market_prices: form.market === "yes", method: text(form.method), rest_by: someLeft ? text(form.restBy) : null,
-    assets: chosen.map((a) => { const b = form.assets[a.id]; return { asset_id: a.id, fair_value_paise: amountOf(b.fair), ...revised(b),
-      ...(b.unimpaired.trim() ? { unimpaired_paise: amountOf(b.unimpaired) } : {}) }; }) } };
+  if (!method) return no("Say how the fair values were found.");
+  return { ok: true, body: { ...all, kind: "revaluation", asset_category: form.category, treatment: form.treatment, valuer_name: valuer, independent_valuer: form.independent === "yes",
+    registered_valuer: form.registered === "yes", from_market_prices: form.market === "yes", method, rest_by: someLeft ? text(form.restBy) : null,
+    assets: chosen.map((a) => { const b = form.assets[a.id]; return { asset_id: a.id, fair_value_paise: amountIn(b.fair), ...revised(b),
+      ...(b.unimpaired.trim() ? { unimpaired_paise: amountOf(b.unimpaired) } : {}) }; }) } satisfies Sent };
 }
 
-function impairment(form: ValueChangeForm, chosen: HeldAsset[]): Read {
-  if (!text(form.reason)) return no(form.kind === "impairment" ? "Say what happened that the assets cannot bring back what they stand at." : "Say what has changed since the assets were written down.");
+function impairment(all: Common, form: ValueChangeForm, chosen: HeldAsset[]): Read {
+  const reason = text(form.reason);
+  if (!reason) return no(form.kind === "impairment" ? "Say what happened that the assets cannot bring back what they stand at." : "Say what has changed since the assets were written down.");
   if (form.together && chosen.length < 2) return no("A group is two assets or more. Tick the others, or record this one on its own.");
   if (form.together && !text(form.unit)) return no("Say what the group of assets is: a product line, a plant, a shop.");
-  const back = form.kind === "impairment_reversal";
-  return { ok: true, body: { together: form.together, reason: text(form.reason), selling_price_basis: text(form.priceBasis), value_in_use_estimated: form.estimated,
+  const group = { together: form.together, reason, selling_price_basis: text(form.priceBasis), value_in_use_estimated: form.estimated,
     discount_rate_percent: form.estimated ? null : text(form.rate), earlier_discount_rate_percent: form.estimated ? null : text(form.earlierRate),
-    ...(form.together ? { unit_name: text(form.unit), selling_price_paise: amountOf(form.price), value_in_use_paise: amountOf(form.use) } : {}), ...(back ? { exceptional_event: text(form.event) } : {}),
-    assets: chosen.map((a) => { const b = form.assets[a.id]; return { asset_id: a.id, selling_price_paise: amountOf(b.price), value_in_use_paise: amountOf(b.use), ...revised(b),
-      ...(b.goodwill ? { goodwill: b.goodwill === "yes" } : {}), ...(back && b.unimpaired.trim() ? { unimpaired_paise: amountOf(b.unimpaired) } : {}) }; }) } };
+    ...(form.together ? { unit_name: text(form.unit), selling_price_paise: amountOf(form.price), value_in_use_paise: amountOf(form.use) } : {}) };
+  const recoverable = (a: HeldAsset) => { const b = form.assets[a.id]; return { asset_id: a.id, selling_price_paise: amountOf(b.price), value_in_use_paise: amountOf(b.use), ...revised(b),
+    ...(b.goodwill ? { goodwill: b.goodwill === "yes" } : {}) }; };
+  if (form.kind !== "impairment_reversal") return { ok: true, body: { ...all, kind: "impairment", ...group, assets: chosen.map(recoverable) } satisfies Sent };
+  const without = (a: HeldAsset) => { const typed = form.assets[a.id].unimpaired; return typed.trim() ? { unimpaired_paise: amountOf(typed) } : {}; };
+  return { ok: true, body: { ...all, kind: "impairment_reversal", ...group, exceptional_event: text(form.event), assets: chosen.map((a) => ({ ...recoverable(a), ...without(a) })) } satisfies Sent };
 }
 
 /** What to send, or the sentence that says what is still wanted. */
@@ -113,8 +128,8 @@ export function readValueChange(clientId: string, form: ValueChangeForm, held: r
   const badLife = chosen.find((a) => { const life = form.assets[a.id].life.trim(); return life !== "" && (!WHOLE_YEARS.test(life) || Number(life) < 1); });
   if (badLife) return no(`Useful life of ${namedAsset(badLife)}: whole years, counted from the day it was bought.`);
   if (!form.on) return no("Give the day this is as on.");
-  const own: Read = form.kind === "revaluation" ? revaluation(form, chosen, leavesSomeOut(form, held))
-    : form.kind === "surplus_transfer" ? { ok: true, body: { assets: chosen.map((a) => ({ asset_id: a.id, amount_paise: amountOf(form.assets[a.id].amount) })) } }
-      : impairment(form, chosen);
-  return own.ok ? { ok: true, body: { kind: form.kind, client_id: clientId, valued_on: form.on, note: text(form.note), ...own.body } } : own;
+  const all: Common = { client_id: clientId, valued_on: form.on, note: text(form.note) };
+  if (form.kind === "revaluation") return revaluation(all, form, chosen, leavesSomeOut(form, held));
+  if (form.kind !== "surplus_transfer") return impairment(all, form, chosen);
+  return { ok: true, body: { ...all, kind: "surplus_transfer", assets: chosen.map((a) => ({ asset_id: a.id, amount_paise: amountOf(form.assets[a.id].amount) })) } satisfies Sent };
 }

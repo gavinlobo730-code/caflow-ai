@@ -44,6 +44,7 @@ import {
   openingRegisterCheckFrom, openingRegisterOutcome, openingRegisterWarnings, positionChoices,
   type OpeningRegisterResult, type PositionChoice,
 } from "@/lib/fixedAssets/openingRegister";
+import type { Body } from "@/lib/api/contract";
 
 export function OpeningRegisterImportButton({ clientId, onImported }: {
   clientId: string;
@@ -90,7 +91,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
         as_at: asAt,
         rows: buildOpeningRegisterRows(rows, meta?.rowNumbers),
         dry_run: dryRun,
-      }),
+      } satisfies Body<"POST /api/fixed-assets/opening-register">),
     });
     if (!res.success) throw new Error(res.error ?? "The import did not complete.");
     // `{}` passes a shape check and `.map` on it throws, so the lists are named.

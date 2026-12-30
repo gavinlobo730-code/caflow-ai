@@ -24,6 +24,7 @@ import type { ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { editInvoiceHref } from "@/lib/invoices/workspaceNav";
 import { formatPaise } from "@/lib/money/format";
 import { AMOUNT_MAY_LOOK_LIKE, paiseFromRupeeInput, parseQuantity, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
+import type { Body } from "@/lib/api/contract";
 
 interface Party { id: string; name: string; gstin?: string | null }
 interface Line {
@@ -33,11 +34,11 @@ interface Line {
 interface Totals { taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number; inter_state: boolean; why: string | null }
 interface InvoiceDraft {
   kind: "invoice"; customer_id: string | null; customer_name: string | null; customers?: Party[]; invoice_no: string | null; invoice_date: string; due_date: string | null;
-  lines: Line[]; totals: Totals; notes?: string[]; said: string[]; open: string[]; save: Record<string, unknown> | null;
+  lines: Line[]; totals: Totals; notes?: string[]; said: string[]; open: string[]; save: Body<"POST /api/sales-invoices/"> | null;
 }
 interface Reminder { id: string; invoice_no: string; due_date: string | null; days_overdue: number; outstanding_paise: number; reminder_number: number; last_reminded_at: string | null; subject: string; opening: string }
 interface ReminderDraft { kind: "reminder"; customer_name: string; customer_email: string; from_name: string; invoices: Reminder[]; notes: string[] }
-interface TaskDraft { kind: "task"; assignee: string; notes: string[]; save: { title: string; due_date: string | null; priority: string } & Record<string, unknown> }
+interface TaskDraft { kind: "task"; assignee: string; notes: string[]; save: Body<"POST /api/tasks"> }
 
 const BOX = "mt-3 rounded-lg border border-ps-border bg-white p-3 text-xs text-ps-body";
 

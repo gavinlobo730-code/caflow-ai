@@ -29,6 +29,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all
+from core.exceptions import refusal_sentence
 from domain.accounting import voucher_import as vi
 from services import period_lock_service
 from services.period_validation_service import period_validation_service
@@ -127,7 +128,7 @@ def _period_asker(db, firm_id: str, client_id: str):
             # path that asks the first. Its sentence is taken from the refusal.
             period_lock_service.assert_open(db, firm_id, client_id, date_iso, lock_cache)
         except HTTPException as e:
-            return str(e.detail)
+            return refusal_sentence(e)
         except ValueError as e:
             return str(e)
         return None

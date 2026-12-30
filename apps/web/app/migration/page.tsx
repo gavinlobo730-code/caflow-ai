@@ -19,6 +19,7 @@ import { pageFrameClass } from "@/components/ui/page-frame";
 import { readTallyFile, TallyFileError } from "@/lib/migration/readTallyFile";
 import { PutInTheBooks } from "@/components/migration/PutInTheBooks";
 import { ABOUT_DOCUMENTS, STARTS_WITH, WRITTEN_IMPORT_TYPES, kindInWords, migrationSubtitle } from "@/lib/migration/writtenTypes";
+import type { Body } from "@/lib/api/contract";
 
 /**
  * ONE CALL, ANSWERED AS DATA OR AS THE SERVER'S SENTENCE.
@@ -30,10 +31,9 @@ import { ABOUT_DOCUMENTS, STARTS_WITH, WRITTEN_IMPORT_TYPES, kindInWords, migrat
  * happened: no banner, no toast, the job still `previewing`. A network failure
  * was worse: the rejection escaped the handler and the spinner never stopped.
  *
- * A refusal reaches this screen two ways and both become a thrown Error
- * carrying the server's own words: a non-2xx, which `request` already turns
- * into the `detail`/`error` sentence, and HTTP 200 with `success: false`,
- * which this router also uses.
+ * A refusal reaches this screen as a thrown Error carrying the server's own
+ * words: `request` turns an error status into its `detail` sentence, and an
+ * answer that did not succeed is thrown here too.
  */
 async function call(path: string, opts?: RequestInit): Promise<unknown> {
   const res = objectOrNull<{ success?: boolean; data?: unknown; error?: string | null }>(
@@ -288,8 +288,8 @@ export default function MigrationPage() {
     setBusyJob(j.id);
     setError(null);
     try {
-      // `call` throws on a 200 {success: false} as well as on a non-2xx, so a
-      // rollback the server declined is never reported as done.
+      // `call` throws on a refusal, so a rollback the server declined is never
+      // reported as done.
       await call(`/api/tally-migration/jobs/${j.id}/rollback`, { method: "POST" });
       await load();
     } catch (e) {
@@ -424,7 +424,7 @@ export default function MigrationPage() {
           import_types: selectedTypes,
           // Omitted rather than sent empty: an empty string is not a client.
           ...(clientId ? { client_id: clientId } : {}),
-        }),
+        } satisfies Body<"POST /api/tally-migration/jobs">),
       }));
       if (!job?.id) throw new Error("The server did not return the new job.");
       setJobId(job.id);
@@ -458,7 +458,7 @@ export default function MigrationPage() {
     try {
       setParseResult(objectOrNull<ParseResult>(await call(`/api/tally-migration/jobs/${jobId}/parse`, {
         method: "POST",
-        body: JSON.stringify({ xml_content: xmlContent }),
+        body: JSON.stringify({ xml_content: xmlContent } satisfies Body<"POST /api/tally-migration/jobs/{job_id}/parse">),
       })));
       setPreview(objectWithLists<MigrationPreview>(
         await call(`/api/tally-migration/jobs/${jobId}/preview`),
@@ -533,7 +533,7 @@ export default function MigrationPage() {
     try {
       const report = objectOrNull<ImportResult>(await call(`/api/tally-migration/jobs/${jobId}/import`, {
         method: "POST",
-        body: JSON.stringify({ is_dry_run: isDryRun }),
+        body: JSON.stringify({ is_dry_run: isDryRun } satisfies Body<"POST /api/tally-migration/jobs/{job_id}/import">),
       }));
       if (!report) throw new Error("The server did not report on the import.");
       setStep("import");

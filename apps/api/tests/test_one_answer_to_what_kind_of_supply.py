@@ -102,9 +102,12 @@ def test_the_invoice_detail_serves_it():
     for — the defect was precisely that the screen asked the wrong source."""
     code = _code(API_ROOT / "routers" / "sales_invoices.py")
     assert "treatment_for_invoice(" in code
-    assert code.count('["gst_treatment"] = _gst_treatment(') == 2, (
-        "the mock branch and the live branch must both serve it, or the answer "
-        "depends on whether a database is configured")
+    page = code[code.index("def _as_its_own_page_shows_it("):]
+    page = page[:page.index("\n@router")]
+    assert "treatment = _gst_treatment(shown)" in page and '"gst_treatment": treatment' in page
+    assert code.count("_as_its_own_page_shows_it(") == 3, (
+        "the mock branch and the live branch must both show the invoice through the one function, or the "
+        "answer depends on whether a database is configured")
 
 
 def test_the_panel_reads_the_invoice_not_only_the_einvoice_record():

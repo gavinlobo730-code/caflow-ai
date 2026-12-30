@@ -54,6 +54,7 @@ import { PAYABLE_LABEL, REFUND_LABEL, apiFetch, paise, regimeLabel, type BFLoss,
 import { actWords } from "@/lib/incomeTax/actWords";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
+import type { Answer, Body } from "@/lib/api/contract";
 
 // Loaded when it is opened (POST-A-133), in the shared dialog's own frame: this page is at the ceiling of what a page may load before it can be used.
 const LossHandEntryModal = dynamic(() => import("@/components/tax/LossHandEntryModal").then((m) => m.LossHandEntryModal), {
@@ -116,7 +117,7 @@ export default function TaxComputationPage() {
   // WHICH ASSESSEE that entity type makes them, answered by the server. The
   // mapping is statutory — a proprietorship is an individual, a trust is
   // refused — so this screen asks rather than deciding.
-  const [assesseeKind, setAssesseeKind] = useState<string | null>(null);
+  const [assesseeKind, setAssesseeKind] = useState<Answer<"POST /api/income-tax/presumptive/44ad", "assessee_kind"> | null>(null);
   const [assesseeRefusal, setAssesseeRefusal] = useState<string | null>(null);
   const isEntity = assesseeKind === "firm" || assesseeKind === "llp"
                    || assesseeKind === "domestic_company" || assesseeKind === "cooperative_society";
@@ -255,7 +256,7 @@ export default function TaxComputationPage() {
   // (§44AD(2), §44ADA(2), §44AE(3) each deem the deductions already allowed).
   // So it is not a box a CA types into: they give the turnover, the server
   // says what the section deems, and the working comes back with it.
-  const [presumptiveScheme, setPresumptiveScheme] = useState("");
+  const [presumptiveScheme, setPresumptiveScheme] = useState<"" | "44ad" | "44ada" | "44ae">("");
   const [presTurnover, setPresTurnover] = useState("");
   const [presDigital, setPresDigital] = useState("");
   const [presCash, setPresCash] = useState("");
@@ -390,7 +391,7 @@ export default function TaxComputationPage() {
   // Both corrections go through the server, which keeps the reason and what the record held in the audit log before it changes anything.
   // They return the promise so the dialog's shared button ignores a second click made in the same moment. The new uses are read again
   // after a write: the screen never works out what the record now holds.
-  async function sendHandEdit(path: string, body: Record<string, unknown>) {
+  async function sendHandEdit(path: string, body: object) {
     if (!handEdit) return;
     setHandBusy(true);
     setHandError(null);
@@ -414,13 +415,14 @@ export default function TaxComputationPage() {
   const recordYearUse = (financialYear: string, amountPaise: number, reason: string) =>
     handEdit
       ? sendHandEdit(`/api/itr/bf-losses/${encodeURIComponent(handEdit.loss.id)}/year-use`,
-        { financial_year: financialYear, amount_paise: amountPaise, reason })
+        { financial_year: financialYear, amount_paise: amountPaise, reason } satisfies Body<"POST /api/itr/bf-losses/{loss_id}/year-use">)
       : undefined;
 
   const takeBackUse = (reason: string) => {
     const entryId = handEdit?.take?.entry_id ?? handEdit?.takeHand?.entry_id;
     return handEdit && entryId
-      ? sendHandEdit(`/api/itr/bf-losses/${encodeURIComponent(handEdit.loss.id)}/uses/${encodeURIComponent(entryId)}/take-back`, { reason })
+      ? sendHandEdit(`/api/itr/bf-losses/${encodeURIComponent(handEdit.loss.id)}/uses/${encodeURIComponent(entryId)}/take-back`,
+        { reason } satisfies Body<"POST /api/itr/bf-losses/{loss_id}/uses/{entry_id}/take-back">)
       : undefined;
   };
 
@@ -549,6 +551,11 @@ export default function TaxComputationPage() {
       setPresError(`${bad[0]} must be an amount in rupees (commas only where an amount is usually grouped, as in 1,25,000).`);
       return;
     }
+    if (!presumptiveScheme) return;
+    if (presumptiveScheme !== "44ae" && !assesseeKind) {
+      setPresError(assesseeRefusal ?? "What kind of taxpayer the client is has not been read, so who the section reaches cannot be told.");
+      return;
+    }
     if (presumptiveScheme === "44ae" && !presVehicles.length) {
       setPresError(say("Add at least one goods carriage — §44AE charges per vehicle ")
                    + "per month, so there is nothing to compute without one.");
@@ -573,27 +580,27 @@ export default function TaxComputationPage() {
     const declared = presDeclared.trim() === "" ? null : toP(presDeclared);
     // §44AD and §44ADA each name the assessee they reach and each require a
     // resident; §44AE names no kind at all, so its request carries neither.
-    const who = { assessee_kind: assesseeKind, is_resident: isResident };
-    const body =
-      presumptiveScheme === "44ad"
-        ? { fy, ...who, turnover_paise: toP(presTurnover),
-            digital_turnover_paise: toP(presDigital),
-            cash_receipts_paise: toP(presCash), declared_income_paise: declared }
-        : presumptiveScheme === "44ada"
-        ? { fy, ...who, gross_receipts_paise: toP(presGross),
-            cash_receipts_paise: toP(presCash), declared_income_paise: declared }
-        : { fy,
-            vehicles: presVehicles.map(v => ({
-              gross_vehicle_weight_kg: Number(v.weight),
-              months_owned: Number(v.months),
-            })),
-            most_owned_at_once: presVehicles.length > 10 && Number(presMostOwned) > 0 ? Number(presMostOwned) : null,
-            ...("body" in partners ? partners.body : {}),
-            declared_income_paise: declared };
+    // Asked above, before either of the two is worked out.
+    const who = { assessee_kind: assesseeKind as NonNullable<typeof assesseeKind>, is_resident: isResident };
+    // One request for each scheme, each held to what that scheme's own route takes.
+    const ask = {
+      "44ad": () => apiFetch("/api/income-tax/presumptive/44ad", { method: "POST", body: JSON.stringify({
+        fy, ...who, turnover_paise: toP(presTurnover), digital_turnover_paise: toP(presDigital),
+        cash_receipts_paise: toP(presCash), declared_income_paise: declared,
+      } satisfies Body<"POST /api/income-tax/presumptive/44ad">) }),
+      "44ada": () => apiFetch("/api/income-tax/presumptive/44ada", { method: "POST", body: JSON.stringify({
+        fy, ...who, gross_receipts_paise: toP(presGross), cash_receipts_paise: toP(presCash), declared_income_paise: declared,
+      } satisfies Body<"POST /api/income-tax/presumptive/44ada">) }),
+      "44ae": () => apiFetch("/api/income-tax/presumptive/44ae", { method: "POST", body: JSON.stringify({
+        fy,
+        vehicles: presVehicles.map(v => ({ gross_vehicle_weight_kg: Number(v.weight), months_owned: Number(v.months) })),
+        most_owned_at_once: presVehicles.length > 10 && Number(presMostOwned) > 0 ? Number(presMostOwned) : null,
+        ...("body" in partners ? partners.body : {}),
+        declared_income_paise: declared,
+      } satisfies Body<"POST /api/income-tax/presumptive/44ae">) }),
+    };
     try {
-      const r = await apiFetch(`/api/income-tax/presumptive/${presumptiveScheme}`, {
-        method: "POST", body: JSON.stringify(body),
-      });
+      const r = await ask[presumptiveScheme]();
       if (!r.success) throw new Error(r.error ?? "Could not compute the presumptive income.");
       setPresResult(objectWithLists<PresumptiveResult>(r.data, "reasons", "workings"));
     } catch (err) {
@@ -817,7 +824,7 @@ export default function TaxComputationPage() {
           claimed_specified_deduction: claimedSpecifiedDeduction,
           assessment_year_end: Number(ay.slice(0, 4)) + 1,
           mat_credit_brought_forward: isCompany ? matCreditPayload(matCredits) : [], // the server says which limb applied
-        }),
+        } satisfies Body<"POST /api/income-tax/compute">),
       });
       if (!computeRes.success) throw new Error(computeRes.error ?? "Computation failed");
       // A refused input is not a computation. The engine returns the reasons
@@ -849,7 +856,7 @@ export default function TaxComputationPage() {
           // s.115BAC value stamped an election on a snapshot that could not
           // have made it. Falls back to the assessee kind where there is no
           // regime, so the label is at least true.
-          regime: (computeRes.data?.regime as string) || (isEntity ? assesseeKind : regime),
+          regime: ((computeRes.data?.regime as string) || (isEntity ? assesseeKind : regime)) as Answer<"POST /api/itr/snapshots", "regime">,
           income: {
             gross_salary_paise: toP(salary),
             business_income_paise: toP(businessIncome),
@@ -863,7 +870,7 @@ export default function TaxComputationPage() {
             is_refund: (computeRes.data?.payable?.net_payable_paise ?? 0) < 0,
           },
           computation_result: computeRes.data,
-        }),
+        } satisfies Body<"POST /api/itr/snapshots">),
       });
       if (!snapRes?.success) {
         setSnapshotError("Computed, but the snapshot was NOT saved: "
@@ -1164,7 +1171,7 @@ export default function TaxComputationPage() {
                   Presumptive scheme
                 </label>
                 <Select aria-label="Presumptive scheme" value={presumptiveScheme}
-                  onChange={e => { setPresumptiveScheme(e.target.value);
+                  onChange={e => { setPresumptiveScheme(e.target.value as typeof presumptiveScheme);
                                    setPresResult(null); setPresError(null); }}
                   size="sm" className="min-w-0 max-w-full w-auto">
                   <option value="">None — books of account</option>

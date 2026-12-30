@@ -15,6 +15,9 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { bpsFromPercentInput } from "@/lib/money/rupeeInput";
 import { monthLabel } from "@/lib/purchases/rentMonths";
+import type { Answer } from "@/lib/api/contract";
+
+type Basis = Answer<"POST /api/cost-centres/shared-costs", "basis">;
 
 export function CostCentreSharedCosts({ clientId, shared, centres, mayWrite, onChanged }: {
   clientId: string; shared: SharedCosts; centres: CostCentre[]; mayWrite: boolean; onChanged: () => Promise<void>;
@@ -22,7 +25,7 @@ export function CostCentreSharedCosts({ clientId, shared, centres, mayWrite, onC
   const [adding, setAdding] = useState(false);
   const [account, setAccount] = useState("");
   const [from, setFrom] = useState("");
-  const [basis, setBasis] = useState("percent");
+  const [basis, setBasis] = useState<Basis>("percent");
   /** {centre: the text of its percentage}. A centre that takes part is a key, whatever its box holds. */
   const [shares, setShares] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
@@ -77,7 +80,7 @@ export function CostCentreSharedCosts({ clientId, shared, centres, mayWrite, onC
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div className="text-2xs text-ps-label">Account<AccountLookup accounts={shared.accounts} value={account} onChange={setAccount} size="sm" ariaLabel="Account to share" placeholder="Choose an account" /></div>
             <Field label="From the month"><Input size="sm" type="month" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-            <Field label="How"><Select size="sm" value={basis} onChange={(e) => setBasis(e.target.value)}>{Object.entries(shared.bases).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
+            <Field label="How"><Select size="sm" value={basis} onChange={(e) => setBasis(e.target.value as Basis)}>{Object.entries(shared.bases).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
           </div>
           <div role="group" aria-label="Between which centres" className="space-y-1.5">
             {centres.filter((c) => c.is_active).map((c) => (

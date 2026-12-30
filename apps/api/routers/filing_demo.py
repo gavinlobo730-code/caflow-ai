@@ -32,10 +32,8 @@ from core.brand import PRODUCT_NAME
 
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-
-from fastapi import HTTPException
 
 from core.authz import assert_client_access
 from core.ist_clock import ist_today
@@ -91,15 +89,11 @@ def preview(flow: str, body: PreviewRequest,
     assert_client_access(current_user, body.client_id)
 
     if not filing_simulation_enabled():
-        return api_response(False, None,
-            "Filing demos are switched off on this deployment "
-            "(ENABLE_FILING_SIMULATION=false).")
+        raise HTTPException(status_code=409, detail="Filing demos are switched off on this deployment (ENABLE_FILING_SIMULATION=false).")
 
     entry = filing_demo.FLOWS.get(flow)
     if entry is None:
-        return api_response(False, None,
-            f"Unknown filing demo '{flow}'. Available: "
-            f"{', '.join(sorted(filing_demo.FLOWS))}.")
+        raise HTTPException(status_code=404, detail=f"Unknown filing demo '{flow}'. Available: {', '.join(sorted(filing_demo.FLOWS))}.")
     builder, resource = entry
 
     # The demo shows the module's real figures, so it is gated like the
@@ -107,8 +101,7 @@ def preview(flow: str, body: PreviewRequest,
     # `can_user`, not `can`: since migration 403 a firm may block one person
     # from a module whatever their role, so a role-only check would let them in.
     if not can_user(current_user, resource, "read"):
-        return api_response(False, None,
-            "You do not have access to this module's figures.")
+        raise HTTPException(status_code=403, detail="You do not have access to this module's figures.")
 
     from core.supabase_client import get_supabase
     try:
@@ -117,11 +110,12 @@ def preview(flow: str, body: PreviewRequest,
     except ValueError as ve:
         # A flow's own refusal (bad ref, record not found, not built yet) is
         # an answer, not an incident.
-        return api_response(False, None, str(ve))
-    except Exception:
+        raise HTTPException(status_code=422, detail=str(ve)) from ve
+    except HTTPException:
+        raise
+    except Exception as exc:
         _logger.exception("filing demo %s failed", flow)
-        return api_response(False, None,
-            "Couldn't build this walk-through. Please try again.")
+        raise HTTPException(status_code=500, detail="Couldn't build this walk-through. Please try again.") from exc
     # Whether this walk-through may end by recording the return (POST-A-649). The server says so; a screen never infers it.
     if isinstance(script, dict):
         script = {**script, "recordable": _may_record(current_user, flow)}
@@ -236,8 +230,6 @@ def record(flow: str, body: RecordRequest,
             "Approve it first."))
     reference = honest_reference(flow, record_id)
     answer = _through_the_door(flow, record_id, reference, body.filed_date or ist_today().isoformat(), current_user)
-    if isinstance(answer, dict) and answer.get("success") is False:
-        return answer
     data = answer.get("data") if isinstance(answer, dict) else None
     return api_response(True, {
         **(data if isinstance(data, dict) else {}),

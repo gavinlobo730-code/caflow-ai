@@ -19,6 +19,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Any
 from core.db_errors import error_code
+from core.exceptions import refusal_sentence
 from core.ist_clock import ist_today
 from domain.workflow import ai_steps, outside
 import calendar
@@ -523,18 +524,18 @@ class WorkflowEngineV2:
 
             except Exception as exc:
                 _logger.exception("Workflow step permanently failed after retries: %s", exc)
-                self._repo.update_action_log(log["id"], "failed", error_message=str(exc),
+                self._repo.update_action_log(log["id"], "failed", error_message=refusal_sentence(exc),
                                              firm_id=firm_id, instance_id=instance["id"])
                 self._repo.update_instance_status(
                     firm_id, instance["id"], "failed",
                     failed_at=datetime.utcnow().isoformat(),
-                    error_message=str(exc),
+                    error_message=refusal_sentence(exc),
                 )
                 self._repo.log_execution(
                     instance["id"], firm_id, "failed",
-                    {"step": current_step["name"], "error": str(exc)},
+                    {"step": current_step["name"], "error": refusal_sentence(exc)},
                 )
-                return {"status": "failed", "instance_id": instance["id"], "error": str(exc), "steps_executed": steps_executed}
+                return {"status": "failed", "instance_id": instance["id"], "error": refusal_sentence(exc), "steps_executed": steps_executed}
 
         if steps_executed >= MAX_STEPS:
             self._repo.log_failure(

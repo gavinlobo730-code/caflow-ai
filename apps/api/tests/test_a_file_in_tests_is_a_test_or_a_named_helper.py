@@ -64,6 +64,10 @@ TESTS = pathlib.Path(__file__).resolve().parent
 HELPERS = {
     "__init__.py",
     "conftest.py",
+    # Every answer a route gives in any test is read against the model it says it answers with; conftest.py installs it (POST-A-033).
+    "_answers_checked.py",
+    # A whole GSTR-1 and GSTR-3B answer for the tests that stand one in for the build (POST-A-033).
+    "_gst_answers.py",
     # How a real-Postgres race knows that the other session has reached its pause (29-12-2026).
     "pg_race.py",
     # The files a screen that was split is made of, for the tests that read a screen's source (POST-A-133).

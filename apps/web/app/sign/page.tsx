@@ -18,6 +18,7 @@ import { formatDateTime } from "@/lib/dates/format";
 import { FrontDoor } from "@/components/FrontDoor";
 import { PlainFailure, failureSentence, fetchBounded, jsonPlain, notOursSentence, type UntypedJson } from "@/lib/api/failureSentence";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -96,7 +97,7 @@ export default function SignPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function post(path: string, body: Record<string, unknown>) {
+  async function post(path: string, body: object) {
     if (!token) return;
     setSubmitting(true);
     setActionErr(null);
@@ -239,7 +240,7 @@ export default function SignPage() {
                     <div className="flex flex-wrap gap-2">
                       <Button variant="plain" size="none" spinner={false}
                         disabled={submitting || !name.trim() || !consent}
-                        onClick={() => post("/sign", { signer_name: name.trim(), consent })}
+                        onClick={() => post("/sign", { signer_name: name.trim(), consent } satisfies Body<"POST /api/public/engagement-letters/{token}/sign">)}
                         className="flex items-center gap-1.5 rounded-lg bg-gold px-5 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
                       >
                         {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
@@ -278,7 +279,7 @@ export default function SignPage() {
                     <div className="flex gap-2">
                       <Button variant="plain" size="none" spinner={false}
                         disabled={submitting}
-                        onClick={() => post("/reject", { reason: declineReason || undefined })}
+                        onClick={() => post("/reject", { reason: declineReason || undefined } satisfies Body<"POST /api/public/engagement-letters/{token}/reject">)}
                         className="flex items-center gap-1.5 rounded-lg bg-state-problem px-4 py-2.5 text-sm font-medium text-white hover:bg-state-problem/90 disabled:opacity-50"
                       >
                         {submitting ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}

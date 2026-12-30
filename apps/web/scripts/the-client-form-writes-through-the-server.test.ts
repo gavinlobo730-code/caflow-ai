@@ -14,9 +14,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
+const read = (rel: string) => stripComments(withoutTypes(fs.readFileSync(path.join(WEB, rel), "utf8")));
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -33,7 +34,7 @@ test("no screen writes clients or customers over PostgREST", () => {
   const files = ["app", "components", "lib"].flatMap((d) => walk(path.join(WEB, d)));
   assert.ok(files.length > 300, "the scan stopped seeing the app");
   for (const file of files) {
-    const src = stripComments(fs.readFileSync(file, "utf8"));
+    const src = stripComments(withoutTypes(fs.readFileSync(file, "utf8")));
     for (const m of src.matchAll(/\.from\(\s*"(clients|customers)"\s*\)/g)) {
       const at = m.index ?? 0;
       const end = src.indexOf(";", at);

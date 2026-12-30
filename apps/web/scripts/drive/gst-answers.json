@@ -21,7 +21,57 @@
   },
   "ca_review_required": true,
   "cess_gaps": [],
+  "file_payload": {
+   "b2b": [
+    {
+     "ctin": "27BBBBB1111B1ZN",
+     "inv": [
+      {
+       "idt": "10-09-2026",
+       "inum": "INV-0001",
+       "inv_typ": "R",
+       "itms": [
+        {
+         "itm_det": {
+          "camt": 900.0,
+          "csamt": 0.0,
+          "rt": 0.0,
+          "samt": 900.0,
+          "txval": 10000.0
+         },
+         "num": 1
+        }
+       ],
+       "pos": "27",
+       "rchrg": "N",
+       "val": 11800.0
+      }
+     ]
+    }
+   ],
+   "doc_issue": {
+    "doc_det": [
+     {
+      "doc_num": 1,
+      "doc_typ": "Invoices for outward supply",
+      "docs": [
+       {
+        "cancel": 0,
+        "from": "INV-0001",
+        "net_issue": 1,
+        "num": 1,
+        "to": "INV-0001",
+        "totnum": 1
+       }
+      ]
+     }
+    ]
+   },
+   "fp": "092026",
+   "gstin": "27AAACA1234A1ZK"
+  },
   "gstin": "27AAACA1234A1ZK",
+  "iff_furnished": null,
   "invoice_count": 1,
   "payload": {
    "b2b": [

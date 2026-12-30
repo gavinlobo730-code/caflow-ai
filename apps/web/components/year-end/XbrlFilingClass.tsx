@@ -16,6 +16,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { formatPaise } from "@/lib/money/format";
+import type { Answer } from "@/lib/api/contract";
 
 const said = (v: boolean | null) => (v === null ? "" : v ? "yes" : "no");
 const heard = (v: string) => (v === "" ? null : v === "yes");
@@ -50,7 +51,7 @@ export function XbrlFilingClass({ clientId, year, onYear }: { clientId: string; 
   async function save() {
     setProblem(null);
     try {
-      const res = await api.xbrl.recordFilingClass({ client_id: clientId, financial_year: year, listed_or_subsidiary: heard(typed.listed), business: typed.business || null,
+      const res = await api.xbrl.recordFilingClass({ client_id: clientId, financial_year: year, listed_or_subsidiary: heard(typed.listed), business: (typed.business || null) as Answer<"PUT /api/xbrl/filing-class", "business"> | null,
         ind_as_by_choice: heard(typed.choice) });
       if (!res?.success) throw new Error(res?.error ?? "What you said was not kept.");
       take(res.data);

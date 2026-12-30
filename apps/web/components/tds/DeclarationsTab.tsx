@@ -16,6 +16,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 
 /** One no-deduction declaration as the server serves it (POST-A-724): the row and what the register derives from it. */
@@ -51,7 +52,7 @@ interface DeclarationRow {
 
 interface DeclarationsAnswer {
   financial_year: string;
-  forms: string[];
+  forms: DeclarationRow["form"][];
   declarations: DeclarationRow[];
   number_format_note: string;
   /** The next number of the client's own series (POST-A-903); null where none can be offered, and the note says why. */
@@ -66,7 +67,7 @@ function formName(form: string): string {
 }
 
 const BLANK_DECLARATION = {
-  declarant_name: "", declarant_pan: "", form: "", received_on: "", manner: "paper" as "paper" | "electronic",
+  declarant_name: "", declarant_pan: "", form: "" as DeclarationRow["form"] | "", received_on: "", manner: "paper" as "paper" | "electronic",
   identification_number: "", income_nature: "", declared_rupees: "", total_rupees: "", estimated_rupees: "",
   aged: "" as "" | "yes" | "no", regime: "" as "" | "old" | "new", copy_delivered_on: "",
 };
@@ -103,7 +104,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
         throw new Error("The declarations came back in a form this screen cannot read.");
       }
       setAnswer(data);
-      setForm((f) => (data.forms.includes(f.form) ? f : { ...f, form: data.forms[0] ?? "" }));
+      setForm((f) => (f.form && data.forms.includes(f.form) ? f : { ...f, form: data.forms[0] ?? "" }));
       setLoadError(null);
     } catch (e) {
       setAnswer(null);
@@ -130,13 +131,11 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
     if (unreadable) { setSaveError(unreadable); return; }
     if (!form.declarant_name.trim()) { setSaveError("Say who made the declaration."); return; }
     if (!form.received_on) { setSaveError("Enter the day the declaration was received."); return; }
+    if (!form.form) { setSaveError("Choose which form the declaration is."); return; }
     setSaving(true);
     let failure: string | null = null;
     try {
-      const path = editing ? `/api/tds-workspace/declarations/${encodeURIComponent(editing.id)}` : "/api/tds-workspace/declarations";
-      const res = await apiFetch(path, {
-        method: editing ? "PUT" : "POST",
-        body: JSON.stringify({
+      const said = {
           // What this form does not show is carried from the row being corrected, so a correction does not clear it.
           vendor_id: editing?.vendor_id ?? null, tds_return_id: editing?.tds_return_id ?? null, note: editing?.note ?? null,
           client_id: clientId, declarant_name: form.declarant_name.trim(), declarant_pan: form.declarant_pan.trim(),
@@ -146,8 +145,11 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
           aged_sixty_or_more: form.aged === "" ? null : form.aged === "yes",
           exemption_regime: form.regime === "" ? null : form.regime,
           copy_delivered_on: form.copy_delivered_on || null,
-        }),
-      });
+      };
+      const res = editing
+        ? await apiFetch(`/api/tds-workspace/declarations/${encodeURIComponent(editing.id)}`,
+          { method: "PUT", body: JSON.stringify(said satisfies Body<"PUT /api/tds-workspace/declarations/{declaration_id}">) })
+        : await apiFetch("/api/tds-workspace/declarations", { method: "POST", body: JSON.stringify(said satisfies Body<"POST /api/tds-workspace/declarations">) });
       if (!res?.success) failure = res?.error ?? (editing ? "Couldn't correct the declaration." : "Couldn't record the declaration.");
     } catch (e) {
       failure = failureSentence(e, editing ? "Couldn't correct the declaration." : "Couldn't record the declaration.", "write");
@@ -187,7 +189,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
     let failure: string | null = null;
     try {
       const res = await apiFetch(`/api/tds-workspace/declarations/${encodeURIComponent(id)}/withdraw`, {
-        method: "POST", body: JSON.stringify({ client_id: clientId }),
+        method: "POST", body: JSON.stringify({ client_id: clientId } satisfies Body<"POST /api/tds-workspace/declarations/{declaration_id}/withdraw">),
       });
       if (!res?.success) failure = res?.error ?? "Couldn't withdraw the declaration.";
     } catch (e) {
@@ -241,7 +243,7 @@ export default function DeclarationsTab({ clientId, apiFetch }: { clientId: stri
             </label>
             <label className="text-xs font-medium text-ps-body">Form
               <Select aria-label="Form" className="mt-1 pl-2 py-1.5" value={form.form}
-                      onChange={(e) => setForm({ ...form, form: e.target.value })}>
+                      onChange={(e) => setForm({ ...form, form: e.target.value as DeclarationRow["form"] })}>
                 {answer.forms.map((f) => <option key={f} value={f}>{formName(f)}</option>)}
               </Select>
             </label>

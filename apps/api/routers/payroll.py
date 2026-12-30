@@ -4696,7 +4696,7 @@ def finalize_run(
         # re-runnable so the Partner can retry once the cause is cleared (a retry is
         # safe: the kernel dedupes on reference_no=PAY-{month}). Prevents an
         # immutable "finalized" run with no GL entry reported as success.
-        return api_response(False, None, "Payroll journal could not be posted. The run was not finalized; please retry.")
+        raise HTTPException(status_code=500, detail="Payroll journal could not be posted. The run was not finalized; please retry.")
 
     # THE CLAIM (POST-A-239). Everything above is a read, or a posting that cannot be doubled: the accrual journal is
     # dated the payroll month's last day and keyed on PAY-{month}, so two requests that both reach it get the same entry
@@ -4842,10 +4842,9 @@ def write_down_owed_loans(
                .in_("status", ["finalized", "paid"]).execute())
         except Exception:                                                   # noqa: BLE001
             _logger.exception("could not put the owed loan write-down back on payroll run %s", run_id)
-        return api_response(False, None,
-                            "The loan balances could not be written down. Nothing was left half-done that a retry "
-                            "cannot finish: the write-down is still owed on this run, so try again, and check the "
-                            "Loans list if it keeps failing.")
+        raise HTTPException(status_code=500, detail=(
+            "The loan balances could not be written down. Nothing was left half-done that a retry cannot finish: the write-down is still owed on this run, "
+            "so try again, and check the Loans list if it keeps failing."))
 
     timeline_service.log(run["client_id"], "work", "Payroll Loan Write-down Completed",
         f"Loan balances written down for the payroll run of {run['month']} ({written} loan(s) updated)",
@@ -4941,8 +4940,7 @@ def disburse_run(
         # Only reachable in mock mode (the service re-raises real posting failures);
         # defensive — do NOT mark paid without a GL entry.
         _release_disbursement_claim(db, run["firm_id"], run_id, stamp)
-        return api_response(False, None,
-                            "Salary disbursement journal could not be posted. The run was not marked paid; please retry.")
+        raise HTTPException(status_code=500, detail="Salary disbursement journal could not be posted. The run was not marked paid; please retry.")
 
     paid = (db.table("payroll_runs").update({
         "status":                        "paid",
@@ -8318,22 +8316,9 @@ def run_handoff(
     run_client = _assert_run_scope(db, current_user, run_id)
 
     firm_id = current_user["firm_id"]
-    try:
-        inputs = _finalised_run_inputs(db, current_user, run_id,
-                                       what="statutory return")
-    except HTTPException as exc:
-        # apex-payroll-yearend-08: "not finalised yet" is an expected
-        # business-rule refusal a CA can act on (finalise the run), not a
-        # server error — so it comes back as the mandated
-        # {success, data, error} envelope on a normal 200, which is what
-        # StatutoryHandoff.tsx and every other caller already check, rather
-        # than a bare FastAPI {"detail": ...} body that breaks that check.
-        # `_finalised_run_inputs`'s OTHER refusals (404 run not found, 422 an
-        # unparseable month) are left to raise as before — this catches only
-        # the specific 409 the "not yet finalised" branch produces.
-        if exc.status_code == 409:
-            return api_response(False, None, error=exc.detail)
-        raise
+    # A run not finalised yet is a 409 with the sentence that says so, which every screen that asks for the hand-off shows (POST-A-033).
+    inputs = _finalised_run_inputs(db, current_user, run_id,
+                                   what="statutory return")
     run, month, _days, slips, by_id = inputs
     client_id = run.get("client_id")
     y, m = int(month[:4]), int(month[5:7])
@@ -9064,7 +9049,7 @@ def upsert_declaration(
 
     problems = decl_domain.validate(candidate)
     if problems:
-        raise HTTPException(status_code=422, detail={"problems": problems})
+        raise HTTPException(status_code=422, detail={"message": "The declaration was not saved.", "problems": problems})
 
     db = _db()
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
@@ -9318,11 +9303,9 @@ def tds_projection(
             _db(), firm_id=current_user["firm_id"], client_id=client_id,
             employee_id=employee_id, fy=financial_year)
     except EmployeeNotFound:
-        # This door has answered 200 with success=false since it was written
-        # and a screen checks `res.success`; the employee door answers 403 for
-        # the same condition, because there the id came from the principal and
-        # a miss means the principal is wrong, not the request.
-        return api_response(False, None, "Employee not found")
+        # The employee door answers 403 for the same condition, because there the id came from the principal and a miss means the principal is
+        # wrong, not the request.
+        raise HTTPException(status_code=404, detail="Employee not found") from None
     personal_data_access.record(current_user, kind="payroll", what="an employee's projected tax for the year",
                                 route="/api/payroll/tds-projection", client_id=client_id,
                                 record_type="payroll_employee", record_id=employee_id)
@@ -9333,7 +9316,7 @@ class EmployeeNotFound(Exception):
     """No such employee under this firm and client.
 
     Its own exception rather than a return value, because the two doors owe
-    DIFFERENT answers — 200/success=false for staff, 403 for an employee — and
+    DIFFERENT answers — 404 for staff, 403 for an employee — and
     a sentinel return is one `if` away from being read as a real projection of
     zero.
     """
@@ -10355,7 +10338,7 @@ def record_settlement(
     s.gaps.extend(lwf_domain.of_a_leaver(emp, leaving=leaving, registrations=lwf_service.registrations(db, current_user["firm_id"], body.client_id)))
 
     if s.problems:
-        raise HTTPException(status_code=409, detail={"problems": s.problems})
+        raise HTTPException(status_code=409, detail={"message": "The settlement was not recorded.", "problems": s.problems})
 
     already = (db.table("payroll_settlements").select("id, later_payment_on")
                .eq("firm_id", current_user["firm_id"])

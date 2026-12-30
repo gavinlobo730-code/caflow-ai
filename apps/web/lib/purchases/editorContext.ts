@@ -15,6 +15,7 @@ import type { PurchaseBillDetail } from "@/lib/purchases/billDetail";
 import type { AccountLike } from "@/components/lookups/AccountLookup";
 import { apiGet, getAuthToken } from "@/lib/invoices/shared";
 import { objectWithLists } from "@/lib/api/shape";
+import type { Data } from "@/lib/api/contract";
 
 export interface PurchaseBillEditorContext {
   vendors: PurchaseVendor[];
@@ -64,7 +65,7 @@ export async function loadPurchaseBillEditorContext(clientId: string): Promise<P
 /** Load a single purchase bill's full detail (Edit route). Returns null when not found. */
 export async function loadPurchaseBillDetail(billId: string): Promise<PurchaseBillDetail | null> {
   const token = await getAuthToken();
-  const r = await apiGet(`/api/purchase-bills/${billId}`, token);
+  const r = await apiGet<Data<"GET /api/purchase-bills/{bill_id}">>(`/api/purchase-bills/${billId}`, token);
   // A detail that came back without its lines is no detail (POST-A-149): the editor reads `.lines.length` off it.
-  return r.success ? objectWithLists<PurchaseBillDetail>(r.data, "lines") : null;
+  return r.success ? objectWithLists(r.data, "lines") : null;
 }

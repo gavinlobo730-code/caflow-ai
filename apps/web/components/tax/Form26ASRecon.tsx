@@ -16,6 +16,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { statusWords } from "@/lib/text/statusWords";
 import { actWords } from "@/lib/incomeTax/actWords";
+import type { Body } from "@/lib/api/contract";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 // FROM THE CLOCK, NOT A LITERAL (TDS-20's first half).
@@ -218,7 +219,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
       // Create upload record
       const uploadRes = await apiFetch("/api/form-26as/uploads", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, financial_year: fy }),
+        body: JSON.stringify({ client_id: clientId, financial_year: fy } satisfies Body<"POST /api/form-26as/uploads">),
       });
       if (!uploadRes.success) throw new Error(uploadRes.error ?? "Failed to create upload");
 
@@ -229,7 +230,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
         // It carries the whole Form 26AS text: the long bound (POST-A-470).
         signal: AbortSignal.timeout(LONG_REQUEST_BOUND_MS),
         method: "POST",
-        body: JSON.stringify({ raw_text: rawText }),
+        body: JSON.stringify({ raw_text: rawText } satisfies Body<"POST /api/form-26as/uploads/{upload_id}/parse">),
       });
       if (!parseRes.success) throw new Error(parseRes.error ?? "Parse failed");
 
@@ -267,7 +268,7 @@ export default function Form26ASPage({ embedded = false }: { embedded?: boolean 
     try {
       const res = await apiFetch("/api/form-26as/reconcile", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, financial_year: fy }),
+        body: JSON.stringify({ client_id: clientId, financial_year: fy } satisfies Body<"POST /api/form-26as/reconcile">),
       });
       if (!res.success) throw new Error(res.error ?? "Reconciliation failed");
       setRecon(objectWithLists<Reconciliation>(res.data, "not_a_tds_credit"));

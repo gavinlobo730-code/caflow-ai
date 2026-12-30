@@ -36,7 +36,7 @@ import { serviceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/servic
 import { UQC_CODES } from "@/lib/constants/uqc";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
-import { toInvoiceLinePayload } from "@/lib/invoices/lineItemPayload";
+import { toNoteLinePayload } from "@/lib/invoices/lineItemPayload";
 import { priceListRate } from "@/lib/sales/priceListRate";
 import { chargeLabel, type ChargeKind } from "@/lib/invoices/charges";
 import { ChargeKindSelect } from "@/components/invoices/ChargeCells";
@@ -57,6 +57,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { mainAction } from "@/lib/keys/onScreen";
+import type { Body } from "@/lib/api/contract";
 const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "" };
 
 type EditorLine = InvoiceLine & { _k: number; product?: ServiceCatalogueItem | null };
@@ -345,7 +346,7 @@ export function SalesDebitNoteEditor({
     setError(null);
     try {
       const token = await getAuthToken();
-      const linePayload = lines.filter(isValidLine).map(toInvoiceLinePayload);
+      const linePayload = lines.filter(isValidLine).map(toNoteLinePayload);
 
       if (isEdit && existing) {
         const patchPayload = isLocked
@@ -362,7 +363,7 @@ export function SalesDebitNoteEditor({
               lines: linePayload,
               ...registrationSent,
             };
-        const upd = await apiCall(`/api/sales-debit-notes/${existing.id}`, "PATCH", patchPayload, token);
+        const upd = await apiCall(`/api/sales-debit-notes/${existing.id}`, "PATCH", patchPayload satisfies Body<"PATCH /api/sales-debit-notes/{sdn_id}">, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update debit note");
       } else {
         const result = await apiCall(
@@ -379,7 +380,7 @@ export function SalesDebitNoteEditor({
             notes: notes.trim() || undefined,
             lines: linePayload,
             ...registrationOnCreate,
-          },
+          } satisfies Body<"POST /api/sales-debit-notes/">,
           token,
         );
         if (!result.success) throw new Error(result.error ?? "Failed to create debit note");

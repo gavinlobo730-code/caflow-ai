@@ -106,8 +106,7 @@ export function HsnLookup(props: {
   const fetchOptions = React.useCallback(
     async (q: string): Promise<HsnResult[]> => {
       const res = (await api.hsn.search(q, { client_id: clientId, type })) as ApiResp<HsnResult[]>;
-      // An app-level failure (success:false, e.g. a caught backend exception
-      // — still HTTP 200) must THROW, not silently resolve to [] — that
+      // An answer that did not succeed must THROW, not silently resolve to [] — that
       // would show the exact same "no matches" panel as a genuinely empty
       // result, hiding a real failure as a false negative.
       if (!res.success) throw new Error(res.error ?? "Couldn't search HSN/SAC");

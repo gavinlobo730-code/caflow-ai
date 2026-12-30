@@ -88,7 +88,7 @@ export function LedgerDrillDown({
     if (!accountId || !clientId || clientId === "_placeholder") { setLedger(null); setLoadFailed(false); return; }
     setLoading(true);
     try {
-      const res = (await cachedReport(
+      const res = await cachedReport(
         // The page is part of the key: without it every page would serve page
         // one from the cache.
         reportKey([clientId, "ledger", accountId, startDate, endDate,
@@ -98,9 +98,9 @@ export function LedgerDrillDown({
           limit: String(pageSize), offset: String(page * pageSize),
         }),
         { force },
-      )) as { success: boolean; data: LedgerView | null };
+      );
       if (res.success && res.data) {
-        setLedger(objectWithLists<LedgerView>(res.data, "lines"));
+        setLedger(objectWithLists(res.data, "lines"));
         setLoadFailed(false);
       } else {
         // res.success===false only ever comes from a backend error path — a

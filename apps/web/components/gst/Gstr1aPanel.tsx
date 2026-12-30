@@ -22,6 +22,7 @@ import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { Field, Input } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import type { Body } from "@/lib/api/contract";
 
 interface Envelope { success: boolean; data: unknown; error?: string | null }
 interface Heads { taxable_paise: number; igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number }
@@ -102,7 +103,7 @@ export function Gstr1aPanel({ clientId, period, gstin }: { clientId: string; per
     setBusy(true);
     setRefusal(null);
     try {
-      const j = await request<Envelope>("/api/gst-workspace/gstr1a/open", { method: "POST", body: JSON.stringify(body) });
+      const j = await request<Envelope>("/api/gst-workspace/gstr1a/open", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-workspace/gstr1a/open">) });
       if (!j.success || !show(j.data)) setRefusal(j.error || "The month was not opened.");
     } catch (e) {
       setRefusal(failureSentence(e, "The month was not opened.", "write"));
@@ -115,7 +116,7 @@ export function Gstr1aPanel({ clientId, period, gstin }: { clientId: string; per
     setBusy(true);
     setRefusal(null);
     try {
-      const j = await request<Envelope>("/api/gst-workspace/gstr1a/close", { method: "POST", body: JSON.stringify(body) });
+      const j = await request<Envelope>("/api/gst-workspace/gstr1a/close", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-workspace/gstr1a/close">) });
       if (!j.success || !show(j.data)) setRefusal(j.error || "The month was not closed.");
     } catch (e) {
       setRefusal(failureSentence(e, "The month was not closed.", "write"));
@@ -133,7 +134,7 @@ export function Gstr1aPanel({ clientId, period, gstin }: { clientId: string; per
     setBusy(true);
     try {
       const j = await request<Envelope>("/api/gst-workspace/gstr1a/filed", {
-        method: "POST", body: JSON.stringify({ ...body, arn: arn.trim(), filed_on: on, entered: [...picked] }),
+        method: "POST", body: JSON.stringify({ ...body, arn: arn.trim(), filed_on: on, entered: [...picked] } satisfies Body<"POST /api/gst-workspace/gstr1a/filed">),
       });
       if (!j.success || !show(j.data)) setRefusal(j.error || "The GSTR-1A was not recorded.");
     } catch (e) {

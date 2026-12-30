@@ -21,10 +21,11 @@ import { Field, Select, Textarea } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList, useShownSelection } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 interface Envelope { success: boolean; data: unknown; error?: string | null }
 interface Month { period: string; gstin: string | null; reconciled_at: string | null }
-interface Kind { key: string; label: string; needs_note: boolean; signs_off: boolean }
+interface Kind { key: Body<"POST /api/gst-workspace/gstr2b/differences/decisions">["decision"]; label: string; needs_note: boolean; signs_off: boolean }
 interface Said {
   id: string; label: string; note: string | null; decided_at: string | null; decided_by_name: string | null; match_status: string; supplier_gstin: string | null; supplier_name: string | null;
   document_number: string | null; book_tax_paise: number | null; portal_tax_paise: number | null; figures_unchanged: boolean | null;
@@ -152,7 +153,7 @@ export function Gstr2bDifferences({ clientId, mayRecord, maySignOff, focus }: {
     try {
       const j = await request<Envelope>("/api/gst-workspace/gstr2b/differences/decisions", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, period: month.period, gstin: month.gstin, keys: [...picked], decision: kind.key, note: note.trim() || null }),
+        body: JSON.stringify({ client_id: clientId, period: month.period, gstin: month.gstin, keys: [...picked], decision: kind.key, note: note.trim() || null } satisfies Body<"POST /api/gst-workspace/gstr2b/differences/decisions">),
       });
       if (!j.success || !show(j.data)) { setRefusal(j.error || "The decision was not recorded."); return; }
       setDone(`Recorded for ${count} ${count === 1 ? "row" : "rows"}: ${kind.label.toLowerCase()}.`);

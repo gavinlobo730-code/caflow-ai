@@ -56,6 +56,7 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { mainAction } from "@/lib/keys/onScreen";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const EMPTY_LINE: DebitNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", service_catalogue_id: "" };
@@ -422,7 +423,7 @@ export function DebitNoteEditor({
               lines: linePayload,
               ...registrationSent,
             };
-        const upd = await apiCall(`/api/debit-notes/${existing.id}`, "PATCH", patchPayload, token);
+        const upd = await apiCall(`/api/debit-notes/${existing.id}`, "PATCH", patchPayload satisfies Body<"PATCH /api/debit-notes/{dn_id}">, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update debit note");
       } else {
         const result = await apiCall(
@@ -441,7 +442,7 @@ export function DebitNoteEditor({
             document_url: documentUrl || undefined,
             lines: linePayload,
             ...registrationOnCreate,
-          },
+          } satisfies Body<"POST /api/debit-notes/">,
           token,
         );
         if (!result.success) throw new Error(result.error ?? "Failed to create debit note");

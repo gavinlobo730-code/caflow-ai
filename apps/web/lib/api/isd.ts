@@ -1,5 +1,6 @@
 /** An Input Service Distributor's month and FORM GSTR-6 (POST-B-102). Every figure and sentence is the server's (`services/isd_service.py`, `services/isd_records_service.py`). */
 import { downloadFile, request, type ApiResp } from "./index";
+import type { Body } from "@/lib/api/contract";
 
 export interface Heads { igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number }
 export type SourceKind = "bill" | "transfer" | "price_increase" | "purchase_return" | "transfer_back" | "cancelled_bill";
@@ -47,22 +48,22 @@ export const isdApi = {
     request<ApiResp<IsdMonth>>(`/api/isd/month?${of(clientId)}&gstin=${encodeURIComponent(gstin)}&period=${encodeURIComponent(period)}`),
   /** The distributor and month a ledger entry's run belongs to. */
   run: (clientId: string, id: string) => request<ApiResp<{ gstin: string; period: string }>>(`/api/isd/runs/${encodeURIComponent(id)}?${of(clientId)}`),
-  recordYear: (body: Record<string, unknown>) => request<ApiResp<{ recipient: string }>>("/api/isd/recipient-year", { method: "POST", body: JSON.stringify(body) }),
+  recordYear: (body: Body<"POST /api/isd/recipient-year">) => request<ApiResp<{ recipient: string }>>("/api/isd/recipient-year", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/recipient-year">) }),
   removePlace: (clientId: string, stateCode: string) =>
-    request<ApiResp<{ recipient: string }>>("/api/isd/recipient/remove", { method: "POST", body: JSON.stringify({ client_id: clientId, state_code: stateCode }) }),
-  usedBy: (body: Record<string, unknown>) => request<ApiResp<{ source_id: string }>>("/api/isd/used-by", { method: "POST", body: JSON.stringify(body) }),
-  issue: (body: Record<string, unknown>) => request<ApiResp<{ documents: { document_no: string }[] }>>("/api/isd/issue", { method: "POST", body: JSON.stringify(body) }),
-  takeBack: (body: Record<string, unknown>) => request<ApiResp<{ documents: string[] }>>("/api/isd/take-back", { method: "POST", body: JSON.stringify(body) }),
-  putRight: (body: Record<string, unknown>) => request<ApiResp<PutRight>>("/api/isd/put-right", { method: "POST", body: JSON.stringify(body) }),
-  pass: (body: Record<string, unknown>) => request<ApiResp<{ id: string; document_no: string }>>("/api/isd/transfers", { method: "POST", body: JSON.stringify(body) }),
+    request<ApiResp<{ recipient: string }>>("/api/isd/recipient/remove", { method: "POST", body: JSON.stringify({ client_id: clientId, state_code: stateCode } satisfies Body<"POST /api/isd/recipient/remove">) }),
+  usedBy: (body: Body<"POST /api/isd/used-by">) => request<ApiResp<{ source_id: string }>>("/api/isd/used-by", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/used-by">) }),
+  issue: (body: Body<"POST /api/isd/issue">) => request<ApiResp<{ documents: { document_no: string }[] }>>("/api/isd/issue", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/issue">) }),
+  takeBack: (body: Body<"POST /api/isd/take-back">) => request<ApiResp<{ documents: string[] }>>("/api/isd/take-back", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/take-back">) }),
+  putRight: (body: Body<"POST /api/isd/put-right">) => request<ApiResp<PutRight>>("/api/isd/put-right", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/put-right">) }),
+  pass: (body: Body<"POST /api/isd/transfers">) => request<ApiResp<{ id: string; document_no: string }>>("/api/isd/transfers", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/transfers">) }),
   takeBackPassed: (clientId: string, id: string) =>
     request<ApiResp<{ document_no: string }>>(`/api/isd/transfers/${encodeURIComponent(id)}/take-back?${of(clientId)}`, { method: "POST" }),
   received: (clientId: string, gstin: string) => request<ApiResp<{ gstin: string; documents: ReceivedDocument[] }>>(`/api/isd/received?${of(clientId)}&gstin=${encodeURIComponent(gstin)}`),
-  recordReceived: (body: Record<string, unknown>) => request<ApiResp<{ document_no: string }>>("/api/isd/received", { method: "POST", body: JSON.stringify(body) }),
+  recordReceived: (body: Body<"POST /api/isd/received">) => request<ApiResp<{ document_no: string }>>("/api/isd/received", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/received">) }),
   takeBackReceived: (clientId: string, id: string) =>
     request<ApiResp<{ document_no: string }>>(`/api/isd/received/${encodeURIComponent(id)}/take-back?${of(clientId)}`, { method: "POST" }),
-  filed: (body: Record<string, unknown>) => request<ApiResp<FiledAnswer>>("/api/isd/filed", { method: "POST", body: JSON.stringify(body) }),
-  takeBackFiled: (body: Record<string, unknown>) => request<ApiResp<{ month: string }>>("/api/isd/filed/take-back", { method: "POST", body: JSON.stringify(body) }),
+  filed: (body: Body<"POST /api/isd/filed">) => request<ApiResp<FiledAnswer>>("/api/isd/filed", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/filed">) }),
+  takeBackFiled: (body: Body<"POST /api/isd/filed/take-back">) => request<ApiResp<{ month: string }>>("/api/isd/filed/take-back", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/isd/filed/take-back">) }),
   documentPdf: (clientId: string, id: string, number: string) => downloadFile(`/api/isd/documents/${encodeURIComponent(id)}/pdf?${of(clientId)}`, `${number.replace(/\//g, "-")}.pdf`),
   passedPdf: (clientId: string, id: string, number: string) => downloadFile(`/api/isd/transfers/${encodeURIComponent(id)}/pdf?${of(clientId)}`, `${number.replace(/\//g, "-")}.pdf`),
 };

@@ -1,3 +1,5 @@
+import type { Body } from "../api/contract.ts";
+
 /**
  * What a person says about a movement of goods, as the e-way bill route takes it. One builder for an invoice's bill and a delivery
  * challan's (POST-A-439), so the two cannot send Rule 138(10)'s inputs differently: the distance and the vehicle decide how long the
@@ -67,6 +69,8 @@ export function ewayStart(inv: { supply_state_code?: string | null; is_interstat
 const text = (v: string) => v.trim() || undefined;
 const number = (v: string) => (v.trim() ? Number(v.trim()) : undefined);
 
+type Asked = Body<"POST /api/eway-bill/records">;
+
 export function movementBody(f: EwayMovement, goodsIfBlank: string) {
   return {
     dispatch_from: f.dispatch_from.trim(),
@@ -74,14 +78,14 @@ export function movementBody(f: EwayMovement, goodsIfBlank: string) {
     goods_description: f.goods_description.trim() || goodsIfBlank,
     hsn_code: text(f.hsn_code),
     distance_km: number(f.distance_km),
-    vehicle_type: f.vehicle_type || undefined,
-    transport_mode: f.transport_mode || undefined,
+    vehicle_type: (f.vehicle_type || undefined) as Asked["vehicle_type"],
+    transport_mode: (f.transport_mode || undefined) as Asked["transport_mode"],
     vehicle_number: text(f.vehicle_number),
     transporter_id: text(f.transporter_id),
     transporter_name: text(f.transporter_name),
     transport_doc_no: text(f.transport_doc_no),
     transport_doc_date: f.transport_doc_date || undefined,
-    sub_supply_type: number(f.sub_supply_type),
+    sub_supply_type: number(f.sub_supply_type) as Asked["sub_supply_type"],
     sub_supply_desc: f.sub_supply_type === OTHERS ? text(f.sub_supply_desc) : undefined,
     dispatch_address: text(f.dispatch_address),
     dispatch_place: text(f.dispatch_place),

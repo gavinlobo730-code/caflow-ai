@@ -23,6 +23,7 @@ from services import issue_readiness_service as service
 from services import period_lock_service
 from services.period_validation_service import period_validation_service
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "id": "u", "auth_user_id": "auth", "email": "ca@f.test", "role": "Partner"}
@@ -291,12 +292,13 @@ def test_the_issue_keeps_the_words_the_route_always_used_for_a_place_of_supply(m
     assert e.value.detail["message"].startswith("Cannot issue — place of supply is missing. CGST Rule 46(n) requires it")
 
 
-def test_a_missing_chart_of_accounts_stays_an_http_200_that_did_not_succeed_and_carries_its_code(monkeypatch):
-    """The editor and the bulk callers branch on `success: false`, so the one refusal that was never an HTTP error keeps its shape."""
+def test_a_missing_chart_of_accounts_is_a_422_that_carries_its_code_and_what_to_do(monkeypatch):
+    """The last refusal of this door that was answered as HTTP 200 (POST-A-033, 30-12-2026). The editor and the bulk callers read its sentence, and what to do
+    beside it, off the refusal (`lib/api/refusal.ts`)."""
     db = _setup(monkeypatch)
     inv = _new_invoice("INV-COA2")
     db._tables["chart_of_accounts"] = []
-    res = si.issue_invoice(inv, CALLER)
+    res = answer(si.issue_invoice, inv, CALLER)
     assert res["success"] is False and res["error"].startswith("Cannot issue — the chart of accounts has no one ledger for:")
     assert res["data"]["code"] == ir.COA_MISSING and res["data"]["action"]["kind"] == "seed_chart_of_accounts"
     assert _row(db, inv)["status"] == "draft"

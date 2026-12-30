@@ -22,6 +22,7 @@ import type { ApiEnvelope, DepreciationRun, RunAssetResult, ScheduleRow } from "
 import { fmt, refusalMessage } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 // ── Depreciation Tab ────────────────────────────────────────────────────────
 
@@ -169,7 +170,7 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
       const j = await request<ApiEnvelope<{ foreclosure_notice?: string }>>(
         `/api/fixed-assets/${assetId}/depreciate`, {
           method: "POST",
-          body: JSON.stringify({ period }),
+          body: JSON.stringify({ period } satisfies Body<"POST /api/fixed-assets/{asset_id}/depreciate">),
         });
       if (!j.success) throw new Error(refusalMessage(j, "Failed to post depreciation."));
       const notice = j.data?.foreclosure_notice ?? "";
@@ -224,7 +225,7 @@ export function DepreciationTab({ clientId }: { clientId: string }) {
       for (let call = 0; call < 40; call++) {
         const j = await request<ApiEnvelope<DepreciationRun>>("/api/fixed-assets/run-depreciation", {
           method: "POST",
-          body: JSON.stringify({ client_id: clientId, from_period: period, to_period: toPeriod }),
+          body: JSON.stringify({ client_id: clientId, from_period: period, to_period: toPeriod } satisfies Body<"POST /api/fixed-assets/run-depreciation">),
         });
         if (!j.success || !j.data) throw new Error(refusalMessage(j, "Could not run depreciation."));
         months += j.data.months_posted;

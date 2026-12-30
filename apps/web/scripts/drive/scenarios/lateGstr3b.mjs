@@ -11,6 +11,7 @@
  * No scenario reads the clock, so none has a zone.
  */
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { ok } from "../stub.mjs";
 
 export const group = "late-gst-return";
@@ -23,10 +24,13 @@ const JUNE_2025_WITH_CASH = {"available": true, "due_date": "2025-07-20", "filed
 // Each block's total interest as the screen writes it (the server's test holds these to the blocks too).
 const TOTAL_SHOWN = {"APRIL_2021": "₹3,057.54", "JUNE_2025": "₹986.32", "JUNE_2025_WITH_CASH": "₹789.06"};
 
+// The route's whole answer, as the builder writes it: the screen reads every key the route says it answers.
+const GST_ANSWERS = JSON.parse(fs.readFileSync(new URL("../gst-answers.json", import.meta.url), "utf8"));
 const RESULT = {
+  ...GST_ANSWERS.gstr3b_from_books,
   payload: {}, tax_liability_paise: 20000000, itc_claimed_paise: 0, net_tax_paise: 20000000, rcm_cash_paise: 0, cash_payable_paise: 20000000,
-  validation_errors: [], validation_warnings: [], working: { net_payable: { igst_paise: 0, cgst_paise: 10000000, sgst_paise: 10000000 } },
-  reconciliation: { reconciled: true },
+  validation_errors: [], validation_warnings: [], working: { ...GST_ANSWERS.gstr3b_from_books.working, net_payable: { igst_paise: 0, cgst_paise: 10000000, sgst_paise: 10000000 } },
+  reconciliation: { ...GST_ANSWERS.gstr3b_from_books.reconciliation, reconciled: true },
 };
 
 /** The client's GST tab with the GSTR-3B compute dialog open; `answer(body)` gives the late-filing block for a request, and every body is kept. */

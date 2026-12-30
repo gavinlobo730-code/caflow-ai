@@ -50,7 +50,7 @@ def list_party_credits(
         raise
     except Exception as e:
         _logger.error("list_party_credits error: %s", e)
-        return api_response(False, None, "Unable to load party credits. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load party credits. Please try again.") from e
 
 
 @router.get("/{party_type}/{party_id}")
@@ -73,7 +73,7 @@ def get_party_credit(
         raise
     except Exception as e:
         _logger.error("get_party_credit error: %s", e)
-        return api_response(False, None, "Unable to load party credit. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load party credit. Please try again.") from e
 
 
 @router.post("/apply")
@@ -106,4 +106,4 @@ def apply_party_credit(
         raise
     except Exception as e:
         _logger.error("apply_party_credit error: %s", e)
-        return api_response(False, None, "Unable to apply party credit. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to apply party credit. Please try again.") from e

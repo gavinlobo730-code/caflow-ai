@@ -21,6 +21,7 @@ import { arrayOrEmpty } from "@/lib/api/shape";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { api, errorMessage, type CrossClientMatch } from "@/lib/api";
 import { MatchReview, MatchStatus, clientsOf, sharedWords } from "@/components/relationships/crossClientMatch";
+import type { Body } from "@/lib/api/contract";
 
 // Same shape and field set as the "Add Entity" form on the Entity Registry
 // list (apps/web/app/relationships/page.tsx) — kept as its own copy here
@@ -403,7 +404,7 @@ export default function EntityDetailPage() {
           // An emptied email or phone that was on file is sent as null, which clears it; an untouched empty one is not sent.
           email: editedText(editForm.email, entity?.email),
           phone: editedText(editForm.phone, entity?.phone),
-        }),
+        } satisfies Body<"PATCH /api/relationships/entities/{entity_id}">),
       });
       if (!json.success) throw new Error(json.error ?? "Failed to update entity");
       // Trust what the server actually stored rather than the values just
@@ -435,7 +436,7 @@ export default function EntityDetailPage() {
     try {
       const json: ApiResponse<Entity> = await apiFetch(`/api/relationships/entities/${entityId}`, {
         method: "PATCH",
-        body: JSON.stringify({ is_active: reactivating }),
+        body: JSON.stringify({ is_active: reactivating } satisfies Body<"PATCH /api/relationships/entities/{entity_id}">),
       });
       if (!json.success) throw new Error(json.error ?? "Failed to update entity");
       setEntity((prev) => (prev ? { ...prev, ...json.data } : json.data));

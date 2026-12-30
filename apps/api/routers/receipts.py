@@ -9,6 +9,8 @@ import logging
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from models.answers import answers
+from models.money_answers import ReceiptDetail, ReceiptRow
 from models.common import api_response
 from models.invoices import ReceiptIn, ReceiptAllocationsUpdateIn
 from models.accounting import ChequeReturnedIn, JournalReversalIn
@@ -147,7 +149,7 @@ def _assert_receipt_scope(current_user: dict, receipt_id: str) -> dict:
 # Endpoints
 # ---------------------------------------------------------------------------
 
-@router.get("/")
+@router.get("/", responses=answers(list[ReceiptRow]))
 def list_receipts(
     client_id: str = Query(..., description="CA client ID — required"),
     customer_id: Optional[str] = Query(None),
@@ -275,7 +277,7 @@ def _create_receipt(data: ReceiptIn, current_user: dict):
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 
-@router.get("/{receipt_id}")
+@router.get("/{receipt_id}", responses=answers(ReceiptDetail))
 def get_receipt(
     receipt_id: str,
     current_user: dict = Depends(rbac("accounting", "read")),

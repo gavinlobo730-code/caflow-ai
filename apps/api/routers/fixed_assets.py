@@ -13,6 +13,7 @@ the only source the create form's defaults come from.
 # "today" is still 31 March, so a defaulted depreciation period or disposal
 # date lands in the PREVIOUS financial year — quite possibly one the CA has
 # just locked.
+from core.exceptions import refusal_sentence
 from core.ist_clock import IST, ist_today, month_end_date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -1010,7 +1011,7 @@ def run_depreciation(
                 # Stop THIS asset at the first refusal and keep its reason. Going
                 # on would either skip a month (which the next call then refuses
                 # for ever) or repeat the same refusal eleven times.
-                stopped_at, reason = period, str(e.detail)
+                stopped_at, reason = period, refusal_sentence(e)
                 break
             if out.get("posted"):
                 posted_here.append({"period": period,
@@ -1208,7 +1209,7 @@ def preview_disposal(
         try:
             month = _month_of_sale(db, asset, when)
         except HTTPException as e:
-            blocked = str(e.detail)
+            blocked = refusal_sentence(e)
     # Measured on the consideration NET of tax, exactly as the disposal measures it. The buyer's tax is not the seller's proceeds.
     consideration = int(proceeds_paise) - tax_charged
     settled = month is None or disposal_day_counted is not None or not month.choice_needed

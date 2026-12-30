@@ -18,6 +18,7 @@ from routers.credit_notes import MOCK_CREDIT_NOTE_LINES
 from routers.debit_notes import MOCK_DEBIT_NOTE_LINES
 from routers.purchase_bills import MOCK_PURCHASE_BILL_LINES
 from core.auth import get_current_user
+from tests._route_answer import from_response
 
 USER = {"id": "u-1", "firm_id": "firm-lib-1", "role": "Partner"}
 OTHER_FIRM_USER = {"id": "u-2", "firm_id": "firm-lib-2", "role": "Partner"}
@@ -83,45 +84,45 @@ def test_purge_unused_retired_code_still_works(client):
 # ── Used code — blocked, per source ──────────────────────────────────────────
 
 def test_purge_blocked_when_used_on_product_service(client):
-    lid = _add(client).json()["data"]["id"]
+    lid = from_response(_add(client))["data"]["id"]
     MOCK_SERVICES.append({"id": "svc-1", "firm_id": "firm-lib-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
-    assert r.json()["success"] is False
-    assert "Product/Service catalogue" in r.json()["error"]
+    assert r.status_code == 409
+    assert "Product/Service catalogue" in from_response(r)["error"]
     # Never removed.
-    assert len(client.get("/api/firm-hsn-library/?include_archived=true").json()["data"]["codes"]) == 1
+    assert len(from_response(client.get("/api/firm-hsn-library/?include_archived=true"))["data"]["codes"]) == 1
 
 
 def test_purge_blocked_when_used_on_sales_invoice_line(client):
-    lid = _add(client).json()["data"]["id"]
-    MOCK_SALES_INVOICE_LINES.append({"id": "ln-1", "invoice_id": "inv-1", "hsn_sac": "998221"})
+    lid = from_response(_add(client))["data"]["id"]
+    MOCK_SALES_INVOICE_LINES.append({"id": "ln-1", "sales_invoice_id": "inv-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
-    assert r.json()["success"] is False
-    assert "sales invoice" in r.json()["error"]
+    assert r.status_code == 409
+    assert "sales invoice" in from_response(r)["error"]
 
 
 def test_purge_blocked_when_used_on_credit_note_line(client):
-    lid = _add(client).json()["data"]["id"]
+    lid = from_response(_add(client))["data"]["id"]
     MOCK_CREDIT_NOTE_LINES.append({"id": "cnl-1", "credit_note_id": "cn-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
-    assert r.json()["success"] is False
-    assert "credit note" in r.json()["error"]
+    assert r.status_code == 409
+    assert "credit note" in from_response(r)["error"]
 
 
 def test_purge_blocked_when_used_on_debit_note_line(client):
-    lid = _add(client).json()["data"]["id"]
+    lid = from_response(_add(client))["data"]["id"]
     MOCK_DEBIT_NOTE_LINES.append({"id": "dnl-1", "debit_note_id": "dn-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
-    assert r.json()["success"] is False
-    assert "debit note" in r.json()["error"]
+    assert r.status_code == 409
+    assert "debit note" in from_response(r)["error"]
 
 
 def test_purge_blocked_when_used_on_purchase_bill_line(client):
-    lid = _add(client).json()["data"]["id"]
+    lid = from_response(_add(client))["data"]["id"]
     MOCK_PURCHASE_BILL_LINES.append({"id": "pbl-1", "bill_id": "pb-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
-    assert r.json()["success"] is False
-    assert "purchase bill" in r.json()["error"]
+    assert r.status_code == 409
+    assert "purchase bill" in from_response(r)["error"]
 
 
 def test_purge_usage_check_is_scoped_to_the_code_itself(client):

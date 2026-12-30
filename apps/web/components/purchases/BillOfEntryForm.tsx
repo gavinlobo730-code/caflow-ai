@@ -58,8 +58,8 @@ export function BillOfEntryForm({ clientId, accounts, accountsUnread, authoritie
     setSaving(true);
     setErr(null);
     try {
-      const body = entryPayload(form, clientId);
-      const res = editing ? await api.billsOfEntry.update(editing.id, clientId, body) : await api.billsOfEntry.create(body);
+      const { client_id, ...typed } = entryPayload(form, clientId);
+      const res = editing ? await api.billsOfEntry.update(editing.id, client_id, typed) : await api.billsOfEntry.create({ client_id, ...typed });
       if (!res.success) throw new Error(res.error ?? "Couldn't save the Bill of Entry.");
       onSaved("Bill of Entry saved. Check the figures, then post it.");
     } catch (e) {

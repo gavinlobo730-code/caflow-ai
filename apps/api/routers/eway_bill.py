@@ -445,8 +445,7 @@ def expiring_eway_bills(
         raise
     except Exception as e:                                   # noqa: BLE001
         _logger.error("expiring_eway_bills: %s", e)
-        return api_response(False, None,
-                            "Unable to load expiring e-way bills. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load expiring e-way bills. Please try again.") from e
 
 
 @router.post("/records/{record_id}/generated")

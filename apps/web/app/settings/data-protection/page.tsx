@@ -435,7 +435,7 @@ function BreachRegister() {
   async function update(b: PersonalDataBreach) {
     if (saving) return;
     if (dates.first) { dates.refuseWith(setEditError); return; }
-    const change: Partial<PersonalDataBreach> = {};
+    const change: Parameters<typeof api.dataProtection.changeBreach>[1] = {};
     if (told.board) change.board_intimated_at = momentOf(told.board);
     if (told.people) change.people_intimated_at = momentOf(told.people);
     if (told.certin) change.certin_reported_at = momentOf(told.certin);

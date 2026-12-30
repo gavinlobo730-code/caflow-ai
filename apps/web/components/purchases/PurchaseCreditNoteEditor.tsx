@@ -52,6 +52,7 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { mainAction } from "@/lib/keys/onScreen";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const EMPTY_LINE: PurchaseCreditNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", service_catalogue_id: "" };
@@ -394,7 +395,7 @@ export function PurchaseCreditNoteEditor({
               lines: linePayload,
               ...registrationSent,
             };
-        const upd = await apiCall(`/api/purchase-credit-notes/${existing.id}`, "PATCH", patchPayload, token);
+        const upd = await apiCall(`/api/purchase-credit-notes/${existing.id}`, "PATCH", patchPayload satisfies Body<"PATCH /api/purchase-credit-notes/{pcn_id}">, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update credit note");
       } else {
         const result = await apiCall(
@@ -412,7 +413,7 @@ export function PurchaseCreditNoteEditor({
             document_url: documentUrl || undefined,
             lines: linePayload,
             ...registrationOnCreate,
-          },
+          } satisfies Body<"POST /api/purchase-credit-notes/">,
           token,
         );
         if (!result.success) throw new Error(result.error ?? "Failed to create credit note");

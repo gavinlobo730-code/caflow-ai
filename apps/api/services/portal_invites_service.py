@@ -16,6 +16,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from core.exceptions import refusal_sentence
 from core.observability import capture_soft_failure
 from services import employee_portal_service
 
@@ -74,7 +75,7 @@ def _invite_one(db: Any, firm_id: str, person: dict, actor: Optional[dict]) -> d
     try:
         mail = employee_portal_service.invite_employee(firm_id, str(person["employee_id"]), str(person["email"]), actor=actor, db=db)["mail"]
     except HTTPException as refused:
-        return {**said, "problem": str(refused.detail)}
+        return {**said, "problem": refusal_sentence(refused)}
     except Exception as failed:   # one person's failure is said against their name and does not stop the rest
         capture_soft_failure(failed, operation="employee_portal.invite_several", firm_id=firm_id, employee_id=person["employee_id"])
         return {**said, "problem": FAILED}

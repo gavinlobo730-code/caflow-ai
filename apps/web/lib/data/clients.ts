@@ -4,16 +4,18 @@
  * audit logging and dependency checks are enforced server-side.
  */
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { api } from "@/lib/api";
+import { api, ApiRefusal } from "@/lib/api";
+import { arrayOrEmpty } from "@/lib/api/shape";
 import type { Client } from "@/lib/types";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { forgetReads, readKey, readStale } from "@/lib/cache/readCache";
+import type { Body } from "@/lib/api/contract";
 
 export type ClientFilter = "active" | "archived" | "all";
 
 export type CreateClientInput = {
   client_name: string;
-  entity_type: string;
+  entity_type: Body<"POST /api/clients">["entity_type"];
   pan: string;
   gstin?: string;
   mobile?: string;
@@ -23,7 +25,7 @@ export type CreateClientInput = {
   state_code?: string;
   pincode?: string;
   address_line1?: string;
-  gst_filing_frequency: string;
+  gst_filing_frequency: NonNullable<Body<"POST /api/clients">["gst_filing_frequency"]>;
   /** Whether this client's ADVANCES bear GST — GSTR-1 Tables 11A and 11B.
    *
    *  CGST s.13(2) charges an advance for SERVICES when it is received;
@@ -146,17 +148,8 @@ export async function permanentDeleteClient(id: string): Promise<void> {
     forgetReads("clients");
   } catch (e) {
     forgetReads("clients");
-    if (e instanceof Error && e.message.startsWith("API error 409:")) {
-      const jsonStr = e.message.slice("API error 409: ".length);
-      try {
-        const body = JSON.parse(jsonStr);
-        if (Array.isArray(body?.detail?.blockers)) {
-          throw new DeleteBlockedError(body.detail.blockers);
-        }
-      } catch (inner) {
-        if (inner instanceof DeleteBlockedError) throw inner;
-      }
-    }
+    const inTheWay = e instanceof ApiRefusal ? arrayOrEmpty<string>(e.data?.blockers) : [];
+    if (inTheWay.length) throw new DeleteBlockedError(inTheWay);
     throw e;
   }
 }

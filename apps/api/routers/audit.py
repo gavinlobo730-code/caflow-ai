@@ -8,6 +8,7 @@ firm-wide with no date range and no paging, and its one caller then filtered
 those 200 in the browser. See services/audit_service for why an IST date is not
 a UTC date and why the cursor has to break ties on the id.
 """
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -19,6 +20,7 @@ from models.common import api_response
 from services import audit_query_service as audit_query
 from services import personal_data_access
 
+_logger = logging.getLogger("caflow.audit")
 router = APIRouter(prefix="/api/audit", tags=["audit"])
 
 
@@ -57,7 +59,8 @@ def get_audit_log(
         # A refusal names what to do next, so it is shown as written.
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:                                       # noqa: BLE001
-        return api_response(False, None, str(e))
+        _logger.error("audit read failed: %s", e)
+        raise HTTPException(status_code=500, detail="The audit log could not be read just now. Please try again.") from e
 
 
 @router.get("/entity/{entity_type}/{entity_id}")
@@ -85,7 +88,8 @@ def get_entity_history(
     except audit_query.AuditQueryRefused as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:                                       # noqa: BLE001
-        return api_response(False, None, str(e))
+        _logger.error("audit read failed: %s", e)
+        raise HTTPException(status_code=500, detail="The audit log could not be read just now. Please try again.") from e
 
 
 #: How many rows of the personal-data access log one request may ask for.

@@ -32,12 +32,15 @@ import { istToday, toLocalISO } from "@/lib/dateMath";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Answer } from "@/lib/api/contract";
 
 function rupees(paise: number): string {
   return "₹" + (paise / 100).toLocaleString("en-IN", {
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   });
 }
+
+type Law = Answer<"PUT /api/payroll/bonus-declaration", "governing_law">;
 
 export function BonusRegisterTab({ clientId }: { clientId: string }) {
   const years = financialYearChoicesAround();
@@ -55,7 +58,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
   const [minWage, setMinWage] = useState("");
   const [employment, setEmployment] = useState("");
   const [surplus, setSurplus] = useState("");
-  const [law, setLaw] = useState("");
+  const [law, setLaw] = useState<Law | "">("");
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -77,7 +80,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
       setMinWage(d?.minimum_wage_monthly_paise != null
         ? (d.minimum_wage_monthly_paise / 100).toString() : "");
       setEmployment(d?.scheduled_employment ?? "");
-      setLaw(res.data?.governing_law ?? "");
+      setLaw((res.data?.governing_law ?? "") as Law | "");
       setSurplus(d?.allocable_surplus_paise != null
         ? (d.allocable_surplus_paise / 100).toString() : "");
     } catch (e) {
@@ -242,7 +245,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                 {data.laws.length > 1 && (
                   <div className="sm:col-span-2">
                     <Field label="Law followed for this year" htmlFor="bonus-law" size="sm" hint={data.law_question ?? undefined}>
-                      <Select value={law} onChange={(e) => setLaw(e.target.value)} size="sm">
+                      <Select value={law} onChange={(e) => setLaw(e.target.value as Law | "")} size="sm">
                         <option value="">Not recorded</option>
                         {data.laws.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
                       </Select>

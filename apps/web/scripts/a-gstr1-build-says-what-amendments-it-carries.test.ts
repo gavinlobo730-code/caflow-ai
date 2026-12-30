@@ -34,7 +34,7 @@ test("the shaper carries the block through instead of dropping it", () => {
 
 test("both screens render the one component from the server's block", () => {
   assert.match(FIRM_SCREEN, /<Gstr1Amendments block=\{result\.amendments\} \/>/);
-  assert.match(CLIENT_SCREEN, /<Gstr1Amendments block=\{computeResult\.amendments as GSTR1AmendmentsBlock \| undefined\} \/>/);
+  assert.match(CLIENT_SCREEN, /<Gstr1Amendments block=\{computeResult\.amendments\} \/>/);
 });
 
 test("both screens can leave the amendments out, and say nothing when they are left in", () => {

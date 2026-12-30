@@ -96,9 +96,11 @@ def list_stock_items(
             r["avg_cost_paise"] = avg
             r["stock_value_paise"] = value
         return api_response(True, rows)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_stock_items: %s", e)
-        return api_response(False, None, "Unable to load the stock register. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the stock register. Please try again.") from e
 
 
 @router.get("/stock-summary")
@@ -134,7 +136,7 @@ def stock_summary(
         raise
     except Exception as e:
         _logger.error("stock_summary: %s", e)
-        return api_response(False, None, "Unable to load the stock summary. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the stock summary. Please try again.") from e
 
 
 @router.get("/stock-ageing")
@@ -183,7 +185,7 @@ def stock_ageing(
         raise
     except Exception as e:
         _logger.error("stock_ageing: %s", e)
-        return api_response(False, None, "Unable to load the stock ageing. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the stock ageing. Please try again.") from e
 
 
 @router.get("/reorder")
@@ -226,7 +228,7 @@ def reorder_report(
         raise
     except Exception as e:
         _logger.error("reorder_report: %s", e)
-        return api_response(False, None, "Unable to load the reorder report. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the reorder report. Please try again.") from e
 
 
 @router.get("/item-groups")
@@ -253,7 +255,7 @@ def item_groups(
         raise
     except Exception as e:
         _logger.error("item_groups: %s", e)
-        return api_response(False, None, "Unable to load the item groups. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the item groups. Please try again.") from e
 
 
 @router.get("/items/{service_catalogue_id}/ledger")
@@ -325,7 +327,7 @@ def get_item_stock_ledger(
         raise
     except Exception as e:
         _logger.error("get_item_stock_ledger: %s", e)
-        return api_response(False, None, "Unable to load the stock ledger. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the stock ledger. Please try again.") from e
 
 
 def _credit_to_give_back(db, service_catalogue_id: str, data, *, firm_id: str) -> dict:
@@ -424,7 +426,7 @@ def adjust_stock(
         raise
     except Exception as e:
         _logger.error("adjust_stock: %s", e)
-        return api_response(False, None, "Unable to record the stock adjustment. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to record the stock adjustment. Please try again.") from e
 
 
 @router.get("/stock-effects/unrecorded")
@@ -442,7 +444,7 @@ def documents_with_unrecorded_stock(
     from services import stock_effect_retry_service as retry_service
     found = retry_service.unrecorded_documents(get_supabase(), firm_id=current_user.get("firm_id") or "", client_id=client_id)
     if found is None:
-        return api_response(False, None, "Could not check which documents have unrecorded stock just now. This is not the same as there being none.")
+        raise HTTPException(status_code=500, detail="Could not check which documents have unrecorded stock just now. This is not the same as there being none.")
     return api_response(True, found)
 
 
@@ -456,7 +458,7 @@ def retry_stock_effect(
     A missing document and another client's document are the same 404."""
     assert_client_access(current_user, data.client_id)
     if _USE_MOCK:
-        return api_response(False, None, "Stock cannot be completed in the demo without a database.")
+        raise HTTPException(status_code=503, detail="Stock cannot be completed in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
@@ -474,7 +476,7 @@ def retry_stock_effect(
         raise
     except Exception as e:
         _logger.error("retry_stock_effect: %s", e)
-        return api_response(False, None, "Unable to complete the stock for this document just now. Check the list and try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete the stock for this document just now. Check the list and try again.") from e
     log_event(
         firm_id, "stock_effect", data.document_id, "retry",
         actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
@@ -497,9 +499,11 @@ def documents_marked_settled(
     from services import stock_effect_retry_service as retry_service
     try:
         rows = retry_service.settlements(get_supabase(), firm_id=current_user.get("firm_id") or "", client_id=client_id)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("documents_marked_settled: %s", type(e).__name__)
-        return api_response(False, None, "Could not read the documents marked as settled just now. This is not the same as there being none.")
+        raise HTTPException(status_code=500, detail="Could not read the documents marked as settled just now. This is not the same as there being none.") from e
     return api_response(True, {"settlements": rows})
 
 
@@ -517,7 +521,7 @@ def settle_stock_effect(
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     if _USE_MOCK:
-        return api_response(False, None, "A document cannot be marked in the demo without a database.")
+        raise HTTPException(status_code=503, detail="A document cannot be marked in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
@@ -537,7 +541,7 @@ def settle_stock_effect(
         raise
     except Exception as e:
         _logger.error("settle_stock_effect: %s", type(e).__name__)
-        return api_response(False, None, "Unable to mark this document just now. Nothing was changed.")
+        raise HTTPException(status_code=500, detail="Unable to mark this document just now. Nothing was changed.") from e
     log_event(
         firm_id, "stock_effect", data.document_id, "settle",
         actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
@@ -554,7 +558,7 @@ def take_back_a_stock_settlement(
     """Take a mark back (POST-A-092): the document is listed again if its stock is still not all recorded. The mark's own client is the one whose access is
     proved; a missing mark, another firm's and an id that is not one are the same 404."""
     if _USE_MOCK:
-        return api_response(False, None, "A mark cannot be taken back in the demo without a database.")
+        raise HTTPException(status_code=503, detail="A mark cannot be taken back in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
@@ -566,9 +570,11 @@ def take_back_a_stock_settlement(
     assert_client_access(current_user, mark["client_id"], detail="Mark not found.")
     try:
         retry_service.remove(db, firm_id=firm_id, client_id=mark["client_id"], settlement_id=settlement_id)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("take_back_a_stock_settlement: %s", type(e).__name__)
-        return api_response(False, None, "Unable to take the mark off just now. Nothing was changed.")
+        raise HTTPException(status_code=500, detail="Unable to take the mark off just now. Nothing was changed.") from e
     log_event(
         firm_id, "stock_effect", str(mark.get("document_id") or settlement_id), "unsettle",
         actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
@@ -635,7 +641,7 @@ def writedown_stock_to_nrv(
         raise
     except Exception as e:
         _logger.error("writedown_stock_to_nrv: %s", e)
-        return api_response(False, None, "Unable to record the write-down. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to record the write-down. Please try again.") from e
 
 
 @router.post("/items/{service_catalogue_id}/writedown-preview")
@@ -676,7 +682,7 @@ def preview_writedown_stock_to_nrv(
         raise
     except Exception as e:
         _logger.error("preview_writedown_stock_to_nrv: %s", e)
-        return api_response(False, None, "Unable to work out the write-down. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to work out the write-down. Please try again.") from e
 
 
 # ── The cross-item NRV review (POST-A-111, the rest of INV-10) ───────────────
@@ -712,7 +718,7 @@ def preview_nrv_review(
         raise
     except Exception as e:
         _logger.error("preview_nrv_review: %s", e)
-        return api_response(False, None, "Unable to load the NRV review just now. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the NRV review just now. Please try again.") from e
 
 
 @router.post("/nrv-review/post")
@@ -728,7 +734,7 @@ def post_nrv_review(
     """
     assert_client_access(current_user, data.client_id)
     if _USE_MOCK:
-        return api_response(False, None, "Write-downs cannot be posted in the demo without a database.")
+        raise HTTPException(status_code=503, detail="Write-downs cannot be posted in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import nrv_review_service
@@ -748,8 +754,8 @@ def post_nrv_review(
         raise
     except Exception as e:
         _logger.error("post_nrv_review: %s", e)
-        return api_response(False, None, "Unable to post the write-downs just now. The register shows what was recorded; posting "
-                                         "the same sheet again writes down only what is still above the value entered.")
+        raise HTTPException(status_code=500, detail="Unable to post the write-downs just now. The register shows what was recorded; posting "
+                                         "the same sheet again writes down only what is still above the value entered.") from e
     # One audit entry per line, the single door's own event, so an item's trail reads the same whichever door wrote it, and the
     # CA's judgement is kept for a line that wrote nothing down too.
     for kind, rows in (("posted", result["posted"]), ("not_needed", result["not_needed"]), ("failed", result["failed"])):

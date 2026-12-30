@@ -17,6 +17,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
+import type { Body } from "@/lib/api/contract";
 
 type Use = "common" | "exclusively_exempt" | "exclusively_taxable";
 interface Change { id: string; changed_on: string; from_use: Use; to_use: Use; credit_claimed: boolean | null; note: string | null; recorded_by: string | null }
@@ -90,7 +91,7 @@ export function AssetGstUse({ assetId }: { assetId: string }) {
     if (asksClaim && !form.claimed) { setError("Say whether the credit on this asset is claimed."); return; }
     await send(`/api/fixed-assets/${encodeURIComponent(assetId)}/gst-uses`, {
       method: "POST",
-      body: JSON.stringify({ changed_on: form.changed_on, from_use: from, to_use: form.to_use, credit_claimed: asksClaim ? form.claimed === "yes" : null, note: form.note || null }),
+      body: JSON.stringify({ changed_on: form.changed_on, from_use: from, to_use: form.to_use, credit_claimed: asksClaim ? form.claimed === "yes" : null, note: form.note || null } satisfies Body<"POST /api/fixed-assets/{asset_id}/gst-uses">),
     }, "Recorded. The Rule 43 working of that month's GSTR-3B now reads it.", "The change was not recorded.");
   }
 

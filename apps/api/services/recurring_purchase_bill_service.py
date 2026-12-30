@@ -42,6 +42,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
+from core.exceptions import failure_sentence
 from core.observability import capture_soft_failure
 from domain import recurrence as _rec
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
@@ -431,7 +432,8 @@ def _record_run(firm_id: str, template_id: str, occurrence_iso: str,
     if _USE_MOCK:
         rec["id"] = str(uuid.uuid4())
         rec["created_at"] = _now_iso()
-        MOCK_RECURRING_BILL_RUNS.append(rec)
+        # One row an occurrence, as the table's own key holds it: a run that succeeds takes the place of the one that failed.
+        MOCK_RECURRING_BILL_RUNS[:] = [r for r in MOCK_RECURRING_BILL_RUNS if (r["template_id"], r["occurrence_date"]) != (template_id, occurrence_iso)] + [rec]
         return
     db = db or _db()
     try:
@@ -511,12 +513,12 @@ def _generate_one(firm_id: str, template: dict, actor: dict,
     )
 
     from routers.purchase_bills import create_purchase_bill
-    resp = create_purchase_bill(bill_in, actor)
-    if not resp.get("success"):
-        _record_run(firm_id, template["id"], occurrence_iso, None, "failed",
-                    {"error": resp.get("error")}, db)
-        raise HTTPException(status_code=500,
-                            detail=resp.get("error") or "Recurring bill generation failed.")
+    try:
+        resp = create_purchase_bill(bill_in, actor)
+    except Exception as refused:
+        # Kept in the template's history, where the screen sends a person to look; the next run that succeeds writes over it.
+        _record_run(firm_id, template["id"], occurrence_iso, None, "failed", {"error": failure_sentence(refused, action="make this draft")}, db)
+        raise
 
     bill = _stamp_recurring(firm_id, resp["data"], template["id"], occurrence_iso, db)
     _record_run(firm_id, template["id"], occurrence_iso, bill.get("id"), "generated", None, db)
@@ -569,7 +571,7 @@ def _run_template(firm_id: str, t: dict, actor: dict, as_of: date, db) -> dict:
             # cannot generate needs a CA, and advancing past a failure would
             # skip the month silently — the rule migration 377 states.
             _logger.error("recurring bill generation failed (%s/%s): %s", t["id"], occ, e)
-            failed.append({"template_id": t["id"], "occurrence": occ, "error": str(e)})
+            failed.append({"template_id": t["id"], "occurrence": occ, "error": failure_sentence(e, action="make this draft")})
             break
         nxt = next_occurrence(t["frequency"], t["start_date"], nrd)
         _set_next_run(firm_id, t["id"], nxt.isoformat() if nxt else None, db)

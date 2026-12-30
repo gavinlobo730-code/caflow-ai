@@ -35,6 +35,7 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { formatDate } from "@/lib/dates/format";
 import { Toast, fyRange, SalesDebitNote, lookupOriginalInvoices } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Body } from "@/lib/api/contract";
 
 // ── Sales Debit Notes (CGST Act §34(3) — undercharge correction) ───────────
 // The increase-side mirror of CreditNotes/CreditNoteForm above: a customer
@@ -173,7 +174,7 @@ export default function SalesDebitNotes({
     let imported = 0;
     const workedBack: string[] = [];
     for (const note of notes) {
-      const result = await apiCall(noteCreatePath("/api/sales-debit-notes/", importRatesIncludeGst), "POST", note, token);
+      const result = await apiCall(noteCreatePath("/api/sales-debit-notes/", importRatesIncludeGst), "POST", note satisfies Body<"POST /api/sales-debit-notes/">, token);
       if (result.success) workedBack.push(...importNotesOf(result.data));
       if (result.success) imported += 1;
       else errors.push(result.error ?? "Bulk import failed");

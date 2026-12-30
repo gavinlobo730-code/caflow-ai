@@ -9,9 +9,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = join(import.meta.dirname, "..");
-const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
+const read = (rel: string) => withoutTypes(readFileSync(join(WEB, rel), "utf8"));
 
 const SITES: Array<{ file: string; call: RegExp; success: RegExp }> = [
   { file: "components/invoices/InvoiceEditor.tsx", call: /apiCall\("\/api\/sales-invoices\/", "POST"/,
@@ -65,7 +66,7 @@ test("the key is sent in the header the server reads, and a fresh one is inside 
   assert.match(key, /randomUUID\(\)/);
   const shared = read("lib/invoices/shared.ts");
   assert.match(shared, /\.\.\.\(options\.saveKey \? \{ \[SAVE_KEY_HEADER\]: options\.saveKey \} : \{\}\)/);
-  assert.match(read("lib/api/index.ts"), /createJournalEntry: \(data: unknown, saveKey\?: string\)/);
+  assert.match(read("lib/api/index.ts"), /createJournalEntry: \(data: Body<"POST \/api\/accounting\/journal">, saveKey\?: string\)/);
   // a UUID is 36 characters of hex and hyphens: inside [A-Za-z0-9_-]{8,100}
   assert.match("3f2b8a52-1c4e-4d1a-9b7e-0c2f6a1d9e47", /^[A-Za-z0-9_-]{8,100}$/);
 });

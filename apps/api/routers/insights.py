@@ -3,7 +3,7 @@ Legacy /api/insights route — delegates to ai_insights_repository.
 Frontend lib/api/index.ts calls this endpoint; the newer /api/ai-insights
 prefix is also wired for the same repository.
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import can_access_client, filter_by_client
@@ -47,14 +47,14 @@ def update_insight_status(
 ):
     allowed = {"acknowledged", "resolved", "dismissed"}
     if new_status not in allowed:
-        return api_response(False, None, f"status must be one of: {allowed}")
+        raise HTTPException(status_code=422, detail="An insight is acknowledged, resolved or dismissed.")
     firm_id = current_user.get("firm_id")
     # M2: update_status scopes by firm_id only — an unassigned caller could
     # acknowledge/resolve/dismiss another staff member's client's insight by
     # guessing an id. Resolve the row's owner first.
     if _assert_insight_scope(current_user, insight_id) is None:
-        return api_response(False, None, "Insight not found")
+        raise HTTPException(status_code=404, detail="Insight not found")
     updated = ai_insights_repo.update_status(insight_id, new_status, firm_id=firm_id)
     if not updated:
-        return api_response(False, None, "Insight not found")
+        raise HTTPException(status_code=404, detail="Insight not found")
     return api_response(True, {"id": insight_id, "status": new_status})

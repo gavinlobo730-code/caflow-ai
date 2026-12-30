@@ -91,14 +91,14 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
 
   const fetchColumn = useCallback(async (col: PeriodColumn, force?: boolean): Promise<CFColumn> => {
     try {
-      const res = (await cachedReport(
+      const res = await cachedReport(
         // The RANGE is in the key, not the financial year. Keyed on the FY,
         // a switch to Last 3 Months served the FY's cached statement back
         // under the new heading — and every monthly column would collide.
         reportKey([clientId, col.start, col.end, "accrual", "cf"]),
         () => api.accounting.cashFlow({ basis: "accrual", start_date: col.start, end_date: col.end, client_id: clientId }),
         { force },
-      )) as { success: boolean; data: CFData | null };
+      );
       // res.success===false only ever comes from a backend error path.
       if (!res.success || !res.data) return { ...col, data: null, error: true };
       return { ...col, data: res.data, error: false };

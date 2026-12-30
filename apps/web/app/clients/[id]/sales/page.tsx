@@ -49,6 +49,7 @@ import { Toast, type SalesTab } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
 import { usePaintedList } from "@/lib/cache/paintedList";
 import { PaintedListNote } from "@/components/ui/painted-list-note";
+import type { Body } from "@/lib/api/contract";
 
 // Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
 const SalesCycleTab = dynamic(() => import("@/components/sales/SalesCycleTab"), {
@@ -620,10 +621,10 @@ function SalesInvoices({
 
   async function sendInvoice(inv: SalesInvoice, toEmail: string, isResend: boolean) {
     const token = await getAuthToken();
-    const endpoint = isResend
-      ? `/api/sales-invoices/${inv.id}/resend`
-      : `/api/sales-invoices/${inv.id}/send`;
-    const result = await apiCall(endpoint, "POST", { to_email: toEmail || null }, token, { timeoutMs: HELD_DIALOG_MS });
+    const to = { to_email: toEmail || null };
+    const result = isResend
+      ? await apiCall(`/api/sales-invoices/${inv.id}/resend`, "POST", to satisfies Body<"POST /api/sales-invoices/{invoice_id}/resend">, token, { timeoutMs: HELD_DIALOG_MS })
+      : await apiCall(`/api/sales-invoices/${inv.id}/send`, "POST", to satisfies Body<"POST /api/sales-invoices/{invoice_id}/send">, token, { timeoutMs: HELD_DIALOG_MS });
     if (!result.success) throw new Error(result.error ?? "Failed to send invoice");
     showToast(`Invoice ${inv.invoice_no} sent to ${toEmail}`, "success");
     setSendModal(null);
@@ -689,7 +690,7 @@ function SalesInvoices({
         return false;
       }
       try {
-        const result = await apiCall(`/api/sales-invoices/${inv.id}/send`, "POST", { to_email: cust.email }, token);
+        const result = await apiCall(`/api/sales-invoices/${inv.id}/send`, "POST", { to_email: cust.email } satisfies Body<"POST /api/sales-invoices/{invoice_id}/send">, token);
         if (!result.success) throw new Error(result.error ?? "send failed");
         return true;
       } catch (e) {
@@ -857,7 +858,7 @@ function SalesInvoices({
 
     let imported = 0;
     const notes: string[] = [];
-    const result = await apiCall("/api/sales-invoices/bulk", "POST", { invoices: built, rates_include_gst: importRatesIncludeGst }, token);
+    const result = await apiCall("/api/sales-invoices/bulk", "POST", { invoices: built, rates_include_gst: importRatesIncludeGst } satisfies Body<"POST /api/sales-invoices/bulk">, token);
     if (result.success) {
       const data = result.data as {
         created: { invoice_no: string; lines?: unknown[] }[];
@@ -1336,7 +1337,7 @@ function PaymentLinkModal({ invoice, onClose }: { invoice: SalesInvoice; onClose
     let made = false;
     try {
       const token = await getAuthToken();
-      const res = await apiCall("/api/payments/links", "POST", { invoice_id: invoice.id }, token, { timeoutMs: HELD_DIALOG_MS });
+      const res = await apiCall("/api/payments/links", "POST", { invoice_id: invoice.id } satisfies Body<"POST /api/payments/links">, token, { timeoutMs: HELD_DIALOG_MS });
       if (!res.success) throw new Error(res.error ?? "Could not create link");
       setMsg({ text: "Payment link ready", type: "success" });
       made = true;

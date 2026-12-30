@@ -11,8 +11,9 @@ import { Input } from "@/components/ui/field";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { apiCall, getAuthToken } from "@/lib/invoices/shared";
+import type { Body } from "@/lib/api/contract";
 
-export interface Measure { name: string; label: string; why: string }
+export interface Measure { name: Body<"PUT /api/purchase-bills/{bill_id}/item-measures">["name"]; label: string; why: string }
 
 export function ItemMeasures({ clientId, billId, measure, lines, onSaved }: {
   clientId: string; billId: string; measure: Measure; lines: { item_id: string; item_name: string; measure: string | null }[]; onSaved: () => Promise<void> | void;
@@ -28,7 +29,7 @@ export function ItemMeasures({ clientId, billId, measure, lines, onSaved }: {
     try {
       const res = await apiCall(`/api/purchase-bills/${billId}/item-measures`, "PUT", {
         client_id: clientId, name: measure.name, figures: Object.fromEntries(changed.map((i) => [i.item_id, typed[i.item_id].trim() || null])),
-      }, await getAuthToken());
+      } satisfies Body<"PUT /api/purchase-bills/{bill_id}/item-measures">, await getAuthToken());
       if (!res.success) throw new Error(res.error ?? "That was not saved.");
       setTyped({});
       await onSaved();

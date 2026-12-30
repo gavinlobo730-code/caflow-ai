@@ -224,9 +224,9 @@ def view_letter(token: str, request: Request):
 def sign_letter(token: str, body: SignBody, request: Request):
     """Public: record the recipient's electronic acceptance (typed name + consent)."""
     if not body.consent:
-        return api_response(False, None, "Please tick the consent box to accept the engagement.")
+        raise HTTPException(status_code=422, detail="Please tick the consent box to accept the engagement.")
     if not body.signer_name or not body.signer_name.strip():
-        return api_response(False, None, "Please type your full name to sign.")
+        raise HTTPException(status_code=422, detail="Please type your full name to sign.")
 
     db = _db()
     eng = _get_letter_or_http(db, token)
@@ -236,12 +236,10 @@ def sign_letter(token: str, body: SignBody, request: Request):
         # Idempotent — already accepted; return the confirmed state.
         return api_response(True, _public_view(eng, _firm_name(db, eng.get("firm_id"))))
     if status not in _ACTIONABLE:
-        return api_response(False, None,
-                            f"This letter can no longer be signed (current status: {status}).")
+        raise HTTPException(status_code=409, detail=f"This letter can no longer be signed (current status: {status}).")
     # An expired letter must not be signable, even though it is still "Sent".
     if _is_expired(eng):
-        return api_response(False, None,
-                            "This engagement letter has expired. Please contact the firm to request a new copy.")
+        raise HTTPException(status_code=409, detail="This engagement letter has expired. Please contact the firm to request a new copy.")
 
     now = datetime.now(timezone.utc).isoformat()
     update = {
@@ -254,9 +252,11 @@ def sign_letter(token: str, body: SignBody, request: Request):
     }
     try:
         _answer(db, eng, update)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("sign_letter update failed: %s", e)
-        return api_response(False, None, "Could not record your signature. Please try again.")
+        raise HTTPException(status_code=500, detail="Could not record your signature. Please try again.") from e
     eng.update(update)
 
     # `forwarded_for` is the chain AS RECEIVED and is UNVERIFIED — the left of it
@@ -294,8 +294,7 @@ def reject_letter(token: str, body: RejectBody, request: Request):
     if status == "Rejected":
         return api_response(True, _public_view(eng, _firm_name(db, eng.get("firm_id"))))
     if status not in _ACTIONABLE:
-        return api_response(False, None,
-                            f"This letter can no longer be declined (current status: {status}).")
+        raise HTTPException(status_code=409, detail=f"This letter can no longer be declined (current status: {status}).")
 
     now = datetime.now(timezone.utc).isoformat()
     update = {"status": "Rejected", "rejected_at": now, "updated_at": now}
@@ -303,9 +302,11 @@ def reject_letter(token: str, body: RejectBody, request: Request):
         update["rejection_notes"] = body.reason.strip()[:1000]
     try:
         _answer(db, eng, update)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("reject_letter update failed: %s", e)
-        return api_response(False, None, "Could not record your response. Please try again.")
+        raise HTTPException(status_code=500, detail="Could not record your response. Please try again.") from e
     eng.update(update)
 
     _log_engagement_event(db, eng["id"], eng["firm_id"], "rejected", None,

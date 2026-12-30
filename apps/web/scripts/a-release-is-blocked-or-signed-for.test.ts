@@ -54,7 +54,7 @@ test("the override needs a reason of substance before the button works", () => {
 test("the reason is passed explicitly, not read back from state", () => {
   // Otherwise the retry races the textarea.
   assert.match(code, /async function finalizeRun\(runId: string, overrideReason\?: string\)/);
-  assert.match(code, /JSON\.stringify\(overrideReason \? \{ override_reason: overrideReason \} : \{\}\)/);
+  assert.match(code, /JSON\.stringify\(\(overrideReason \? \{ override_reason: overrideReason \} : \{\}\)/);
 });
 
 test("a plain failure still reaches the CA as an error", () => {

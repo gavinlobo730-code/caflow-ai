@@ -25,6 +25,7 @@ import { errorMessage } from "@/lib/api";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -145,7 +146,7 @@ function RenewDSCModal({ record, onClose, onRenewed }: {
           // crypto token, and sending "" would wipe the serial that identifies
           // which physical device the certificate lives on.
           token_no: tokenNo.trim() || null,
-        }),
+        } satisfies Body<"POST /api/dsc/{dsc_id}/renew">),
       });
       onRenewed(res.data.dsc_record as DSCRecord);
       toast({ title: `Renewed — ${record.holder_name}` });
@@ -255,7 +256,7 @@ function CorrectDSCModal({ record, onClose, onSaved }: {
           issued_date: issuedDate || null,
           expiry_date: expiryDate,
           notes: notes.trim() || null,
-        }),
+        } satisfies Body<"PATCH /api/dsc/{dsc_id}">),
       });
       onSaved(res.data.dsc_record as DSCRecord);
       toast({ title: "Corrected" });
@@ -352,7 +353,7 @@ function AddDSCModal({ onClose, onAdded }: {
           issued_date: issueDate,
           expiry_date: expiryDate,
           notes: notes.trim() || null,
-        }),
+        } satisfies Body<"POST /api/dsc">),
       });
       onAdded(res.data.dsc_record as DSCRecord);
       toast({ title: "DSC record added" });

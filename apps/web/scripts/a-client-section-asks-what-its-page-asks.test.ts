@@ -12,7 +12,7 @@ const read = (...p: string[]) => readFileSync(join(...p), "utf8");
 /** The pair a GET route asks, read from the router; a router-level dependency counts when the route names none. */
 function routePair(router: string, path: string): string {
   const src = read(API, "routers", router);
-  const at = src.indexOf(`@router.get("${path}")`);
+  const at = Math.max(src.indexOf(`@router.get("${path}")`), src.indexOf(`@router.get("${path}", `));   // a route that says what it answers says it here
   assert.ok(at >= 0, `${router} has no GET "${path}"`);
   const next = src.indexOf("@router.", at + 1);
   const own = src.slice(at, next < 0 ? undefined : next).match(/rbac\("([a-z_]+)",\s*"([a-z_]+)"\)/);
@@ -44,7 +44,7 @@ const SECTION_READS: Array<[string, string, string, string, string]> = [
   // The Sales section opens on Sales Invoices, whose panel reads the two unfinished-invoice lists (both ask accounting read).
   ["sales", "sales_invoices.py", "/maintenance/posted-drafts", "components/invoices/UnfinishedInvoicesPanel.tsx", "api.salesInvoices.postedDrafts"],
   // The Purchases list itself reads its table under row security; a bill opened from it is read through the route, which asks the books (POST-A-447).
-  ["purchases", "purchase_bills.py", "/{bill_id}", "components/purchases/PurchaseBillViewDrawer.tsx", "apiGet(`/api/purchase-bills/${billId}`"],
+  ["purchases", "purchase_bills.py", "/{bill_id}", "components/purchases/PurchaseBillViewDrawer.tsx", "(`/api/purchase-bills/${billId}`"],
   ["fixed-assets", "fixed_assets.py", "", "components/fixed-assets/FixedAssetsWorkspace.tsx", "/api/fixed-assets"],
   ["year-end", "year_end.py", "/engagements", "components/year-end/YearEndEngagements.tsx", "/year-end/engagements"],
   // The Payroll section opens on its dashboard, which lists the client's runs (POST-A-447).

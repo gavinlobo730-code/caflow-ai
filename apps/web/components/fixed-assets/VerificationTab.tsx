@@ -23,6 +23,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
+import type { Body } from "@/lib/api/contract";
 
 type FindingKind = "found" | "found_elsewhere" | "not_found" | "damaged";
 const KINDS: FindingKind[] = ["found", "found_elsewhere", "not_found", "damaged"];
@@ -240,7 +241,7 @@ function StartCount({ clientId, onStarted, onCancel }: { clientId: string; onSta
     try {
       const j = await request<Envelope<{ id: string }>>("/api/fixed-assets/verifications", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, verified_on: form.verified_on, counted_by: form.counted_by, note: form.note || null }),
+        body: JSON.stringify({ client_id: clientId, verified_on: form.verified_on, counted_by: form.counted_by, note: form.note || null } satisfies Body<"POST /api/fixed-assets/verifications">),
       });
       if (!j.success || !j.data) { setError(j.error || "The count was not opened."); return; }
       onStarted(j.data.id);
@@ -408,7 +409,7 @@ function FindingEditor({ countId, line, words, onRecorded }: {
     try {
       const j = await request<Envelope<unknown>>(
         `/api/fixed-assets/verifications/${encodeURIComponent(countId)}/findings/${encodeURIComponent(line.asset_id)}`,
-        { method: "PUT", body: JSON.stringify({ finding, found_in: finding === "found_elsewhere" ? foundIn : null, note: note || null }) },
+        { method: "PUT", body: JSON.stringify({ finding, found_in: finding === "found_elsewhere" ? foundIn : null, note: note || null } satisfies Body<"PUT /api/fixed-assets/verifications/{verification_id}/findings/{asset_id}">) },
       );
       if (!j.success) { setError(j.error || "The finding was not recorded."); return; }
       onRecorded();

@@ -56,7 +56,7 @@ test("a page's own apiFetch hands a refusal back as the server's sentence", () =
   // month or another registration with a 422, and the screen read `.error`.
   for (const page of [COMPUTATION, FILING, AS26, COMPLIANCE, MCA, GST]) {
     const src = code(page);
-    const at = src.indexOf("async function apiFetch(");
+    const at = src.search(/async function apiFetch(?:<T = UntypedJson>)?\(/);
     assert.ok(at >= 0, `${page} no longer has its own apiFetch — move this assertion with it`);
     const body = src.slice(at, src.indexOf("\n}", at));
     assert.match(body, /if \(!res\.ok\) return \{ success: false, data: null, error: await errorMessage\(res\) \}/,

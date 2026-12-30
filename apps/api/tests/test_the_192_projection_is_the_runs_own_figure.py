@@ -23,6 +23,7 @@ from fastapi.testclient import TestClient
 
 from tests.e2e_harness import FakeDB
 from core.auth import get_current_user
+from tests._route_answer import from_response
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test"}
 FY = "2026-27"
@@ -295,8 +296,8 @@ def test_an_employee_of_another_firm_is_not_found(app_db):
     client, db = app_db
     db.seed("payroll_employees", {"id": EMP, "firm_id": "F2", "client_id": CLIENT,
                                   "status": "active", "basic_paise": 1_00_000_00})
-    body = _get(client).json()
-    assert body["success"] is False
+    body = from_response(_get(client))
+    assert body["success"] is False and body["status_code"] == 404
     assert body["error"] == "Employee not found"
 
 

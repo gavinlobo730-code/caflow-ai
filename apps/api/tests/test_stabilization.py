@@ -9,6 +9,7 @@ Stabilization tests — verifies every router fixed in the post-PR-46 sweep:
 """
 import pytest
 from unittest.mock import patch
+from tests._route_answer import answer
 
 FIRM_A = "firm-001"
 FIRM_B = "firm-999"
@@ -121,15 +122,15 @@ class TestLegacyInsightsRouter:
 
     def test_invalid_status_rejected(self):
         from routers.insights import update_insight_status
-        result = update_insight_status(insight_id="ins-1", new_status="deleted", current_user=USER_A)
-        assert result["success"] is False
+        result = answer(update_insight_status, insight_id="ins-1", new_status="deleted", current_user=USER_A)
+        assert result["success"] is False and result["status_code"] == 422
 
     def test_insight_not_found_returns_failure(self):
         from routers.insights import update_insight_status
         with patch("routers.insights.ai_insights_repo") as mock_repo:
             mock_repo.update_status.return_value = None
-            result = update_insight_status(insight_id="bad-id", new_status="acknowledged", current_user=USER_A)
-        assert result["success"] is False
+            result = answer(update_insight_status, insight_id="bad-id", new_status="acknowledged", current_user=USER_A)
+        assert result["success"] is False and result["status_code"] == 404
 
 
 # ─── 5. Client workspace ─────────────────────────────────────────────────────

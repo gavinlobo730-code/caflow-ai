@@ -41,6 +41,7 @@ import { GoodsReturnedChoice } from "@/components/inventory/GoodsReturnedChoice"
 import type { GoodsReturned } from "@/lib/inventory/goodsReturned";
 import { useNamesGoods } from "@/lib/inventory/useNamesGoods";
 import { useSaveKey } from "@/lib/api/saveKey";
+import type { Body, Data } from "@/lib/api/contract";
 // Vendor-payment modes — must match the purchase_payments.payment_mode CHECK
 // constraint (migration 050, widened by 161: bank/cash/cheque/upi/neft/rtgs/
 // online). Identical to the sales-side receipt modes.
@@ -54,8 +55,6 @@ const PB_STATUS_BADGE: Record<string, string> = {
   cancelled: "bg-state-done-surface text-state-done",
 };
 
-interface JournalLine { account_name?: string; account_id?: string; debit_paise: number; credit_paise: number }
-interface JournalEntry { id: string; lines?: JournalLine[] }
 
 function DetailRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
@@ -126,7 +125,7 @@ export function PurchaseBillViewDrawer({
   const [error, setError] = useState(false);
 
   const [showJournal, setShowJournal] = useState(false);
-  const [journal, setJournal] = useState<JournalEntry | null>(null);
+  const [journal, setJournal] = useState<Data<"GET /api/accounting/journal/{entry_id}"> | null>(null);
   const [journalLoading, setJournalLoading] = useState(false);
   const [attachmentLoading, setAttachmentLoading] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
@@ -139,7 +138,7 @@ export function PurchaseBillViewDrawer({
     try {
       const token = await getAuthToken();
       const [d, tl] = await Promise.all([
-        apiGet(`/api/purchase-bills/${billId}`, token),
+        apiGet<Data<"GET /api/purchase-bills/{bill_id}">>(`/api/purchase-bills/${billId}`, token),
         apiGet(documentActivityUrl(clientId, "purchase_bill", billId), token),
       ]);
       if (!d.success || !d.data) { setError(true); return; }
@@ -175,12 +174,12 @@ export function PurchaseBillViewDrawer({
         // date-windowed LIST search. GET /api/accounting/journal (the list
         // route) reads MOCK_JOURNAL_ENTRIES only, in every deployment, so it
         // always came back with zero rows here (apex-sales-purchases-01).
-        const r = await apiGet(`/api/accounting/journal/${bill.journal_entry_id}`, token);
+        const r = await apiGet<Data<"GET /api/accounting/journal/{entry_id}">>(`/api/accounting/journal/${bill.journal_entry_id}`, token);
         // `{}` is truthy, so a bare `r.data as JournalEntry` would pass an
         // `if (!journal)` guard straight through and then throw on
         // `journal.lines.map(...)` — objectWithLists both kind-checks `data`
         // and guarantees `lines` is a real array either way.
-        setJournal(r.success ? objectWithLists<JournalEntry>(r.data, "lines") : null);
+        setJournal(r.success ? objectWithLists(r.data, "lines") : null);
       } catch {
         onToast("Unable to load the journal entry", "error");
       } finally {
@@ -543,7 +542,7 @@ function RecordVendorPaymentModal({ bill, clientId, outstanding, onClose, onDone
         // ACC-03 — see components/banking/PaymentAccountPicker. Without it the
         // resolver falls through to the firm's generic Bank ledger.
         bank_account_id: payFromAccountId || undefined,
-      }, token, { saveKey: saveKey.current() });
+      } satisfies Body<"POST /api/purchase-payments">, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to record payment");
       saveKey.renew();
       onDone();
@@ -621,7 +620,7 @@ function CreateDebitNoteModal({ bill, clientId, onClose, onDone, onError }: {
         is_reverse_charge: !!bill.is_reverse_charge,
         reason: reason.trim() || undefined,
         goods_returned: namesGoods && goodsReturned !== null ? goodsReturned : undefined,
-      }, token, { saveKey: saveKey.current() });
+      } satisfies Body<"POST /api/debit-notes/">, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to create debit note");
       saveKey.renew();
       const data = r.data as { debit_note_no?: string; dn_no?: string } | null;
@@ -683,7 +682,7 @@ function CreatePurchaseCreditNoteModal({ bill, clientId, onClose, onDone, onErro
         is_interstate: !!bill.is_interstate,
         is_reverse_charge: !!bill.is_reverse_charge,
         reason: reason.trim() || undefined,
-      }, token, { saveKey: saveKey.current() });
+      } satisfies Body<"POST /api/purchase-credit-notes/">, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to create credit note");
       saveKey.renew();
       const data = r.data as { credit_note_no?: string } | null;

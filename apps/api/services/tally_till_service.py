@@ -21,7 +21,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all_in
 from core.db_provider import privileged_for
-from core.exceptions import document_failure_detail
+from core.exceptions import document_failure_detail, refusal_sentence
 from domain.accounting.for_cash import CASH_PURCHASES, CASH_SALES
 from domain.spreadsheet_cells import fold_name
 from models.invoices import PurchasePaymentIn, ReceiptIn
@@ -145,7 +145,7 @@ def put_till_money(db: Any, *, firm_id: str, client_id: str, items: list[dict], 
         except _Left as why:
             refused.setdefault((kind, str(why)), []).append(name)
         except HTTPException as why:
-            refused.setdefault((kind, str(why.detail)), []).append(name)
+            refused.setdefault((kind, refusal_sentence(why)), []).append(name)
         except Exception as why:                                                # noqa: BLE001 - said on this one, and the rest go on
             _logger.exception("The money of a %s for cash of client %s was not recorded", kind, client_id)
             refused.setdefault((kind, document_failure_detail(why, action="record this")), []).append(name)

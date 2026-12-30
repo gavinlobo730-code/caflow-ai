@@ -16,8 +16,10 @@ import { announceRequest } from "@/lib/api/writeSignal";
 import { exportQuery, type ExportFormat, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
 import { recordsUrl, type RecordsOf } from "@/lib/einvoice/invoiceRecords";
 import { completionBody, movementBody, type EwayMovement } from "@/lib/einvoice/ewayMovement";
+import type { Answer, Body, Data } from "@/lib/api/contract";
 // What a refusal carries beside its sentence (POST-A-033), for a page with its own fetch; `errorMessage` below says the sentence.
-export { refusalData } from "@/lib/api/refusal";
+import { refusalData } from "@/lib/api/refusal";
+export { refusalData };
 
 export const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -1893,24 +1895,6 @@ export type GSTR1AmendmentsReport = {
   ca_review_required?: boolean;
 };
 
-export type GSTR1WithAmendments = {
-  payload?: Record<string, unknown>;
-  /** What is uploaded: `payload` less what a quarterly filer furnished early (POST-A-850). */
-  file_payload?: Record<string, unknown>;
-  iff_furnished?: IffQuarterFile | null;
-  amendments?: {
-    sections: string[];
-    counts: Record<string, number>;
-    source_periods: string[];
-    expired: GSTR1AmendmentsReport["expired"];
-    needs_decision: Array<Record<string, unknown>>;
-    carry_forward: Array<Record<string, unknown>>;
-    closing_soon: GSTR1AmendmentsReport["closing_soon"];
-  };
-  ca_review_required?: boolean;
-  [key: string]: unknown;
-};
-
 // ── The ITC register and Table 11 advances (GST-13) ──────────────────────────
 
 /** The four heads a reversal or reclaim is declared under. NO taxable value:
@@ -2326,6 +2310,8 @@ export type JournalLineIO = {
   party_name?: string | null;
   settles_no?: string | null;
 };
+/** A journal line as it is sent: what the route takes, without the id and the two names the answer carries. */
+export type JournalLineSent = Body<"POST /api/accounting/journal">["lines"][number];
 
 /** What the journal editor offers a line on Trade Receivables or Trade Payables. `parties` is null until one of the two kinds is asked for. */
 export type JournalParties = {
@@ -3268,10 +3254,7 @@ export type EwayPortalFiles = {
   files: { name: string; gstin: string; documents: number; content: string }[];
 };
 /** One vehicle, for the bills whose goods go on in it. */
-export type EwayVehicleChange = {
-  reason: number; from_place: string; from_state?: string; transport_mode: string; vehicle_number?: string; vehicle_type?: string;
-  transport_doc_no?: string; transport_doc_date?: string; remark?: string;
-};
+export type EwayVehicleChange = Omit<Body<"POST /api/eway-bill/vehicle-file">, "client_id" | "record_ids">;
 export type EwayBillRecordWindow = {
   records: EwayBillRecordRow[]; returned: number; has_more: boolean; limit: number; max_limit: number;
 };
@@ -3305,7 +3288,7 @@ export type AgeingSchedule = {
   unbilled_reviewed_on: string | null;
   gaps: { code: string; message: string }[];
   /** The two kinds of doubtful receivable Division II asks for. Absent for a client on Division I. */
-  credit_risks?: { key: string; label: string }[];
+  credit_risks?: { key: Answer<"POST /api/accounting/schedule-iii/ageing/classify", "credit_risk">; label: string }[];
 };
 
 export type AgeingDocument = {
@@ -3608,7 +3591,7 @@ export type BillOfEntryWrite = {
   duty_expense_account_id?: string | null;
   notes?: string | null;
   is_deferred?: boolean;
-  deferral_class?: string | null;
+  deferral_class?: Body<"POST /api/bills-of-entry">["deferral_class"];
   returned_for_payment_on?: string | null;
   duty_due_on?: string | null;
   tax_waiting_account_id?: string | null;
@@ -4609,7 +4592,7 @@ export type AgeingClassifyBody = {
   is_disputed?: boolean;
   considered_doubtful?: boolean;
   /** Naming a kind marks the invoice doubtful too; null un-says the kind and leaves it doubtful. */
-  credit_risk?: string | null;
+  credit_risk?: "increased" | "impaired" | null;
   msme_status?: "micro" | "small" | "medium" | "not_registered" | null;
   msme_registration_no?: string | null;
   /** Marks a GL account as holding unbilled dues. 'receivable' is an ASSET
@@ -4801,12 +4784,13 @@ export async function request<T>(path: string, requestOptions?: RequestOptions):
     }
   }
   if (!res.ok) {
+    const beside = await refusalData(res);
     const message = await errorMessage(res);
     // The server says the account is closed (a firm suspended or deleted, a person removed or signed out): sign the
     // person out at once and say so, instead of leaving them on a screen that can load nothing (POST-A-482).
     const closed = closedAccountReason(res.status, message);
     if (closed) void endSessionBecause(closed);
-    throw new Error(message);
+    throw new ApiRefusal(message, typeof beside?.code === "string" ? beside.code : null, beside);
   }
   // A proxy's page that arrives with a 200 is not JSON, and the browser's own "Unexpected token '<'…" is not a sentence for a person
   // (POST-A-406): `jsonPlain` says that the answer was not the product's, and for a change that it is not known whether it went through.
@@ -4896,19 +4880,24 @@ async function errorSentence(res: Response): Promise<string> {
   return body.trim() ? `API error ${res.status}: ${body}` : `API error ${res.status}`;
 }
 
-/** A refusal the server sent as `{message, code}`, carrying its code.
+/** A refusal the server sent, as `request()` throws it: its sentence, its code, and whatever else it carried beside them.
  *
  *  `errorMessage` flattens a structured detail for DISPLAY, which is what most
  *  screens need. A screen that can offer the way past a refusal needs to know
  *  WHICH refusal it was, and matching on the wording of a sentence written for
  *  a human is how a message becomes unfixable — change the sentence and the
- *  behaviour silently changes with it. So the code travels beside the text. */
+ *  behaviour silently changes with it. So the code travels beside the text, and
+ *  so does the rest: what stands in the way of a client's permanent delete is a
+ *  list, and the screen that took it out of the error's TEXT went on finding
+ *  nothing from the day that text became the sentence alone (POST-A-033). */
 export class ApiRefusal extends Error {
   readonly code: string | null;
-  constructor(message: string, code: string | null) {
+  readonly data: Record<string, unknown> | null;
+  constructor(message: string, code: string | null, data: Record<string, unknown> | null = null) {
     super(message);
     this.name = "ApiRefusal";
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -6255,7 +6244,7 @@ export const api = {
                      basis?: string; months?: number[] | null }>;
       note?: string | null;
     }) => request<ApiResp<{ state: string; effective_from: string; bands: number }>>(
-      "/api/payroll/statutory-values/pt", { method: "PUT", body: JSON.stringify(body) }),
+      "/api/payroll/statutory-values/pt", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/statutory-values/pt">) }),
     removePtSlabs: (state: string, effectiveFrom: string) =>
       request<ApiResp<{ deleted: boolean }>>(
         `/api/payroll/statutory-values/pt?state=${encodeURIComponent(state)}` +
@@ -6269,7 +6258,7 @@ export const api = {
       no_article?: boolean; article_ref?: string | null; notes?: string | null;
       rate_condition?: string | null; second_rate_bps?: number | null; second_rate_condition?: string | null;
     }) => request<ApiResp<TreatyRateRow>>("/api/tds/treaty-rates", {
-      method: "PUT", body: JSON.stringify(body),
+      method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/tds/treaty-rates">),
     }),
     remove: (id: string) => request<ApiResp<{ deleted: string }>>(
       `/api/tds/treaty-rates/${id}`, { method: "DELETE" }),
@@ -6342,10 +6331,10 @@ export const api = {
     entities: (search?: string, limit: number = 200) =>
       request<ApiResp<unknown>>(
         `/api/relationships/entities?limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ""}`),
-    addRole: (entityId: string, body: unknown) =>
+    addRole: (entityId: string, body: Body<"POST /api/relationships/entities/{entity_id}/roles">) =>
       request<ApiResp<ClientEntityRole>>(
         `/api/relationships/entities/${encodeURIComponent(entityId)}/roles`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/relationships/entities/{entity_id}/roles">) }),
     removeRole: (roleId: string) =>
       request<ApiResp<unknown>>(
         `/api/relationships/roles/${encodeURIComponent(roleId)}`, { method: "DELETE" }),
@@ -6356,10 +6345,9 @@ export const api = {
     reviewCrossClientMatch: (matchId: string, isConfirmed: boolean) =>
       request<ApiResp<CrossClientMatch>>(
         `/api/relationships/cross-client-matches/${encodeURIComponent(matchId)}/review`,
-        { method: "PATCH", body: JSON.stringify({ is_confirmed: isConfirmed }) }),
+        { method: "PATCH", body: JSON.stringify({ is_confirmed: isConfirmed } satisfies Body<"PATCH /api/relationships/cross-client-matches/{match_id}/review">) }),
     detectMatches: () =>
-      request<ApiResp<unknown>>("/api/relationships/cross-client-matches/detect",
-        { method: "POST", body: JSON.stringify({}) }),
+      request<ApiResp<unknown>>("/api/relationships/cross-client-matches/detect", { method: "POST" }),
   },
 
   /** Scheduled reports (PRE-B-002): what a schedule may hold, who a client's report may go to, and the reports the daily run
@@ -6377,20 +6365,20 @@ export const api = {
         `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/files/${format}`),
     send: (runId: string) =>
       request<ApiResp<{ status: string; sent_to: string[]; not_reached: string[]; problem: string | null }>>(
-        `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/send`, { method: "POST", body: JSON.stringify({}) }),
+        `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/send`, { method: "POST", body: JSON.stringify({} satisfies Body<"POST /api/scheduled-reports/runs/{run_id}/send">) }),
     dismiss: (runId: string) =>
       request<ApiResp<{ status: string }>>(
-        `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/dismiss`, { method: "POST", body: JSON.stringify({}) }),
+        `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/dismiss`, { method: "POST" }),
     /** The schedules themselves, written by the server only: the client, the report, the frequency, the day and every recipient
      *  are judged before a schedule is made, and one is switched on only where the daily run would prepare it. */
     schedules: () => request<ApiResp<{ schedules: ScheduledReportSchedule[] }>>("/api/scheduled-reports/schedules"),
     createSchedule: (body: {
       client_id: string; report_type: string; frequency: string; day_of_month: number; recipients: string[];
     }) => request<ApiResp<ScheduledReportSchedule>>("/api/scheduled-reports/schedules",
-      { method: "POST", body: JSON.stringify(body) }),
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/scheduled-reports/schedules">) }),
     switchSchedule: (scheduleId: string, isActive: boolean) =>
       request<ApiResp<ScheduledReportSchedule>>(`/api/scheduled-reports/schedules/${encodeURIComponent(scheduleId)}`,
-        { method: "PATCH", body: JSON.stringify({ is_active: isActive }) }),
+        { method: "PATCH", body: JSON.stringify({ is_active: isActive } satisfies Body<"PATCH /api/scheduled-reports/schedules/{schedule_id}">) }),
     deleteSchedule: (scheduleId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(`/api/scheduled-reports/schedules/${encodeURIComponent(scheduleId)}`,
         { method: "DELETE" }),
@@ -6405,8 +6393,8 @@ export const api = {
      *  read a field the endpoint does not serve. */
     list: () => request<ApiResp<{ clients: ClientSummary[]; total: number }>>("/api/clients"),
     getWorkspace: (id: string) => request(`/api/clients/${id}`),
-    create: (body: unknown) => request("/api/clients", { method: "POST", body: JSON.stringify(body) }),
-    update: (id: string, body: unknown) => request(`/api/clients/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    create: (body: Body<"POST /api/clients">) => request("/api/clients", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/clients">) }),
+    update: (id: string, body: Body<"PATCH /api/clients/{client_id}">) => request(`/api/clients/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/clients/{client_id}">) }),
     archive: (id: string) => request(`/api/clients/${id}/archive`, { method: "POST" }),
     restore: (id: string) => request(`/api/clients/${id}/restore`, { method: "POST" }),
     permanentDelete: (id: string) => request(`/api/clients/${id}`, { method: "DELETE" }),
@@ -6441,11 +6429,11 @@ export const api = {
       billing_cycle: string; start_date: string; status?: string;
       notes?: string | null;
     }) => request<ApiResp<{ engagement: FeeEngagement }>>("/api/engagements", {
-      method: "POST", body: JSON.stringify(body),
+      method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/engagements">),
     }),
-    update: (id: string, body: Record<string, unknown>) =>
+    update: (id: string, body: Body<"PATCH /api/engagements/{engagement_id}">) =>
       request<ApiResp<{ engagement: FeeEngagement }>>(`/api/engagements/${id}`, {
-        method: "PATCH", body: JSON.stringify(body),
+        method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/engagements/{engagement_id}">),
       }),
     // The billing-rate OVERRIDE for time recorded against this engagement
     // (practice_management-11). Its own door because PATCH drops every null, so
@@ -6454,7 +6442,7 @@ export const api = {
     setBillableRate: (id: string, billableRatePaise: number | null) =>
       request<ApiResp<{ engagement_id: string; billable_rate_paise: number | null }>>(
         `/api/engagements/${id}/billable-rate`, {
-          method: "PUT", body: JSON.stringify({ billable_rate_paise: billableRatePaise }),
+          method: "PUT", body: JSON.stringify({ billable_rate_paise: billableRatePaise } satisfies Body<"PUT /api/engagements/{engagement_id}/billable-rate">),
         }),
     /** Every engagement the caller can see with its hour and fee budget, what of each its time entries have used and whether it
      *  has reached its alert level (POST-B-325). Use is worked out by the server on this read. */
@@ -6462,7 +6450,7 @@ export const api = {
     /** Set or clear an engagement's budget: minutes, paise and a percentage, each null to clear. */
     setBudget: (id: string, body: { budget_minutes: number | null; budget_fee_paise: number | null; budget_alert_percent: number | null }) =>
       request<ApiResp<{ engagement_id: string; budget_minutes: number | null; budget_fee_paise: number | null; budget_alert_percent: number | null }>>(
-        `/api/engagements/${encodeURIComponent(id)}/budget`, { method: "PUT", body: JSON.stringify(body) }),
+        `/api/engagements/${encodeURIComponent(id)}/budget`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/engagements/{engagement_id}/budget">) }),
   },
   compliance: {
     // Recording that a calendar obligation was filed — and, for a GST return,
@@ -6492,11 +6480,11 @@ export const api = {
       due_date: string;
       /** The ITR form the CA picked: the obligation's kind is the bare "ITR". */
       notes?: string | null;
-    }) => request<ApiResp<Record<string, unknown>>>("/api/compliance/calendar", { method: "POST", body: JSON.stringify(body) }),
+    }) => request<ApiResp<Record<string, unknown>>>("/api/compliance/calendar", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/compliance/calendar">) }),
     markFiled: (recordId: string, body: { filed_date: string; arn?: string | null }) =>
       request<ApiResp<MarkFiledResult>>(
         `/api/compliance/calendar/${encodeURIComponent(recordId)}/filed`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/compliance/calendar/{record_id}/filed">) }),
     /** Every GST due date for one period, from services/compliance_engine.py —
      *  the single source CLAUDE.md names for every date in this product. The
      *  method existed and nothing called it, while app/gst/page.tsx computed
@@ -6547,9 +6535,9 @@ export const api = {
     notices: (clientId?: string) =>
       request<ApiResp<{ notices: IncomeTaxNotice[] }>>(`/api/income-tax/notices${clientId ? `?client_id=${encodeURIComponent(clientId)}` : ""}`),
     recordNotice: (body: IncomeTaxNoticeTyped) =>
-      request<ApiResp<{ notice: IncomeTaxNotice & { task_created: boolean; task_wanted: boolean } }>>("/api/income-tax/notices", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<{ notice: IncomeTaxNotice & { task_created: boolean; task_wanted: boolean } }>>("/api/income-tax/notices", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/income-tax/notices">) }),
     setNoticeStatus: (noticeId: string, status: IncomeTaxNoticeStatus) =>
-      request<ApiResp<{ notice: IncomeTaxNotice & { response_task_open: boolean } }>>(`/api/income-tax/notices/${noticeId}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+      request<ApiResp<{ notice: IncomeTaxNotice & { response_task_open: boolean } }>>(`/api/income-tax/notices/${noticeId}`, { method: "PATCH", body: JSON.stringify({ status } satisfies Body<"PATCH /api/income-tax/notices/{notice_id}">) }),
     removeNotice: (noticeId: string) =>
       request<ApiResp<{ deleted: boolean; documents_left_behind: number; response_task_open: boolean }>>(`/api/income-tax/notices/${noticeId}`, { method: "DELETE" }),
     /** File the notice's own document (`slot` "notice") or the reply to it ("response") against a tax notice. The server
@@ -6616,9 +6604,7 @@ export const api = {
       return request<ApiResp<RegimeElectionAnswer>>(`/api/income-tax/regime-election?${p.toString()}`);
     },
     /** Record what a client did about the regime option in one year, or replace what was recorded for it. Files nothing. */
-    recordRegimeElection: (body: {
-      client_id: string; financial_year: string; action: string; form_10iea_filed_on: string | null; form_10iea_acknowledgement: string | null;
-    }) => request<ApiResp<RegimeElectionRecord>>("/api/income-tax/regime-election", { method: "PUT", body: JSON.stringify(body) }),
+    recordRegimeElection: (body: Body<"PUT /api/income-tax/regime-election">) => request<ApiResp<RegimeElectionRecord>>("/api/income-tax/regime-election", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/income-tax/regime-election">) }),
     removeRegimeElection: (client_id: string, financial_year: string) =>
       request<ApiResp<RegimeElectionRecord>>(
         `/api/income-tax/regime-election?${new URLSearchParams({ client_id, financial_year })}`, { method: "DELETE" }),
@@ -6676,7 +6662,7 @@ export const api = {
     /** State what an earlier return disallowed on a carried-over bill; null takes the statement back. */
     stateEarlierDisallowance: (body: { client_id: string; bill_id: string; disallowed_paise: number | null }) =>
       request<ApiResp<{ bill_id: string; disallowed_paise: number | null }>>(
-        "/api/income-tax/msme-43bh/carried-over", { method: "PUT", body: JSON.stringify(body) }),
+        "/api/income-tax/msme-43bh/carried-over", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/income-tax/msme-43bh/carried-over">) }),
     /** The same working as a server-made PDF or spreadsheet (POST-B-171), headed by the practice and the client. */
     msme43bhExport: (client_id: string, fy: string, format: "pdf" | "xlsx", bankRateBps?: number) =>
       downloadFile(
@@ -6715,11 +6701,11 @@ export const api = {
     clause40Setup: (client_id: string) =>
       request<ApiResp<Clause40Setup>>(`/api/income-tax/form-3cd/clause-40?${new URLSearchParams({ client_id })}`),
     /** What the client's business is, or null to take it back. */
-    recordClause40Concern: (body: { client_id: string; concern: string | null }) =>
-      request<ApiResp<Clause40Setup>>("/api/income-tax/form-3cd/clause-40", { method: "PUT", body: JSON.stringify(body) }),
+    recordClause40Concern: (body: Body<"PUT /api/income-tax/form-3cd/clause-40">) =>
+      request<ApiResp<Clause40Setup>>("/api/income-tax/form-3cd/clause-40", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/income-tax/form-3cd/clause-40">) }),
     /** Mark one ledger as a part of the cost of making goods, or null to take the mark away. */
-    recordClause40Ledger: (body: { client_id: string; account_id: string; part: string | null }) =>
-      request<ApiResp<Clause40Setup>>("/api/income-tax/form-3cd/clause-40/ledger", { method: "PUT", body: JSON.stringify(body) }),
+    recordClause40Ledger: (body: Body<"PUT /api/income-tax/form-3cd/clause-40/ledger">) =>
+      request<ApiResp<Clause40Setup>>("/api/income-tax/form-3cd/clause-40/ledger", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/income-tax/form-3cd/clause-40/ledger">) }),
     /** Record the CA's own answer for a clause this product does not derive.
      *  A code that IS derivable is stored but never rendered in its place —
      *  the GET only reads a manual entry for a code it could not resolve. */
@@ -6729,7 +6715,7 @@ export const api = {
     }) =>
       request<ApiResp<{ clauses_json: Record<string, unknown>; status: string }>>(
         `/api/income-tax/form-3cd?client_id=${encodeURIComponent(client_id)}&fy=${encodeURIComponent(fy)}`,
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/income-tax/form-3cd">) }),
   },
   /** The batch bill upload and its review queue (POST-B-083): each file is read in the background into a DRAFT bill. */
   billUploads: {
@@ -6742,7 +6728,7 @@ export const api = {
     },
     list: (clientId: string) => request<ApiResp<{ items: BillUploadItem[]; waiting: BillUploadWaiting }>>(`/api/purchase-bills/uploads?${new URLSearchParams({ client_id: clientId })}`),
     pickVendor: (itemId: string, vendorId: string) => request<ApiResp<BillUploadItem>>(
-      `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/vendor`, { method: "POST", body: JSON.stringify({ vendor_id: vendorId }) }),
+      `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/vendor`, { method: "POST", body: JSON.stringify({ vendor_id: vendorId } satisfies Body<"POST /api/purchase-bills/uploads/{item_id}/vendor">) }),
     readAgain: (itemId: string) => request<ApiResp<BillUploadItem>>(
       `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/read-again`, { method: "POST" }),
     /** A person's answer about a bill that looks already entered: another bill (its draft is made), or the same one (it is set aside). */
@@ -6757,7 +6743,7 @@ export const api = {
   documentAcceptance: {
     ask: (documentId: string, body: { recipient_name: string; days: number }) =>
       request<ApiResp<{ request: DocumentAcceptanceRequest; link: string | null; note: string }>>(
-        `/api/document-acceptance/documents/${encodeURIComponent(documentId)}`, { method: "POST", body: JSON.stringify(body) }),
+        `/api/document-acceptance/documents/${encodeURIComponent(documentId)}`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/document-acceptance/documents/{document_id}">) }),
     list: (documentId: string) =>
       request<ApiResp<{ requests: DocumentAcceptanceRequest[] }>>(`/api/document-acceptance/documents/${encodeURIComponent(documentId)}`),
     withdraw: (requestId: string) =>
@@ -6769,9 +6755,11 @@ export const api = {
   keptDocuments: {
     of: (kind: PaperKind, recordId: string) => request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].papers(recordId)),
     keep: (kind: PaperKind, recordId: string, paper: KeptDocument) =>
-      request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].papers(recordId), { method: "POST", body: JSON.stringify(paper) }),
+      request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].papers(recordId),
+        { method: "POST", body: JSON.stringify(paper satisfies Body<`POST /api/kept-documents/${PaperKind}/{record_id}`>) }),
     takeOff: (kind: PaperKind, recordId: string, paper: KeptDocument) =>
-      request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].takeOff(recordId), { method: "POST", body: JSON.stringify({ url: paper.url ?? null, document_id: paper.document_id ?? null }) }),
+      request<ApiResp<RecordPapers>>(PAPER_ROUTES[kind].takeOff(recordId), { method: "POST",
+        body: JSON.stringify({ url: paper.url ?? null, document_id: paper.document_id ?? null } satisfies Body<`POST /api/kept-documents/${PaperKind}/{record_id}/remove`>) }),
   },
   clientDocuments: {
     /** Newest first. `withLinks` signs a link for every document in one request (the vault shows them all). */
@@ -6805,12 +6793,12 @@ export const api = {
     /** Rename, move, retype or re-year a document; the server makes the change to every live version of it (POST-A-203). */
     update: (docId: string, details: ClientDocumentDetails) =>
       request<ApiResp<{ document: ClientDocumentRow; versions_changed: number }>>(`/api/client-documents/${docId}`, {
-        method: "PATCH", body: JSON.stringify(details),
+        method: "PATCH", body: JSON.stringify(details satisfies Body<"PATCH /api/client-documents/{doc_id}">),
       }),
     /** The six built-in types and the firm's own. */
     types: () => request<ApiResp<{ built_in: string[]; firm_types: ClientDocumentType[] }>>(`/api/client-documents/types`),
     addType: (name: string) =>
-      request<ApiResp<{ type: ClientDocumentType }>>(`/api/client-documents/types`, { method: "POST", body: JSON.stringify({ name }) }),
+      request<ApiResp<{ type: ClientDocumentType }>>(`/api/client-documents/types`, { method: "POST", body: JSON.stringify({ name } satisfies Body<"POST /api/client-documents/types">) }),
     removeType: (typeId: string) =>
       request<ApiResp<{ removed: ClientDocumentType }>>(`/api/client-documents/types/${encodeURIComponent(typeId)}`, { method: "DELETE" }),
   },
@@ -6820,7 +6808,7 @@ export const api = {
     saveRule: (rule: { automatic_on: boolean; chase_every_days: number; chase_at_most: number; message: string | null;
       deadline_kinds: string[]; deadline_days_before: number[]; deadline_message: string | null }) =>
       request<ApiResp<{ firm_id: string; rule: ClientReminderRule }>>("/api/client-reminders/rule", {
-        method: "PUT", body: JSON.stringify(rule),
+        method: "PUT", body: JSON.stringify(rule satisfies Body<"PUT /api/client-reminders/rule">),
       }),
   },
   /** The Tax Audit tracker (POST-B-014). The server asks the approver rule, the dates and the one-audit-per-year rule, and an
@@ -6833,10 +6821,10 @@ export const api = {
         `/api/income-tax/tax-audits/existing?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
     create: (body: TaxAuditSave & { client_id: string; financial_year: string }) =>
       request<ApiResp<{ audit: unknown; obligation: ObligationOutcome | null }>>("/api/income-tax/tax-audits",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/income-tax/tax-audits">) }),
     update: (auditId: string, body: TaxAuditSave) =>
       request<ApiResp<{ audit: unknown; obligation: ObligationOutcome | null }>>(
-        `/api/income-tax/tax-audits/${encodeURIComponent(auditId)}`, { method: "PATCH", body: JSON.stringify(body) }),
+        `/api/income-tax/tax-audits/${encodeURIComponent(auditId)}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/income-tax/tax-audits/{audit_id}">) }),
   },
   /** A client's loans and fixed deposits (POST-B-014): listed for the clients the caller reaches and recorded by the server. */
   loansAndDeposits: {
@@ -6844,13 +6832,13 @@ export const api = {
     deposits: () => request<ApiResp<{ deposits: unknown[] }>>("/api/accounting/fixed-deposits"),
     /** A loan's repayment schedule, kept or worked out by the server (POST-B-240). */
     schedule: (loanId: string) => request<ApiResp<unknown>>(`/api/accounting/loans/${encodeURIComponent(loanId)}/schedule`),
-    keepSchedule: (loanId: string, body: Record<string, unknown>) =>
-      request<ApiResp<unknown>>(`/api/accounting/loans/${encodeURIComponent(loanId)}/schedule`, { method: "PUT", body: JSON.stringify(body) }),
+    keepSchedule: (loanId: string, body: Body<"PUT /api/accounting/loans/{loan_id}/schedule">) =>
+      request<ApiResp<unknown>>(`/api/accounting/loans/${encodeURIComponent(loanId)}/schedule`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/accounting/loans/{loan_id}/schedule">) }),
     removeSchedule: (loanId: string) => request<ApiResp<unknown>>(`/api/accounting/loans/${encodeURIComponent(loanId)}/schedule`, { method: "DELETE" }),
     atTheYearEnd: (clientId: string, financialYear: string) =>
       request<ApiResp<unknown>>(`/api/accounting/loans/year-end?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
-    recordLoan: (body: Record<string, unknown>) =>
-      request<ApiResp<{ loan: unknown }>>("/api/accounting/loans", { method: "POST", body: JSON.stringify(body) }),
+    recordLoan: (body: Body<"POST /api/accounting/loans">) =>
+      request<ApiResp<{ loan: unknown }>>("/api/accounting/loans", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/accounting/loans">) }),
     /** What the deposit's own terms give, by the rule the record is made with; a 422 names the term still needed. */
     depositMaturity: (p: { principal_paise: number; annual_rate_bps: number; start_date: string; maturity_date: string; interest_terms: string;
       compounding_months: number | null; days_left_terms: string | null }) => {
@@ -6859,23 +6847,23 @@ export const api = {
       return request<ApiResp<{ maturity_amount_paise: number; whole_periods: number; days_left: number; worked: string }>>(
         `/api/accounting/fixed-deposits/maturity?${q.toString()}`);
     },
-    recordDeposit: (body: Record<string, unknown>) =>
-      request<ApiResp<{ deposit: unknown }>>("/api/accounting/fixed-deposits", { method: "POST", body: JSON.stringify(body) }),
+    recordDeposit: (body: Body<"POST /api/accounting/fixed-deposits">) =>
+      request<ApiResp<{ deposit: unknown }>>("/api/accounting/fixed-deposits", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/accounting/fixed-deposits">) }),
   },
   /** A client's saved Section 80 plan, one per client and financial year (POST-B-014). */
   taxPlanning: {
     get: (clientId: string, financialYear: string) =>
       request<ApiResp<{ plan: unknown | null }>>(
         `/api/income-tax/tax-planning?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
-    save: (body: Record<string, unknown>) =>
-      request<ApiResp<{ plan: { id: string } }>>("/api/income-tax/tax-planning", { method: "PUT", body: JSON.stringify(body) }),
+    save: (body: Body<"PUT /api/income-tax/tax-planning">) =>
+      request<ApiResp<{ plan: { id: string } }>>("/api/income-tax/tax-planning", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/income-tax/tax-planning">) }),
   },
   assistant: {
     /** With a client, the chat is kept on the server (POST-A-677): pass its `conversation_id`, or none to start one. */
-    ask: (body: { question: string; conversation_history?: unknown[]; client_id?: string; conversation_id?: string }) =>
-      request("/api/assistant", { method: "POST", body: JSON.stringify(body) }),
+    ask: (body: Body<"POST /api/assistant">) =>
+      request("/api/assistant", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/assistant">) }),
     /** The invoice on a draft card worked out again after a change (POST-B-087): the server's figures, no AI, nothing written. */
-    draftFigures: (body: unknown) => request<ApiResp<unknown>>("/api/assistant/draft-figures", { method: "POST", body: JSON.stringify(body) }),
+    draftFigures: (body: Body<"POST /api/assistant/draft-figures">) => request<ApiResp<unknown>>("/api/assistant/draft-figures", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/assistant/draft-figures">) }),
   },
   insights: {
     list: (params?: { client_id?: string; status?: string }) => {
@@ -6891,8 +6879,8 @@ export const api = {
       return request(`/api/tasks${q ? `?${q}` : ""}`);
     },
     kanban: () => request("/api/tasks?kanban=true"),
-    create: (body: unknown) => request("/api/tasks", { method: "POST", body: JSON.stringify(body) }),
-    update: (id: string, body: unknown) => request(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    create: (body: Body<"POST /api/tasks">) => request("/api/tasks", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/tasks">) }),
+    update: (id: string, body: Body<"PATCH /api/tasks/{task_id}">) => request(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/tasks/{task_id}">) }),
     /** Delete a task. A task still linked to a reminder or a compliance record is refused (409) with a sentence that says so. */
     delete: (id: string) => request(`/api/tasks/${id}`, { method: "DELETE" }),
     /** Which status a task may move to from each status: the server's machine, so a screen offers only moves it accepts. */
@@ -6902,10 +6890,10 @@ export const api = {
   recurringTasks: {
     list: () => request<ApiResp<{ configs: RecurringTask[]; total: number }>>("/api/task-recurring"),
     create: (body: RecurringTaskBody) =>
-      request<ApiResp<{ config: RecurringTask }>>("/api/task-recurring", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<{ config: RecurringTask }>>("/api/task-recurring", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/task-recurring">) }),
     /** A field left out is kept; `null` takes away the description or the person. */
-    update: (id: string, body: Partial<RecurringTaskBody>) =>
-      request<ApiResp<{ config: RecurringTask | null }>>(`/api/task-recurring/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+    update: (id: string, body: Body<"PUT /api/task-recurring/{config_id}">) =>
+      request<ApiResp<{ config: RecurringTask | null }>>(`/api/task-recurring/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/task-recurring/{config_id}">) }),
     delete: (id: string) => request<ApiResp<{ deleted: boolean }>>(`/api/task-recurring/${encodeURIComponent(id)}`, { method: "DELETE" }),
     /** Make whatever has fallen due now, for the clients the caller may open. The nightly run does the same. */
     makeDue: () => request<ApiResp<{ generated: number }>>("/api/task-recurring/generate", { method: "POST" }),
@@ -6913,26 +6901,12 @@ export const api = {
   timeline: {
     /** Record an event on a client's activity feed AS THE SIGNED-IN PERSON. The firm and the actor are the server's to
      *  set (POST-A-228): there is deliberately no field here for either. */
-    write: (body: {
-      client_id: string;
-      financial_year: string;
-      category: string;
-      event_type: string;
-      title: string;
-      severity?: string;
-      description?: string;
-      action_label?: string;
-      action_url?: string;
-      entity_type?: string;
-      entity_id?: string;
-      amount_paise?: number;
-      visibility?: string;
-    }) => request("/api/timeline/events", { method: "POST", body: JSON.stringify(body) }),
+    write: (body: Body<"POST /api/timeline/events">) => request("/api/timeline/events", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/timeline/events">) }),
     /** Pin or unpin an event through the server (POST-A-619): it asks the person's permission and the client's scope, where
      *  the feed used to write `is_pinned` over PostgREST. */
     pin: (eventId: string, pinned: boolean) =>
       request<ApiResp<{ id: string; is_pinned: boolean }>>(`/api/timeline/events/${encodeURIComponent(eventId)}/pin`, {
-        method: "PATCH", body: JSON.stringify({ pinned }),
+        method: "PATCH", body: JSON.stringify({ pinned } satisfies Body<"PATCH /api/timeline/events/{event_id}/pin">),
       }),
   },
   /** POST-B-324: the central list of due-date extensions, as a firm reads it. */
@@ -6962,7 +6936,7 @@ export const api = {
       request<ApiResp<IncrementPlan>>(`/api/payroll/increments/${encodeURIComponent(memberId)}?${new URLSearchParams({ financial_year: financialYear })}`),
     carryIncrement: (memberId: string, financialYear: string) =>
       request<ApiResp<{ revision_id: string }>>(`/api/payroll/increments/${encodeURIComponent(memberId)}`,
-        { method: "POST", body: JSON.stringify({ financial_year: financialYear }) }),
+        { method: "POST", body: JSON.stringify({ financial_year: financialYear } satisfies Body<"POST /api/payroll/increments/{member_id}">) }),
     /** The signed-in person's own appraisals, every year, newest first. */
     myAppraisals: () => request<ApiResp<{ appraisals: TeamAppraisal[]; payroll_note: string }>>("/api/team/appraisals/mine"),
     /** Record or change one member's appraisal for a year. */
@@ -6970,7 +6944,7 @@ export const api = {
       rating: number; notes: string | null; increment_monthly_paise: number | null; increment_effective_from: string | null;
     }) => request<ApiResp<{ appraisal: TeamAppraisal }>>(
       `/api/team/appraisals/${encodeURIComponent(memberId)}?${new URLSearchParams({ financial_year: financialYear })}`,
-      { method: "PUT", body: JSON.stringify(body) }),
+      { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/team/appraisals/{member_id}">) }),
   },
   mca: {
     // ADT-1 / AOC-4 / MGT-7 across the caller's clients, counted from each
@@ -6990,7 +6964,7 @@ export const api = {
      * Create an MCA filing through the route the client tab uses (POST-A-442), which asks `mca:write` and the client's access,
      * checks the company is the client's, stores the category the Annual and Event tabs list by, and writes the audit event. The
      * firm-level form used to insert the row straight into `mca_filings`. A filing is created Not started or Overdue, never
-     * Filed: that is `setFilingStatus`. The route answers a refusal as HTTP 200 with `{ success: false, error }`: check it.
+     * Filed: that is `setFilingStatus`. A refusal is an error status, which this client throws with the server's sentence.
      */
     createFiling: (body: {
       client_id: string;
@@ -7003,7 +6977,7 @@ export const api = {
       cin?: string | null;
       status?: "not_started" | "overdue";
       description?: string | null;
-    }) => request<ApiResp<Record<string, unknown>>>("/api/mca-workspace/filings", { method: "POST", body: JSON.stringify(body) }),
+    }) => request<ApiResp<Record<string, unknown>>>("/api/mca-workspace/filings", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/mca-workspace/filings">) }),
     /**
      * Record an MCA filing's status through the route that asks `mca:approve` (Manager and above) for "filed" and
      * the CA's explicit confirmation (POST-A-225). The screen used to write `status: "filed"` with the SRN and date
@@ -7021,23 +6995,23 @@ export const api = {
       filing_date?: string;
     }) => request<ApiResp<Record<string, unknown>>>(
       `/api/mca-workspace/filings/${encodeURIComponent(filingId)}/status`,
-      { method: "PATCH", body: JSON.stringify(body) }),
+      { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/mca-workspace/filings/{filing_id}/status">) }),
   },
   accounting: {
     accounts: () => request("/api/accounting/accounts"),
     /** Add an imported chart to the firm's shared chart in one statement (POST-A-619): codes already held are skipped and
      *  counted, a code given twice is refused before anything is written. */
-    importAccounts: (accounts: unknown[]) =>
+    importAccounts: (accounts: Body<"POST /api/accounting/accounts/import">["accounts"]) =>
       request<ApiResp<{ inserted: number; attempted: number; skipped: number }>>("/api/accounting/accounts/import", {
-        method: "POST", body: JSON.stringify({ accounts }),
+        method: "POST", body: JSON.stringify({ accounts } satisfies Body<"POST /api/accounting/accounts/import">),
       }),
     // `client_id` is a QUERY param on the backend (POST /api/accounting/accounts),
     // never part of the body — omitting it creates a firm-level account every
     // client shares, which is the right default for nothing a CA types from a
     // client's own Chart of Accounts screen.
-    createAccount: (data: unknown, clientId?: string) => request(
+    createAccount: (data: Body<"POST /api/accounting/accounts">, clientId?: string) => request(
       `/api/accounting/accounts${clientId ? `?client_id=${encodeURIComponent(clientId)}` : ""}`,
-      { method: "POST", body: JSON.stringify(data) }),
+      { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/accounting/accounts">) }),
     /** The accounts this client used most recently on a manual journal (`journal`) or a bill line (`bill`), newest first: ids
      *  only, for the top of the account picker (POST-A-155). */
     recentJournalAccounts: (clientId: string) =>
@@ -7051,11 +7025,11 @@ export const api = {
         `/api/accounting/journal-parties/${encodeURIComponent(partyId)}/open-documents?${new URLSearchParams({ client_id: clientId, kind })}`),
     recentBillAccounts: (clientId: string) =>
       request<ApiResp<RecentParties>>(`/api/accounting/accounts/recent?${new URLSearchParams({ client_id: clientId, used_on: "bill" })}`),
-    updateAccount: (id: string, data: unknown) => request(`/api/accounting/accounts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    updateAccount: (id: string, data: Body<"PATCH /api/accounting/accounts/{account_id}">) => request(`/api/accounting/accounts/${id}`, { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/accounting/accounts/{account_id}">) }),
     /** What the product posts by itself and the practice's ledger it finds for each (POST-B-174). */
     ledgerUses: () => request<ApiResp<LedgerUse[]>>("/api/accounting/ledger-uses"),
     sayWhatALedgerIsFor: (key: string, accountId: string) =>
-      request<ApiResp<LedgerUse[]>>("/api/accounting/ledger-uses", { method: "PUT", body: JSON.stringify({ key, account_id: accountId }) }),
+      request<ApiResp<LedgerUse[]>>("/api/accounting/ledger-uses", { method: "PUT", body: JSON.stringify({ key, account_id: accountId } satisfies Body<"PUT /api/accounting/ledger-uses">) }),
     /** The Day Book: every POSTED entry of one client in a period, one page of it, newest first by default
      *  (POST-A-091). The page is cut in the database and the PDF and Excel files read the same function, so
      *  the screen and the file cannot disagree. */
@@ -7087,8 +7061,8 @@ export const api = {
     // journal drill-through) now calls getJournalEntry below with the
     // document's own journal_entry_id instead of searching a date window.
     /** `saveKey`: the editor's key (POST-B-279), so a second press after a lost answer posts no second journal. */
-    createJournalEntry: (data: unknown, saveKey?: string) => request("/api/accounting/journal", {
-      method: "POST", body: JSON.stringify(data), ...(saveKey ? { headers: { "Idempotency-Key": saveKey } } : {}) }),
+    createJournalEntry: (data: Body<"POST /api/accounting/journal">, saveKey?: string) => request("/api/accounting/journal", {
+      method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/accounting/journal">), ...(saveKey ? { headers: { "Idempotency-Key": saveKey } } : {}) }),
     /** A spreadsheet of journals, payments, receipts and contras, posted voucher
      *  by voucher through the one posting kernel (accounting-17). `status` is required
      *  and has no default — `posted` goes on the books now, `draft` stays off
@@ -7100,7 +7074,7 @@ export const api = {
       legs: VoucherImportLeg[];
       dry_run?: boolean;
     }) => request<ApiResp<VoucherImportResult>>("/api/accounting/vouchers/import",
-      { method: "POST", body: JSON.stringify(body) }),
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/accounting/vouchers/import">) }),
     /* ACC-13, migration 418. Cost centres are a DIMENSION on a journal line —
        they change no figure, no total and no statutory output — so they live
        under their own prefix rather than on /api/accounting, which is the
@@ -7110,13 +7084,13 @@ export const api = {
       request<ApiResp<CostCentreListPayload>>(
         `/api/cost-centres?client_id=${encodeURIComponent(clientId)}` +
         (includeRetired ? "&include_retired=true" : "")),
-    createCostCentre: (data: unknown) =>
+    createCostCentre: (data: Body<"POST /api/cost-centres">) =>
       request<ApiResp<CostCentre>>("/api/cost-centres",
-        { method: "POST", body: JSON.stringify(data) }),
-    updateCostCentre: (centreId: string, clientId: string, data: unknown) =>
+        { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/cost-centres">) }),
+    updateCostCentre: (centreId: string, clientId: string, data: Body<"PATCH /api/cost-centres/{centre_id}">) =>
       request<ApiResp<CostCentre>>(
         `/api/cost-centres/${encodeURIComponent(centreId)}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify(data) }),
+        { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/cost-centres/{centre_id}">) }),
     costCentreAllocation: (clientId: string, financialYear: string) =>
       request<ApiResp<CostCentreAllocationPayload>>(
         `/api/cost-centres/allocation?client_id=${encodeURIComponent(clientId)}` +
@@ -7126,15 +7100,15 @@ export const api = {
     // path enforces with (journal_period_lock_reason, migration 266), so the
     // editor cannot show "open" for a period the ledger will refuse.
     getJournalEntry: (id: string) =>
-      request<ApiResp<JournalEntryDetail>>(`/api/accounting/journal/${id}`),
+      request<ApiResp<Data<"GET /api/accounting/journal/{entry_id}">>>(`/api/accounting/journal/${id}`),
     // Correct an entry, draft or posted. A POSTED entry must send its FULL set
     // of lines — the backend rewrites them wholesale inside edit_posted_journal
     // rather than diffing, so a partial line list would silently drop legs.
-    updateJournalEntry: (id: string, data: JournalEntryUpdate) =>
+    updateJournalEntry: (id: string, data: Body<"PATCH /api/accounting/journal/{entry_id}">) =>
       request<ApiResp<JournalEntryDetail>>(`/api/accounting/journal/${id}`, {
-        method: "PATCH", body: JSON.stringify(data),
+        method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/accounting/journal/{entry_id}">),
       }),
-    ledger: (params: Record<string, string>) => request(`/api/accounting/ledger?${new URLSearchParams(params)}`),
+    ledger: (params: Record<string, string>) => request<ApiResp<Data<"GET /api/accounting/ledger">>>(`/api/accounting/ledger?${new URLSearchParams(params)}`),
     /** Who a control account is owed BY, or owed TO (ACC-13's other half).
      *  The ledger names the DOCUMENT behind each row (ACC-22); this names the
      *  PARTY behind the account. `client_id` is required — a breakdown
@@ -7146,8 +7120,8 @@ export const api = {
     // The basis this client's statements open on, and what the server says of this client on cash (POST-B-187).
     reportBasis: (clientId: string) => request<ApiResp<ReportBasisDefault>>(`/api/accounting/report-basis?client_id=${encodeURIComponent(clientId)}`),
     setReportBasis: (clientId: string, basis: "accrual" | "cash") =>
-      request<ApiResp<ReportBasisDefault>>("/api/accounting/report-basis", { method: "PUT", body: JSON.stringify({ client_id: clientId, basis }) }),
-    trialBalance: (params?: Record<string, string>) => request(`/api/accounting/trial-balance${params ? "?" + new URLSearchParams(params) : ""}`),
+      request<ApiResp<ReportBasisDefault>>("/api/accounting/report-basis", { method: "PUT", body: JSON.stringify({ client_id: clientId, basis } satisfies Body<"PUT /api/accounting/report-basis">) }),
+    trialBalance: (params?: Record<string, string>) => request<ApiResp<Data<"GET /api/accounting/trial-balance">>>(`/api/accounting/trial-balance${params ? "?" + new URLSearchParams(params) : ""}`),
     // Bring an imported trial balance into a client's ledger as one balanced
     // opening journal. `preview: true` validates and returns totals without
     // writing anything, so the wizard can show what is wrong before committing.
@@ -7163,23 +7137,23 @@ export const api = {
       opening_date?: string; accounts?: number; adjustment_lines?: number;
       total_debit_paise?: number; total_credit_paise?: number;
       valid?: boolean; rows?: number;
-    }>>("/api/accounting/trial-balance/import", { method: "POST", body: JSON.stringify(data) }),
+    }>>("/api/accounting/trial-balance/import", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/accounting/trial-balance/import">) }),
     // First/last posted entry dates — what "All Time" resolves to on the
     // reporting screens, so a period split by month/quarter covers the books
     // rather than the 1900–2999 placeholder.
     ledgerSpan: (params?: Record<string, string>) => request(`/api/accounting/ledger-span${params ? "?" + new URLSearchParams(params) : ""}`),
-    profitLoss: (params?: Record<string, string>) => request(`/api/accounting/profit-loss${params ? "?" + new URLSearchParams(params) : ""}`),
-    balanceSheet: (params?: Record<string, string>) => request(`/api/accounting/balance-sheet${params ? "?" + new URLSearchParams(params) : ""}`),
+    profitLoss: (params?: Record<string, string>) => request<ApiResp<Data<"GET /api/accounting/profit-loss">>>(`/api/accounting/profit-loss${params ? "?" + new URLSearchParams(params) : ""}`),
+    balanceSheet: (params?: Record<string, string>) => request<ApiResp<Data<"GET /api/accounting/balance-sheet">>>(`/api/accounting/balance-sheet${params ? "?" + new URLSearchParams(params) : ""}`),
     scheduleIii: (params?: Record<string, string>) => request(`/api/accounting/schedule-iii${params ? "?" + new URLSearchParams(params) : ""}`),
     /** Record which standards a client's statements follow (POST-B-342). The Schedule III report itself says what is recorded. */
     recordFramework: (data: { client_id: string; framework: "as" | "ind_as" | null; ind_as_from_fy: string | null }) =>
-      request<ApiResp<AccountingFramework>>("/api/accounting/framework", { method: "PUT", body: JSON.stringify(data) }),
+      request<ApiResp<AccountingFramework>>("/api/accounting/framework", { method: "PUT", body: JSON.stringify(data satisfies Body<"PUT /api/accounting/framework">) }),
     /** What is recorded of a company's shares for its earnings per share in one year, and the year before (POST-C-151). */
     equityShares: (clientId: string, fy: string) =>
       request<ApiResp<EquitySharesView>>(`/api/accounting/equity-shares?${new URLSearchParams({ client_id: clientId, fy })}`),
     /** Record them, or take them back with `facts: null`. */
     recordEquityShares: (data: { client_id: string; fy: string; facts: EquityShareFacts | null }) =>
-      request<ApiResp<EquitySharesView>>("/api/accounting/equity-shares", { method: "PUT", body: JSON.stringify(data) }),
+      request<ApiResp<EquitySharesView>>("/api/accounting/equity-shares", { method: "PUT", body: JSON.stringify(data satisfies Body<"PUT /api/accounting/equity-shares">) }),
     /**
      * PUBLISH ONE STATEMENT TO A CLIENT'S PORTAL.
      *
@@ -7243,7 +7217,7 @@ export const api = {
     classifyForAgeing: (body: AgeingClassifyBody) =>
       request<ApiResp<{ target: string; target_id: string; set: Record<string, unknown> }>>(
         "/api/accounting/schedule-iii/ageing/classify",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/accounting/schedule-iii/ageing/classify">) }),
     /**
      * Record — or withdraw — the review that lets the unbilled-dues disclosure
      * be printed at all. Marking accounts says "these hold unbilled dues"; only
@@ -7253,7 +7227,7 @@ export const api = {
     reviewUnbilledDues: (body: { client_id: string; reviewed: boolean; note?: string | null }) =>
       request<ApiResp<{ reviewed: boolean; reviewed_on: string | null; note: string | null }>>(
         "/api/accounting/schedule-iii/ageing/unbilled-review",
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/accounting/schedule-iii/ageing/unbilled-review">) }),
     /**
      * The eleven Schedule III ratios (Division I item (xii)). Both years are
      * computed server-side, so the 25% variance test the statute requires is a
@@ -7280,7 +7254,7 @@ export const api = {
     saveBudget: (body: {
       client_id: string; fy: string; account_id: string; budget_paise: number | null;
     }) => request<ApiResp<{ account_id: string; fy: string; budget_paise: number | null }>>(
-      "/api/accounting/budgets", { method: "PUT", body: JSON.stringify(body) }),
+      "/api/accounting/budgets", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/accounting/budgets">) }),
     scheduleIiiRatios: (clientId: string, fy?: string) => {
       const q = new URLSearchParams({ client_id: clientId });
       if (fy) q.set("fy", fy);
@@ -7291,7 +7265,7 @@ export const api = {
       client_id: string; fy: string; ratio_key: string; explanation: string | null;
     }) => request<ApiResp<{ fy: string; ratio_key: string; explanation: string | null }>>(
       "/api/accounting/schedule-iii/ratios/explanation",
-      { method: "PUT", body: JSON.stringify(body) }),
+      { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/accounting/schedule-iii/ratios/explanation">) }),
     /**
      * The principal repaid on long-term borrowings during the year — the one
      * figure Debt Service Coverage needs that the ledger cannot supply, because
@@ -7302,7 +7276,7 @@ export const api = {
       client_id: string; fy: string; principal_repaid_paise: number | null;
     }) => request<ApiResp<{ fy: string; principal_repaid_paise: number | null }>>(
       "/api/accounting/schedule-iii/ratios/inputs",
-      { method: "PUT", body: JSON.stringify(body) }),
+      { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/accounting/schedule-iii/ratios/inputs">) }),
     /**
      * Several financial years of Schedule III captions and item (xii) ratios
      * side by side. One backend call for the whole window: the service reads
@@ -7315,10 +7289,10 @@ export const api = {
       if (toFy) q.set("to_fy", toFy);
       return request<ApiResp<MultiYearTrend>>(`/api/accounting/schedule-iii/trend?${q}`);
     },
-    cashFlow: (params?: Record<string, string>) => request(`/api/accounting/cash-flow${params ? "?" + new URLSearchParams(params) : ""}`),
+    cashFlow: (params?: Record<string, string>) => request<ApiResp<Data<"GET /api/accounting/cash-flow">>>(`/api/accounting/cash-flow${params ? "?" + new URLSearchParams(params) : ""}`),
     statementAnalysis: (params: Record<string, string>) => request(`/api/accounting/statement-analysis?${new URLSearchParams(params)}`),
     // Phase 3.5 — journal approval queue (Draft → Approve → Post)
-    journalsQueue: (params?: Record<string, string>) => request(`/api/accounting/journals${params ? "?" + new URLSearchParams(params) : ""}`),
+    journalsQueue: (params?: Record<string, string>) => request<ApiResp<Data<"GET /api/accounting/journals">>>(`/api/accounting/journals${params ? "?" + new URLSearchParams(params) : ""}`),
     postDraftJournal: (journalId: string) => request(`/api/accounting/journals/${journalId}/post`, { method: "POST" }),
     /**
      * Whether this firm has a Partner approve every manual journal, and what the CALLER may do under it (POST-A-456). The posting
@@ -7328,7 +7302,7 @@ export const api = {
     /** A Partner turns the firm's manual-journal approval on or off (`settings` `write`). */
     setJournalApproval: (approvalRequired: boolean) =>
       request<ApiResp<JournalApprovalRule>>("/api/accounting/journal-approval",
-        { method: "PUT", body: JSON.stringify({ approval_required: approvalRequired }) }),
+        { method: "PUT", body: JSON.stringify({ approval_required: approvalRequired } satisfies Body<"PUT /api/accounting/journal-approval">) }),
     /**
      * Delete a manual journal entry — a draft always, a POSTED one while its
      * period is still open (migration 275, the same gate that governs editing
@@ -7354,7 +7328,7 @@ export const api = {
     reverseJournalEntry: (entryId: string, reversalDate: string, narration?: string) =>
       request(`/api/accounting/journal/${entryId}/reverse`, {
         method: "POST",
-        body: JSON.stringify({ reversal_date: reversalDate, narration }),
+        body: JSON.stringify({ reversal_date: reversalDate, narration } satisfies Body<"POST /api/accounting/journal/{entry_id}/reverse">),
       }),
     // Multi-Currency Phase 5 — read-only FX reports (empty for INR-only clients).
     fxReports: {
@@ -7375,11 +7349,11 @@ export const api = {
     fxRevaluation: {
       preview: (clientId: string, body: { period_end: string; closing_rates?: Record<string, string> }) =>
         request(`/api/fx-revaluation/preview?client_id=${encodeURIComponent(clientId)}`, {
-          method: "POST", body: JSON.stringify(body), asked: "read",
+          method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/fx-revaluation/preview">), asked: "read",
         }),
       run: (clientId: string, body: { period_end: string; closing_rates: Record<string, string> }) =>
         request(`/api/fx-revaluation/run?client_id=${encodeURIComponent(clientId)}`, {
-          method: "POST", body: JSON.stringify(body),
+          method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/fx-revaluation/run">),
         }),
     },
   },
@@ -7406,17 +7380,17 @@ export const api = {
       request<ApiResp<EInvoiceRecord>>("/api/einvoice/records", {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, invoice_number: note.number, invoice_date: note.date.slice(0, 10),
-                               [kind === "credit_note" ? "sales_credit_note_id" : "sales_debit_note_id"]: note.id }),
+                               [kind === "credit_note" ? "sales_credit_note_id" : "sales_debit_note_id"]: note.id } satisfies Body<"POST /api/einvoice/records">),
       }),
     /** POST-B-115 — the portal's own bulk upload file for the documents named. Written and handed back; nothing is sent, and no IRN is recorded. */
     uploadFile: (clientId: string, documents: IrpUploadDocument[]) =>
       request<ApiResp<IrpUploadFiles>>("/api/einvoice/upload-file", {
-        method: "POST", body: JSON.stringify({ client_id: clientId, documents }),
+        method: "POST", body: JSON.stringify({ client_id: clientId, documents } satisfies Body<"POST /api/einvoice/upload-file">),
       }),
     /** Records that the IRN was cancelled on the IRP. */
     cancel: (recordId: string, reason: string) =>
       request<ApiResp<EInvoiceRecord>>(`/api/einvoice/records/${encodeURIComponent(recordId)}/cancel`, {
-        method: "POST", body: JSON.stringify({ cancellation_reason: reason }),
+        method: "POST", body: JSON.stringify({ cancellation_reason: reason } satisfies Body<"POST /api/einvoice/records/{record_id}/cancel">),
       }),
     /** POST-B-117 — the IRNs in a file, each with the document it belongs to. Stores nothing. */
     previewImport: async (form: FormData, onProgress?: (p: UploadProgress) => void) => {
@@ -7428,7 +7402,7 @@ export const api = {
     /** Records the confirmed ones. The server matches each IRN to its document again, so no document is named here. */
     importIrns: (clientId: string, rows: { irn: string; ack_number: string; ack_date: string; qr_data: string | null }[]) =>
       request<ApiResp<{ rows: ImportedIrnRow[]; recorded: number }>>("/api/einvoice/import", {
-        method: "POST", body: JSON.stringify({ client_id: clientId, rows }),
+        method: "POST", body: JSON.stringify({ client_id: clientId, rows } satisfies Body<"POST /api/einvoice/import">),
       }),
     /** POST-A-711 — a draft IRN record for an issued s.31(3)(f) self-invoice. The server reads the document's own number and
      *  date, refuses one dated before the IRP takes it (15 December 2026), and derives the supply type (RCMDOM or RCMIMP)
@@ -7437,12 +7411,12 @@ export const api = {
       request<ApiResp<EInvoiceRecord & { irp_type_gap?: string | null }>>("/api/einvoice/records", {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, rcm_document_id: doc.id, invoice_number: doc.document_no,
-                               invoice_date: String(doc.document_date).slice(0, 10) }),
+                               invoice_date: String(doc.document_date).slice(0, 10) } satisfies Body<"POST /api/einvoice/records">),
       }),
     /** Records the IRN the IRP gave for a prepared record (# CA REVIEW REQUIRED — recorded, not submitted). */
     recordIrn: (recordId: string, f: { irn: string; ack_number: string; ack_date: string; qr_data?: string }) =>
       request<ApiResp<EInvoiceRecord>>(`/api/einvoice/records/${encodeURIComponent(recordId)}/irn-generated`, {
-        method: "POST", body: JSON.stringify(f),
+        method: "POST", body: JSON.stringify(f satisfies Body<"POST /api/einvoice/records/{record_id}/irn-generated">),
       }),
   },
   // Stock register + per-item ledger (migration 188). Read-only — all
@@ -7470,27 +7444,27 @@ export const api = {
       request<ApiResp<EwayBillRecordRow>>("/api/eway-bill/records", {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, delivery_challan_id: challan.id, invoice_number: challan.document_no,
-                               taxable_value_paise: challan.taxable_paise, ...movementBody(f, "Goods per challan") }),
+                               taxable_value_paise: challan.taxable_paise, ...movementBody(f, "Goods per challan") } satisfies Body<"POST /api/eway-bill/records">),
       }),
     /** A draft completed or corrected; the server refuses a bill the portal has numbered. */
     complete: (recordId: string, f: EwayMovement, goodsIfBlank: string) =>
       request<ApiResp<EwayBillRecordRow>>(`/api/eway-bill/records/${encodeURIComponent(recordId)}`, {
-        method: "PATCH", body: JSON.stringify(completionBody(f, goodsIfBlank)),
+        method: "PATCH", body: JSON.stringify(completionBody(f, goodsIfBlank) satisfies Body<"PATCH /api/eway-bill/records/{record_id}">),
       }),
     /** The portal's file for the drafts ticked (# CA REVIEW REQUIRED — the CA loads it on the portal). */
     uploadFile: (clientId: string, recordIds: string[]) =>
-      request<ApiResp<EwayPortalFiles>>("/api/eway-bill/upload-file", { method: "POST", body: JSON.stringify({ client_id: clientId, record_ids: recordIds }) }),
+      request<ApiResp<EwayPortalFiles>>("/api/eway-bill/upload-file", { method: "POST", body: JSON.stringify({ client_id: clientId, record_ids: recordIds } satisfies Body<"POST /api/eway-bill/upload-file">) }),
     /** The portal's file that puts the bills ticked on another vehicle. */
     vehicleFile: (clientId: string, recordIds: string[], change: EwayVehicleChange) =>
-      request<ApiResp<EwayPortalFiles>>("/api/eway-bill/vehicle-file", { method: "POST", body: JSON.stringify({ client_id: clientId, record_ids: recordIds, ...change }) }),
+      request<ApiResp<EwayPortalFiles>>("/api/eway-bill/vehicle-file", { method: "POST", body: JSON.stringify({ client_id: clientId, record_ids: recordIds, ...change } satisfies Body<"POST /api/eway-bill/vehicle-file">) }),
     /** Records the number the NIC portal gave (# CA REVIEW REQUIRED — recorded, not submitted). */
     recordGenerated: (recordId: string, f: { ewb_number: string; ewb_date: string; ewb_valid_upto: string }) =>
       request<ApiResp<EwayBillRecordRow>>(`/api/eway-bill/records/${encodeURIComponent(recordId)}/generated`, {
-        method: "POST", body: JSON.stringify({ ...f, ewb_number: f.ewb_number.trim() }),
+        method: "POST", body: JSON.stringify({ ...f, ewb_number: f.ewb_number.trim() } satisfies Body<"POST /api/eway-bill/records/{record_id}/generated">),
       }),
     cancel: (recordId: string, reason: string) =>
       request<ApiResp<EwayBillRecordRow>>(`/api/eway-bill/records/${encodeURIComponent(recordId)}/cancel`, {
-        method: "POST", body: JSON.stringify({ cancellation_reason: reason }),
+        method: "POST", body: JSON.stringify({ cancellation_reason: reason } satisfies Body<"POST /api/eway-bill/records/{record_id}/cancel">),
       }),
     expiring: (withinDays = 2) =>
       request<ApiResp<ExpiringEwayBills>>(
@@ -7505,7 +7479,7 @@ export const api = {
     extend: (recordId: string, newValidUpto: string, reason: string) =>
       request(`/api/eway-bill/records/${recordId}/extend`, {
         method: "POST",
-        body: JSON.stringify({ new_valid_upto: newValidUpto, extension_reason: reason }),
+        body: JSON.stringify({ new_valid_upto: newValidUpto, extension_reason: reason } satisfies Body<"POST /api/eway-bill/records/{record_id}/extend">),
       }),
   },
 
@@ -7523,19 +7497,19 @@ export const api = {
       request<ApiResp<ProductionRecipeLines>>(`/api/production-runs/recipe-lines?${new URLSearchParams({
         client_id: clientId, bill_of_materials_id: recipeId, quantity_produced: quantityProduced })}`),
     create: (body: ProductionRunIn) =>
-      request<ApiResp<ProductionRun>>(`/api/production-runs`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<ProductionRun>>(`/api/production-runs`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/production-runs">) }),
     update: (runId: string, body: ProductionRunIn) =>
-      request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}`, { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/production-runs/{run_id}">) }),
     remove: (runId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/production-runs/${encodeURIComponent(runId)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
     post: (runId: string, clientId: string) =>
       request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}/post`,
-        { method: "POST", body: JSON.stringify({ client_id: clientId }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId } satisfies Body<"POST /api/production-runs/{run_id}/post">) }),
     /** Undo a posted run (or finish a reversal that stopped), with the reason. */
     reverse: (runId: string, clientId: string, reason: string) =>
       request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}/reverse`,
-        { method: "POST", body: JSON.stringify({ client_id: clientId, reason }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId, reason } satisfies Body<"POST /api/production-runs/{run_id}/reverse">) }),
     /** The client's accounts and the firm-level ones it shares (`GET /api/accounting/accounts`), for the conversion-cost picker. */
     accounts: (clientId: string) =>
       request<ApiResp<{ id: string; account_name: string; account_type: string | null; is_active: boolean | null }[]>>(
@@ -7555,13 +7529,13 @@ export const api = {
       request<ApiResp<BillOfMaterials>>(
         `/api/bills-of-materials/${encodeURIComponent(recipeId)}?${new URLSearchParams({ client_id: clientId })}`),
     create: (body: BillOfMaterialsIn) =>
-      request<ApiResp<BillOfMaterials>>(`/api/bills-of-materials`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<BillOfMaterials>>(`/api/bills-of-materials`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/bills-of-materials">) }),
     update: (recipeId: string, body: BillOfMaterialsIn) =>
       request<ApiResp<BillOfMaterials>>(`/api/bills-of-materials/${encodeURIComponent(recipeId)}`,
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/bills-of-materials/{recipe_id}">) }),
     archive: (recipeId: string, clientId: string) =>
       request<ApiResp<BillOfMaterials>>(`/api/bills-of-materials/${encodeURIComponent(recipeId)}/archive`,
-        { method: "POST", body: JSON.stringify({ client_id: clientId }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId } satisfies Body<"POST /api/bills-of-materials/{recipe_id}/archive">) }),
   },
   inventory: {
     items: (params: Record<string, string>) => request(`/api/inventory/items?${new URLSearchParams(params)}`),
@@ -7571,20 +7545,20 @@ export const api = {
     /** The DRAFT tax invoice for one of them, at the value the way chosen under Rule 28 gives. Posts and issues nothing. */
     prepareTransferInvoice: (supplyId: string, body: PrepareTransferInvoice) =>
       request<ApiResp<{ invoice_id: string; invoice_no: string | null; working: string }>>(
-        `/api/inventory/transfer-supplies/${encodeURIComponent(supplyId)}/invoice`, { method: "POST", body: JSON.stringify(body) }),
+        `/api/inventory/transfer-supplies/${encodeURIComponent(supplyId)}/invoice`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/transfer-supplies/{supply_id}/invoice">) }),
     /** POST-A-092 — the client's issued documents whose stock was not all recorded. A failed read is a failure and never an empty list. */
     unrecordedStock: (clientId: string) =>
       request<ApiResp<UnrecordedStock>>(`/api/inventory/stock-effects/unrecorded?${new URLSearchParams({ client_id: clientId })}`),
     /** POST-A-092 — complete the stock effect of one issued document. The server moves the lines that did not move and journals what has
      *  no journal; a line already recorded is not recorded twice. */
     retryStockEffect: (body: { client_id: string; kind: UnrecordedStockDocument["kind"]; document_id: string }) =>
-      request<ApiResp<StockRetryAnswer>>(`/api/inventory/stock-effects/retry`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<StockRetryAnswer>>(`/api/inventory/stock-effects/retry`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/stock-effects/retry">) }),
     /** POST-A-092 — the client's documents marked as settled by hand, newest first. A failed read is a failure and never an empty list. */
     settledStock: (clientId: string) =>
       request<ApiResp<{ settlements: StockSettlement[] }>>(`/api/inventory/stock-effects/settled?${new URLSearchParams({ client_id: clientId })}`),
     /** POST-A-092 — mark ONE listed document's stock as settled by hand, with the reason the CA gives. It moves no stock and posts no journal. */
     settleStockEffect: (body: { client_id: string; kind: UnrecordedStockDocument["kind"]; document_id: string; reason: string }) =>
-      request<ApiResp<StockSettlement & { message: string }>>(`/api/inventory/stock-effects/settle`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<StockSettlement & { message: string }>>(`/api/inventory/stock-effects/settle`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/stock-effects/settle">) }),
     /** POST-A-092 — take a mark back: the document is listed again if its stock is still not all recorded. */
     unsettleStockEffect: (settlementId: string) =>
       request<ApiResp<{ removed: boolean; message: string }>>(`/api/inventory/stock-effects/settled/${encodeURIComponent(settlementId)}`, { method: "DELETE" }),
@@ -7620,43 +7594,43 @@ export const api = {
         `/api/inventory/item-groups?${new URLSearchParams(params)}`),
     ledger: (serviceCatalogueId: string, params: Record<string, string>) =>
       request(`/api/inventory/items/${serviceCatalogueId}/ledger?${new URLSearchParams(params)}`),
-    adjust: (serviceCatalogueId: string, body: unknown) =>
-      request(`/api/inventory/items/${serviceCatalogueId}/adjust`, { method: "POST", body: JSON.stringify(body) }),
-    writedown: (serviceCatalogueId: string, body: unknown) =>
-      request(`/api/inventory/items/${serviceCatalogueId}/writedown`, { method: "POST", body: JSON.stringify(body) }),
+    adjust: (serviceCatalogueId: string, body: Body<"POST /api/inventory/items/{service_catalogue_id}/adjust">) =>
+      request(`/api/inventory/items/${serviceCatalogueId}/adjust`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/items/{service_catalogue_id}/adjust">) }),
+    writedown: (serviceCatalogueId: string, body: Body<"POST /api/inventory/items/{service_catalogue_id}/writedown">) =>
+      request(`/api/inventory/items/${serviceCatalogueId}/writedown`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/items/{service_catalogue_id}/writedown">) }),
     // What the write-down above would do for this NRV right now, asked without doing it. The amount comes from the
     // server's own arithmetic (the function the posting uses), so the modal shows no figure it worked out itself.
     writedownPreview: (serviceCatalogueId: string, body: { client_id: string; nrv_per_unit_paise: number }) =>
       request<ApiResp<NrvWritedownPreview | null>>(
         `/api/inventory/items/${serviceCatalogueId}/writedown-preview`,
-        { method: "POST", body: JSON.stringify(body), asked: "read" }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/items/{service_catalogue_id}/writedown-preview">), asked: "read" }),
     // POST-A-111 — the cross-item NRV review. The sheet is a read (what each typed NRV would write down, from the function the
     // posting runs) and the post writes each line down through the single-item door's function, under one reference.
     nrvReview: (body: { client_id: string; lines: { service_catalogue_id: string; nrv_per_unit_paise: number }[] }) =>
       request<ApiResp<NrvReviewSheet>>("/api/inventory/nrv-review/preview",
-        { method: "POST", body: JSON.stringify(body), asked: "read" }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/nrv-review/preview">), asked: "read" }),
     postNrvReview: (body: {
       client_id: string; writedown_date: string; lines: { service_catalogue_id: string; nrv_per_unit_paise: number }[];
       reference_no?: string; notes?: string;
     }) =>
       request<ApiResp<NrvReviewPostResult>>("/api/inventory/nrv-review/post",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/nrv-review/post">) }),
     // INV-08 — the physical count. One sheet, not a hundred adjustments. The
     // VARIANCE is derived on the server against the position as at the count
     // date and is never sent up; so is which line may post and why.
-    openCountSession: (body: unknown) =>
+    openCountSession: (body: Body<"POST /api/inventory/count-sessions">) =>
       request<ApiResp<{ id: string }>>("/api/inventory/count-sessions",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/count-sessions">) }),
     countSessions: (params: Record<string, string>) =>
       request<ApiResp<StockCountSessionRow[]>>(
         `/api/inventory/count-sessions?${new URLSearchParams(params)}`),
     countSession: (sessionId: string) =>
       request<ApiResp<StockCountSheet>>(
         `/api/inventory/count-sessions/${encodeURIComponent(sessionId)}`),
-    saveCountSession: (sessionId: string, body: unknown) =>
+    saveCountSession: (sessionId: string, body: Body<"PATCH /api/inventory/count-sessions/{session_id}">) =>
       request<ApiResp<StockCountSheet & { saved: number }>>(
         `/api/inventory/count-sessions/${encodeURIComponent(sessionId)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/inventory/count-sessions/{session_id}">) }),
     postCountSession: (sessionId: string) =>
       request<ApiResp<StockCountPostResult>>(
         `/api/inventory/count-sessions/${encodeURIComponent(sessionId)}/post`,
@@ -7673,7 +7647,7 @@ export const api = {
       client_id: string; method: string; effective_from: string | null;
     }) =>
       request<ApiResp<InventoryCostingPolicy>>("/api/inventory/costing-policy",
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/inventory/costing-policy">) }),
   },
   // Multi-Currency (Phase 1/5) — currency master + resolved policy (gates FX UI).
   currencies: {
@@ -7692,7 +7666,7 @@ export const api = {
         "/api/currencies/entitlement"),
     setEntitlement: (enabled: boolean) =>
       request<ApiResp<{ multi_currency_entitled: boolean }>>("/api/currencies/entitlement",
-        { method: "PUT", body: JSON.stringify({ enabled }) }),
+        { method: "PUT", body: JSON.stringify({ enabled } satisfies Body<"PUT /api/currencies/entitlement">) }),
     /** The four rate types the fx_rates CHECK admits, and what each is for.
      *  Served rather than spelled here: a browser copy is a second vocabulary
      *  one migration away from disagreeing with the database. */
@@ -7712,11 +7686,11 @@ export const api = {
     recordRate: (body: { base: string; quote: string; rate_date: string;
                          rate: string; rate_type: string }) =>
       request<ApiResp<FxRate & { replaced: boolean }>>("/api/currencies/rates",
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/currencies/rates">) }),
     setClientPolicy: (clientId: string, enabled: boolean) =>
       request<ApiResp<{ multi_currency_enabled: boolean }>>(
         `/api/currencies/policy?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PUT", body: JSON.stringify({ enabled }) }),
+        { method: "PUT", body: JSON.stringify({ enabled } satisfies Body<"PUT /api/currencies/policy">) }),
   },
   // Banking (Phase B.0): all bank mutations go through the backend banking
   // service — the frontend never writes bank rows or journals to Supabase.
@@ -7743,8 +7717,8 @@ export const api = {
                        new_ledger_name: string | null }>>(
         `/api/banking/accounts/ledger-choices?${new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== "")) as Record<string, string>)}`),
     listBankAccounts: (params?: Record<string, string>) => request(`/api/banking/accounts${params ? "?" + new URLSearchParams(params) : ""}`),
-    createBankAccount: (data: unknown) => request("/api/banking/accounts", { method: "POST", body: JSON.stringify(data) }),
-    updateBankAccount: (id: string, data: unknown) => request(`/api/banking/accounts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    createBankAccount: (data: Body<"POST /api/banking/accounts">) => request("/api/banking/accounts", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/accounts">) }),
+    updateBankAccount: (id: string, data: Body<"PATCH /api/banking/accounts/{account_id}">) => request(`/api/banking/accounts/${id}`, { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/banking/accounts/{account_id}">) }),
     /** Which bank accounts have no footprint and can be permanently deleted, and
      *  what is blocking the rest. Separate from the list so pickers stay cheap. */
     bankAccountsDeletable: (params: Record<string, string>) => request(`/api/banking/accounts/deletable?${new URLSearchParams(params)}`),
@@ -7762,7 +7736,7 @@ export const api = {
      *  the FILE. Kept for a scripted import, and it requires bank_account_id
      *  since BANK-22.
      *  Guarded by scripts/a-statement-is-parsed-on-the-server-and-belongs-to-an-account.test.ts */
-    importStatement: (data: unknown) => request("/api/banking/statements/import", { method: "POST", body: JSON.stringify(data) }),
+    importStatement: (data: Body<"POST /api/banking/statements/import">) => request("/api/banking/statements/import", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/statements/import">) }),
     /** Remove a statement imported by mistake (BANK-06) — the wrong file, the
      *  wrong client, the wrong month. HARD, and the lines go with it, because
      *  the import dedupes on a unique (client_id, import_hash) and rows left
@@ -7819,11 +7793,11 @@ export const api = {
     deleteColumnMapping: (id: string) =>
       request(`/api/banking/statements/column-mappings/${id}`, { method: "DELETE" }),
     listTransactions: (params?: Record<string, string>) => request(`/api/banking/transactions${params ? "?" + new URLSearchParams(params) : ""}`),
-    setTransactionAccount: (txnId: string, data: unknown) => request(`/api/banking/transactions/${txnId}`, { method: "PATCH", body: JSON.stringify(data) }),
+    setTransactionAccount: (txnId: string, data: Body<"PATCH /api/banking/transactions/{txn_id}">) => request(`/api/banking/transactions/${txnId}`, { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/banking/transactions/{txn_id}">) }),
     ignoreTransaction: (txnId: string) => request(`/api/banking/transactions/${txnId}/ignore`, { method: "POST" }),
     /** Undo an ignore — the transaction returns to the work queue. */
     unignoreTransaction: (txnId: string) => request(`/api/banking/transactions/${txnId}/unignore`, { method: "POST" }),
-    postTransaction: (txnId: string, data: unknown) => request(`/api/banking/transactions/${txnId}/post`, { method: "POST", body: JSON.stringify(data) }),
+    postTransaction: (txnId: string, data: Body<"POST /api/banking/transactions/{txn_id}/post">) => request(`/api/banking/transactions/${txnId}/post`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/post">) }),
     /** The clauses of CGST Act s.17(5) and GSTR-3B Table 3.2's recipients, for a line carrying GST (POST-A-615). */
     gstFacts: () => request<ApiResp<{ blocked_clauses: { key: string; label: string }[];
                                       recipient_classes: { key: string; label: string }[] }>>("/api/banking/gst-facts"),
@@ -7855,7 +7829,7 @@ export const api = {
        *  returned stale_before back on every chunk of a forced refresh. */
       redraft: (data: { client_id: string; limit?: number; stale_before?: string | null;
                         transaction_ids?: string[] }) =>
-        request("/api/banking/entries/redraft", { method: "POST", body: JSON.stringify(data) }),
+        request("/api/banking/entries/redraft", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/entries/redraft">) }),
       /** One chunk of "Pass N ready". Every line comes back with its outcome. */
       passReady: (data: { client_id: string; limit?: number; only_trusted?: boolean;
                           bank_account_id?: string; transaction_ids?: string[];
@@ -7863,11 +7837,11 @@ export const api = {
                            *  carry GST: a rate in basis points, or 0 for "carries none". Absent, those lines are HELD on their
                            *  rows, not posted, and the pass's last chunk names them in `gst_unanswered` ({id, category, money_in}). */
                           gst_rate_bps?: number; is_interstate?: boolean }) =>
-        request("/api/banking/entries/pass-ready", { method: "POST", body: JSON.stringify(data) }),
+        request("/api/banking/entries/pass-ready", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/entries/pass-ready">) }),
       /** Pass ONE line — the click is the CA accepting its draft. A refusal is a 422. */
       pass: (txnId: string, data?: { gst_rate_bps?: number | null; is_interstate?: boolean; gst_credit_blocked_clause?: string | null;
                                        gst_place_of_supply?: string | null; gst_recipient_class?: string | null }) =>
-        request(`/api/banking/transactions/${txnId}/pass`, { method: "POST", body: JSON.stringify(data ?? {}) }),
+        request(`/api/banking/transactions/${txnId}/pass`, { method: "POST", body: JSON.stringify((data ?? {}) satisfies Body<"POST /api/banking/transactions/{txn_id}/pass">) }),
       /** D19 — record that a person answered the withholding question on this
        *  line. NO BODY, deliberately: it records that somebody LOOKED, never
        *  what they decided. A section or a rate here would undo migration
@@ -7882,8 +7856,8 @@ export const api = {
     // still goes through matchEntity.
     candidateSearch: (txnId: string, params?: Record<string, string>) =>
       request(`/api/banking/transactions/${txnId}/candidate-search${params ? "?" + new URLSearchParams(params) : ""}`),
-    categorize: (txnId: string, data: { category: string }) => request(`/api/banking/transactions/${txnId}/categorize`, { method: "POST", body: JSON.stringify(data) }),
-    matchEntity: (txnId: string, data: { matched_entity_type: string; matched_entity_id: string; category?: string }) => request(`/api/banking/transactions/${txnId}/match`, { method: "POST", body: JSON.stringify(data) }),
+    categorize: (txnId: string, data: { category: string }) => request(`/api/banking/transactions/${txnId}/categorize`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/categorize">) }),
+    matchEntity: (txnId: string, data: { matched_entity_type: string; matched_entity_id: string; category?: string }) => request(`/api/banking/transactions/${txnId}/match`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/match">) }),
     // Multi-invoice bank allocation — match ONE transaction to MULTIPLE sales
     // invoices / purchase bills in a single settlement. Immediately creates the
     // settling receipt/purchase_payment and posts its journal (unlike matchEntity,
@@ -7893,27 +7867,29 @@ export const api = {
       allocations: { entity_id: string; allocated_paise: number }[];
       reference_no?: string; notes?: string; tds_paise?: number;
       currency?: string; exchange_rate?: string;
-    }) => request(`/api/banking/transactions/${txnId}/match-multi`, { method: "POST", body: JSON.stringify(data) }),
+    }) => request(`/api/banking/transactions/${txnId}/match-multi`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/match-multi">) }),
     unmatch: (txnId: string) => request(`/api/banking/transactions/${txnId}/unmatch`, { method: "POST" }),
     /** POST-B-229. The CA's own words on a line, and whether the voucher takes them. */
     setMemo: (txnId: string, data: { memo: string | null; use_as_narration: boolean }) =>
       request<ApiResp<{ memo: string | null; memo_is_narration: boolean; note: string | null }>>(
-        `/api/banking/transactions/${txnId}/memo`, { method: "PUT", body: JSON.stringify(data) }),
+        `/api/banking/transactions/${txnId}/memo`, { method: "PUT", body: JSON.stringify(data satisfies Body<"PUT /api/banking/transactions/{txn_id}/memo">) }),
     /** POST-B-234. The cheques this line could be the return of, and saying which one it was. */
     returnedChequeCandidates: (txnId: string) =>
       request<ApiResp<ReturnedChequeCandidates>>(`/api/banking/transactions/${txnId}/returned-cheque-candidates`),
     recordReturnedCheque: (txnId: string, data: { kind: ReturnedChequeCandidate["kind"]; document_id: string; reason: string | null }) =>
-      request<ApiResp<ChequeReturnedAnswer>>(`/api/banking/transactions/${txnId}/returned-cheque`, { method: "POST", body: JSON.stringify(data) }),
+      request<ApiResp<ChequeReturnedAnswer>>(`/api/banking/transactions/${txnId}/returned-cheque`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/returned-cheque">) }),
     /** The same from the receipt's or the payment's own row, on the day given. */
-    chequeReturned: (kind: "receipt" | "payment", id: string, data: { returned_on: string; reason: string | null; charge_paise: number }) =>
-      request<ApiResp<ChequeReturnedAnswer>>(kind === "receipt" ? `/api/receipts/${id}/cheque-returned` : `/api/purchase-payments/${id}/cheque-returned`,
-        { method: "POST", body: JSON.stringify(data) }),
+    chequeReturned: (kind: "receipt" | "payment", id: string, data: { returned_on: string; reason: string | null; charge_paise: number }) => kind === "receipt"
+      ? request<ApiResp<ChequeReturnedAnswer>>(`/api/receipts/${id}/cheque-returned`,
+        { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/receipts/{receipt_id}/cheque-returned">) })
+      : request<ApiResp<ChequeReturnedAnswer>>(`/api/purchase-payments/${id}/cheque-returned`,
+        { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/purchase-payments/{payment_id}/cheque-returned">) }),
     /** POST-A-617. One transaction on an account held in a foreign currency: what it would post, and posting it. */
     foreignEntries: {
       preview: (accountId: string, data: ForeignBankEntryBody) =>
-        request<ApiResp<ForeignBankEntry>>(`/api/banking/accounts/${accountId}/foreign-entries/preview`, { method: "POST", body: JSON.stringify(data) }),
+        request<ApiResp<ForeignBankEntry>>(`/api/banking/accounts/${accountId}/foreign-entries/preview`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/accounts/{bank_account_id}/foreign-entries/preview">) }),
       record: (accountId: string, data: ForeignBankEntryBody) =>
-        request<ApiResp<ForeignBankEntry>>(`/api/banking/accounts/${accountId}/foreign-entries`, { method: "POST", body: JSON.stringify(data) }),
+        request<ApiResp<ForeignBankEntry>>(`/api/banking/accounts/${accountId}/foreign-entries`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/accounts/{bank_account_id}/foreign-entries">) }),
     },
     /** POST-A-660. The entries ALREADY in the books that this line could be (a salary payment, an asset paid for, a journal):
      *  each moved this bank by exactly the line's amount and direction within a week, and is no other line's. Read only. */
@@ -7921,7 +7897,7 @@ export const api = {
     /** Tie the line to one of them. Posts NO journal: the line is marked in the books against the entry that is there, so
      *  the bank reconciles without booking the money twice. Undo unties it and reverses nothing. */
     tie: (txnId: string, data: { journal_entry_id: string }) =>
-      request(`/api/banking/transactions/${txnId}/tie`, { method: "POST", body: JSON.stringify(data) }),
+      request(`/api/banking/transactions/${txnId}/tie`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/tie">) }),
     /** Undo a POSTED transaction: reverses its journal, un-settles its document
      *  and puts the row back in the queue. `unmatch` refuses a posted row — it
      *  clears a MATCH, which is a different thing. */
@@ -7934,9 +7910,9 @@ export const api = {
     // fired — see docs/audits/2026-08-02-bank-module-quickbooks-gap-audit.md.)
     rules: {
       list: (clientId: string) => request(`/api/banking/rules?client_id=${encodeURIComponent(clientId)}`),
-      create: (data: BankRuleInput) => request("/api/banking/rules", { method: "POST", body: JSON.stringify(data) }),
-      update: (ruleId: string, data: Partial<Omit<BankRuleInput, "client_id">>) =>
-        request(`/api/banking/rules/${ruleId}`, { method: "PATCH", body: JSON.stringify(data) }),
+      create: (data: Body<"POST /api/banking/rules">) => request("/api/banking/rules", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/rules">) }),
+      update: (ruleId: string, data: Body<"PATCH /api/banking/rules/{rule_id}">) =>
+        request(`/api/banking/rules/${ruleId}`, { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/banking/rules/{rule_id}">) }),
       remove: (ruleId: string) => request(`/api/banking/rules/${ruleId}`, { method: "DELETE" }),
     },
     /** Tier 1.1 — the ledger view of ONE bank account: every line the bank
@@ -7952,11 +7928,11 @@ export const api = {
     }) => request(`/api/banking/register?${new URLSearchParams(params as Record<string, string>)}`),
     batchExclude: (transactionIds: string[]) =>
       request("/api/banking/transactions/batch-exclude", {
-        method: "POST", body: JSON.stringify({ transaction_ids: transactionIds }),
+        method: "POST", body: JSON.stringify({ transaction_ids: transactionIds } satisfies Body<"POST /api/banking/transactions/batch-exclude">),
       }),
     batchInclude: (transactionIds: string[]) =>
       request("/api/banking/transactions/batch-include", {
-        method: "POST", body: JSON.stringify({ transaction_ids: transactionIds }),
+        method: "POST", body: JSON.stringify({ transaction_ids: transactionIds } satisfies Body<"POST /api/banking/transactions/batch-include">),
       }),
     /** Tier 1.8 — supporting documents. The link must be http or https; the
      *  server refuses anything that could run code. */
@@ -7967,25 +7943,25 @@ export const api = {
        *  document is held by reference and resolved when it is opened. */
       add: (txnId: string, body: { name: string; url?: string; document_id?: string }) =>
         request(`/api/banking/transactions/${txnId}/attachments`, {
-          method: "POST", body: JSON.stringify(body),
+          method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/banking/transactions/{txn_id}/attachments">),
         }),
       remove: (txnId: string, body: { url?: string; document_id?: string }) =>
         request(`/api/banking/transactions/${txnId}/attachments/remove`, {
-          method: "POST", body: JSON.stringify(body),
+          method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/banking/transactions/{txn_id}/attachments/remove">),
         }),
     },
     /** Confirm a transfer. `txnId` is the PRIMARY (outflow) side — the one that
      *  will carry the journal. The counterpart never posts one of its own. */
     pairTransfer: (txnId: string, counterpartId: string) =>
       request(`/api/banking/transactions/${txnId}/transfer-pair`, {
-        method: "POST", body: JSON.stringify({ counterpart_id: counterpartId }),
+        method: "POST", body: JSON.stringify({ counterpart_id: counterpartId } satisfies Body<"POST /api/banking/transactions/{txn_id}/transfer-pair">),
       }),
     unpairTransfer: (txnId: string) =>
       request(`/api/banking/transactions/${txnId}/transfer-pair`, { method: "DELETE" }),
     /** Tier 1.3 — name who the money went to or came from, optionally linking
      *  a customer or vendor. An empty payee_name clears the payee AND its link. */
     setPayee: (txnId: string, data: { payee_name: string; payee_type?: string; payee_id?: string }) =>
-      request(`/api/banking/transactions/${txnId}/payee`, { method: "PUT", body: JSON.stringify(data) }),
+      request(`/api/banking/transactions/${txnId}/payee`, { method: "PUT", body: JSON.stringify(data satisfies Body<"PUT /api/banking/transactions/{txn_id}/payee">) }),
     /** Tier 1.2 — allocate ONE bank line across several GL accounts. The splits
      *  must sum exactly to what the bank moved; the server refuses anything else
      *  (there is no rounding plug). PUT with an empty list clears the split. */
@@ -7993,20 +7969,20 @@ export const api = {
       get: (txnId: string) => request(`/api/banking/transactions/${txnId}/splits`),
       replace: (txnId: string, splits: BankSplitPart[]) =>
         request(`/api/banking/transactions/${txnId}/splits`, {
-          method: "PUT", body: JSON.stringify({ splits }),
+          method: "PUT", body: JSON.stringify({ splits } satisfies Body<"PUT /api/banking/transactions/{txn_id}/splits">),
         }),
     },
-    postingPreview: (txnId: string, data: { bank_account_id?: string; account_id?: string; to_bank_account_id?: string; gst_rate_bps?: number; is_interstate?: boolean }) => request(`/api/banking/transactions/${txnId}/posting-preview`, { method: "POST", body: JSON.stringify(data), asked: "read" }),
+    postingPreview: (txnId: string, data: { bank_account_id?: string; account_id?: string; to_bank_account_id?: string; gst_rate_bps?: number; is_interstate?: boolean }) => request(`/api/banking/transactions/${txnId}/posting-preview`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/posting-preview">), asked: "read" }),
     // B.4 — reconciliation engine (sessions, manual reconcile, tie-out, report)
     reconciliations: {
       list: (params?: Record<string, string>) => request(`/api/banking/reconciliations${params ? "?" + new URLSearchParams(params) : ""}`),
-      create: (data: { client_id: string; bank_account_id: string; statement_start_date: string; statement_end_date: string; opening_balance_paise: number; closing_balance_paise: number }) => request("/api/banking/reconciliations", { method: "POST", body: JSON.stringify(data) }),
+      create: (data: { client_id: string; bank_account_id: string; statement_start_date: string; statement_end_date: string; opening_balance_paise: number; closing_balance_paise: number }) => request("/api/banking/reconciliations", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/reconciliations">) }),
       /** Where a new reconciliation should start, plus the beginning-balance
        *  mismatch check. Read-only — opens nothing. */
       openingSuggestion: (params: { client_id: string; bank_account_id: string }) =>
         request(`/api/banking/reconciliations/opening-suggestion?${new URLSearchParams(params)}`),
       get: (id: string) => request(`/api/banking/reconciliations/${id}`),
-      update: (id: string, data: { opening_balance_paise?: number; closing_balance_paise?: number }) => request(`/api/banking/reconciliations/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+      update: (id: string, data: { opening_balance_paise?: number; closing_balance_paise?: number }) => request(`/api/banking/reconciliations/${id}`, { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/banking/reconciliations/{recon_id}">) }),
       /** The documented difference the reconciled lines do not explain.
        *  MANAGER+ , and a reason is mandatory for any non-zero figure: this is
        *  the one number that can force a period to tie out, and it is printed
@@ -8014,27 +7990,27 @@ export const api = {
        *  clear it. */
       setAdjustment: (id: string, adjustments_paise: number, reason: string | null) =>
         request(`/api/banking/reconciliations/${id}/adjustment`,
-                { method: "PUT", body: JSON.stringify({ adjustments_paise, reason }) }),
+                { method: "PUT", body: JSON.stringify({ adjustments_paise, reason } satisfies Body<"PUT /api/banking/reconciliations/{recon_id}/adjustment">) }),
       report: (id: string) => request(`/api/banking/reconciliations/${id}/report`),
       /** The two-sided Bank Reconciliation Statement (BANK-04) — the document,
        *  as against `report`, which is the tie-out. Cash Book balance, cheques
        *  issued not presented, deposits not credited, the bank's own entries not
        *  yet in the books, and the Pass Book balance they reach. */
       brs: (id: string) => request(`/api/banking/reconciliations/${id}/brs`),
-      reconcile: (id: string, transaction_ids: string[]) => request(`/api/banking/reconciliations/${id}/reconcile`, { method: "POST", body: JSON.stringify({ transaction_ids }) }),
-      unreconcile: (id: string, transaction_ids: string[]) => request(`/api/banking/reconciliations/${id}/unreconcile`, { method: "POST", body: JSON.stringify({ transaction_ids }) }),
+      reconcile: (id: string, transaction_ids: string[]) => request(`/api/banking/reconciliations/${id}/reconcile`, { method: "POST", body: JSON.stringify({ transaction_ids } satisfies Body<"POST /api/banking/reconciliations/{recon_id}/reconcile">) }),
+      unreconcile: (id: string, transaction_ids: string[]) => request(`/api/banking/reconciliations/${id}/unreconcile`, { method: "POST", body: JSON.stringify({ transaction_ids } satisfies Body<"POST /api/banking/reconciliations/{recon_id}/unreconcile">) }),
       complete: (id: string) => request(`/api/banking/reconciliations/${id}/complete`, { method: "POST" }),
       /** Undo a completion so a certified period can be corrected. Partner-only;
        *  a substantive reason is required and the frozen snapshot is preserved. */
       reopen: (id: string, reason: string) =>
-        request(`/api/banking/reconciliations/${id}/reopen`, { method: "POST", body: JSON.stringify({ reason }) }),
+        request(`/api/banking/reconciliations/${id}/reopen`, { method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/banking/reconciliations/{recon_id}/reopen">) }),
       exportCsv: (id: string) => downloadFile(`/api/banking/reconciliations/${id}/report.csv`, `reconciliation-${id}.csv`),
       exportPdf: (id: string) => downloadFile(`/api/banking/reconciliations/${id}/report.pdf`, `reconciliation-${id}.pdf`),
       /** Tie-out AS IF these transactions were also reconciled. Read-only —
        *  computed by the same tie-out the real reconcile uses, so the preview
        *  can never disagree with the result. */
       preview: (id: string, transaction_ids: string[]) =>
-        request(`/api/banking/reconciliations/${id}/preview`, { method: "POST", body: JSON.stringify({ transaction_ids }), asked: "read" }),
+        request(`/api/banking/reconciliations/${id}/preview`, { method: "POST", body: JSON.stringify({ transaction_ids } satisfies Body<"POST /api/banking/reconciliations/{recon_id}/preview">), asked: "read" }),
       /** Every certification this session has carried, newest first. */
       history: (id: string) => request(`/api/banking/reconciliations/${id}/history`),
     },
@@ -8042,8 +8018,8 @@ export const api = {
   complianceRecords: {
     list: (params?: Record<string, string>) => request(`/api/compliance-records${params ? "?" + new URLSearchParams(params) : ""}`),
     get: (id: string) => request(`/api/compliance-records/${id}`),
-    create: (data: unknown) => request("/api/compliance-records", { method: "POST", body: JSON.stringify(data) }),
-    update: (id: string, data: unknown) => request(`/api/compliance-records/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    create: (data: Body<"POST /api/compliance-records">) => request("/api/compliance-records", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/compliance-records">) }),
+    update: (id: string, data: Body<"PATCH /api/compliance-records/{record_id}">) => request(`/api/compliance-records/${id}`, { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/compliance-records/{record_id}">) }),
     clientHealth: (clientId: string) => request(`/api/compliance-records/client/${clientId}/health`),
   },
   // Phase 4.4 — Compliance & Engagement operations (canonical = compliance_records).
@@ -8099,10 +8075,10 @@ export const api = {
     generate: (params?: Record<string, string>) =>
       request(`/api/compliance/obligations/generate${params ? "?" + new URLSearchParams(params) : ""}`, { method: "POST" }),
     assign: (id: string, body: { preparer_id?: string; reviewer_id?: string; approver_id?: string }) =>
-      request(`/api/compliance/obligations/${id}/assign`, { method: "POST", body: JSON.stringify(body) }),
+      request(`/api/compliance/obligations/${id}/assign`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/compliance/obligations/{record_id}/assign">) }),
     transition: (id: string, status: string) =>
       request<ApiResp<ObligationFilingResult>>(`/api/compliance/obligations/${id}/transition`, {
-        method: "POST", body: JSON.stringify({ status }),
+        method: "POST", body: JSON.stringify({ status } satisfies Body<"POST /api/compliance/obligations/{record_id}/transition">),
       }),
     /** `filedDate` (YYYY-MM-DD) is REQUIRED by the server for a GSTR-1/3B —
      *  see ObligationFilingResult. Sent for every obligation, because the CA is
@@ -8113,19 +8089,19 @@ export const api = {
         body: JSON.stringify({
           acknowledgement_no: opts.acknowledgementNo ?? null,
           filed_date: opts.filedDate ?? null,
-        }),
+        } satisfies Body<"POST /api/compliance/obligations/{record_id}/mark-filed">),
       }),
     /** Takes back a recorded filing on a statutory DEPOSIT (`POST /obligations/{id}/reopen`, `compliance.approve`). The reason is
      *  required by the server. A refusal (422 for a type with a filing record behind it, 403 without the right) is thrown as an
      *  Error carrying the server's sentence. */
     reopen: (id: string, reason: string) =>
       request<ApiResp<{ obligation: Record<string, unknown>; message: string }>>(`/api/compliance/obligations/${id}/reopen`, {
-        method: "POST", body: JSON.stringify({ reason }),
+        method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/compliance/obligations/{record_id}/reopen">),
       }),
     /** Records, with a reason, that an advance-tax obligation is not owed by the client (`compliance.approve`, POST-A-267 item 4). */
     notRequired: (id: string, reason: string) =>
       request<ApiResp<{ obligation: Record<string, unknown>; message: string }>>(`/api/compliance/obligations/${id}/not-required`, {
-        method: "POST", body: JSON.stringify({ reason }),
+        method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/compliance/obligations/{record_id}/not-required">),
       }),
     /** What the books hold for each of a client's open monthly TDS deposits whose month has ended, keyed by obligation id
      *  (POST-A-674): `no_tax`, `tax` or `wait`, with the server's sentence. It records nothing. */
@@ -8135,7 +8111,7 @@ export const api = {
     /** Takes a "not required" record back, with a reason; the obligation returns to Not Started. */
     requiredAgain: (id: string, reason: string) =>
       request<ApiResp<{ obligation: Record<string, unknown>; message: string }>>(`/api/compliance/obligations/${id}/required-again`, {
-        method: "POST", body: JSON.stringify({ reason }),
+        method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/compliance/obligations/{record_id}/required-again">),
       }),
     /** Which obligation types the reopen door accepts (and the not-required door, `not_requirable_types`), so the screen offers each
      *  only on those and holds no list of its own. */
@@ -8155,7 +8131,7 @@ export const api = {
     /** The stages each kind of obligation is worked in at this firm, and when its task is made (POST-A-206). */
     stages: () => request<ApiResp<ObligationStages>>("/api/compliance/obligation-stages"),
     saveStages: (kind: string, body: { stages: string[] | null; make_task_days_before: number | null }) =>
-      request<ApiResp<ObligationKind>>(`/api/compliance/obligation-stages/${encodeURIComponent(kind)}`, { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<ObligationKind>>(`/api/compliance/obligation-stages/${encodeURIComponent(kind)}`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/compliance/obligation-stages/{obligation_type}">) }),
   },
   // R3.13c — canonical client health engine (Product Bible Ch.16, routers/health.py).
   // Replaces the frontend's direct-Supabase health-score-compute.ts.
@@ -8186,7 +8162,8 @@ export const api = {
   },
   automation: {
     rules: () => request("/api/automation/rules"),
-    toggleRule: (id: string, enabled: boolean) => request(`/api/automation/rules/${id}/toggle`, { method: "PATCH", body: JSON.stringify({ enabled }) }),
+    /** Whether it is on is a question in the ADDRESS. It was sent as a body the route does not read, whose own answer when it is not told is "on": switching a rule off would have switched it on. */
+    toggleRule: (id: string, enabled: boolean) => request(`/api/automation/rules/${id}/toggle?enabled=${enabled}`, { method: "PATCH" }),
   },
   notifications: {
     list: (unreadOnly?: boolean) => request(`/api/notifications${unreadOnly ? "?unread_only=true" : ""}`),
@@ -8199,7 +8176,7 @@ export const api = {
       request<ApiResp<{ events: EmailPreferenceEvent[]; mail_enabled?: boolean }>>("/api/notifications/email-preferences"),
     setEmailPreference: (event_type: string, email_enabled: boolean) =>
       request<ApiResp<{ events: EmailPreferenceEvent[]; mail_enabled?: boolean }>>("/api/notifications/email-preferences", {
-        method: "PUT", body: JSON.stringify({ event_type, email_enabled }),
+        method: "PUT", body: JSON.stringify({ event_type, email_enabled } satisfies Body<"PUT /api/notifications/email-preferences">),
       }),
     /** The mails the product sent THIS person: "why did I not get it?". */
     emailLog: (limit = 50) =>
@@ -8226,11 +8203,11 @@ export const api = {
       },
       assign: (id: string, employeeId: string | null) =>
         request<ApiResp<SalaryTaxCertificate>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}`,
-          { method: "PATCH", body: JSON.stringify({ employee_id: employeeId }) }),
+          { method: "PATCH", body: JSON.stringify({ employee_id: employeeId } satisfies Body<"PATCH /api/payroll/tax-certificates/{certificate_id}">) }),
       show: (certificateIds: string[]) =>
         request<ApiResp<{ shown: string[]; not_shown: { id: string; reason: string }[];
           register?: { id: string; register: string; why: string | null }[] }>>(
-          "/api/payroll/tax-certificates/show", { method: "POST", body: JSON.stringify({ certificate_ids: certificateIds }) }),
+          "/api/payroll/tax-certificates/show", { method: "POST", body: JSON.stringify({ certificate_ids: certificateIds } satisfies Body<"POST /api/payroll/tax-certificates/show">) }),
       withdraw: (id: string) =>
         request<ApiResp<SalaryTaxCertificate>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}/withdraw`,
           { method: "POST" }),
@@ -8261,13 +8238,13 @@ export const api = {
         `/api/payroll/opening-positions?${new URLSearchParams({ client_id: clientId, financial_year: financialYear })}`),
     saveOpeningPositions: (body: { client_id: string; rows: OpeningPositionInput[] }) =>
       request<ApiResp<{ saved: number; does_not_carry: string }>>(
-        "/api/payroll/opening-positions", { method: "PUT", body: JSON.stringify(body) }),
+        "/api/payroll/opening-positions", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/opening-positions">) }),
     /** A spreadsheet of opening positions, its cells as text, read and refused whole by the server (POST-A-082, part 2). */
     importOpeningPositions: (clientId: string, rows: Record<string, string>[], dryRun = false) =>
       request<ApiResp<{ ok: boolean; problems: string[]; recorded?: number; would_record?: number; does_not_carry?: string }>>(
         "/api/payroll/opening-positions/import", {
           method: "POST",
-          body: JSON.stringify({ client_id: clientId, rows, dry_run: dryRun }),
+          body: JSON.stringify({ client_id: clientId, rows, dry_run: dryRun } satisfies Body<"POST /api/payroll/opening-positions/import">),
         }),
     deleteOpeningPosition: (clientId: string, employeeId: string, financialYear: string) =>
       request<ApiResp<{ deleted: number }>>(
@@ -8281,10 +8258,10 @@ export const api = {
         `/api/payroll/other-employer-salary?${new URLSearchParams({ client_id: clientId, financial_year: financialYear })}`),
     recordOtherEmployerSalary: (body: OtherEmployerSalaryInput) =>
       request<ApiResp<OtherEmployerSalaryRow>>(
-        "/api/payroll/other-employer-salary", { method: "POST", body: JSON.stringify(body) }),
+        "/api/payroll/other-employer-salary", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/other-employer-salary">) }),
     changeOtherEmployerSalary: (id: string, body: OtherEmployerSalaryInput) =>
       request<ApiResp<OtherEmployerSalaryRow>>(
-        `/api/payroll/other-employer-salary/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+        `/api/payroll/other-employer-salary/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/other-employer-salary/{record_id}">) }),
     deleteOtherEmployerSalary: (clientId: string, id: string) =>
       request<ApiResp<{ deleted: number }>>(
         `/api/payroll/other-employer-salary/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`,
@@ -8293,10 +8270,10 @@ export const api = {
     voluntaryPf: (clientId: string, employeeId: string) =>
       request<ApiResp<VoluntaryPfList>>(`/api/payroll/voluntary-pf?${new URLSearchParams({ client_id: clientId, employee_id: employeeId })}`),
     recordVoluntaryPf: (body: ContributionInput) =>
-      request<ApiResp<ContributionRow>>("/api/payroll/voluntary-pf", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<ContributionRow>>("/api/payroll/voluntary-pf", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/voluntary-pf">) }),
     stopVoluntaryPf: (clientId: string, id: string, lastMonth: string) =>
       request<ApiResp<ContributionRow>>(
-        `/api/payroll/voluntary-pf/${encodeURIComponent(id)}/stop`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth }) }),
+        `/api/payroll/voluntary-pf/${encodeURIComponent(id)}/stop`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth } satisfies Body<"POST /api/payroll/voluntary-pf/{choice_id}/stop">) }),
     removeVoluntaryPf: (clientId: string, id: string) =>
       request<ApiResp<{ removed: number }>>(
         `/api/payroll/voluntary-pf/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
@@ -8304,10 +8281,10 @@ export const api = {
     employerNps: (clientId: string, employeeId: string) =>
       request<ApiResp<EmployerNpsList>>(`/api/payroll/employer-nps?${new URLSearchParams({ client_id: clientId, employee_id: employeeId })}`),
     recordEmployerNps: (body: ContributionInput) =>
-      request<ApiResp<ContributionRow>>("/api/payroll/employer-nps", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<ContributionRow>>("/api/payroll/employer-nps", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employer-nps">) }),
     stopEmployerNps: (clientId: string, id: string, lastMonth: string) =>
       request<ApiResp<ContributionRow>>(
-        `/api/payroll/employer-nps/${encodeURIComponent(id)}/stop`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth }) }),
+        `/api/payroll/employer-nps/${encodeURIComponent(id)}/stop`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth } satisfies Body<"POST /api/payroll/employer-nps/{choice_id}/stop">) }),
     removeEmployerNps: (clientId: string, id: string) =>
       request<ApiResp<{ removed: number }>>(
         `/api/payroll/employer-nps/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
@@ -8315,27 +8292,27 @@ export const api = {
     payHeads: (clientId: string) =>
       request<ApiResp<PayHeadList>>(`/api/payroll/pay-heads?${new URLSearchParams({ client_id: clientId })}`),
     addPayHead: (body: PayHeadInput) =>
-      request<ApiResp<PayHead>>("/api/payroll/pay-heads", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<PayHead>>("/api/payroll/pay-heads", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/pay-heads">) }),
     changePayHead: (id: string, body: PayHeadInput) =>
-      request<ApiResp<PayHead>>(`/api/payroll/pay-heads/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<PayHead>>(`/api/payroll/pay-heads/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/pay-heads/{head_id}">) }),
     removePayHead: (clientId: string, id: string) =>
       request<ApiResp<{ removed: number }>>(
         `/api/payroll/pay-heads/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
     givePayHead: (id: string, body: { client_id: string; employee_ids: string[]; amount_paise: number | null; from_month: string; last_month?: string | null }) =>
-      request<ApiResp<{ given: number }>>(`/api/payroll/pay-heads/${encodeURIComponent(id)}/give`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<{ given: number }>>(`/api/payroll/pay-heads/${encodeURIComponent(id)}/give`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/pay-heads/{head_id}/give">) }),
     employeePayHeads: (clientId: string, employeeId: string) =>
       request<ApiResp<EmployeePayHeads>>(
         `/api/payroll/pay-heads/employee/${encodeURIComponent(employeeId)}?${new URLSearchParams({ client_id: clientId })}`),
     endPayHeadAmount: (clientId: string, id: string, lastMonth: string) =>
       request<ApiResp<EmployeePayHeadAmount>>(
-        `/api/payroll/pay-heads/amounts/${encodeURIComponent(id)}/end`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth }) }),
+        `/api/payroll/pay-heads/amounts/${encodeURIComponent(id)}/end`, { method: "POST", body: JSON.stringify({ client_id: clientId, last_month: lastMonth } satisfies Body<"POST /api/payroll/pay-heads/amounts/{amount_id}/end">) }),
     removePayHeadAmount: (clientId: string, id: string) =>
       request<ApiResp<{ removed: number }>>(
         `/api/payroll/pay-heads/amounts/${encodeURIComponent(id)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
     /** POST-B-152 — how often the client files professional tax in one state, and the year that answer is for; null clears both. The
      *  answer puts that year's dates on the compliance calendar, and `calendar` is the server's sentence about what it did. */
-    savePtFilingFrequency: (body: { client_id: string; state: string; return_frequency: string | null; return_frequency_fy: string | null }) =>
-      request<ApiResp<{ calendar?: string | null }>>("/api/payroll/statutory-identity/pt", { method: "PUT", body: JSON.stringify(body) }),
+    savePtFilingFrequency: (body: Body<"PUT /api/payroll/statutory-identity/pt">) =>
+      request<ApiResp<{ calendar?: string | null }>>("/api/payroll/statutory-identity/pt", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/statutory-identity/pt">) }),
     /** PAY-23 — the annual statutory bonus register (Payment of Bonus Act
      *  1965). Who is owed, who is out and why, §19's due date and the
      *  employer's own §10/§11 rate. Every sentence is the server's; the
@@ -8343,19 +8320,11 @@ export const api = {
     bonusRegister: (params: Record<string, string>) =>
       request<ApiResp<BonusRegister>>(
         `/api/payroll/bonus-register?${new URLSearchParams(params)}`),
-    saveBonusDeclaration: (body: {
-      client_id: string; accounting_year: string;
-      /** null = apply the statutory minimum. §10's figure lives on the server
-       *  only; a default here would be a second copy of it. */
-      rate_bps: number | null;
-      allocable_surplus_paise: number | null;
-      minimum_wage_monthly_paise: number | null;
-      scheduled_employment: string | null;
-      /** Which law is followed, for the one year that can be under either; null = not recorded. */
-      governing_law: string | null;
-    }) =>
+    /** `rate_bps` null applies the statutory minimum: §10's figure lives on the server only, and a default here would be a second copy of it.
+     *  `governing_law` is which law is followed, for the one year that can be under either; null is not recorded. */
+    saveBonusDeclaration: (body: Body<"PUT /api/payroll/bonus-declaration">) =>
       request<ApiResp<unknown>>("/api/payroll/bonus-declaration",
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/bonus-declaration">) }),
     /** Forfeiture of the WHOLE bonus on DISMISSAL for one of the grounds the
      *  law names. The ground list comes back on the register as
      *  `section_9_grounds`; the browser holds none of its own. */
@@ -8364,7 +8333,7 @@ export const api = {
       ground: string; dismissed_on: string; notes?: string | null;
     }) =>
       request<ApiResp<unknown>>("/api/payroll/bonus-disqualification",
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/bonus-disqualification">) }),
     removeBonusDisqualification: (params: Record<string, string>) =>
       request<ApiResp<unknown>>(
         `/api/payroll/bonus-disqualification?${new URLSearchParams(params)}`,
@@ -8386,10 +8355,10 @@ export const api = {
       const qs = p.toString();
       return request(`/api/payroll/employees${qs ? `?${qs}` : ""}`);
     },
-    createEmployee: (body: unknown) =>
-      request("/api/payroll/employees", { method: "POST", body: JSON.stringify(body) }),
-    updateEmployee: (id: string, body: unknown) =>
-      request(`/api/payroll/employees/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    createEmployee: (body: Body<"POST /api/payroll/employees">) =>
+      request("/api/payroll/employees", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees">) }),
+    updateEmployee: (id: string, body: Body<"PATCH /api/payroll/employees/{employee_id}">) =>
+      request(`/api/payroll/employees/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/payroll/employees/{employee_id}">) }),
     deleteEmployee: (id: string) =>
       request(`/api/payroll/employees/${id}`, { method: "DELETE" }),
     /** The firm's OWN payroll as the Team screen needs it (POST-A-540): is there one, is it switched on, and each employee with
@@ -8397,11 +8366,11 @@ export const api = {
     practiceStaff: () => request("/api/payroll/practice-staff"),
     /** Say which team member an employee of the firm's own payroll is, or (null) that they are none. A link, never a merge. */
     linkStaff: (employeeId: string, staffUserId: string | null) =>
-      request(`/api/payroll/employees/${employeeId}/staff-link`, { method: "PUT", body: JSON.stringify({ staff_user_id: staffUserId }) }),
+      request(`/api/payroll/employees/${employeeId}/staff-link`, { method: "PUT", body: JSON.stringify({ staff_user_id: staffUserId } satisfies Body<"PUT /api/payroll/employees/{employee_id}/staff-link">) }),
     listRuns: (clientId?: string) =>
       request(`/api/payroll/runs${clientId ? `?client_id=${clientId}` : ""}`),
     createRun: (body: { client_id: string; month: string }) =>
-      request("/api/payroll/runs", { method: "POST", body: JSON.stringify(body) }),
+      request("/api/payroll/runs", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/runs">) }),
     getRunSlips: (runId: string) => request(`/api/payroll/runs/${runId}/slips`),
     /** The statutory table's five figures PER RUN, in one call.
      *
@@ -8475,8 +8444,8 @@ export const api = {
     // `rows` must carry ONLY the employees the CA actually touched. lop_days is
     // omitted and derived server-side; sending one that contradicts the others
     // is refused rather than corrected.
-    saveAttendance: (body: { client_id: string; month: string; rows: unknown[] }) =>
-      request("/api/payroll/attendance", { method: "PUT", body: JSON.stringify(body) }),
+    saveAttendance: (body: Body<"PUT /api/payroll/attendance">) =>
+      request("/api/payroll/attendance", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/attendance">) }),
     /** One employee's leave ALLOTMENT for a calendar year. A box left empty is `null`, "not recorded", and is stored as
      *  that; at least one of the three must be given. Through the API so that `payroll:write` and the per-person grid
      *  apply (POST-A-235); the browser no longer writes `leave_balances`. */
@@ -8486,7 +8455,7 @@ export const api = {
       casual_leave_balance: number | null;
       sick_leave_balance: number | null;
       earned_leave_balance: number | null;
-    }) => request("/api/payroll/leave-balance", { method: "PUT", body: JSON.stringify(body) }),
+    }) => request("/api/payroll/leave-balance", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/leave-balance">) }),
     /** One-time and variable earnings — incentive, bonus, ex-gratia, arrears.
      *
      *  Through the API, never straight to PostgREST, because saving one is not
@@ -8499,8 +8468,8 @@ export const api = {
     getOneTimeEarnings: (clientId: string, month: string) =>
       request(`/api/payroll/one-time-earnings?client_id=${encodeURIComponent(clientId)}&month=${encodeURIComponent(month)}`),
     /** Replaces the month's earnings FOR THE EMPLOYEES NAMED, in a row or in `cleared_employee_ids` (whose own are taken away); one not sent is untouched. */
-    saveOneTimeEarnings: (body: { client_id: string; month: string; rows: unknown[]; cleared_employee_ids?: string[] }) =>
-      request("/api/payroll/one-time-earnings", { method: "PUT", body: JSON.stringify(body) }),
+    saveOneTimeEarnings: (body: Body<"PUT /api/payroll/one-time-earnings">) =>
+      request("/api/payroll/one-time-earnings", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/one-time-earnings">) }),
     /** The least an hour of overtime may be paid at for each employee that month (section 14 of the Code on Wages, 2019), and how it is worked. */
     overtimeRates: (clientId: string, month: string) =>
       request<{ success: boolean; data: OvertimeRates; error: string | null }>(
@@ -8541,9 +8510,9 @@ export const api = {
      *  the only door, and rbac("payroll", "enable") is Partner-only behind it.
      */
     setPayrollEnabled: (body: { client_id: string; enabled: boolean; note?: string }) =>
-      request("/api/payroll/enablement", { method: "PUT", body: JSON.stringify(body) }),
+      request("/api/payroll/enablement", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/enablement">) }),
     savePayrollSettings: (body: { client_id: string; inputs_due_day?: number | null; employer_pf_in_half_test?: boolean | null }) =>
-      request<ApiResp<{ employer_pf_in_half_test?: boolean | null }>>("/api/payroll/attendance/settings", { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<{ employer_pf_in_half_test?: boolean | null }>>("/api/payroll/attendance/settings", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/attendance/settings">) }),
 
     /** The one point the definition of wages leaves to the employer (POST-A-768): the question, the two answers and what each rests on. */
     wageDefinition: (clientId: string) =>
@@ -8551,26 +8520,26 @@ export const api = {
     /** Whether the client pays provident fund at 12% or is one of the few at 10%, and from which salary month (POST-A-933). */
     pfRate: (clientId: string) => request<ApiResp<PfRate>>(`/api/payroll/pf-rate?client_id=${encodeURIComponent(clientId)}`),
     savePfRate: (body: { client_id: string; kind: string | null; first_month: string | null; last_month: string | null }) =>
-      request<ApiResp<PfRate>>("/api/payroll/pf-rate", { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<PfRate>>("/api/payroll/pf-rate", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/pf-rate">) }),
     /** Whether the Labour Welfare Fund Act of each State held reaches the client (POST-A-934). */
     labourWelfareFund: (clientId: string) => request<ApiResp<LwfAnswer>>(`/api/payroll/labour-welfare-fund?client_id=${encodeURIComponent(clientId)}`),
     saveLabourWelfareFund: (body: { client_id: string; state: string; reached: boolean; since: string | null; number: string | null }) =>
-      request<ApiResp<LwfAnswer>>("/api/payroll/labour-welfare-fund", { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<LwfAnswer>>("/api/payroll/labour-welfare-fund", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/labour-welfare-fund">) }),
     /** The amounts a firm recorded for a State whose Act is not held here (POST-B-159). */
     labourWelfareFundAmounts: () => request<ApiResp<LwfFirmAnswer>>("/api/payroll/labour-welfare-fund/amounts"),
     saveLabourWelfareFundAmounts: (body: LwfAmountsBody) =>
-      request<ApiResp<LwfFirmAnswer>>("/api/payroll/labour-welfare-fund/amounts", { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<LwfFirmAnswer>>("/api/payroll/labour-welfare-fund/amounts", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/labour-welfare-fund/amounts">) }),
     removeLabourWelfareFundAmounts: (state: string, effectiveFrom: string) =>
       request<ApiResp<LwfFirmAnswer>>(`/api/payroll/labour-welfare-fund/amounts?state=${encodeURIComponent(state)}&effective_from=${encodeURIComponent(effectiveFrom)}`, { method: "DELETE" }),
     updateRunStatus: (runId: string, status: string) =>
-      request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+      request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status } satisfies Body<"PATCH /api/payroll/runs/{run_id}/status">) }),
     finalizeRun: (runId: string) =>
       request(`/api/payroll/runs/${runId}/finalize`, { method: "POST" }),
     /** Who has been emailed that their payslip is ready, and the send to whoever was missed (POST-B-158). */
     payslipEmails: (runId: string) => request<ApiResp<PayslipEmails>>(`/api/payroll/runs/${runId}/payslip-emails`),
     sendPayslipEmails: (runId: string) => request<ApiResp<PayslipEmails>>(`/api/payroll/runs/${runId}/payslip-emails`, { method: "POST" }),
     disburseRun: (runId: string, body: { bank_account_id: string; payment_date?: string; payment_reference?: string }) =>
-      request(`/api/payroll/runs/${runId}/disburse`, { method: "POST", body: JSON.stringify(body) }),
+      request(`/api/payroll/runs/${runId}/disburse`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/runs/{run_id}/disburse">) }),
     /** Reverse a finalized or paid run. PARTNER ONLY.
      *
      *  The endpoint has existed and been complete since the payroll module was
@@ -8671,7 +8640,7 @@ export const api = {
         notices?: string[];
       } }>(`/api/payroll/employees/import`, {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, rows, dry_run: dryRun }),
+        body: JSON.stringify({ client_id: clientId, rows, dry_run: dryRun } satisfies Body<"POST /api/payroll/employees/import">),
       }),
     /** THE 24Q WORKING PAPER, BUILT BY THE SERVER.
      *
@@ -8754,7 +8723,7 @@ export const api = {
       compliance_obligations?: { message: string; needs_action?: boolean; closed?: boolean; month?: string | null }[];
     }>>(
       `/api/payroll/clients/${clientId}/remittances`,
-      { method: "POST", body: JSON.stringify(body) }),
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/clients/{client_id}/remittances">) }),
 
     /** Who ESIC has mapped, against who is in this month's file (Track F, F1).
      *
@@ -8775,7 +8744,7 @@ export const api = {
       request<ApiResp<{ run_id: string; month: string;
                         reconciliation: EsicMappedIpCheck | null }>>(
         `/api/payroll/runs/${runId}/esic/mapped-ips`,
-        { method: "POST", body: JSON.stringify({ mapped_ips: mappedIps }), asked: "read" }),
+        { method: "POST", body: JSON.stringify({ mapped_ips: mappedIps } satisfies Body<"POST /api/payroll/runs/{run_id}/esic/mapped-ips">), asked: "read" }),
 
     /** THE MONTH-END LIST (Track F, phase F4). Every ESI / professional-tax
      *  remittance recorded as PAID with no journal entry tied to it, each with
@@ -8815,7 +8784,7 @@ export const api = {
       request<ApiResp<{ remittance_id: string; linked: boolean }>>(
         `/api/payroll/clients/${clientId}/remittances/${remittanceId}/payment`,
         { method: "PATCH",
-          body: JSON.stringify({ journal_entry_id: journalEntryId }) }),
+          body: JSON.stringify({ journal_entry_id: journalEntryId } satisfies Body<"PATCH /api/payroll/clients/{client_id}/remittances/{remittance_id}/payment">) }),
 
     /** Retract one recorded in error — a SOFT delete. The challan number, the
      *  date and the amount that left the bank are held nowhere else. */
@@ -8844,7 +8813,7 @@ export const api = {
     /** Declare a wage month run elsewhere, or one with no employees. Files nothing: it is the CA's statement, so the filing order can count it. */
     declareEcrMonth: (clientId: string, body: {
       wage_month: string; kind: string; done: boolean; done_on: string | null; return_file_id: string | null; trrn: string | null;
-    }) => request<ApiResp<unknown>>(`/api/payroll/clients/${clientId}/ecr-months`, { method: "POST", body: JSON.stringify(body) }),
+    }) => request<ApiResp<unknown>>(`/api/payroll/clients/${clientId}/ecr-months`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/clients/{client_id}/ecr-months">) }),
 
     /** Withdraw a declaration made by mistake. Offered for a declared month only, never for a return filed from here. */
     withdrawEcrDeclaration: (filingId: string) =>
@@ -8868,7 +8837,7 @@ export const api = {
     }) =>
       request<{ success: boolean; data: ApplyStructureResult; error: string | null }>(
         `/api/payroll/salary-structures/${structureId}/apply`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/salary-structures/{structure_id}/apply">) }),
 
     // ── The employee drawer (PAY-11) ──────────────────────────────────────
     //
@@ -8882,7 +8851,7 @@ export const api = {
     previewSettlement: (employeeId: string, body: SettlementInput) =>
       request<{ success: boolean; data: SettlementResult; error: string | null }>(
         `/api/payroll/employees/${employeeId}/settlement`,
-        { method: "POST", body: JSON.stringify(body), asked: "read" }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/settlement">), asked: "read" }),
 
     /** Record it: store, withhold under §192, post to the ledger, close the
      *  employee. `payroll:finalize`, not `write`. */
@@ -8891,20 +8860,20 @@ export const api = {
       request<{ success: boolean; data: SettlementResult & { settlement_id?: string };
                 error: string | null }>(
         `/api/payroll/employees/${employeeId}/settlement/record`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/settlement/record">) }),
 
     /** The payments in lieu of salary a settlement may hold, and what may be paid to somebody who has already left (POST-B-166). */
     profitsInLieuKinds: () => request<{ success: boolean; data: InLieuKinds; error: string | null }>("/api/payroll/profits-in-lieu/kinds"),
     previewPaidAfterLeaving: (employeeId: string, body: AfterLeavingInput) =>
       request<{ success: boolean; data: AfterLeavingResult; error: string | null }>(
-        `/api/payroll/employees/${employeeId}/after-leaving`, { method: "POST", body: JSON.stringify(body), asked: "read" }),
+        `/api/payroll/employees/${employeeId}/after-leaving`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/after-leaving">), asked: "read" }),
     /** Keeps it, deducts the tax and posts it. `payroll:finalize`, as a settlement is. */
     recordPaidAfterLeaving: (employeeId: string, body: AfterLeavingInput) =>
       request<{ success: boolean; data: AfterLeavingResult; error: string | null }>(
-        `/api/payroll/employees/${employeeId}/after-leaving/record`, { method: "POST", body: JSON.stringify(body) }),
+        `/api/payroll/employees/${employeeId}/after-leaving/record`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/after-leaving/record">) }),
     inLieuRelief: (employeeId: string, body: InLieuReliefInput) =>
       request<{ success: boolean; data: InLieuReliefResult; error: string | null }>(
-        `/api/payroll/employees/${employeeId}/in-lieu-relief`, { method: "POST", body: JSON.stringify(body), asked: "read" }),
+        `/api/payroll/employees/${employeeId}/in-lieu-relief`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/in-lieu-relief">), asked: "read" }),
 
     /** A settlement already recorded, as it was stored: what a ledger row's drill-through opens (POST-A-096). */
     getSettlement: (settlementId: string, clientId: string) =>
@@ -8922,7 +8891,7 @@ export const api = {
      *  depending on the order they were entered. */
     addSalaryRevision: (employeeId: string, body: SalaryRevisionInput) =>
       request(`/api/payroll/employees/${employeeId}/salary-revisions`,
-              { method: "POST", body: JSON.stringify(body) }),
+              { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/salary-revisions">) }),
 
     listEmployeeLoans: (employeeId: string, clientId: string) =>
       request<{ success: boolean; data: { loans: EmployeeLoanRow[] };
@@ -8934,22 +8903,21 @@ export const api = {
       request<{ success: boolean; data: { loan?: EmployeeLoanRow; notes?: string[] };
                 error: string | null }>(
         `/api/payroll/employees/${employeeId}/loans`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/loans">) }),
 
     /** Rule 3 valuation. Computes only — recording it is the call below,
      *  because what Rule 3 says a benefit is worth and whether the firm
      *  accepts that valuation for the year are two decisions. */
-    valuePerquisites: (employeeId: string, body: Record<string, unknown>) =>
+    valuePerquisites: (employeeId: string, body: Body<"POST /api/payroll/employees/{employee_id}/perquisites/value">) =>
       request<{ success: boolean; data: PerquisiteResult; error: string | null }>(
         `/api/payroll/employees/${employeeId}/perquisites/value`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/perquisites/value">) }),
 
     /** Replaces the YEAR'S SET wholesale rather than merging — a car returned
      *  in June must not stay valued for the full year. */
-    recordPerquisites: (employeeId: string,
-                        body: { client_id: string; fy: string; items: unknown[] }) =>
+    recordPerquisites: (employeeId: string, body: Body<"PUT /api/payroll/employees/{employee_id}/perquisites">) =>
       request(`/api/payroll/employees/${employeeId}/perquisites`,
-              { method: "PUT", body: JSON.stringify(body) }),
+              { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/employees/{employee_id}/perquisites">) }),
 
     /** §89(1) relief under Rule 21A(2). Refuses rather than guessing where the
      *  rate registry does not hold a year, or where no Form 10E was filed
@@ -8957,7 +8925,7 @@ export const api = {
     arrearsRelief: (employeeId: string, body: ArrearsReliefInput) =>
       request<{ success: boolean; data: ArrearsReliefResult; error: string | null }>(
         `/api/payroll/employees/${employeeId}/arrears-relief`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/employees/{employee_id}/arrears-relief">) }),
 
     /** 24Q ANNEXURE II — THE YEAR-END DELIVERABLE, AND THE THING THAT MAKES
      *  FORM 16.
@@ -8999,7 +8967,7 @@ export const api = {
       /** The CHALLAN's reference, issued when the dues are prepared for payment after the return is approved. */
       trrn?: string;
     }) => request(`/api/payroll/runs/${runId}/ecr/filed`,
-                  { method: "POST", body: JSON.stringify(body) }),
+                  { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/runs/{run_id}/ecr/filed">) }),
 
     // ── Employee portal provisioning ──────────────────────────────────────
     // The activation link is returned to NOBODY (POST-A-552): it signs its holder in as the invitation's
@@ -9009,7 +8977,7 @@ export const api = {
       request<ApiResp<{ employee_id: string; email: string;
                         mail?: { sent: boolean; problem: string | null } }>>(
         `/api/payroll/employees/${employeeId}/portal-invite`,
-        { method: "POST", body: JSON.stringify({ email }) }),
+        { method: "POST", body: JSON.stringify({ email } satisfies Body<"POST /api/payroll/employees/{employee_id}/portal-invite">) }),
     revokePortal: (employeeId: string) =>
       request<ApiResp<{ employee_id: string; portal_enabled: boolean }>>(
         `/api/payroll/employees/${employeeId}/portal-revoke`, { method: "POST" }),
@@ -9030,9 +8998,9 @@ export const api = {
       request<ApiResp<{ declarations: DeclarationRow[]; provisions?: Record<string, string> }>>(
         `/api/payroll/declarations?client_id=${encodeURIComponent(clientId)}` +
         `&fy=${encodeURIComponent(fy)}`),
-    saveDeclaration: (body: unknown) =>
+    saveDeclaration: (body: Body<"PUT /api/payroll/declarations">) =>
       request<ApiResp<{ declaration_id: string; problems: string[]; notices: string[] }>>(
-        "/api/payroll/declarations", { method: "PUT", body: JSON.stringify(body) }),
+        "/api/payroll/declarations", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/declarations">) }),
     // PF, ESI and gratuity for a client's employees as at a month. Computed in
     // apps/api — the page used to carry its own TypeScript copies of all three,
     // which had drifted four ways (see the endpoint's docstring).
@@ -9040,10 +9008,10 @@ export const api = {
       request<ApiResp<StatutorySummary>>(
         `/api/payroll/statutory-position?client_id=${encodeURIComponent(clientId)}` +
         `&month=${encodeURIComponent(month)}`),
-    verifyDeclaration: (declarationId: string, body: unknown) =>
+    verifyDeclaration: (declarationId: string, body: Body<"POST /api/payroll/declarations/{declaration_id}/verify">) =>
       request<ApiResp<{ declaration_id: string; problems: string[] }>>(
         `/api/payroll/declarations/${declarationId}/verify`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/payroll/declarations/{declaration_id}/verify">) }),
   },
   invoices: {
     downloadPdf: (id: string) => downloadFile(`/api/invoices/${id}/pdf`, `invoice-${id}.pdf`),
@@ -9056,11 +9024,11 @@ export const api = {
   /** Weeks of time (POST-B-325): the caller's own, and the team's for whoever may approve time. Read through `lib/time/timesheets`. */
   timesheets: {
     mine: (week: string | null) => request<ApiResp<unknown>>(`/api/timesheets/mine${week ? `?week=${encodeURIComponent(week)}` : ""}`),
-    submitMine: (weekStart: string) => request<ApiResp<unknown>>("/api/timesheets/mine/submit", { method: "POST", body: JSON.stringify({ week_start: weekStart }) }),
-    takeMineBack: (weekStart: string) => request<ApiResp<unknown>>("/api/timesheets/mine/take-back", { method: "POST", body: JSON.stringify({ week_start: weekStart }) }),
+    submitMine: (weekStart: string) => request<ApiResp<unknown>>("/api/timesheets/mine/submit", { method: "POST", body: JSON.stringify({ week_start: weekStart } satisfies Body<"POST /api/timesheets/mine/submit">) }),
+    takeMineBack: (weekStart: string) => request<ApiResp<unknown>>("/api/timesheets/mine/take-back", { method: "POST", body: JSON.stringify({ week_start: weekStart } satisfies Body<"POST /api/timesheets/mine/take-back">) }),
     team: (week: string | null) => request<ApiResp<unknown>>(`/api/timesheets/team${week ? `?week=${encodeURIComponent(week)}` : ""}`),
     decide: (body: { user_id: string; week_start: string; decision: "approve" | "return"; note: string | null; submitted_at: string | null }) =>
-      request<ApiResp<unknown>>("/api/timesheets/team/decide", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<unknown>>("/api/timesheets/team/decide", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/timesheets/team/decide">) }),
   },
   timeEntries: {
     exportEntries: (params: { fmt: "csv" | "xlsx"; user_id?: string; client_id?: string; date_from?: string; date_to?: string }) => {
@@ -9082,9 +9050,9 @@ export const api = {
    *  nothing here to choose between. */
   firm: {
     profile: () => request<ApiResp<FirmProfile>>("/api/firms/profile"),
-    saveProfile: (body: Partial<FirmProfile>) =>
+    saveProfile: (body: Body<"PATCH /api/firms/profile">) =>
       request<ApiResp<FirmProfile>>("/api/firms/profile",
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/firms/profile">) }),
   },
   // The FIRM's first-run checklist (market_and_trust-16), not a client's onboarding
   // workflow (that is `onboarding` below). `data.first_run` is built server-side from the
@@ -9100,7 +9068,7 @@ export const api = {
   // offered (lib/guide/whereIs.offeredIds); the answer is at most three of those ids, read with the guide's own reader.
   guide: {
     where: (question: string, offered: string[]) =>
-      request<ApiResp<unknown>>("/api/guide/where", { method: "POST", body: JSON.stringify({ question, offered }) }),
+      request<ApiResp<unknown>>("/api/guide/where", { method: "POST", body: JSON.stringify({ question, offered } satisfies Body<"POST /api/guide/where">) }),
   },
   /** Fee proposals to a lead or client (POST-A-201): list, create, and the link the client accepts it through (shown once). */
   proposals: {
@@ -9110,14 +9078,12 @@ export const api = {
       if (params?.status) q.set("status", params.status);
       return request<ApiResp<Proposal[]>>(`/api/lifecycle/proposals${q.toString() ? `?${q}` : ""}`);
     },
-    create: (body: { lead_id?: string | null; client_id?: string | null; title: string; description?: string | null; total_value_paise?: number; how_often?: string;
-      options?: { name: string; detail: string | null; fee_paise: number; how_often: string }[]; valid_days?: number; letter_template_id?: string | null;
-      billing?: { service_id: string; sac_code: string; gst_rate: number } | null }) =>
-      request<ApiResp<Proposal>>("/api/lifecycle/proposals", { method: "POST", body: JSON.stringify(body) }),
+    create: (body: Body<"POST /api/lifecycle/proposals">) =>
+      request<ApiResp<Proposal>>("/api/lifecycle/proposals", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/lifecycle/proposals">) }),
     /** Make the link, and mail it where an address is given and the practice's own mail is switched on: `note` says which. */
     makeLink: (id: string, emailTo?: string) =>
       request<ApiResp<{ id: string; status: string; link: string | null; mailed: boolean; note: string }>>(
-        `/api/lifecycle/proposals/${encodeURIComponent(id)}/link`, { method: "POST", body: JSON.stringify({ email_to: emailTo || null }) }),
+        `/api/lifecycle/proposals/${encodeURIComponent(id)}/link`, { method: "POST", body: JSON.stringify({ email_to: emailTo || null } satisfies Body<"POST /api/lifecycle/proposals/{proposal_id}/link">) }),
     /** Draft the engagement letter of an accepted proposal; the one there is comes back if there is one. */
     writeLetter: (id: string) => request<ApiResp<{ id: string; engagement_number: string }>>(`/api/lifecycle/proposals/${encodeURIComponent(id)}/letter`, { method: "POST" }),
     letterTemplates: () => request<ApiResp<{ templates: { id: string; name: string }[] }>>("/api/engagement-letters/templates"),
@@ -9125,7 +9091,7 @@ export const api = {
   onboarding: {
     /** Start a 10-step Product Bible Ch. 7 onboarding checklist for a client. */
     start: (body: { client_id: string; entity_type?: string; notes?: string }) =>
-      request("/api/lifecycle/onboarding/checklist", { method: "POST", body: JSON.stringify(body) }),
+      request("/api/lifecycle/onboarding/checklist", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/lifecycle/onboarding/checklist">) }),
     /** Get full onboarding progress for a specific checklist workflow. */
     get: (workflowId: string) =>
       request(`/api/lifecycle/onboarding/checklist/${workflowId}`),
@@ -9133,7 +9099,7 @@ export const api = {
     updateStep: (workflowId: string, stepNumber: number, data: { status: string; notes?: string }) =>
       request(`/api/lifecycle/onboarding/checklist/${workflowId}/step/${stepNumber}`, {
         method: "PUT",
-        body: JSON.stringify(data),
+        body: JSON.stringify(data satisfies Body<"PUT /api/lifecycle/onboarding/checklist/{workflow_id}/step/{step_number}">),
       }),
     /** Trigger go-live verification — completes the onboarding and activates the client. */
     complete: (workflowId: string) =>
@@ -9153,29 +9119,29 @@ export const api = {
   /** Which head of the return's trading, manufacturing or profit and loss account each account is (POST-A-343); null takes one away. */
   itrReturnHeads: {
     save: (filingId: string, heads: Record<string, string | null>) =>
-      request<ApiResp<{ changed: number }>>(`/api/itr/filings/${filingId}/return-heads`, { method: "PUT", body: JSON.stringify({ heads }) }),
+      request<ApiResp<{ changed: number }>>(`/api/itr/filings/${filingId}/return-heads`, { method: "PUT", body: JSON.stringify({ heads } satisfies Body<"PUT /api/itr/filings/{filing_id}/return-heads">) }),
   },
   /* POST-A-908. Whether a filed return is recorded as verified, and the days left. */
   itrVerification: {
     get: (filingId: string) => request<ApiResp<ItrVerificationPayload>>(`/api/itr/filings/${filingId}/verification`),
-    record: (filingId: string, body: { how: string; verified_on: string }) =>
-      request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification`, { method: "POST", body: JSON.stringify(body) }),
+    record: (filingId: string, body: Body<"POST /api/itr/filings/{filing_id}/verification">) =>
+      request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/itr/filings/{filing_id}/verification">) }),
     takeBack: (filingId: string, body: { reason: string }) =>
-      request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification/take-back`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<ItrVerificationChange>>(`/api/itr/filings/${filingId}/verification/take-back`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/itr/filings/{filing_id}/verification/take-back">) }),
   },
   /* POST-C-170. A company's XBRL file: made from its year-end statements, checked by this product, downloaded. Nothing goes to MCA. */
   xbrl: {
     /** Whether the company files Form AOC-4 XBRL for the year, and what is still not known (POST-B-256). */
     filingClass: (clientId: string, financialYear: string) =>
       request<ApiResp<XbrlClass>>(`/api/xbrl/filing-class?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
-    recordFilingClass: (body: { client_id: string; financial_year: string } & XbrlClass["answers"]) =>
-      request<ApiResp<XbrlClass>>("/api/xbrl/filing-class", { method: "PUT", body: JSON.stringify(body) }),
+    recordFilingClass: (body: Body<"PUT /api/xbrl/filing-class">) =>
+      request<ApiResp<XbrlClass>>("/api/xbrl/filing-class", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/xbrl/filing-class">) }),
     list: (clientId: string) => request<ApiResp<XbrlPackageRow[]>>(`/api/xbrl/packages?client_id=${encodeURIComponent(clientId)}`),
     create: (body: { client_id: string; financial_year: string }) =>
-      request<ApiResp<XbrlPackage>>("/api/xbrl/packages", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<XbrlPackage>>("/api/xbrl/packages", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/xbrl/packages">) }),
     get: (id: string) => request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}`),
     answer: (id: string, answers: Record<string, { current: number | null; previous: number | null }>) =>
-      request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}/data`, { method: "PUT", body: JSON.stringify({ answers }) }),
+      request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}/data`, { method: "PUT", body: JSON.stringify({ answers } satisfies Body<"PUT /api/xbrl/packages/{package_id}/data">) }),
     check: (id: string) => request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}/validate`, { method: "POST" }),
     makeFile: (id: string) => request<ApiResp<{ xbrl_xml: string; file_name: string }>>(`/api/xbrl/packages/${id}/generate-xml`, { method: "POST" }),
     review: (id: string) => request<ApiResp<XbrlPackage>>(`/api/xbrl/packages/${id}/review`, { method: "POST" }),
@@ -9193,15 +9159,15 @@ export const api = {
       return request<ApiResp<ItrSeasonPayload>>(`/api/itr/season?${q.toString()}`);
     },
     compute: (body: { financial_year: string; chosen_clients: string[] }) =>
-      request<ApiResp<ItrSeasonComputePayload>>(`/api/itr/season/compute`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<ItrSeasonComputePayload>>(`/api/itr/season/compute`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/itr/season/compute">) }),
     /** Say the day a client's papers were all in hand; a null day takes the statement back. */
     papers: (body: { client_id: string; financial_year: string; received_on: string | null; note: string | null }) =>
-      request<ApiResp<{ client_id: string; papers: ItrSeasonRow["papers"] }>>(`/api/itr/season/papers`, { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<{ client_id: string; papers: ItrSeasonRow["papers"] }>>(`/api/itr/season/papers`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/itr/season/papers">) }),
   },
   workload: {
     capacityList: () => request("/api/workload/capacity"),
     setCapacity: (body: { user_id: string; weekly_capacity_hours: number; max_concurrent_tasks: number }) =>
-      request("/api/workload/capacity", { method: "PUT", body: JSON.stringify(body) }),
+      request("/api/workload/capacity", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/workload/capacity">) }),
     /* 3b-4. The FORWARD-looking half: `/api/workload` and
        `/api/intelligence/workload-insights` both describe today, and neither
        can say that the week of 8 December is four times an ordinary week. */
@@ -9217,7 +9183,7 @@ export const api = {
       }>>(`/api/workload/obligation-estimates`),
     setObligationEstimate: (body: { compliance_type: string; estimated_minutes: number }) =>
       request<ApiResp<{ estimate: { compliance_type: string; estimated_minutes: number } }>>(
-        `/api/workload/obligation-estimates`, { method: "PUT", body: JSON.stringify(body) }),
+        `/api/workload/obligation-estimates`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/workload/obligation-estimates">) }),
     clearObligationEstimate: (complianceType: string) =>
       request<ApiResp<{ cleared: string }>>(
         `/api/workload/obligation-estimates?compliance_type=${encodeURIComponent(complianceType)}`, { method: "DELETE" }),
@@ -9250,44 +9216,44 @@ export const api = {
       request<ApiResp<WorkloadInsightsPayload>>("/api/intelligence/workload-insights"),
     journalSuggestions: (client_id?: string) =>
       request(`/api/intelligence/journal-suggestions${client_id ? `?client_id=${client_id}` : ""}`),
-    approveJournalSuggestion: (body: unknown) =>
-      request("/api/intelligence/journal-suggestions/approve", { method: "POST", body: JSON.stringify(body) }),
+    approveJournalSuggestion: (body: Body<"POST /api/intelligence/journal-suggestions/approve">) =>
+      request("/api/intelligence/journal-suggestions/approve", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/intelligence/journal-suggestions/approve">) }),
   },
   taskExtras: {
     dependencies: (taskId: string) => request(`/api/tasks/${taskId}/dependencies`),
     addDependency: (taskId: string, dependsOnTaskId: string) =>
-      request(`/api/tasks/${taskId}/dependencies`, { method: "POST", body: JSON.stringify({ depends_on_task_id: dependsOnTaskId }) }),
+      request(`/api/tasks/${taskId}/dependencies`, { method: "POST", body: JSON.stringify({ depends_on_task_id: dependsOnTaskId } satisfies Body<"POST /api/tasks/{task_id}/dependencies">) }),
     removeDependency: (taskId: string, dependencyId: string) =>
       request(`/api/tasks/${taskId}/dependencies/${dependencyId}`, { method: "DELETE" }),
     /** A task's checklist, replayed by the server from its timeline (POST-A-199): the items, and the count done of the total. */
     checklist: (taskId: string) => request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist`),
     addChecklistItem: (taskId: string, title: string) =>
-      request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist`, { method: "POST", body: JSON.stringify({ title }) }),
+      request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist`, { method: "POST", body: JSON.stringify({ title } satisfies Body<"POST /api/tasks/{task_id}/checklist">) }),
     tickChecklistItem: (taskId: string, itemId: string, done: boolean) =>
-      request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ done }) }),
+      request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ done } satisfies Body<"PATCH /api/tasks/{task_id}/checklist/{item_id}">) }),
     removeChecklistItem: (taskId: string, itemId: string) =>
       request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist/${encodeURIComponent(itemId)}`, { method: "DELETE" }),
     /** A task's comments, oldest first. A mention names members by their internal id; the server asks each is the firm's and
      *  can open the task's client, and notifies them. */
     comments: (taskId: string) => request<ApiResp<{ comments: TaskComment[]; total: number }>>(`/api/tasks/${taskId}/comments`),
     addComment: (taskId: string, body: string, mentions: string[]) =>
-      request<ApiResp<{ comment: TaskComment | null }>>(`/api/tasks/${taskId}/comments`, { method: "POST", body: JSON.stringify({ body, mentions }) }),
+      request<ApiResp<{ comment: TaskComment | null }>>(`/api/tasks/${taskId}/comments`, { method: "POST", body: JSON.stringify({ body, mentions } satisfies Body<"POST /api/tasks/{task_id}/comments">) }),
   },
   // Phase 10 — Workflow Automation Engine
   workflowEngine: {
     listTemplates: (params?: Record<string, string>) =>
       request(`/api/workflows/templates${params ? "?" + new URLSearchParams(params) : ""}`),
     getTemplate: (id: string) => request(`/api/workflows/templates/${id}`),
-    createTemplate: (body: unknown) =>
-      request("/api/workflows/templates", { method: "POST", body: JSON.stringify(body) }),
-    updateTemplate: (id: string, body: unknown) =>
-      request(`/api/workflows/templates/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    createTemplate: (body: Body<"POST /api/workflows/templates">) =>
+      request("/api/workflows/templates", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/workflows/templates">) }),
+    updateTemplate: (id: string, body: Body<"PATCH /api/workflows/templates/{template_id}">) =>
+      request(`/api/workflows/templates/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/workflows/templates/{template_id}">) }),
     deleteTemplate: (id: string) =>
       request(`/api/workflows/templates/${id}`, { method: "DELETE" }),
     toggleTemplate: (id: string) =>
       request(`/api/workflows/templates/${id}/toggle`, { method: "POST" }),
-    triggerTemplate: (id: string, body?: unknown) =>
-      request(`/api/workflows/templates/${id}/trigger`, { method: "POST", body: JSON.stringify(body || {}) }),
+    triggerTemplate: (id: string, body?: Body<"POST /api/workflows/templates/{template_id}/trigger">) =>
+      request(`/api/workflows/templates/${id}/trigger`, { method: "POST", body: JSON.stringify((body || {}) satisfies Body<"POST /api/workflows/templates/{template_id}/trigger">) }),
     // POST-A-200: what the builder may offer, the six starters, archive and restore.
     builderOptions: () => request("/api/workflows/builder-options"),
     installStarters: () => request("/api/workflows/starters/install", { method: "POST" }),
@@ -9302,12 +9268,12 @@ export const api = {
       request(`/api/workflows/instances/${id}/cancel`, { method: "POST" }),
     listApprovals: (params?: Record<string, string>) =>
       request(`/api/workflows/approvals${params ? "?" + new URLSearchParams(params) : ""}`),
-    respondApproval: (id: string, body: { decision: string; response_notes?: string; subject?: string; message?: string }) =>
-      request(`/api/workflows/approvals/${id}/respond`, { method: "POST", body: JSON.stringify(body) }),
+    respondApproval: (id: string, body: Body<"POST /api/workflows/approvals/{approval_id}/respond">) =>
+      request(`/api/workflows/approvals/${id}/respond`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/workflows/approvals/{approval_id}/respond">) }),
     listSchedules: (params?: Record<string, string>) =>
       request(`/api/workflows/schedules${params ? "?" + new URLSearchParams(params) : ""}`),
-    createSchedule: (body: unknown) =>
-      request("/api/workflows/schedules", { method: "POST", body: JSON.stringify(body) }),
+    createSchedule: (body: Body<"POST /api/workflows/schedules">) =>
+      request("/api/workflows/schedules", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/workflows/schedules">) }),
     toggleSchedule: (id: string) =>
       request(`/api/workflows/schedules/${id}/toggle`, { method: "PATCH" }),
     deleteSchedule: (id: string) =>
@@ -9340,7 +9306,7 @@ export const api = {
     listAnomalies: (params?: Record<string, string>) =>
       request(`/api/memory/anomalies${params ? "?" + new URLSearchParams(params) : ""}`),
     updateAnomalyStatus: (id: string, status: string) =>
-      request(`/api/memory/anomalies/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+      request(`/api/memory/anomalies/${id}/status`, { method: "PATCH", body: JSON.stringify({ status } satisfies Body<"PATCH /api/memory/anomalies/{anomaly_id}/status">) }),
     listYearEndReports: () =>
       request("/api/memory/year-end-reports"),
     getYearEndReport: (clientId: string, fy: string) =>
@@ -9352,15 +9318,8 @@ export const api = {
   portal: {
     getDocumentRequests: (firmId: string, clientId: string) =>
       request(`/api/portal/document-requests?firm_id=${firmId}&client_id=${clientId}`),
-    createDocumentRequest: (data: {
-      firm_id: string;
-      client_id: string;
-      title: string;
-      description?: string;
-      due_date?: string;
-      is_urgent?: boolean;
-    }) =>
-      request("/api/portal/document-requests", { method: "POST", body: JSON.stringify(data) }),
+    createDocumentRequest: (data: Body<"POST /api/portal/document-requests">) =>
+      request("/api/portal/document-requests", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/portal/document-requests">) }),
     completeDocumentRequest: (id: string) =>
       request(`/api/portal/document-requests/${id}/complete`, { method: "PUT" }),
     /** Withdraw a request. `success: false` means no row went (not the caller's, or already gone). */
@@ -9373,15 +9332,10 @@ export const api = {
     /** The firm has opened this client's thread. */
     markThreadRead: (clientId: string) =>
       request<ApiResp<{ marked_read: number }>>("/api/portal/messages/read", {
-        method: "POST", body: JSON.stringify({ client_id: clientId }),
+        method: "POST", body: JSON.stringify({ client_id: clientId } satisfies Body<"POST /api/portal/messages/read">),
       }),
-    sendMessage: (data: {
-      firm_id: string;
-      client_id: string;
-      text: string;
-      from_ca?: boolean;
-    }) =>
-      request("/api/portal/messages", { method: "POST", body: JSON.stringify(data) }),
+    sendMessage: (data: Body<"POST /api/portal/messages">) =>
+      request("/api/portal/messages", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/portal/messages">) }),
     getDues: (firmId: string, clientId: string) =>
       request(`/api/portal/dues?firm_id=${firmId}&client_id=${clientId}`),
     // Phase 4.5.1 — CA-side multi-contact management
@@ -9389,7 +9343,7 @@ export const api = {
       request<ApiResp<{ contacts: PortalContact[] }>>(`/api/portal/clients/${clientId}/contacts`),
     inviteContact: (clientId: string, body: { email: string; name?: string }) =>
       request<ApiResp<{ contact: PortalContact }>>(
-        `/api/portal/clients/${clientId}/contacts`, { method: "POST", body: JSON.stringify(body) }),
+        `/api/portal/clients/${clientId}/contacts`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/portal/clients/{client_id}/contacts">) }),
     resendInvite: (contactId: string) =>
       request<ApiResp<{ contact: PortalContact }>>(`/api/portal/contacts/${contactId}/resend`, { method: "POST" }),
     deactivateContact: (contactId: string) =>
@@ -9404,7 +9358,7 @@ export const api = {
     // Must be called before that client shows up in memberships().
     acceptInvite: (token: string) =>
       request<ApiResp<{ client_id: string; name?: string }>>(
-        "/api/portal/accept-invite", { method: "POST", body: JSON.stringify({ token }) }),
+        "/api/portal/accept-invite", { method: "POST", body: JSON.stringify({ token } satisfies Body<"POST /api/portal/accept-invite">) }),
     // The EMPLOYEE equivalent. A separate endpoint, not a variant of the one
     // above: an employee is neither firm staff nor a client contact, so it is
     // guarded by the JWT alone and the token is what authorises the bind.
@@ -9413,7 +9367,7 @@ export const api = {
                         /** True when this sign-in is already a member of staff (POST-A-549): no password is asked for. */
                         staff_sign_in?: boolean }>>(
         "/api/portal/employee/accept-invite",
-        { method: "POST", body: JSON.stringify({ token }) }),
+        { method: "POST", body: JSON.stringify({ token } satisfies Body<"POST /api/portal/employee/accept-invite">) }),
     // Turns a bare invite token into the ingredients for a real Supabase
     // session (supabase.auth.verifyOtp({ token_hash, type })) — no session
     // required to call this, since the token itself is what authorises it.
@@ -9421,7 +9375,7 @@ export const api = {
     mintEmployeeActivationSession: (token: string) =>
       request<ApiResp<{ token_hash: string; verification_type: string }>>(
         "/api/portal/employee/activation-session",
-        { method: "POST", body: JSON.stringify({ token }) }),
+        { method: "POST", body: JSON.stringify({ token } satisfies Body<"POST /api/portal/employee/activation-session">) }),
     // The EMPLOYEE's own payslip (payroll-01). The portal's Download button used
     // to call api.payroll.downloadPayslip — the STAFF route, `rbac("payroll",
     // "read")`, which needs a `users` row an employee does not have, so it was
@@ -9441,7 +9395,7 @@ export const api = {
     employeeMe: () => request<ApiResp<{ employee: EmployeePortalRecord; payslip_email?: EmployeePayslipEmail }>>("/api/portal/employee/me"),
     /** Switch the "your payslip is ready" email on or off for the caller themselves (POST-B-158). */
     choosePayslipEmail: (enabled: boolean) =>
-      request<ApiResp<EmployeePayslipEmail>>("/api/portal/employee/payslip-email", { method: "PUT", body: JSON.stringify({ enabled }) }),
+      request<ApiResp<EmployeePayslipEmail>>("/api/portal/employee/payslip-email", { method: "PUT", body: JSON.stringify({ enabled } satisfies Body<"PUT /api/portal/employee/payslip-email">) }),
     employeePayslips: () => request<ApiResp<EmployeePortalPayslips>>("/api/portal/employee/payslips"),
     employeeLeaveBalances: () => request<ApiResp<EmployeePortalLeaveBalances>>("/api/portal/employee/leave-balances"),
     /** The salary TDS certificates the employer has shown to this employee (POST-B-147). Who is asking comes from the session. */
@@ -9450,7 +9404,7 @@ export const api = {
     /** The firm's notice about a person's data rights (POST-B-261), and a request about the caller's own data (POST-A-760). */
     employeeDataRights: () => request<ApiResp<PortalDataRights>>("/api/portal/employee/data-rights"),
     sendEmployeeDataRequest: (body: PortalDataRequestBody) =>
-      request<ApiResp<PortalDataRequestSent>>("/api/portal/employee/data-rights/requests", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<PortalDataRequestSent>>("/api/portal/employee/data-rights/requests", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/portal/employee/data-rights/requests">) }),
     employeeTaxCertificatePdf: (certificateId: string, fallbackFilename = "tds-certificate.pdf") =>
       downloadFile(`/api/portal/employee/tax-certificates/${encodeURIComponent(certificateId)}/pdf`, fallbackFilename),
     employeeTaxDeclaration: (financialYear: string) =>
@@ -9459,7 +9413,7 @@ export const api = {
     /** File (or replace) the declaration. Throws the server's sentence when it is refused, locked or invalid. */
     fileEmployeeTaxDeclaration: (body: EmployeeTaxDeclarationBody) =>
       request<ApiResp<EmployeeTaxDeclaration>>(
-        "/api/portal/employee/tax-declaration", { method: "PUT", body: JSON.stringify(body) }),
+        "/api/portal/employee/tax-declaration", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/portal/employee/tax-declaration">) }),
     // me/dashboard select the active client explicitly via X-Portal-Client-Id when
     // the identity belongs to more than one client (no implicit switching).
     me: (clientId?: string) =>
@@ -9472,7 +9426,7 @@ export const api = {
         clientId ? { headers: { "X-Portal-Client-Id": clientId } } : undefined),
     sendDataRequest: (body: PortalDataRequestBody, clientId?: string) =>
       request<ApiResp<PortalDataRequestSent>>("/api/portal/data-rights/requests",
-        { method: "POST", body: JSON.stringify(body), ...(clientId ? { headers: { "X-Portal-Client-Id": clientId } } : {}) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/portal/data-rights/requests">), ...(clientId ? { headers: { "X-Portal-Client-Id": clientId } } : {}) }),
     // Phase 4.5.2 — client-facing data surfaces. Each carries the active client
     // via X-Portal-Client-Id (explicit selection; no implicit switching). All
     // data is the firm↔client fee relationship + the client's compliance status.
@@ -9545,7 +9499,7 @@ export const api = {
     postMessage: (body: string, clientId?: string) =>
       request<ApiResp<{ message: PortalMessage }>>("/api/portal/self/messages", {
         method: "POST",
-        body: JSON.stringify({ body }),
+        body: JSON.stringify({ body } satisfies Body<"POST /api/portal/self/messages">),
         ...(clientId ? { headers: { "X-Portal-Client-Id": clientId } } : {}),
       }),
   },
@@ -9553,7 +9507,7 @@ export const api = {
   // accounting; receipts are created by the existing engine on a verified capture.
   payments: {
     createLink: (invoiceId: string) =>
-      request("/api/payments/links", { method: "POST", body: JSON.stringify({ invoice_id: invoiceId }) }),
+      request("/api/payments/links", { method: "POST", body: JSON.stringify({ invoice_id: invoiceId } satisfies Body<"POST /api/payments/links">) }),
     listLinks: (invoiceId: string) => request(`/api/payments/links?invoice_id=${invoiceId}`),
     sendLink: (linkId: string) => request(`/api/payments/links/${linkId}/send`, { method: "POST" }),
     history: (invoiceId: string) => request(`/api/payments?invoice_id=${invoiceId}`),
@@ -9562,8 +9516,8 @@ export const api = {
   copilotV2: {
     listConversations: (params?: Record<string, string>) =>
       request(`/api/copilot/conversations${params ? "?" + new URLSearchParams(params) : ""}`),
-    createConversation: (body: unknown) =>
-      request("/api/copilot/conversations", { method: "POST", body: JSON.stringify(body) }),
+    createConversation: (body: Body<"POST /api/copilot/conversations">) =>
+      request("/api/copilot/conversations", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/conversations">) }),
     getConversation: (id: string) => request(`/api/copilot/conversations/${id}`),
     archiveConversation: (id: string) =>
       request(`/api/copilot/conversations/${id}/archive`, { method: "POST" }),
@@ -9574,13 +9528,13 @@ export const api = {
     myTasks: () => request("/api/copilot/my-tasks"),
     /** Rename the caller's own conversation (POST-A-677). */
     renameConversation: (id: string, title: string) =>
-      request(`/api/copilot/conversations/${id}`, { method: "PATCH", body: JSON.stringify({ title }) }),
-    sendMessage: (conversationId: string, body: unknown) =>
-      request(`/api/copilot/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify(body) }),
-    rateMessage: (messageId: string, body: unknown) =>
-      request(`/api/copilot/messages/${messageId}/feedback`, { method: "POST", body: JSON.stringify(body) }),
-    quickChat: (body: unknown) =>
-      request("/api/copilot/chat", { method: "POST", body: JSON.stringify(body) }),
+      request(`/api/copilot/conversations/${id}`, { method: "PATCH", body: JSON.stringify({ title } satisfies Body<"PATCH /api/copilot/conversations/{conversation_id}">) }),
+    sendMessage: (conversationId: string, body: Body<"POST /api/copilot/conversations/{conversation_id}/messages">) =>
+      request(`/api/copilot/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/conversations/{conversation_id}/messages">) }),
+    rateMessage: (messageId: string, body: Body<"POST /api/copilot/messages/{message_id}/feedback">) =>
+      request(`/api/copilot/messages/${messageId}/feedback`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/messages/{message_id}/feedback">) }),
+    quickChat: (body: Body<"POST /api/copilot/chat">) =>
+      request("/api/copilot/chat", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/chat">) }),
     suggestions: (context_type?: string) =>
       request(`/api/copilot/suggestions${context_type ? `?context_type=${context_type}` : ""}`),
     clientIntelligence: (clientId: string) =>
@@ -9603,8 +9557,8 @@ export const api = {
     get: () => request("/api/practice"),
     provision: () => request("/api/practice/provision", { method: "POST" }),
     /** Partner-only maintenance of the practice client's tax identity (PAN/GSTIN/state) and legal form. */
-    updateIdentity: (body: { pan?: string; gstin?: string; state?: string; state_code?: string; entity_type?: string }) =>
-      request("/api/practice/identity", { method: "PATCH", body: JSON.stringify(body) }),
+    updateIdentity: (body: Body<"PATCH /api/practice/identity">) =>
+      request("/api/practice/identity", { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/practice/identity">) }),
   },
   account: {
     /**
@@ -9613,20 +9567,9 @@ export const api = {
      * a firm-less user from inserting a firms row. Seeds the master CoA and
      * provisions the internal client when a PAN is supplied.
      */
-    createFirm: (body: {
-      firm_name: string;
-      firm_email: string;
-      partner_name: string;
-      pan?: string;
-      gstin?: string;
-      phone?: string;
-      address?: string;
-      city?: string;
-      state?: string;
-      entity_type?: string;
-    }) => request<ApiResp<{ firm: { id: string; name: string } }>>(
+    createFirm: (body: Body<"POST /api/onboarding/firm">) => request<ApiResp<{ firm: { id: string; name: string } }>>(
       "/api/onboarding/firm",
-      { method: "POST", body: JSON.stringify(body) },
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/onboarding/firm">) },
     ),
     /** Idempotently seed the firm's canonical master CoA (backend = single source of truth). */
     seedCoa: () => request<ApiResp<{ seeded: number; skipped: boolean }>>(
@@ -9649,14 +9592,14 @@ export const api = {
       return request<ApiResp<RecurringJournalTemplate[]>>(
         `/api/recurring-journals${qs ? `?${qs}` : ""}`);
     },
-    create: (body: unknown) =>
+    create: (body: Body<"POST /api/recurring-journals">) =>
       request<ApiResp<RecurringJournalTemplate>>("/api/recurring-journals",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/recurring-journals">) }),
     get: (id: string) =>
       request<ApiResp<RecurringJournalTemplate>>(`/api/recurring-journals/${id}`),
-    update: (id: string, body: unknown) =>
+    update: (id: string, body: Body<"PATCH /api/recurring-journals/{template_id}">) =>
       request<ApiResp<RecurringJournalTemplate>>(`/api/recurring-journals/${id}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/recurring-journals/{template_id}">) }),
     remove: (id: string) =>
       request<ApiResp<{ deleted: boolean; id: string }>>(`/api/recurring-journals/${id}`,
         { method: "DELETE" }),
@@ -9685,18 +9628,18 @@ export const api = {
     listSchedules: (activeOnly?: boolean) =>
       request<ApiResp<BillingSchedule[]>>(
         `/api/billing/schedules${activeOnly ? "?active_only=true" : ""}`),
-    createSchedule: (body: unknown) =>
+    createSchedule: (body: Body<"POST /api/billing/schedules">) =>
       request<ApiResp<BillingSchedule>>("/api/billing/schedules",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/billing/schedules">) }),
     /**
      * Change a schedule's fee, cadence, service or active flag. There was no
      * update path at all until ACC-06 — a retainer whose fee went up could
      * only be recorded as a SECOND schedule, which then bills twice.
      * `client_id` is deliberately not updatable.
      */
-    updateSchedule: (scheduleId: string, body: unknown) =>
+    updateSchedule: (scheduleId: string, body: Body<"PATCH /api/billing/schedules/{schedule_id}">) =>
       request<ApiResp<BillingSchedule>>(`/api/billing/schedules/${scheduleId}`, {
-        method: "PATCH", body: JSON.stringify(body),
+        method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/billing/schedules/{schedule_id}">),
       }),
     /**
      * The practice's OWN service catalogue — what a retainer can bill for.
@@ -9741,11 +9684,11 @@ export const api = {
       request<ApiResp<unknown>>(`/api/billing/unbilled-work/entries?client_id=${encodeURIComponent(clientId)}`),
     /** The lines a draft would carry for the chosen entries. Writes nothing. */
     previewTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string; write_down_paise: number | null }) =>
-      request<ApiResp<unknown>>("/api/billing/time-invoices/preview", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<unknown>>("/api/billing/time-invoices/preview", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/billing/time-invoices/preview">) }),
     /** Make ONE draft sales invoice in the practice's own books for the chosen entries and mark them billed by it. The
      *  rate of GST, the practice's service and the service code are stated here; the server holds no default for any of them. */
     createTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string; service_id: string; gst_rate_percent: number; sac_code: string; write_down_paise: number | null; write_down_reason: string | null }) =>
-      request<ApiResp<unknown>>("/api/billing/time-invoices", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<unknown>>("/api/billing/time-invoices", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/billing/time-invoices">) }),
     // What an hour of each PERSON bills at (practice_management-11) — not
     // `cost_rate_paise`, which is what the hour costs the firm. null clears it.
     listBillableRates: () =>
@@ -9754,7 +9697,7 @@ export const api = {
       request<ApiResp<{ user_id: string; default_billable_rate_paise: number | null }>>(
         `/api/billing/staff-billable-rates/${userId}`, {
           method: "PUT",
-          body: JSON.stringify({ default_billable_rate_paise: defaultBillableRatePaise }),
+          body: JSON.stringify({ default_billable_rate_paise: defaultBillableRatePaise } satisfies Body<"PUT /api/billing/staff-billable-rates/{user_id}">),
         }),
     // What an hour of each PERSON costs the practice (POST-B-321): the cost `/api/analytics/profitability` is built from.
     // Not `listBillableRates`, which is what an hour bills at. null clears it, and an unset rate is unknown, not zero.
@@ -9762,7 +9705,7 @@ export const api = {
     setCostRate: (userId: string, costRatePaise: number | null) =>
       request<ApiResp<{ user_id: string; cost_rate_paise: number | null }>>(
         `/api/billing/staff-cost-rates/${userId}`, {
-          method: "PUT", body: JSON.stringify({ cost_rate_paise: costRatePaise }),
+          method: "PUT", body: JSON.stringify({ cost_rate_paise: costRatePaise } satisfies Body<"PUT /api/billing/staff-cost-rates/{user_id}">),
         }),
   },
   salesInvoices: {
@@ -9770,8 +9713,8 @@ export const api = {
       request(`/api/sales-invoices/?client_id=${clientId}${params ? "&" + new URLSearchParams(params) : ""}`),
     get: (id: string) => request(`/api/sales-invoices/${id}`),
     /** Make a draft invoice, by the route the invoice form saves through. The same key sent again returns the first answer and makes no second one. */
-    create: (body: unknown, saveKey: string) => request<ApiResp<{ id: string; invoice_no: string }>>("/api/sales-invoices/", {
-      method: "POST", body: JSON.stringify(body), headers: { "Idempotency-Key": saveKey } }),
+    create: (body: Body<"POST /api/sales-invoices/">, saveKey: string) => request<ApiResp<{ id: string; invoice_no: string }>>("/api/sales-invoices/", {
+      method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/sales-invoices/">), headers: { "Idempotency-Key": saveKey } }),
     /** Email the customer a reminder for one overdue invoice, now. */
     remind: (id: string) => request<ApiResp<{ sent: boolean; to: string }>>(`/api/sales-invoices/${id}/remind`, { method: "POST" }),
     /** What to look at where the boxes that decide an invoice's GSTR-1 table disagree, or null. `question` is
@@ -9783,7 +9726,7 @@ export const api = {
     inclusiveRate: (question: {
       client_id: string; inclusive_paise: number; basis: "unit" | "line"; quantity: number; gst_rate_bps: number;
       discount_percent_bps: number | null; has_cess: boolean;
-    }) => request<ApiResp<unknown>>("/api/sales-invoices/inclusive-rate", { method: "POST", body: JSON.stringify(question) }),
+    }) => request<ApiResp<unknown>>("/api/sales-invoices/inclusive-rate", { method: "POST", body: JSON.stringify(question satisfies Body<"POST /api/sales-invoices/inclusive-rate">) }),
     /** Everything that would stop `issue` right now, as the server lists it (POST-A-125). Reads and writes nothing. */
     issuePreflight: (id: string) =>
       request<ApiResp<IssuePreflight>>(`/api/sales-invoices/${id}/issue-preflight`),
@@ -9801,9 +9744,9 @@ export const api = {
     downloadPdf: (id: string, invoiceNo?: string) =>
       downloadFile(`/api/sales-invoices/${id}/pdf`, `invoice-${invoiceNo ?? id}.pdf`),
     send: (id: string, toEmail?: string) =>
-      request(`/api/sales-invoices/${id}/send`, { method: "POST", body: JSON.stringify({ to_email: toEmail ?? null }) }),
+      request(`/api/sales-invoices/${id}/send`, { method: "POST", body: JSON.stringify({ to_email: toEmail ?? null } satisfies Body<"POST /api/sales-invoices/{invoice_id}/send">) }),
     resend: (id: string, toEmail?: string) =>
-      request(`/api/sales-invoices/${id}/resend`, { method: "POST", body: JSON.stringify({ to_email: toEmail ?? null }) }),
+      request(`/api/sales-invoices/${id}/resend`, { method: "POST", body: JSON.stringify({ to_email: toEmail ?? null } satisfies Body<"POST /api/sales-invoices/{invoice_id}/resend">) }),
     deliveries: (id: string) => request(`/api/sales-invoices/${id}/deliveries`),
   },
   purchaseBills: {
@@ -9812,7 +9755,7 @@ export const api = {
      *  nothing; a figure it cannot work back is refused in a sentence. */
     inclusiveRate: (question: {
       client_id: string; inclusive_paise: number; basis: "unit" | "line"; quantity: number; gst_rate_bps: number; has_cess: boolean;
-    }) => request<ApiResp<unknown>>("/api/purchase-bills/inclusive-rate", { method: "POST", body: JSON.stringify(question) }),
+    }) => request<ApiResp<unknown>>("/api/purchase-bills/inclusive-rate", { method: "POST", body: JSON.stringify(question satisfies Body<"POST /api/purchase-bills/inclusive-rate">) }),
   },
   hsn: {
     // Smart HSN/SAC lookup — the firm's own library + firm history. Never
@@ -9844,22 +9787,22 @@ export const api = {
       if (opts?.limit) p.set("limit", String(opts.limit));
       return request(`/api/service-catalogue/?${p.toString()}`);
     },
-    create: (body: unknown) =>
-      request("/api/service-catalogue/", { method: "POST", body: JSON.stringify(body) }),
+    create: (body: Body<"POST /api/service-catalogue/">) =>
+      request("/api/service-catalogue/", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/service-catalogue/">) }),
     // One request for a whole CSV import instead of one POST per row.
     // openingBalanceDate is ONE "as of" date for the whole batch (an
     // opening-stock import is a single conversion event, not N independent
     // ones) — omit to let the backend default to each row's client's
     // financial-year start.
-    bulkCreate: (services: unknown[], openingBalanceDate?: string) =>
+    bulkCreate: (services: object[], openingBalanceDate?: string) =>
       request("/api/service-catalogue/bulk", {
         method: "POST",
-        body: JSON.stringify({ services, opening_balance_date: openingBalanceDate || undefined }),
+        body: JSON.stringify({ services, opening_balance_date: openingBalanceDate || undefined } satisfies Body<"POST /api/service-catalogue/bulk">),
       }),
-    update: (id: string, body: unknown) =>
-      request(`/api/service-catalogue/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    update: (id: string, body: Body<"PATCH /api/service-catalogue/{service_id}">) =>
+      request(`/api/service-catalogue/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/service-catalogue/{service_id}">) }),
     // Only succeeds when the item has never been picked into a transaction
-    // line (use_count === 0) — the backend rejects (success:false) otherwise
+    // line (use_count === 0) — the backend refuses otherwise,
     // with a message pointing at Archive instead. See routers/service_catalogue.py.
     delete: (id: string) =>
       request(`/api/service-catalogue/${id}`, { method: "DELETE" }),
@@ -9884,13 +9827,13 @@ export const api = {
       const qs = p.toString();
       return request(`/api/firm-hsn-library/${qs ? `?${qs}` : ""}`);
     },
-    add: (body: unknown) =>
-      request("/api/firm-hsn-library/", { method: "POST", body: JSON.stringify(body) }),
+    add: (body: Body<"POST /api/firm-hsn-library/">) =>
+      request("/api/firm-hsn-library/", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/firm-hsn-library/">) }),
     // One request for a whole CSV import instead of one POST per row.
-    bulkAdd: (codes: unknown[]) =>
-      request("/api/firm-hsn-library/bulk", { method: "POST", body: JSON.stringify({ codes }) }),
-    update: (id: string, body: unknown) =>
-      request(`/api/firm-hsn-library/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    bulkAdd: (codes: object[]) =>
+      request("/api/firm-hsn-library/bulk", { method: "POST", body: JSON.stringify({ codes } satisfies Body<"POST /api/firm-hsn-library/bulk">) }),
+    update: (id: string, body: Body<"PATCH /api/firm-hsn-library/{library_id}">) =>
+      request(`/api/firm-hsn-library/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/firm-hsn-library/{library_id}">) }),
     retire: (id: string) =>
       request(`/api/firm-hsn-library/${id}`, { method: "DELETE" }),
     // Permanent delete — blocked server-side if the code is still referenced
@@ -9898,7 +9841,7 @@ export const api = {
     purge: (id: string) =>
       request(`/api/firm-hsn-library/${id}/purge`, { method: "DELETE" }),
     bulkPurge: (ids: string[]) =>
-      request("/api/firm-hsn-library/bulk-delete", { method: "POST", body: JSON.stringify({ ids }) }),
+      request("/api/firm-hsn-library/bulk-delete", { method: "POST", body: JSON.stringify({ ids } satisfies Body<"POST /api/firm-hsn-library/bulk-delete">) }),
   },
   firmHsnRateHistory: {
     // CA-entered, validity-dated GST rate versions per library code
@@ -9912,7 +9855,7 @@ export const api = {
         `/api/firm-hsn-rate-history/resolve?codes=${encodeURIComponent(codes.join(","))}&as_of=${encodeURIComponent(asOf)}`,
       ),
     add: (body: { firm_hsn_library_id: string; gst_rate_pct: number; effective_from: string; effective_to: string | null; notes: string | null }) =>
-      request<ApiResp<RecordedHsnRate>>("/api/firm-hsn-rate-history/", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<RecordedHsnRate>>("/api/firm-hsn-rate-history/", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/firm-hsn-rate-history/">) }),
     remove: (id: string) =>
       request<ApiResp<unknown>>(`/api/firm-hsn-rate-history/${encodeURIComponent(id)}`, { method: "DELETE" }),
   },
@@ -9938,7 +9881,7 @@ export const api = {
       request<{ success: boolean; data: { receipt_id: string; unallocated_paise?: number };
                 error: string | null }>(
         `/api/receipts/${receiptId}/allocate`,
-        { method: "PATCH", body: JSON.stringify({ allocations }) }),
+        { method: "PATCH", body: JSON.stringify({ allocations } satisfies Body<"PATCH /api/receipts/{receipt_id}/allocate">) }),
   },
   purchasePayments: {
     /** APPLY A STRANDED VENDOR ADVANCE TO BILLS — the AP mirror of SALES-14.
@@ -9961,17 +9904,17 @@ export const api = {
       request<{ success: boolean; data: { payment_id: string; unallocated_paise?: number };
                 error: string | null }>(
         `/api/purchase-payments/${paymentId}/allocate`,
-        { method: "PATCH", body: JSON.stringify({ allocations }) }),
+        { method: "PATCH", body: JSON.stringify({ allocations } satisfies Body<"PATCH /api/purchase-payments/{payment_id}/allocate">) }),
   },
   knowledge: {
     listArticles: (params?: Record<string, string>) =>
       request(`/api/knowledge/articles${params ? "?" + new URLSearchParams(params) : ""}`),
-    createArticle: (body: unknown) =>
-      request("/api/knowledge/articles", { method: "POST", body: JSON.stringify(body) }),
+    createArticle: (body: Body<"POST /api/knowledge/articles">) =>
+      request("/api/knowledge/articles", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/knowledge/articles">) }),
     getArticle: (id: string) => request(`/api/knowledge/articles/${id}`),
     listVersions: (id: string) => request(`/api/knowledge/articles/${id}/versions`),
     editArticle: (id: string, content: string) =>
-      request(`/api/knowledge/articles/${id}/versions`, { method: "POST", body: JSON.stringify({ content }) }),
+      request(`/api/knowledge/articles/${id}/versions`, { method: "POST", body: JSON.stringify({ content } satisfies Body<"POST /api/knowledge/articles/{article_id}/versions">) }),
     restoreVersion: (id: string, version: number) =>
       request(`/api/knowledge/articles/${id}/restore/${version}`, { method: "POST" }),
     archiveArticle: (id: string) =>
@@ -9981,10 +9924,10 @@ export const api = {
   },
   instructions: {
     list: (clientId: string) => request(`/api/clients/${clientId}/instructions`),
-    create: (clientId: string, body: unknown) =>
-      request(`/api/clients/${clientId}/instructions`, { method: "POST", body: JSON.stringify(body) }),
-    update: (clientId: string, id: string, body: unknown) =>
-      request(`/api/clients/${clientId}/instructions/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    create: (clientId: string, body: Body<"POST /api/clients/{client_id}/instructions">) =>
+      request(`/api/clients/${clientId}/instructions`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/clients/{client_id}/instructions">) }),
+    update: (clientId: string, id: string, body: Body<"PATCH /api/clients/{client_id}/instructions/{instruction_id}">) =>
+      request(`/api/clients/${clientId}/instructions/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/clients/{client_id}/instructions/{instruction_id}">) }),
     archive: (clientId: string, id: string) =>
       request(`/api/clients/${clientId}/instructions/${id}/archive`, { method: "POST" }),
   },
@@ -10004,18 +9947,18 @@ export const api = {
      *  the client and changes nothing in it; the server refuses every change in words. */
     setAccess: (user_id: string, client_id: string, access: "full" | "read_only") =>
       request<ApiResp<{ user_id: string; client_id: string; access: string } & StillHaveIt>>("/api/assignments/access",
-        { method: "PATCH", body: JSON.stringify({ user_id, client_id, access }) }),
+        { method: "PATCH", body: JSON.stringify({ user_id, client_id, access } satisfies Body<"PATCH /api/assignments/access">) }),
     /** Write, move or clear (null) the last day a member has a client (POST-B-043): the day is included, and the client goes back by itself the day
      *  after. On an assignment that has ended it gives the client again. */
     setLastDay: (user_id: string, client_id: string, ends_on: string | null) =>
       request<ApiResp<{ user_id: string; client_id: string; ends_on: string | null } & StillHaveIt>>("/api/assignments/last-day",
-        { method: "PATCH", body: JSON.stringify({ user_id, client_id, ends_on }) }),
+        { method: "PATCH", body: JSON.stringify({ user_id, client_id, ends_on } satisfies Body<"PATCH /api/assignments/last-day">) }),
     listForClient: (clientId: string) =>
       request(`/api/assignments/clients/${clientId}`) as Promise<ApiResp<{ client_id: string; user_ids: string[] }>>,
     create: (user_id: string, client_id: string) =>
-      request("/api/assignments", { method: "POST", body: JSON.stringify({ user_id, client_id }) }),
+      request("/api/assignments", { method: "POST", body: JSON.stringify({ user_id, client_id } satisfies Body<"POST /api/assignments">) }),
     bulkCreate: (user_id: string, client_ids: string[]) =>
-      request("/api/assignments/bulk", { method: "POST", body: JSON.stringify({ user_id, client_ids }) }),
+      request("/api/assignments/bulk", { method: "POST", body: JSON.stringify({ user_id, client_ids } satisfies Body<"POST /api/assignments/bulk">) }),
     remove: (user_id: string, client_id: string) =>
       request<ApiResp<{ removed: boolean } & StillHaveIt>>(`/api/assignments?user_id=${encodeURIComponent(user_id)}&client_id=${encodeURIComponent(client_id)}`,
               { method: "DELETE" }),
@@ -10024,14 +9967,14 @@ export const api = {
   staffTeams: {
     list: () => request<ApiResp<{ may_make_teams: boolean; teams: unknown[] }>>("/api/staff-teams"),
     create: (body: { name: string; led_by: string | null; member_ids: string[] }) =>
-      request<ApiResp<{ id: string }>>("/api/staff-teams", { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<{ id: string }>>("/api/staff-teams", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/staff-teams">) }),
     /** The team as the form shows it, whole: a person left out is taken out of it. */
     change: (id: string, body: { name: string; led_by: string | null; member_ids: string[] }) =>
-      request<ApiResp<{ id: string }>>(`/api/staff-teams/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<{ id: string }>>(`/api/staff-teams/${id}`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/staff-teams/{team_id}">) }),
     remove: (id: string) => request<ApiResp<{ removed: boolean }>>(`/api/staff-teams/${id}`, { method: "DELETE" }),
     /** `user_id` is one person in the team, or null for everybody in it. */
     giveClient: (id: string, body: { client_id: string; access: "full" | "read_only"; ends_on: string | null; user_id: string | null }) =>
-      request<ApiResp<{ client_id: string }>>(`/api/staff-teams/${id}/clients`, { method: "POST", body: JSON.stringify(body) }),
+      request<ApiResp<{ client_id: string }>>(`/api/staff-teams/${id}/clients`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/staff-teams/{team_id}/clients">) }),
     takeClientBack: (id: string, clientId: string, userId: string | null) =>
       request<ApiResp<{ removed: boolean }>>(`/api/staff-teams/${id}/clients/${clientId}${userId ? `?user_id=${encodeURIComponent(userId)}` : ""}`, { method: "DELETE" }),
   },
@@ -10043,24 +9986,24 @@ export const api = {
         ApiResp<{ requests: ApprovalRequest[] }>
       >,
     create: (request_type: string, payload: Record<string, unknown>) =>
-      request<ApiResp<ApprovalRequest>>("/api/approvals", { method: "POST", body: JSON.stringify({ request_type, payload }) }),
+      request<ApiResp<ApprovalRequest>>("/api/approvals", { method: "POST", body: JSON.stringify({ request_type, payload } satisfies Body<"POST /api/approvals">) }),
     /** `choice` is for a request that asks the approver to choose: which client is given, its last day (null: no end) and how (POST-B-043). */
     approve: (id: string, choice?: { client_id: string; ends_on: string | null; access: "full" | "read_only" }) =>
       request<ApiResp<ApprovalRequest>>(`/api/approvals/${id}/approve`, { method: "POST", ...(choice ? { body: JSON.stringify(choice) } : {}) }),
     reject: (id: string, reason?: string) =>
-      request(`/api/approvals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
+      request(`/api/approvals/${id}/reject`, { method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/approvals/{request_id}/reject">) }),
     cancel: (id: string) => request(`/api/approvals/${id}/cancel`, { method: "POST" }),
     /** Ask the firm's Partners for one permission (POST-A-543). Any member of staff may; the server says what may be
      *  asked for and that nobody approves their own. `asked_from` and `note` are the asker's own words, shown as such. */
     requestAccess: (body: { resource: string; action: string; asked_from?: string; note?: string }) =>
       request<ApiResp<{ id: string; status: string; asked_at: string | null }>>(
-        "/api/approvals/access-requests", { method: "POST", body: JSON.stringify(body) }),
+        "/api/approvals/access-requests", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/approvals/access-requests">) }),
     /** The caller's OWN requests for access and what became of each, newest first. Read through `readMine`. */
     myAccessRequests: () => request<ApiResp<unknown>>("/api/approvals/access-requests/mine"),
     /** Ask the firm's Partners for a client, by the name the person writes (POST-B-043). The answer never says whether the firm has such a client. */
     requestClient: (body: { client_name: string; access: "full" | "read_only"; until: string | null; note?: string }) =>
       request<ApiResp<{ id: string; status: string; asked_at: string | null }>>(
-        "/api/approvals/client-requests", { method: "POST", body: JSON.stringify(body) }),
+        "/api/approvals/client-requests", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/approvals/client-requests">) }),
     /** The caller's OWN requests for a client and what became of each, newest first. Read through `readMyClientRequests`. */
     myClientRequests: () => request<ApiResp<unknown>>("/api/approvals/client-requests/mine"),
   },
@@ -10122,16 +10065,16 @@ export const api = {
         Object.entries(params ?? {}).filter(([, v]) => v != null && v !== "").map(([k, v]) => [k, String(v)]),
       ).toString()}`),
     recordRequest: (body: DataPrincipalRequestIn) =>
-      request<ApiResp<DataPrincipalRequest>>("/api/data-protection/requests", { method: "POST", body: JSON.stringify(body) }),
-    changeRequest: (id: string, body: Partial<DataPrincipalRequest>) =>
+      request<ApiResp<DataPrincipalRequest>>("/api/data-protection/requests", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/data-protection/requests">) }),
+    changeRequest: (id: string, body: Body<"PATCH /api/data-protection/requests/{request_id}">) =>
       request<ApiResp<DataPrincipalRequest>>(`/api/data-protection/requests/${encodeURIComponent(id)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/data-protection/requests/{request_id}">) }),
     /** The records that may be the person who asked (POST-A-954). Which of them are is the firm's answer. */
     findPeople: (id: string, asked: { name: string; email: string; phone: string; pan: string }) =>
       request<ApiResp<PeopleFound>>(`/api/data-protection/requests/${encodeURIComponent(id)}/people?${new URLSearchParams(asked).toString()}`),
     /** What is held in the records ticked and who it may have been shared with. Nothing is stored or sent. */
     prepareAnswer: (id: string, people: PersonPicked[]) =>
-      request<ApiResp<PersonAnswer>>(`/api/data-protection/requests/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ people }) }),
+      request<ApiResp<PersonAnswer>>(`/api/data-protection/requests/${encodeURIComponent(id)}/answer`, { method: "POST", body: JSON.stringify({ people } satisfies Body<"POST /api/data-protection/requests/{request_id}/answer">) }),
     answerLetter: (id: string, body: { people: PersonPicked[]; ticked: string[]; others: { who: string; what: string }[] }) =>
       downloadFile(`/api/data-protection/requests/${encodeURIComponent(id)}/answer.pdf`, "answer-to-a-data-request.pdf", undefined, body),
     breaches: (params?: { status?: string; limit?: number; offset?: number }) =>
@@ -10139,15 +10082,15 @@ export const api = {
         Object.entries(params ?? {}).filter(([, v]) => v != null && v !== "").map(([k, v]) => [k, String(v)]),
       ).toString()}`),
     recordBreach: (body: PersonalDataBreachIn) =>
-      request<ApiResp<PersonalDataBreach>>("/api/data-protection/breaches", { method: "POST", body: JSON.stringify(body) }),
-    changeBreach: (id: string, body: Partial<PersonalDataBreach>) =>
+      request<ApiResp<PersonalDataBreach>>("/api/data-protection/breaches", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/data-protection/breaches">) }),
+    changeBreach: (id: string, body: Body<"PATCH /api/data-protection/breaches/{breach_id}">) =>
       request<ApiResp<PersonalDataBreach>>(`/api/data-protection/breaches/${encodeURIComponent(id)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/data-protection/breaches/{breach_id}">) }),
     processingRecord: () => downloadFile("/api/data-protection/processing-record.csv", "processing-record.csv"),
     /** What the firm publishes about a person's data rights (DPDP Rules 2025, rules 9 and 14; POST-B-261), in its own words. */
     notice: () => request<ApiResp<DataRightsNoticeView>>("/api/data-protection/notice"),
     saveNotice: (body: DataRightsNoticeIn) =>
-      request<ApiResp<DataRightsNoticeView>>("/api/data-protection/notice", { method: "PUT", body: JSON.stringify(body) }),
+      request<ApiResp<DataRightsNoticeView>>("/api/data-protection/notice", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/data-protection/notice">) }),
   },
   // "Verify Books" (task #244) — on-demand books-integrity check, mirroring
   // QuickBooks' Verify/Rebuild. Same engine as the nightly scheduled sweep
@@ -10155,7 +10098,7 @@ export const api = {
   reconciliation: {
     verify: (client_id: string) =>
       request(`/api/reconciliation/verify`, {
-        method: "POST", body: JSON.stringify({ client_id }),
+        method: "POST", body: JSON.stringify({ client_id } satisfies Body<"POST /api/reconciliation/verify">),
       }) as Promise<ApiResp<ReconciliationRunResult>>,
     listRuns: (client_id: string, limit = 20) =>
       request(`/api/reconciliation/runs?client_id=${client_id}&limit=${limit}`) as Promise<
@@ -10167,7 +10110,7 @@ export const api = {
       >,
     resolveFinding: (finding_id: string, resolution_note?: string) =>
       request(`/api/reconciliation/findings/${finding_id}/resolve`, {
-        method: "POST", body: JSON.stringify({ resolution_note }),
+        method: "POST", body: JSON.stringify({ resolution_note } satisfies Body<"POST /api/reconciliation/findings/{finding_id}/resolve">),
       }) as Promise<ApiResp<{ finding: ReconciliationFinding }>>,
     checks: () =>
       request(`/api/reconciliation/checks`) as Promise<ApiResp<ReconciliationCheckCatalogue>>,
@@ -10175,8 +10118,8 @@ export const api = {
   // Firm Branding & Document Customization
   branding: {
     get: () => request("/api/settings/branding"),
-    update: (body: unknown) =>
-      request("/api/settings/branding", { method: "PUT", body: JSON.stringify(body) }),
+    update: (body: Body<"PUT /api/settings/branding">) =>
+      request("/api/settings/branding", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/settings/branding">) }),
     uploadLogo: async (file: File, onProgress?: (p: UploadProgress) => void) => {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
@@ -10190,15 +10133,15 @@ export const api = {
   },
   invoiceSettings: {
     get: () => request("/api/settings/invoice-settings"),
-    update: (body: unknown) =>
-      request("/api/settings/invoice-settings", { method: "PUT", body: JSON.stringify(body) }),
+    update: (body: Body<"PUT /api/settings/invoice-settings">) =>
+      request("/api/settings/invoice-settings", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/settings/invoice-settings">) }),
   },
   invoiceTemplates: {
     list: () => request("/api/settings/invoice-templates"),
-    create: (body: unknown) =>
-      request("/api/settings/invoice-templates", { method: "POST", body: JSON.stringify(body) }),
-    update: (id: string, body: unknown) =>
-      request(`/api/settings/invoice-templates/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    create: (body: Body<"POST /api/settings/invoice-templates">) =>
+      request("/api/settings/invoice-templates", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/settings/invoice-templates">) }),
+    update: (id: string, body: Body<"PATCH /api/settings/invoice-templates/{template_id}">) =>
+      request(`/api/settings/invoice-templates/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/settings/invoice-templates/{template_id}">) }),
     delete: (id: string) =>
       request(`/api/settings/invoice-templates/${id}`, { method: "DELETE" }),
     setDefault: (id: string) =>
@@ -10210,10 +10153,10 @@ export const api = {
   },
   emailTemplates: {
     list: () => request("/api/settings/email-templates"),
-    upsert: (body: unknown) =>
-      request("/api/settings/email-templates", { method: "POST", body: JSON.stringify(body) }),
-    update: (id: string, body: unknown) =>
-      request(`/api/settings/email-templates/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+    upsert: (body: Body<"POST /api/settings/email-templates">) =>
+      request("/api/settings/email-templates", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/settings/email-templates">) }),
+    update: (id: string, body: Body<"PATCH /api/settings/email-templates/{template_id}">) =>
+      request(`/api/settings/email-templates/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/settings/email-templates/{template_id}">) }),
     delete: (id: string) =>
       request(`/api/settings/email-templates/${id}`, { method: "DELETE" }),
   },
@@ -10276,7 +10219,7 @@ export const api = {
     /** Queue an export prepared in the background (POST-A-205): one client, or the whole firm when `clientId` is null. */
     askJob: (clientId: string | null, kind: DataExportKind) =>
       request<ApiResp<{ job: DataExportJob }>>("/api/data-export/jobs", {
-        method: "POST", body: JSON.stringify(clientId ? { client_id: clientId, kind } : { kind }),
+        method: "POST", body: JSON.stringify((clientId ? { client_id: clientId, kind } : { kind }) satisfies Body<"POST /api/data-export/jobs">),
       }),
     jobs: () => request<ApiResp<{ jobs: DataExportJob[]; available: boolean; keep_days?: number }>>("/api/data-export/jobs"),
     /** A link to one part of a finished export for ten minutes. */
@@ -10303,12 +10246,12 @@ export const api = {
       grace_days: number; basis: string;
     }) =>
       request<ApiResp<LateInterestTerms>>("/api/late-interest/terms",
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/late-interest/terms">) }),
     prepareDrafts: (body: {
       client_id: string; customer_id: string; as_of_date?: string; invoice_ids?: string[]; document?: LateInterestDocumentKind;
     }) =>
       request<ApiResp<LateInterestDrafts>>("/api/late-interest/drafts",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/late-interest/drafts">) }),
   },
 
   // POST-A-093 — a client's saved narrations for its manual journals (routers/narration_templates.py). The words only: the journal
@@ -10318,7 +10261,7 @@ export const api = {
       request<ApiResp<NarrationTemplate[]>>(`/api/narration-templates?client_id=${encodeURIComponent(clientId)}`),
     save: (clientId: string, narration: string) =>
       request<ApiResp<{ template: NarrationTemplate; created: boolean }>>("/api/narration-templates",
-        { method: "POST", body: JSON.stringify({ client_id: clientId, narration }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId, narration } satisfies Body<"POST /api/narration-templates">) }),
     archive: (id: string, clientId: string) =>
       request<ApiResp<{ id: string; archived: boolean }>>(
         `/api/narration-templates/${encodeURIComponent(id)}?client_id=${encodeURIComponent(clientId)}`, { method: "DELETE" }),
@@ -10345,36 +10288,36 @@ export const api = {
         `/api/price-lists/${encodeURIComponent(listId)}/items?client_id=${encodeURIComponent(clientId)}`),
     create: (clientId: string, name: string, description?: string) =>
       request<ApiResp<PriceList>>("/api/price-lists", { method: "POST",
-        body: JSON.stringify({ client_id: clientId, name, description: description || null }) }),
+        body: JSON.stringify({ client_id: clientId, name, description: description || null } satisfies Body<"POST /api/price-lists">) }),
     update: (listId: string, clientId: string,
              body: { name?: string; description?: string | null; is_active?: boolean }) =>
       request<ApiResp<PriceList>>(`/api/price-lists/${encodeURIComponent(listId)}`, {
-        method: "PATCH", body: JSON.stringify({ ...body, client_id: clientId }) }),
+        method: "PATCH", body: JSON.stringify({ ...body, client_id: clientId } satisfies Body<"PATCH /api/price-lists/{list_id}">) }),
     setItem: (listId: string, serviceCatalogueId: string, clientId: string, ratePaise: number) =>
       request<ApiResp<unknown>>(
         `/api/price-lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(serviceCatalogueId)}`,
-        { method: "PUT", body: JSON.stringify({ client_id: clientId, rate_paise: ratePaise }) }),
+        { method: "PUT", body: JSON.stringify({ client_id: clientId, rate_paise: ratePaise } satisfies Body<"PUT /api/price-lists/{list_id}/items/{service_catalogue_id}">) }),
     removeItem: (listId: string, serviceCatalogueId: string, clientId: string) =>
       request<ApiResp<unknown>>(
         `/api/price-lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(serviceCatalogueId)}`
         + `?client_id=${encodeURIComponent(clientId)}`, { method: "DELETE" }),
     assign: (clientId: string, customerId: string, priceListId: string | null) =>
       request<ApiResp<unknown>>("/api/price-lists/assign", { method: "PUT",
-        body: JSON.stringify({ client_id: clientId, customer_id: customerId, price_list_id: priceListId }) }),
+        body: JSON.stringify({ client_id: clientId, customer_id: customerId, price_list_id: priceListId } satisfies Body<"PUT /api/price-lists/assign">) }),
     groups: (clientId: string) =>
       request<ApiResp<{ groups: CustomerGroup[] }>>(`/api/price-lists/groups?client_id=${encodeURIComponent(clientId)}`),
     createGroup: (clientId: string, name: string) =>
-      request<ApiResp<CustomerGroup>>("/api/price-lists/groups", { method: "POST", body: JSON.stringify({ client_id: clientId, name }) }),
+      request<ApiResp<CustomerGroup>>("/api/price-lists/groups", { method: "POST", body: JSON.stringify({ client_id: clientId, name } satisfies Body<"POST /api/price-lists/groups">) }),
     /** Only what is sent changes; a price list sent as null is taken away. */
     updateGroup: (groupId: string, clientId: string, body: { name?: string; price_list_id?: string | null }) =>
       request<ApiResp<CustomerGroup>>(`/api/price-lists/groups/${encodeURIComponent(groupId)}`, {
-        method: "PATCH", body: JSON.stringify({ ...body, client_id: clientId }) }),
+        method: "PATCH", body: JSON.stringify({ ...body, client_id: clientId } satisfies Body<"PATCH /api/price-lists/groups/{group_id}">) }),
     deleteGroup: (groupId: string, clientId: string) =>
       request<ApiResp<unknown>>(
         `/api/price-lists/groups/${encodeURIComponent(groupId)}?client_id=${encodeURIComponent(clientId)}`, { method: "DELETE" }),
     putInGroup: (clientId: string, customerId: string, groupId: string | null) =>
       request<ApiResp<unknown>>("/api/price-lists/group-member", { method: "PUT",
-        body: JSON.stringify({ client_id: clientId, customer_id: customerId, customer_group_id: groupId }) }),
+        body: JSON.stringify({ client_id: clientId, customer_id: customerId, customer_group_id: groupId } satisfies Body<"PUT /api/price-lists/group-member">) }),
   },
 
   /** accounting-21 — the post-dated cheque register. `create`, `update` and `cancel`
@@ -10398,19 +10341,19 @@ export const api = {
       cheque_no: string; cheque_date: string; amount_paise: number;
     }) =>
       request<ApiResp<PostDatedCheque>>("/api/post-dated-cheques",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/post-dated-cheques">) }),
     update: (id: string, clientId: string, body: PostDatedChequeWrite) =>
       request<ApiResp<PostDatedCheque>>(`/api/post-dated-cheques/${encodeURIComponent(id)}`,
-        { method: "PATCH", body: JSON.stringify({ ...body, client_id: clientId }) }),
+        { method: "PATCH", body: JSON.stringify({ ...body, client_id: clientId } satisfies Body<"PATCH /api/post-dated-cheques/{cheque_id}">) }),
     convert: (id: string, clientId: string, presentedOn?: string) =>
       request<ApiResp<PostDatedChequeConversion>>(
         `/api/post-dated-cheques/${encodeURIComponent(id)}/convert`,
         { method: "POST", body: JSON.stringify({
-          client_id: clientId, ...(presentedOn ? { presented_on: presentedOn } : {}) }) }),
+          client_id: clientId, ...(presentedOn ? { presented_on: presentedOn } : {}) } satisfies Body<"POST /api/post-dated-cheques/{cheque_id}/convert">) }),
     cancel: (id: string, clientId: string, reason?: string) =>
       request<ApiResp<PostDatedCheque>>(
         `/api/post-dated-cheques/${encodeURIComponent(id)}/cancel`,
-        { method: "POST", body: JSON.stringify({ client_id: clientId, reason: reason || null }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId, reason: reason || null } satisfies Body<"POST /api/post-dated-cheques/{cheque_id}/cancel">) }),
   },
 
   /** Is the AI answering? (ai-06) Partner-only (`firm:admin`), behind the MFA
@@ -10433,7 +10376,7 @@ export const api = {
     },
     booksSwitch: () => request<ApiResp<AiBooksSwitchState>>("/api/ai-status/books"),
     setBooksSwitch: (readsBooks: boolean) =>
-      request<ApiResp<AiBooksSwitchState>>("/api/ai-status/books", { method: "PUT", body: JSON.stringify({ reads_books: readsBooks }) }),
+      request<ApiResp<AiBooksSwitchState>>("/api/ai-status/books", { method: "PUT", body: JSON.stringify({ reads_books: readsBooks } satisfies Body<"PUT /api/ai-status/books">) }),
     /** Whether the assistant is given the books, for whoever is asking it. */
     readsTheBooks: () => request<ApiResp<{ reads_books: boolean; why_not: string | null }>>("/api/assistant/books"),
     /** Replace the allowance. EVERY key travels and `null` is no limit (or no notice), so what is sent is
@@ -10446,13 +10389,13 @@ export const api = {
           monthly_token_limit: monthlyTokenLimit,
           monthly_page_limit: monthlyPageLimit,
           alert_percent: alertPercent,
-        }),
+        } satisfies Body<"PUT /api/ai-status/budget">),
       }),
     /** Set, change or (both `null`) take away the monthly limit of one member or one feature. */
     setLimit: (on: { member_id: string } | { feature: string }, monthlyTokenLimit: number | null, monthlyPageLimit: number | null) =>
       request<ApiResp<AiUsage>>("/api/ai-status/limits", {
         method: "PUT",
-        body: JSON.stringify({ ...on, monthly_token_limit: monthlyTokenLimit, monthly_page_limit: monthlyPageLimit }),
+        body: JSON.stringify({ ...on, monthly_token_limit: monthlyTokenLimit, monthly_page_limit: monthlyPageLimit } satisfies Body<"PUT /api/ai-status/limits">),
       }),
   },
 
@@ -10461,7 +10404,7 @@ export const api = {
   gstPortalStatements: {
     record: (body: PortalStatementWrite) =>
       request<ApiResp<{ gstin: string; statement: PortalStatementName }>>(
-        "/api/gst-workspace/portal-statements/opening", { method: "PUT", body: JSON.stringify(body) }),
+        "/api/gst-workspace/portal-statements/opening", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/gst-workspace/portal-statements/opening">) }),
     forget: (clientId: string, period: string, statement: PortalStatementName, gstin?: string) => {
       const q = new URLSearchParams({ client_id: clientId, period, statement });
       if (gstin) q.set("gstin", gstin);
@@ -10484,7 +10427,7 @@ export const api = {
     setOpening: (body: CreditLedgerOpeningWrite) =>
       request<ApiResp<CreditLedgerOpeningAnswer>>(
         "/api/gst-workspace/credit-ledger/opening",
-        { method: "PUT", body: JSON.stringify(body) }),
+        { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/gst-workspace/credit-ledger/opening">) }),
     clearOpening: (clientId: string, period: string, gstin?: string) => {
       const q = new URLSearchParams({ client_id: clientId, period });
       if (gstin) q.set("gstin", gstin);
@@ -10515,7 +10458,7 @@ export const api = {
      *  write to the firm, where the screen used to write `customers.is_active` over PostgREST. History is untouched. */
     setActive: (customerId: string, active: boolean) =>
       request<ApiResp<unknown>>(`/api/customers/${encodeURIComponent(customerId)}`, {
-        method: "PATCH", body: JSON.stringify({ is_active: active }),
+        method: "PATCH", body: JSON.stringify({ is_active: active } satisfies Body<"PATCH /api/customers/{customer_id}">),
       }),
   },
 
@@ -10528,15 +10471,15 @@ export const api = {
     /** The suppliers this client billed against most recently, newest first: ids only, for the top of the picker (POST-A-155). */
     recent: (clientId: string) =>
       request<ApiResp<RecentParties>>(`/api/vendors/recent?${new URLSearchParams({ client_id: clientId })}`),
-    create: (body: VendorWrite & { client_id: string }) =>
+    create: (body: Body<"POST /api/vendors/">) =>
       request<ApiResp<Vendor & { duplicate?: boolean }>>("/api/vendors/",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/vendors/">) }),
     /** PATCH. NOTE: the server drops nulls (`model_dump(exclude_none=True)`),
      *  so an optional field cannot be CLEARED back to unset through here — a
      *  pre-existing property of every optional vendor field, not of this one. */
     update: (id: string, body: VendorWrite) =>
       request<ApiResp<Vendor>>(`/api/vendors/${id}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/vendors/{vendor_id}">) }),
   },
 
   /** One month's Invoice Furnishing Facility — CGST Rule 59(2), GST-11.
@@ -10552,10 +10495,10 @@ export const api = {
     },
     recordFurnished: (body: { client_id: string; period: string; gstin?: string; furnished_on: string; arn?: string; documents: string[] }) =>
       request<ApiResp<{ furnished: IffFurnishedMonth }>>(
-        "/api/gst-workspace/iff/furnished", { method: "POST", body: JSON.stringify(body) }),
+        "/api/gst-workspace/iff/furnished", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-workspace/iff/furnished">) }),
     takeBackFurnished: (recordId: string, reason: string) =>
       request<ApiResp<{ id: string }>>(
-        `/api/gst-workspace/iff/furnished/${recordId}/take-back`, { method: "POST", body: JSON.stringify({ reason }) }),
+        `/api/gst-workspace/iff/furnished/${recordId}/take-back`, { method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/gst-workspace/iff/furnished/{record_id}/take-back">) }),
   },
 
   /** FORM GST CMP-08 for one quarter — a COMPOSITION registration's flat-rate
@@ -10600,7 +10543,7 @@ export const api = {
       cgst_paise?: number; sgst_paise?: number; notes?: string | null;
     }) =>
       request<ApiResp<Gstr8Supply>>("/api/ecommerce-operator/supplies",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/ecommerce-operator/supplies">) }),
     deleteSupply: (supplyId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/ecommerce-operator/supplies/${supplyId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10610,7 +10553,7 @@ export const api = {
       gross_value_paise?: number; returns_paise?: number; notes?: string | null;
     }) =>
       request<ApiResp<Gstr8UnregisteredSupply>>("/api/ecommerce-operator/unregistered-supplies",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/ecommerce-operator/unregistered-supplies">) }),
     deleteUnregisteredSupply: (supplyId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/ecommerce-operator/unregistered-supplies/${supplyId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10626,7 +10569,7 @@ export const api = {
       action: "add" | "delete"; notes?: string | null;
     }) =>
       request<ApiResp<Gstr8Amendment>>("/api/ecommerce-operator/amendments",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/ecommerce-operator/amendments">) }),
     deleteAmendment: (amendmentId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/ecommerce-operator/amendments/${amendmentId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10639,7 +10582,7 @@ export const api = {
       action: "add" | "delete"; notes?: string | null;
     }) =>
       request<ApiResp<Gstr8UnregisteredAmendment>>("/api/ecommerce-operator/unregistered-amendments",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/ecommerce-operator/unregistered-amendments">) }),
     deleteUnregisteredAmendment: (amendmentId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/ecommerce-operator/unregistered-amendments/${amendmentId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10668,7 +10611,7 @@ export const api = {
       cess_paise?: number; notes?: string | null;
     }) =>
       request<ApiResp<Gstr4AnnualB2BSupply>>("/api/gstr4-annual/b2b-supplies",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gstr4-annual/b2b-supplies">) }),
     deleteB2BSupply: (supplyId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/gstr4-annual/b2b-supplies/${supplyId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10685,7 +10628,7 @@ export const api = {
       cess_paise?: number; notes?: string | null;
     }) =>
       request<ApiResp<Gstr4AnnualB2BSupply>>("/api/gstr4-annual/b2b-rc-supplies",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gstr4-annual/b2b-rc-supplies">) }),
     deleteB2BRcSupply: (supplyId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/gstr4-annual/b2b-rc-supplies/${supplyId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10703,7 +10646,7 @@ export const api = {
       sgst_paise?: number; cess_paise?: number; notes?: string | null;
     }) =>
       request<ApiResp<Gstr4AnnualUrpSupply>>("/api/gstr4-annual/urp-supplies",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gstr4-annual/urp-supplies">) }),
     deleteUrpSupply: (supplyId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/gstr4-annual/urp-supplies/${supplyId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10719,7 +10662,7 @@ export const api = {
       cess_paise?: number; notes?: string | null;
     }) =>
       request<ApiResp<Gstr4AnnualImportOfService>>("/api/gstr4-annual/import-of-services",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gstr4-annual/import-of-services">) }),
     deleteImportOfService: (supplyId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/gstr4-annual/import-of-services/${supplyId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10795,7 +10738,7 @@ export const api = {
       notes?: string | null;
     }) =>
       request<ApiResp<Record<string, unknown>>>("/api/gstr9c/reconciliation",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gstr9c/reconciliation">) }),
     listRateWiseLines: (clientId: string, reconciliationId: string, tableRef?: "9" | "11" | "partv") => {
       const q = new URLSearchParams({ client_id: clientId, reconciliation_id: reconciliationId });
       if (tableRef) q.set("table_ref", tableRef);
@@ -10807,7 +10750,7 @@ export const api = {
       cgst_paise?: number; sgst_paise?: number; cess_paise?: number;
     }) =>
       request<ApiResp<Gstr9cRateWiseLine>>("/api/gstr9c/rate-wise-lines",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gstr9c/rate-wise-lines">) }),
     deleteRateWiseLine: (lineId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/gstr9c/rate-wise-lines/${lineId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10822,7 +10765,7 @@ export const api = {
       eligible_itc_availed_paise?: number;
     }) =>
       request<ApiResp<Gstr9cExpenseLine>>("/api/gstr9c/expense-lines",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gstr9c/expense-lines">) }),
     deleteExpenseLine: (lineId: string, clientId: string) =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/gstr9c/expense-lines/${lineId}?client_id=${encodeURIComponent(clientId)}`,
@@ -10838,7 +10781,7 @@ export const api = {
       request<ApiResp<GSTR9Working>>("/api/gst-workspace/gstr9/working", {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}),
-          ...(gstin ? { gstin } : {}) }),
+          ...(gstin ? { gstin } : {}) } satisfies Body<"POST /api/gst-workspace/gstr9/working">),
       }),
   },
 
@@ -10846,7 +10789,7 @@ export const api = {
     save: (clientId: string, financialYear: string, figures?: GSTR9Figures, gstin?: string) =>
       request<ApiResp<Record<string, unknown>>>("/api/gst-workspace/gstr9/save-working",
         { method: "POST", body: JSON.stringify({ client_id: clientId, financial_year: financialYear, ...(figures ? { figures } : {}),
-          ...(gstin ? { gstin } : {}) }) }),
+          ...(gstin ? { gstin } : {}) } satisfies Body<"POST /api/gst-workspace/gstr9/save-working">) }),
   },
 
   /** The bill-wise breakup of a client's opening balances (ACC-14). */
@@ -10866,13 +10809,13 @@ export const api = {
       request<ApiResp<PurchaseOrderPosition>>(
         `/api/purchase-cycle/orders/${id}/position`
         + `?client_id=${encodeURIComponent(clientId)}`),
-    createOrder: (body: Record<string, unknown>) =>
+    createOrder: (body: Body<"POST /api/purchase-cycle/orders">) =>
       request<ApiResp<PurchaseOrder>>("/api/purchase-cycle/orders",
-        { method: "POST", body: JSON.stringify(body) }),
-    updateOrder: (id: string, clientId: string, body: Record<string, unknown>) =>
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/purchase-cycle/orders">) }),
+    updateOrder: (id: string, clientId: string, body: Body<"PATCH /api/purchase-cycle/orders/{order_id}">) =>
       request<ApiResp<PurchaseOrder>>(
         `/api/purchase-cycle/orders/${id}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/purchase-cycle/orders/{order_id}">) }),
     receipts: (clientId: string) =>
       request<ApiResp<GoodsReceipt[]>>(
         `/api/purchase-cycle/receipts?client_id=${encodeURIComponent(clientId)}`),
@@ -10880,13 +10823,13 @@ export const api = {
       request<ApiResp<Record<string, unknown>[]>>(
         `/api/purchase-cycle/receipts/${id}/lines`
         + `?client_id=${encodeURIComponent(clientId)}`),
-    createReceipt: (body: Record<string, unknown>) =>
+    createReceipt: (body: Body<"POST /api/purchase-cycle/receipts">) =>
       request<ApiResp<GoodsReceipt>>("/api/purchase-cycle/receipts",
-        { method: "POST", body: JSON.stringify(body) }),
-    updateReceipt: (id: string, clientId: string, body: Record<string, unknown>) =>
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/purchase-cycle/receipts">) }),
+    updateReceipt: (id: string, clientId: string, body: Body<"PATCH /api/purchase-cycle/receipts/{receipt_id}">) =>
       request<ApiResp<GoodsReceipt>>(
         `/api/purchase-cycle/receipts/${id}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/purchase-cycle/receipts/{receipt_id}">) }),
     matchBill: (billId: string, clientId: string) =>
       request<ApiResp<ThreeWayMatch>>(
         `/api/purchase-cycle/bills/${billId}/match`
@@ -10896,14 +10839,14 @@ export const api = {
       request<ApiResp<OrderBillSeed>>(`/api/purchase-cycle/orders/${id}/bill-seed?client_id=${encodeURIComponent(clientId)}`),
     billedOn: (receiptId: string, clientId: string, billId: string | null) =>
       request<ApiResp<unknown>>(`/api/purchase-cycle/receipts/${receiptId}/billed-on?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PUT", body: JSON.stringify({ bill_id: billId }) }),
+        { method: "PUT", body: JSON.stringify({ bill_id: billId } satisfies Body<"PUT /api/purchase-cycle/receipts/{receipt_id}/billed-on">) }),
     /** Works the figure out and writes nothing. */
     notBilled: (clientId: string, asked: NotBilledAsked) =>
       request<ApiResp<NotBilledRead>>(`/api/purchase-cycle/received-not-billed/working?client_id=${encodeURIComponent(clientId)}`,
-        { method: "POST", body: JSON.stringify(asked), asked: "read" }),
+        { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/purchase-cycle/received-not-billed/working">), asked: "read" }),
     recordNotBilled: (clientId: string, asked: NotBilledAsked) =>
       request<ApiResp<NotBilledRead>>(`/api/purchase-cycle/received-not-billed?client_id=${encodeURIComponent(clientId)}`,
-        { method: "POST", body: JSON.stringify(asked) }),
+        { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/purchase-cycle/received-not-billed">) }),
     takeBackNotBilled: (clientId: string, asAt: string) =>
       request<ApiResp<NotBilledRead>>(`/api/purchase-cycle/received-not-billed?client_id=${encodeURIComponent(clientId)}&as_at=${encodeURIComponent(asAt)}`,
         { method: "DELETE" }),
@@ -10914,7 +10857,7 @@ export const api = {
     /** The unit rate before GST that a price including GST on a quotation, order or challan line stands for (POST-A-587 (2)),
      *  by the invoice editor's rule, under the permission that writes these documents. Computes and writes nothing. */
     inclusiveRate: (question: { client_id: string; inclusive_paise: number; quantity: number; gst_rate_bps: number }) =>
-      request<ApiResp<unknown>>("/api/sales-cycle/inclusive-rate", { method: "POST", body: JSON.stringify(question) }),
+      request<ApiResp<unknown>>("/api/sales-cycle/inclusive-rate", { method: "POST", body: JSON.stringify(question satisfies Body<"POST /api/sales-cycle/inclusive-rate">) }),
     vocabulary: () =>
       request<ApiResp<SalesCycleVocabulary>>("/api/sales-cycle/vocabulary"),
     quotations: (clientId: string, kind?: string) =>
@@ -10925,13 +10868,13 @@ export const api = {
       request<ApiResp<Record<string, unknown>[]>>(
         `/api/sales-cycle/quotations/${id}/lines`
         + `?client_id=${encodeURIComponent(clientId)}`),
-    createQuotation: (body: Record<string, unknown>) =>
+    createQuotation: (body: Body<"POST /api/sales-cycle/quotations">) =>
       request<ApiResp<SalesQuotation>>("/api/sales-cycle/quotations",
-        { method: "POST", body: JSON.stringify(body) }),
-    updateQuotation: (id: string, clientId: string, body: Record<string, unknown>) =>
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/sales-cycle/quotations">) }),
+    updateQuotation: (id: string, clientId: string, body: Body<"PATCH /api/sales-cycle/quotations/{quotation_id}">) =>
       request<ApiResp<SalesQuotation>>(
         `/api/sales-cycle/quotations/${id}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/sales-cycle/quotations/{quotation_id}">) }),
     orders: (clientId: string, onlyOpen = false) =>
       request<ApiResp<SalesOrder[]>>(
         `/api/sales-cycle/orders?client_id=${encodeURIComponent(clientId)}`
@@ -10945,13 +10888,13 @@ export const api = {
       request<ApiResp<OrderInvoiceSeed>>(
         `/api/sales-cycle/orders/${id}/invoice-seed`
         + `?client_id=${encodeURIComponent(clientId)}`),
-    createOrder: (body: Record<string, unknown>) =>
+    createOrder: (body: Body<"POST /api/sales-cycle/orders">) =>
       request<ApiResp<SalesOrder>>("/api/sales-cycle/orders",
-        { method: "POST", body: JSON.stringify(body) }),
-    updateOrder: (id: string, clientId: string, body: Record<string, unknown>) =>
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/sales-cycle/orders">) }),
+    updateOrder: (id: string, clientId: string, body: Body<"PATCH /api/sales-cycle/orders/{order_id}">) =>
       request<ApiResp<SalesOrder>>(
         `/api/sales-cycle/orders/${id}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/sales-cycle/orders/{order_id}">) }),
     challans: (clientId: string) =>
       request<ApiResp<DeliveryChallan[]>>(
         `/api/sales-cycle/challans?client_id=${encodeURIComponent(clientId)}`),
@@ -10961,20 +10904,20 @@ export const api = {
     /** The issued challan in the three marked copies of CGST Rule 55(2) (POST-A-922). */
     challanPdf: (id: string, clientId: string) =>
       downloadFile(`/api/sales-cycle/challans/${id}/pdf?client_id=${encodeURIComponent(clientId)}`, "delivery-challan.pdf"),
-    createChallan: (body: Record<string, unknown>) =>
+    createChallan: (body: Body<"POST /api/sales-cycle/challans">) =>
       request<ApiResp<DeliveryChallan>>("/api/sales-cycle/challans",
-        { method: "POST", body: JSON.stringify(body) }),
-    updateChallan: (id: string, clientId: string, body: Record<string, unknown>) =>
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/sales-cycle/challans">) }),
+    updateChallan: (id: string, clientId: string, body: Body<"PATCH /api/sales-cycle/challans/{challan_id}">) =>
       request<ApiResp<DeliveryChallan>>(
         `/api/sales-cycle/challans/${id}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/sales-cycle/challans/{challan_id}">) }),
     /** POST-A-417 — cancel a challan whose goods did not leave (a draft keeps its number and is cancelled, not deleted). The server's status table
      *  (`delivery_challan.AMENDMENT_MAY_MAKE`) decides what may be cancelled and answers a refusal in a sentence. Its own wrapper because the amendment wrapper above is never
      *  given a status (a source guard holds that): the one status this screen asks for is this one, and it is the only body this sends. A write: not sent again after a dropped connection. */
     cancelChallan: (id: string, clientId: string) =>
       request<ApiResp<DeliveryChallan>>(
         `/api/sales-cycle/challans/${id}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) }),
+        { method: "PATCH", body: JSON.stringify({ status: "cancelled" } satisfies Body<"PATCH /api/sales-cycle/challans/{challan_id}">) }),
     /** POST-A-398 — issue a draft challan: the goods leave on it. The one door that makes a challan issued; the server asks what a challan must hold and answers a refusal in a sentence.
      *  A write: it is not sent again after a dropped connection. */
     issueChallan: (id: string, clientId: string) =>
@@ -10992,12 +10935,12 @@ export const api = {
     recordChallanReturn: (challanId: string, body: ChallanReturnBody) =>
       request<ApiResp<{ id: string; challan_marked_received_back: boolean }>>(
         `/api/sales-cycle/challans/${challanId}/returns`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/sales-cycle/challans/{challan_id}/returns">) }),
     /** POST-A-418 — take back a lot recorded by mistake: a soft delete that keeps the day, the person and the reason. A write: not sent again after a dropped connection. */
     retractChallanReturn: (challanId: string, lotId: string, clientId: string, reason: string) =>
       request<ApiResp<{ id: string; challan_back_to_issued: boolean }>>(
         `/api/sales-cycle/challans/${challanId}/returns/${lotId}/retract`,
-        { method: "POST", body: JSON.stringify({ client_id: clientId, reason }) }),
+        { method: "POST", body: JSON.stringify({ client_id: clientId, reason } satisfies Body<"POST /api/sales-cycle/challans/{challan_id}/returns/{lot_id}/retract">) }),
   },
 
   openingDocuments: {
@@ -11017,7 +10960,7 @@ export const api = {
       outstanding_paise: number;
       notes?: string | null;
     }) => request<ApiResp<OpeningDocument>>("/api/opening-documents",
-      { method: "POST", body: JSON.stringify(body) }),
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/opening-documents">) }),
     remove: (id: string, clientId: string, kind: "receivable" | "payable") =>
       request<ApiResp<{ id: string; deleted: boolean }>>(
         `/api/opening-documents/${id}?client_id=${encodeURIComponent(clientId)}`
@@ -11032,7 +10975,7 @@ export const api = {
       rows: OpeningDocumentImportRow[];
       dry_run?: boolean;
     }) => request<ApiResp<OpeningDocumentBulkResult>>("/api/opening-documents/bulk",
-      { method: "POST", body: JSON.stringify(body) }),
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/opening-documents/bulk">) }),
     /** Both sides at once — what the Opening Balances tab opens on. */
     reconciliation: (clientId: string) =>
       request<ApiResp<OpeningReconciliation>>(
@@ -11055,14 +10998,14 @@ export const api = {
       effective_from?: string | null;
       composition_category?: string | null;
     }) => request<ApiResp<ClientGstRegistration>>("/api/client-gst-registrations",
-      { method: "POST", body: JSON.stringify(body) }),
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/client-gst-registrations">) }),
     /** Records a s.29 cancellation. NOT a delete — the returns for every period
      *  the registration was live are still owed. */
     close: (id: string, clientId: string, effectiveTo: string) =>
       request<ApiResp<ClientGstRegistration>>(
         `/api/client-gst-registrations/${id}/close`,
         { method: "POST",
-          body: JSON.stringify({ client_id: clientId, effective_to: effectiveTo }) }),
+          body: JSON.stringify({ client_id: clientId, effective_to: effectiveTo } satisfies Body<"POST /api/client-gst-registrations/{registration_id}/close">) }),
     /** For a registration recorded in ERROR. The server refuses once a return
      *  has been prepared under it. */
     remove: (id: string, clientId: string) =>
@@ -11088,7 +11031,7 @@ export const api = {
       source_note?: string | null;
     }) => request<ApiResp<ClientGstTurnoverYear>>(
       "/api/client-gst-registrations/turnover",
-      { method: "PUT", body: JSON.stringify(body) }),
+      { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/client-gst-registrations/turnover">) }),
   },
 
   /** The customs assessment on an import of goods (PUR-18).
@@ -11105,11 +11048,11 @@ export const api = {
         `/api/bills-of-entry?${new URLSearchParams(params as Record<string, string>)}`),
     create: (body: BillOfEntryWrite) =>
       request<ApiResp<BillOfEntry>>("/api/bills-of-entry",
-        { method: "POST", body: JSON.stringify(body) }),
-    update: (id: string, clientId: string, body: Partial<BillOfEntryWrite>) =>
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/bills-of-entry">) }),
+    update: (id: string, clientId: string, body: Body<"PATCH /api/bills-of-entry/{be_id}">) =>
       request<ApiResp<BillOfEntry>>(
         `/api/bills-of-entry/${id}?client_id=${encodeURIComponent(clientId)}`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/bills-of-entry/{be_id}">) }),
     post: (id: string, clientId: string) =>
       request<ApiResp<BillOfEntry>>(
         `/api/bills-of-entry/${id}/post?client_id=${encodeURIComponent(clientId)}`,
@@ -11121,18 +11064,17 @@ export const api = {
     payDuty: (id: string, clientId: string, body: { paid_on: string; paid_from_account_id: string; interest_paise: number; interest_account_id: string | null; reference: string | null }) =>
       request<ApiResp<BillOfEntry>>(
         `/api/bills-of-entry/${id}/duty-payment?client_id=${encodeURIComponent(clientId)}`,
-        { method: "POST", body: JSON.stringify(body) }),
-    claimRefund: (id: string, clientId: string, body: {
-      applied_on: string; amount_paise: number; basis: string; basis_date: string | null; reason: string; passed_on: boolean | null; reference: string | null }) =>
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/bills-of-entry/{be_id}/duty-payment">) }),
+    claimRefund: (id: string, clientId: string, body: Body<"POST /api/bills-of-entry/{be_id}/refunds">) =>
       request<ApiResp<{ id: string }>>(
         `/api/bills-of-entry/${id}/refunds?client_id=${encodeURIComponent(clientId)}`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/bills-of-entry/{be_id}/refunds">) }),
     decideRefund: (id: string, refundId: string, clientId: string, body: {
       decided_on: string; received_on: string | null; received_paise: number; to_the_fund_paise: number; interest_paise: number;
       received_in_account_id: string | null; credit_account_id: string | null; interest_account_id: string | null }) =>
       request<ApiResp<{ id: string }>>(
         `/api/bills-of-entry/${id}/refunds/${refundId}/outcome?client_id=${encodeURIComponent(clientId)}`,
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/bills-of-entry/{be_id}/refunds/{refund_id}/outcome">) }),
     withdrawRefund: (id: string, refundId: string, clientId: string) =>
       request<ApiResp<{ id: string }>>(
         `/api/bills-of-entry/${id}/refunds/${refundId}?client_id=${encodeURIComponent(clientId)}`,
@@ -11158,18 +11100,18 @@ export const api = {
         Object.entries(params).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]))}`),
     post: (body: ReversalEntryIn, saveKey?: string) =>
       request<ApiResp<ReversalEntryPosted>>("/api/gst-workspace/itc/reversal-entry", {
-        method: "POST", body: JSON.stringify(body), ...(saveKey ? { headers: { "Idempotency-Key": saveKey } } : {}) }),
+        method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-workspace/itc/reversal-entry">), ...(saveKey ? { headers: { "Idempotency-Key": saveKey } } : {}) }),
     /** What the CA found on the portal of a supplier's GSTR-3B: true filed, false not filed, null clears it. */
     recordSupplierFiling: (body: { client_id: string; supplier_gstin: string; periods: string[]; filed: boolean | null }) =>
       request<ApiResp<{ periods: string[]; checked_on: string | null }>>("/api/gst-workspace/itc/rule37a/supplier-filing", {
-        method: "POST", body: JSON.stringify(body) }),
+        method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-workspace/itc/rule37a/supplier-filing">) }),
     supplierReliability: (financialYear: string) =>
       request<ApiResp<SupplierReliability>>(`/api/gst-workspace/suppliers/reliability?financial_year=${encodeURIComponent(financialYear)}`),
   },
 
   advanceVouchers: {
-    preview: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherPreview>>("/api/advance-vouchers/preview", { method: "POST", body: JSON.stringify(body) }),
-    issue: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherRow>>("/api/advance-vouchers", { method: "POST", body: JSON.stringify(body) }),
+    preview: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherPreview>>("/api/advance-vouchers/preview", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/advance-vouchers/preview">) }),
+    issue: (body: AdvanceVoucherAsk) => request<ApiResp<AdvanceVoucherRow>>("/api/advance-vouchers", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/advance-vouchers">) }),
     downloadPdf: (clientId: string, voucherId: string, documentNo: string) =>
       downloadFile(`/api/advance-vouchers/${voucherId}/pdf?client_id=${encodeURIComponent(clientId)}`, `${documentNo.replaceAll("/", "-")}.pdf`),
   },
@@ -11202,7 +11144,7 @@ export const api = {
       document_date?: string;
       notes?: string;
     }) => request<ApiResp<RcmDocumentRow>>("/api/rcm-documents",
-      { method: "POST", body: JSON.stringify(body) }),
+      { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/rcm-documents">) }),
   },
 
   reports: {
@@ -11276,11 +11218,11 @@ export const api = {
     setGstr1Status: (returnId: string, body: GSTStatusUpdate) =>
       request<ApiResp<Record<string, unknown>>>(
         `/api/gst-workspace/gstr1/${encodeURIComponent(returnId)}/status`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/gst-workspace/gstr1/{return_id}/status">) }),
     setGstr3bStatus: (returnId: string, body: GSTStatusUpdate) =>
       request<ApiResp<Record<string, unknown>>>(
         `/api/gst-workspace/gstr3b/${encodeURIComponent(returnId)}/status`,
-        { method: "PATCH", body: JSON.stringify(body) }),
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/gst-workspace/gstr3b/{return_id}/status">) }),
 
     // ── §37: a filed GSTR-1 can never be revised (GST-13) ─────────────────
     //
@@ -11329,7 +11271,7 @@ export const api = {
     itcRegisterReversal: (body: ITCReversalInput) =>
       request<ApiResp<Record<string, unknown>>>(
         "/api/gst-workspace/itc/register/reversal",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-workspace/itc/register/reversal">) }),
 
     /** Classify an already-posted journal as a Table 4(D)(1) reclaim.
      *  Refused if it would reclaim more than the reversal it names still has
@@ -11337,7 +11279,7 @@ export const api = {
     itcRegisterReclaim: (body: ITCReclaimInput) =>
       request<ApiResp<Record<string, unknown>>>(
         "/api/gst-workspace/itc/register/reclaim",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst-workspace/itc/register/reclaim">) }),
 
     /** gst-15 — the credit not yet claimed, with the date CGST §16(4) takes it
      *  away. Read-only; claims, posts and files nothing. */
@@ -11354,7 +11296,7 @@ export const api = {
                            dropId?: string | null) =>
       request<ApiResp<Gstr2bBulkAnswer>>(
         "/api/gst-workspace/gstr2b/bulk",
-        { method: "POST", body: JSON.stringify(dropId ? { files, drop_id: dropId } : { files }) }),
+        { method: "POST", body: JSON.stringify((dropId ? { files, drop_id: dropId } : { files }) satisfies Body<"POST /api/gst-workspace/gstr2b/bulk">) }),
 
     /** POST-A-057 — what the caller's latest bulk drops did to each file, read
      *  back from the server after the screen that sent them was closed. */
@@ -11367,7 +11309,7 @@ export const api = {
     createDraftBillFrom2b: (body: Gstr2bDraftBillRequest) =>
       request<ApiResp<Gstr2bDraftBill>>(
         "/api/purchase-bills/from-2b",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/purchase-bills/from-2b">) }),
 
     /** Advances received against no invoice — GSTR-1 Table 11.
      *  NAMES them and computes no tax; see `why` on the response. */
@@ -11390,9 +11332,9 @@ export const api = {
     gstr1WithAmendments: (body: {
       client_id: string; period: string; aggregate_turnover_paise?: number; gstin?: string;
     }) =>
-      request<ApiResp<GSTR1WithAmendments>>(
+      request<ApiResp<Data<"POST /api/gst/gstr1/with-amendments">>>(
         "/api/gst/gstr1/with-amendments",
-        { method: "POST", body: JSON.stringify(body) }),
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/gst/gstr1/with-amendments">) }),
   },
   security: {
     /** REQUIRE_MFA, the roles it covers, and whether it covers the caller —
@@ -11409,17 +11351,17 @@ export const api = {
      *  (a wait, a blank name, a mail that did not go). It answers the same whether or not the address has an account. */
     requestLink: (body: { email: string; firm_name: string; full_name: string }) =>
       request<ApiResp<{ sent: boolean; valid_until: string; wait_seconds: number }>>(
-        "/api/signup/link", { method: "POST", body: JSON.stringify(body) }),
+        "/api/signup/link", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/signup/link">) }),
     /** What a link is for, signing nobody in: the address, the firm name and the person's name it was asked for with, and when it ends.
      *  A POST that only ASKS (see the named list in scripts/a-post-that-only-asks-is-on-the-named-list.test.ts). */
     look: (token: string) =>
       request<ApiResp<{ email: string; firm_name: string; full_name: string; valid_until: string }>>(
-        "/api/signup/link/look", { method: "POST", body: JSON.stringify({ token }), asked: "read" }),
+        "/api/signup/link/look", { method: "POST", body: JSON.stringify({ token } satisfies Body<"POST /api/signup/link/look">), asked: "read" }),
     /** A sign-in for the link's own address, opened at the press, with the names the link was asked for. Redeemed with
      *  `supabase.auth.verifyOtp({ token_hash, type })`. Nothing is used up: pressing again signs in again. */
     session: (token: string) =>
       request<ApiResp<{ token_hash: string; verification_type: string; email: string; firm_name: string; full_name: string }>>(
-        "/api/signup/link/session", { method: "POST", body: JSON.stringify({ token }) }),
+        "/api/signup/link/session", { method: "POST", body: JSON.stringify({ token } satisfies Body<"POST /api/signup/link/session">) }),
   },
   identity: {
     listUsers: () => request<ApiResp<{
@@ -11434,7 +11376,7 @@ export const api = {
      *  what the mail service did with it; it never carries the invitation's token (POST-A-445). */
     createUser: (full_name: string, email: string, role: string) =>
       request<ApiResp<InvitedMember>>(
-        "/api/identity/users", { method: "POST", body: JSON.stringify({ full_name, email, role }) }),
+        "/api/identity/users", { method: "POST", body: JSON.stringify({ full_name, email, role } satisfies Body<"POST /api/identity/users">) }),
     /** Send a member's invitation again: a fresh link replaces the old one, which stops working (POST-A-445). */
     resendInvite: (userId: string) =>
       request<ApiResp<InvitedMember>>(`/api/identity/users/${userId}/resend-invite`, { method: "POST" }),
@@ -11442,20 +11384,20 @@ export const api = {
     // from the invitation's own link, never from anything else in the URL.
     acceptInvite: (token: string) =>
       request<ApiResp<{ firm_id: string; role: string; full_name?: string; already_joined?: boolean }>>(
-        "/api/identity/accept-invite", { method: "POST", body: JSON.stringify({ token }) }),
+        "/api/identity/accept-invite", { method: "POST", body: JSON.stringify({ token } satisfies Body<"POST /api/identity/accept-invite">) }),
     /** A sign-in for the invitation's own address, opened from its link with no session (POST-A-445). Redeemed with
      *  `supabase.auth.verifyOtp({ token_hash, type })`; nothing is used up until acceptInvite. */
     inviteSession: (token: string) =>
       request<ApiResp<{ token_hash: string; verification_type: string; email: string }>>(
-        "/api/identity/accept-invite/session", { method: "POST", body: JSON.stringify({ token }) }),
+        "/api/identity/accept-invite/session", { method: "POST", body: JSON.stringify({ token } satisfies Body<"POST /api/identity/accept-invite/session">) }),
     /** Whose invitation this is (its address), opening NO sign-in: asked when the browser is signed in as somebody
      *  else, so merely looking creates nothing (POST-A-445). */
     inviteAddress: (token: string) =>
       request<ApiResp<{ email: string }>>(
         "/api/identity/accept-invite/session",
-        { method: "POST", body: JSON.stringify({ token, open_sign_in: false }) }),
+        { method: "POST", body: JSON.stringify({ token, open_sign_in: false } satisfies Body<"POST /api/identity/accept-invite/session">) }),
     changeRole: (userId: string, role: string) =>
-      request(`/api/identity/users/${userId}/role`, { method: "PATCH", body: JSON.stringify({ role }) }),
+      request(`/api/identity/users/${userId}/role`, { method: "PATCH", body: JSON.stringify({ role } satisfies Body<"PATCH /api/identity/users/{user_id}/role">) }),
     suspend: (userId: string) => request(`/api/identity/users/${userId}/suspend`, { method: "POST" }),
     reactivate: (userId: string) => request(`/api/identity/users/${userId}/reactivate`, { method: "POST" }),
     /** What removing a person would leave behind, asked before the question is (POST-A-924). */
@@ -11471,7 +11413,7 @@ export const api = {
     loginHistory: (limit?: number) =>
       request(`/api/identity/login-history${limit ? `?limit=${limit}` : ""}`) as Promise<ApiResp<{ events: LoginEvent[]; has_more?: boolean; limit?: number; max_limit?: number }>>,
     recordLoginEvent: (event: "login" | "logout") =>
-      request("/api/identity/login-event", { method: "POST", body: JSON.stringify({ event }) }),
+      request("/api/identity/login-event", { method: "POST", body: JSON.stringify({ event } satisfies Body<"POST /api/identity/login-event">) }),
     /** A tab somebody is using says it is still there (every few minutes, lib/auth/deviceSeen). Best-effort. */
     sessionSeen: () => request("/api/identity/session-seen", { method: "POST" }),
     /** The devices the CALLER's login is signed in on now (POST-A-486). Takes no id: the person is the verified token's. */
@@ -11490,7 +11432,7 @@ export const api = {
     // the caller's own profile.
     updateMyProfile: (full_name: string) =>
       request<ApiResp<{ id: string; full_name: string }>>(
-        "/api/identity/me", { method: "PATCH", body: JSON.stringify({ full_name }) }),
+        "/api/identity/me", { method: "PATCH", body: JSON.stringify({ full_name } satisfies Body<"PATCH /api/identity/me">) }),
     // The caller's own resource→actions map, served straight from the backend's
     // PERMISSIONS matrix. Consumed by AuthContext so the UI has one source of
     // truth for action gating instead of role lists copied beside each button.
@@ -11546,7 +11488,7 @@ export const api = {
      *  only send the second could never hand a permission back to the role. */
     setMemberPermissions: (userId: string, changes: Record<string, boolean | null>) =>
       request<ApiResp<MemberAccessGrid>>(`/api/identity/users/${userId}/permissions`,
-        { method: "PUT", body: JSON.stringify({ changes }) }),
+        { method: "PUT", body: JSON.stringify({ changes } satisfies Body<"PUT /api/identity/users/{user_id}/permissions">) }),
   },
   /** The Annual Information Statement — IT Act §285BB.
    *
@@ -11574,7 +11516,7 @@ export const api = {
     upload: (body: { client_id: string; assessment_year: string; raw: string;
                      file_name?: string }) =>
       request<ApiResp<AISStatement>>(
-        "/api/ais/uploads", { method: "POST", body: JSON.stringify(body) }),
+        "/api/ais/uploads", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/ais/uploads">) }),
     // books_amount_paise NULL is "nobody has looked" and is NOT 0. The server
     // derives matched/amount_mismatch from the two figures and refuses a
     // status that contradicts them.
@@ -11583,13 +11525,13 @@ export const api = {
       status?: string | null; note?: string | null;
     }) => request<ApiResp<AISWorking>>(
       `/api/ais/records/${recordId}/working`,
-      { method: "PUT", body: JSON.stringify(body) }),
+      { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/ais/records/{record_id}/working">) }),
     addRecord: (body: {
       client_id: string; upload_id: string; transaction_type: string;
       payer: string; amount_paise: number; tds_deducted_paise?: number;
       information_label?: string | null;
     }) => request<ApiResp<AISLine>>(
-      "/api/ais/records", { method: "POST", body: JSON.stringify(body) }),
+      "/api/ais/records", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/ais/records">) }),
     deleteRecord: (recordId: string) =>
       request<ApiResp<{ deleted: string }>>(
         `/api/ais/records/${recordId}`, { method: "DELETE" }),
@@ -12520,10 +12462,7 @@ export type LwfState = {
 export type LwfAnswer = { states: LwfState[] };
 
 /** GET /api/payroll/labour-welfare-fund/amounts: what the firm recorded of other States, and which it may record. */
-export type LwfAmountsBody = {
-  state: string; effective_from: string; employee_paise: number; employer_paise: number; count_months: number[]; pay_by_months: number; pay_by_day: number;
-  establishment: string; from_people: number; leaves_out: string[]; notification_reference: string; notification_date: string; note: string | null;
-};
+export type LwfAmountsBody = Body<"PUT /api/payroll/labour-welfare-fund/amounts">;
 export type LwfAmounts = LwfAmountsBody & { name: string; paid: string };
 export type LwfFirmAnswer = {
   recorded: LwfAmounts[]; may_be_recorded: Record<string, string>; held_here: string[]; leaves_out: { value: string; label: string }[];

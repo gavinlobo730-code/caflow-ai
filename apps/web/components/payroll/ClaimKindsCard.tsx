@@ -20,7 +20,9 @@ import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 
-const EMPTY: ClaimKindInput = {
+/** A kind being written: what it is has not been chosen yet. */
+type Draft = Omit<ClaimKindInput, "nature"> & { nature: ClaimKindInput["nature"] | "" };
+const EMPTY: Draft = {
   name: "", nature: "", pf_wages: false, esi_wages: false, tax_free: "none", is_flexible: false, needs_bill: true, month_limit_paise: null, year_limit_paise: null, is_active: true,
 };
 const inputOf = (k: ClaimKind): ClaimKindInput => ({
@@ -41,7 +43,7 @@ export function ClaimKindsCard({ clientId }: { clientId: string }) {
   const [data, setData] = useState<ClaimSetup | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ id: string | null; draft: ClaimKindInput } | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
   const [busy, setBusy] = useState(false);
   const { flight } = useSingleFlight();
 
@@ -116,19 +118,19 @@ export function ClaimKindsCard({ clientId }: { clientId: string }) {
 }
 
 function KindForm({ setup, start, isNew, busy, onSave, onCancel }: {
-  setup: ClaimSetup; start: ClaimKindInput; isNew: boolean; busy: boolean; onSave: (draft: ClaimKindInput) => Promise<void>; onCancel: () => void;
+  setup: ClaimSetup; start: Draft; isNew: boolean; busy: boolean; onSave: (draft: ClaimKindInput) => Promise<void>; onCancel: () => void;
 }) {
-  const [d, setD] = useState<ClaimKindInput>(start);
+  const [d, setD] = useState<Draft>(start);
   const [month, setMonth] = useState(start.month_limit_paise ? rupeeInputFromPaise(start.month_limit_paise) : "");
   const [year, setYear] = useState(start.year_limit_paise ? rupeeInputFromPaise(start.year_limit_paise) : "");
   const [problem, setProblem] = useState<string | null>(null);
   const { flight } = useSingleFlight();
   const chosen = setup.natures.find((n) => n.key === d.nature);
-  const set = (more: Partial<ClaimKindInput>) => setD((was) => ({ ...was, ...more }));
+  const set = (more: Partial<Draft>) => setD((was) => ({ ...was, ...more }));
   /** Choosing what it is fills the law's own answers in; the CA may then change them. */
   const choose = (key: string) => {
     const n = setup.natures.find((x) => x.key === key);
-    set({ nature: key, pf_wages: n?.pf_wages ?? false, esi_wages: n?.esi_wages ?? false, tax_free: n?.tax_free ?? "none" });
+    set({ nature: n?.key ?? "", pf_wages: n?.pf_wages ?? false, esi_wages: n?.esi_wages ?? false, tax_free: n?.tax_free ?? "none" });
   };
   const tick = (label: string, key: "pf_wages" | "esi_wages" | "is_flexible" | "needs_bill") => (
     <label className="flex items-start gap-2 text-xs text-ps-body"><input type="checkbox" checked={d[key]} onChange={(e) => set({ [key]: e.target.checked })} className="mt-0.5" /> {label}</label>
@@ -139,8 +141,9 @@ function KindForm({ setup, start, isNew, busy, onSave, onCancel }: {
     const monthPaise = month.trim() === "" ? null : paiseFromRupeeInput(month);
     const yearPaise = year.trim() === "" ? null : paiseFromRupeeInput(year);
     if ((month.trim() !== "" && !monthPaise) || (year.trim() !== "" && !yearPaise)) { setProblem("A limit is an amount more than nothing, or left empty."); return; }
+    if (!d.nature) { setProblem("Choose what it is."); return; }
     setProblem(null);
-    await onSave({ ...d, month_limit_paise: monthPaise, year_limit_paise: yearPaise });
+    await onSave({ ...d, nature: d.nature, month_limit_paise: monthPaise, year_limit_paise: yearPaise });
   }
 
   return (

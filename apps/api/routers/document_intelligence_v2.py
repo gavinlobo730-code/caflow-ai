@@ -19,7 +19,6 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from models.common import api_response
@@ -229,7 +228,7 @@ def extract_notice(
     extracted, error, status_code = _run_notice_extraction(
         body.document_text, firm_id=firm_id, user_id=current_user.get("id"))
     if error:
-        return JSONResponse(status_code=status_code, content=api_response(False, None, error))
+        raise HTTPException(status_code=status_code, detail=error)
 
     try:
         db = None
@@ -277,9 +276,11 @@ def extract_notice(
                         "created yet: check the details against the notice, then approve it "
                         "(POST /notices/{id}/approve) to create the response task."),
         })
-    except Exception:
+    except HTTPException:
+        raise
+    except Exception as exc:
         _logger.exception("extract_notice error")
-        return api_response(False, None, "Unable to complete document processing. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete document processing. Please try again.") from exc
 
 
 @router.get("/notices")
@@ -306,8 +307,10 @@ def list_notices(
                 q = q.eq("status", status)
             rows = q.range(offset, offset + limit - 1).execute().data or []
         return api_response(True, rows)
-    except Exception:
-        return api_response(False, None, "Unable to complete document processing. Please try again.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete document processing. Please try again.") from exc
 
 
 # `GET /notices/{notice_id}` (read one notice) was deleted on 21-11-2026 (POST-A-547): no screen opened it. The compliance screen lists a
@@ -324,33 +327,35 @@ def update_notice_status(
     """Update notice status: open → in_progress → responded → closed."""
     try:
         if _assert_notice_scope(current_user, notice_id) is None:
-            return api_response(False, None, "Notice not found")
+            raise HTTPException(status_code=404, detail="Notice not found")
 
         firm_id = current_user["firm_id"]
         allowed = {"open", "in_progress", "responded", "closed"}
         if body.status not in allowed:
-            return api_response(False, None, f"Invalid status. Allowed: {allowed}")
+            raise HTTPException(status_code=422, detail="A notice is open, in progress, responded to or closed.")
 
         updates = {"status": body.status, "updated_at": datetime.utcnow().isoformat()}
 
         if _USE_MOCK:
             if notice_id not in _MOCK_NOTICES:
-                return api_response(False, None, "Notice not found")
+                raise HTTPException(status_code=404, detail="Notice not found")
             _MOCK_NOTICES[notice_id].update(updates)
             rec = _MOCK_NOTICES[notice_id]
         else:
             from core.supabase_client import get_supabase
             rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
                     .eq("id", notice_id).eq("firm_id", firm_id).execute().data)
-            rec = rows[0] if rows else {}
+            if not rows:                # taken off since it was read above: nothing was changed, so nothing is said to have been
+                raise HTTPException(status_code=404, detail="Notice not found")
+            rec = rows[0]
 
         log_event(firm_id, "government_notice", notice_id, "status_change",
                   actor_id=current_user.get("auth_user_id"), new_data=updates)
         return api_response(True, rec)
     except HTTPException:            # a refusal in words (a client this member may only read, POST-A-880) is not a failure to process
         raise
-    except Exception:
-        return api_response(False, None, "Unable to complete document processing. Please try again.")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete document processing. Please try again.") from exc
 
 
 @router.patch("/notices/{notice_id}/reading")
@@ -373,17 +378,16 @@ def correct_notice_reading(
     """
     rec = _assert_notice_scope(current_user, notice_id)
     if rec is None:
-        return JSONResponse(status_code=404, content=api_response(False, None, "Notice not found"))
+        raise HTTPException(status_code=404, detail="Notice not found")
     if rec.get("ca_approved"):
-        return JSONResponse(status_code=409, content=api_response(
-            False, None, "This notice has been approved, so its response task was made from the reading as it stood. "
-                         "Correct the task instead."))
+        raise HTTPException(status_code=409, detail="This notice has been approved, so its response task was made from the reading as it stood. "
+                                                    "Correct the task instead.")
 
     patch = body.model_dump(exclude_unset=True)
     try:
         fields, changes = extraction_schemas.correct_notice(rec, patch, today=ist_clock.ist_today())
     except extraction_schemas.ExtractionRefused as refusal:
-        return JSONResponse(status_code=refusal.http_status, content=api_response(False, None, refusal.sentence))
+        raise HTTPException(status_code=refusal.http_status, detail=refusal.sentence) from refusal
 
     firm_id = current_user["firm_id"]
     stamp = _now()
@@ -395,8 +399,7 @@ def correct_notice_reading(
     if _USE_MOCK:
         stored = _MOCK_NOTICES.get(notice_id)
         if stored is None or stored.get("ca_approved"):
-            return JSONResponse(status_code=409, content=api_response(
-                False, None, "This notice was approved while you were correcting it. Nothing was changed."))
+            raise HTTPException(status_code=409, detail="This notice was approved while you were correcting it. Nothing was changed.")
         stored.update(updates)
         updated = stored
     else:
@@ -404,8 +407,7 @@ def correct_notice_reading(
         rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
                 .eq("id", notice_id).eq("firm_id", firm_id).eq("ca_approved", False).execute().data)
         if not rows:
-            return JSONResponse(status_code=409, content=api_response(
-                False, None, "This notice was approved while you were correcting it. Nothing was changed."))
+            raise HTTPException(status_code=409, detail="This notice was approved while you were correcting it. Nothing was changed.")
         updated = rows[0]
 
     log_event(firm_id, "government_notice", notice_id, "reading_corrected",
@@ -436,7 +438,7 @@ def approve_notice(
     try:
         rec = _assert_notice_scope(current_user, notice_id)
         if rec is None:
-            return api_response(False, None, "Notice not found")
+            raise HTTPException(status_code=404, detail="Notice not found")
 
         firm_id = current_user["firm_id"]
         updates = {
@@ -448,7 +450,7 @@ def approve_notice(
 
         if _USE_MOCK:
             if notice_id not in _MOCK_NOTICES:
-                return api_response(False, None, "Notice not found")
+                raise HTTPException(status_code=404, detail="Notice not found")
             won = not _MOCK_NOTICES[notice_id].get("ca_approved")
             if won:
                 _MOCK_NOTICES[notice_id].update(updates)
@@ -508,6 +510,6 @@ def approve_notice(
         return api_response(True, {**rec, "task_created": task_created, "message": message})
     except HTTPException:            # a refusal in words (a client this member may only read, POST-A-880) is not a failure to process
         raise
-    except Exception:
+    except Exception as exc:
         _logger.exception("approve_notice error")
-        return api_response(False, None, "Unable to complete document processing. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete document processing. Please try again.") from exc

@@ -50,6 +50,7 @@ from services import bank_draft_staleness
 from services import loan_schedule_service
 from services import tds_challan_ledger_service as challan_ledger
 from core.db_provider import privileged_for
+from core.exceptions import refusal_sentence
 
 _logger = logging.getLogger("caflow.bank_entries")
 
@@ -842,7 +843,7 @@ class BankEntryService:
                 db, firm_id, post_id, gst_rate_bps=gst_rate, is_interstate=interstate,
                 actor_id=actor_id, actor_auth_id=actor_auth_id, **named)
         except HTTPException as e:
-            detail = str(e.detail)[:_ERROR_MAX]
+            detail = refusal_sentence(e)[:_ERROR_MAX]
             if applied:
                 self._unapply(db, firm_id, txn, before)
             # A separate write, AFTER the restore: the trigger clears

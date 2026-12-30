@@ -9,6 +9,7 @@ import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { api, errorMessage } from "@/lib/api";
 import { fetchBounded, jsonPlain, type Doing } from "@/lib/api/failureSentence";
+import type { Body } from "@/lib/api/contract";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -174,7 +175,7 @@ export async function computeITR(req: ComputeITRRequest): Promise<ITRComputeResu
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify(req),
+    body: JSON.stringify(req satisfies Body<"POST /api/income-tax/compute">),
   }, "read");
   return readAnswer<ITRComputeResult>(res, "ITR computation error");
 }
@@ -206,7 +207,7 @@ export async function computeHRAExemption(
 
 /** Save the client's Section 80 plan for the year through the server (POST-B-014): it changes the plan already saved, or saves a
  *  new one, after asking the permission and the client. The regime and the tax are the server's computation the planner showed. */
-export async function saveTaxPlanningRecord(record: TaxPlanningRecord): Promise<string> {
+export async function saveTaxPlanningRecord(record: Omit<TaxPlanningRecord, "id">): Promise<string> {
   const res = await api.taxPlanning.save({ ...record });
   if (!res.success || !res.data?.plan?.id) throw new Error(res.error ?? "Failed to save tax planning record");
   return res.data.plan.id;
@@ -367,7 +368,7 @@ function writeAnswer<T>(res: Response, failed: string): Promise<T> {
 /** Stateless capital-gains estimator — computes only, never persists. */
 export async function computeCapitalGains(req: ComputeCapitalGainsRequest): Promise<CapitalGainsComputeResult> {
   const res = await fetchBounded(`${API_BASE}/api/income-tax/capital-gains/compute`, {
-    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req),
+    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/capital-gains/compute">),
   }, "read");
   return readAnswer<CapitalGainsComputeResult>(res, "Capital gains compute failed.");
 }
@@ -395,7 +396,7 @@ export interface CreateCapitalGainRequest extends ComputeCapitalGainsRequest {
  * indexed_cost_paise are computed server-side, never sent by the caller. */
 export async function createCapitalGain(req: CreateCapitalGainRequest): Promise<CapitalGainsRecord> {
   const res = await fetchBounded(`${API_BASE}/api/income-tax/capital-gains`, {
-    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req),
+    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/capital-gains">),
   }, "write");
   return writeAnswer<CapitalGainsRecord>(res, "Failed to save capital gain.");
 }
@@ -512,7 +513,7 @@ export async function getCapitalGainExemption(recordId: string): Promise<Capital
 export async function addReinvestment(recordId: string, req: ReinvestmentInput): Promise<{ id: string }> {
   const res = await fetchBounded(
     `${API_BASE}/api/income-tax/capital-gains/${encodeURIComponent(recordId)}/reinvestments`,
-    { method: "POST", headers: await _authHeaders(), body: JSON.stringify(req) }, "write");
+    { method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/capital-gains/{record_id}/reinvestments">) }, "write");
   return writeAnswer<{ id: string }>(res, "Failed to record the claim.");
 }
 
@@ -692,7 +693,7 @@ export interface SaveAdvanceTaxResult {
 /** Stateless Section 234C interest estimator — computes only, never persists. */
 export async function computeAdvanceTaxInterest(req: ComputeAdvanceTaxRequest): Promise<AdvanceTaxComputeResult> {
   const res = await fetchBounded(`${API_BASE}/api/income-tax/advance-tax/compute`, {
-    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req),
+    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/advance-tax/compute">),
   }, "read");
   return readAnswer<AdvanceTaxComputeResult>(res, "Advance tax compute failed.");
 }
@@ -793,7 +794,7 @@ export interface Section234ABResult {
  *  it, and comes back with its own basis. */
 export async function computeSection234ABInterest(req: Section234ABRequest): Promise<Section234ABResult> {
   const res = await fetchBounded(`${API_BASE}/api/income-tax/interest/234ab`, {
-    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req),
+    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/interest/234ab">),
   }, "read");
   const answer = await readAnswer<unknown>(res, "234A/234B compute failed.");
   // The screen reads the two section blocks, their reasons and the due-date basis straight into its markup, so an answer without them
@@ -823,7 +824,7 @@ export async function listAdvanceTaxPayments(clientId: string, fy: string): Prom
  * on the compliance calendar (POST-A-267). */
 export async function saveAdvanceTaxPayments(req: SaveAdvanceTaxRequest): Promise<SaveAdvanceTaxResult> {
   const res = await fetchBounded(`${API_BASE}/api/income-tax/advance-tax`, {
-    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req),
+    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/advance-tax">),
   }, "write");
   return writeAnswer<SaveAdvanceTaxResult>(res, "Failed to save advance tax payments.");
 }
@@ -923,7 +924,7 @@ export async function getSelfAssessmentPosition(
 
 export async function createSelfAssessmentChallan(req: SelfAssessmentChallanInput): Promise<SelfAssessmentChallan> {
   const res = await fetchBounded(`${API_BASE}/api/income-tax/self-assessment`, {
-    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req),
+    method: "POST", headers: await _authHeaders(), body: JSON.stringify(req satisfies Body<"POST /api/income-tax/self-assessment">),
   }, "write");
   return writeAnswer<SelfAssessmentChallan>(res, "Failed to record the challan.");
 }
@@ -1053,11 +1054,11 @@ async function _worksheetCall<R>(
     ? await fetchBounded(`${base}?${new URLSearchParams({
         client_id: clientId, financial_year: fy, use_new_regime: String(useNewRegime),
       })}`, { headers: await _authHeaders() }, "read")
-    : await fetchBounded(base, {
+    : await fetchBounded(`${API_BASE}/api/income-tax/worksheets/${kind}`, {
         method: "PUT", headers: await _authHeaders(),
         body: JSON.stringify({
-          client_id: clientId, financial_year: fy, use_new_regime: useNewRegime, payload,
-        }),
+          client_id: clientId, financial_year: fy, use_new_regime: useNewRegime, payload: payload ?? {},
+        } satisfies Body<"PUT /api/income-tax/worksheets/{kind}">),
       }, "write");
   return answerOf<WorksheetResponse<R>>(res, `The worksheet could not be ${method === "GET" ? "read" : "saved"}.`, method === "GET" ? "read" : "write");
 }
@@ -1131,7 +1132,7 @@ export async function decideAisComputationLine(
   const res = await fetchBounded(
     `${API_BASE}/api/ais/computation-lines/${encodeURIComponent(lineKey)}/decision`, {
       method: "PUT", headers: await _authHeaders(),
-      body: JSON.stringify({ client_id: clientId, financial_year: fy, decision }),
+      body: JSON.stringify({ client_id: clientId, financial_year: fy, decision } satisfies Body<"PUT /api/ais/computation-lines/{line_key}/decision">),
     }, "write");
   return writeAnswer<AisComputationLine>(res, "The decision could not be recorded.");
 }

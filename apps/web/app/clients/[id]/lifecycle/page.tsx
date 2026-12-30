@@ -26,6 +26,7 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -193,7 +194,7 @@ export default function ClientLifecyclePage() {
     try {
       const json: ApiResponse<OnboardingWorkflow> = await apiFetch("/api/lifecycle/onboarding", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId }),
+        body: JSON.stringify({ client_id: clientId } satisfies Body<"POST /api/lifecycle/onboarding">),
       });
       if (!json.success) throw new Error(json.error ?? "Failed to create workflow");
       const created = objectOrNull<OnboardingWorkflow>(json.data);
@@ -220,7 +221,7 @@ export default function ClientLifecyclePage() {
     try {
       const json: ApiResponse<OnboardingWorkflow> = await apiFetch(
         `/api/lifecycle/onboarding/${workflowId}/status`,
-        { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) }
+        { method: "PATCH", body: JSON.stringify({ status: "cancelled" } satisfies Body<"PATCH /api/lifecycle/onboarding/{workflow_id}/status">) }
       );
       if (!json.success) throw new Error(json.error ?? "Failed to cancel workflow");
       setWorkflows((prev) =>
@@ -237,7 +238,7 @@ export default function ClientLifecyclePage() {
     try {
       const json: ApiResponse<OnboardingTask> = await apiFetch(
         `/api/lifecycle/onboarding/${workflowId}/tasks/${taskId}`,
-        { method: "PATCH", body: JSON.stringify({ status }) }
+        { method: "PATCH", body: JSON.stringify({ status } satisfies Body<"PATCH /api/lifecycle/onboarding/{workflow_id}/tasks/{task_id}">) }
       );
       if (!json.success) {
         // Said, not dropped (POST-A-515): the checklist kept showing the old status and nothing told the person the change was refused.
@@ -279,7 +280,7 @@ export default function ClientLifecyclePage() {
           renewal_date: renewalForm.renewal_date || null,
           value_paise: valuePaise,
           notes: renewalForm.notes || null,
-        }),
+        } satisfies Body<"POST /api/lifecycle/renewals">),
       });
       if (!json.success) throw new Error(json.error ?? "Failed to save");
       const created = objectOrNull<Renewal>(json.data);

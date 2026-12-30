@@ -206,6 +206,28 @@ def test_history_records_occurrences_with_invoice():
     assert all(h["status"] == "generated" and h["invoice"]["invoice_no"] for h in hist)
 
 
+def test_an_occurrence_the_sales_engine_refused_is_in_the_history_in_its_own_words_until_it_is_made(monkeypatch):
+    """The screen says "see History" of a run that failed, and the history held nothing: the engine raises its refusal, and only an answer that could not come
+    any more was written down (POST-A-033)."""
+    import routers.sales_invoices as si
+    from fastapi import HTTPException
+    t = _make(freq="monthly", start="2026-06-01")
+
+    def refused(inv_in, actor):
+        raise HTTPException(422, {"message": "The year is closed.", "problems": ["2026-27 was finalised."]})
+    made = si.create_invoice
+    monkeypatch.setattr(si, "create_invoice", refused)
+    out = rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
+    assert out["generated_count"] == 0 and out["failed"][0]["error"] == "The year is closed. 2026-27 was finalised."
+    (run,) = rec.template_history("F1", t["id"])
+    assert (run["status"], run["detail"]) == ("failed", {"error": "The year is closed. 2026-27 was finalised."})
+    assert rec.get_template("F1", t["id"])["next_run_date"] == "2026-06-01", "the month is still owed"
+
+    monkeypatch.setattr(si, "create_invoice", made)
+    assert rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)["generated_count"] == 1
+    assert [h["status"] for h in rec.template_history("F1", t["id"])] == ["generated"]
+
+
 # ── CRUD + validation ────────────────────────────────────────────────────────
 
 def test_create_requires_lines_and_valid_frequency():

@@ -25,6 +25,7 @@ from reportlab.pdfgen import canvas
 
 import routers.document_intelligence_v1 as mod
 from tests.test_ai_extraction_does_not_fabricate_data_or_persist_mock_notices import PARTNER_A, _client_for
+from tests._route_answer import from_response
 
 READING = {
     "vendor_name": "Scanned Vendor", "vendor_gstin": None, "invoice_no": "SC-1",
@@ -118,7 +119,7 @@ def test_a_scan_with_no_image_reading_is_refused_and_says_what_to_do(models, mon
     monkeypatch.setattr(mod, "_GEMINI_KEY", "")
     r = _upload(_pdf(1, None))
     assert r.status_code == 422
-    err = r.json()["error"]
+    err = from_response(r)["error"]
     assert "scan" in err and "photo" in err
     text.assert_not_called()
     images.assert_not_called()
@@ -129,14 +130,14 @@ def test_with_no_provider_at_all_the_answer_is_not_configured(models, monkeypatc
     monkeypatch.setattr(mod, "_GROQ_KEY", "")
     r = _upload(_pdf(1, None))
     assert r.status_code == 503
-    assert "not configured" in r.json()["error"]
+    assert "not configured" in from_response(r)["error"]
 
 
 def test_a_scan_longer_than_one_invoice_is_refused_not_read_in_part(models):
     text, images = models
     r = _upload(_pdf(mod.SCANNED_PDF_PAGE_LIMIT + 1, None))
     assert r.status_code == 422
-    assert str(mod.SCANNED_PDF_PAGE_LIMIT + 1) in r.json()["error"]
+    assert str(mod.SCANNED_PDF_PAGE_LIMIT + 1) in from_response(r)["error"]
     images.assert_not_called()
     text.assert_not_called()
 
@@ -160,4 +161,4 @@ def test_a_failing_image_reader_is_a_502_with_nothing_invented(models):
     images.side_effect = RuntimeError("vision is down")
     r = _upload(_pdf(1, None))
     assert r.status_code == 502
-    assert r.json()["data"] is None
+    assert from_response(r)["data"] is None

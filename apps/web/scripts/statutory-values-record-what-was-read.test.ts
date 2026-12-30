@@ -28,11 +28,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { whySettingsDoesNotLinkTo } from "./settingsLinks.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const PAGE = "app/settings/statutory-values/page.tsx";
-const src = fs.readFileSync(path.join(ROOT, PAGE), "utf8");
-const api = fs.readFileSync(path.join(ROOT, "lib/api/index.ts"), "utf8");
+const src = withoutTypes(fs.readFileSync(path.join(ROOT, PAGE), "utf8"));
+const api = withoutTypes(fs.readFileSync(path.join(ROOT, "lib/api/index.ts"), "utf8"));
 
 /** Comments stripped — these assertions are about CODE, and the notes in this
  *  file and that one quote the forms they warn against. */

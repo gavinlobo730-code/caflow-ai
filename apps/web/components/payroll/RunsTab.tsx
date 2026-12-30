@@ -26,11 +26,12 @@ import {
 } from "@/components/payroll/payrollShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 // ─── Payroll Runs Tab ─────────────────────────────────────────────────────────
 
-export function RunsTab({ clientId, firmId, openDoc }:
-    { clientId: string; firmId: string;
+export function RunsTab({ clientId, openDoc }:
+    { clientId: string;
       /** ACC-22 — the payroll run a ledger drill-through arrived at. */
       openDoc?: string | null }) {
   const [runs, setRuns] = useState<PayrollRun[]>([]);
@@ -111,7 +112,7 @@ export function RunsTab({ clientId, firmId, openDoc }:
     setCreateError(null);
     setRunGaps([]);
     let thrown = null as unknown;
-    const res = await apiFetch("/api/payroll/runs", { method: "POST", body: JSON.stringify({ client_id: clientId, firm_id: firmId, month }) })
+    const res = await apiFetch("/api/payroll/runs", { method: "POST", body: JSON.stringify({ client_id: clientId, month } satisfies Body<"POST /api/payroll/runs">) })
       .catch((e: unknown) => { thrown = e; return null; }) as {
         success?: boolean; error?: string | null; data?: RunGaps } | null;
     setCreating(false);
@@ -145,7 +146,7 @@ export function RunsTab({ clientId, firmId, openDoc }:
     let thrown = null as unknown;
     const res = await apiFetch(`/api/payroll/runs/${runId}/finalize`, {
       method: "POST",
-      body: JSON.stringify(overrideReason ? { override_reason: overrideReason } : {}),
+      body: JSON.stringify((overrideReason ? { override_reason: overrideReason } : {}) satisfies Body<"POST /api/payroll/runs/{run_id}/finalize">),
     }).catch((e: unknown) => { thrown = e; return null; }) as {
       success?: boolean; error?: string | null;
       detail?: string | { message?: string; gaps?: string[] };

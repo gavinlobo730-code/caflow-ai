@@ -27,6 +27,7 @@ from routers.engagement_letters import (
     regenerate_link, download_engagement_pdf,
     ResendIn, RecipientIn, RegenerateLinkIn,
 )
+from tests._route_answer import answer
 
 FIRM = "firm-aaa"
 USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
@@ -312,7 +313,7 @@ def test_a_failed_resend_leaves_the_earlier_link_working():
     db.selects["engagements"] = [_eng()]
     db.selects["firms"] = [{"name": "Sharma & Co"}]
     with world(db, email_result=(False, None)):
-        resend_engagement("E1", body=ResendIn(), current_user=USER)
+        assert answer(resend_engagement, "E1", body=ResendIn(), current_user=USER)["status_code"] == 502
     assert db.selects["engagements"][0]["sign_token"] == ORIG_STORED
     assert all("sign_token" not in u for u in db.updates.get("engagements", []))
 
@@ -354,13 +355,13 @@ def test_expired_resend_needs_confirmation_then_force_sends():
     db.selects["firms"] = [{"name": "Sharma & Co"}]
     with world(db) as (email_mock, _):
         # First attempt: blocked with a confirmation prompt, no email sent.
-        res1 = resend_engagement("E1", body=ResendIn(), current_user=USER)
-        assert res1["success"] is False
+        res1 = answer(resend_engagement, "E1", body=ResendIn(), current_user=USER)
+        assert res1["success"] is False and res1["status_code"] == 409
         assert res1["data"]["needs_confirmation"] is True
         assert res1["data"]["reason"] == "expired"
         email_mock.assert_not_called()
         # Second attempt with force: actually resends.
-        res2 = resend_engagement("E1", body=ResendIn(force=True), current_user=USER)
+        res2 = answer(resend_engagement, "E1", body=ResendIn(force=True), current_user=USER)
     assert res2["success"] is True
     assert email_mock.call_count == 1
     assert _last_update(db)["resend_count"] == 1
@@ -371,8 +372,8 @@ def test_resend_delivery_failure_keeps_status_and_does_not_bump():
     db.selects["engagements"] = [_eng()]
     db.selects["firms"] = [{"name": "Sharma & Co"}]
     with world(db, email_result=(False, None)):
-        res = resend_engagement("E1", body=ResendIn(), current_user=USER)
-    assert res["success"] is False
+        res = answer(resend_engagement, "E1", body=ResendIn(), current_user=USER)
+    assert res["success"] is False and res["status_code"] == 502
     # No history bump on a failed send; a resend_failed event is recorded.
     assert all("resend_count" not in u for u in db.updates.get("engagements", []))
     assert len(_events(db, "resend_failed")) == 1

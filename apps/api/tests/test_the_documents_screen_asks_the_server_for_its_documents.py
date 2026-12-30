@@ -47,14 +47,13 @@ def test_a_request_is_withdrawn_by_the_firm_that_made_it(requests_store):
 def test_the_answer_says_no_when_no_row_went(requests_store):
     c = _client()
     gone = c.delete("/api/portal/document-requests/never-existed", headers=_h("Partner"))
-    assert gone.status_code == 200 and gone.json()["success"] is False
-    assert gone.json()["error"] == "Document request not found"
+    assert gone.status_code == 404 and gone.json()["detail"] == "Document request not found"
 
 
 def test_another_firms_request_is_not_withdrawn_and_reads_as_missing(requests_store):
     rec = requests_store.create_document_request("other-firm", CLIENT, "Their request")
     r = _client().delete(f"/api/portal/document-requests/{rec['id']}", headers=_h("Partner"))
-    assert r.json()["success"] is False and r.json()["error"] == "Document request not found"
+    assert r.status_code == 404 and r.json()["detail"] == "Document request not found"
     assert requests_store.get_document_request(rec["id"]) is not None
 
 

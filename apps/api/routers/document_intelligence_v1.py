@@ -8,8 +8,7 @@ import logging
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, UploadFile, File, Form
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from models.common import api_response
 from core.permissions import rbac
 from middleware.rate_limit import ai_limit
@@ -129,8 +128,7 @@ def extract_invoice(
         # plausible-looking invoice silently flowing into the draft bill form.
         # The attachment (if it uploaded) is still worth returning — the CA
         # can enter the bill by hand and the original stays attached.
-        data = {"document_url": document_url} if document_url else None
-        return JSONResponse(status_code=status_code, content=api_response(False, data, error))
+        raise HTTPException(status_code=status_code, detail={"message": error, "document_url": document_url} if document_url else error)
 
     # Does the reading add up? The five header figures are the model's reading
     # of five printed numbers whose relationship the document itself asserts,

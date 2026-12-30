@@ -6,6 +6,7 @@
 import { request } from "./index";
 import type { DivisionIiDocument } from "@/lib/accounting/divisionIi";
 import type { EarningsPerShareBlock } from "@/lib/accounting/earningsPerShare";
+import type { Body } from "@/lib/api/contract";
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -359,7 +360,7 @@ export const yearEndApi = {
     create: (body: { client_id: string; financial_year: string }) =>
       request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
         "/api/year-end/engagements",
-        { method: "POST", body: JSON.stringify(body) }
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/year-end/engagements">) }
       ),
     get: (id: string) =>
       request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
@@ -375,7 +376,7 @@ export const yearEndApi = {
     updateItem: (engagementId: string, itemId: string, body: { status?: ChecklistItemStatus; notes?: string }) =>
       request<{ success: boolean; data: ChecklistItem; error: string | null }>(
         `/api/year-end/${engagementId}/checklist/${itemId}`,
-        { method: "PATCH", body: JSON.stringify(body) }
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/year-end/{engagement_id}/checklist/{item_id}">) }
       ),
     // There is no checklist-specific submit endpoint on the backend — "Submit
     // for Review" from the Checklist tab is the same draft -> in_review
@@ -396,7 +397,7 @@ export const yearEndApi = {
       request<{ success: boolean; data: GratuityWorking; error: string | null }>(`/api/year-end/${engagementId}/gratuity-provision/working`),
     record: (engagementId: string, body: GratuityAnswerInput) =>
       request<{ success: boolean; data: GratuityAnswer; error: string | null }>(
-        `/api/year-end/${engagementId}/gratuity-provision`, { method: "PUT", body: JSON.stringify(body) }),
+        `/api/year-end/${engagementId}/gratuity-provision`, { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/year-end/{engagement_id}/gratuity-provision">) }),
     open: (clientId: string) =>
       request<{ success: boolean; data: { financial_year: string; state: GratuityState; said: string }; error: string | null }>(
         `/api/year-end/gratuity-provision/open?${new URLSearchParams({ client_id: clientId })}`),
@@ -421,7 +422,7 @@ export const yearEndApi = {
     ) =>
       request<{ success: boolean; data: Adjustment; error: string | null }>(
         `/api/year-end/${engagementId}/adjustments`,
-        { method: "POST", body: JSON.stringify(body) }
+        { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/year-end/{engagement_id}/adjustments">) }
       ),
     submit: (engagementId: string, adjId: string) =>
       request<{ success: boolean; data: Adjustment; error: string | null }>(
@@ -484,7 +485,7 @@ export const yearEndApi = {
     update: (engagementId: string, noteId: string, body: { content: string }) =>
       request<{ success: boolean; data: NoteToAccount; error: string | null }>(
         `/api/year-end/${engagementId}/notes/${noteId}`,
-        { method: "PATCH", body: JSON.stringify(body) }
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/year-end/{engagement_id}/notes/{note_id}">) }
       ),
     lock: (engagementId: string, noteId: string) =>
       request<{ success: boolean; data: NoteToAccount; error: string | null }>(
@@ -501,22 +502,22 @@ export const yearEndApi = {
     submitForReview: (engagementId: string, comment?: string) =>
       request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
         `/api/year-end/engagements/${engagementId}/reviews/submit-for-review`,
-        { method: "POST", body: JSON.stringify({ comment }) }
+        { method: "POST", body: JSON.stringify({ comment } satisfies Body<"POST /api/year-end/engagements/{engagement_id}/reviews/submit-for-review">) }
       ),
     approve: (engagementId: string, comment?: string) =>
       request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
         `/api/year-end/engagements/${engagementId}/reviews/approve`,
-        { method: "POST", body: JSON.stringify({ comment }) }
+        { method: "POST", body: JSON.stringify({ comment } satisfies Body<"POST /api/year-end/engagements/{engagement_id}/reviews/approve">) }
       ),
     requestRevision: (engagementId: string, comment?: string) =>
       request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
         `/api/year-end/engagements/${engagementId}/reviews/request-revision`,
-        { method: "POST", body: JSON.stringify({ comment }) }
+        { method: "POST", body: JSON.stringify({ comment } satisfies Body<"POST /api/year-end/engagements/{engagement_id}/reviews/request-revision">) }
       ),
     finalApprove: (engagementId: string, comment?: string) =>
       request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
         `/api/year-end/engagements/${engagementId}/reviews/final-approve`,
-        { method: "POST", body: JSON.stringify({ comment }) }
+        { method: "POST", body: JSON.stringify({ comment } satisfies Body<"POST /api/year-end/engagements/{engagement_id}/reviews/final-approve">) }
       ),
     /** Reopen a finalised engagement and its client's financial year (ACC-05).
      *
@@ -528,7 +529,7 @@ export const yearEndApi = {
     reopen: (engagementId: string, comment: string) =>
       request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
         `/api/year-end/engagements/${engagementId}/reviews/reopen`,
-        { method: "POST", body: JSON.stringify({ comment }) }
+        { method: "POST", body: JSON.stringify({ comment } satisfies Body<"POST /api/year-end/engagements/{engagement_id}/reviews/reopen">) }
       ),
   },
 

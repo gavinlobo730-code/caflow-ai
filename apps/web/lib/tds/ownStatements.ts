@@ -3,8 +3,13 @@
  * server's; these are the boxes a person fills for each kind, and what turns them into what is sent.
  */
 import { bpsFromPercentInput, paiseFromRupeeInput, rupeeInputFromPaise, unreadableBoxesSentence, type TypedBox } from "../money/rupeeInput.ts";
+import type { AssetFacts, AssetPayee, Body, ContractFacts, ContractPayee, NonResidentPayee, PropertyFacts, PropertyPayee, RentFacts, RentPayee } from "../api/contract.ts";
 
-export type StatementKind = "property" | "rent" | "contract" | "virtual_asset" | "property_non_resident";
+/** What is sent, and what the boxes of each kind may be called: the names the server's own models have, so a box cannot be filled in and lost (POST-A-033). */
+export type Statement = Body<"POST /api/tds/challan-statements/{client_id}">["statement"];
+export type StatementKind = Statement["kind"];
+type FactsOf = { property: PropertyFacts; property_non_resident: PropertyFacts; rent: RentFacts; contract: ContractFacts; virtual_asset: AssetFacts };
+type PayeeOf = { property: PropertyPayee; property_non_resident: NonResidentPayee; rent: RentPayee; contract: ContractPayee; virtual_asset: AssetPayee };
 
 export interface PreparedPayee {
   name: string; base_paise: number | null; rate_bps: number | null; tax_paise: number | null; why: string; asks: string[];
@@ -25,8 +30,8 @@ export interface OwnStatement {
 export interface OwnStatements { payer: { name: string | null; pan: string | null; address: string | null; email: string | null; phone: string | null; entity_type: string | null }; is_a_person_or_huf: boolean; statements: OwnStatement[] }
 
 /** What each box holds: text, rupees, a percentage, a day, a yes or no, a whole number, or one of a list. */
-export interface Box {
-  key: string; label: string; how: "text" | "money" | "percent" | "day" | "yes_no" | "count" | "choice"; hint?: string; choices?: readonly (readonly [string, string])[]; wide?: boolean;
+export interface Box<K extends string = string> {
+  key: K; label: string; how: "text" | "money" | "percent" | "day" | "yes_no" | "count" | "choice"; hint?: string; choices?: readonly (readonly [string, string])[]; wide?: boolean;
   /** Asked only where another box says so. */
   when?: (typed: Typed) => boolean; required?: boolean;
 }
@@ -43,7 +48,7 @@ export const kindOf = (key: StatementKind) => KINDS.find((k) => k.key === key) ?
 
 const LIMIT = "Business receipts over ₹1 crore, or professional receipts over ₹50 lakh.";
 const later = (t: Typed) => t.mode === "subsequent" || t.mode === "last";
-const PROPERTY_FACTS: readonly Box[] = [
+const PROPERTY_FACTS: readonly Box<keyof PropertyFacts>[] = [
   { key: "property_address", label: "Address of the property", how: "text", wide: true },
   { key: "property_type", label: "What it is", how: "choice", choices: [["building", "A building or part of one"], ["land", "Land, not agricultural"], ["agricultural", "Agricultural land away from a town"]] },
   { key: "consideration_paise", label: "Whole price (₹)", how: "money", hint: "For the whole property, with car parking, club, water, electricity, maintenance and advance charges." },
@@ -53,7 +58,7 @@ const PROPERTY_FACTS: readonly Box[] = [
   { key: "mode", label: "How it is paid", how: "choice", required: true, choices: [["lumpsum", "In one payment"], ["first", "First instalment"], ["subsequent", "A later instalment"], ["last", "Last instalment"]] },
   { key: "previous_acknowledgement", label: "Acknowledgement of the instalment before", how: "text", when: later },
 ];
-export const FACTS: Record<StatementKind, readonly Box[]> = {
+export const FACTS: { [K in StatementKind]: readonly Box<keyof FactsOf[K] & string>[] } = {
   property: PROPERTY_FACTS,
   property_non_resident: PROPERTY_FACTS,
   rent: [
@@ -77,28 +82,28 @@ export const FACTS: Record<StatementKind, readonly Box[]> = {
   ],
 };
 
-const PERSON: readonly Box[] = [
+const PERSON: readonly Box<keyof RentPayee & keyof ContractPayee & keyof AssetPayee>[] = [
   { key: "name", label: "Name", how: "text", required: true },
   { key: "pan_state", label: "PAN", how: "choice", required: true, choices: [["valid", "Given, and it works"], ["missing", "Not given"], ["inoperative", "Given, but it does not work"]] },
   { key: "pan", label: "PAN number", how: "text", when: (t) => t.pan_state !== "missing" },
   { key: "phone", label: "Phone", how: "text" },
   { key: "email", label: "E-mail", how: "text" },
 ];
-const SHARE: Box = { key: "share_bps", label: "Their share (%)", how: "percent", required: true };
-const CERTIFICATE: readonly Box[] = [
+const SHARE: Box<keyof RentPayee> = { key: "share_bps", label: "Their share (%)", how: "percent", required: true };
+const CERTIFICATE: readonly Box<keyof ContractPayee & keyof RentPayee>[] = [
   { key: "certificate_no", label: "Lower-rate certificate number", how: "text", hint: "Only if they have one." },
   { key: "certificate_rate_bps", label: "Rate on the certificate (%)", how: "percent" },
 ];
-const PAID: readonly Box[] = [
+const PAID: readonly Box<keyof PropertyPayee>[] = [
   { key: "paid_paise", label: "Paid to them now (₹)", how: "money", required: true, hint: "The client's payment to this person." },
   { key: "previous_paise", label: "Paid to them in earlier instalments (₹)", how: "money", when: later },
   { key: "previous_base_paise", label: "Amount tax was deducted on earlier (₹)", how: "money", when: later, hint: "Leave empty if it was the amount paid." },
 ];
-const EARLIER: readonly Box[] = [
+const EARLIER: readonly Box<keyof ContractPayee & keyof AssetPayee>[] = [
   { key: "earlier_paise", label: "Paid to them earlier since 1 April (₹)", how: "money" },
   { key: "earlier_taxed_paise", label: "Of that, taxed already (₹)", how: "money" },
 ];
-export const PAYEE: Record<StatementKind, readonly Box[]> = {
+export const PAYEE: { [K in StatementKind]: readonly Box<keyof PayeeOf[K] & string>[] } = {
   property: [...PERSON, SHARE, ...PAID, ...CERTIFICATE],
   rent: [...PERSON, SHARE, ...CERTIFICATE],
   contract: [...PERSON,
@@ -108,7 +113,7 @@ export const PAYEE: Record<StatementKind, readonly Box[]> = {
     { key: "transfer_date", label: "Date of transfer", how: "day" }, { key: "total_value_paise", label: "Whole price (₹)", how: "money" }, { key: "cash_paise", label: "Paid in money (₹)", how: "money" },
     { key: "in_kind_paise", label: "Paid in kind (₹)", how: "money" }, { key: "exchange_paise", label: "Paid in another asset (₹)", how: "money" }, ...EARLIER,
     ...([["tax_paid_paise", "Tax paid before the asset was released (₹)", "money"], ["tax_paid_on", "Day that tax was paid", "day"], ["tax_paid_bsr", "BSR code of that payment", "text"],
-      ["tax_paid_serial", "Challan serial number", "text"]] as const).map(([key, label, how]): Box => ({ key, label, how, when: (t) => t.transaction === "in_kind" })), ...CERTIFICATE],
+      ["tax_paid_serial", "Challan serial number", "text"]] as const).map(([key, label, how]): Box<keyof AssetPayee> => ({ key, label, how, when: (t) => t.transaction === "in_kind" })), ...CERTIFICATE],
   property_non_resident: [...PERSON, SHARE,
     { key: "status_code", label: "Who they are", how: "choice", choices: [["02", "A person"], ["03", "A Hindu undivided family"], ["01", "A foreign company"], ["07", "A firm"], ["04", "An association of persons"],
       ["05", "An association of companies only"], ["06", "A co-operative society"], ["08", "A body of individuals"], ["09", "An artificial juridical person"], ["10", "Another kind"]] },

@@ -11,8 +11,8 @@ WHY THIS AND NOT ONLY THE GUARD
 
 WHAT IS NOT CALLED, AND WHY
     `MOCK_RETURNS_FIRST` names the handlers whose mock-mode early return comes before the day is judged, because the access check they make first needs the database: in production
-    the day is judged after it. The set is asserted EXACTLY, so a handler that starts returning early cannot drop out of the test unseen. One door answers a refusal in its own
-    `{success: false}` envelope by design (`ENVELOPE`), and is asked for that instead.
+    the day is judged after it. The set is asserted EXACTLY, so a handler that starts returning early cannot drop out of the test unseen. One door words the refusal itself
+    (`ITS_OWN_WORDS`: the day Form 10-IEA was filed, as the form calls it, and not the parameter's name), and is asked for the format instead.
 """
 from __future__ import annotations
 
@@ -40,8 +40,8 @@ MOCK_RETURNS_FIRST = {
     "routers/banking.py::bank_register", "routers/banking.py::transaction_candidate_search",
     "routers/fixed_assets.py::preview_disposal",
 }
-#: Doors that answer a refusal in the `{success: false}` envelope, as their own tests pin.
-ENVELOPE = {"routers/income_tax.py::regime_election"}
+#: Doors that name the day in the form's own words and not by the parameter.
+ITS_OWN_WORDS = {"routers/income_tax.py::regime_election"}
 #: Doors judged by the earlier slices, outside this batch.
 EARLIER = {"recurring_invoices", "recurring_purchase_bills", "recurring_journals", "late_interest"}
 
@@ -101,7 +101,7 @@ CASES = _judged()
 def test_the_cases_are_the_batch():
     handlers = {f"{rel}::{fn}" for rel, fn, _ in CASES}
     assert len(CASES) >= 85, f"only {len(CASES)} judged query days were found in this batch's routers"
-    assert MOCK_RETURNS_FIRST <= handlers and ENVELOPE <= handlers
+    assert MOCK_RETURNS_FIRST <= handlers and ITS_OWN_WORDS <= handlers
 
 
 @pytest.mark.parametrize("rel,fn,param", CASES, ids=[f"{fn}.{p}" for _, fn, p in CASES])
@@ -118,10 +118,7 @@ def test_a_query_day_that_is_not_a_day_is_refused_and_named(rel, fn, param, monk
             assert key not in MOCK_RETURNS_FIRST, f"{key} now judges the day in mock mode: take it off MOCK_RETURNS_FIRST"
             assert e.status_code == 422, f"{key}.{param}={bad!r}: {e.status_code} {e.detail}"
             # The sentence names the parameter and the format: `query_day`'s, or `real_day_problem`'s where a door was judged before this batch (the day book).
-            assert param in str(e.detail) and "YYYY-MM-DD" in str(e.detail), f"{key}: the refusal of {bad!r} is not a sentence about {param}: {e.detail}"
-            continue
-        if key in ENVELOPE:
-            assert out["success"] is False and "YYYY-MM-DD" in (out["error"] or ""), (bad, out)
+            assert (param in str(e.detail) or key in ITS_OWN_WORDS) and "YYYY-MM-DD" in str(e.detail), f"{key}: the refusal of {bad!r} is not a sentence about {param}: {e.detail}"
             continue
         assert key in MOCK_RETURNS_FIRST, f"{key}.{param}={bad!r} was answered, not refused: {str(out)[:200]}"
 
@@ -138,9 +135,6 @@ def test_the_required_days_are_the_ones_the_routes_cannot_answer_without():
 def test_a_blank_required_day_is_refused_in_the_same_sentence(rel, fn, param, monkeypatch):
     """FastAPI refuses a required query parameter that is ABSENT; `?as_of=` is present and blank, and used to reach a parser or a comparison."""
     key = f"{rel}::{fn}"
-    try:
-        out = _call(rel, fn, param, "")
-    except HTTPException as e:
-        assert e.status_code == 422 and f"{param} must be a date written YYYY-MM-DD" in str(e.detail), (key, e.detail)
-        return
-    assert key in ENVELOPE and out["success"] is False, f"{key}.{param}='' was answered: {str(out)[:200]}"
+    with pytest.raises(HTTPException) as refused:
+        _call(rel, fn, param, "")
+    assert refused.value.status_code == 422 and f"{param} must be a date written YYYY-MM-DD" in str(refused.value.detail), (key, refused.value.detail)

@@ -61,9 +61,8 @@ export function Hub({ clientId }: { clientId?: string }) {
       .get(clientId)
       .then((res) => {
         if (!live) return;
-        // The GST workspace router answers refusals as HTTP 200, so the
-        // envelope is checked before the payload — and the payload before it
-        // is treated as a list (lib/api/shape.ts).
+        // The envelope is checked before the payload — and the payload before
+        // it is treated as a list (lib/api/shape.ts).
         if (!res?.success) {
           setError(res?.error || "Could not load the hub.");
           return;

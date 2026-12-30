@@ -52,6 +52,7 @@ import { fmt, STATUS_COLORS, type Vendor } from "@/components/purchases/purchase
 import { statusWords } from "@/lib/text/statusWords";
 import { usePaintedList } from "@/lib/cache/paintedList";
 import { PaintedListNote } from "@/components/ui/painted-list-note";
+import type { Body } from "@/lib/api/contract";
 
 // Each is loaded only when it is opened (POST-A-133): it was part of the page's first load, whichever of them a person came for.
 const BillsOfEntryTab = dynamic(() => import("@/components/purchases/BillsOfEntryTab").then((m) => m.BillsOfEntryTab), {
@@ -755,7 +756,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
     let imported = 0;
     const skippedDetail: string[] = [];
     const notes: string[] = [];
-    const result = await apiCall("/api/purchase-bills/bulk", "POST", { bills: payloads, rates_include_gst: importRatesIncludeGst }, token);
+    const result = await apiCall("/api/purchase-bills/bulk", "POST", { bills: payloads, rates_include_gst: importRatesIncludeGst } satisfies Body<"POST /api/purchase-bills/bulk">, token);
     if (result.success) {
       const data = result.data as {
         created: { lines?: unknown[] }[];

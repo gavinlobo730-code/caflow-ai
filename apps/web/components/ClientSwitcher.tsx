@@ -68,9 +68,8 @@ export function ClientSwitcher({
       .list()
       .then((res) => {
         if (!live) return;
-        // `success: false` comes back as HTTP 200 from several routers, so the
-        // envelope is checked before the payload — and the payload is checked
-        // before it is treated as a list (lib/api/shape.ts).
+        // The envelope is checked before the payload — and the payload is
+        // checked before it is treated as a list (lib/api/shape.ts).
         if (!res?.success) return;
         setClients(
           arrayOrEmpty<ClientSummary>(res.data?.clients).filter(

@@ -432,9 +432,7 @@ export default function ClientPortalPage() {
     if (!newMessageText.trim() || !selectedClientId) return;
     setSendingMessage(true);
     try {
-      const firmId = await getFirmId();
       const sent = await api.portal.sendMessage({
-        firm_id: firmId,
         client_id: selectedClientId,
         text: newMessageText.trim(),
         from_ca: true,
@@ -462,9 +460,7 @@ export default function ClientPortalPage() {
       // never tell the client — which is the point of this call (practice_
       // management-02). It did that because the API door named a column the
       // table lacked and failed on every call; migration 450 repaired it.
-      const firmId = await getFirmId();
       const res = await api.portal.createDocumentRequest({
-        firm_id: firmId,
         client_id: selectedClientId,
         title: newRequest.title.trim(),
         description: newRequest.description.trim() || undefined,
@@ -485,7 +481,7 @@ export default function ClientPortalPage() {
 
   async function handleDeleteRequest(id: string) {
     if (!(await confirmDialog({ message: "Delete this document request?", danger: true, confirmLabel: "Delete" }))) return;
-    // The line leaves the page only when the server says a row went: the route answers success false for a request
+    // The line leaves the page only when the server says a row went: the route refuses a request
     // that is not the caller's or is already gone, and the browser never deletes the row itself (POST-A-010).
     setDeletingRequest(true);
     try {

@@ -24,10 +24,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
 import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
-const PAGE = stripComments(gstWorkspaceSource(WEB));
+const PAGE = stripComments(withoutTypes(gstWorkspaceSource(WEB)));
 
 /** The GSTR-2B tab's own source — from its function to the next top-level one. */
 function tab(): string {
@@ -98,7 +99,7 @@ test("the multi-registration caveat the server serves is rendered", () => {
 test("the page's own apiFetch hands a refusal back as the server's sentence", () => {
   // FastAPI's HTTPException body is {"detail": "..."}; without this the 2B
   // upload's 422 showed "Upload failed" over the sentence saying why.
-  const at = PAGE.indexOf("async function apiFetch(");
+  const at = PAGE.indexOf("async function apiFetch<T");
   const body = PAGE.slice(at, PAGE.indexOf("\n}", at));
   assert.match(body, /if \(!res\.ok\) return \{ success: false, data: null, error: await errorMessage\(res\) \}/);
   assert.match(PAGE, /import \{ errorMessage \} from "@\/lib\/api"/);

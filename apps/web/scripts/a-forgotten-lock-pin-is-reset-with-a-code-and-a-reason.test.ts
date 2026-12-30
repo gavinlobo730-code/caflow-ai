@@ -11,9 +11,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { stripComments } from "./stripComments.ts";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const src = stripComments(fs.readFileSync(path.join(WEB, "app", "accounting", "lock-year", "page.tsx"), "utf8"));
+const src = stripComments(withoutTypes(fs.readFileSync(path.join(WEB, "app", "accounting", "lock-year", "page.tsx"), "utf8")));
 const reset = /async function resetPin\(\) \{([\s\S]*?)\n  \}\n/.exec(src)?.[1] ?? "";
 
 test("the reset is offered only while a PIN is set", () => {

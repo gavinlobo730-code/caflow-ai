@@ -23,6 +23,7 @@ endpoint's real enforcement, the same trade this codebase already made for
 routers/fixed_assets.py (PR #626); the database RLS this docstring describes
 is now bypassed rather than a working second layer.
 """
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -33,6 +34,7 @@ from core.permissions import rbac
 from models.common import api_response
 from services.audit_service import log_event
 
+_logger = logging.getLogger("caflow.reconciliation")
 router = APIRouter(prefix="/api/reconciliation", tags=["reconciliation"])
 
 
@@ -65,7 +67,8 @@ def verify_books(
             trigger="manual", triggered_by=current_user.get("id"),
         )
     except Exception as e:
-        return api_response(False, None, str(e))
+        _logger.error("reconciliation: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="The books could not be checked just now. Please try again.") from e
 
     return api_response(True, result)
 
@@ -118,7 +121,8 @@ def list_runs(
             .order("started_at", desc=True).limit(limit).execute().data or []
         )
     except Exception as e:
-        return api_response(False, None, str(e))
+        _logger.error("reconciliation: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="The earlier checks could not be read just now. Please try again.") from e
 
     return api_response(True, {"runs": runs})
 
@@ -150,7 +154,8 @@ def get_run(
     except HTTPException:
         raise
     except Exception as e:
-        return api_response(False, None, str(e))
+        _logger.error("reconciliation: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="This check could not be read just now. Please try again.") from e
 
     return api_response(True, {"run": runs[0], "findings": findings})
 
@@ -194,7 +199,8 @@ def resolve_finding(
     except HTTPException:
         raise
     except Exception as e:
-        return api_response(False, None, str(e))
+        _logger.error("reconciliation: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="The finding could not be marked just now. Nothing was changed.") from e
 
     if updated:
         # Who reviewed which finding, and what they said (POST-A-167): `reconciliation_findings` carries no row-level audit trigger.

@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import Annotated, Literal, Optional
 from datetime import datetime, timezone
+from models.answers import answers
+from models.statement_answers import BalanceSheet, CashFlow, JournalEntryDetail, JournalQueue, LedgerAccount, ProfitLoss, TrialBalance
 from models.common import api_response
 from models.accounting import AccountIn, AccountType, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn, LedgerUseIn
 from domain.accounting import journal_source as JS
@@ -134,9 +136,11 @@ def recent_accounts(
     from domain.account_recent import read_recent_accounts
     try:
         return api_response(True, read_recent_accounts(db, used_on, current_user["firm_id"], client_id, limit))
+    except HTTPException:
+        raise
     except Exception as e:  # noqa: BLE001 — a failed read is said, never answered as "nothing used recently"
         _logger.error("recent_accounts: %s", e)
-        return api_response(False, None, "The recently used accounts could not be read.")
+        raise HTTPException(status_code=500, detail="The recently used accounts could not be read.") from e
 
 
 @router.post("/accounts")
@@ -867,7 +871,7 @@ class YearLockIn(BaseModel):
     pin: Optional[str] = Field(default=None, max_length=128)
 
 
-@router.get("/journal/{entry_id}")
+@router.get("/journal/{entry_id}", responses=answers(JournalEntryDetail))
 def get_journal_entry(
     entry_id: str,
     current_user: dict = Depends(rbac("accounting", "read")),
@@ -1113,7 +1117,7 @@ def reset_year_lock_pin(data: YearLockPinResetIn, current_user: dict = Depends(r
     ))
 
 
-@router.get("/journals")
+@router.get("/journals", responses=answers(JournalQueue))
 def list_journals_queue(
     client_id: Optional[str] = Query(None),
     status: str = Query("draft", pattern="^(draft|posted|all)$"),
@@ -1383,7 +1387,7 @@ def reverse_journal_entry(
     return api_response(True, {"id": rev_id, "reversal_of": entry_id})
 
 
-@router.get("/ledger")
+@router.get("/ledger", responses=answers(LedgerAccount))
 def get_ledger(
     account_id: str = Query(...),
     client_id: Optional[str] = Query(None),
@@ -1472,9 +1476,11 @@ def get_day_book(
         page = _reporting_service(current_user).day_book(
             current_user["firm_id"], client_id, start_date, end_date,
             newest_first=newest_first, limit=limit, offset=offset, source=source)
+    except HTTPException:
+        raise
     except Exception as exc:                                    # noqa: BLE001
         _logger.error("accounting.day_book failed: %s", exc, exc_info=True)
-        return api_response(False, None, "The Day Book could not be read. Please try again.")
+        raise HTTPException(status_code=500, detail="The Day Book could not be read. Please try again.") from exc
     shown = int(page.get("offset") or 0) + len(page.get("entries") or [])
     return api_response(True, {
         **page,
@@ -1644,7 +1650,7 @@ def put_equity_shares(data: EquitySharesIn, current_user: dict = Depends(rbac("a
     return api_response(True, earnings_per_share_service.view(db, firm_id=firm_id, client_id=data.client_id, is_company=is_company, fy=data.fy))
 
 
-@router.get("/trial-balance")
+@router.get("/trial-balance", responses=answers(TrialBalance))
 def get_trial_balance(
     as_of_date: Optional[str] = Query(None),
     start_date: Optional[str] = Query(None),
@@ -1743,7 +1749,7 @@ def get_ledger_span(
     return api_response(True, ledger_span(db, current_user["firm_id"], scoped))
 
 
-@router.get("/profit-loss")
+@router.get("/profit-loss", responses=answers(ProfitLoss))
 def get_profit_loss(
     start_date: Optional[str] = Query(None),
     end_date: Optional[str] = Query(None),
@@ -1765,7 +1771,7 @@ def get_profit_loss(
     return api_response(True, pl)
 
 
-@router.get("/balance-sheet")
+@router.get("/balance-sheet", responses=answers(BalanceSheet))
 def get_balance_sheet(
     as_of_date: Optional[str] = Query(None),
     client_id: Optional[str] = Query(None),
@@ -2150,7 +2156,7 @@ def put_budget(
     return api_response(True, out)
 
 
-@router.get("/cash-flow")
+@router.get("/cash-flow", responses=answers(CashFlow))
 def get_cash_flow(
     start_date: Optional[str] = Query(None),
     end_date: Optional[str] = Query(None),

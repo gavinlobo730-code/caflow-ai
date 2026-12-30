@@ -132,3 +132,10 @@ def test_the_register_counts_roles_and_the_clients_they_are_at(db):
     _with_links(db)
     listed = rel.list_entities(entity_type=None, search=None, limit=50, offset=0, current_user=PARTNER)["data"]["entities"]
     assert {e["full_name"]: (e["roles_count"], e["linked_clients_count"]) for e in listed} == {"Ashok Anand": (3, 2), "Gauri Gupta": (0, 0)}
+
+
+def test_somebody_just_added_is_on_nothing_and_the_register_is_told_so(db):
+    """The screen puts the answer at the top of its register, whose two counts were blank for the new name until the page was opened again."""
+    added = rel.create_entity(rel.EntityIn(full_name="Meera Shah", entity_type="Individual"), current_user=PARTNER)["data"]
+    assert (added["full_name"], added["roles_count"], added["linked_clients_count"]) == ("Meera Shah", 0, 0)
+    assert not {"roles_count", "linked_clients_count"} & set(next(e for e in db.rows("entities") if e["full_name"] == "Meera Shah"))

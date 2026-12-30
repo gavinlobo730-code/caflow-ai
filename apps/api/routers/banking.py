@@ -693,7 +693,7 @@ def create_bank_account(
                     privileged_for(db).table("bank_accounts").delete().eq("id", account["id"]).eq("firm_id", current_user["firm_id"]).execute()
             except Exception as swallowed:
                 capture_posting_failure(swallowed, operation="bank_account.create_rollback", firm_id=current_user['firm_id'], account_id=account.get('id'))
-            return api_response(False, None, "Unable to save bank account. Please try again.")
+            raise HTTPException(status_code=500, detail="Unable to save bank account. Please try again.")
     return api_response(True, account)
 
 
@@ -769,7 +769,7 @@ def update_bank_account(
                 privileged_for(db).table("bank_accounts").update({k: prior.get(k) for k in update.keys()}).eq("id", account_id).eq("firm_id", firm_id).execute()
             except Exception as swallowed:
                 capture_posting_failure(swallowed, operation="bank_account.update_rollback", firm_id=firm_id, account_id=account_id)
-            return api_response(False, None, "Unable to save bank account. Please try again.")
+            raise HTTPException(status_code=500, detail="Unable to save bank account. Please try again.")
     account = dict(account)
     account["opening_balance_paise"] = account_kind.to_statement_sign(
         account.get("account_type"), account.get("opening_balance_paise"))
@@ -1748,10 +1748,12 @@ def worth_a_look(
         return api_response(True, bank_exception_service.review_list(
             db, current_user["firm_id"], client_id,
             from_date=from_date, to_date=to_date, bank_account_id=bank_account_id))
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("worth_a_look: %s", e)
         capture_soft_failure(e, operation="bank_worth_a_look")
-        return api_response(False, None, "Unable to build the review list.")
+        raise HTTPException(status_code=500, detail="Unable to build the review list.") from e
 
 
 # ─── Bank register (Tier 1.1) ────────────────────────────────────────────────

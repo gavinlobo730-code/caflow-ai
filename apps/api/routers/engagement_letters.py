@@ -698,6 +698,11 @@ def _firm_name(db, firm_id: str) -> str:
     return _firm_sender(db, firm_id)[0] or "Your Chartered Accountant"
 
 
+def _undelivered_status(delivery: dict) -> int:
+    """No address, or one that is not an address, is the caller's to put right; anything else is the mail service or our own side."""
+    return 502 if delivery.get("to") and "Invalid email address" not in str(delivery.get("error")) else 422
+
+
 def _deliver_engagement_email(db, eng: dict, firm_id: str, to_email: Optional[str],
                               sign_url: Optional[str] = None) -> dict:
     """
@@ -1696,9 +1701,8 @@ def send_engagement(
         _log_engagement_event(db, engagement_id, firm_id, "send_failed",
                               current_user.get("auth_user_id"),
                               {"to": delivery.get("to"), "error": delivery.get("error")})
-        # Return 200 with success=false (matches the invoice send pattern) so the
-        # UI shows a clean message; the letter stays in its current status.
-        return api_response(False, {"engagement": eng, "delivery": delivery}, delivery["error"])
+        # The letter stays in its current status.
+        raise HTTPException(status_code=_undelivered_status(delivery), detail=delivery["error"])
 
     try:
         updated = _change_letter(db, firm_id, engagement_id, of, {"status": "Sent", "sent_at": now, "last_sent_at": now, "updated_at": now, "sign_token": stored_token})
@@ -1773,15 +1777,13 @@ def resend_engagement(
                             detail=f"Cannot resend: engagement is '{eng['status']}'. Only sent letters awaiting signature can be resent.")
     # Security: an expired letter must not be resent without an explicit warning.
     if _is_expired(eng) and not force:
-        return api_response(
-            False,
-            {"engagement": eng, "needs_confirmation": True, "reason": "expired",
-             "expiry_date": eng.get("expiry_date")},
-            f"This engagement letter expired on {day_text(eng.get('expiry_date'))}. Resend anyway?")
+        raise HTTPException(status_code=409, detail={
+            "message": f"This engagement letter expired on {day_text(eng.get('expiry_date'))}. Resend anyway?",
+            "needs_confirmation": True, "reason": "expired", "expiry_date": eng.get("expiry_date")})
 
     delivery = _do_resend(db, eng, firm_id, override, current_user)
     if not delivery["success"]:
-        return api_response(False, {"engagement": expiry.present(eng), "delivery": delivery}, delivery["error"])
+        raise HTTPException(status_code=_undelivered_status(delivery), detail=delivery["error"])
     return api_response(True, {"engagement": expiry.present(eng), "delivery": delivery})
 
 
@@ -1853,10 +1855,9 @@ def change_recipient(
                 {"engagement": updated, "needs_confirmation": True,
                  "reason": "expired", "expiry_date": eng.get("expiry_date")},
                 None)
+        # The new address is saved whatever becomes of the mail, so this is a success that says, in `delivery`, whether the letter went (POST-A-033).
         delivery = _do_resend(db, eng, firm_id, new_email, current_user)
-        return api_response(bool(delivery["success"]),
-                            {"engagement": eng, "delivery": delivery},
-                            None if delivery["success"] else delivery["error"])
+        return api_response(True, {"engagement": eng if delivery["success"] else updated, "delivery": delivery})
 
     return api_response(True, {"engagement": updated})
 
@@ -1924,16 +1925,13 @@ def regenerate_link(
         capture_soft_failure(swallowed, operation="engagement.audit_link_regenerate", firm_id=firm_id, engagement_id=engagement_id)
 
     if do_resend:
-        if _is_expired(eng) and not force:
-            return api_response(
-                True,
-                {"engagement": updated, "needs_confirmation": True,
-                 "reason": "expired", "expiry_date": eng.get("expiry_date")},
-                None)
+        if _is_expired(eng) and not force:          # nothing was emailed, but the link IS new and this is the one time it is shown
+            return api_response(True, {"engagement": updated, "needs_confirmation": True, "reason": "expired",
+                                       "expiry_date": eng.get("expiry_date"), "sign_url": _build_sign_url(new_token)})
+        # The link is a new one whatever becomes of the mail, and the earlier one has stopped working: the new link is always handed back,
+        # with `delivery` saying whether it was also emailed (POST-A-033).
         delivery = _do_resend(db, eng, firm_id, None, current_user, token=new_token)
-        return api_response(bool(delivery["success"]),
-                            {"engagement": eng, "delivery": delivery, "sign_url": _build_sign_url(new_token)},
-                            None if delivery["success"] else delivery["error"])
+        return api_response(True, {"engagement": eng, "delivery": delivery, "sign_url": _build_sign_url(new_token)})
 
     return api_response(True, {"engagement": eng, "sign_url": _build_sign_url(new_token)})
 

@@ -149,8 +149,8 @@ function VehicleModal({ busy, bills, error, onClose, onSubmit }: {
         <Button variant="plain" size="none" disabled={busy || !ok} className={primary} onClick={() => {
           if (dates.first) { refusal.refuse(); return; }
           refusal.clear();
-          return onSubmit({ reason: Number(f.reason), from_place: f.from_place.trim(), from_state: text(f.from_state), transport_mode: f.transport_mode,
-            vehicle_number: onWheels ? text(f.vehicle_number) : undefined, vehicle_type: onWheels ? f.vehicle_type : undefined,
+          return onSubmit({ reason: Number(f.reason) as EwayVehicleChange["reason"], from_place: f.from_place.trim(), from_state: text(f.from_state), transport_mode: f.transport_mode as EwayVehicleChange["transport_mode"],
+            vehicle_number: onWheels ? text(f.vehicle_number) : undefined, vehicle_type: onWheels ? (f.vehicle_type as EwayVehicleChange["vehicle_type"]) : undefined,
             transport_doc_no: text(f.transport_doc_no), transport_doc_date: f.transport_doc_date || undefined, remark: f.reason === "3" ? text(f.remark) : undefined });
         }}>Make the vehicle file</Button>
       </div>

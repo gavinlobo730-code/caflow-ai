@@ -13,6 +13,8 @@ from datetime import datetime, timezone
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from models.answers import answers
+from models.money_answers import PurchasePaymentRow
 from models.common import api_response
 from models.invoices import PurchasePaymentIn, PurchasePaymentAllocationsUpdateIn
 from models.accounting import ChequeReturnedIn, JournalReversalIn
@@ -153,7 +155,7 @@ def _with_allocated_to(payment: dict, purchase_bill_id: str,
 # List
 # ---------------------------------------------------------------------------
 
-@router.get("")
+@router.get("", responses=answers(list[PurchasePaymentRow]))
 def list_purchase_payments(
     client_id: str = Query(...),
     vendor_id: Optional[str] = Query(None),
@@ -181,7 +183,7 @@ def list_purchase_payments(
         if to_date:
             results = [p for p in results if p.get("payment_date", "") <= to_date]
         results = results[offset:offset + limit]
-        return api_response(True, results)
+        return api_response(True, _stamp_posting_accounts(results))
 
     try:
         db = _get_db()
@@ -238,7 +240,7 @@ def list_purchase_payments(
 # Get single
 # ---------------------------------------------------------------------------
 
-@router.get("/{payment_id}")
+@router.get("/{payment_id}", responses=answers(PurchasePaymentRow))
 def get_purchase_payment(
     payment_id: str,
     current_user: dict = Depends(rbac("accounting", "read")),

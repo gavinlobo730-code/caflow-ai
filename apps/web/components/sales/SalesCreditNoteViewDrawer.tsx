@@ -27,6 +27,7 @@ import {
 import { ActivityNote } from "@/components/documents/ActivityNote";
 import { NoteIrn } from "@/components/gst/IrnRecordSection";
 import { statusWords } from "@/lib/text/statusWords";
+import type { Data } from "@/lib/api/contract";
 
 const CN_STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
@@ -37,8 +38,6 @@ const CN_STATUS_BADGE: Record<string, string> = {
   cancelled: "bg-state-done-surface text-state-done",
 };
 
-interface JournalLine { account_name?: string; account_id?: string; debit_paise: number; credit_paise: number }
-interface JournalEntry { id: string; lines?: JournalLine[] }
 
 function DetailRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
@@ -90,7 +89,7 @@ export function SalesCreditNoteViewDrawer({
   const [error, setError] = useState(false);
 
   const [showJournal, setShowJournal] = useState(false);
-  const [journal, setJournal] = useState<JournalEntry | null>(null);
+  const [journal, setJournal] = useState<Data<"GET /api/accounting/journal/{entry_id}"> | null>(null);
   const [journalLoading, setJournalLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -135,12 +134,12 @@ export function SalesCreditNoteViewDrawer({
         // date-windowed LIST search. GET /api/accounting/journal (the list
         // route) reads MOCK_JOURNAL_ENTRIES only, in every deployment, so it
         // always came back with zero rows here (apex-sales-purchases-01).
-        const r = await apiGet(`/api/accounting/journal/${cn.journal_entry_id}`, token);
+        const r = await apiGet<Data<"GET /api/accounting/journal/{entry_id}">>(`/api/accounting/journal/${cn.journal_entry_id}`, token);
         // `{}` is truthy, so a bare `r.data as JournalEntry` would pass an
         // `if (!journal)` guard straight through and then throw on
         // `journal.lines.map(...)` — objectWithLists both kind-checks `data`
         // and guarantees `lines` is a real array either way.
-        setJournal(r.success ? objectWithLists<JournalEntry>(r.data, "lines") : null);
+        setJournal(r.success ? objectWithLists(r.data, "lines") : null);
       } catch {
         // Best-effort — the drill-through just stays empty.
       } finally {

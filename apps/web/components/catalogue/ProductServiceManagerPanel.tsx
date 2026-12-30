@@ -121,8 +121,8 @@ export function ProductServiceManagerPanel({
 
   // Permanent delete — the backend only allows this when the item has never
   // been linked to a real, non-draft/cancelled invoice/bill/note line, and
-  // has no inventory stock movement history; otherwise it rejects with
-  // success:false and a message pointing at Archive instead, which we
+  // has no inventory stock movement history; otherwise it refuses with
+  // a message pointing at Archive instead, which we
   // surface via the same error toast rather than a generic failure.
   async function deleteItem(item: ServiceCatalogueItem) {
     setRowBusy(true);

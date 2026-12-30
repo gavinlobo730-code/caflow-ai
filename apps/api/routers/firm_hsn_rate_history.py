@@ -73,9 +73,11 @@ def list_history(
             .execute().data or []
         )
         return api_response(True, rows)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_history: %s", e)
-        return api_response(False, None, "Unable to load rate history. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load rate history. Please try again.") from e
 
 
 #: More codes than one invoice carries.
@@ -104,9 +106,11 @@ def resolve(
             library = (db.table("firm_hsn_library").select("id, hsn_code").eq("firm_id", firm_id).in_("hsn_code", wanted).execute().data or [])
             rows = (db.table("firm_hsn_rate_history").select("*").eq("firm_id", firm_id)
                     .in_("firm_hsn_library_id", [r["id"] for r in library]).execute().data or []) if library else []
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("resolve: %s", e)
-        return api_response(False, None, "The recorded rates could not be read. Please try again.")
+        raise HTTPException(status_code=500, detail="The recorded rates could not be read. Please try again.") from e
     by_code = [(r["hsn_code"], rates_on([h for h in rows if h.get("firm_hsn_library_id") == r["id"]], as_of)) for r in library]
     return api_response(True, {"codes": [{"hsn_code": code, "rates": rates} for code, rates in sorted(by_code) if rates]})
 
@@ -149,7 +153,7 @@ def add_rate_version(
         raise
     except Exception as e:
         _logger.error("add_rate_version: %s", e)
-        return api_response(False, None, "Unable to record the rate version. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to record the rate version. Please try again.") from e
 
 
 @router.delete("/{rate_history_id}")
@@ -185,4 +189,4 @@ def delete_rate_version(
         raise
     except Exception as e:
         _logger.error("delete_rate_version: %s", e)
-        return api_response(False, None, "Unable to delete the rate version. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to delete the rate version. Please try again.") from e

@@ -483,10 +483,12 @@ def create_entity(
         "updated_at": now,
         **data.model_dump(),
     }
+    #: The register shows both beside each name, and somebody just added is on nothing yet.
+    on_nothing = {"roles_count": 0, "linked_clients_count": 0}
 
     if not db:
         _MOCK_ENTITIES.append(row)
-        return api_response(True, row)
+        return api_response(True, {**row, **on_nothing})
 
     res = privileged_for(db).table("entities").insert({
         "firm_id": firm_id,
@@ -494,7 +496,7 @@ def create_entity(
     }).execute()
     created = (res.data or [row])[0]
 
-    return api_response(True, created)
+    return api_response(True, {**created, **on_nothing})
 
 
 def _refuse_a_removed_identifier(data: "EntityUpdateIn", stored: dict) -> None:

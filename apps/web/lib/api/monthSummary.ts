@@ -1,5 +1,6 @@
 /** A client's month on one page: the page, what it says needs doing, and who it was sent to (POST-B-181). Every figure and sentence on it is the server's. */
 import { downloadFile, request, type ApiResp } from "./index";
+import type { Body } from "@/lib/api/contract";
 
 export interface MonthFiling { what: string; due: string; done: boolean; said: string }
 export interface MonthSend {
@@ -21,9 +22,9 @@ const of = (clientId: string, month: string) => `client_id=${encodeURIComponent(
 export const monthSummaryApi = {
   read: (clientId: string, month: string) => request<ApiResp<MonthPage>>(`/api/month-summary?${of(clientId, month)}`),
   save: (clientId: string, month: string, words: { points: string[]; note: string | null }) =>
-    request<ApiResp<MonthPage>>(`/api/month-summary?${of(clientId, month)}`, { method: "PUT", body: JSON.stringify(words) }),
+    request<ApiResp<MonthPage>>(`/api/month-summary?${of(clientId, month)}`, { method: "PUT", body: JSON.stringify(words satisfies Body<"PUT /api/month-summary">) }),
   pdf: (clientId: string, month: string) => downloadFile(`/api/month-summary/pdf?${of(clientId, month)}`, `${month}-summary.pdf`),
   sentPdf: (clientId: string, sendId: string) => downloadFile(`/api/month-summary/sends/${sendId}/pdf?client_id=${encodeURIComponent(clientId)}`, "sent-summary.pdf"),
   send: (clientId: string, month: string, ask: { to: string[]; on_portal: boolean }) =>
-    request<ApiResp<{ sent: boolean; sent_to: string[]; said: string | null }>>(`/api/month-summary/send?${of(clientId, month)}`, { method: "POST", body: JSON.stringify(ask) }),
+    request<ApiResp<{ sent: boolean; sent_to: string[]; said: string | null }>>(`/api/month-summary/send?${of(clientId, month)}`, { method: "POST", body: JSON.stringify(ask satisfies Body<"POST /api/month-summary/send">) }),
 };

@@ -13,6 +13,7 @@ import { promptDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/field";
 import { withFreshCode } from "@/lib/auth/freshCodeStepUp";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
+import type { Body } from "@/lib/api/contract";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -237,7 +238,7 @@ function LockYearContent() {
     setError(null);
     try {
       const res = await withFreshCode(async () => {
-        const r = await callApi("/api/accounting/year-lock/pin-reset", "POST", { reason: reason.trim() });
+        const r = await callApi("/api/accounting/year-lock/pin-reset", "POST", { reason: reason.trim() } satisfies Body<"POST /api/accounting/year-lock/pin-reset">);
         if (!r.success) throw new Error(r.error ?? "The PIN could not be reset.");
         return r;
       });
@@ -260,7 +261,7 @@ function LockYearContent() {
         financial_year: fy,
         lock: !currentlyLocked,
         pin: enteredPin || undefined,
-      });
+      } satisfies Body<"POST /api/accounting/year-lock">);
       if (!res.success) throw new Error(res.error ?? "Failed to update");
       const d = res.data as { locked_financial_years?: string[]; pin_set?: boolean };
       setLockedYears(d.locked_financial_years ?? []);

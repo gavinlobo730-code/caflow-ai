@@ -103,15 +103,13 @@ export function ClientAiChat({ clientId, initialQuestion }: {
       api.accounting.balanceSheet({ basis: "accrual", as_of_date: end, client_id: clientId }),
     ]).then(([pl, bs]) => {
       if (!live) return;
-      const plData = pl.status === "fulfilled" ? (pl.value as { success?: boolean; data?: { revenue?: { total_paise?: number }; net_profit_paise?: number } }) : null;
-      const bsData = bs.status === "fulfilled" ? (bs.value as { success?: boolean; data?: { total_assets_paise?: number } }) : null;
-      const plOk = !!plData?.success && !!plData.data;
-      const bsOk = !!bsData?.success && !!bsData.data;
+      const profit = pl.status === "fulfilled" && pl.value.success ? pl.value.data : null;
+      const position = bs.status === "fulfilled" && bs.value.success ? bs.value.data : null;
       setFigures({
-        revenue: plOk ? plData!.data!.revenue?.total_paise ?? null : null,
-        net: plOk ? plData!.data!.net_profit_paise ?? null : null,
-        assets: bsOk ? bsData!.data!.total_assets_paise ?? null : null,
-        failed: !plOk || !bsOk,
+        revenue: profit?.revenue?.total_paise ?? null,
+        net: profit?.net_profit_paise ?? null,
+        assets: position?.total_assets_paise ?? null,
+        failed: !profit || !position,
       });
     });
     return () => { live = false; };

@@ -27,7 +27,7 @@ import { purchaseServiceToLine, type ServiceCatalogueItem } from "@/lib/catalogu
 import { UQC_CODES } from "@/lib/constants/uqc";
 import { baseTotalOfHeads } from "@/lib/services/currencyPreview";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
-import { api } from "@/lib/api";
+import { api, errorMessage, refusalData } from "@/lib/api";
 import { useServerTdsPreview } from "@/lib/purchases/serverTdsPreview";
 import { monthStart, rentMonthsPayload } from "@/lib/purchases/rentMonths";
 import type { ExtractedInvoice, ExtractionSupplierCheck, ExtractionTotalsCheck, NearDuplicate } from "@/lib/purchases/billChecks";
@@ -87,6 +87,7 @@ import { linesAsHundredths, linesAsTyped, withoutAmounts } from "@/lib/invoices/
 import { useDocumentCurrencies } from "@/lib/invoices/useDocumentCurrencies";
 import { mainAction } from "@/lib/keys/onScreen";
 import type { PurchaseBillDetail, PurchaseBillLineDetail } from "@/lib/purchases/billDetail";
+import type { Body } from "@/lib/api/contract";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -537,7 +538,7 @@ export function PurchaseBillEditor({
           client_id: clientId, vendor_id: vendorId,
           bill_no: billNo.trim() || undefined, bill_date: billDate,
           total_paise: vendorTotalPaise,
-        }, token);
+        } satisfies Body<"POST /api/purchase-bills/near-duplicates">, token);
         if (cancelled) return;
         const data = res.data as { near_duplicates?: NearDuplicate[] } | undefined;
         setDupeAhead(res.success ? (data?.near_duplicates ?? []) : []);
@@ -881,9 +882,14 @@ export function PurchaseBillEditor({
       // A reading is a proposal, not a record of a bill: what a dropped connection costs is the result, so it is told as one that did not come back.
       // Sent through the one upload door, so the screen can say how much of the file has left (POST-A-158).
       const res = await fetchUpload(`${API}/api/document-intelligence-v1/extract-invoice`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, body: formData, timeoutMs: LONG_REQUEST_BOUND_MS }, "read", setSent);
+      // The uploaded file is retained server-side as ITC/audit evidence whether or not the reading succeeded, and a refusal says where it was kept.
+      if (!res.ok) {
+        const kept = (await refusalData(res))?.document_url;
+        if (typeof kept === "string" && kept) setDocumentUrl(kept);
+        setError(await errorMessage(res));
+        return;
+      }
       const json = await jsonPlain<UntypedJson>(res, "read");
-      // The uploaded file is retained server-side as ITC/audit evidence
-      // regardless of whether AI extraction itself succeeded.
       if (json.data?.document_url) setDocumentUrl(json.data.document_url as string);
       if (json.success && json.data?.extracted) {
         const ex = json.data.extracted as ExtractedInvoice;
@@ -932,7 +938,7 @@ export function PurchaseBillEditor({
           setError(`AI extracted vendor "${ex.vendor_name ?? gstin}" but no matching vendor was found — select one manually.`);
         }
       } else {
-        setError(json.error || "AI extraction failed. Please enter the bill details manually.");
+        setError("AI extraction failed. Please enter the bill details manually.");
       }
     } catch (e) {
       // Only a request that got no answer (or a page that was not the product's) is told in the product's words. This try also holds the mapping of the reading onto the form, and a defect there
@@ -1012,7 +1018,7 @@ export function PurchaseBillEditor({
               form_15ca_filed_on: form15Drawn ? form15caFiledOn || undefined : undefined,
               form_15cb_udin: form15Drawn ? form15cbUdin.trim() || undefined : undefined,
             };
-        const upd = await apiCall(`/api/purchase-bills/${existing.id}`, "PATCH", patchPayload, token);
+        const upd = await apiCall(`/api/purchase-bills/${existing.id}`, "PATCH", patchPayload satisfies Body<"PATCH /api/purchase-bills/{bill_id}">, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update bill");
         // The server has the bill. Only now is the tab's copy of what was typed
         // stale; a refusal above leaves it where it was (frontend_ux-23).
@@ -1039,7 +1045,7 @@ export function PurchaseBillEditor({
             form_15ca_ack_no: form15Drawn ? form15caAckNo.trim() || undefined : undefined,
             form_15ca_filed_on: form15Drawn ? form15caFiledOn || undefined : undefined,
             form_15cb_udin: form15Drawn ? form15cbUdin.trim() || undefined : undefined,
-          },
+          } satisfies Body<"POST /api/purchase-bills/">,
           token,
           { saveKey: saveKey.current() },
         );

@@ -15,9 +15,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { withoutTypes } from "./withoutTypes.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const read = (p: string) => readFileSync(path.join(WEB, p), "utf8");
+const read = (p: string) => withoutTypes(readFileSync(path.join(WEB, p), "utf8"));
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
 
 const tab = strip(read("components/sales/SalesCycleTab.tsx"));

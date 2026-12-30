@@ -825,7 +825,7 @@ def filing_keying_sheet(
     filing = _assert_filing_scope(current_user, filing_id)
     snapshot_id = filing.get("computation_snapshot_id")
     if not snapshot_id:
-        return api_response(False, None, NO_SNAPSHOT_PINNED)
+        raise HTTPException(status_code=409, detail=NO_SNAPSHOT_PINNED)
     # Scoped like every other snapshot read here — a filing_id the caller may
     # see does not by itself authorise the snapshot it names.
     snapshot = _assert_snapshot_scope(current_user, str(snapshot_id))
@@ -925,7 +925,7 @@ def filing_books_schedules(
     try:
         sheet = books.for_filing(db_provider.service_db_or_none(), firm_id=current_user["firm_id"], filing=filing)
     except books.NotAssembled as exc:
-        return api_response(False, None, str(exc))
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     sheet["filing_id"] = filing_id
     sheet["return_type"] = filing.get("return_type")
     sheet["status"] = filing.get("status")

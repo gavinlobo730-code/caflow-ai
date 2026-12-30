@@ -172,19 +172,9 @@ export function fmtRs(paise: number): string {
  * multiplies, so there is nothing here to bring back.
  */
 
-/** Pull a readable message out of a thrown API error. `request()` throws
- *  `API error 409: {"detail":"…"}` on non-2xx; surface the detail, not the noise. */
+/** What a failed request said: `request()` throws the server's own sentence, or the product's where the server gave none. */
 export function apiErr(e: unknown, fallback: string): string {
-  if (!(e instanceof Error)) return fallback;
-  const m = e.message.match(/API error \d+:\s*([\s\S]*)$/);
-  if (m) {
-    try {
-      const j = JSON.parse(m[1]);
-      if (j && typeof j.detail === "string") return j.detail;
-    } catch { /* not JSON — fall through to raw text */ }
-    return m[1].trim() || fallback;
-  }
-  return e.message || fallback;
+  return (e instanceof Error && e.message) || fallback;
 }
 
 // Professional Tax states offered on the employee form. The server computes

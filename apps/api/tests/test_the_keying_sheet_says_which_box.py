@@ -55,6 +55,7 @@ from domain.income_tax import keying_sheet as ks
 from domain.income_tax.itr_json import (
     ABSENCE_REASONS, CHAPTER_VI_A_KEYS, FIELD_MAPPINGS, INCOME_HEAD_KEYS,
     build_itr_payload, itr_field_placements)
+from tests._route_answer import answer
 
 FORMS = ["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6", "ITR-7"]
 
@@ -366,8 +367,8 @@ def test_the_endpoint_refuses_a_filing_that_pins_nothing():
     created = wf.create_itr_filing(
         firm_id="F1", client_id="C1", financial_year="2025-26",
         assessment_year="2026-27", itr_form="ITR-6", created_by="u1")
-    res = w.filing_keying_sheet(created["id"], caller)
-    assert res["success"] is False
+    res = answer(w.filing_keying_sheet, created["id"], caller)
+    assert res["success"] is False and res["status_code"] == 409
     assert res["error"] == NO_SNAPSHOT_PINNED
 
 

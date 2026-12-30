@@ -26,14 +26,15 @@ export function setReport(key: string, data: unknown): void {
  * Fetch-through cache: returns a fresh cached value without calling the backend; otherwise runs `fetcher`, stores, and returns it. Pass `force: true`
  * (the refresh button) to always re-run `fetcher` and overwrite the cache, even within the TTL window.
  */
-export async function cachedReport(
+export async function cachedReport<T>(
   key: string,
-  fetcher: () => Promise<unknown>,
+  fetcher: () => Promise<T>,
   opts?: { force?: boolean },
-): Promise<unknown> {
+): Promise<T> {
   if (!opts?.force) {
     const hit = getReport(key);
-    if (hit && hit.fresh) return hit.data;
+    // What is kept under a key was put there by the same reader: a key names the report and everything it was asked with.
+    if (hit && hit.fresh) return hit.data as T;
   }
   return singleFlight(key, fetcher);
 }

@@ -21,7 +21,7 @@ export function dayIn(v: string | undefined): string | null {
 }
 
 /** One of a list of choices, by its value or by the words a person uses for it, whatever its capitals. Null: none of them. */
-export function choiceIn(v: string | undefined, choices: Record<string, readonly string[]>): string | null {
+export function choiceIn<K extends string>(v: string | undefined, choices: Record<K, readonly string[]>): K | null {
   const asked = words(v).toLowerCase().replace(/[\s_-]+/g, " ");
-  return Object.entries(choices).find(([value, named]) => [value.replace(/_/g, " "), ...named].includes(asked))?.[0] ?? null;
+  return (Object.entries(choices) as [K, readonly string[]][]).find(([value, named]) => [value.replace(/_/g, " "), ...named].includes(asked))?.[0] ?? null;
 }

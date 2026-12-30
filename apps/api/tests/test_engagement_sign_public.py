@@ -13,6 +13,7 @@ import pytest
 import routers.engagement_sign_public as esp
 from domain.engagement import sign_token as sign_token_form
 from routers.engagement_sign_public import view_letter, sign_letter, reject_letter, SignBody, RejectBody
+from tests._route_answer import answer
 
 FIRM = "firm-aaa"
 TOKEN = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"  # 43 chars, passes length guard; the token in the link
@@ -175,8 +176,8 @@ def test_sign_requires_consent():
     db = FakeDB()
     db.selects["engagements"] = [_eng(status="Viewed")]
     with world(db) as (adv, _rev):
-        res = sign_letter(TOKEN, SignBody(signer_name="Rahul", consent=False), FakeRequest())
-    assert res["success"] is False
+        res = answer(sign_letter, TOKEN, SignBody(signer_name="Rahul", consent=False), FakeRequest())
+    assert res["success"] is False and res["status_code"] == 422
     assert "consent" in res["error"].lower()
     assert "engagements" not in db.updates
     adv.assert_not_called()
@@ -186,8 +187,8 @@ def test_sign_requires_name():
     db = FakeDB()
     db.selects["engagements"] = [_eng(status="Viewed")]
     with world(db):
-        res = sign_letter(TOKEN, SignBody(signer_name="   ", consent=True), FakeRequest())
-    assert res["success"] is False
+        res = answer(sign_letter, TOKEN, SignBody(signer_name="   ", consent=True), FakeRequest())
+    assert res["success"] is False and res["status_code"] == 422
     assert "name" in res["error"].lower()
 
 
@@ -208,8 +209,8 @@ def test_sign_rejected_when_not_actionable():
     db = FakeDB()
     db.selects["engagements"] = [_eng(status="Draft")]
     with world(db):
-        res = sign_letter(TOKEN, SignBody(signer_name="Rahul", consent=True), FakeRequest())
-    assert res["success"] is False
+        res = answer(sign_letter, TOKEN, SignBody(signer_name="Rahul", consent=True), FakeRequest())
+    assert res["success"] is False and res["status_code"] == 409
     assert "Draft" in res["error"]
     assert "engagements" not in db.updates
 
@@ -250,8 +251,8 @@ def test_reject_blocked_when_already_signed():
     db = FakeDB()
     db.selects["engagements"] = [_eng(status="Signed")]
     with world(db):
-        res = reject_letter(TOKEN, RejectBody(reason="changed mind"), FakeRequest())
-    assert res["success"] is False
+        res = answer(reject_letter, TOKEN, RejectBody(reason="changed mind"), FakeRequest())
+    assert res["success"] is False and res["status_code"] == 409
     assert "engagements" not in db.updates
 
 
@@ -338,8 +339,8 @@ def test_expired_letter_cannot_be_signed():
     db.selects["engagements"] = [_eng(status="Sent", expiry_date="2020-01-01")]
     db.selects["firms"] = [{"name": "Sharma & Co"}]
     with world(db) as (adv, _rev):
-        res = sign_letter(TOKEN, SignBody(signer_name="Rahul Patel", consent=True), FakeRequest())
-    assert res["success"] is False
+        res = answer(sign_letter, TOKEN, SignBody(signer_name="Rahul Patel", consent=True), FakeRequest())
+    assert res["success"] is False and res["status_code"] == 409
     assert "expired" in res["error"].lower()
     assert "engagements" not in db.updates   # nothing signed
     adv.assert_not_called()

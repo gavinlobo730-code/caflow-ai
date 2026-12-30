@@ -154,8 +154,8 @@ test("an engagement letter refuses an expiry before its start, in a sentence der
   // refusal for a moment (found by the sixteenth slice's whole-group run: the scenario for it failed as soon as it ran on a faster machine than the one it was written on).
   assert.match(modal, /useLayoutEffect\(\(\) => \{\s*if \(open\) \{\s*clearRefusal\(\);/, "the dialog is emptied in an effect that runs after its first paint: it is drawn for a frame with the last refusal on it");
   // The page words a refusal through the one helper (a validation error's detail is a list: "[object Object]").
-  assert.match(code, /if \(!res\.ok\) throw new Error\(await errorMessage\(res\)\);/, "the page's own fetch reads a refusal itself again");
-  assert.match(code, /import \{ errorMessage \} from "@\/lib\/api\/index";/);
+  assert.match(code, /const beside = await refusalData\(res\);\s*throw new LetterRefusal\(await errorMessage\(res\), beside\);/, "the page's own fetch reads a refusal itself again");
+  assert.match(code, /import \{ errorMessage, refusalData \} from "@\/lib\/api\/index";/);
 });
 
 test("a stock lot's manufacture date is bounded by today and its expiry may not precede it; the transfer panel asks for a cleared date and a quantity it can read", () => {

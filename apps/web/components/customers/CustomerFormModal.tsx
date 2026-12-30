@@ -36,6 +36,7 @@ import {
   PAYMENT_TERM_PRESETS, CUSTOM_TERM, termLabelForDays, daysForTermLabel,
 } from "@/lib/sales/paymentTerms";
 import { mainAction } from "@/lib/keys/onScreen";
+import type { Body } from "@/lib/api/contract";
 
 /** Validate GSTIN format: 2-digit state + PAN(10) + entity# + Z + check (CGST Act §25) */
 // Re-exported from lib/gst/gstin so the shape test and the CHECK DIGIT travel
@@ -216,7 +217,7 @@ export function CustomerFormModal({
             credit_days: parseInt(creditDays) || 30,
             credit_limit_paise: editedChoice(creditLimitPaise, existing.credit_limit_paise),
             is_active: true,
-          }, token, { timeoutMs: HELD_DIALOG_MS })
+          } satisfies Body<"PATCH /api/customers/{customer_id}">, token, { timeoutMs: HELD_DIALOG_MS })
         : await apiCall("/api/customers/", "POST", {
             client_id: clientId,
             name: name.trim(),
@@ -231,7 +232,7 @@ export function CustomerFormModal({
             opening_balance_paise: openingBalancePaise,
             credit_days: parseInt(creditDays) || 30,
             credit_limit_paise: creditLimitPaise,
-          }, token, { timeoutMs: HELD_DIALOG_MS });
+          } satisfies Body<"POST /api/customers/">, token, { timeoutMs: HELD_DIALOG_MS });
       forgetCustomerLists();  // a write of this family: the cached list is forgotten whatever the answer (POST-A-124)
       if (!result.success || !result.data) throw new Error(result.error ?? "Failed to save customer");
       // A create that matched an active customer by GSTIN (or PAN) RETURNED

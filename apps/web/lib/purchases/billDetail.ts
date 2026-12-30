@@ -38,7 +38,7 @@ export interface PurchaseBillLineDetail {
 export interface PurchaseBillDetail {
   id: string;
   vendor_id: string;
-  bill_no: string;
+  bill_no: string | null;
   our_reference?: string | null;
   bill_date: string;
   supplier_invoice_date?: string | null;
@@ -62,7 +62,7 @@ export interface PurchaseBillDetail {
   tds_exchange_rate?: string | number | null;
   tds_exchange_rate_date?: string | null;
   txn_currency?: string | null;
-  exchange_rate?: string | null;
+  exchange_rate?: number | null;
   taxable_amount_paise?: number;
   cgst_paise?: number;
   sgst_paise?: number;

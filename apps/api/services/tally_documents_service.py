@@ -25,7 +25,7 @@ from pydantic import ValidationError
 
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
-from core.exceptions import document_failure_detail, validation_sentence
+from core.exceptions import document_failure_detail, refusal_sentence, validation_sentence
 from domain.accounting.for_cash import CASH_PURCHASES, CASH_SALES, is_many_sellers
 from domain.gst.gstin import problem_with
 from domain.spreadsheet_cells import fold_name
@@ -271,7 +271,7 @@ class _Documents:
             except ValidationError as refused:
                 self.outcomes[item["id"]] = Outcome(problem=validation_sentence(refused, "What Tally holds for it is not enough to record it"))
             except HTTPException as refused:
-                self.outcomes[item["id"]] = Outcome(problem=str(refused.detail))
+                self.outcomes[item["id"]] = Outcome(problem=refusal_sentence(refused))
             except Exception as refused:                                        # noqa: BLE001 - said on this voucher, and the rest go on
                 _logger.exception("A Tally %s of client %s was not recorded", kind, self.client_id)
                 self.outcomes[item["id"]] = Outcome(problem=document_failure_detail(refused, action="record this voucher"))
@@ -349,7 +349,7 @@ def put_in_the_books(waiting: list[dict], *, actor: dict, doors: Doors, until: f
             (doors.issue_invoice if item["item_type"] == "sales_invoice" else doors.receive_purchase_bill)(str(item["created_record_id"]), actor)
             done[item["item_type"]] += 1
         except HTTPException as why:
-            refused.setdefault(str(why.detail), []).append(item["tally_data"]["name"])
+            refused.setdefault(refusal_sentence(why), []).append(item["tally_data"]["name"])
         except Exception as why:                                                # noqa: BLE001 - said on this one, and the rest go on
             _logger.exception("A %s imported from Tally was not put in the books", item["item_type"])
             refused.setdefault(document_failure_detail(why, action="put this in the books"), []).append(item["tally_data"]["name"])

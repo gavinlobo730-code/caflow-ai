@@ -24,6 +24,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import type { Answer } from "@/lib/api/contract";
 const EMPTY = { year: "", action: "", filed: "", ack: "" };
 
 export default function RegimeElectionPanel({
@@ -116,7 +117,7 @@ function RecordedYears({ clientId, record, onChanged }: { clientId: string; reco
     if (!form.year || !form.action) { setProblem("Choose the year and what happened in it."); return undefined; }
     if (formUsed && dates.first) { dates.refuseWith(setProblem); return undefined; }
     return write(() => api.incomeTax.recordRegimeElection({
-      client_id: clientId, financial_year: form.year, action: form.action,
+      client_id: clientId, financial_year: form.year, action: form.action as Answer<"PUT /api/income-tax/regime-election", "action">,
       form_10iea_filed_on: formUsed && form.filed ? form.filed : null, form_10iea_acknowledgement: formUsed && form.ack.trim() ? form.ack.trim() : null,
     }));
   };

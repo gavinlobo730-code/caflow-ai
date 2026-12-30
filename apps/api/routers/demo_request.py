@@ -218,6 +218,15 @@ def demo_request_options():
     return api_response(True, {"firm_sizes": FIRM_SIZES})
 
 
+_NOT_SENT = "We couldn't send that just now — please use the email address below and we'll come straight back to you."
+
+
+def _refused(status: int, sentence: str, headers: Optional[dict] = None) -> JSONResponse:
+    """A refusal on the public site's form. `detail` is where every refusal of this API says its sentence (POST-A-033); the site's form was built to read `error`,
+    and it is published apart from this server, so it is said there too."""
+    return JSONResponse(status_code=status, content={"detail": sentence, "success": False, "data": None, "error": sentence}, headers=headers)
+
+
 @router.post("/demo-request")
 def create_demo_request(body: DemoRequestIn, request: Request):
     # The honeypot is checked first and answers 200 with success=true. Telling a
@@ -228,22 +237,12 @@ def create_demo_request(body: DemoRequestIn, request: Request):
 
     email = body.email.strip()
     if not _EMAIL_RE.match(email):
-        return JSONResponse(
-            status_code=422,
-            content=api_response(False, None, "That doesn't look like an email address."),
-        )
+        return _refused(422, "That doesn't look like an email address.")
 
     ip = _client_ip(request)
     if _rate_limited(ip):
         _logger.warning("demo request rate-limited")
-        return JSONResponse(
-            status_code=429,
-            content=api_response(
-                False, None,
-                "Too many requests from here just now. Please email us instead.",
-            ),
-            headers={"Retry-After": str(_retry_after_seconds(ip))},
-        )
+        return _refused(429, "Too many requests from here just now. Please email us instead.", {"Retry-After": str(_retry_after_seconds(ip))})
 
     if not _TO:
         # Configuration, not the visitor's problem — but it must not look like
@@ -253,14 +252,7 @@ def create_demo_request(body: DemoRequestIn, request: Request):
             "Demo request NOT delivered — DEMO_REQUEST_TO is unset. "
             "from=%r firm=%r", email, body.firm_name,
         )
-        return JSONResponse(
-            status_code=503,
-            content=api_response(
-                False, None,
-                "We couldn't send that just now — please use the email address "
-                "below and we'll come straight back to you.",
-            ),
-        )
+        return _refused(503, _NOT_SENT)
 
     rows = [
         ("Name", body.name.strip()),
@@ -292,14 +284,7 @@ def create_demo_request(body: DemoRequestIn, request: Request):
         # email_service has already logged the provider's real reason. Never
         # repeat it to the caller: it names the provider and can carry the
         # sending domain's configuration.
-        return JSONResponse(
-            status_code=503,
-            content=api_response(
-                False, None,
-                "We couldn't send that just now — please use the email address "
-                "below and we'll come straight back to you.",
-            ),
-        )
+        return _refused(503, _NOT_SENT)
 
     _logger.info("demo request delivered firm=%r", body.firm_name.strip()[:80])
     return api_response(True, {"received": True})

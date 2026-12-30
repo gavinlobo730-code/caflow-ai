@@ -21,10 +21,12 @@ import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { oneOf } from "@/lib/forms/oneOf";
 import { headsInWords, monthsToOpen } from "@/lib/gst/isdMonth";
 import { gstPeriodLabel } from "@/lib/gst/period";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
+import type { Body } from "@/lib/api/contract";
 
 const NOT_READ = "The credit received could not be read.";
 const NOT_SAVED = "The document was not saved.";
@@ -105,9 +107,12 @@ export function IsdReceived({ clientId, registrations }: { clientId: string; reg
   );
 }
 
+type ReceivedKind = Body<"POST /api/isd/received">["kind"];
+const RECEIVED_KINDS: readonly ReceivedKind[] = ["invoice", "credit_note"];
+
 function ReceivedForm({ clientId, gstin, onCancel, onSaved }: { clientId: string; gstin: string; onCancel: () => void; onSaved: (words: string) => Promise<void> }) {
   const months = monthsToOpen(todayIstISO());
-  const [form, setForm] = useState({ isd: "", kind: "invoice", number: "", period: months[1] ?? months[0] });
+  const [form, setForm] = useState({ isd: "", kind: "invoice" as ReceivedKind, number: "", period: months[1] ?? months[0] });
   const [day, setDay] = useState("");
   const [eligible, setEligible] = useState(NO_CREDIT);
   const [ineligible, setIneligible] = useState(NO_CREDIT);
@@ -143,7 +148,7 @@ function ReceivedForm({ clientId, gstin, onCancel, onSaved }: { clientId: string
     <div className="space-y-3 rounded-lg border border-ps-border bg-ps-bg p-3" role="group" aria-label="A document from a distributor kept elsewhere">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Distributor's GSTIN" size="sm"><Input size="sm" className="font-mono" maxLength={15} value={form.isd} onChange={(e) => setForm({ ...form, isd: e.target.value.toUpperCase() })} /></Field>
-        <Field label="What it is" size="sm"><Select size="sm" value={form.kind} onChange={set("kind")}><option value="invoice">Invoice</option><option value="credit_note">Credit note</option></Select></Field>
+        <Field label="What it is" size="sm"><Select size="sm" value={form.kind} onChange={(e) => setForm({ ...form, kind: oneOf(RECEIVED_KINDS, e.target.value) ?? form.kind })}><option value="invoice">Invoice</option><option value="credit_note">Credit note</option></Select></Field>
         <Field label="Its number" size="sm"><Input size="sm" maxLength={16} value={form.number} onChange={set("number")} /></Field>
         <Field label="Date on it" size="sm"><DateInput id={`isd-received-dated-${gstin}`} aria-label="Date on it" value={day} onChange={setDay} notAfter={todayIstISO()} onStateChange={dates.watch("day", "Date on it", { afterMax: true })} size="sm" /></Field>
         <Field label="Shown in the GSTR-2B of" size="sm"><Select size="sm" value={form.period} onChange={set("period")}>{months.map((p) => <option key={p} value={p}>{gstPeriodLabel(p)}</option>)}</Select></Field>

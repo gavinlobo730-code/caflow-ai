@@ -248,6 +248,23 @@ def unexpected_failure(sentence: str, exc: Exception, *, logger, where: str, sta
     return HTTPException(status_code=status, detail=sentence)
 
 
+def refusal_sentence(refusal: Exception) -> str:
+    """The words of a refusal another door raised, for a screen, a run's history or a list of what was left (POST-A-033). Its `detail` is a sentence, or an object that
+    holds one under `message` with what a screen acts on beside it (a code, a button, the problems); turned into text whole, that object is what a person would read.
+    Up to ten of its problems follow the sentence, as the browser's `errorMessage` shows them."""
+    detail = getattr(refusal, "detail", None)
+    if not isinstance(detail, dict):
+        return str(refusal if detail is None else detail)
+    problems = [str(p) for p in detail.get("problems") or [] if isinstance(p, str)][:10]
+    return " ".join([str(detail.get("message") or "This was refused."), *problems])
+
+
+def failure_sentence(exc: Exception, *, action: str) -> str:
+    """Why something another door was asked to do was not done: the refusal's own words, or `document_failure_detail`'s for a failure nobody anticipated."""
+    from fastapi import HTTPException
+    return refusal_sentence(exc) if isinstance(exc, HTTPException) else document_failure_detail(exc, action=action)
+
+
 def refuse_after_rollback(exc: Exception, sentence: str) -> "NoReturn":
     """Raise the answer for a write whose follow-on step failed and was rolled back (POST-A-033): a deliberate refusal raised by that
     step (an error status, such as a closed year) keeps its own status and sentence; anything else is a 500 with `sentence`. Call it

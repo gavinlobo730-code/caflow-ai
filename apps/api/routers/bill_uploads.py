@@ -11,6 +11,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPExcepti
 from pydantic import BaseModel, Field
 
 from core.authz import assert_client_access
+from core.exceptions import refusal_sentence
 from core.permissions import rbac
 from core.uploads import UploadRejected, accept_upload, display_name, split_extension
 from middleware.rate_limit import ai_limit
@@ -53,7 +54,7 @@ def upload_bills(
             up = accept_upload(f, allowed=BILL_KINDS, message="A bill may be at most 10 MB.")
             accepted.append((up.display_name, up))
         except UploadRejected as exc:
-            accepted.append((display_name(raw, split_extension(raw)[1] or "pdf"), str(exc.detail)))
+            accepted.append((display_name(raw, split_extension(raw)[1] or "pdf"), refusal_sentence(exc)))
     batch_id, rows = svc.queue(current_user, client_id, accepted)
     background.add_task(svc.read_all, current_user, rows)
     return api_response(True, {"batch_id": batch_id, "items": _shown(rows)})

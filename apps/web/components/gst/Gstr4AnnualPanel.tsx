@@ -143,7 +143,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
 
   // A REFUSED OR FAILED DELETE IS SAID, NEVER IGNORED (POST-A-515). The Remove buttons called the delete with no catch and no look at the
   // answer, so a locked period or a dropped connection left the row where it was and said nothing. The API client throws on a failed
-  // request and answers `success: false` for a refusal it chose to word, and both are told here, in the words the server gave.
+  // request and on a refusal, and both are told here, in the words the server gave.
   const removeRow = useCallback(async (remove: () => Promise<{ success: boolean; error?: string | null }>) => {
     setStatement(null);
     setRemoveError(null);

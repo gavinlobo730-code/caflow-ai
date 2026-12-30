@@ -23,6 +23,7 @@ import {
   irnEligibility, ewayEligibility, irnStatus, ewayStatus,
   type ComplianceInvoice, type EInvoiceRecord, type EWayRecord, type GstTreatment,
 } from "@/lib/invoices/compliance";
+import type { Body } from "@/lib/api/contract";
 
 export function CompliancePanel({
   invoice, clientId, einvoiceRecords, ewayRecords, onChanged, onToast,
@@ -128,7 +129,7 @@ export function CompliancePanel({
       const r = await apiCall("/api/einvoice/records", "POST", {
         client_id: clientId, invoice_number: invoice.invoice_no, invoice_date: invoice.invoice_date,
         sales_invoice_id: invoice.id, gst_treatment: t, lut_number: lut.trim() || undefined,
-      }, token);
+      } satisfies Body<"POST /api/einvoice/records">, token);
       if (!r.success) throw new Error(r.error ?? "Could not prepare the IRN record");
     }, "IRN record prepared — generate it on the IRP portal, then record it");
   }
@@ -138,7 +139,7 @@ export function CompliancePanel({
     await run(async (token) => {
       const r = await apiCall(`/api/einvoice/records/${id}/irn-generated`, "POST", {
         irn: f.irn.trim(), ack_number: f.ack_number.trim(), ack_date: f.ack_date, qr_data: f.qr_data.trim() || undefined,
-      }, token);
+      } satisfies Body<"POST /api/einvoice/records/{record_id}/irn-generated">, token);
       if (!r.success) throw new Error(r.error ?? "Could not record the IRN");
     }, `IRN ${f.irn.trim()} recorded`);
   }
@@ -146,7 +147,7 @@ export function CompliancePanel({
     const id = irn.record?.id;
     if (!id) return;
     await run(async (token) => {
-      const r = await apiCall(`/api/einvoice/records/${id}/cancel`, "POST", { cancellation_reason: reason }, token);
+      const r = await apiCall(`/api/einvoice/records/${id}/cancel`, "POST", { cancellation_reason: reason } satisfies Body<"POST /api/einvoice/records/{record_id}/cancel">, token);
       if (!r.success) throw new Error(r.error ?? "Could not cancel the IRN");
     }, "IRN cancellation recorded");
   }
@@ -156,7 +157,7 @@ export function CompliancePanel({
       const r = await apiCall("/api/eway-bill/records", "POST", {
         client_id: clientId, invoice_number: invoice.invoice_no, sales_invoice_id: invoice.id,
         taxable_value_paise: invoice.taxable_amount_paise, ...movementBody(f, "Goods per invoice"),
-      }, token);
+      } satisfies Body<"POST /api/eway-bill/records">, token);
       if (!r.success) throw new Error(r.error ?? "Could not prepare the E-Way Bill record");
     }, "E-Way Bill record prepared — generate it on the NIC portal, then record it");
   }
@@ -166,7 +167,7 @@ export function CompliancePanel({
     await run(async (token) => {
       const r = await apiCall(`/api/eway-bill/records/${id}/generated`, "POST", {
         ewb_number: f.ewb_number.trim(), ewb_date: f.ewb_date, ewb_valid_upto: f.ewb_valid_upto,
-      }, token);
+      } satisfies Body<"POST /api/eway-bill/records/{record_id}/generated">, token);
       if (!r.success) throw new Error(r.error ?? "Could not record the E-Way Bill");
     }, `E-Way Bill ${f.ewb_number.trim()} recorded`);
   }
@@ -174,7 +175,7 @@ export function CompliancePanel({
     const id = eway.record?.id;
     if (!id) return;
     await run(async (token) => {
-      const r = await apiCall(`/api/eway-bill/records/${id}/cancel`, "POST", { cancellation_reason: reason }, token);
+      const r = await apiCall(`/api/eway-bill/records/${id}/cancel`, "POST", { cancellation_reason: reason } satisfies Body<"POST /api/eway-bill/records/{record_id}/cancel">, token);
       if (!r.success) throw new Error(r.error ?? "Could not cancel the E-Way Bill");
     }, "E-Way Bill cancellation recorded");
   }

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   serviceToLine, purchaseServiceToLine, formatServiceRate, formatServicePrice, formatServiceKind,
-  serviceSecondaryLine, validateServiceForm, serviceFormToPayload, serviceToForm,
+  serviceSecondaryLine, validateServiceForm, serviceFormToEdit, serviceFormToPayload, serviceToForm,
   type ServiceCatalogueItem, type ServiceFormInput,
 } from "./service.ts";
 
@@ -93,9 +93,7 @@ test("validateServiceForm: opening qty/cost only checked for goods, non-negative
 
 test("serviceFormToPayload maps rupees → integer paise, blanks → undefined, carries client_id + kind", () => {
   const p = serviceFormToPayload(
-    form({ rate: "50000.50", purchasePrice: "30000", description: " audit ", category: " Compliance " }),
-    CLIENT_ID,
-  );
+    form({ rate: "50000.50", purchasePrice: "30000", description: " audit ", category: " Compliance " }), CLIENT_ID);
   assert.equal(p.client_id, CLIENT_ID);
   assert.equal(p.kind, "service");
   assert.equal(p.default_rate_paise, 5000050);
@@ -109,16 +107,14 @@ test("serviceFormToPayload maps rupees → integer paise, blanks → undefined, 
 
 test("serviceFormToPayload only sends unit/opening balance for goods, never services", () => {
   const goodPayload = serviceFormToPayload(
-    form({ kind: "good", unit: "kgs", openingQty: "100", openingCost: "5000" }), CLIENT_ID,
-  );
+    form({ kind: "good", unit: "kgs", openingQty: "100", openingCost: "5000" }), CLIENT_ID);
   assert.equal(goodPayload.unit, "kgs");
   assert.equal(goodPayload.opening_qty_units, 100);
   assert.equal(goodPayload.opening_cost_paise, 500000);
 
   // Same field values, but kind=service — none of them may leak onto the payload.
   const servicePayload = serviceFormToPayload(
-    form({ kind: "service", unit: "kgs", openingQty: "100", openingCost: "5000" }), CLIENT_ID,
-  );
+    form({ kind: "service", unit: "kgs", openingQty: "100", openingCost: "5000" }), CLIENT_ID);
   assert.equal(servicePayload.unit, undefined);
   assert.equal(servicePayload.opening_qty_units, undefined);
   assert.equal(servicePayload.opening_cost_paise, undefined);
@@ -129,8 +125,7 @@ test("serviceFormToPayload only sends unit/opening balance for goods, never serv
 
 test("serviceFormToPayload only sends opening_balance_date for goods, and only when set", () => {
   const dated = serviceFormToPayload(
-    form({ kind: "good", openingQty: "10", openingCost: "500", openingBalanceDate: "2025-04-01" }), CLIENT_ID,
-  );
+    form({ kind: "good", openingQty: "10", openingCost: "500", openingBalanceDate: "2025-04-01" }), CLIENT_ID);
   assert.equal(dated.opening_balance_date, "2025-04-01");
 
   // Blank date -> undefined, so the backend's own FY-start default applies
@@ -140,8 +135,7 @@ test("serviceFormToPayload only sends opening_balance_date for goods, and only w
 
   // A service can never carry an opening_balance_date, same as unit/opening qty/cost.
   const service = serviceFormToPayload(
-    form({ kind: "service", openingBalanceDate: "2025-04-01" }), CLIENT_ID,
-  );
+    form({ kind: "service", openingBalanceDate: "2025-04-01" }), CLIENT_ID);
   assert.equal(service.opening_balance_date, undefined);
 });
 
@@ -255,10 +249,9 @@ const goodForm = (over: Partial<ServiceFormInput> = {}): ServiceFormInput => for
 });
 
 test("an edit sends null for each optional box the person emptied over a value on file", () => {
-  const p = serviceFormToPayload(
+  const p = serviceFormToEdit(
     goodForm({ description: "  ", hsn_sac: "", unit: "", category: "", notes: "", purchasePrice: "", reorderLevel: "",
-               alternateUnit: "", unitsPerAlternate: "" }),
-    CLIENT_ID, goodOnFile());
+               alternateUnit: "", unitsPerAlternate: "" }), goodOnFile());
   assert.equal(p.description, null);
   assert.equal(p.hsn_sac, null);
   assert.equal(p.unit, null);
@@ -279,14 +272,13 @@ test("an edit sends null for each optional box the person emptied over a value o
 test("an edit sends nothing for an empty box that had nothing on file, and the value for a box that holds one", () => {
   const bare = goodOnFile({ description: null, hsn_sac: "", unit: null, category: null, notes: null, purchase_price_paise: null,
                             reorder_level_units: null, alternate_unit: null, units_per_alternate: null });
-  const p = serviceFormToPayload(
+  const p = serviceFormToEdit(
     goodForm({ description: "", hsn_sac: "", unit: "", category: "", notes: "", purchasePrice: "", reorderLevel: "",
-               alternateUnit: "", unitsPerAlternate: "" }),
-    CLIENT_ID, bare);
+               alternateUnit: "", unitsPerAlternate: "" }), bare);
   for (const key of ["description", "hsn_sac", "unit", "category", "notes", "purchase_price_paise", "reorder_level_units", "alternate_unit"] as const) {
     assert.equal(p[key], undefined, key);
   }
-  const kept = serviceFormToPayload(goodForm(), CLIENT_ID, goodOnFile());
+  const kept = serviceFormToEdit(goodForm(), goodOnFile());
   assert.equal(kept.description, "TMT bar 12mm");
   assert.equal(kept.hsn_sac, "7214");
   assert.equal(kept.unit, "KGS");
@@ -297,17 +289,17 @@ test("an edit sends nothing for an empty box that had nothing on file, and the v
 });
 
 test("a stored purchase price of zero is nothing to take away, a typed zero over a real price takes it away, and a reorder level of zero is a level", () => {
-  assert.equal(serviceFormToPayload(goodForm({ purchasePrice: "" }), CLIENT_ID, goodOnFile({ purchase_price_paise: 0 })).purchase_price_paise, undefined);
-  assert.equal(serviceFormToPayload(goodForm({ purchasePrice: "0" }), CLIENT_ID, goodOnFile()).purchase_price_paise, null);
+  assert.equal(serviceFormToEdit(goodForm({ purchasePrice: "" }), goodOnFile({ purchase_price_paise: 0 })).purchase_price_paise, undefined);
+  assert.equal(serviceFormToEdit(goodForm({ purchasePrice: "0" }), goodOnFile()).purchase_price_paise, null);
   // Zero is "tell me when it runs out": typed, it is sent as 0; on file and emptied, it is taken away.
-  assert.equal(serviceFormToPayload(goodForm({ reorderLevel: "0" }), CLIENT_ID, goodOnFile()).reorder_level_units, 0);
-  assert.equal(serviceFormToPayload(goodForm({ reorderLevel: "" }), CLIENT_ID, goodOnFile({ reorder_level_units: 0 })).reorder_level_units, null);
+  assert.equal(serviceFormToEdit(goodForm({ reorderLevel: "0" }), goodOnFile()).reorder_level_units, 0);
+  assert.equal(serviceFormToEdit(goodForm({ reorderLevel: "" }), goodOnFile({ reorder_level_units: 0 })).reorder_level_units, null);
 });
 
 test("a box the form does not draw is never sent as null: a service's unit, reorder level and alternate unit", () => {
   // A service on file with a legacy unit, a level and an alternate unit; the form draws none of those boxes for a service.
   const onFile = item({ kind: "service", unit: "OTH", reorder_level_units: 5, alternate_unit: "BOX", units_per_alternate: 2 });
-  const p = serviceFormToPayload(form({ kind: "service", unit: "", reorderLevel: "", alternateUnit: "" }), CLIENT_ID, onFile);
+  const p = serviceFormToEdit(form({ kind: "service", unit: "", reorderLevel: "", alternateUnit: "" }), onFile);
   assert.equal(p.unit, undefined);
   assert.equal(p.reorder_level_units, undefined);
   assert.equal(p.alternate_unit, undefined);
@@ -317,12 +309,20 @@ test("a create never sends null, whatever is empty", () => {
   const p = serviceFormToPayload(goodForm({ description: "", hsn_sac: "", unit: "", category: "", notes: "", purchasePrice: "",
                                             reorderLevel: "", alternateUnit: "", unitsPerAlternate: "" }), CLIENT_ID);
   assert.equal(Object.values(p).some((v) => v === null), false);
-  assert.equal(Object.values(serviceFormToPayload(goodForm(), CLIENT_ID, null)).some((v) => v === null), false);
+  assert.equal(Object.values(serviceFormToPayload(goodForm(), CLIENT_ID)).some((v) => v === null), false);
 });
 
-test("the product form hands the item it opened to the payload builder on an edit", () => {
+test("an edit sends neither the client nor the kind, and reads the boxes by the kind the item has", () => {
+  const p = serviceFormToEdit(goodForm({ kind: "service" }), goodOnFile());
+  assert.equal("kind" in p || "client_id" in p, false);
+  assert.equal(p.unit, "KGS", "a product's own unit is kept, whatever the form's kind says");
+  assert.equal(p.reorder_level_units, 25);
+});
+
+test("the product form sends an edit from the item it opened, and its kind cannot be chosen again", () => {
   const src = readFileSync(new URL("../../components/catalogue/ProductServiceFormModal.tsx", import.meta.url), "utf8");
-  assert.match(src, /serviceFormToPayload\(form, clientId, existing\)/);
+  assert.match(src, /serviceCatalogue\.update\(existing\.id, serviceFormToEdit\(form, existing\)\)/);
+  assert.match(src, /<Select value=\{form\.kind\}[^>]*disabled=\{!!existing\}/);
 });
 
 test("a capital good reads as one, sends its unit and none of a product's stock boxes (migration 816, POST-A-662)", () => {
@@ -342,8 +342,8 @@ test("a capital good reads as one, sends its unit and none of a product's stock 
 test("an item's sales ledger is sent when chosen, taken away when emptied over one on file, and left alone when there was none", () => {
   assert.equal(serviceFormToPayload(form({ incomeAccountId: "a4" }), CLIENT_ID).income_account_id, "a4");
   assert.equal(serviceFormToPayload(form(), CLIENT_ID).income_account_id, undefined);
-  assert.equal(serviceFormToPayload(form(), CLIENT_ID, item({ income_account_id: "a4" })).income_account_id, null);
-  assert.equal(serviceFormToPayload(form(), CLIENT_ID, item()).income_account_id, undefined);
+  assert.equal(serviceFormToEdit(form(), item({ income_account_id: "a4" })).income_account_id, null);
+  assert.equal(serviceFormToEdit(form(), item()).income_account_id, undefined);
   assert.equal(serviceToForm(item({ income_account_id: "a4" })).incomeAccountId, "a4");
   assert.equal(serviceToForm(item()).incomeAccountId, "");
 });

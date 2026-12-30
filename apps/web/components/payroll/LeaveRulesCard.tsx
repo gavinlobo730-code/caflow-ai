@@ -227,7 +227,7 @@ function KindForm({ setup, start, isNew, busy, onSave, onCancel }: {
           <Input value={d.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} size="sm" className="mt-1" />
         </label>
         <label className={LABEL}>On the attendance sheet it is
-          <Select value={d.counts_as} onChange={(e) => set({ counts_as: e.target.value, ...(e.target.value === "unpaid" ? { gives: "none" as LeaveGives } : {}) })} size="sm" className="mt-1">
+          <Select value={d.counts_as} onChange={(e) => set({ counts_as: e.target.value as LeaveKindInput["counts_as"], ...(e.target.value === "unpaid" ? { gives: "none" as LeaveGives } : {}) })} size="sm" className="mt-1">
             {setup.counts_as.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
           </Select>
         </label>

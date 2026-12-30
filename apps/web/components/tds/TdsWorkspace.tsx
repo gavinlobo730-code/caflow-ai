@@ -42,8 +42,13 @@ import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 import { formatDate } from "@/lib/dates/format";
+import type { Answer, Body } from "@/lib/api/contract";
 
 // Each tab's own code is loaded when the tab is opened (POST-A-133): it is no part of what the screen loads first.
+type NewReturn = Body<"POST /api/tds-workspace/returns">;
+type BuiltReturn = Body<"POST /api/tds-workspace/returns/build">;
+type Quarter = Answer<"POST /api/tds-workspace/certificates", "quarter">;
+
 const DeclarationsTab = dynamic(() => import("@/components/tds/DeclarationsTab"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the declarations"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -386,7 +391,8 @@ function ChallansTab({ clientId }: { clientId: string }) {
     if (dates.first ?? challanMissing) { refusal.refuse(); return; }
     // Rupees typed, integer paise sent, through the exact parser rather than
     // parseInt (which would read "1,24,500" as 1) or Math.round(x * 100).
-    const amount = paiseFromRupeeInput(form.amount_rupees);
+    const { amount_rupees, ...challan } = form;
+    const amount = paiseFromRupeeInput(amount_rupees);
     if (amount === null || amount < 0) {
       toast({ title: "Amount must be a non-negative amount in rupees, e.g. 124500 or 124500.50.", variant: "destructive" });
       return;
@@ -396,7 +402,7 @@ function ChallansTab({ clientId }: { clientId: string }) {
       // THE RESULT IS READ. It was awaited and dropped, so a refusal closed the form, emptied it, and the challan the CA believed was recorded was not.
       const res = await apiFetch("/api/tds-workspace/challans", {
         method: "POST",
-        body: JSON.stringify({ ...form, client_id: clientId, amount_paise: amount }),
+        body: JSON.stringify({ ...challan, client_id: clientId, amount_paise: amount } satisfies Body<"POST /api/tds-workspace/challans">),
       });
       if (!res?.success) {
         setSaveError(res?.error ?? "The challan was not recorded.");
@@ -557,13 +563,13 @@ function ReturnsTab({ clientId }: { clientId: string }) {
   // The server stopped the list at its ceiling and said so.
   const [more, setMore] = useState(false);
   const [showNew, setShowNew] = useState(false);
-  const [form, setForm] = useState({ return_type: "26Q", quarter: "Q1", financial_year: "" });
+  const [form, setForm] = useState<Omit<NewReturn, "client_id">>({ return_type: "26Q", quarter: "Q1", financial_year: "" });
 
   // No filing walk-through is offered for a TDS statement: no software can file one, so the owner retired it on 16-12-2026
   // (POST-A-476). The CA files on the portal and records it here.
 
   const [showCompute, setShowCompute] = useState(false);
-  const [computeForm, setComputeForm] = useState({
+  const [computeForm, setComputeForm] = useState<Pick<BuiltReturn, "return_type" | "financial_year"> & { quarter: Quarter; tan: string; deductor_name: string; deductor_pan: string; deductor_address: string }>({
     return_type: "26Q", quarter: "Q1", financial_year: "",
     tan: "", deductor_name: "", deductor_pan: "", deductor_address: "",
   });
@@ -658,7 +664,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch("/api/tds-workspace/returns", {
         method: "POST",
-        body: JSON.stringify({ ...form, client_id: clientId }),
+        body: JSON.stringify({ ...form, client_id: clientId } satisfies Body<"POST /api/tds-workspace/returns">),
       });
       if (!res?.success) {
         setNewError(res?.error ?? "The return was not created.");
@@ -679,7 +685,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch(`/api/tds-workspace/returns/${id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status, ca_approved: true, ...(recordAnyway ? { acknowledge_incomplete: true } : {}) }),
+        body: JSON.stringify({ status, ca_approved: true, ...(recordAnyway ? { acknowledge_incomplete: true } : {}) } satisfies Body<"PATCH /api/tds-workspace/returns/{return_id}/status">),
       });
       // A statement the product holds back as incomplete, with the server's marker that the CA may record it anyway, is ASKED about (the second
       // confirmation below the table) and not shown as a failure (POST-A-402); any other refusal is said as it always was. The source guard holds
@@ -713,25 +719,24 @@ function ReturnsTab({ clientId }: { clientId: string }) {
     // One endpoint per statement, chosen by what the CA picked — never by the
     // browser inspecting the books. Rule 31A(1) routes a deduction by the
     // PAYEE's residency, and the server decides that from the vendor master.
-    const path = {
-      "24Q": "/api/tds/24q/from-books",
-      "27Q": "/api/tds/27q/from-books",
-    }[computeForm.return_type] ?? "/api/tds/26q/from-books";
+    const asked = {
+      client_id: clientId,
+      financial_year: computeForm.financial_year,
+      quarter: computeForm.quarter,
+      tan: computeForm.tan,
+      deductor_name: computeForm.deductor_name,
+      deductor_pan: computeForm.deductor_pan,
+      deductor_address: computeForm.deductor_address,
+    };
+    const ask = {
+      "24Q": () => apiFetch("/api/tds/24q/from-books", { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/tds/24q/from-books">) }, "read"),
+      "26Q": () => apiFetch("/api/tds/26q/from-books", { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/tds/26q/from-books">) }, "read"),
+      "27Q": () => apiFetch("/api/tds/27q/from-books", { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/tds/27q/from-books">) }, "read"),
+    };
     // A request that FAILS (a dropped connection, a proxy's page that arrives as a 200 and is not JSON, which `res.json()` rejects) is caught and said in the dialog, and the hold is released in
     // a `finally`: without them the dialog stayed on "Computing…" with Compute held until the page was loaded again (POST-A-403).
     try {
-      const r = await apiFetch(path, {
-        method: "POST",
-        body: JSON.stringify({
-          client_id: clientId,
-          financial_year: computeForm.financial_year,
-          quarter: computeForm.quarter,
-          tan: computeForm.tan,
-          deductor_name: computeForm.deductor_name,
-          deductor_pan: computeForm.deductor_pan,
-          deductor_address: computeForm.deductor_address,
-        }),
-      }, "read");
+      const r = await ask[computeForm.return_type]();
       if (r.success) setComputeResult(r.data as Record<string, unknown>);
       else setComputeError(r.error ?? `Couldn't compute Form ${computeForm.return_type} from books.`);
     } catch (e) {
@@ -759,7 +764,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
           deductor_name: computeForm.deductor_name,
           deductor_pan: computeForm.deductor_pan,
           deductor_address: computeForm.deductor_address,
-        }),
+        } satisfies Body<"POST /api/tds-workspace/returns/build">),
       });
       if (!res?.success) {
         // The dialog stays open with the computed statement in it: closing on a refusal lost it and read as a statement that was saved.
@@ -805,13 +810,13 @@ function ReturnsTab({ clientId }: { clientId: string }) {
             General Ledger.
           </p>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-            <Select aria-label="Return type" value={computeForm.return_type} onChange={(e) => chooseStatement({ return_type: e.target.value })} disabled={actionInFlight}
+            <Select aria-label="Return type" value={computeForm.return_type} onChange={(e) => chooseStatement({ return_type: e.target.value as BuiltReturn["return_type"] })} disabled={actionInFlight}
               className="py-1.5 w-auto">
               <option value="26Q">26Q (Form 140 from FY 2026-27) — Vendor / Non-Salary (residents)</option>
               <option value="27Q">27Q (Form 144 from FY 2026-27) — Payments to Non-Residents</option>
               <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary</option>
             </Select>
-            <Select aria-label="Quarter" value={computeForm.quarter} onChange={(e) => chooseStatement({ quarter: e.target.value })} disabled={actionInFlight}
+            <Select aria-label="Quarter" value={computeForm.quarter} onChange={(e) => chooseStatement({ quarter: e.target.value as Quarter })} disabled={actionInFlight}
               className="py-1.5 w-auto">
               {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q}>{q}</option>)}
             </Select>
@@ -978,11 +983,11 @@ function ReturnsTab({ clientId }: { clientId: string }) {
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">New TDS Return</p>
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
-            <Select aria-label="Return type" value={form.return_type} onChange={(e) => setForm((f) => ({ ...f, return_type: e.target.value }))}
+            <Select aria-label="Return type" value={form.return_type} onChange={(e) => setForm((f) => ({ ...f, return_type: e.target.value as NewReturn["return_type"] }))}
               className="py-1.5 w-auto">
               {["24Q", "26Q", "27Q"].map((t) => <option key={t}>{t}</option>)}
             </Select>
-            <Select aria-label="Quarter" value={form.quarter} onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
+            <Select aria-label="Quarter" value={form.quarter} onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value as Quarter }))}
               className="py-1.5 w-auto">
               {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q}>{q}</option>)}
             </Select>
@@ -1116,7 +1121,7 @@ function Form26ASTab({ clientId }: { clientId: string }) {
         // It carries the whole Form 26AS: the long bound (POST-A-470).
         signal: AbortSignal.timeout(LONG_REQUEST_BOUND_MS),
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, financial_year: fy, raw_data }),
+        body: JSON.stringify({ client_id: clientId, financial_year: fy, raw_data } satisfies Body<"POST /api/tds-workspace/form26as/upload">),
       });
       if (resp.success) setResult(resp.data);
       else setError(resp.error ?? "Upload failed");
@@ -1262,7 +1267,8 @@ function CertificatesTab({ clientId }: { clientId: string }) {
   useEffect(() => { load(); }, [load]);
 
   async function saveNew() {
-    const tdsAmount = paiseFromRupeeInput(form.tds_amount_rupees);
+    const { tds_amount_rupees, ...certificate } = form;
+    const tdsAmount = paiseFromRupeeInput(tds_amount_rupees);
     if (tdsAmount === null || tdsAmount < 0) {
       toast({ title: "TDS amount must be a non-negative amount in rupees, e.g. 12450 or 12450.50.", variant: "destructive" });
       return;
@@ -1278,8 +1284,8 @@ function CertificatesTab({ clientId }: { clientId: string }) {
         method: "POST",
         // A non-salary certificate is one per quarter's statement (Rule 31(3); Rule 215 from FY 2026-27), so it names its quarter;
         // Form 16 is annual and sends none (the server refuses a quarter on it).
-        body: JSON.stringify({ ...form, quarter: form.certificate_type === "16A" ? form.quarter : null, client_id: clientId,
-                               tds_amount_paise: tdsAmount }),
+        body: JSON.stringify({ ...certificate, quarter: form.certificate_type === "16A" ? (form.quarter as Quarter) : null, client_id: clientId,
+                               tds_amount_paise: tdsAmount } satisfies Body<"POST /api/tds-workspace/certificates">),
       });
       if (!res.success) { setSaveError(res.error ?? "Could not record the certificate."); return; }
     } catch (e) {
@@ -1609,7 +1615,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
           section: form.section, certificate_no: form.certificate_no.trim(),
           rate_bps: rateBps, valid_from: form.valid_from, valid_to: form.valid_to,
           ceiling_paise: ceiling,
-        }),
+        } satisfies Body<"POST /api/tds-workspace/lower-deduction-certificates">),
       });
       if (!res?.success) {
         failure = res?.error ?? "Couldn't save the certificate.";

@@ -51,6 +51,7 @@ import { Toast, fyRange, Receipt } from "@/components/sales/salesShared";
 import { statusWords } from "@/lib/text/statusWords";
 import { mainAction } from "@/lib/keys/onScreen";
 import { useAsksForNew } from "@/lib/keys/useAsksForNew";
+import type { Body } from "@/lib/api/contract";
 
 /** A receipt in a currency other than the rupee (POST-A-752). A receipt with no currency recorded is a rupee one, as the server writes it. */
 function isForeignReceipt(r: Receipt): boolean {
@@ -192,7 +193,7 @@ export default function Receipts({
     try {
       const token = await getAuthToken();
       const result = await apiCall(`/api/receipts/${r.id}/reverse`, "POST",
-        { reversal_date: todayIstISO() }, token, { timeoutMs: HELD_DIALOG_MS });
+        { reversal_date: todayIstISO() } satisfies Body<"POST /api/receipts/{receipt_id}/reverse">, token, { timeoutMs: HELD_DIALOG_MS });
       if (!result.success) throw new Error(result.error ?? "Failed to reverse receipt");
       showToast(`${r.receipt_no} reversed — journal and allocations rolled back`, "success");
       load();
@@ -215,7 +216,7 @@ export default function Receipts({
     const rowWords = (r: (typeof records)[number]) =>
       `Receipt from "${customers.find((c) => c.id === r.customer_id)?.name ?? "a customer"}" on ${formatDate(r.receipt_date)}`;
     for (const [i, rec] of records.entries()) {
-      const result = await apiCall("/api/receipts/", "POST", rec, token, { saveKey: keys[i] });
+      const result = await apiCall("/api/receipts/", "POST", rec satisfies Body<"POST /api/receipts/">, token, { saveKey: keys[i] });
       if (!result.success) errors.push(`${rowWords(rec)}: ${result.error ?? "failed to create"}`);
       else if (wasReplayed(result.data)) already.push(rowWords(rec));
       else imported++;
@@ -711,7 +712,7 @@ function ReceiptForm({
           ...(tdsPaise > 0 ? { tds_paise: tdsPaise } : {}),
           ...(isForeign && tdsForeignMinor > 0 ? { tds_txn: tdsForeignMinor } : {}),
           // Sent only when something is written off, with what it is; the server applies the rules (POST-B-172).
-          ...(!isForeign && writeoffPaise > 0 ? { writeoff_paise: writeoffPaise, writeoff_kind: writeoffKind } : {}),
+          ...(!isForeign && writeoffPaise > 0 ? { writeoff_paise: writeoffPaise, writeoff_kind: writeoffKind || null } : {}),
           payment_mode: paymentMode,
           bank_account_id: bankAccountId || undefined,
           reference_no: referenceNo.trim() || undefined,
@@ -742,7 +743,7 @@ function ReceiptForm({
               }
             : {}),
           ...registrationPayload(registrations.list, chosenRegistration, null),
-        },
+        } satisfies Body<"POST /api/receipts/">,
         token
       , { timeoutMs: HELD_DIALOG_MS, saveKey: saveKey.current() });
       if (!result.success) throw new Error(result.error ?? "Failed to record receipt");
@@ -1029,7 +1030,7 @@ function ReceiptForm({
               <div key={inv.id} className="flex items-center gap-3">
                 <span className="text-xs text-ps-label flex-1">
                   {inv.invoice_no} — {formatDate(inv.invoice_date)} — {fmtAmt(invoiceOutstanding(inv))} due
-                  {isForeign && inv.exchange_rate && (
+                  {isForeign && inv.exchange_rate != null && (
                     <span className="ml-1 text-3xs text-ps-hint">(booked @ {inv.exchange_rate})</span>
                   )}
                   <span className={`ml-2 px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[inv.status]}`}>

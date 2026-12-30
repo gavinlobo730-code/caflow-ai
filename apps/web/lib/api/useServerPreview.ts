@@ -12,7 +12,7 @@ export interface Preview<T> { data: T | null; loading: boolean; error: string | 
 const DEBOUNCE_MS = 400;
 
 /** `body` is what the save would send, or null while the form is not ready to be asked about. */
-export function useServerPreview<T>(path: string, body: Record<string, unknown> | null, failed: string): Preview<T> {
+export function useServerPreview<T>(path: string, body: object | null, failed: string): Preview<T> {
   const [state, setState] = useState<Preview<T>>({ data: null, loading: false, error: null });
   const seq = useRef(0);
   const key = body === null ? "" : JSON.stringify(body);

@@ -17,6 +17,7 @@ from fastapi import HTTPException
 
 import routers.ai_insights as ai
 import repositories.ai_insights_repository as repo_mod
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -126,8 +127,8 @@ def test_insight_scope_returns_none_for_a_missing_row(deny, monkeypatch):
 
 def test_acknowledging_another_clients_insight_is_refused(monkeypatch):
     monkeypatch.setattr(ai, "_assert_insight_scope", lambda user, iid: None)
-    out = ai.ack_insight("AI-THEIRS", current_user=USER)
-    assert out["success"] is False
+    out = answer(ai.ack_insight, "AI-THEIRS", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Insight not found"
 
 
@@ -140,8 +141,8 @@ def test_acknowledging_your_own_insight_still_works(monkeypatch):
 
 def test_dismissing_another_clients_insight_is_refused(monkeypatch):
     monkeypatch.setattr(ai, "_assert_insight_scope", lambda user, iid: None)
-    out = ai.dis_insight("AI-THEIRS", current_user=USER)
-    assert out["success"] is False
+    out = answer(ai.dis_insight, "AI-THEIRS", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Insight not found"
 
 

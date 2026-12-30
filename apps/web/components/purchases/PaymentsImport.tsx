@@ -13,6 +13,7 @@ import { apiCall, getAuthToken } from "@/lib/invoices/shared";
 import { formatPaise } from "@/lib/money/format";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
+import type { Body } from "@/lib/api/contract";
 
 export function PaymentsImport({ clientId, vendors, onClose, onImported }: { clientId: string; vendors: { id: string; name: string }[]; onClose: () => void; onImported: () => void }) {
   const [paidFrom, setPaidFrom] = useState("");
@@ -30,7 +31,7 @@ export function PaymentsImport({ clientId, vendors, onClose, onImported }: { cli
     const already: string[] = [], notes: string[] = [];
     let imported = 0;
     for (const [i, { payment, rows: from }] of payments.entries()) {
-      const res = await apiCall("/api/purchase-payments", "POST", payment, token, { saveKey: keys[i] });
+      const res = await apiCall("/api/purchase-payments", "POST", payment satisfies Body<"POST /api/purchase-payments">, token, { saveKey: keys[i] });
       if (!res.success) { errors.push(`${rowsText(from)}, ${named(payment)}: ${res.error ?? "not recorded"}`); continue; }
       if (wasReplayed(res.data)) { already.push(`Payment to ${named(payment)}`); continue; }
       imported++;

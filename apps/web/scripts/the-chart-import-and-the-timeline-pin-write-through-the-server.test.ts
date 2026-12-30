@@ -46,7 +46,7 @@ test("the chart import sends the whole file to the server's import door, and kee
   const page = read("app/accounting/coa-import/page.tsx");
   assert.match(page, /api\.accounting\.importAccounts\(preview\.map\(/);
   assert.match(page, /\? null : 0;/, "a request that got no answer leaves the count unknown, a refusal counts nothing");
-  assert.match(read("lib/api/index.ts"), /importAccounts: \(accounts: unknown\[\]\) =>[\s\S]{0,200}"\/api\/accounting\/accounts\/import"/);
+  assert.match(read("lib/api/index.ts"), /importAccounts: \(accounts: Body<"POST \/api\/accounting\/accounts\/import">\["accounts"\]\) =>[\s\S]{0,200}"\/api\/accounting\/accounts\/import"/);
 });
 
 test("the pin button calls the server's pin door and says a refusal", () => {

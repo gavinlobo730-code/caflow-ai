@@ -29,6 +29,7 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import { formatPaise } from "@/lib/services/formatting";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
+import type { Body } from "@/lib/api/contract";
 
 type Envelope = { success: boolean; data?: unknown; error?: string | null };
 type Fetcher = (path: string, opts?: RequestInit) => Promise<Envelope>;
@@ -125,9 +126,9 @@ export function EarlierInTheYearPanel({ clientId, apiFetch, mayRecord, mayRemove
     setBusy(true);
     setError(null);
     try {
-      const r = await apiFetch(PATH, { method: "PUT", body: JSON.stringify({
+      const r = await apiFetch("/api/tds-workspace/earlier-in-the-year", { method: "PUT", body: JSON.stringify({
         client_id: clientId, vendor_id: form.vendorId, financial_year: fy, section: form.section, credited_paise: credited, tds_paise: tds,
-        up_to: form.upTo, note: form.note.trim() || null }) });
+        up_to: form.upTo, note: form.note.trim() || null } satisfies Body<"PUT /api/tds-workspace/earlier-in-the-year">) });
       if (!r.success) { setError(r.error ?? "It was not recorded."); return; }
       setForm(null);
       setSaved("Recorded. It counts towards the supplier's limit from the next bill or payment.");

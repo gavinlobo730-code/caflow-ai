@@ -106,9 +106,8 @@ export function CostCentresTab({
     setReportError(null);
     try {
       const alloc = await api.accounting.costCentreAllocation(clientId, financialYear);
-      // The refusal path answers HTTP 200 with success:false, and a frontend
-      // ahead of its backend answers a payload without these keys — either
-      // would otherwise reach `.map` on undefined. See CLAUDE.md.
+      // A frontend ahead of its backend is answered a payload without these keys,
+      // which would otherwise reach `.map` on undefined. See CLAUDE.md.
       if (!alloc?.success) throw new Error(alloc?.error || "Could not load the departmental result");
       setReport(objectWithLists<CostCentreAllocationPayload>(
         alloc.data, "centres", "centres_with_no_activity", "notes"));

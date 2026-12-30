@@ -237,13 +237,12 @@ export function validateServiceForm(input: ServiceFormInput): ServiceFormValidat
   return { errors, ok: Object.keys(errors).length === 0 };
 }
 
-export interface ServicePayload {
-  client_id: string;
+/** What an edit of an item sends. Its client and its kind are the ones it was added with, and the server takes neither. */
+export interface ServiceEdit {
   name: string;
-  // `null` on the eight optional particulars below is "take away what is on file", and only an EDIT sends it (see
-  // `serviceFormToPayload`'s third argument); a create never does.
+  // `null` on the eight optional particulars below is "take away what is on file", and only an EDIT sends it (`serviceFormToEdit`);
+  // a create never does.
   description?: string | null;
-  kind: CatalogueKind;
   hsn_sac?: string | null;
   gst_rate_bps: number;
   default_rate_paise: number;
@@ -260,7 +259,23 @@ export interface ServicePayload {
   reorder_level_units?: number | null;
 }
 
-/** Map a validated form to the API create/update body (rupees → integer paise).
+/** What a new item sends. */
+export interface ServicePayload extends ServiceEdit {
+  client_id: string;
+  kind: CatalogueKind;
+}
+
+/** Map a validated form to the body a new item is made from (rupees → integer paise). */
+export function serviceFormToPayload(input: ServiceFormInput, clientId: string): ServicePayload {
+  return { client_id: clientId, kind: input.kind, ...particulars(input, null) };
+}
+
+/** Map a validated form to what an edit sends. The boxes are read by the kind the item HAS: it is fixed when the item is added (POST-A-033). */
+export function serviceFormToEdit(input: ServiceFormInput, onFile: ServiceCatalogueItem): ServiceEdit {
+  return particulars({ ...input, kind: onFile.kind ?? "service" }, onFile);
+}
+
+/** What the two have in common.
  * Unit and opening balance are only sent for goods — a service line has no
  * UQC and can't carry stock, so these fields never leak onto a service payload.
  *
@@ -271,8 +286,7 @@ export interface ServicePayload {
  * over a value that was on file is sent as `null` ("take this away"), and a box that is empty over nothing still sends
  * nothing. A box the form does not SHOW is never sent as null: the unit, the reorder level and the alternate unit are
  * drawn for a product only, so they clear only while the form says product. */
-export function serviceFormToPayload(input: ServiceFormInput, clientId: string,
-                                     onFile?: ServiceCatalogueItem | null): ServicePayload {
+function particulars(input: ServiceFormInput, onFile: ServiceCatalogueItem | null): ServiceEdit {
   const ratePaise = fieldPaise(input.rate);
   const purchasePaise = fieldPaise(input.purchasePrice);
   const isGood = input.kind === "good";
@@ -288,16 +302,14 @@ export function serviceFormToPayload(input: ServiceFormInput, clientId: string,
   // `Math.round(0.1 * 100)` and `bpsFromPercentInput("0.1")` disagreeing is
   // exactly the class of difference this module exists to remove.
   const gstBps = bpsFromPercentInput(String(input.gstRate || 0));
-  // On an edit, an empty box over a value on file is null; on a create (no `onFile`) it is undefined, as it always was.
+  // On an edit, an empty box over a value on file is null; on a create (`onFile` null) it is undefined, as it always was.
   const text = (now: string, was: string | null | undefined) => (onFile ? editedText(now, was) : now.trim() || undefined);
   const purchaseNow = purchasePaise !== null && purchasePaise > 0 ? purchasePaise : undefined;
   const reorderNow = isGood && reorderLevel !== null && reorderLevel >= 0 ? reorderLevel : undefined;
   const alternateNow = isGood && input.alternateUnit.trim() && alternateFactor !== null ? input.alternateUnit.trim() : undefined;
   return {
-    client_id: clientId,
     name: input.name.trim(),
     description: text(input.description, onFile?.description),
-    kind: input.kind,
     hsn_sac: text(input.hsn_sac, onFile?.hsn_sac),
     gst_rate_bps: gstBps ?? 0,
     default_rate_paise: ratePaise !== null && ratePaise > 0 ? ratePaise : 0,

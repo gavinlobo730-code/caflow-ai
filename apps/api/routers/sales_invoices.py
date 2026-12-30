@@ -13,6 +13,8 @@ from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ValidationError as PydanticValidationError
+from models.answers import answers
+from models.money_answers import SalesInvoiceDetail, SalesInvoiceWithLines
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
 from models.invoices import SalesInvoiceIn, SalesInvoiceUpdateIn
@@ -554,7 +556,7 @@ def hsn_suggestions(
         raise HTTPException(status_code=500, detail="Unable to fetch HSN suggestions. Please try again.") from e
 
 
-@router.get("/")
+@router.get("/", responses=answers(list[SalesInvoiceWithLines]))
 def list_invoices(
     client_id: str = Query(..., description="CA client ID — required"),
     customer_id: Optional[str] = Query(None),
@@ -593,12 +595,10 @@ def list_invoices(
             if search:
                 result = [inv for inv in result if search.lower() in inv.get("invoice_no", "").lower()]
             result = result[offset:offset + limit]
-            # Attach lines
-            for inv in result:
-                inv["lines"] = [
-                    ln for ln in MOCK_SALES_INVOICE_LINES if ln["invoice_id"] == inv["id"]
-                ]
-            return api_response(True, result)
+            # Each with its lines, as the read below gives it, and without what the create said of itself.
+            return api_response(True, [
+                {**{k: v for k, v in inv.items() if k not in ("numbering_warning", "credit_limit")},
+                 "lines": [ln for ln in MOCK_SALES_INVOICE_LINES if ln["sales_invoice_id"] == inv["id"]]} for inv in result])
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1249,7 +1249,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         MOCK_SALES_INVOICES.append(invoice)
         for ln in computed_lines:
             ln["id"] = str(uuid.uuid4())
-            ln["invoice_id"] = invoice_id
+            ln["sales_invoice_id"] = invoice_id
             MOCK_SALES_INVOICE_LINES.append(ln)
         # Advisory only, and never stored: there is no column for it and there
         # should not be. It describes the moment the number was chosen.
@@ -1806,7 +1806,27 @@ def classification_notice(
             kind=ecommerce_supply, invoice_date=query_day(invoice_date, "invoice_date"), tax_paise=int(has_tax))})
 
 
-@router.get("/{invoice_id}")
+def _as_its_own_page_shows_it(invoice: dict, lines: list, *, db=None, firm_id: Optional[str] = None) -> dict:
+    """One invoice with its lines and everything the server says of it, each notice null where there is nothing to say (`models/money_answers.SalesInvoiceDetail`)."""
+    shown = {**invoice, "lines": lines, "customers": invoice.get("customers")}
+    treatment = _gst_treatment(shown)
+    return {
+        **shown,
+        "eway_assessment": _eway_assessment(lines),
+        "gst_treatment": treatment,
+        "cess_notice": cess_in_force.for_document(shown.get("invoice_date"), lines),
+        "classification_notice": supply_classification.classification_notice_for(shown),
+        "operator_notice": ecommerce_operator.notice_for(shown),
+        "document_notice": supply_document_service.question_for(db, firm_id, shown) if db is not None else None,
+        "irn_assessment": _irn_assessment(shown, treatment, db, firm_id),
+        # Resolve a human "Created By" for the detail view (UX only). Prefer the
+        # users table; fall back to the create event in the audit trail (covers
+        # invoices created before created_by was captured). Never fatal.
+        "created_by_name": _resolve_creator_name(db, str(shown["id"]), shown.get("created_by")) if db is not None else None,
+    }
+
+
+@router.get("/{invoice_id}", responses=answers(SalesInvoiceDetail))
 def get_invoice(
     invoice_id: str,
     current_user: dict = Depends(rbac("accounting", "read")),
@@ -1818,17 +1838,11 @@ def get_invoice(
             inv = next((i for i in MOCK_SALES_INVOICES if i["id"] == invoice_id), None)
             if not inv:
                 raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
-            inv["lines"] = [ln for ln in MOCK_SALES_INVOICE_LINES if ln["invoice_id"] == invoice_id]
-            inv["eway_assessment"] = _eway_assessment(inv["lines"])
-            inv["gst_treatment"] = _gst_treatment(inv)
-            inv["cess_notice"] = cess_in_force.for_document(inv.get("invoice_date"), inv["lines"])
-            inv["classification_notice"] = supply_classification.classification_notice_for(inv)
-            inv["operator_notice"] = ecommerce_operator.notice_for(inv)
             # No `db` in mock mode, so no recorded turnover: the answer is the
             # strict reading with the gap naming it, which is honest about a
             # fixture rather than asserting a figure nobody holds.
-            inv["irn_assessment"] = _irn_assessment(inv, inv["gst_treatment"])
-            return api_response(True, inv)
+            return api_response(True, _as_its_own_page_shows_it(
+                inv, [ln for ln in MOCK_SALES_INVOICE_LINES if ln["sales_invoice_id"] == invoice_id]))
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1851,20 +1865,7 @@ def get_invoice(
             .order("sort_order")
             .execute()
         )
-        invoice["lines"] = lines_resp.data or []
-        invoice["eway_assessment"] = _eway_assessment(invoice["lines"])
-        invoice["gst_treatment"] = _gst_treatment(invoice)
-        invoice["cess_notice"] = cess_in_force.for_document(invoice.get("invoice_date"), invoice["lines"])
-        invoice["classification_notice"] = supply_classification.classification_notice_for(invoice)
-        invoice["operator_notice"] = ecommerce_operator.notice_for(invoice)
-        invoice["document_notice"] = supply_document_service.question_for(db, current_user.get("firm_id"), invoice)
-        invoice["irn_assessment"] = _irn_assessment(
-            invoice, invoice["gst_treatment"], db, current_user.get("firm_id"))
-        # Resolve a human "Created By" for the detail view (UX only). Prefer the
-        # users table; fall back to the create event in the audit trail (covers
-        # invoices created before created_by was captured). Never fatal.
-        invoice["created_by_name"] = _resolve_creator_name(db, invoice_id, invoice.get("created_by"))
-        return api_response(True, invoice)
+        return api_response(True, _as_its_own_page_shows_it(invoice, lines_resp.data or [], db=db, firm_id=current_user.get("firm_id")))
     except HTTPException:
         raise
     except Exception as e:
@@ -2013,7 +2014,7 @@ def update_invoice(
                     _apply_due_date_credit_days(data, data.get("invoice_date") or inv.get("invoice_date"))
                     if line_units:
                         for ln in MOCK_SALES_INVOICE_LINES:
-                            if ln.get("id") in line_units and ln.get("invoice_id") == invoice_id:
+                            if ln.get("id") in line_units and ln.get("sales_invoice_id") == invoice_id:
                                 ln["unit"] = unit_recorded(line_units[ln["id"]])
                     MOCK_SALES_INVOICES[i] = {**inv, **data, "updated_at": datetime.now(timezone.utc).isoformat()}
                     return api_response(True, MOCK_SALES_INVOICES[i])
@@ -2445,7 +2446,7 @@ def issue_invoice(
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change.
         blockers = issue_readiness_service.blockers_for_sales_invoice(db, current_user.get("firm_id") or "", inv, first_only=True)
         if blockers:
-            return issue_readiness_service.refuse(blockers[0])
+            issue_readiness_service.refuse(blockers[0])
         updated_inv, journal_id = _post_and_mark_issued(db, current_user, inv, invoice_id)
 
         log_event(
@@ -3139,10 +3140,12 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
         },
     )
 
+    if not success:                 # the attempt is kept as a failed delivery above, and the person is told it did not go
+        raise HTTPException(status_code=502, detail=GENERIC_SEND_FAILURE_MESSAGE)
     final = (
         db.table("invoice_deliveries").select("*").eq("id", delivery_id).maybe_single().execute()
     ).data
-    return {"success": success, "data": final, "error": None if success else GENERIC_SEND_FAILURE_MESSAGE}
+    return api_response(True, final)
 
 
 @router.post("/{invoice_id}/send")

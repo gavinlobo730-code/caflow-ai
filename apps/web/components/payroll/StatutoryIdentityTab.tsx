@@ -16,6 +16,7 @@ import type { PTFilingFrequency, PTRegistration } from "@/components/payroll/PtR
 import { Button } from "@/components/ui/button";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { PayrollTextField, apiFetch, refusalText } from "@/components/payroll/payrollShared";
+import type { Body } from "@/lib/api/contract";
 
 // ─── Recording an EPFO filing ────────────────────────────────────────────────
 //
@@ -101,7 +102,7 @@ export function StatutoryIdentityTab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch<IdentityAnswer>("/api/payroll/statutory-identity", {
         method: "PUT",
-        body: JSON.stringify({ client_id: clientId, [name]: raw }),
+        body: JSON.stringify({ client_id: clientId, [name]: raw } satisfies Body<"PUT /api/payroll/statutory-identity">),
       });
       const body = res as unknown as { success?: boolean; error?: string; detail?: string };
       if (body?.success === false || !res?.data) {
@@ -138,7 +139,7 @@ export function StatutoryIdentityTab({ clientId }: { clientId: string }) {
           client_id: clientId, state,
           ptrc_number: ptForm.ptrc_number.trim(),
           ptec_number: ptForm.ptec_number.trim(),
-        }),
+        } satisfies Body<"PUT /api/payroll/statutory-identity/pt">),
       });
       const body = res as unknown as { success?: boolean; error?: string; detail?: string };
       if (body?.success === false) {

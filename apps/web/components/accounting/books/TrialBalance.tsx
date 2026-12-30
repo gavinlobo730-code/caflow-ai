@@ -12,7 +12,7 @@ import PeriodPicker from "@/components/PeriodPicker";
 import { splitPeriodColumns, type PeriodMode, type LedgerSpan } from "@/lib/dates/periods";
 import { readStatementShape, writeStatementShape, type StatementShape } from "@/lib/reports/statementShape";
 import { TableSkeleton } from "@/components/ui/skeleton";
-import { type TrialRow, type TBApiData } from "@/lib/accounting/statementShapes";
+import { type TrialRow } from "@/lib/accounting/statementShapes";
 import { NO_FILTER, accountCounts, filterNotice, filterRows, isFiltering, typeChoices, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
 import { ReportBasisNote, ReportBasisSwitch, useReportBasis } from "@/components/accounting/books/ReportBasis";
 import { ByGroupSwitch, StatementByGroup, useByGroup } from "@/components/accounting/StatementByGroup";
@@ -84,7 +84,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
     // Both bases are computed server-side from the same posted ledger, scoped to
     // this client (IT Act §145). The frontend only passes parameters (CLAUDE.md).
     try {
-      const res = (await cachedReport(
+      const res = await cachedReport(
         // Keyed on the as-of DATE, not the financial year: two periods ending on
         // different days are different statements, and an FY key would serve the
         // first one back for the second.
@@ -92,7 +92,7 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
         () => api.accounting.trialBalance({
           basis, as_of_date: asOf, start_date: periodStart, client_id: clientId }),
         { force },
-      )) as { success: boolean; data: TBApiData | null };
+      );
       if (res.success && res.data) {
         setRows(res.data.lines ?? []);
         setTotals({
