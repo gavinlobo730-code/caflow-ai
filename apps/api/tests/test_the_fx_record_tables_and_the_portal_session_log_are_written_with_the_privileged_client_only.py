@@ -58,6 +58,7 @@ EXPECTED_WRITERS = {
     # POST-A-095: the receipt service is not here. A foreign receipt's exchange difference is inserted by the database function
     # that records the receipt (migration 781), in the same transaction as the entry and the receipt.
     # POST-A-575: nor is a supplier payment, in either of its foreign shapes: migration 784's function inserts it with the payment.
+    # POST-A-585: nor is a note issued at the rate of its own day: migration 1006's function inserts its difference with its entry.
     "fx_adjustments": {REVAL: {"revalue"}},
     "fx_revaluations": {REVAL: {"revalue"}},
     "client_portal_sessions": {PORTAL: {"_touch_portal_session"}},

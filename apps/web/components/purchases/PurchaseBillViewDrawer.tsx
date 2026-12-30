@@ -26,8 +26,9 @@ import { SavedCessNotice } from "@/components/invoices/CessInForceNotice";
 import { RateListNotes } from "@/components/gst/RateListNotes";
 import { FormSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
-import { todayIstISO } from "@/lib/dates/format";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
+import { isAbroad, OwnCurrencyFigures, asBilled } from "@/components/documents/OwnCurrency";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import {
   ACTIVITY_NOT_YET_ASKED, activityItems, activityStatusOf, documentActivityUrl, emptyActivityLine, readDocumentActivity,
@@ -283,9 +284,9 @@ export function PurchaseBillViewDrawer({
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
-              <DetailRow label="Bill date" value={invoiceDay(bill)} />
-              {bill.supplier_invoice_date && <DetailRow label="Date in our books" value={bill.bill_date} />}
-              <DetailRow label="Due date" value={bill.due_date ?? "—"} />
+              <DetailRow label="Bill date" value={formatDate(invoiceDay(bill))} />
+              {bill.supplier_invoice_date && <DetailRow label="Date in our books" value={formatDate(bill.bill_date)} />}
+              <DetailRow label="Due date" value={formatDate(bill.due_date)} />
               <DetailRow label="Outstanding" value={fmt(outstanding)} />
               {(() => {
                 const days = bill.credit_days ?? (bill.due_date ? diffDaysISO(invoiceDay(bill), bill.due_date) : null);
@@ -312,7 +313,7 @@ export function PurchaseBillViewDrawer({
                   on the Payments tab. Received/partially-paid bills with an
                   outstanding balance only (a draft isn't posted; a paid bill
                   has nothing left to settle). */}
-              {(bill.status === "received" || bill.status === "partially_paid") && outstanding > 0 && (
+              {(bill.status === "received" || bill.status === "partially_paid") && outstanding > 0 && !isAbroad(bill) && (
                 <Action primary onClick={() => setPayOpen(true)} icon={<CreditCard size={12} />}>Record Payment</Action>
               )}
               {/* Debit Note — the AP mirror of the Sales drawer's Credit Note:
@@ -371,10 +372,10 @@ export function PurchaseBillViewDrawer({
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{fmt(l.rate_paise)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{asBilled(bill, l.rate_paise)}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.gst_rate_bps / 100}%</td>
                       <td className="px-2 py-1.5 text-right font-mono text-ps-ink">
-                        {l.line_total_paise != null ? fmt(l.line_total_paise) : "—"}
+                        {l.line_total_paise != null ? asBilled(bill, l.line_total_paise) : "—"}
                       </td>
                     </tr>
                   ))}
@@ -382,6 +383,9 @@ export function PurchaseBillViewDrawer({
               </table>
             </div>
           </section>
+
+          <OwnCurrencyFigures d={bill} what="The bill" rest={[{ label: "Outstanding", value: asBilled(bill, Math.max(0, bill.txn_outstanding ?? 0)) }]}
+            note="Record what you pay for it under Payments, which asks for the rate." />
 
           {/* ── GST / TDS breakdown ─────────────────────────────────────── */}
           <section className="space-y-1.5">

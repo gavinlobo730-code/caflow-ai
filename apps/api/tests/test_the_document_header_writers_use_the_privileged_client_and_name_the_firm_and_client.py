@@ -33,6 +33,7 @@ WHAT IS HELD (driven through the real routes on the e2e double)
 from __future__ import annotations
 
 import ast
+import sys
 from pathlib import Path
 
 import pytest
@@ -61,6 +62,9 @@ SETTLEMENT = {
 
 #: Functions that write a header through the door and write nothing directly.
 MOVED = {
+    # POST-A-585: a note's issue is one database transaction (`issue_note_atomic`, migration 1006): what it takes off its document or adds to it, its entry and its
+    # own status. The service and the four routes write no header at all, and stay on the list with a count of none so a header write that comes back is a red test.
+    ("services/note_settlement_service.py", "issue"),
     ("routers/credit_notes.py", "issue_credit_note"),
     ("routers/debit_notes.py", "issue_debit_note"),
     ("routers/purchase_credit_notes.py", "issue_purchase_credit_note"),
@@ -95,7 +99,7 @@ MOVED = {
     ("services/party_credit_service.py", "apply_credit"),
 }
 
-#: The three functions that hand the door a table held in a variable, because one body serves an invoice and a bill: every other call
+#: The functions that hand the door a table held in a variable, because one body serves an invoice and a bill: every other call
 #: names a literal header table. The door refuses a table that is not one of the six.
 TABLE_IN_A_VARIABLE = {
     ("services/bank_posting_service.py", "_settle_doc"),
@@ -213,7 +217,7 @@ def test_nothing_else_writes_a_header_directly_in_a_moved_function():
 
 def test_a_moved_function_goes_through_the_door_and_calls_it_for_every_move_it_makes():
     expected_calls = {
-        "issue_credit_note": 4, "issue_debit_note": 4, "issue_purchase_credit_note": 4, "issue_sales_debit_note": 4,
+        "issue_credit_note": 0, "issue_debit_note": 0, "issue_purchase_credit_note": 0, "issue_sales_debit_note": 0, "issue": 0,
         "issue_invoice": 0, "_post_and_mark_issued": 1, "cancel_invoice": 1, "repost_journal": 1, "receive_purchase_bill": 3, "cancel_purchase_bill": 1,
         "_create_foreign_payment": 0,
         "_adjust_invoice_paid": 1, "_adjust_bill_paid": 1, "create_payment_core": 0, "create_foreign_payment_core": 0,
@@ -260,10 +264,10 @@ def test_every_call_to_the_door_names_a_literal_header_table_the_firm_the_client
             assert {"firm_id", "client_id", "actor"} <= kws, f"{rel}:{node.lineno} names {sorted(kws)}"
             actor = next(k.value for k in node.keywords if k.arg == "actor")
             assert isinstance(actor, ast.Name), f"{rel}:{node.lineno} actor is not the person the caller was handed: {ast.unparse(actor)}"
-    # 16 in the four note routes, 7 in the invoice and bill lifecycle, 5 in the money paths (12 until the foreign receipt became one
-    # database transaction, POST-A-095; 11 until the four shapes of a supplier payment did, POST-A-575, and the bill's recomputing
-    # writer that nothing called went with them) and 3 in the bank and credit paths: a vacuous pass would find none
-    assert seen >= 31, seen
+    # 7 in the invoice and bill lifecycle, 5 in the money paths (12 until the foreign receipt became one database transaction, POST-A-095; 11 until the four shapes of a
+    # supplier payment did, POST-A-575, and the bill's recomputing writer that nothing called went with them) and 3 in the bank and credit paths; the four notes had 16
+    # until their issue became one too (POST-A-585). A vacuous pass would find none.
+    assert seen >= 15, seen
 
 
 def test_every_caller_of_an_actor_threaded_function_passes_the_actor_by_name():
@@ -560,7 +564,9 @@ def _filters(statement):
 
 
 @pytest.mark.parametrize("kind", sorted(KINDS))
-def test_issuing_a_note_writes_the_document_and_the_note_as_the_api_names_the_firm_and_the_client_and_audits_both(world, two_clients, kind):
+def test_issuing_a_note_moves_its_document_and_marks_it_inside_the_database_function_and_not_through_the_header_door(monkeypatch, world, two_clients, kind):
+    """POST-A-585. The document's move, the note's own status and its entry are one transaction (`issue_note_atomic`), so the API issues no header statement and the caller's
+    own sign-in is asked to write nothing. The row-level record of both changes is the database trigger's, which sees the person the ledger door carried."""
     db, build, issue, _ = world
     statements, attempts, audit_calls, install = two_clients
     spec = KINDS[kind]
@@ -568,96 +574,42 @@ def test_issuing_a_note_writes_the_document_and_the_note_as_the_api_names_the_fi
     before_status = _row(db, spec["doc"], doc["id"])["status"]
     assert before_status == ("paid" if not spec["reduces"] else before_status)
     install()
+    # The route's own record of who issued it. Three of the four note tables have no audit trigger, so for them this is the one there is.
+    monkeypatch.setattr(sys.modules[issue[kind].__module__], "log_event", lambda *a, **k: audit_calls.append((a, k)))
     result = issue[kind](note["id"], CALLER)
     assert result["success"] is True, result
     assert attempts == [], f"the caller's own client was asked to write a header: {attempts}"
-    writes = [s for s in statements if s["table"] in HEADER_TABLES]
-    assert {(s["label"], s["table"]) for s in writes} == {("privileged", spec["doc"]), ("privileged", spec["note"])}
-    for s in writes:
-        assert {("firm_id", FIRM), ("client_id", "CLI")} <= _filters(s), s
-    on_doc = next(s for s in writes if s["table"] == spec["doc"])
-    assert ("id", doc["id"]) in _filters(on_doc) and any(c == spec["col"] for _, c, _v in on_doc["filters"]), on_doc
-    assert on_doc["payload"][spec["col"]] == 100_000
-    assert on_doc["payload"]["status"] == "partially_paid" and _row(db, spec["doc"], doc["id"])["status"] == "partially_paid"
-    on_note = next(s for s in writes if s["table"] == spec["note"])
-    assert ("id", note["id"]) in _filters(on_note) and on_note["payload"]["status"] == "issued"
-    assert on_note["payload"]["applied_paise"] == 100_000
-    if kind != "credit_note":                                          # the credit note's header does not carry the journal link
-        assert on_note["payload"]["journal_entry_id"] and on_note["payload"]["journal_entry_id"] == _row(db, spec["note"], note["id"])["journal_entry_id"]
-    assert _row(db, spec["doc"], doc["id"])[spec["col"]] == 100_000
-    assert _row(db, spec["note"], note["id"])["status"] == "issued"
-    audited = {(a[1], a[2]): k for a, k in audit_calls if a[3] == "update"}
-    assert set(audited) == {(spec["doc_entity"], doc["id"]), (spec["note_entity"], note["id"])}
-    for (_entity, _id), k in audited.items():
-        assert k["actor_id"] == "auth-u1" and k["actor_email"] == "ca@f.test", k
-        assert k["old_data"] is not None and k["new_data"], k
-    assert audited[(spec["doc_entity"], doc["id"])]["new_data"][spec["col"]] == 100_000
-    assert audited[(spec["doc_entity"], doc["id"])]["old_data"][spec["col"]] == 0
-    assert audited[(spec["doc_entity"], doc["id"])]["old_data"]["status"] == before_status
-    assert audited[(spec["doc_entity"], doc["id"])]["new_data"]["status"] == "partially_paid"
-    assert audited[(spec["note_entity"], note["id"])]["old_data"]["status"] == "draft"
-    assert audited[(spec["note_entity"], note["id"])]["new_data"]["status"] == "issued"
-
-
-#: What each issue door answers a failure with: a 500, on the sales side and the purchase side alike, since each became error statuses (POST-A-033).
-FAILURE_STATUS = {"credit_note": 500, "sales_debit_note": 500, "debit_note": 500, "purchase_credit_note": 500}
+    assert [s for s in statements if s["table"] in HEADER_TABLES] == [], "the issue wrote a header in a statement of its own"
+    stored, moved = _row(db, spec["note"], note["id"]), _row(db, spec["doc"], doc["id"])
+    assert (moved[spec["col"]], moved["status"]) == (100_000, "partially_paid")
+    assert (stored["status"], stored["applied_paise"]) == ("issued", 100_000)
+    entry = _row(db, "journal_entries", stored["journal_entry_id"])
+    assert (entry["source_type"], entry["source_id"]) == (spec["note_entity"], note["id"])
+    (kept,) = db.table(spec["allocations"]).select("*").execute().data
+    assert kept["allocated_paise"] == 100_000
+    assert result["data"]["status"] == "issued" and result["data"]["applied_paise"] == 100_000
+    (said,) = [k for a, k in audit_calls if a[3] == "status_change" and a[2] == note["id"]]
+    assert said["actor_id"] == "auth-u1" and said["actor_email"] == "ca@f.test"
+    assert said["new_data"]["status"] == "issued" and said["new_data"]["journal_entry_id"] == stored["journal_entry_id"] and said["new_data"]["applied_paise"] == 100_000
 
 
 @pytest.mark.parametrize("kind", sorted(KINDS))
-def test_a_posting_that_fails_rolls_the_document_back_through_the_door_and_says_why(monkeypatch, world, two_clients, kind):
-    db, build, issue, journal = world
-    statements, attempts, audit_calls, install = two_clients
-    spec = KINDS[kind]
-    doc, note = build(kind)
-    before_status = _row(db, spec["doc"], doc["id"])["status"]
-    install()
-    from services.phase2_journal_service import phase2_journal_service
-
-    def boom(*a, **k):
-        raise RuntimeError("journal down")
-    monkeypatch.setattr(phase2_journal_service, journal[kind], boom)
-    result = answer(issue[kind], note["id"], CALLER)
-    assert result["success"] is False and result.get("status_code") == FAILURE_STATUS[kind]
-    assert attempts == []
-    assert _row(db, spec["doc"], doc["id"])[spec["col"]] == 0
-    assert _row(db, spec["doc"], doc["id"])["status"] == before_status
-    assert _row(db, spec["note"], note["id"])["status"] == "draft"
-    on_doc = [s for s in statements if s["table"] == spec["doc"]]
-    assert [s["payload"][spec["col"]] for s in on_doc] == [100_000, 0], on_doc
-    assert [s["payload"]["status"] for s in on_doc] == ["partially_paid", before_status], on_doc
-    assert all(s["label"] == "privileged" and {("firm_id", FIRM), ("client_id", "CLI"), ("id", doc["id"])} <= _filters(s) for s in on_doc)
-    rolled = [k for a, k in audit_calls if a[1] == spec["doc_entity"] and a[2] == doc["id"]]
-    assert len(rolled) == 2, rolled
-    assert "reason" not in rolled[0]["metadata"]
-    assert "journal could not be posted" in rolled[1]["metadata"]["reason"]
-    assert rolled[1]["new_data"][spec["col"]] == 0 and rolled[1]["old_data"][spec["col"]] == 100_000
-    assert rolled[1]["new_data"]["status"] == before_status and rolled[1]["old_data"]["status"] == "partially_paid"
-    assert all(k["actor_id"] == "auth-u1" and k["actor_email"] == "ca@f.test" for k in rolled), rolled
-
-
-@pytest.mark.parametrize("kind", sorted(KINDS))
-def test_an_application_that_cannot_be_recorded_rolls_the_document_back_through_the_door(world, two_clients, kind):
+def test_an_issue_that_fails_leaves_the_document_the_ledger_and_the_note_as_they_were_and_can_be_tried_again(world, two_clients, kind):
+    """Whatever fails, and the last step failed here with the entry already written, there is nothing to put back by hand; and a second try counts the note once."""
     db, build, issue, _ = world
-    statements, attempts, audit_calls, install = two_clients
+    _statements, attempts, _audit_calls, install = two_clients
     spec = KINDS[kind]
     doc, note = build(kind)
-    before_status = _row(db, spec["doc"], doc["id"])["status"]
-    install(fail_tables=(spec["allocations"],))
+    before, entries = dict(_row(db, spec["doc"], doc["id"])), len(db.table("journal_entries").select("*").execute().data)
+    install()
+    db.fail_issue_after_posting = True
     result = answer(issue[kind], note["id"], CALLER)
-    assert result["success"] is False and result.get("status_code") == FAILURE_STATUS[kind]   # the route answers its failure in words
-    assert attempts == []
-    assert _row(db, spec["doc"], doc["id"])[spec["col"]] == 0
-    assert _row(db, spec["doc"], doc["id"])["status"] == before_status
-    on_doc = [s for s in statements if s["table"] == spec["doc"]]
-    assert [s["payload"][spec["col"]] for s in on_doc] == [100_000, 0], on_doc
-    assert [s["payload"]["status"] for s in on_doc] == ["partially_paid", before_status], on_doc
-    assert all(s["label"] == "privileged" for s in on_doc)
-    rolled = [k for a, k in audit_calls if a[1] == spec["doc_entity"] and a[2] == doc["id"]]
-    assert len(rolled) == 2, rolled
-    assert "reason" not in rolled[0]["metadata"] and "could not be recorded" in rolled[1]["metadata"]["reason"], rolled
-    assert rolled[1]["new_data"][spec["col"]] == 0 and rolled[1]["old_data"][spec["col"]] == 100_000
-    assert rolled[1]["new_data"]["status"] == before_status and rolled[1]["old_data"]["status"] == "partially_paid"
-    assert all(k["actor_id"] == "auth-u1" and k["actor_email"] == "ca@f.test" for k in rolled), rolled
+    assert result["success"] is False and result.get("status_code") == 500
+    assert attempts == [] and _row(db, spec["doc"], doc["id"]) == before and _row(db, spec["note"], note["id"])["status"] == "draft"
+    assert len(db.table("journal_entries").select("*").execute().data) == entries and db.table(spec["allocations"]).select("*").execute().data == []
+    db.fail_issue_after_posting = False
+    assert issue[kind](note["id"], CALLER)["success"] is True
+    assert _row(db, spec["doc"], doc["id"])[spec["col"]] == 100_000 and len(db.table(spec["allocations"]).select("*").execute().data) == 1
 
 
 # ── the invoice and bill lifecycle: issue, repost, receive, cancel ──────────────────────────────────────────────

@@ -7,69 +7,57 @@ month with a purchase return more expense): the notes that change a supply's val
 figure on a screen is the failure that matters most.
 
 THE RULE, asserted three ways here and in the real-Postgres parity test:
-  1. the sign of each note kind is read OFF THE LEDGER'S OWN POSTING FUNCTIONS, not off a list in this file: the leg
-     that moves the revenue or expense account is found in the source of each journal function and its side decides;
+  1. the sign of each note kind is read OFF THE LEDGER'S OWN POSTING FUNCTION, not off a list in this file: the entry of
+     such a note is built, and the side of the leg that moves the revenue or expense account decides;
   2. the service's Python path reads each note table by its own date, issued (or applied) and not deleted, for the
      clients asked for, and joins a note to the line of the party it names;
   3. an answer from before migration 766 (no note keys) is passed through untouched, so a screen can tell "not read" from nil.
 """
 from __future__ import annotations
 
-import ast
-from pathlib import Path
-
 import pytest
 
+from domain.accounting.what_a_note_moves import of_a_note
 from domain.reporting import party_totals as rule
+from services import note_journal, note_kinds
 from services import report_transactions_service as svc
 from tests.test_report_transactions_service import FIRM, FakeDB, _bill, _sale
 
-API_ROOT = Path(__file__).resolve().parents[1]
-
-#: Which journal function posts which kind of note, and which account family its taxable leg moves.
+#: Which note each list of the statement holds, and which account family its taxable leg moves.
 POSTING = {
-    "sales_credit_notes": ("journal_for_credit_note", "sales_id"),
-    "sales_debit_notes": ("journal_for_sales_debit_note", "sales_id"),
-    "purchase_debit_notes": ("journal_for_debit_note", "purchases_id"),
-    "purchase_credit_notes": ("journal_for_purchase_credit_note", "purchases_id"),
+    "sales_credit_notes": (note_kinds.CREDIT_NOTE, "revenue"),
+    "sales_debit_notes": (note_kinds.SALES_DEBIT_NOTE, "revenue"),
+    "purchase_debit_notes": (note_kinds.DEBIT_NOTE, "purchases"),
+    "purchase_credit_notes": (note_kinds.PURCHASE_CREDIT_NOTE, "purchases"),
 }
 
 
-def _taxable_leg_side(function_name: str, account_var: str) -> str:
-    """'debit' or 'credit': the side the journal function puts on the revenue or expense account's line. A sales document's revenue may be
-    shared by several ledgers (POST-B-177): its lines are then written once, over `income_ledger.legs_of(<document>, sales_id, ...)`. A purchase note's cost
-    is shared by the cost centres its lines name (POST-A-965), over `centre_legs.in_one_ledger(<lines>, purchases_id, ...)`."""
-    tree = ast.parse((API_ROOT / "services" / "phase2_journal_service.py").read_text())
-    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == function_name)
-    sides: set[str] = set()
-    shared = {id(node.elt) for node in ast.walk(fn) if isinstance(node, (ast.ListComp, ast.GeneratorExp))
-              for call in ast.walk(node.generators[0].iter)
-              if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr in ("legs_of", "in_one_ledger")
-              and any(isinstance(a, ast.Name) and a.id == account_var for a in call.args)}
-    for node in ast.walk(fn):
-        if not isinstance(node, ast.Dict):
-            continue
-        d = {k.value: v for k, v in zip(node.keys, node.values, strict=True) if isinstance(k, ast.Constant)}
-        acct = d.get("account_id")
-        if not (id(node) in shared or (isinstance(acct, ast.Name) and acct.id == account_var)):
-            continue
-        for side in ("debit_paise", "credit_paise"):
-            v = d.get(side)
-            if v is not None and not (isinstance(v, ast.Constant) and v.value == 0):
-                sides.add(side.split("_")[0])
-    assert len(sides) == 1, f"{function_name} puts {account_var} on {sides or 'no side'}: the rule below cannot read it"
-    return sides.pop()
+class _Chart:
+    """A chart whose every ledger is its own name, so a leg can be told by where it went."""
+    def _find_account(self, _db, _firm, _client, pattern, *, system_key=None):
+        return system_key or {"%Purchase%": "purchases"}[pattern]
+
+    def input_tax_lines(self, *_a, **_k):
+        return []
+
+
+def _taxable_leg_side(kind, family: str) -> str:
+    """'debit' or 'credit': the side the entry of such a note really puts its taxable value on."""
+    note = {"taxable_amount_paise": 100_00, "total_paise": 100_00}
+    legs = note_journal.lines_for(_Chart(), None, kind, note, of_a_note(note, None, lowers=kind.lowers, is_bill=kind.is_bill), FIRM, "client")
+    mine = [leg for leg in legs if leg["account_id"] == family]
+    assert len(mine) == 1 and mine[0]["debit_paise"] + mine[0]["credit_paise"] == 100_00, legs
+    return "debit" if mine[0]["debit_paise"] else "credit"
 
 
 @pytest.mark.parametrize("kind", sorted(POSTING))
 def test_the_sign_of_each_note_is_the_side_the_ledger_posts_it_on(kind):
-    function_name, account_var = POSTING[kind]
-    side = _taxable_leg_side(function_name, account_var)
+    note, family = POSTING[kind]
+    side = _taxable_leg_side(note, family)
     # Revenue is a credit account (a credit adds to it, a debit takes from it); an expense is a debit account.
-    revenue = account_var == "sales_id"
-    adds = (side == "credit") if revenue else (side == "debit")
+    adds = (side == "credit") if family == "revenue" else (side == "debit")
     assert rule.NOTE_SIGNS[kind] == (1 if adds else -1), (
-        f"{function_name} posts the taxable value as a {side} on the {'revenue' if revenue else 'expense'} account, which "
+        f"a {note.note} puts the taxable value as a {side} on the {family} account, which "
         f"{'adds to' if adds else 'takes from'} it; the P&L Statement signs {kind} {rule.NOTE_SIGNS[kind]:+d}")
 
 

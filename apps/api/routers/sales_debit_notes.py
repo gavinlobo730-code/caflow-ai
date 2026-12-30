@@ -33,15 +33,15 @@ from decimal import Decimal
 from typing import ClassVar, FrozenSet, Optional, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
-from pydantic import BaseModel, field_validator
+from pydantic import field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
 from models.invoices import SalesNoteLineIn, registration_choice
+from models.note_rate import HowTheBooksTakeIt
 from domain.gst import compensation_cess
 from domain.gst.uqc import recorded as unit_recorded
-from domain.accounting import opening_documents as _opening
-from services.note_target_guard import assert_a_note_can_reach
+from services import note_kinds, note_money, note_question_service, note_settlement_service
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
@@ -55,7 +55,6 @@ from services import operator_supply_service
 from services import draft_document_lines
 from core.permissions import rbac
 from services.audit_service import log_document_edit, log_event
-from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
@@ -65,10 +64,9 @@ from services.timeline_service import timeline_service
 from services.numbering import sequence_after
 from core.ist_clock import fy_code, ist_fy_label
 from domain.money_sentence import rupee_whole_text
-from core.observability import capture_posting_failure
 
 
-class SalesDebitNoteIn(BaseModel):
+class SalesDebitNoteIn(HowTheBooksTakeIt):
     client_id: str
     customer_id: str
     debit_note_date: IsoDate  # YYYY-MM-DD
@@ -100,7 +98,7 @@ class SalesDebitNoteIn(BaseModel):
         return v
 
 
-class SalesDebitNoteUpdateIn(BaseModel):
+class SalesDebitNoteUpdateIn(HowTheBooksTakeIt):
     """The note can be cleared (POST-A-399): `notes` is typed by the person, is not a Rule 46 / s.34 particular and is a NULL-able column, so a
     request that sends it as null (or blank) takes it away (`models.clearable.patch_dict`). Everything else reads null as "not sent"."""
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"notes"})
@@ -262,13 +260,9 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):
         client_id = data["client_id"]
         assert_client_access(current_user, client_id)
         is_interstate = bool(data.get("is_interstate"))
-        computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
+        computed, *_ = _compute_lines(
             data.get("lines", []), is_interstate,
             owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
-        total_cess = compensation_cess.lines_cess(computed)
-        total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-        if total_paise <= 0:
-            raise HTTPException(status_code=422, detail="Debit note total must be positive.")
         period_validation_service.validate_posting_date(firm_id or "", data["debit_note_date"])
         # ...and not inside a period whose GSTR-1 has already been filed. The FY
         # lock above is the CA's own switch; this is the portal's. §34(3) makes a
@@ -287,16 +281,15 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):
         # half of the same line: `datetime.now(timezone.utc)` is still on
         # 31 March between 00:00 and 05:30 IST on 1 April.
         fy = fy_code(data["debit_note_date"])
+        # What it comes to, in rupees and in the invoice's own currency where that is another (POST-A-585).
+        money = note_money.for_a_new_note(None if _USE_MOCK else get_supabase(), note_kinds.SALES_DEBIT_NOTE, firm_id or "", client_id, data, computed)
 
         payload = {
             "firm_id": firm_id, "client_id": client_id, "customer_id": data["customer_id"],
             "sales_invoice_id": data.get("sales_invoice_id"),
             "debit_note_date": data["debit_note_date"], "reason": data.get("reason", ""),
             "notes": data.get("notes"),
-            "is_interstate": is_interstate,
-            "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-            "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-            "total_gst_paise": total_cgst + total_sgst + total_igst,
+            "is_interstate": is_interstate, **money,
             "status": "draft", "created_at": datetime.now(timezone.utc).isoformat(),
         }
         if _USE_MOCK:
@@ -350,7 +343,7 @@ def get_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("account
                 .eq("firm_id", current_user.get("firm_id")).is_("deleted_at", None).limit(1).execute())
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Debit note {sdn_id} not found")
-        d = resp.data[0]
+        d = note_question_service.as_its_own_page_shows_it(db, note_kinds.SALES_DEBIT_NOTE, resp.data[0])
         d["lines"] = db.table("sales_debit_note_lines").select("*").eq("debit_note_id", sdn_id).order("sort_order").execute().data or []
         return api_response(True, d)
     except HTTPException:
@@ -394,17 +387,8 @@ def update_sales_debit_note(sdn_id: str, data: SalesDebitNoteUpdateIn, current_u
                     computed = []
                     if lines_data is not None:
                         is_interstate = data.get("is_interstate", d.get("is_interstate", False))
-                        computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
-                            lines_data, is_interstate, owner=None)   # mock mode has no catalogue
-                        total_cess = compensation_cess.lines_cess(computed)
-                        total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-                        if total_paise <= 0:
-                            raise HTTPException(status_code=422, detail="Debit note total must be positive.")
-                        data.update({
-                            "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-                            "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-                            "total_gst_paise": total_cgst + total_sgst + total_igst,
-                        })
+                        computed, *_ = _compute_lines(lines_data, is_interstate, owner=None)   # mock mode has no catalogue
+                        note_money.rework(None, note_kinds.SALES_DEBIT_NOTE, "", d, data, computed)
                         MOCK_SALES_DEBIT_NOTE_LINES[:] = [l for l in MOCK_SALES_DEBIT_NOTE_LINES if l.get("debit_note_id") != sdn_id]
                         for ln in computed:
                             MOCK_SALES_DEBIT_NOTE_LINES.append({**ln, "debit_note_id": sdn_id})
@@ -443,20 +427,14 @@ def update_sales_debit_note(sdn_id: str, data: SalesDebitNoteUpdateIn, current_u
                 period_lock_service.assert_open(
                     get_supabase(), firm_id or "", d.get("client_id"), data["debit_note_date"], outward=True)
 
+        computed = None
         if lines_data is not None:
             is_interstate = data.get("is_interstate", d.get("is_interstate", False))
-            computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
+            computed, *_ = _compute_lines(
                 lines_data, is_interstate,
                 owner=ItemOwner.live(current_user.get("firm_id") or "", d.get("client_id") or ""))
-            total_cess = compensation_cess.lines_cess(computed)
-            total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-            if total_paise <= 0:
-                raise HTTPException(status_code=422, detail="Debit note total must be positive.")
-            data.update({
-                "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-                "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-                "total_gst_paise": total_cgst + total_sgst + total_igst,
-            })
+        note_money.rework(db, note_kinds.SALES_DEBIT_NOTE, firm_id or "", d, data, computed)
+        if computed is not None:
             income_ledger.put_on(db, firm_id or "", d.get("client_id") or "", computed, lines_data,
                                  invoice_id=data.get("sales_invoice_id", d.get("sales_invoice_id")))
             draft_document_lines.replace_draft_lines(db, "sales_debit_note", sdn_id, firm_id or "", computed, edited_by=current_user)
@@ -521,109 +499,21 @@ def issue_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("accou
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.
         draft_integrity_service.assert_draft_adds_up(db, draft_integrity.SALES_DEBIT_NOTE, sdn)
         operator_supply_service.refuse_tax_the_operator_pays(db, sdn)
-        client_id, sdn_total, inv_id = sdn.get("client_id", ""), int(sdn.get("total_paise") or 0), sdn.get("sales_invoice_id")
+        client_id = sdn.get("client_id", "")
 
-        # ── Apply to the linked invoice's receivable sub-ledger (CGST Act §34(3)),
-        # with rollback on failure. No ceiling check — increasing what's owed has
-        # no natural upper bound (unlike a credit note capped by net_outstanding).
-        prior_inv = None
-        if inv_id and sdn_total > 0:
-            # task #227 audit finding: CAS-guarded (mirrors credit_notes.py's
-            # identical fix and receipts._adjust_invoice_paid) — a plain
-            # read-then-write here raced with any CONCURRENT debit note issuance
-            # against the same invoice, silently losing whichever wrote second.
-            for _attempt in range(6):
-                inv_resp = (db.table("client_sales_invoices")
-                            .select("total_paise,paid_paise,credited_paise,debit_note_paise,status,is_opening,invoice_no,txn_currency")
-                            .eq("id", inv_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute())
-                if not inv_resp.data:
-                    raise HTTPException(status_code=422, detail="Linked invoice is not part of this client's books.")
-                inv = inv_resp.data[0]
-                # POST-A-579: see credit_notes.py. A debit note moves the rupee amount only.
-                assert_a_note_can_reach(inv, is_bill=False, note="debit note", number=inv.get("invoice_no") or inv_id, cannot="debit-note")
-                if _opening.carried_over(inv):
-                    raise HTTPException(status_code=422,
-                                        detail=_opening.note_refusal(_opening.RECEIVABLE))
-                total = int(inv.get("total_paise") or 0)
-                paid = int(inv.get("paid_paise") or 0)
-                credited = int(inv.get("credited_paise") or 0)
-                raw_debit_note = inv.get("debit_note_paise")   # CAS guard must match this exact stored value
-                prior_debit_note = int(raw_debit_note or 0)
-                new_debit_note = prior_debit_note + sdn_total
-                effective_total = total + new_debit_note
-                settled = paid + credited
-                new_status = "paid" if settled >= effective_total else ("partially_paid" if settled > 0 else inv.get("status"))
-                upd = update_header(
-                    db, "client_sales_invoices", inv_id,
-                    {"debit_note_paise": new_debit_note, "status": new_status},
-                    firm_id=firm_id, client_id=client_id, actor=current_user,
-                    expect={"debit_note_paise": raw_debit_note},
-                    before={"debit_note_paise": prior_debit_note, "status": inv.get("status")})
-                if upd.data:
-                    prior_inv = {"debit_note_paise": prior_debit_note, "status": inv.get("status")}
-                    break
-            else:
-                raise HTTPException(status_code=409, detail=f"Invoice {inv_id} is being updated concurrently — please retry.")
-            try:
-                privileged_for(db).table("sales_debit_note_allocations").insert({
-                    "firm_id": firm_id, "debit_note_id": sdn_id,
-                    "sales_invoice_id": inv_id, "allocated_paise": sdn_total,
-                }).execute()
-            except Exception:
-                update_header(
-                    db, "client_sales_invoices", inv_id,
-                    {"debit_note_paise": prior_debit_note, "status": prior_inv["status"]},
-                    firm_id=firm_id, client_id=client_id, actor=current_user,
-                    before={"debit_note_paise": new_debit_note, "status": new_status},
-                    reason="the sales debit note's application could not be recorded")
-                raise
-
-        # ── Post the GL journal (Dr Trade Receivables / Cr Sales / Cr GST Output).
-        # On failure, roll back the sub-ledger application so the books never go
-        # partial; the debit note stays a re-tryable draft.
-        try:
-            journal_id = phase2_journal_service.journal_for_sales_debit_note(
-                dn=sdn, firm_id=firm_id or "", client_id=client_id, created_by=current_user.get("id"),
-            )
-            if not journal_id:
-                raise RuntimeError("sales debit-note journal posting returned no id")
-        except Exception as jerr:
-            if prior_inv is not None and inv_id:
-                try:
-                    privileged_for(db).table("sales_debit_note_allocations").delete().eq("debit_note_id", sdn_id).eq("sales_invoice_id", inv_id).eq("firm_id", firm_id).execute()
-                    update_header(
-                        db, "client_sales_invoices", inv_id,
-                        {"debit_note_paise": prior_inv["debit_note_paise"], "status": prior_inv["status"]},
-                        firm_id=firm_id, client_id=client_id, actor=current_user,
-                        before={"debit_note_paise": new_debit_note, "status": new_status},
-                        reason="the sales debit note's journal could not be posted")
-                except Exception as swallowed:
-                    capture_posting_failure(swallowed, operation="sales_debit_note.allocation_rollback", firm_id=firm_id, debit_note_id=sdn_id, invoice_id=inv_id)
-            # A deliberate business-rule rejection (e.g. a locked-FY check inside the
-            # journal kernel) carries a real, actionable status+message the CA needs —
-            # collapsing it into "Please try again" is actively misleading, since
-            # retrying identical input will never succeed. Only a genuinely
-            # unexpected failure gets the safe generic message.
-            if isinstance(jerr, HTTPException):
-                _logger.error("issue_sales_debit_note: journal posting failed (HTTP %s); application rolled back: %s",
-                               jerr.status_code, jerr.detail)
-                raise
-            raise unexpected_failure("Unable to issue debit note. Please try again.", jerr, logger=_logger, where="issue_sales_debit_note: journal posting failed; application rolled back") from jerr
-
-        applied = sdn_total if (inv_id and sdn_total > 0) else 0
-        upd = update_header(
-            db, "sales_debit_notes", sdn_id,
-            {"status": "issued", "journal_entry_id": journal_id, "applied_paise": applied},
-            firm_id=firm_id, client_id=client_id, actor=current_user,
-            before={"status": sdn.get("status"), "journal_entry_id": sdn.get("journal_entry_id"),
-                    "applied_paise": sdn.get("applied_paise")})
-        updated = upd.data[0] if upd.data else {**sdn, "status": "issued", "applied_paise": applied}
+        # Put it on its invoice and post the journal (Dr Trade Receivables / Cr Sales / Cr GST Output), or neither. There is no ceiling: s.34(3) sets none on what is added.
+        journal_id, settled = note_settlement_service.issue(
+            db, note_kinds.SALES_DEBIT_NOTE, sdn,
+            lambda moves, issues: phase2_journal_service.journal_for_sales_debit_note(
+                dn=sdn, firm_id=firm_id or "", client_id=client_id, created_by=current_user.get("id"), moves=moves, issues=issues),
+            firm_id=firm_id or "", client_id=client_id, logger=_logger)
+        updated = note_kinds.as_issued(db, note_kinds.SALES_DEBIT_NOTE, sdn_id, firm_id=firm_id or "", client_id=client_id) or {**sdn, "status": "issued", **settled.columns}
 
         log_event(
             firm_id or "", "sales_debit_note", sdn_id,
             "status_change", actor_id=current_user.get("auth_user_id"),
             actor_email=current_user.get("email"),
-            new_data={"status": "issued", "journal_entry_id": journal_id, "applied_paise": applied},
+            new_data={"status": "issued", "journal_entry_id": journal_id, **settled.columns},
         )
         timeline_service.log_timeline_event(
             client_id=client_id, firm_id=firm_id or "", financial_year=ist_fy_label(updated.get("debit_note_date")),

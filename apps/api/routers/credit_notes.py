@@ -10,11 +10,12 @@ from decimal import Decimal
 from typing import ClassVar, FrozenSet, Optional, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
-from pydantic import BaseModel, field_validator
+from pydantic import field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
 from models.invoices import SalesNoteLineIn, registration_choice
+from models.note_rate import HowTheBooksTakeIt
 from core import db_provider
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
@@ -33,22 +34,20 @@ from services import draft_document_lines
 from core.permissions import rbac
 from core.db_provider import privileged_for
 from services.audit_service import log_document_edit, log_event
-from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
 from domain.accounting import opening_documents as _opening
-from services.note_target_guard import assert_a_note_can_reach
+from services import note_kinds, note_money, note_question_service, note_settlement_service
 from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
 from services.numbering import sequence_after
 from core.ist_clock import fy_code, ist_fy_label
-from domain.money_sentence import rupee_text, rupee_whole_text
-from core.observability import capture_posting_failure
+from domain.money_sentence import rupee_whole_text
 
 
-class CreditNoteIn(BaseModel):
+class CreditNoteIn(HowTheBooksTakeIt):
     client_id: str
     customer_id: str
     credit_note_date: IsoDate  # YYYY-MM-DD
@@ -83,7 +82,7 @@ class CreditNoteIn(BaseModel):
         return v
 
 
-class CreditNoteUpdateIn(BaseModel):
+class CreditNoteUpdateIn(HowTheBooksTakeIt):
     """The note can be cleared (POST-A-399): `notes` is typed by the person, is not a Rule 46 / s.34 particular and is a NULL-able column, so a
     request that sends it as null (or blank) takes it away (`models.clearable.patch_dict`). Everything else reads null as "not sent"."""
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"notes"})
@@ -427,15 +426,13 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
             chosen=data.get("registration_gstin"), on=data["credit_note_date"], note="credit note")
 
         # Compute lines (shared with the PATCH endpoint — see _compute_lines)
-        computed_lines, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
+        computed_lines, *_ = _compute_lines(
             lines_data, is_interstate, owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
         # The ledger each line takes from: the invoice's own, unless the line says another (POST-B-177).
         income_ledger.put_on(None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,   # type: ignore[possibly-undefined]
                              invoice_id=data.get("sales_invoice_id"))
-        total_cess = compensation_cess.lines_cess(computed_lines)
-        total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-        if total_paise <= 0:
-            raise HTTPException(status_code=422, detail="Credit note total must be positive.")
+        # What it comes to, in rupees and in the invoice's own currency where that is another (POST-A-585).
+        money = note_money.for_a_new_note(None if _USE_MOCK else db, note_kinds.CREDIT_NOTE, firm_id or "", client_id, data, computed_lines)  # type: ignore[possibly-undefined]
 
         # Validate posting date is not in a locked financial year (migration 020)
         period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
@@ -493,13 +490,7 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
                 "notes":                data.get("notes"),
                 "goods_returned":       data.get("goods_returned"),
                 "is_interstate":        is_interstate,
-                "taxable_amount_paise": total_taxable,
-                "cgst_paise":           total_cgst,
-                "sgst_paise":           total_sgst,
-                "igst_paise":           total_igst,
-                "cess_paise":           total_cess,
-                "total_paise":          total_paise,
-                "total_gst_paise":      total_cgst + total_sgst + total_igst,
+                **money,
                 "status":               "draft",
                 "created_at":           datetime.now(timezone.utc).isoformat(),
                 "lines":                computed_lines,
@@ -524,13 +515,7 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
             "reason":               data.get("reason", ""),
             "notes":                data.get("notes"),
             "is_interstate":        is_interstate,
-            "taxable_amount_paise": total_taxable,
-            "cgst_paise":           total_cgst,
-            "sgst_paise":           total_sgst,
-            "igst_paise":           total_igst,
-            "cess_paise":           total_cess,
-            "total_paise":          total_paise,
-            "total_gst_paise":      total_cgst + total_sgst + total_igst,
+            **money,
             "status":               "draft",
             "created_at":           datetime.now(timezone.utc).isoformat(),
         }
@@ -580,7 +565,7 @@ def get_credit_note(
                 .eq("firm_id", current_user.get("firm_id")).is_("deleted_at", None).limit(1).execute())
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Credit note {cn_id} not found")
-        cn = resp.data[0]
+        cn = note_question_service.as_its_own_page_shows_it(db, note_kinds.CREDIT_NOTE, resp.data[0])
         lines_resp = db.table("credit_note_lines").select("*").eq("credit_note_id", cn_id).order("sort_order").execute()
         cn["lines"] = lines_resp.data or []
         # §34(2), DERIVED ON EVERY READ RATHER THAN STORED. It is a function of
@@ -647,17 +632,8 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
                     computed = []
                     if lines_data is not None:
                         is_interstate = data.get("is_interstate", c.get("is_interstate", False))
-                        computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
-                            lines_data, is_interstate, owner=None)   # mock mode has no catalogue
-                        total_cess = compensation_cess.lines_cess(computed)
-                        total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-                        if total_paise <= 0:
-                            raise HTTPException(status_code=422, detail="Credit note total must be positive.")
-                        data.update({
-                            "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-                            "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-                            "total_gst_paise": total_cgst + total_sgst + total_igst,
-                        })
+                        computed, *_ = _compute_lines(lines_data, is_interstate, owner=None)   # mock mode has no catalogue
+                        note_money.rework(None, note_kinds.CREDIT_NOTE, "", c, data, computed)
                         MOCK_CREDIT_NOTE_LINES[:] = [l for l in MOCK_CREDIT_NOTE_LINES if l.get("credit_note_id") != cn_id]
                         for ln in computed:
                             MOCK_CREDIT_NOTE_LINES.append({**ln, "credit_note_id": cn_id})
@@ -696,20 +672,14 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
                 period_lock_service.assert_open(
                     get_supabase(), firm_id or "", c.get("client_id"), data["credit_note_date"], outward=True)
 
+        computed = None
         if lines_data is not None:
             is_interstate = data.get("is_interstate", c.get("is_interstate", False))
-            computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
+            computed, *_ = _compute_lines(
                 lines_data, is_interstate,
                 owner=ItemOwner.live(current_user.get("firm_id") or "", c.get("client_id") or ""))
-            total_cess = compensation_cess.lines_cess(computed)
-            total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-            if total_paise <= 0:
-                raise HTTPException(status_code=422, detail="Credit note total must be positive.")
-            data.update({
-                "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-                "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-                "total_gst_paise": total_cgst + total_sgst + total_igst,
-            })
+        note_money.rework(db, note_kinds.CREDIT_NOTE, firm_id or "", c, data, computed)
+        if computed is not None:
             income_ledger.put_on(db, firm_id or "", c.get("client_id") or "", computed, lines_data,
                                  invoice_id=data.get("sales_invoice_id", c.get("sales_invoice_id")))
             draft_document_lines.replace_draft_lines(db, "credit_note", cn_id, firm_id or "", computed, edited_by=current_user)
@@ -790,137 +760,22 @@ def issue_credit_note(
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.
         draft_integrity_service.assert_draft_adds_up(db, draft_integrity.CREDIT_NOTE, cn)
         operator_supply_service.refuse_tax_the_operator_pays(db, cn)
-        client_id, cn_total, inv_id = cn.get("client_id", ""), int(cn.get("total_paise") or 0), cn.get("sales_invoice_id")
+        client_id = cn.get("client_id", "")
 
-        # ── (C1) Apply the credit note to the linked invoice's SUB-LEDGER before
-        # posting to the GL, capturing prior values for rollback. A credit note may
-        # not exceed the invoice's net outstanding (CGST Act §34: it corrects an
-        # existing supply's value/tax and cannot exceed it). This keeps the invoice
-        # sub-ledger, the GL AR control (moved by the journal below) and the customer
-        # statement reconciled: invoice net outstanding = total − paid − credited.
-        prior_inv = None
-        # The supply's own date, for §34(2) below. Kept separately from
-        # `prior_inv`, which is a rollback snapshot of exactly the two columns
-        # the compensation writes back and must not grow a third.
-        supply_invoice: Optional[dict] = None
-        if inv_id and cn_total > 0:
-            # task #227 audit finding: CAS-guarded (mirrors receipts._adjust_invoice_paid
-            # and reversal_service's rollback helpers) — a plain read-then-write here
-            # raced with any CONCURRENT credit note issuance against the same invoice,
-            # silently losing whichever wrote second (a lost update to credited_paise,
-            # not merely a stale-ceiling read the outstanding check alone would catch).
-            for _attempt in range(6):
-                inv_resp = (db.table("client_sales_invoices")
-                            # invoice_date rides along free on a query that is
-                            # already made: §34(2)'s window runs from the
-                            # ORIGINAL SUPPLY's financial year, and issuing is
-                            # when the reduction actually reaches the books.
-                            .select("total_paise,paid_paise,credited_paise,debit_note_paise,status,invoice_date,invoice_no,txn_currency")
-                            .eq("id", inv_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute())
-                if not inv_resp.data:
-                    raise HTTPException(status_code=422, detail="Linked invoice is not part of this client's books.")
-                inv = inv_resp.data[0]
-                # A draft or cancelled invoice cannot be credited, and (POST-A-579) neither can one billed in a foreign currency: a
-                # credit note moves the rupee amount and carries no foreign one. Refused before anything is written.
-                assert_a_note_can_reach(inv, is_bill=False, note="credit note", number=inv.get("invoice_no") or inv_id, cannot="credit")
-                total       = int(inv.get("total_paise") or 0)
-                paid        = int(inv.get("paid_paise") or 0)
-                raw_credited = inv.get("credited_paise")   # CAS guard must match this exact stored value
-                credited    = int(raw_credited or 0)
-                # A sales debit note (CGST Act §34(3)) increases what's receivable
-                # before this credit note's own reduction is applied.
-                debit_noted = int(inv.get("debit_note_paise") or 0)
-                effective_total = total + debit_noted
-                net_outstanding = effective_total - paid - credited
-                if cn_total > net_outstanding:
-                    raise HTTPException(
-                        status_code=422,
-                        detail=(f"Credit note ({rupee_text(cn_total)}) exceeds the invoice's outstanding "
-                                f"({rupee_text(net_outstanding)})."),
-                    )
-                new_credited = credited + cn_total
-                settled = paid + new_credited
-                new_status = "paid" if settled >= effective_total else ("partially_paid" if settled > 0 else inv.get("status"))
-                upd = update_header(
-                    db, "client_sales_invoices", inv_id,
-                    {"credited_paise": new_credited, "status": new_status},
-                    firm_id=firm_id, client_id=client_id, actor=current_user,
-                    expect={"credited_paise": raw_credited},
-                    before={"credited_paise": credited, "status": inv.get("status")})
-                if upd.data:
-                    prior_inv = {"credited_paise": credited, "status": inv.get("status")}
-                    supply_invoice = {"invoice_date": inv.get("invoice_date")}
-                    break
-            else:
-                raise HTTPException(status_code=409, detail=f"Invoice {inv_id} is being updated concurrently — please retry.")
-            try:
-                _write_db().table("credit_note_allocations").insert({
-                    "firm_id": firm_id, "credit_note_id": cn_id,
-                    "sales_invoice_id": inv_id, "allocated_paise": cn_total,
-                }).execute()
-            except Exception:
-                update_header(
-                    db, "client_sales_invoices", inv_id,
-                    {"credited_paise": credited, "status": prior_inv["status"]},
-                    firm_id=firm_id, client_id=client_id, actor=current_user,
-                    before={"credited_paise": new_credited, "status": new_status},
-                    reason="the credit note's application could not be recorded")
-                raise
-
-        # ── Post the GL journal (Dr Sales Returns + Dr GST reversed / Cr Trade
-        # Receivables). On failure, roll back the sub-ledger application so the books
-        # never go partial; the credit note stays a re-tryable draft.
-        try:
-            journal_id = phase2_journal_service.journal_for_credit_note(
-                cn=cn, firm_id=firm_id or "", client_id=client_id, created_by=current_user.get("id"),
-            )
-            if not journal_id:
-                raise RuntimeError("credit-note journal posting returned no id")
-        except Exception as jerr:
-            if prior_inv is not None and inv_id:
-                try:
-                    (_write_db().table("credit_note_allocations").delete()
-                     .eq("credit_note_id", cn_id).eq("sales_invoice_id", inv_id).eq("firm_id", firm_id).execute())
-                    update_header(
-                        db, "client_sales_invoices", inv_id,
-                        {"credited_paise": prior_inv["credited_paise"], "status": prior_inv["status"]},
-                        firm_id=firm_id, client_id=client_id, actor=current_user,
-                        before={"credited_paise": new_credited, "status": new_status},
-                        reason="the credit note's journal could not be posted")
-                except Exception as swallowed:
-                    capture_posting_failure(swallowed, operation="credit_note.allocation_rollback", firm_id=firm_id, credit_note_id=cn_id, invoice_id=inv_id)
-            # A deliberate business-rule rejection (e.g. period_validation_service's
-            # locked-FY check inside the journal kernel) carries a real, actionable
-            # status+message the CA needs (e.g. "FY 2025-26 is locked for posting") —
-            # collapsing it into "Please try again" is actively misleading, since
-            # retrying identical input will never succeed. Only a genuinely
-            # unexpected failure gets the safe generic message.
-            if isinstance(jerr, HTTPException):
-                _logger.error("issue_credit_note: journal posting failed (HTTP %s); application rolled back: %s",
-                               jerr.status_code, jerr.detail)
-                raise
-            raise unexpected_failure("Unable to issue credit note. Please try again.", jerr, logger=_logger, where="issue_credit_note: journal posting failed; application rolled back") from jerr
-
-        # ── Mark the credit note issued and record how much was applied to invoices.
-        applied = cn_total if (inv_id and cn_total > 0) else 0
-        # No issued_at: credit_notes has never had that column, and PostgREST
-        # rejects the WHOLE update over one unknown name — so this statement
-        # failed every time, AFTER the GL journal above had already posted and
-        # committed. A credit note could not be issued: the ledger moved and
-        # the document stayed draft. The status flip is the fact, updated_at
-        # carries the time, and audit_log records who and when.
-        upd = update_header(
-            db, "credit_notes", cn_id,
-            {"status": "issued", "applied_paise": applied},
-            firm_id=firm_id, client_id=client_id, actor=current_user,
-            before={"status": cn.get("status"), "applied_paise": cn.get("applied_paise")})
-        updated_cn = upd.data[0] if upd.data else {**cn, "status": "issued", "applied_paise": applied}
+        # Put it against its invoice and post the journal (Dr Sales Returns + Dr GST reversed / Cr Trade Receivables), or neither: the invoice's sub-ledger, the ledger's
+        # receivables and the customer's statement then agree. What it is worth beyond what the invoice still owes stays on the note as the customer's credit.
+        journal_id, settled = note_settlement_service.issue(
+            db, note_kinds.CREDIT_NOTE, cn,
+            lambda moves, issues: phase2_journal_service.journal_for_credit_note(
+                cn=cn, firm_id=firm_id or "", client_id=client_id, created_by=current_user.get("id"), moves=moves, issues=issues),
+            firm_id=firm_id or "", client_id=client_id, logger=_logger)
+        updated_cn = note_kinds.as_issued(db, note_kinds.CREDIT_NOTE, cn_id, firm_id=firm_id or "", client_id=client_id) or {**cn, "status": "issued", **settled.columns}
 
         log_event(
             firm_id or "", "credit_note", cn_id,
             "status_change", actor_id=current_user.get("auth_user_id"),
             actor_email=current_user.get("email"),
-            new_data={"status": "issued", "journal_entry_id": journal_id, "applied_paise": applied},
+            new_data={"status": "issued", "journal_entry_id": journal_id, **settled.columns},
         )
         # Record timeline event for issued credit note
         timeline_service.log_timeline_event(
@@ -962,7 +817,7 @@ def issue_credit_note(
         # return, and a draft raised inside the window can be issued outside it.
         # Still a warning: the section bars the tax adjustment, not the document.
         updated_cn["section_34_2_warning"] = _section_34_2_warning(
-            db, firm_id or "", client_id, cn.get("credit_note_date") or "", supply_invoice)
+            db, firm_id or "", client_id, cn.get("credit_note_date") or "", settled.document)
         return api_response(True, updated_cn)
     except HTTPException:
         raise

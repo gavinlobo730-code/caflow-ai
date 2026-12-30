@@ -10,6 +10,7 @@
  */
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
+import { isAbroad, OwnCurrencyFigures, asBilled } from "@/components/documents/OwnCurrency";
 import { objectWithLists } from "@/lib/api/shape";
 import { errorMessage } from "@/lib/api";
 import { failureSentence, fetchBounded, plainFailure } from "@/lib/api/failureSentence";
@@ -42,7 +43,7 @@ import { RateListNotes } from "@/components/gst/RateListNotes";
 import { SavedClassificationNotice, SavedDocumentNotice, SavedOperatorNotice } from "@/components/invoices/ClassificationNotice";
 import { INVOICE_RECORDS_WINDOW, recordsReadNote, recordsUrl } from "@/lib/einvoice/invoiceRecords";
 import { readWindow } from "@/lib/lists/readWindow";
-import { todayIstISO } from "@/lib/dates/format";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
 import { GoodsReturnedChoice } from "@/components/inventory/GoodsReturnedChoice";
 import type { GoodsReturned } from "@/lib/inventory/goodsReturned";
@@ -283,8 +284,8 @@ export function InvoiceViewDrawer({
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
-              <DetailRow label="Invoice date" value={inv.invoice_date} />
-              <DetailRow label="Due date" value={inv.due_date ?? "—"} />
+              <DetailRow label="Invoice date" value={formatDate(inv.invoice_date)} />
+              <DetailRow label="Due date" value={formatDate(inv.due_date)} />
               <DetailRow label="Outstanding" value={fmt(outstanding)} />
               {(() => {
                 const days = inv.credit_days ?? (inv.due_date ? diffDaysISO(inv.invoice_date, inv.due_date) : null);
@@ -306,7 +307,7 @@ export function InvoiceViewDrawer({
               {actions.editDetails && summary && <Action onClick={() => onEdit(summary)} icon={<Pencil size={12} />}>Edit Details</Action>}
               {actions.issue && <Action primary onClick={() => onIssue(inv.id)} icon={<CheckCircle size={12} />}>Issue</Action>}
               {actions.delete && summary && <Action danger onClick={() => onDelete(summary)} icon={<Trash2 size={12} />}>Delete</Action>}
-              {actions.recordPayment && <Action primary onClick={() => setPayOpen(true)} icon={<CreditCard size={12} />}>Record Payment</Action>}
+              {actions.recordPayment && !isAbroad(inv) && <Action primary onClick={() => setPayOpen(true)} icon={<CreditCard size={12} />}>Record Payment</Action>}
               {actions.send && summary && <Action onClick={() => onSend(summary)} icon={<Send size={12} />}>{del.sent ? "Resend Email" : "Send Email"}</Action>}
               {actions.paymentLink && summary && <Action onClick={() => onPaymentLink(summary)} icon={<CreditCard size={12} />}>Payment Link</Action>}
               {actions.creditNote && <Action onClick={() => setCnOpen(true)} icon={<FilePlus2 size={12} />}>Credit Note</Action>}
@@ -350,15 +351,18 @@ export function InvoiceViewDrawer({
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.charge_kind ? "—" : l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{fmt(l.rate_paise)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{asBilled(inv, l.rate_paise)}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.gst_rate_bps / 100}%</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-ps-ink">{fmt(l.line_total_paise)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-ps-ink">{asBilled(inv, l.line_total_paise)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </section>
+
+          <OwnCurrencyFigures d={inv} what="The invoice" rest={[{ label: "Outstanding", value: asBilled(inv, Math.max(0, inv.txn_outstanding ?? 0)) }]}
+            note="Record the money received for it under Receipts, which asks for the rate." />
 
           {(inv.attachments ?? []).length > 0 && (
             <KeptDocuments clientId={clientId} value={inv.attachments ?? []} onChange={() => { /* read-only here: a draft's are changed in its editor */ }} readOnly onUnadded={() => {}} draft={inv.status === "draft"} />

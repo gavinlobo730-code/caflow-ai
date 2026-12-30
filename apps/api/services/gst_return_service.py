@@ -387,7 +387,7 @@ def _document_lines(db, table: str, fk: str, doc_ids: list[str], headers: Sequen
     to infer it from a nil.
 
     `headers` are the documents themselves, given where one may be billed in a foreign currency: its lines are then in that currency and
-    the return is in rupees (`domain/currency/lines_in_rupees`). A note cannot be raised in one, so its lines are always rupees."""
+    the return is in rupees (`domain/currency/lines_in_rupees`). A note's lines are in the currency of the document it corrects (POST-A-585)."""
     if not doc_ids:
         return {}
     from domain.gst.gstr1_builder import InvoiceLine
@@ -3126,10 +3126,10 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
             [r["id"] for r in invoices_raw if r.get("id")], invoices_raw),
         "credit_note": _document_lines(
             db, "credit_note_lines", "credit_note_id",
-            [r["id"] for r in cns_raw if r.get("id")]),
+            [r["id"] for r in cns_raw if r.get("id")], cns_raw),
         "debit_note": _document_lines(
             db, "sales_debit_note_lines", "debit_note_id",
-            [r["id"] for r in sdns_raw if r.get("id")]),
+            [r["id"] for r in sdns_raw if r.get("id")], sdns_raw),
     }
 
     def _to_gstr1(r: dict, doc_type: str) -> InvoiceForGSTR1:

@@ -27,6 +27,7 @@ from fastapi import HTTPException
 from core.authz import can_access_client
 from core.db_provider import privileged_for
 from domain.accounting.payment_account import resolve_payment_account
+from domain.currency.open_in_currency import as_expected, rupees_that_go_with, what_is_open
 from domain.day_text import day_text
 from services.audit_service import log_event
 from services.document_header_writer import update_header
@@ -616,17 +617,18 @@ def _plan_foreign_payment(db, firm_id: str, client_id: str, vendor_id: str, ccy:
                           *, one_bill: bool = False) -> tuple[list, int]:
     """What a foreign payment settles of each bill, from a read of the bill as it stands now.
 
-    Returns ([(bill row, foreign amount, rupees relieved)], total rupees relieved). Each bill is relieved at ITS OWN booking rate, and
-    the rupees are snapped to what is left of it when the foreign amount clears it, so a part-paid bill never ends paid with a rounding
-    residue. The rows are a READ: the function that records the payment compares each with the bill once it holds the lock (migration
-    784) and refuses the payment if it moved. `one_bill` only chooses the wording of a refusal (the single-bill route's own)."""
-    from decimal import Decimal
-    from domain.currency.conversion import to_base_minor
+    Returns ([(bill row, foreign amount, rupees relieved)], total rupees relieved). Each bill is relieved at ITS OWN booking rate, or in
+    proportion where its TDS was worked at a rate of its own (POST-A-859), and the last of what is open in its currency takes the last
+    of its rupees, so a part-paid bill never ends paid with a rounding residue (`domain/currency/open_in_currency`, which counts the
+    credit and debit notes against it in both amounts). The rows are a READ: the function that records the payment compares each with the
+    bill once it holds the lock (migrations 784 and 1006) and refuses the payment if it moved. `one_bill` only chooses the wording of a
+    refusal (the single-bill route's own)."""
     plan, total_relieved = [], 0
     for bill_id, f in foreign_by_bill.items():
         bill = (db.table("purchase_bills")
                 .select("id, bill_no, status, vendor_id, txn_currency, exchange_rate, net_payable_paise, paid_paise, paid_txn, "
-                        "debited_paise, credit_note_paise, txn_net_payable, tds_exchange_rate")
+                        "debited_paise, credit_note_paise, txn_net_payable, tds_exchange_rate, debited_txn, credit_note_txn, outstanding_paise, "
+                        "txn_outstanding")
                 .eq("id", bill_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or [None])[0]
         named = "This bill" if one_bill else f"Bill {bill_id}"
         if not bill:
@@ -644,32 +646,22 @@ def _plan_foreign_payment(db, firm_id: str, client_id: str, vendor_id: str, ccy:
         if (bill.get("txn_currency") or "INR").upper() != ccy:
             raise HTTPException(status_code=422, detail=(
                 f"Currency mismatch: payment is {ccy} but bill {'' if one_bill else str(bill_id) + ' '}is billed in {bill.get('txn_currency')}."))
-        R0 = Decimal(str(bill.get("exchange_rate") or 1))
-        base_out = int(bill.get("net_payable_paise") or 0) - int(bill.get("paid_paise") or 0) - int(bill.get("debited_paise") or 0)
-        foreign_out = int(bill.get("txn_net_payable") or 0) - int(bill.get("paid_txn") or 0)
-        if f > foreign_out:
+        left = what_is_open(bill, is_bill=True)
+        if f > left.minor:
             raise HTTPException(status_code=422, detail=(
-                f"Payment {minor_units_text(f, minor)} exceeds the bill's outstanding {minor_units_text(foreign_out, minor)} {ccy}." if one_bill
-                else f"Allocation {minor_units_text(f, minor)} exceeds bill {bill_id} outstanding {minor_units_text(foreign_out, minor)} {ccy}."))
-        # Snap the base to clear exactly on full settlement — no rounding drift.
-        # A bill whose TDS was worked at its own rate (POST-A-859) carries its net at neither rate, so each part of it is relieved in proportion.
-        whole = int(bill.get("txn_net_payable") or 0)
-        relieved = (base_out if f == foreign_out else to_base_minor(f, R0, minor) if not bill.get("tds_exchange_rate")
-                    else (2 * int(bill.get("net_payable_paise") or 0) * f + whole) // (2 * whole))
+                f"Payment {minor_units_text(f, minor)} exceeds the bill's outstanding {minor_units_text(left.minor, minor)} {ccy}." if one_bill
+                else f"Allocation {minor_units_text(f, minor)} exceeds bill {bill_id} outstanding {minor_units_text(left.minor, minor)} {ccy}."))
+        relieved = rupees_that_go_with(bill, f, is_bill=True, minor_unit=minor)
+        # A note moves both amounts together since POST-A-585, so what is left in rupees falls short of what is left in the currency only on a bill
+        # an older debit note moved in rupees alone. The function refuses both of these in a log's words; this says them to the person.
         if relieved < 0:
-            # Debit notes have taken more rupees off this bill than were left: clearing its foreign amount would "relieve" a
-            # negative figure. The function refuses that; this says it to the person.
             raise HTTPException(status_code=422, detail=(
                 f"{named} has nothing left to pay in rupees (its debit notes exceed what was owed), so a payment cannot settle "
                 f"its {ccy} amount. Correct the debit note against it first."))
-        # The RUPEES this would relieve must still be owed. They can run out before the foreign amount does: a debit note on a foreign
-        # bill lowers what is owed in rupees and not the foreign outstanding. The function asks the same of the locked row and would
-        # refuse in a log's words; this says it to the person. (A purchase credit note raises what is payable, as the function counts it.)
-        rupees_owed = base_out + int(bill.get("credit_note_paise") or 0)
-        if relieved > rupees_owed:
+        if relieved > left.paise:
             why = "A debit note has reduced what is owed. " if int(bill.get("debited_paise") or 0) > 0 else ""
             raise HTTPException(status_code=422, detail=(
-                f"{named} has {rupee_text(max(rupees_owed, 0))} left to pay in rupees, less than "
+                f"{named} has {rupee_text(max(left.paise, 0))} left to pay in rupees, less than "
                 f"{minor_units_text(f, minor)} {ccy} would settle at the bill's own rate ({rupee_text(relieved)}). "
                 f"{why}Pay a smaller amount against this bill."))
         plan.append((bill, f, relieved))
@@ -852,7 +844,7 @@ def _record_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor:
                 {"purchase_bill_id": bill["id"], "allocated_paise": relieved, "allocated_txn": f,
                  # what the read saw of the bill: the function compares it with the locked row
                  "expect_paid_paise": int(bill.get("paid_paise") or 0), "expect_paid_txn": int(bill.get("paid_txn") or 0),
-                 "expect_debited_paise": int(bill.get("debited_paise") or 0)}
+                 "expect_debited_paise": int(bill.get("debited_paise") or 0), **as_expected(bill, is_bill=True)}
                 for (bill, f, relieved) in plan
             ],
         }

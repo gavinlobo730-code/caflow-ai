@@ -54,7 +54,8 @@ test("the rate written into a line is the server's answer, through the helper's 
 test("the four notes offer the switch on the same terms and ask the route of their own kind", () => {
   for (const [file, kind] of NOTES) {
     const src = read(file);
-    assert.match(src, kind === "bill" ? /const inclusiveOffered = !isLocked && !isReverseCharge;/ : /const inclusiveOffered = !isLocked;/, file);
+    assert.match(src, kind === "bill" ? /const inclusiveOffered = !isLocked && !isReverseCharge && !currency\.foreign;/
+      : /const inclusiveOffered = !isLocked && !currency\.foreign;/, `${file}: GST in the price is worked back in rupees, so a foreign note is not offered it`);
     assert.match(src, new RegExp(`documentKind: "${kind}"`), `${file} asks the wrong route`);
     assert.match(src, /\{inclusiveOffered && <AmountsAreSwitch /, file);
     assert.match(src, /inclusiveOn \? \(\s*<InclusivePriceCell /, file);

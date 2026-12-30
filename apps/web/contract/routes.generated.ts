@@ -1632,6 +1632,8 @@ export type CreditLedgerStatement = {
   note: string;
 };
 export type CreditNoteIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   client_id: string;
   customer_id: string;
   credit_note_date: string;
@@ -1644,6 +1646,8 @@ export type CreditNoteIn = {
   notes?: string | null;
 };
 export type CreditNoteUpdateIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   customer_id?: string | null;
   credit_note_date?: string | null;
   sales_invoice_id?: string | null;
@@ -1777,6 +1781,8 @@ export type DSCUpdate = {
   notes?: string | null;
 };
 export type DebitNoteIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   client_id: string;
   vendor_id: string;
   debit_note_date: string;
@@ -1791,6 +1797,8 @@ export type DebitNoteIn = {
   registration_gstin?: string | null;
 };
 export type DebitNoteUpdateIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   vendor_id?: string | null;
   debit_note_date?: string | null;
   purchase_bill_id?: string | null;
@@ -3483,6 +3491,11 @@ export type LastDayBody = {
   client_id: string;
   ends_on: string | null;
 };
+export type LastNoteAnswer = {
+  rate_basis: "document_rate" | "own_day_rate";
+  note_no: string;
+  note_date: string;
+};
 export type LateBill = {
   bill_id: string;
   bill_no: string;
@@ -4000,6 +4013,26 @@ export type NotDueIn = {
   reason: "contract_within_the_limit" | "between_public_bodies" | "both_public_sector_undertakings" | "not_metal_scrap" | "reverse_charge" | "other";
   note?: string | null;
 };
+export type NoteCurrencyQuestion = {
+  currency: string;
+  minor_unit: number;
+  exchange_rate: string;
+  document_no: string;
+  document_open_minor: number;
+  document_left_to_take_back_minor: number | null;
+  note_date: string;
+  rate_of_the_day: RateOfTheDay | null;
+  question: string;
+  choices: NoteRateChoice[];
+  standard: ParagraphOfTheStandard[];
+  last_answer: LastNoteAnswer | null;
+  no_rate_on_record: string | null;
+};
+export type NoteRateChoice = {
+  rate_basis: "document_rate" | "own_day_rate";
+  label: string;
+  effect: string;
+};
 export type NoteUpdateIn = {
   title?: string | null;
   content?: string | null;
@@ -4238,6 +4271,10 @@ export type PapersBehindCredit = {
   not_decided: SelfInvoiceNotDecided[];
   supplier_not_registered: SupplierNotRegistered[];
   rests_on_it: string;
+};
+export type ParagraphOfTheStandard = {
+  paragraph: string;
+  words: string;
 };
 export type ParseRequest = {
   raw_text: string;
@@ -4759,9 +4796,12 @@ export type PurchaseBillDetail = {
   txn_total_gst: number | null;
   updated_at: string;
   vendor_id: string;
+  debited_txn: unknown;
+  credit_note_txn: unknown;
   status: "draft" | "received" | "partially_paid" | "paid" | "cancelled";
   lines: PurchaseBillLineRow[];
   cess_notice: string | null;
+  minor_unit?: number | null;
 };
 export type PurchaseBillIn = {
   client_id: string;
@@ -4919,6 +4959,8 @@ export type PurchaseBillRow = {
   txn_total_gst: number | null;
   updated_at: string;
   vendor_id: string;
+  debited_txn: unknown;
+  credit_note_txn: unknown;
   status: "draft" | "received" | "partially_paid" | "paid" | "cancelled";
 };
 export type PurchaseBillUpdateIn = {
@@ -4946,6 +4988,8 @@ export type PurchaseBillUpdateIn = {
   tds_exchange_rate_date?: string | null;
 };
 export type PurchaseCreditNoteIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   client_id: string;
   vendor_id: string;
   credit_note_date: string;
@@ -4959,6 +5003,8 @@ export type PurchaseCreditNoteIn = {
   registration_gstin?: string | null;
 };
 export type PurchaseCreditNoteUpdateIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   vendor_id?: string | null;
   credit_note_date?: string | null;
   purchase_bill_id?: string | null;
@@ -5158,6 +5204,10 @@ export type QuotationUpdateIn = {
   discount_percent_bps?: number | null;
   discount_paise?: number | null;
   lines?: unknown[] | null;
+};
+export type RateOfTheDay = {
+  rate: string;
+  source: string;
 };
 export type RateWiseLineIn = {
   client_id: string;
@@ -5962,6 +6012,8 @@ export type SalaryStructureIn = {
   pt_state?: string | null;
 };
 export type SalesDebitNoteIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   client_id: string;
   customer_id: string;
   debit_note_date: string;
@@ -5973,6 +6025,8 @@ export type SalesDebitNoteIn = {
   registration_gstin?: string | null;
 };
 export type SalesDebitNoteUpdateIn = {
+  rate_basis?: "document_rate" | "own_day_rate" | null;
+  books_rate?: number | string | null;
   customer_id?: string | null;
   debit_note_date?: string | null;
   sales_invoice_id?: string | null;
@@ -6059,6 +6113,8 @@ export type SalesInvoiceDetail = {
   txn_total_gst: number | null;
   updated_at: string;
   credit_risk: unknown;
+  credited_txn: unknown;
+  debit_note_txn: unknown;
   status: "draft" | "issued" | "partially_paid" | "paid" | "cancelled";
   attachments: KeptPaper[];
   lines: SalesInvoiceLineRow[];
@@ -6071,6 +6127,7 @@ export type SalesInvoiceDetail = {
   document_notice: string | null;
   irn_assessment: IrnAssessment;
   created_by_name: string | null;
+  minor_unit?: number | null;
 };
 export type SalesInvoiceIn = {
   attachments?: object[] | null;
@@ -6255,6 +6312,8 @@ export type SalesInvoiceWithLines = {
   txn_total_gst: number | null;
   updated_at: string;
   credit_risk: unknown;
+  credited_txn: unknown;
+  debit_note_txn: unknown;
   status: "draft" | "issued" | "partially_paid" | "paid" | "cancelled";
   attachments: KeptPaper[];
   lines: SalesInvoiceLineRow[];
@@ -8515,6 +8574,7 @@ export interface RouteAnswers {
   "GET /api/accounting/ledger": LedgerAccount;
   "GET /api/accounting/profit-loss": ProfitLoss;
   "GET /api/accounting/trial-balance": TrialBalance;
+  "GET /api/note-currency/{kind}": NoteCurrencyQuestion | null;
   "GET /api/purchase-bills/": PurchaseBillRow[];
   "GET /api/purchase-bills/{bill_id}": PurchaseBillDetail;
   "GET /api/purchase-payments": PurchasePaymentRow[];

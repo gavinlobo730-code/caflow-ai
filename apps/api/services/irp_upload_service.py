@@ -165,14 +165,14 @@ def _notes(db, firm_id: str, client_id: str, ids: list[str], client: _Client, ki
     if credit:
         rows = fetch_all_in(lambda: db.table("credit_notes").select(
             "id, customer_id, sales_invoice_id, credit_note_no, credit_note_date, registration_gstin, status, taxable_amount_paise, igst_paise, cgst_paise, "
-            "sgst_paise, cess_paise, total_paise")
+            "sgst_paise, cess_paise, total_paise, txn_currency, txn_taxable")
                             .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"), "id", ids, key="id", label="irp_upload.credit_notes")
         lines = _grouped(fetch_all_in(lambda: db.table("credit_note_lines").select("*"), "credit_note_id", [r["id"] for r in rows], key="id",
                                       label="irp_upload.credit_note_lines"), "credit_note_id")
     else:
         rows = fetch_all_in(lambda: db.table("sales_debit_notes").select(
             "id, customer_id, sales_invoice_id, debit_note_no, debit_note_date, registration_gstin, status, taxable_amount_paise, igst_paise, cgst_paise, "
-            "sgst_paise, cess_paise, total_paise")
+            "sgst_paise, cess_paise, total_paise, txn_currency, txn_taxable")
                             .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"), "id", ids, key="id", label="irp_upload.debit_notes")
         lines = _grouped(fetch_all_in(lambda: db.table("sales_debit_note_lines").select("*"), "debit_note_id", [r["id"] for r in rows], key="id",
                                       label="irp_upload.debit_note_lines"), "debit_note_id")

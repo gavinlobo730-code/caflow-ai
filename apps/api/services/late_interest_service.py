@@ -86,7 +86,9 @@ from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.sales import late_interest as L
 from core.observability import capture_soft_failure
-from services import unstocked_item
+from domain.currency.conversion import to_txn_minor
+from domain.currency.document_currency import document_currency_from_row
+from services import note_kinds, unstocked_item
 
 _logger = logging.getLogger("caflow.late_interest")
 
@@ -337,8 +339,8 @@ def _read_history(db, firm_id: str, client_id: str, ids: list[str]) -> dict:
                                     .eq("firm_id", firm_id).eq("client_id", client_id).eq("kind", "application")
                                     .eq("applied_to_type", "sales_invoice")),
                            "applied_to_id", ids, label="late_interest.credit_applications")
-    credits = fetch_all_in(lambda: (db.table("credit_note_allocations")
-                                    .select("id, credit_note_id, sales_invoice_id, allocated_paise").eq("firm_id", firm_id)),
+    credits = fetch_all_in(lambda: (privileged_for(db).table("credit_note_allocations")
+                                    .select("id, credit_note_id, sales_invoice_id, allocated_paise, applied_on").eq("firm_id", firm_id)),
                            "sales_invoice_id", ids, label="late_interest.credit_allocations")
     notes = {n["id"]: n for n in fetch_all_in(
         lambda: (db.table("credit_notes").select("id, credit_note_date, status, deleted_at")
@@ -377,7 +379,10 @@ def _balance_changes(ids, *, allocations, receipts, lines, overpaid, applied, cr
         note = notes.get(c.get("credit_note_id"))
         if note is None or note.get("status") != "issued" or note.get("deleted_at"):
             continue
-        changes.setdefault(c["sales_invoice_id"], []).append(L.BalanceChange(L.FROM_THE_START, int(c.get("allocated_paise") or 0)))
+        # What was left of a note on another invoice and put against this one (POST-A-585) is the customer's money from the note's own day, as a receipt allocated later is
+        # from the receipt's; a note that corrects THIS invoice was never owed.
+        on = (L.as_date(note.get("credit_note_date")) if c.get("applied_on") else None) or L.FROM_THE_START
+        changes.setdefault(c["sales_invoice_id"], []).append(L.BalanceChange(on, int(c.get("allocated_paise") or 0)))
     for d in debits:
         if d.get("status") != "issued" or d.get("deleted_at"):
             continue
@@ -513,7 +518,7 @@ def _prepared_note(as_of: date, statement: str) -> str:
             "confirms the rate, the figures and the tax treatment before issuing.")
 
 
-def _draft_an_invoice(client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:
+def _draft_an_invoice(db, client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:
     from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
     from routers.sales_invoices import create_invoice
     from services.numbering import draft_placeholder_invoice_no
@@ -530,16 +535,20 @@ def _draft_an_invoice(client_id: str, customer_id: str, group: L.DraftGroup, as_
         notes=_prepared_note(as_of, statement)), actor)
 
 
-def _draft_a_debit_note(client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:
+def _draft_a_debit_note(db, client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:
     """A draft debit note against the ONE overdue invoice, through the sales engine: the note takes its registration, and posts to the invoice's own
-    sales ledger unless its line is given another."""
+    sales ledger unless its line is given another. A note is in its invoice's currency (POST-A-585), so interest worked in rupees on an invoice billed abroad is asked for
+    in that currency at the invoice's own rate."""
     from models.invoices import SalesNoteLineIn
     from routers.sales_debit_notes import SalesDebitNoteIn, create_sales_debit_note
     doc = group.documents[0]
+    invoice = note_kinds.document_of(db, note_kinds.SALES_DEBIT_NOTE, doc.invoice_id, firm_id=actor["firm_id"], client_id=client_id) or {}
+    billed = document_currency_from_row(db, invoice)
+    charge = to_txn_minor(doc.interest_paise, billed.rate, billed.minor_unit) if billed.is_foreign else doc.interest_paise
     return create_sales_debit_note(SalesDebitNoteIn(
         client_id=client_id, customer_id=customer_id, debit_note_date=as_of.isoformat(), sales_invoice_id=doc.invoice_id,
         reason="Interest for delayed payment", is_interstate=group.is_interstate,
-        lines=[SalesNoteLineIn(description=L.line_description(doc), hsn_sac=doc.hsn_sac, quantity=1, rate_paise=doc.interest_paise,
+        lines=[SalesNoteLineIn(description=L.line_description(doc), hsn_sac=doc.hsn_sac, quantity=1, rate_paise=charge,
                                gst_rate_percent=group.gst_rate_bps / 100.0, service_catalogue_id=item_id)],
         notes=_prepared_note(as_of, statement)), actor)
 
@@ -600,7 +609,7 @@ def prepare_drafts(db, firm_id: str, client_id: str, customer_id: str, as_of: Op
     for group in ([replace(g, documents=(d,)) for g in groups for d in g.documents] if on == ON_A_DEBIT_NOTE else groups):
         nos = [d.invoice_no for d in group.documents]
         try:
-            resp = _DRAFTED_AS[on](client_id, customer_id, group, as_of, item_id, preview_doc["convention"]["statement"], actor)
+            resp = _DRAFTED_AS[on](db, client_id, customer_id, group, as_of, item_id, preview_doc["convention"]["statement"], actor)
         except HTTPException as e:
             failed.append({"reason": refusal_sentence(e), "invoice_nos": nos})
             continue

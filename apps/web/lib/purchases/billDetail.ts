@@ -64,6 +64,13 @@ export interface PurchaseBillDetail {
   tds_exchange_rate?: string | number | null;
   tds_exchange_rate_date?: string | null;
   txn_currency?: string | null;
+  txn_total?: number | null;
+  txn_taxable?: number | null;
+  txn_total_gst?: number | null;
+  /** What is still owed in the bill's own currency. */
+  txn_outstanding?: number | null;
+  /** How many decimals that currency has; null where the currency list does not hold it. */
+  minor_unit?: number | null;
   exchange_rate?: number | null;
   taxable_amount_paise?: number;
   cgst_paise?: number;

@@ -19,6 +19,7 @@ import logging
 
 from core.ist_clock import ist_today
 from domain.accounting.opening_documents import without_carried_over
+from domain.currency.open_in_currency import open_minor
 from domain.reporting.age_of_document import days_old
 from datetime import date
 from typing import Optional
@@ -27,11 +28,12 @@ from fastapi import HTTPException
 
 from services import foreign_advance_service, journal_party_service
 from services.carried_over_voucher_service import statement_events
-from services.statement_currency import attach_currency_outstanding, summarize_by_currency, with_minor_units
+from domain.accounting.note_credit import credit_left_on_notes
+from services.statement_currency import attach_currency_outstanding, note_in_its_currency, rupees_of_a_note, summarize_by_currency, with_minor_units
 from domain.day_text import day_text
 from domain.purchases import supplier_date
 from domain.reporting.party_advances import (
-    AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, unapplied_advances,
+    AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, left_on_notes, unapplied_advances,
 )
 from core.db_paging import fetch_all
 
@@ -79,19 +81,19 @@ def build_statement(vendor: dict, start: str, end: str,
                        "credit_paise": _np, "debit_paise": 0,
                        **_ccy_view(b, _np, b.get("txn_net_payable"))})
     for cn in (credit_notes or []):
-        _ct = int(cn.get("total_paise") or 0)
+        _ct = rupees_of_a_note(cn)
         events.append({"date": _d(cn.get("credit_note_date")), "rank": 1, "type": "credit_note",
                        "reference": cn.get("credit_note_no"),
                        "particulars": f"Credit Note {cn.get('credit_note_no', '')}".strip(),
                        "credit_paise": _ct, "debit_paise": 0,
-                       **_ccy_view(cn, _ct, cn.get("total_paise"))})
+                       **note_in_its_currency(cn)})
     for dn in debit_notes:
-        _dt = int(dn.get("total_paise") or 0)
+        _dt = rupees_of_a_note(dn)
         events.append({"date": _d(dn.get("debit_note_date")), "rank": 2, "type": "debit_note",
                        "reference": dn.get("debit_note_no"),
                        "particulars": f"Debit Note {dn.get('debit_note_no', '')}".strip(),
                        "credit_paise": 0, "debit_paise": _dt,
-                       **_ccy_view(dn, _dt, dn.get("total_paise"))})
+                       **note_in_its_currency(dn)})
     for p in payments:
         # A payment relieves AP by its true settlement. For INR payments,
         # amount_paise IS that (journal_for_purchase_payment debits Trade
@@ -248,13 +250,13 @@ class VendorStatementService:
             p["ap_relief_paise"] = int(p.get("amount_paise") or 0) + fx_delta.get(p.get("id"), 0)
 
         dn = fetch_all(lambda: _window(db.table("debit_notes")
-              .select("id, debit_note_no, debit_note_date, total_paise, status")
+              .select("id, debit_note_no, debit_note_date, total_paise, status, txn_currency, exchange_rate, books_rate, txn_total, party_paise")
               .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id)
               .is_("deleted_at", "null"), "debit_note_date"))
         debit_notes = [x for x in dn if (x.get("status") or "") not in _DEAD_DEBIT_NOTE]
 
         cn = fetch_all(lambda: _window(db.table("purchase_credit_notes")
-              .select("id, credit_note_no, credit_note_date, total_paise, status")
+              .select("id, credit_note_no, credit_note_date, total_paise, status, txn_currency, exchange_rate, books_rate, txn_total, party_paise")
               .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id)
               .is_("deleted_at", "null"), "credit_note_date"))
         credit_notes = [x for x in cn if (x.get("status") or "") not in _DEAD_CREDIT_NOTE]
@@ -264,6 +266,8 @@ class VendorStatementService:
         old_books = statement_events(db, firm_id, client_id, "vendor", vendor_id, *window)
         # And the exchange difference of each foreign advance applied to a bill in these days (POST-A-957).
         old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["payment"], vendor_id, *window)
+        # The same of what was left of a note, put against another document (POST-A-585).
+        old_books += foreign_advance_service.statement_events(db, firm_id, client_id, foreign_advance_service.SIDES["debit_note"], vendor_id, *window)
         # And what a manual journal moved for them (POST-B-180): a debt written off, the same person set off as a customer.
         old_books += journal_party_service.statement_events(db, firm_id, client_id, "vendor", vendor_id, *window)
 
@@ -281,7 +285,7 @@ class VendorStatementService:
         bills = fetch_all(lambda: db.table("purchase_bills")
                  .select("id, vendor_id, bill_no, bill_date, supplier_invoice_date, due_date, net_payable_paise, paid_paise, "
                          "debited_paise, credit_note_paise, outstanding_paise, status, txn_currency, "
-                         "exchange_rate, txn_net_payable, paid_txn, is_disputed")
+                         "exchange_rate, txn_net_payable, paid_txn, debited_txn, credit_note_txn, txn_outstanding, is_disputed")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .is_("deleted_at", "null")
                  .not_.in_("status", list(_DEAD_BILL))
@@ -320,7 +324,7 @@ class VendorStatementService:
             cur = (b.get("txn_currency") or "INR").upper()
             foreign_out = 0
             if cur != "INR":
-                foreign_out = int(b.get("txn_net_payable") or 0) - int(b.get("paid_txn") or 0)
+                foreign_out = open_minor(b, is_bill=True)
                 row["txn_currency"] = cur
                 row["exchange_rate"] = str(b.get("exchange_rate") or 1)
                 row["outstanding_base_paise"] = outstanding
@@ -389,8 +393,10 @@ class VendorStatementService:
         # reason as generate(): a test double lacking the key must read as NOT
         # reversed, which .eq("is_reversed", False) would get backwards.
         pays = [p for p in pays if not p.get("is_reversed")]
+        # What is left of an issued note is the same thing: the party's money against no document (POST-A-585).
+        on_notes = left_on_notes(credit_left_on_notes(db, firm_id, client_id, is_bill=True, as_of=today.isoformat()), vnames)
         if not pays:
-            return unapplied_advances([], today=today, document_label="payment")
+            return unapplied_advances(on_notes, today=today, document_label="payment")
 
         # The cross-check input. Only the bridge table's own rows, and only
         # the live ones — a reversed payment's allocations are VOIDED rather
@@ -413,7 +419,9 @@ class VendorStatementService:
                 taken_abroad[pid] = taken_abroad.get(pid, 0) + int(a.get("allocated_txn") or 0)
 
         return unapplied_advances([
-            AdvanceInput(
+            *on_notes,
+            *(AdvanceInput(
+                kind="payment",
                 document_id=p.get("id"),
                 document_no=p.get("payment_no"),
                 party_id=p.get("vendor_id"),
@@ -430,7 +438,7 @@ class VendorStatementService:
                 # What `foreign_advance_service` offers for application: the payment in its own money less what its live rows took.
                 left_minor=(int(p["txn_amount"]) - taken_abroad.get(p.get("id"), 0) if p.get("txn_amount") else None),
             )
-            for p in pays
+            for p in pays),
         ], today=today, document_label="payment")
 
 

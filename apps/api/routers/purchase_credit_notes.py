@@ -33,16 +33,16 @@ from decimal import Decimal
 from typing import ClassVar, FrozenSet, Optional, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, Header
-from pydantic import BaseModel, field_validator
+from pydantic import field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
 from models.invoices import PurchaseNoteLineIn, registration_choice
+from models.note_rate import HowTheBooksTakeIt
 from domain.gst import note_blocked_credit
 from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import compensation_cess
-from domain.accounting import opening_documents as _opening
-from services.note_target_guard import assert_a_note_can_reach
+from services import note_kinds, note_money, note_question_service, note_settlement_service
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
@@ -55,7 +55,6 @@ from core.permissions import rbac
 from core.storage_door import StoragePathRefused, storage_folder
 from core.uploads import accept_upload, safe_path_segment
 from services.audit_service import log_document_edit, log_event
-from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
@@ -66,7 +65,6 @@ from services import tds_register_service
 from services.numbering import sequence_after
 from core.ist_clock import fy_code, ist_fy_label
 from domain.money_sentence import rupee_whole_text
-from core.observability import capture_posting_failure
 from services import personal_data_access
 
 # Same private Storage bucket routers/client_documents.py and debit_notes.py use —
@@ -75,7 +73,7 @@ from services import personal_data_access
 _BUCKET = "Documents"
 
 
-class PurchaseCreditNoteIn(BaseModel):
+class PurchaseCreditNoteIn(HowTheBooksTakeIt):
     client_id: str
     vendor_id: str
     credit_note_date: IsoDate  # YYYY-MM-DD
@@ -111,7 +109,7 @@ class PurchaseCreditNoteIn(BaseModel):
         return v
 
 
-class PurchaseCreditNoteUpdateIn(BaseModel):
+class PurchaseCreditNoteUpdateIn(HowTheBooksTakeIt):
     """The note can be cleared (POST-A-399): `notes` is typed by the person, is not a Rule 46 / s.34 particular and is a NULL-able column, so a
     request that sends it as null (or blank) takes it away (`models.clearable.patch_dict`). Everything else reads null as "not sent", and the
     attached copy of a purchase note (`document_url`) is evidence, so it is not clearable."""
@@ -277,13 +275,9 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
         client_id = data["client_id"]
         assert_client_access(current_user, client_id)
         is_interstate = bool(data.get("is_interstate"))
-        computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
+        computed, *_ = _compute_lines(
             data.get("lines", []), is_interstate,
             owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
-        total_cess = compensation_cess.lines_cess(computed)
-        total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-        if total_paise <= 0:
-            raise HTTPException(status_code=422, detail="Credit note total must be positive.")
         period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
         # ...and not inside a period whose GSTR-3B has already been filed. The
         # FY lock above is the CA's own switch; this is the portal's. A purchase
@@ -303,19 +297,17 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
         # half of the same line: `datetime.now(timezone.utc)` is still on
         # 31 March between 00:00 and 05:30 IST on 1 April.
         fy = fy_code(data["credit_note_date"])
+        # What it comes to, in rupees and in the bill's own currency where that is another (POST-A-585); the tax of a blocked line too, s.17(5) (POST-A-459).
+        money = note_money.for_a_new_note(None if _USE_MOCK else get_supabase(), note_kinds.PURCHASE_CREDIT_NOTE, firm_id or "", client_id, data, computed)
 
         payload = {
             "firm_id": firm_id, "client_id": client_id, "vendor_id": data["vendor_id"],
             "purchase_bill_id": data.get("purchase_bill_id"),
             "credit_note_date": data["credit_note_date"], "reason": data.get("reason", ""),
             "notes": data.get("notes"), "document_url": data.get("document_url"),
-            "is_interstate": is_interstate, "is_reverse_charge": bool(data.get("is_reverse_charge")),
-            "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-            "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-            "total_gst_paise": total_cgst + total_sgst + total_igst,
+            "is_interstate": is_interstate, **money,
             "status": "draft", "created_at": datetime.now(timezone.utc).isoformat(),
         }
-        payload.update(note_blocked_credit.header_columns(computed))   # s.17(5), only when a line is blocked (POST-A-459)
         if _USE_MOCK:
             payload["id"] = str(uuid.uuid4())
             seq = sequence_after(
@@ -365,7 +357,7 @@ def get_purchase_credit_note(pcn_id: str, current_user: dict = Depends(rbac("acc
                 .eq("firm_id", current_user.get("firm_id")).is_("deleted_at", None).limit(1).execute())
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Credit note {pcn_id} not found")
-        d = resp.data[0]
+        d = note_question_service.as_its_own_page_shows_it(db, note_kinds.PURCHASE_CREDIT_NOTE, resp.data[0])
         d["lines"] = db.table("purchase_credit_note_lines").select("*").eq("credit_note_id", pcn_id).order("sort_order").execute().data or []
         return api_response(True, d)
     except HTTPException:
@@ -399,18 +391,8 @@ def update_purchase_credit_note(pcn_id: str, data: PurchaseCreditNoteUpdateIn, c
                     computed = []
                     if lines_data is not None:
                         is_interstate = data.get("is_interstate", d.get("is_interstate", False))
-                        computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
-                            lines_data, is_interstate, owner=None)   # mock mode has no catalogue
-                        total_cess = compensation_cess.lines_cess(computed)
-                        total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-                        if total_paise <= 0:
-                            raise HTTPException(status_code=422, detail="Credit note total must be positive.")
-                        data.update({
-                            "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-                            "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-                            "total_gst_paise": total_cgst + total_sgst + total_igst,
-                        })
-                        data.update(note_blocked_credit.header_columns(computed, always=note_blocked_credit.carries_any(d)))   # s.17(5) (POST-A-459)
+                        computed, *_ = _compute_lines(lines_data, is_interstate, owner=None)   # mock mode has no catalogue
+                        note_money.rework(None, note_kinds.PURCHASE_CREDIT_NOTE, "", d, data, computed)
                         MOCK_PURCHASE_CREDIT_NOTE_LINES[:] = [l for l in MOCK_PURCHASE_CREDIT_NOTE_LINES if l.get("credit_note_id") != pcn_id]
                         for ln in computed:
                             MOCK_PURCHASE_CREDIT_NOTE_LINES.append({**ln, "credit_note_id": pcn_id})
@@ -449,21 +431,14 @@ def update_purchase_credit_note(pcn_id: str, data: PurchaseCreditNoteUpdateIn, c
                 period_lock_service.assert_open(
                     get_supabase(), firm_id or "", d.get("client_id"), data["credit_note_date"], only_in_gstr3b=True)
 
+        computed = None
         if lines_data is not None:
             is_interstate = data.get("is_interstate", d.get("is_interstate", False))
-            computed, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
+            computed, *_ = _compute_lines(
                 lines_data, is_interstate,
                 owner=ItemOwner.live(current_user.get("firm_id") or "", d.get("client_id") or ""))
-            total_cess = compensation_cess.lines_cess(computed)
-            total_paise = total_taxable + total_cgst + total_sgst + total_igst + total_cess
-            if total_paise <= 0:
-                raise HTTPException(status_code=422, detail="Credit note total must be positive.")
-            data.update({
-                "taxable_amount_paise": total_taxable, "cgst_paise": total_cgst,
-                "sgst_paise": total_sgst, "igst_paise": total_igst, "cess_paise": total_cess, "total_paise": total_paise,
-                "total_gst_paise": total_cgst + total_sgst + total_igst,
-            })
-            data.update(note_blocked_credit.header_columns(computed, always=note_blocked_credit.carries_any(d)))   # s.17(5) (POST-A-459)
+        note_money.rework(db, note_kinds.PURCHASE_CREDIT_NOTE, firm_id or "", d, data, computed)
+        if computed is not None:
             draft_document_lines.replace_draft_lines(db, "purchase_credit_note", pcn_id, firm_id or "", computed, edited_by=current_user)
 
         if data:
@@ -601,111 +576,21 @@ def issue_purchase_credit_note(pcn_id: str, current_user: dict = Depends(rbac("a
         # POST-A-335: the stored figures are what the journal posts, and a draft is a row a member's own token can still change,
         # so the draft is asked whether it adds up to its own lines (and is not flagged as carried over) before anything is posted.
         draft_integrity_service.assert_draft_adds_up(db, draft_integrity.PURCHASE_CREDIT_NOTE, pcn)
-        client_id = pcn.get("client_id", "")
-        pcn_total = int(pcn.get("total_paise") or 0)
-        bill_id = pcn.get("purchase_bill_id")
+        client_id, bill_id = pcn.get("client_id", ""), pcn.get("purchase_bill_id")
 
-        # ── Apply to the linked bill's payable sub-ledger (CGST Act §34(3)),
-        # with rollback on failure. No ceiling check — increasing what's owed
-        # has no natural upper bound (unlike a debit note capped by outstanding).
-        prior_bill = None
-        if bill_id and pcn_total > 0:
-            # task #227 audit finding: CAS-guarded (mirrors credit_notes.py's
-            # identical fix on the AR side) — a plain read-then-write here raced
-            # with any CONCURRENT purchase credit note issuance against the same
-            # bill, silently losing whichever wrote second.
-            for _attempt in range(6):
-                b = (db.table("purchase_bills")
-                     .select("net_payable_paise,paid_paise,debited_paise,credit_note_paise,status,is_opening,bill_no,txn_currency")
-                     .eq("id", bill_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute())
-                if not b.data:
-                    raise HTTPException(status_code=422, detail="Linked bill is not part of this client's books.")
-                bill = b.data[0]
-                # POST-A-579: see credit_notes.py. A credit note moves the rupee amount only.
-                assert_a_note_can_reach(bill, is_bill=True, note="credit note", number=bill.get("bill_no") or bill_id, cannot="credit-note")
-                if _opening.carried_over(bill):
-                    raise HTTPException(status_code=422,
-                                        detail=_opening.note_refusal(_opening.PAYABLE))
-                net_payable = int(bill.get("net_payable_paise") or 0)
-                paid = int(bill.get("paid_paise") or 0)
-                debited = int(bill.get("debited_paise") or 0)
-                raw_credit_note = bill.get("credit_note_paise")   # CAS guard must match this exact stored value
-                prior_credit_note = int(raw_credit_note or 0)
-                new_credit_note = prior_credit_note + pcn_total
-                effective_payable = net_payable + new_credit_note
-                settled = paid + debited
-                new_status = "paid" if settled >= effective_payable else ("partially_paid" if settled > 0 else bill.get("status"))
-                upd = update_header(
-                    db, "purchase_bills", bill_id,
-                    {"credit_note_paise": new_credit_note, "status": new_status},
-                    firm_id=firm_id, client_id=client_id, actor=current_user,
-                    expect={"credit_note_paise": raw_credit_note},
-                    before={"credit_note_paise": prior_credit_note, "status": bill.get("status")})
-                if upd.data:
-                    prior_bill = {"credit_note_paise": prior_credit_note, "status": bill.get("status")}
-                    break
-            else:
-                raise HTTPException(status_code=409, detail=f"Bill {bill_id} is being updated concurrently — please retry.")
-            try:
-                privileged_for(db).table("purchase_credit_note_allocations").insert({
-                    "firm_id": firm_id, "credit_note_id": pcn_id,
-                    "purchase_bill_id": bill_id, "allocated_paise": pcn_total,
-                }).execute()
-            except Exception:
-                update_header(
-                    db, "purchase_bills", bill_id,
-                    {"credit_note_paise": prior_credit_note, "status": prior_bill["status"]},
-                    firm_id=firm_id, client_id=client_id, actor=current_user,
-                    before={"credit_note_paise": new_credit_note, "status": new_status},
-                    reason="the purchase credit note's application could not be recorded")
-                raise
-
-        # ── Post the GL journal (Dr Purchases / Dr GST Input / Cr Trade Payables).
-        # On failure, roll back the sub-ledger application so the books never go
-        # partial; the credit note stays a re-tryable draft.
-        try:
-            journal_id = phase2_journal_service.journal_for_purchase_credit_note(
-                cn=pcn, firm_id=firm_id or "", client_id=client_id, created_by=current_user.get("id"),
-            )
-            if not journal_id:
-                raise RuntimeError("purchase credit-note journal posting returned no id")
-        except Exception as jerr:
-            if prior_bill is not None and bill_id:
-                try:
-                    privileged_for(db).table("purchase_credit_note_allocations").delete().eq("credit_note_id", pcn_id).eq("purchase_bill_id", bill_id).eq("firm_id", firm_id).execute()
-                    update_header(
-                        db, "purchase_bills", bill_id,
-                        {"credit_note_paise": prior_bill["credit_note_paise"], "status": prior_bill["status"]},
-                        firm_id=firm_id, client_id=client_id, actor=current_user,
-                        before={"credit_note_paise": new_credit_note, "status": new_status},
-                        reason="the purchase credit note's journal could not be posted")
-                except Exception as swallowed:
-                    capture_posting_failure(swallowed, operation="purchase_credit_note.allocation_rollback", firm_id=firm_id, credit_note_id=pcn_id, bill_id=bill_id)
-            # A deliberate business-rule rejection (e.g. a locked-FY check inside the
-            # journal kernel) carries a real, actionable status+message the CA needs —
-            # collapsing it into "Please try again" is actively misleading, since
-            # retrying identical input will never succeed. Only a genuinely
-            # unexpected failure gets the safe generic message.
-            if isinstance(jerr, HTTPException):
-                _logger.error("issue_purchase_credit_note: journal posting failed (HTTP %s); application rolled back: %s",
-                               jerr.status_code, jerr.detail)
-                raise
-            raise unexpected_failure("Unable to issue credit note. Please try again.", jerr, logger=_logger, where="issue_purchase_credit_note: journal posting failed; application rolled back") from jerr
-
-        applied = pcn_total if (bill_id and pcn_total > 0) else 0
-        upd = update_header(
-            db, "purchase_credit_notes", pcn_id,
-            {"status": "issued", "journal_entry_id": journal_id, "applied_paise": applied},
-            firm_id=firm_id, client_id=client_id, actor=current_user,
-            before={"status": pcn.get("status"), "journal_entry_id": pcn.get("journal_entry_id"),
-                    "applied_paise": pcn.get("applied_paise")})
-        updated = upd.data[0] if upd.data else {**pcn, "status": "issued", "applied_paise": applied}
+        # Put it on its bill and post the journal (Dr Purchases / Dr GST Input / Cr Trade Payables), or neither. There is no ceiling: s.34(3) sets none on what is added.
+        journal_id, settled = note_settlement_service.issue(
+            db, note_kinds.PURCHASE_CREDIT_NOTE, pcn,
+            lambda moves, issues: phase2_journal_service.journal_for_purchase_credit_note(
+                cn=pcn, firm_id=firm_id or "", client_id=client_id, created_by=current_user.get("id"), moves=moves, issues=issues),
+            firm_id=firm_id or "", client_id=client_id, logger=_logger)
+        updated = note_kinds.as_issued(db, note_kinds.PURCHASE_CREDIT_NOTE, pcn_id, firm_id=firm_id or "", client_id=client_id) or {**pcn, "status": "issued", **settled.columns}
 
         log_event(
             firm_id or "", "purchase_credit_note", pcn_id,
             "status_change", actor_id=current_user.get("auth_user_id"),
             actor_email=current_user.get("email"),
-            new_data={"status": "issued", "journal_entry_id": journal_id, "applied_paise": applied},
+            new_data={"status": "issued", "journal_entry_id": journal_id, **settled.columns},
         )
         timeline_service.log_timeline_event(
             client_id=client_id, firm_id=firm_id or "", financial_year=ist_fy_label(updated.get("credit_note_date")),

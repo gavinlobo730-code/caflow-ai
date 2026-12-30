@@ -218,9 +218,7 @@ EXCLUDES: dict[str, str] = {
         "its repost an entry that counts the receivable twice (POST-A-092)",
     "routers/credit_notes.py":
         "a s.34 note adjusts tax declared in the old system",
-    "routers/sales_debit_notes.py": "the same, on the debit side",
-    "routers/purchase_credit_notes.py": "the same, on the purchase side",
-    "routers/debit_notes.py": "the same, on the purchase debit side",
+    "services/note_settlement_service.py": "the same for all four notes, asked where each is issued (POST-A-585)",
 }
 
 #: Readers that are CORRECT to see a carried-over document, recorded so the

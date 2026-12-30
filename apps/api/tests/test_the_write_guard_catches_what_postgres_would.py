@@ -213,7 +213,8 @@ def test_the_post_snapshot_list_stays_short_and_names_its_migrations():
         f"migration(s) {invented} are named here and are not in "
         f"apps/api/migrations. Delete the entry — a work-around for a "
         f"migration that does not exist widens the write guard for nothing.")
-    assert len(ADDED_AFTER_THE_SNAPSHOT) <= 40, (
+    # Counted in MIGRATIONS, as this cap was at first: one that gives four tables the same ten columns is one thing the snapshot has not seen.
+    assert len(numbers) <= 12, (
         "refresh tests/fixtures/production_schema_*.json instead of adding more"
     )
     for (table, column), why in ADDED_AFTER_THE_SNAPSHOT.items():

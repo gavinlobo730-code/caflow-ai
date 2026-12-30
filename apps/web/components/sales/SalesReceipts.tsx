@@ -581,7 +581,7 @@ function ReceiptForm({
         .from("client_sales_invoices")
         // `outstanding_paise` (migration 278, a GENERATED column: total +
         // debit notes − paid − credited) is what a CA allocates against.
-        .select("id, invoice_no, invoice_date, total_paise, outstanding_paise, status, txn_currency, exchange_rate, txn_total, paid_txn")
+        .select("id, invoice_no, invoice_date, total_paise, outstanding_paise, status, txn_currency, exchange_rate, txn_total, paid_txn, txn_outstanding")
         .eq("client_id", clientId)
         .eq("customer_id", customerId)
         .in("status", ["issued", "partially_paid"])
@@ -605,15 +605,11 @@ function ReceiptForm({
   // against, and the save path's over-allocation refusal was the only thing
   // between that and a wrong entry.
   //
-  // INR takes `outstanding_paise` — migration 278's generated column, which is
-  // total plus debit notes less paid less credited, so it already carries the
-  // §34 notes. A FOREIGN receipt allocates in the invoice's own currency, and
-  // there is no generated column in that unit, so it is txn_total − paid_txn;
-  // that figure does NOT net a foreign-currency credit note, which is why the
-  // INR path is not made to match it.
+  // Each unit has the database's own sum: `outstanding_paise` (migration 278) in
+  // rupees and `txn_outstanding` in the invoice's currency, the §34 notes in both.
   function invoiceOutstanding(inv: SalesInvoice): number {
     if (isForeign) {
-      return Math.max(0, (inv.txn_total ?? 0) - (inv.paid_txn ?? 0));
+      return Math.max(0, inv.txn_outstanding ?? (inv.txn_total ?? 0) - (inv.paid_txn ?? 0));
     }
     return inv.outstanding_paise ?? inv.total_paise;
   }

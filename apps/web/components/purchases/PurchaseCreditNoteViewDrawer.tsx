@@ -15,6 +15,8 @@ import { formatDateTime } from "@/lib/services/formatting";
 import type { PurchaseCreditNoteDetail } from "@/components/purchases/PurchaseCreditNoteEditor";
 import { Skeleton, TableSkeleton, TimelineSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
+import { OwnCurrencyFigures, asBilled } from "@/components/documents/OwnCurrency";
+import { NoteInTheBooks } from "@/components/documents/NoteInTheBooks";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import {
   ACTIVITY_NOT_YET_ASKED, activityItems, activityStatusOf, documentActivityUrl, emptyActivityLine, readDocumentActivity,
@@ -23,6 +25,7 @@ import {
 import { ActivityNote } from "@/components/documents/ActivityNote";
 import { statusWords } from "@/lib/text/statusWords";
 import type { Data } from "@/lib/api/contract";
+import { formatDate } from "@/lib/dates/format";
 
 const PCN_STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
@@ -215,12 +218,14 @@ export function PurchaseCreditNoteViewDrawer({
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
-              <DetailRow label="CN date" value={pcn.credit_note_date} />
-              <DetailRow label="Applied to bill" value={pcn.purchase_bill_id ? "Yes" : "Standalone"} />
+              <DetailRow label="CN date" value={formatDate(pcn.credit_note_date)} />
+              <DetailRow label="Against bill" value={pcn.purchase_bill_id ? pcn.document_no || "Yes" : "None"} />
               <DetailRow label="Reason" value={pcn.reason ?? "—"} />
               <DetailRow label="Notes" value={pcn.notes ?? "—"} />
             </div>
           </section>
+
+          <NoteInTheBooks kind="purchase_credit_note" note={pcn} onApplied={load} />
 
           <div className="flex flex-wrap gap-2 pt-1">
             <Action onClick={() => onEdit(pcn.id)} icon={<Pencil size={12} />}>Edit</Action>
@@ -255,7 +260,7 @@ export function PurchaseCreditNoteViewDrawer({
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{fmt(l.rate_paise)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{asBilled(pcn, l.rate_paise)}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.gst_rate_bps / 100}%</td>
                     </tr>
                   ))}
@@ -263,6 +268,8 @@ export function PurchaseCreditNoteViewDrawer({
               </table>
             </div>
           </section>
+
+          <OwnCurrencyFigures d={pcn} what="The note" />
 
           <section className="space-y-1.5">
             <h4 className="text-xs font-semibold text-ps-body">GST</h4>

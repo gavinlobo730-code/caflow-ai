@@ -243,6 +243,18 @@ def test_a_paid_invoice_with_a_later_debit_note_still_owes_what_the_note_added()
     assert rs.check_ar_subledger_vs_gl(db, FIRM, CLIENT, _ar_entries(18000)) == []
 
 
+def test_what_a_party_holds_against_no_document_is_not_a_difference():
+    """Money over from a bank line, an advance and a note that names no invoice stand in the control account and on no invoice's balance (POST-A-585)."""
+    db = _ar_db({"status": "issued", "total_paise": 100000, "paid_paise": 0})
+    db.seed("party_credit_balances", {"firm_id": FIRM, "client_id": CLIENT, "party_type": "customer", "party_id": "c1", "balance_paise": 3000})
+    db.seed("party_credit_balances", {"firm_id": FIRM, "client_id": CLIENT, "party_type": "vendor", "party_id": "v1", "balance_paise": 9999})
+    db.seed("receipts", {"firm_id": FIRM, "client_id": CLIENT, "unallocated_paise": 20000, "is_reversed": False})
+    db.seed("receipts", {"firm_id": FIRM, "client_id": CLIENT, "unallocated_paise": 77777, "is_reversed": True})
+    db.seed("sales_debit_notes", {"firm_id": FIRM, "client_id": CLIENT, "status": "issued", "sales_invoice_id": None, "total_paise": 500})
+    assert rs.check_ar_subledger_vs_gl(db, FIRM, CLIENT, _ar_entries(100000 - 3000 - 20000 + 500)) == []
+    assert rs.check_ar_subledger_vs_gl(db, FIRM, CLIENT, _ar_entries(100000))[0]["amount_paise"] == 22500
+
+
 def test_a_draft_or_cancelled_invoice_carries_no_receivable():
     db = _ar_db(
         {"status": "draft", "total_paise": 700000, "paid_paise": 0},

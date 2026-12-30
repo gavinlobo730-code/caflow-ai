@@ -460,12 +460,14 @@ def test_each_of_the_two_call_sites_is_a_ledger_rpc_call_naming_its_firm_and_its
     # foreign-currency one; both are the same function through the same door.
     # POST-A-575: the payment service calls the payment function from ONE place (`_record_payment`), which all four shapes of a
     # supplier payment go through (one bill or several, rupees or a foreign currency).
+    # POST-A-585: a credit or a debit note is issued by one function of its own, called from the kernel beside the invoice's.
     # POST-A-957: an advance abroad is applied from one place, whichever side it is on.
     assert sorted(r for r, _n in sites) == ["services/foreign_advance_service.py", "services/phase2_journal_service.py", "services/phase2_journal_service.py",
-                                            "services/purchase_payment_service.py",
+                                            "services/phase2_journal_service.py", "services/purchase_payment_service.py",
                                             "services/receipt_service.py", "services/receipt_service.py"], [(r, n.lineno) for r, n in sites]
     names = sorted((r, n.args[1].value) for r, n in sites if len(n.args) > 1 and isinstance(n.args[1], ast.Constant))
-    assert names == [("services/foreign_advance_service.py", "apply_foreign_advance_atomic"), ("services/phase2_journal_service.py", "issue_sales_invoice_atomic"),
+    assert names == [("services/foreign_advance_service.py", "apply_foreign_advance_atomic"), ("services/phase2_journal_service.py", "issue_note_atomic"),
+                     ("services/phase2_journal_service.py", "issue_sales_invoice_atomic"),
                      ("services/phase2_journal_service.py", "post_journal_atomic"),
                      ("services/purchase_payment_service.py", "settle_payment_atomic"),
                      ("services/receipt_service.py", "settle_receipt_atomic"),

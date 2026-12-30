@@ -83,6 +83,8 @@ class SalesInvoiceDetail(SalesInvoiceWithLines):
     document_notice: Optional[str]
     irn_assessment: IrnAssessment
     created_by_name: Optional[str]
+    #: How many decimals the invoice's own currency has; null where the currency list does not hold it.
+    minor_unit: Optional[int] = ABSENT
 
 
 class ReceiptRow(StoredRow):
@@ -116,6 +118,7 @@ class PurchaseBillLineRow(StoredRow):
 class PurchaseBillDetail(PurchaseBillRow):
     lines: list[PurchaseBillLineRow]
     cess_notice: Optional[str]
+    minor_unit: Optional[int] = ABSENT
 
 
 class PurchasePaymentRow(StoredRow):

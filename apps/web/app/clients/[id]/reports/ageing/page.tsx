@@ -688,7 +688,7 @@ type AdvanceSection = {
 };
 
 /** An amount in its own currency, with that currency's own decimals, or a sentence where it is not on record. */
-function ownMoney(minor: number | null | undefined, currency: string, minorUnit: number | null | undefined): string {
+function asBilled(minor: number | null | undefined, currency: string, minorUnit: number | null | undefined): string {
   return minor === null || minor === undefined ? `amount in ${currency} not on record` : formatMoney(minor, currency, minorUnit ?? null);
 }
 
@@ -715,6 +715,8 @@ function AdvancesPanel({ kind, section }: {
   const isAr = kind === "receivables";
   const control = isAr ? "Trade Receivables" : "Trade Payables";
   const noun = isAr ? "customer advance" : "supplier advance";
+  // What is left of an issued credit or debit note stands in the account the way an advance does, so it is on this list and says what it is (POST-A-585).
+  const withNotes = section.advances.some((a) => a.kind);
 
   return (
     <section className="bg-white rounded-xl border border-ps-border overflow-hidden mb-5 shadow-sm">
@@ -747,7 +749,7 @@ function AdvancesPanel({ kind, section }: {
           <table className="w-full text-2xs">
             <thead>
               <tr className="border-b border-ps-border text-left text-ps-label bg-ps-bg">
-                <th className="font-medium px-4 py-2">{isAr ? "Receipt" : "Payment"}</th>
+                <th className="font-medium px-4 py-2">{isAr ? "Receipt" : "Payment"}{withNotes ? " or note" : ""}</th>
                 <th className="font-medium px-3 py-2">{isAr ? "Customer" : "Vendor"}</th>
                 <th className="font-medium px-3 py-2">Date</th>
                 <th className="font-medium px-3 py-2 text-right">Unapplied</th>
@@ -760,6 +762,7 @@ function AdvancesPanel({ kind, section }: {
                 <tr key={a.document_id} className="hover:bg-ps-bg">
                   <td className="px-4 py-2 text-ps-body">
                     {a.document_no || "—"}
+                    {a.kind && <span className="ml-1.5 text-3xs text-ps-hint">{a.kind === "credit_note" ? "credit note" : "debit note"}</span>}
                     {a.txn_currency && (
                       <span className="ml-1.5 text-3xs text-ps-hint">{a.txn_currency}</span>
                     )}
@@ -771,7 +774,7 @@ function AdvancesPanel({ kind, section }: {
                   <td className="px-3 py-2 text-right tabular-nums text-ps-ink">
                     {formatPaise(a.unapplied_paise)}
                     {a.txn_currency && a.unapplied_foreign_minor !== undefined && (
-                      <p className="text-3xs text-ps-hint">{ownMoney(a.unapplied_foreign_minor, a.txn_currency, a.minor_unit)}</p>
+                      <p className="text-3xs text-ps-hint">{asBilled(a.unapplied_foreign_minor, a.txn_currency, a.minor_unit)}</p>
                     )}
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums text-ps-label">{a.days_old}</td>
@@ -790,7 +793,7 @@ function AdvancesPanel({ kind, section }: {
             <div key={line.currency} className="flex justify-between text-2xs text-ps-label">
               <span>{line.currency} ({line.documents} {line.documents === 1 ? noun : `${noun}s`})</span>
               <span className="tabular-nums">
-                {line.currency !== "INR" && <>{ownMoney(line.unapplied_foreign_minor, line.currency, line.minor_unit)}, carried at </>}
+                {line.currency !== "INR" && <>{asBilled(line.unapplied_foreign_minor, line.currency, line.minor_unit)}, carried at </>}
                 {formatPaise(line.unapplied_base_paise)}
               </span>
             </div>

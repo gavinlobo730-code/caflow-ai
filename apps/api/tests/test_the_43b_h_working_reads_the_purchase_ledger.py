@@ -405,3 +405,15 @@ def test_the_bank_rate_is_the_callers_and_is_never_defaulted():
     assert sig.parameters["bank_rate_bps"].default is None
     assert inspect.signature(svc.for_financial_year).parameters[
         "bank_rate_bps"].default is None
+
+
+def test_a_bill_settled_by_what_was_left_of_a_debit_note_is_named_and_not_called_paid():
+    """POST-A-585. No money moved: whether a set-off is "actually paid" is a question of law, so the bill stays in the disallowance and the CA is told of it. A note against
+    the bill itself makes the bill smaller and is not one."""
+    allocation = {"id": "a1", "firm_id": FIRM, "debit_note_id": "n1", "purchase_bill_id": "b1", "allocated_paise": 1_00_000, "applied_on": "2025-05-10"}
+    out = svc.for_financial_year(_store(debit_note_allocations=[allocation]), FIRM, CLIENT, FY)
+    assert out["disallowed_paise"] == 1_00_000
+    said, = [g for g in out["gaps"] if "debit note" in g]
+    assert "1 bill was settled" in said and "counted here as not paid" in said
+    own = svc.for_financial_year(_store(debit_note_allocations=[{**allocation, "applied_on": None}]), FIRM, CLIENT, FY)
+    assert not [g for g in own["gaps"] if "debit note" in g]

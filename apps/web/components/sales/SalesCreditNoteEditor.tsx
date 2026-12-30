@@ -9,13 +9,12 @@
  * _compute_line_gst exactly — same rule as sales_invoices.py); the backend
  * remains authoritative and recomputes everything on save.
  *
- * Unlike a Sales Debit Note, a credit note DOES have a ceiling: it reduces
- * what the customer owes and cannot exceed the linked invoice's outstanding
- * (CGST Act §34 — a credit note corrects an existing supply's value and
- * cannot exceed it; routers/credit_notes.py's issue_credit_note enforces
- * this server-side with a 422). The summary previews that ceiling the same
- * way DebitNoteEditor.tsx (Purchase Debit Note — the other capped note
- * type) does, since the server remains authoritative either way.
+ * Unlike a Sales Debit Note, a credit note DOES have a ceiling: it corrects
+ * a supply's value and cannot be worth more than that supply (CGST Act §34;
+ * the server refuses one that is). What the invoice still OWES is not that
+ * ceiling (POST-A-585): goods sent back after the customer paid leave them in
+ * credit, so the summary says what of the note is more than is owed and that
+ * it stays as their credit.
  *
  * Deliberately mirrors the Sales Invoice baseline, not the Purchase Credit
  * Note: no attachment/upload section (the Sales Invoice editor has none
@@ -31,6 +30,9 @@ import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/componen
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
 import { DocumentCostCentre, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { NoteAgainstItsDocument, NoteCurrencyPanel } from "@/components/documents/NoteCurrencyPanel";
+import { useNoteCurrency, type StoredNoteCurrency } from "@/lib/notes/useNoteCurrency";
+import { withoutAmounts } from "@/lib/invoices/linesInCurrency";
 import { withCentreOnEvery } from "@/lib/accounting/documentCentre";
 import { Trash2, Plus, Loader2, AlertCircle } from "lucide-react";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
@@ -87,6 +89,7 @@ export interface OpenInvoiceOption {
   paid_paise: number;
   credited_paise: number;
   debit_note_paise: number;
+  txn_currency: string;
 }
 
 function invoiceOutstanding(inv: OpenInvoiceOption): number {
@@ -111,7 +114,7 @@ export interface SalesCreditNoteLineDetail {
   charge_kind?: ChargeKind | null;
 }
 
-export interface SalesCreditNoteDetail {
+export interface SalesCreditNoteDetail extends StoredNoteCurrency {
   id: string;
   customer_id: string;
   credit_note_no: string;
@@ -183,7 +186,9 @@ export function SalesCreditNoteEditor({
   const recentCustomers = useMemo(() => recentFirst(recentCustomerIds, customers), [recentCustomerIds, customers]);
   const initialLines: EditorLine[] =
     existing && (existing.lines ?? []).length > 0 ? detailLinesToEditorLines(existing.lines)
-    : duplicateSeed && (duplicateSeed.lines ?? []).length > 0 ? detailLinesToEditorLines(duplicateSeed.lines)
+    // A copy is against no document yet, so it is in rupees: amounts in another currency are not copied into it (POST-A-585).
+    : duplicateSeed && (duplicateSeed.lines ?? []).length > 0
+      ? ((duplicateSeed.txn_currency ?? "INR") === "INR" ? detailLinesToEditorLines(duplicateSeed.lines) : withoutAmounts(detailLinesToEditorLines(duplicateSeed.lines)))
     : [{ ...EMPTY_LINE, _k: 0 }];
 
   const [customerId, setCustomerId] = useState(existing?.customer_id ?? duplicateSeed?.customer_id ?? "");
@@ -230,7 +235,7 @@ export function SalesCreditNoteEditor({
     const supabase = getSupabaseClient();
     const { data, error } = await selectAll(() => supabase
       .from("client_sales_invoices")
-      .select("id, invoice_no, total_paise, paid_paise, credited_paise, debit_note_paise")
+      .select("id, invoice_no, total_paise, paid_paise, credited_paise, debit_note_paise, txn_currency")
       .eq("client_id", clientId)
       .eq("customer_id", custId)
       .in("status", ["issued", "partially_paid", "paid"])
@@ -292,8 +297,20 @@ export function SalesCreditNoteEditor({
     isInterstate: existing?.is_interstate ?? duplicateSeed?.is_interstate ?? false,
     lines: initialLines,
     registrationChoice: null as string | null,
+    rateBasis: existing?.rate_basis ?? null,
+    booksRate: existing?.books_rate == null ? "" : String(existing.books_rate),
   });
-  const currentSnapshot = { customerId, cnDate, reason, goodsReturned, notes, invoiceId, isInterstate, lines, registrationChoice };
+  // THE NOTE IS IN ITS INVOICE'S CURRENCY (POST-A-585): read with the list it is picked from, or off the note itself while that list is being read.
+  const picked = openInvoices.find((d) => d.id === invoiceId);
+  const documentCurrency = !invoiceId ? "INR" : picked?.txn_currency ?? (invoiceId === existing?.sales_invoice_id ? existing.txn_currency : null) ?? "INR";
+  const currency = useNoteCurrency({
+    kind: "credit_note", clientId, documentId: invoiceId, currency: documentCurrency, noteDate: cnDate, stored: existing, locked: isLocked, lines,
+    putLines: (change, opened) => {
+      setLines(change);
+      if (opened) initialSnapshot.current = { ...initialSnapshot.current, lines: change(initialSnapshot.current.lines) };
+    },
+  });
+  const currentSnapshot = { customerId, cnDate, reason, goodsReturned, notes, invoiceId, isInterstate, lines, registrationChoice, rateBasis: currency.basis, booksRate: currency.rate };
   // The question is asked only of a note that names goods; a line's item says so. No rule here: the server decides what each answer does.
   const namesGoods = lines.some((l) => l.product?.kind === "good");
   const goodsAnswer = namesGoods && goodsReturned !== null ? goodsReturned : undefined;
@@ -302,10 +319,8 @@ export function SalesCreditNoteEditor({
 
   // ── Live preview totals + validation — total is NOT rupee-rounded (the
   // backend applies no round-off to a credit note, unlike a Sales Invoice).
-  const totals = previewTotals(lines, isInterstate, false);
-  const validation = validateSalesCreditNoteEditor({ customerId, creditNoteDate: cnDate, lines });
-  const selectedInvoice = openInvoices.find((i) => i.id === invoiceId);
-  const exceedsOutstanding = !!selectedInvoice && totals.grand_total_paise > invoiceOutstanding(selectedInvoice);
+  const totals = previewTotals(currency.linesRead, isInterstate, false);
+  const validation = validateSalesCreditNoteEditor({ customerId, creditNoteDate: cnDate, lines: currency.linesRead });
 
   function onCustomerChange(id: string) {
     if (isEdit) return; // customer is part of the note's identity once created — same lock rationale as Sales Debit Note
@@ -320,7 +335,7 @@ export function SalesCreditNoteEditor({
   // "Amounts are" for the whole note (POST-A-587): each typed price including GST is worked back by the server, through the
   // route the invoice uses, on the per-line helper's terms: not on a note that is no longer a draft. Not stored: the note keeps the rate before GST.
   const [amountsAre, setAmountsAre] = useState<AmountsAre>("excluding");
-  const inclusiveOffered = !isLocked;
+  const inclusiveOffered = !isLocked && !currency.foreign;
   const inclusiveLines = useMemo(() => lines.map((l) => ({ _k: l._k, qty: l.qty, gstRatePercent: l.gst_rate,
     cessPercent: l.cessPercent, cessPerUnit: l.cessPerUnit })), [lines]);
   const inclusive = useInclusivePrices({
@@ -336,9 +351,9 @@ export function SalesCreditNoteEditor({
   function onPickProduct(idx: number, item: ServiceCatalogueItem) {
     const prefill = serviceToLine(item);
     const key = lines[idx]?._k;
-    setLine(idx, { ...prefill, product: item, serviceCatalogueId: item.id });
-    setPriceNotice(null);
-    if (!customerId || key === undefined) return;
+    setLine(idx, { ...prefill, ...(currency.foreign ? { rate: lines[idx]?.rate ?? "" } : {}), product: item, serviceCatalogueId: item.id });
+    setPriceNotice(currency.foreign && prefill.rate ? `The catalogue's rate is in rupees, so it is not put on this note. Type the rate in ${currency.currency}.` : null);
+    if (!customerId || currency.foreign || key === undefined) return;
     void priceListRate(clientId, customerId, item.id).then(({ rate, note }) => {
       if (rate !== null) setLines((prev) => prev.map((l) => (l._k === key && l.serviceCatalogueId === item.id && l.rate === prefill.rate ? { ...l, rate } : l)));
       setPriceNotice(note);
@@ -369,6 +384,8 @@ export function SalesCreditNoteEditor({
       setError(`The price including GST on line ${waiting.join(", ")} has not been worked back to a rate before GST yet. Wait for it, or correct what it says under the price.`);
       return;
     }
+    const unready = isLocked ? null : currency.problem();
+    if (unready) { setError(unready); return; }
     if (!isLocked && !validation.ok) {
       setError(validation.errors.customer ?? validation.errors.creditNoteDate ?? validation.errors.lines ?? "Fix the highlighted fields.");
       return;
@@ -377,7 +394,7 @@ export function SalesCreditNoteEditor({
     setError(null);
     try {
       const token = await getAuthToken();
-      const linePayload = lines.filter(isValidLine).map(toNoteLinePayload);
+      const linePayload = currency.linesRead.filter(isValidLine).map(toNoteLinePayload);
 
       if (isEdit && existing) {
         const patchPayload = isLocked
@@ -394,6 +411,7 @@ export function SalesCreditNoteEditor({
               notes: editedText(notes, existing.notes),
               lines: linePayload,
               ...registrationSent,
+              ...currency.answer,
             };
         const upd = await apiCall(`/api/credit-notes/${existing.id}`, "PATCH", patchPayload satisfies Body<"PATCH /api/credit-notes/{cn_id}">, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update credit note");
@@ -413,6 +431,7 @@ export function SalesCreditNoteEditor({
             notes: notes.trim() || undefined,
             lines: linePayload,
             ...registrationOnCreate,
+            ...currency.answer,
           } satisfies Body<"POST /api/credit-notes/">,
           token,
         );
@@ -446,34 +465,27 @@ export function SalesCreditNoteEditor({
 
   const summary = (
     <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs shadow-sm">
-      <p className="font-semibold text-ps-body">Summary</p>
-      <Row label="Taxable value" value={fmt(totals.taxable_paise)} />
+      <p className="font-semibold text-ps-body">Summary{currency.foreign ? ` (${currency.currency})` : ""}</p>
+      <Row label="Taxable value" value={currency.money(totals.taxable_paise)} />
       {isInterstate ? (
-        <Row label="IGST" value={fmt(totals.igst_paise)} />
+        <Row label="IGST" value={currency.money(totals.igst_paise)} />
       ) : (
         <>
-          <Row label="CGST" value={fmt(totals.cgst_paise)} />
-          <Row label="SGST" value={fmt(totals.sgst_paise)} />
+          <Row label="CGST" value={currency.money(totals.cgst_paise)} />
+          <Row label="SGST" value={currency.money(totals.sgst_paise)} />
         </>
       )}
       {/* Its own row, below the GST heads and never folded into them: Compensation Act s.11(2) proviso. */}
-      {totals.cess_paise > 0 && <Row label="Compensation cess" value={fmt(totals.cess_paise)} />}
+      {totals.cess_paise > 0 && <Row label="Compensation cess" value={currency.money(totals.cess_paise)} />}
       <p className="text-3xs text-ps-hint">
         {isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"} (IGST Act §7 and §8)
       </p>
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>Credit Note Total</span>
-        <span className="font-mono">{fmt(totals.grand_total_paise)}</span>
+        <span className="font-mono">{currency.money(totals.grand_total_paise)}</span>
       </div>
-      {selectedInvoice && (
-        <p className="text-3xs text-ps-hint pt-1">
-          Invoice outstanding: {fmt(invoiceOutstanding(selectedInvoice))}
-          {exceedsOutstanding && (
-            <span className="block text-state-attention mt-0.5">
-              Exceeds the invoice&apos;s outstanding — issuing will be rejected unless this is reduced (CGST Act §34).
-            </span>
-          )}
-        </p>
+      {!isLocked && picked && (
+        <NoteAgainstItsDocument kind="credit_note" note={currency} totals={totals} openPaise={invoiceOutstanding(picked)} />
       )}
       <p className="text-3xs text-ps-hint pt-1">
         Preview — GST is confirmed by the server on save.
@@ -525,7 +537,7 @@ export function SalesCreditNoteEditor({
                 onChange={setInvoiceId}
                 getId={(i) => i.id}
                 getLabel={(i) => i.invoice_no}
-                getSecondary={(i) => `${fmt(invoiceOutstanding(i))} outstanding`}
+                getSecondary={(i) => `${fmt(invoiceOutstanding(i))} outstanding${i.txn_currency && i.txn_currency !== "INR" ? `, billed in ${i.txn_currency}` : ""}`}
                 getSearchFields={(i) => [i.invoice_no]}
                 clearable
                 disabled={!customerId || isLocked}
@@ -566,6 +578,8 @@ export function SalesCreditNoteEditor({
           </div>
         </section>
 
+        <NoteCurrencyPanel note={currency} disabled={isLocked} noteDate={cnDate} />
+
         {/* Line items */}
         <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-3">
@@ -602,7 +616,7 @@ export function SalesCreditNoteEditor({
                   <th className="pb-2 text-left font-semibold w-24">HSN/SAC</th>
                   <th className="pb-2 text-right font-semibold w-20">Qty</th>
                   <th className="pb-2 text-left font-semibold w-16">Unit</th>
-                  <th className="pb-2 text-right font-semibold w-24">{inclusiveOn ? "Price incl. GST" : "Rate"} (₹)</th>
+                  <th className="pb-2 text-right font-semibold w-24">{inclusiveOn ? "Price incl. GST" : "Rate"} ({currency.symbol})</th>
                   <th className="pb-2 text-right font-semibold w-20">GST %</th>
                   {/* GST (Compensation to States) Act 2017 s.8(2) levies "on the basis of value, quantity or on such basis": two
                       limbs, added. Per unit of THIS LINE'S UQC; nothing converts tonnes to kilograms. */}
@@ -618,8 +632,9 @@ export function SalesCreditNoteEditor({
               </thead>
               <tbody className="divide-y divide-ps-border">
                 {lines.map((line, idx) => {
-                  const g = previewTotals([line], isInterstate, false);
-                  const invalid = !isLocked && attempted && !isValidLine(line) && (line.description.trim() || line.rate || line.hsn_sac);
+                  const read = currency.linesRead[idx] ?? line;
+                  const g = previewTotals([read], isInterstate, false);
+                  const invalid = !isLocked && attempted && !isValidLine(read) && (line.description.trim() || line.rate || line.hsn_sac);
                   return (
                     <tr key={line._k} className={invalid ? "bg-state-problem-surface/40" : undefined}>
                       <td data-label="Product/Service *" data-stack="wide" className="py-1.5 pr-2">
@@ -657,7 +672,7 @@ export function SalesCreditNoteEditor({
                         </Select>
                         )}
                       </td>
-                      <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (₹)`} className="py-1.5 px-1">
+                      <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (${currency.symbol})`} className="py-1.5 px-1">
                         {inclusiveOn ? (
                           <InclusivePriceCell lineNumber={idx + 1} typed={inclusive.typed[line._k] ?? ""} state={inclusive.states[line._k]}
                             rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} />
@@ -690,7 +705,7 @@ export function SalesCreditNoteEditor({
                           </td>
                         </>
                       )}
-                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? fmt(g.grand_total_paise) : "—"}</span></td>
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? currency.money(g.grand_total_paise) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
                           <button onClick={() => removeLine(idx)} className="text-ps-hint hover:text-state-problem" aria-label="Remove line">
@@ -717,6 +732,7 @@ export function SalesCreditNoteEditor({
           {fieldErr(validation.errors.lines)}
         </section>
 
+        {currency.notice && !isLocked && <Callout tone="attention">{currency.notice}</Callout>}
         {error && <Callout tone="problem">{error}</Callout>}
       </div>
     </InvoiceWorkspaceLayout>

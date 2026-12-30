@@ -54,6 +54,6 @@ def table_5(db, *, bills: list[dict], purchase_returns: list[dict], price_increa
         for ln in its_lines:
             note = by_id[str(ln.get(fk))]
             kind = rule.kind_of_a_note(x.get("untaxed_kind") for x in kinds.get(str(note.get("purchase_bill_id") or ""), []))
-            lines.append(rule.UntaxedLine(sign * int(ln.get("taxable_amount_paise") or 0), kind, bool(note.get("is_interstate")),
+            lines.append(rule.UntaxedLine(sign * amount_in_rupees(note, ln.get("taxable_amount_paise")), kind, bool(note.get("is_interstate")),
                                           str(note.get(number) or "")))
     return rule.table_5(lines)

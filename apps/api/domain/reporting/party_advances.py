@@ -60,6 +60,12 @@ the ledger at the BILL's booked rate while the money moved at the payment's, so
 gain or loss on every part-applied foreign payment. The rupee cross-check below
 used to run on those too, and told a CA that rows which were right needed
 reconciling.
+
+WHAT IS LEFT OF A NOTE IS ONE OF THESE (POST-A-585). A credit note worth more
+than its invoice still owed leaves the customer in credit, and a debit note does
+the same on a supplier: money of the party's against no document, in the control
+account and in no bucket. Its figure is a generated column of the note, so there
+is no second derivation of it to check.
 """
 from __future__ import annotations
 
@@ -125,6 +131,8 @@ class AdvanceInput:
     currency: str = "INR"
     #: What is left of it in its own currency's smallest unit; None in rupees, and where a foreign document records no amount.
     left_minor: Optional[int] = None
+    #: 'payment', 'receipt', 'credit_note' or 'debit_note': what the row is, for a screen that names it or offers to apply it.
+    kind: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -173,6 +181,13 @@ def _split_by_currency(advances: Sequence[Mapping]) -> list[dict]:
     return out
 
 
+def left_on_notes(notes: Sequence[Mapping], names: Mapping) -> list[AdvanceInput]:
+    """What is left of the notes (`domain/accounting/note_credit.credit_left_on_notes`), as rows of the same section."""
+    return [AdvanceInput(document_id=n["id"], document_no=n["number"], party_id=n["party_id"], party_name=names.get(n["party_id"]), document_date=n["date"],
+                         settlement_paise=n["left_paise"], unallocated_paise=n["left_paise"], currency=n["currency"],
+                         left_minor=n["left_minor"] if n["currency"] != "INR" else None, kind=n["kind"]) for n in notes]
+
+
 def unapplied_advances(
     rows: Sequence[AdvanceInput | Mapping],
     *,
@@ -208,7 +223,7 @@ def unapplied_advances(
             )
             stored = 0
 
-        disagrees = _what_disagrees(row, stored, f"{document_label.capitalize()} {ref}")
+        disagrees = _what_disagrees(row, stored, f"{(row.kind or document_label).replace('_', ' ').capitalize()} {ref}")
         if disagrees:
             gaps.append(disagrees)
 
@@ -221,6 +236,7 @@ def unapplied_advances(
         buckets[bucket] += stored
         total += stored
         entry = {
+            "kind": row.kind,
             "document_id": row.document_id,
             "document_no": row.document_no,
             "party_id": row.party_id,

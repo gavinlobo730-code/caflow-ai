@@ -33,6 +33,7 @@ ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.purchase_payments.get_purchase_payment": lambda c, at: c.get(f"/api/purchase-payments/{at['payment']}"),
     "routers.accounting.list_journals_queue": lambda c, at: c.get("/api/accounting/journals", params={**BOOKS, "status": "all"}),
     "routers.accounting.get_journal_entry": lambda c, at: c.get(f"/api/accounting/journal/{at['journal']}"),
+    "routers.note_currency.read_note_currency": lambda c, at: c.get("/api/note-currency/credit_note", params={**BOOKS, "document_id": at["invoice"]}),
     "routers.gst.gstr1_from_books_endpoint": lambda c, at: c.post("/api/gst/gstr1/from-books", json=MONTH),
     "routers.gst.gstr1_with_amendments_endpoint": lambda c, at: c.post("/api/gst/gstr1/with-amendments", json=MONTH),
     "routers.gst.gstr3b_from_books_endpoint": lambda c, at: c.post("/api/gst/gstr3b/from-books", json=MONTH),

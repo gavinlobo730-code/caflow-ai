@@ -1,13 +1,13 @@
 """
-Put what is left of a foreign-currency payment or receipt against a bill or an invoice recorded since (POST-A-957).
+Put what is left of a foreign-currency payment or receipt, or of a credit or debit note, against a bill or an invoice (POST-A-957 and POST-A-585).
 Prefix: /api/foreign-advances
 
     GET  /{kind}/{paid_id}           what is left of it, and the bills or invoices it can go to
     POST /{kind}/{paid_id}/preview   what applying it would do, by the code that will do it; writes nothing
     POST /{kind}/{paid_id}/apply     apply it
 
-`kind` is `payment` (to a supplier) or `receipt` (from a customer). A rupee advance is applied from its own row by the two older routes. The rules live in
-`services/foreign_advance_service.py`.
+`kind` is `payment` (to a supplier), `receipt` (from a customer), `credit_note` (on a customer) or `debit_note` (on a supplier). A rupee advance is applied from its own
+row by the two older routes; a note in rupees is applied here. The rules live in `services/foreign_advance_service.py`.
 """
 import logging
 import os
@@ -28,7 +28,7 @@ _logger = logging.getLogger("caflow.foreign_advances")
 
 router = APIRouter(prefix="/api/foreign-advances", tags=["foreign-advances"])
 
-Kind = Literal["payment", "receipt"]
+Kind = Literal["payment", "receipt", "credit_note", "debit_note"]
 
 
 class AppliedTo(BaseModel):
@@ -44,7 +44,7 @@ class ApplyIn(BaseModel):
 
 
 def _advance_in_reach(current_user: dict, kind: Kind, paid_id: str):
-    """(the database, the side, the payment or receipt), of a client this person may open. One in somebody else's client says the same words as a missing one."""
+    """(the database, the side, the payment, receipt or note), of a client this person may open. One in somebody else's client says the same words as a missing one."""
     from core.supabase_client import get_supabase
     db, side = get_supabase(), advances.SIDES[kind]
     paid = advances.paid_row(db, current_user["firm_id"], side, paid_id)

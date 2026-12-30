@@ -53,6 +53,16 @@ class InvoiceNoLongerADraft(Exception):
     Deliberately NOT a ValueError, which the issue route reads as 'an account is missing: seed the chart and retry'."""
 
 
+class NoteWasOvertaken(Exception):
+    """A receipt, a payment or another note moved the invoice or the bill between the moment a note's issue was worked out and the moment the database locked it, or the
+    draft itself was edited. Nothing was posted and nothing was changed: it is worked out again from what is there now (`issue_note_atomic`, migration 1006)."""
+
+
+class NoteNoLongerADraft(Exception):
+    """The credit or debit note being issued is not a draft any more: it was issued or removed a moment before, by a second click or another session. Nothing was
+    posted by this one."""
+
+
 class InvoiceBillsMoreThanItsOrder(Exception):
     """The database refused the issue because the issued invoices would together bill more of a sales-order line than was ordered
     (migration 650, POST-A-440): another invoice billing the same line was issued a moment before, after the API's own check had read

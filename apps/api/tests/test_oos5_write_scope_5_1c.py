@@ -31,7 +31,7 @@ class _Result:
 class _Q:
     def __init__(self, db, table):
         self.db, self.t = db, table
-        self.f = []; self.iss = []; self.over = []; self.op = "select"; self.payload = None; self._limit = None
+        self.f = []; self.iss = []; self.over = []; self.within = []; self.op = "select"; self.payload = None; self._limit = None
 
     def select(self, *a, **k): self.op = "select"; return self
     def insert(self, p): self.op = "insert"; self.payload = p; return self
@@ -40,12 +40,14 @@ class _Q:
     def eq(self, c, v): self.f.append((c, v)); return self
     def is_(self, c, v): self.iss.append((c, v)); return self
     def gt(self, c, v): self.over.append((c, v)); return self
+    def in_(self, c, values): self.within.append((c, list(values))); return self
     def order(self, *a, **k): return self
     def limit(self, n): self._limit = n; return self
 
     def _match(self, row):
         if any(row.get(c) != v for c, v in self.f): return False
         if any(not (row.get(c) or 0) > v for c, v in self.over): return False
+        if any(row.get(c) not in values for c, values in self.within): return False
         for c, v in self.iss:
             if v in (None, "null") and row.get(c) is not None: return False
         return True
@@ -278,7 +280,13 @@ def _seed_cn(monkeypatch, firm, status="draft"):
     db = FakeDB(); _wire(monkeypatch, cn, db)
     monkeypatch.setattr(cn.timeline_service, "log_timeline_event", lambda *a, **k: None)
     import services.phase2_journal_service as pjs
-    monkeypatch.setattr(pjs.phase2_journal_service, "journal_for_credit_note", lambda **k: "JID")
+
+    def post(**k):
+        """The posting IS the note's issue: one database transaction posts the entry and marks this note issued (migration 1006)."""
+        assert k["issues"]["note_id"] == "CN"
+        db.data["credit_notes"][0]["status"] = "issued"
+        return "JID"
+    monkeypatch.setattr(pjs.phase2_journal_service, "journal_for_credit_note", post)
     db.seed("credit_notes", {"id": "CN", "firm_id": firm, "client_id": "A",
                              "status": status, "total_paise": 50000, "taxable_amount_paise": 50000,
                              "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0, "total_gst_paise": 0})

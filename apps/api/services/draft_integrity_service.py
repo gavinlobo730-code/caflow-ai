@@ -55,7 +55,7 @@ def _converter(db, kind: str, header: dict):
     """What takes a line sum in the document's currency to rupees' paise: the document's own stored rate and its currency's minor
     unit, read the way the posting reads them (`document_currency_from_row`), so the check and the journal convert alike. Nothing
     for a document in rupees. A stored rate that is not a positive number is refused in words and not left to `to_base`."""
-    if not rule.is_foreign(kind, header):
+    if not rule.is_foreign(header):
         return None
     currency = document_currency_from_row(db, header)
     if currency.rate <= 0:

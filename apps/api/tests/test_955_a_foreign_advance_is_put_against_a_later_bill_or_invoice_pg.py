@@ -28,6 +28,8 @@ from tests.test_784_a_supplier_payment_is_recorded_in_one_transaction_pg import 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 MIGRATION = next(p for p in MIGRATIONS.glob("955_*.sql") if not p.name.endswith("_rollback.sql"))
 ROLLBACK = next(MIGRATIONS.glob("955_*_rollback.sql"))
+LATER = next(p for p in MIGRATIONS.glob("1006_*.sql") if not p.name.endswith("_rollback.sql"))
+LATER_ROLLBACK = next(MIGRATIONS.glob("1006_*_rollback.sql"))
 pytestmark = pytest.mark.skipif(not os.environ.get("HARNESS_PG") or shutil.which("psql") is None, reason="requires HARNESS_PG + psql")
 
 ACTOR = {"id": book.USER, "auth_user_id": book.AUTH, "email": "p784@test.in", "firm_id": book.FIRM, "role": "Partner"}
@@ -35,10 +37,11 @@ CUSTOMER, AR_ACC, INVOICE, INVOICE_2 = (str(uuid.uuid4()) for _ in range(4))
 #: what the services read; everything else they ask for is not there
 COPIED = ("firms", "clients", "vendors", "customers", "chart_of_accounts", "purchase_bills", "client_sales_invoices", "purchase_payments", "receipts",
           "purchase_payment_allocations", "receipt_allocations", "journal_entries", "journal_lines", "fx_adjustments", "debit_notes", "purchase_credit_notes", "credit_notes",
-          "sales_debit_notes", "carried_over_voucher_parties")
+          "sales_debit_notes", "credit_note_allocations", "debit_note_allocations", "carried_over_voucher_parties")
 ARGUMENTS = {"settle_payment_atomic": ("p_payment", "p_journal_entry", "p_journal_lines", "p_allocations"),
              "settle_receipt_atomic": ("p_receipt", "p_journal_entry", "p_journal_lines", "p_allocations"),
-             "apply_foreign_advance_atomic": ("p_apply", "p_journal_entry", "p_journal_lines"), "post_journal_atomic": ("p_entry", "p_lines")}
+             "apply_foreign_advance_atomic": ("p_apply", "p_journal_entry", "p_journal_lines"), "post_journal_atomic": ("p_entry", "p_lines"),
+             "issue_note_atomic": ("p_note", "p_entry", "p_lines")}
 
 
 class Refused(Exception):
@@ -69,7 +72,7 @@ class _Live:
         return self
 
     def call(self, fn, params):
-        j = lambda x: "NULL" if x is None else "'" + json.dumps(x).replace("'", "''") + "'::jsonb"          # noqa: E731
+        j = lambda x: "NULL" if x is None else "'" + json.dumps(x, default=str).replace("'", "''") + "'::jsonb"          # noqa: E731
         done = book._run(self.dsn, f"SELECT to_jsonb(public.{fn}({', '.join(j(params[a]) for a in ARGUMENTS[fn])}))::text;", scalar=True)
         if done.returncode:
             raise Refused(done.stderr)
@@ -80,6 +83,7 @@ class _Live:
 def live(db, monkeypatch):  # noqa: F811
     from core import db_provider
     from services import foreign_advance_service, purchase_payment_service, receipt_service, reversal_service, tds_register_service
+    from services import phase2_journal_service as phase2_journal
     from services.phase2_journal_service import phase2_journal_service
     from services.period_validation_service import period_validation_service
     book._run(db, f"""
@@ -121,9 +125,16 @@ def live(db, monkeypatch):  # noqa: F811
     monkeypatch.setattr(receipt_service, "_assert_open_where_a_receipt_feeds_a_return", lambda *a, **k: None)
     monkeypatch.setattr(tds_register_service, "sync_for_payment", lambda *a, **k: {})
     monkeypatch.setattr(foreign_advance_service, "ist_today", lambda: __import__("datetime").date(2026, 6, 30))
-    monkeypatch.setattr(phase2_journal_service, "_create_journal", lambda **k: it.call("post_journal_atomic", {
-        "p_entry": {x: k[x] for x in ("firm_id", "client_id", "entry_date", "reference_no", "narration", "entry_type", "is_posted", "created_by", "reversal_of", "source_type",
-                                      "source_id") if k.get(x) is not None} | {"status": "posted"}, "p_lines": k["lines"]}))
+    monkeypatch.setattr(phase2_journal, "ledger_rpc", rpc)
+
+    def create_journal(**k):
+        """The kernel's posting, as the database gets it: a note's issue through its own function, everything else through the ledger's."""
+        entry = {"is_posted": True} | {x: k[x] for x in ("firm_id", "client_id", "entry_date", "reference_no", "narration", "entry_type", "is_posted", "created_by", "reversal_of",
+                                                         "source_type", "source_id") if k.get(x) is not None} | {"status": "posted"}
+        if k.get("issues_note"):
+            return phase2_journal_service._issue_the_note(k["db"], k["issues_note"], entry, k["lines"], firm_id=k["firm_id"], client_id=k["client_id"])
+        return it.call("post_journal_atomic", {"p_entry": entry, "p_lines": k["lines"]})
+    monkeypatch.setattr(phase2_journal_service, "_create_journal", create_journal)
     it.reversal = reversal_service
     return it
 
@@ -282,6 +293,8 @@ def test_who_may_call_it_and_the_two_files(live):
                                "FROM unnest(ARRAY['anon','authenticated','service_role']) r")
     assert who == {"anon": False, "authenticated": False, "service_role": True}
     paid = _pay(live)
+    # Migration 1006 widened this function to what is left of a note and put the same three columns on the notes' own tables, so it is taken off first and put back last.
+    assert book._file(live.dsn, LATER_ROLLBACK).returncode == 0
     assert book._file(live.dsn, MIGRATION).returncode == 0
     _apply(live, "payment", paid["id"], [(book.B_USD, 100_00)], "2026-05-02")
     kept = book._file(live.dsn, ROLLBACK)
@@ -290,4 +303,4 @@ def test_who_may_call_it_and_the_two_files(live):
     assert book._file(live.dsn, ROLLBACK).returncode == 0
     assert book._scalar(live.dsn, "SELECT count(*) FROM information_schema.columns WHERE column_name IN ('applied_on','advance_paise','fx_entry_id') AND table_schema = 'public' "
                                   "AND table_name LIKE '%_allocations'") == "0"
-    assert book._file(live.dsn, MIGRATION).returncode == 0
+    assert book._file(live.dsn, MIGRATION).returncode == 0 and book._file(live.dsn, LATER).returncode == 0

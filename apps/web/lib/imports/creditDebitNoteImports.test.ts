@@ -216,3 +216,20 @@ test("goods returned: two notes against one document that disagree are refused i
   assert.deepEqual(separate.errors, []);
   assert.deepEqual(separate.notes.map((n) => n.goods_returned), [true, false]);
 });
+
+test("a row against a document billed in another currency is refused, on all four imports, and nothing is built of it (POST-A-585)", () => {
+  const abroad = (d: OriginalDocRef[]) => d.map((x) => ({ ...x, currency: "USD" }));
+  const line = { quantity: "1", rate: "500", gst_rate: "18" };
+  const sale = row({ customer: "Acme Pvt Ltd", invoice_no: "INV-001", credit_note_date: "2026-04-10", debit_note_date: "2026-04-10", product_service: "Widget", ...line });
+  const purchase = row({ vendor: "Steel Supplies", bill_no: "BILL-001", credit_note_date: "2026-04-10", debit_note_date: "2026-04-10", product_service: "Steel Rod", ...line });
+  for (const [what, built] of [
+    ["INV-001", buildSalesCreditNotes([sale], "client-1", customers, abroad(invoices), salesServices)],
+    ["INV-001", buildSalesDebitNotes([sale], "client-1", customers, abroad(invoices), salesServices)],
+    ["BILL-001", buildPurchaseDebitNotes([purchase], "client-1", vendors, abroad(bills), purchaseServices)],
+    ["BILL-001", buildPurchaseCreditNotes([purchase], "client-1", vendors, abroad(bills), purchaseServices)],
+  ] as const) {
+    assert.equal(built.notes.length, 0);
+    assert.equal(built.errors.length, 1);
+    assert.match(built.errors[0], new RegExp(`"${what}" is billed in USD.*read as rupees`));
+  }
+});

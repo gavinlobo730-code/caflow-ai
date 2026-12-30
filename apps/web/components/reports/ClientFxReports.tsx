@@ -53,16 +53,23 @@ interface FXUnrealizedData {
   lines: { period_end: string; currency: string; item_type: string; closing_rate: string | null; cumulative_delta_paise: number; runs: number }[];
   by_currency: { currency: string; net_paise: number }[];
 }
-interface FXOpenDoc { doc_no: string; currency: string; minor_unit?: number | null; exchange_rate: string; foreign_outstanding_minor: number; base_outstanding_paise: number }
+interface FXOpenDoc { document_type?: string; doc_no: string; currency: string; minor_unit?: number | null; exchange_rate: string; foreign_outstanding_minor: number; base_outstanding_paise: number }
 interface FXOpenData {
   receivables: FXOpenDoc[]; payables: FXOpenDoc[];
   bank_accounts: { name: string; currency: string; minor_unit?: number | null; foreign_balance_minor: number; base_balance_paise: number }[];
 }
 interface FXAuditData {
   overridden_count: number;
-  documents: { document_no: string; date: string; currency: string; exchange_rate: string; rate_source: string | null; rate_type: string | null; rate_overridden: boolean }[];
+  documents: { document_type?: string; document_no: string; date: string; currency: string; exchange_rate: string; rate_source: string | null; rate_type: string | null; rate_overridden: boolean }[];
   adjustments: { date: string; kind: string; currency: string; settlement_rate: string | null; closing_rate: string | null; base_delta_paise: number }[];
 }
+
+/** A credit or a debit note among the invoices and the bills is said to be one (POST-A-585): what is left of it stands below nil. */
+const NOTE: Record<string, string> = { credit_note: "credit note", sales_debit_note: "debit note", debit_note: "debit note", purchase_credit_note: "credit note" };
+const noteTag = (documentType: string | undefined) => (documentType && NOTE[documentType] ? <span className="ml-1.5 text-3xs text-ps-hint">{NOTE[documentType]}</span> : null);
+
+/** Where a rate came from, for a reader: a note takes the one frozen on the document it corrects. */
+const RATE_FROM: Record<string, string> = { document: "The document it corrects" };
 
 function CcyBadge({ code }: { code: string }) {
   return <span className="inline-flex items-center rounded-full bg-brand-surface px-2 py-0.5 text-3xs font-semibold text-brand">{code}</span>;
@@ -314,7 +321,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
             <tbody className="divide-y divide-ps-border">
               {rows.map((r, i) => (
                 <tr key={i} className="hover:bg-ps-bg">
-                  <td className="px-3 py-2 text-ps-label">{r.doc_no}</td>
+                  <td className="px-3 py-2 text-ps-label">{r.doc_no}{noteTag(r.document_type)}</td>
                   <td className="px-3 py-2"><CcyBadge code={r.currency} /></td>
                   <td className="px-3 py-2 text-right font-mono text-ps-label">{r.exchange_rate}</td>
                   <td className="px-3 py-2 text-right font-mono text-ps-body">{formatMoney(r.foreign_outstanding_minor, r.currency, r.minor_unit)}</td>
@@ -372,10 +379,10 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
             {docs.map((r, i) => (
               <tr key={i} className="hover:bg-ps-bg">
                 <td className="px-3 py-2 text-ps-label">{formatDate(r.date)}</td>
-                <td className="px-3 py-2 text-ps-label">{r.document_no}</td>
+                <td className="px-3 py-2 text-ps-label">{r.document_no}{noteTag(r.document_type)}</td>
                 <td className="px-3 py-2"><CcyBadge code={r.currency} /></td>
                 <td className="px-3 py-2 text-right font-mono text-ps-body">{r.exchange_rate}</td>
-                <td className="px-3 py-2 text-ps-label">{r.rate_source ?? "—"}</td>
+                <td className="px-3 py-2 text-ps-label">{r.rate_source ? RATE_FROM[r.rate_source] ?? r.rate_source : "—"}</td>
                 <td className="px-3 py-2">{r.rate_overridden ? <span className="text-state-attention font-medium">Yes</span> : <span className="text-ps-hint">—</span>}</td>
               </tr>
             ))}

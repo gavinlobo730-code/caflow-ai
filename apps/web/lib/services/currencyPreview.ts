@@ -47,6 +47,14 @@ export function toBaseMinor(txnMinor: number, rateText: string, txnMinorUnit: nu
   return negative && out !== 0 ? -out : out;
 }
 
+/** The rate a bank line gave: its rupees over the currency they paid, to four decimals, for a person to see beside the document's own. Null where either is nil or unknown. */
+export function rateGiven(paise: number, txnMinor: number, txnMinorUnit: number | null): string | null {
+  if (txnMinorUnit === null || paise <= 0 || txnMinor <= 0) return null;
+  const tenThousandths = (B2 * BigInt(paise) * pow10(txnMinorUnit + 2) + BigInt(txnMinor)) / (B2 * BigInt(txnMinor));
+  const digits = tenThousandths.toString().padStart(5, "0");
+  return `${digits.slice(0, -4)}.${digits.slice(-4)}`.replace(/\.?0+$/, "");
+}
+
 /** The INR total of a foreign document: each head converted on its own and the results added, as the save does. */
 export function baseTotalOfHeads(headsMinor: readonly number[], rateText: string, txnMinorUnit: number | undefined): number | null {
   if (txnMinorUnit === undefined) return null;

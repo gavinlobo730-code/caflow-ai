@@ -74,6 +74,7 @@ _DOUBT = "migration 982 (POST-B-185): which of Schedule III Division II's two ki
 _WHOSE = "migration 983 (POST-B-180, POST-B-186): whom a manual journal's line is for and what it settles"
 _LEAVE = "migration 981 (POST-B-154): leave as kinds, balances, requests and holidays, and half days on the sheet"
 _BY_THE_HOUR = "migration 980 (POST-B-148): overtime and shifts as a number at a rate, and the payslip's one-time payments by name"
+_A_NOTE_ABROAD = "migration 1006 (POST-A-585): a note in the currency of the document it corrects, and what is left of one"
 _A_LAST_DAY = "migration 1000 (POST-B-043): the last day an assignment gives a member the client"
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("user_client_assignments", "ends_on"): _A_LAST_DAY,
@@ -92,6 +93,14 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
         "client_sales_invoice_lines", "credit_note_lines", "sales_debit_note_lines", "purchase_bill_lines", "debit_note_lines", "purchase_credit_note_lines",
         "purchase_bill_landed_costs", "recurring_invoice_template_lines", "recurring_purchase_bill_template_lines", "bank_transactions", "bank_transaction_splits", "payroll_employees",
         "payroll_slips")},
+    **{(table, column): _A_NOTE_ABROAD for table in ("credit_notes", "debit_notes", "sales_debit_notes", "purchase_credit_notes") for column in (
+        "txn_currency", "exchange_rate", "txn_taxable", "txn_total_gst", "txn_total", "rate_basis", "books_rate", "books_rate_source", "party_paise", "applied_txn")},
+    **{(table, "left_paise"): _A_NOTE_ABROAD for table in ("credit_notes", "debit_notes")},
+    **{(table, column): _A_NOTE_ABROAD for table in ("credit_note_allocations", "debit_note_allocations") for column in (
+        "allocated_txn", "applied_on", "advance_paise", "fx_entry_id")},
+    **{(table, "allocated_txn"): _A_NOTE_ABROAD for table in ("sales_debit_note_allocations", "purchase_credit_note_allocations")},
+    **{("client_sales_invoices", column): _A_NOTE_ABROAD for column in ("credited_txn", "debit_note_txn")},
+    **{("purchase_bills", column): _A_NOTE_ABROAD for column in ("debited_txn", "credit_note_txn")},
 }
 
 

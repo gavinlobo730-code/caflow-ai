@@ -722,6 +722,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
     ),
     # routers/foreign_advances.py (POST-A-957): every route names a payment or a receipt, so the row is read under the firm and its client is asked.
     "/api/foreign-advances": ("_advance_in_reach",),
+    # routers/note_currency.py (POST-A-585): the client is asked by name, and the document is read under it.
+    "/api/note-currency": ("assert_client_access",),
     # document_intelligence_v2.py — AI government-notice extraction
     # (Chapter "CA REVIEW REQUIRED" — no government portal is ever touched
     # here, only Groq extraction + task/notification creation).

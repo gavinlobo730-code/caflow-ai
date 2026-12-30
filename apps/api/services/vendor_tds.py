@@ -33,6 +33,7 @@ from typing import Any, Optional
 from fastapi import HTTPException
 
 from core.ist_clock import fy_bounds as _fy_bounds_from_label, ist_fy_label
+from domain.currency.open_in_currency import what_is_open
 from domain.money_sentence import rupee_whole_text
 from domain.money_text import minor_units_text
 from domain.tds.provisions import certificate
@@ -1930,19 +1931,20 @@ def columns_for_foreign_advance(vendor: dict, advance_minor: int, *, tax_at: Any
 
 def open_payable_abroad(db, *, firm_id: str, client_id: str, vendor_id: str, currency: str) -> int:
     """What this supplier is still owed in `currency` on bills in the books, in that currency's minor units: `open_payable_paise` for bills in a
-    foreign currency. A bill whose rupees are all accounted for (debit notes are in rupees) has nothing left whatever its foreign figure says."""
+    foreign currency. A bill whose rupees are all accounted for has nothing left whatever its foreign figure says: before POST-A-585 a debit
+    note moved a bill's rupees alone."""
     rows = (db.table("purchase_bills")
-            .select("status, txn_net_payable, paid_txn, net_payable_paise, credit_note_paise, paid_paise, debited_paise, deleted_at")
+            .select("status, txn_net_payable, paid_txn, net_payable_paise, credit_note_paise, paid_paise, debited_paise, debited_txn, "
+                    "credit_note_txn, txn_outstanding, outstanding_paise, deleted_at")
             .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id).eq("txn_currency", currency)
             .neq("status", "cancelled").execute().data) or []
     total = 0
     for b in rows:
         if b.get("deleted_at") or (b.get("status") or "").lower() not in _IN_THE_BOOKS:
             continue
-        rupees = (int(b.get("net_payable_paise") or 0) + int(b.get("credit_note_paise") or 0) - int(b.get("paid_paise") or 0)
-                  - int(b.get("debited_paise") or 0))
-        if rupees > 0:
-            total += max(0, int(b.get("txn_net_payable") or 0) - int(b.get("paid_txn") or 0))
+        left = what_is_open(b, is_bill=True)
+        if left.paise > 0:
+            total += max(0, left.minor)
     return total
 
 

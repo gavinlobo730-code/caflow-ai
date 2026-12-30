@@ -245,7 +245,7 @@ def _foreign(kind: str, **over) -> dict:
     return h
 
 
-@pytest.mark.parametrize("kind", [rule.SALES_INVOICE, rule.PURCHASE_BILL])
+@pytest.mark.parametrize("kind", rule.KINDS)
 def test_a_foreign_currency_document_is_compared_through_its_own_conversion_and_its_own_currency_columns(kind):
     """The header is in rupees and the lines are not: ₹83.50 to the dollar turns a $1,000.00 line into an ₹83,500.00 header, and
     comparing the raw sums would refuse every foreign-currency document. The rupee columns are the line sums CONVERTED at the
@@ -258,7 +258,7 @@ def test_a_foreign_currency_document_is_compared_through_its_own_conversion_and_
     assert _codes(found) == {rule.LINES}
 
 
-@pytest.mark.parametrize("kind", [rule.SALES_INVOICE, rule.PURCHASE_BILL])
+@pytest.mark.parametrize("kind", rule.KINDS)
 def test_a_foreign_currency_documents_rupee_columns_are_tied_to_its_lines_and_not_only_to_each_other(kind):
     """FOUND BY THE INDEPENDENT REVIEW. The rupee columns of a foreign-currency draft were compared with nothing, so inflating all of
     them ten-fold, the total with them, left the header consistent with itself and with the currency columns, and the inflated rupee
@@ -309,11 +309,19 @@ def test_a_foreign_currency_document_cannot_be_judged_without_its_conversion(kin
         rule.problems(kind, _foreign(kind), _lines(kind))
 
 
-def test_only_an_invoice_and_a_bill_can_be_in_a_foreign_currency():
-    for kind in (rule.CREDIT_NOTE, rule.DEBIT_NOTE, rule.PURCHASE_CREDIT_NOTE, rule.SALES_DEBIT_NOTE):
-        assert rule.is_foreign(kind, {"txn_currency": "USD"}) is False
-    assert rule.is_foreign(rule.SALES_INVOICE, {"txn_currency": " usd "}) is True
-    assert rule.is_foreign(rule.SALES_INVOICE, {}) is False and rule.is_foreign(rule.PURCHASE_BILL, {"txn_currency": "INR"}) is False
+def test_the_currency_is_read_off_the_header_whatever_the_document_is():
+    """Only an invoice and a bill could be in one until POST-A-585; a note is in the currency of the document it corrects."""
+    assert rule.is_foreign({"txn_currency": " usd "}) is True
+    assert rule.is_foreign({}) is False and rule.is_foreign({"txn_currency": "INR"}) is False
+
+
+@pytest.mark.parametrize("kind", [rule.DEBIT_NOTE, rule.PURCHASE_CREDIT_NOTE])
+def test_a_purchase_note_under_reverse_charge_is_worth_its_taxable_value_to_the_supplier(kind):
+    note = _header(kind, is_reverse_charge=True)
+    found = rule.problems(kind, note, _lines(kind))
+    assert len(found) == 1 and "because the supplier charged no tax" in found[0].text, found
+    note["total_paise"] = note["taxable_amount_paise"]
+    assert rule.problems(kind, note, _lines(kind)) == []
 
 
 # ── round-off: the one term of the total the lines say nothing about ──────────────────────────────────────────────────────

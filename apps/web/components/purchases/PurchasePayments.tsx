@@ -123,7 +123,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     // against, so what the CA is offered and what the server accepts agree.
     outstanding_paise?: number | null;
     bill_date?: string | null;
-    txn_currency?: string | null; exchange_rate?: string | null; txn_net_payable?: number | null;
+    txn_currency?: string | null; exchange_rate?: string | null; txn_net_payable?: number | null; txn_outstanding?: number | null;
   }[]>([]);
   // A read of the vendor's open bills that did not come is not a vendor with none (POST-A-527): the settle panel says it instead of "no open bills".
   const [openBillsUnread, setOpenBillsUnread] = useState(false);
@@ -213,8 +213,9 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     (b) => (b.txn_currency || "INR").toUpperCase() === (currency || "INR").toUpperCase()
   );
 
-  function billDisplayAmt(b: { net_payable_paise: number; txn_net_payable?: number | null }): number {
-    return isForeign ? (b.txn_net_payable ?? 0) : b.net_payable_paise;
+  /** What a bill still owes, in the unit the payment is typed in: a part-paid one no longer shows what it was for. */
+  function billDisplayAmt(b: { outstanding_paise?: number | null; net_payable_paise: number; txn_net_payable?: number | null; txn_outstanding?: number | null }): number {
+    return isForeign ? (b.txn_outstanding ?? b.txn_net_payable ?? 0) : billOpen(b);
   }
 
   // ── One payment, several bills (PUR-22) ──────────────────────────────────
@@ -338,7 +339,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     const supabase = getSupabaseClient();
     const { data, error } = await selectAll(() => supabase
       .from("purchase_bills")
-      .select("id, our_reference, bill_no, net_payable_paise, outstanding_paise, bill_date, txn_currency, exchange_rate, txn_net_payable")
+      .select("id, our_reference, bill_no, net_payable_paise, outstanding_paise, bill_date, txn_currency, exchange_rate, txn_net_payable, txn_outstanding")
       .eq("client_id", clientId)
       .eq("vendor_id", vId)
       .in("status", ["received", "partially_paid"])
@@ -627,7 +628,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                   onChange={setBillId}
                   getId={(b) => b.id}
                   getLabel={(b) => b.our_reference ?? b.bill_no ?? "—"}
-                  getSecondary={(b) => fmtAmt(billDisplayAmt(b))}
+                  getSecondary={(b) => `${fmtAmt(billDisplayAmt(b))} due`}
                   getSearchFields={(b) => [b.our_reference ?? "", b.bill_no ?? ""]}
                   placeholder="— None: paid before its bill —"
                   ariaLabel="Against bill"

@@ -90,6 +90,9 @@ ON_THE_SERVERS_CLIENT["invoice_settings"] = ON_THE_SERVERS_CLIENT["invoice_setti
 #: Whose centre a document, a bank line, an employee or a payroll run names is asked under the permission of that work (POST-A-965); the premise is a test below.
 ON_THE_SERVERS_CLIENT["cost_centres"] = {"accounting:approve", "banking:read", "banking:write", "billing:write", "compliance:write", "document:write", "income_tax:compute",
                                          "income_tax:read", "invoice:write", "payroll:finalize", "payroll:read", "payroll:write"}
+#: What was put of a note against a document is read by whatever works a balance, a statement, a return or a computation (POST-A-585), so no pair is the one that asks: every read
+#: is made with the server's client, for a document the route has vouched for. The premise is a test below.
+ALWAYS_ON_THE_SERVERS_CLIENT = {"credit_note_allocations", "debit_note_allocations", "sales_debit_note_allocations", "purchase_credit_note_allocations"}
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
 READ_BY_NOBODY = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
@@ -249,6 +252,8 @@ def test_no_read_policy_is_narrower_than_a_route(routes_reading):
     """The dangerous direction: a route whose permission the policy does not name reads NOTHING and says so as an empty list."""
     short = {}
     for table, asked in every_tier().items():
+        if table in ALWAYS_ON_THE_SERVERS_CLIENT:
+            continue
         need = {p for p in routes_reading.pairs_reading(table) if p}
         missing = need - {f"{r}:{a}" for r, a, _m in asked} - ON_THE_SERVERS_CLIENT.get(table, set())
         if missing:
@@ -289,6 +294,19 @@ def test_the_gratuity_service_looks_its_entry_up_on_the_servers_client():
     code = (API_ROOT / "services" / "gratuity_provision_service.py").read_text(encoding="utf-8")
     named, on_the_server = re.findall(r'\.table\("year_end_adjustments"\)', code), re.findall(r'privileged_for\(db\)\.table\("year_end_adjustments"\)', code)
     assert named and len(named) == len(on_the_server)
+
+
+def test_what_was_put_of_a_note_against_a_document_is_read_on_the_servers_client():
+    """On a sign-in, somebody who may prepare a return and not read the accounts would be shown a bill with nothing put against it."""
+    import re
+    named = 0
+    for path in [p for folder in ("services", "routers", "domain", "jobs", "repositories") for p in (API_ROOT / folder).rglob("*.py")]:
+        code = path.read_text(encoding="utf-8")
+        for table in ALWAYS_ON_THE_SERVERS_CLIENT:
+            here = len(re.findall(rf'\.table\("{table}"\)', code))
+            named += here
+            assert here == len(re.findall(rf'privileged_for\(db\)\.table\("{table}"\)', code)), f"{path.name} reads {table} on the caller's sign-in"
+    assert named >= 6
 
 
 def test_the_order_a_bill_is_for_is_read_on_the_servers_client():

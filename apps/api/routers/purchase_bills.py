@@ -38,7 +38,7 @@ from core.storage_door import StoragePathRefused, storage_folder
 from services.audit_service import log_document_edit, log_event
 from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
-from services import draft_integrity_service
+from services import draft_integrity_service, note_kinds
 from services import idempotency
 from services import gst_tds_service, isd_service
 from services import landed_cost_service
@@ -52,6 +52,7 @@ from domain.tds import exchange_rate as tds_exchange_rate_rule
 from services.purchase_order_billing import order_a_bill_is_for
 from services.line_item_ownership import ItemOwner, check as check_items_are_the_clients
 from services.timeline_service import timeline_service
+from services.statement_currency import with_its_own_decimals
 from core.ist_clock import ist_fy_label, ist_today
 from core.query_day import query_day
 from services import personal_data_access
@@ -1673,7 +1674,7 @@ def get_purchase_bill(
         lines_resp = db.table("purchase_bill_lines").select("*").eq("bill_id", bill_id).order("sort_order").execute()
         bill["lines"] = lines_resp.data or []
         bill["cess_notice"] = cess_in_force.for_document(supplier_date.document_day(bill), bill["lines"], cess_in_force.PURCHASE)
-        return api_response(True, bill)
+        return api_response(True, with_its_own_decimals(db, bill))
     except HTTPException:
         raise
     except Exception as e:
@@ -2418,6 +2419,7 @@ def cancel_purchase_bill(
         if (int(bill.get("paid_paise") or 0) > 0 or int(bill.get("debited_paise") or 0) > 0
                 or int(bill.get("credit_note_paise") or 0) > 0):
             raise HTTPException(status_code=409, detail="This bill has payments, debit notes or credit notes applied and cannot be cancelled. Reverse those first.")
+        note_kinds.refuse_if_an_issued_note_names_it(db, bill_id, is_bill=True, firm_id=firm_id or "", client_id=bill.get("client_id") or "")
         # task #102: this used to block on ANY purchase_payments row, live or
         # reversed — reverse_purchase_payment (services/reversal_service)
         # never deletes the row (audit trail), so a bill with only reversed

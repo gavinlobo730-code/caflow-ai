@@ -318,7 +318,7 @@ def test_a_note_with_tax_on_a_sale_the_operator_pays_the_tax_on_is_not_issued(db
 @pytest.mark.parametrize("module", ["credit_notes", "sales_debit_notes"])
 def test_both_note_doors_ask_before_they_post(module):
     text = (Path(__file__).resolve().parents[1] / "routers" / f"{module}.py").read_text(encoding="utf-8")
-    asked, posted = text.index("refuse_tax_the_operator_pays(db"), text.index("prior_inv = None", text.index("refuse_tax_the_operator_pays(db"))
+    asked, posted = text.index("refuse_tax_the_operator_pays(db"), text.index("note_settlement_service.issue(")
     assert asked < posted
 
 

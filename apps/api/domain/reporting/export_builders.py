@@ -544,6 +544,12 @@ def _sorted_by_age(docs: Iterable[dict], number_key: str) -> list[dict]:
                                        str(d.get(number_key) or "")))
 
 
+def _advance_named(advance: dict) -> str:
+    """The number of a receipt or a payment, or of a note with what it is: what is left of an issued note stands with the advances (POST-A-585)."""
+    number = str(advance.get("document_no") or "")
+    return f"{number} ({str(advance['kind']).replace('_', ' ')})" if advance.get("kind") else number
+
+
 def _advances_by_currency(lines: Iterable[dict]) -> Table:
     """What is left of the advances in each currency, in that currency's own money beside the rupees it is carried at (POST-B-192)."""
     def own(line: dict) -> str:
@@ -625,8 +631,9 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
         # the field, and is the same subtraction the report makes.
         stated = ageing.get("net_payable_paise" if payable else "net_receivable_paise")
         net = int(stated) if stated is not None else total - adv_total - journal_total
+        with_notes = any(a.get("kind") for a in adv)
         adv_rows = [Row((
-            a.get("party_name") or "", a.get("document_no") or "",
+            a.get("party_name") or "", _advance_named(a),
             str(a.get("document_date") or "")[:10], int(a.get("days_old") or 0),
             dict(_BUCKETS).get(a.get("aging_bucket"), str(a.get("aging_bucket") or "")),
             int(a.get("unapplied_paise") or 0),
@@ -641,7 +648,7 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
                      else "Unapplied receipts from customers"),
             columns=(
                 Column("party", party_label, TEXT, 2.6),
-                Column("document", "Payment" if payable else "Receipt", TEXT, 1.5),
+                Column("document", ("Payment" if payable else "Receipt") + (" or note" if with_notes else ""), TEXT, 1.5),
                 Column("date", "Date", DATE, 1.1),
                 Column("days", "Days", INT, 0.7),
                 Column("bucket", "Age", TEXT, 1.2),

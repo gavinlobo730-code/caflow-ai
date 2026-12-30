@@ -791,7 +791,14 @@ export interface OriginalDocRef {
   no: string;           // invoice_no or bill_no
   partyId: string;       // customer_id or vendor_id
   isInterstate: boolean;
+  /** The currency it is billed in; absent is rupees. */
+  currency?: string | null;
 }
+
+/** A note is in its document's currency (POST-A-585) and a file's rates are read as rupees, so a row against a document in another currency is refused in words. */
+const billedAbroad = (doc: OriginalDocRef, what: "invoice" | "bill", rowNo: number): string | null =>
+  !doc.currency || doc.currency === "INR" ? null
+    : `Row ${rowNo}: ${what} "${doc.no}" is billed in ${doc.currency}, and the rates in this file are read as rupees. Type its note on the screen instead.`;
 
 /** Same shape as ServiceRef (lib/invoices/importMapping.ts) — duplicated
  * locally (5 fields) rather than importing across modules, matching how
@@ -865,6 +872,8 @@ function parseSalesNoteRows(
     if (invoiceNo) {
       const doc = invoicesByNo.get(invoiceNo.toLowerCase());
       if (!doc) { errors.push(`Row ${rowNo}: unknown invoice_no "${invoiceNo}" — it must already exist for this client`); return; }
+      const abroad = billedAbroad(doc, "invoice", rowNo);
+      if (abroad) { errors.push(abroad); return; }
       docId = doc.id;
       isInterstate = doc.isInterstate;
       if (customerName && customerId && customerId !== doc.partyId) {
@@ -1058,6 +1067,8 @@ function parsePurchaseNoteRows(
     if (billNo) {
       const doc = billsByNo.get(billNo.toLowerCase());
       if (!doc) { errors.push(`Row ${rowNo}: unknown bill_no "${billNo}" — it must already exist for this client`); return; }
+      const abroad = billedAbroad(doc, "bill", rowNo);
+      if (abroad) { errors.push(abroad); return; }
       docId = doc.id;
       isInterstate = doc.isInterstate;
       if (vendorName && vendorId && vendorId !== doc.partyId) {

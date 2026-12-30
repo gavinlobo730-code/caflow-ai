@@ -71,6 +71,7 @@ Integer paise throughout. # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.
 from __future__ import annotations
 
 import logging
+from decimal import Decimal, ROUND_HALF_UP
 
 from domain.accounting import control_accounts
 from domain.accounting.ledger_choice import LedgerAmbiguous
@@ -484,6 +485,8 @@ def _as_deduction_event(row: dict, *, kind: str) -> dict:
             # services/tds_register_service.py has taken since migration 359.
             "certificate_no": row.get("tds_certificate_no") or None,
             "journal_entry_id": row.get("journal_entry_id"),
+            # The two rates of a bill in a foreign currency, for a note against it (`_credit_moved_gaps`).
+            "exchange_rate": row.get("exchange_rate"), "tds_exchange_rate": row.get("tds_exchange_rate"),
         }
     return {
         "id": row["id"], "kind": "advance", "vendor_id": row.get("vendor_id"),
@@ -599,7 +602,16 @@ def _payment_codes(fy: str, deductees) -> tuple[list[dict], list[str]]:
     return per_row, notes
 
 
-def _accumulate_note_totals(rows, bucket: dict) -> None:
+def _at_the_rate_its_tax_was_worked_at(paise: int, bill: dict) -> int:
+    """A note's rupee value is at its bill's own rate, and the bill's figure on the statement is at the rate its TDS was worked at where that is another (Rule 26 of the
+    1962 Rules, rule 207 of the 2026 Rules, POST-A-859). The two are compared, so the note's is put at the bill's TDS rate."""
+    tds_rate, booked = bill.get("tds_exchange_rate"), bill.get("exchange_rate")
+    if tds_rate in (None, "") or booked in (None, ""):
+        return paise
+    return int((Decimal(paise) * Decimal(str(tds_rate)) / Decimal(str(booked))).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def _accumulate_note_totals(rows, bucket: dict, bills: dict) -> None:
     """Sum the ISSUED, undeleted notes' taxable value per bill.
 
     The one place the "which notes count" rule lives for both note kinds — a
@@ -610,7 +622,7 @@ def _accumulate_note_totals(rows, bucket: dict) -> None:
         if (r.get("status") or "") != "issued" or r.get("deleted_at"):
             continue
         k = r.get("purchase_bill_id")
-        bucket[k] = bucket.get(k, 0) + int(r.get("taxable_amount_paise") or 0)
+        bucket[k] = bucket.get(k, 0) + _at_the_rate_its_tax_was_worked_at(int(r.get("taxable_amount_paise") or 0), bills.get(k) or {})
 
 
 def _credit_moved_gaps(db, firm_id: str, events: list[dict], mapping: challan_mapping.Mapping) -> list[str]:
@@ -664,7 +676,7 @@ def _credit_moved_gaps(db, firm_id: str, events: list[dict], mapping: challan_ma
             # is lost is one warning, and the log says so.
             _logger.error("could not read debit_notes against this quarter's bills: %s", e)
             rows = []
-        _accumulate_note_totals(rows, returned)
+        _accumulate_note_totals(rows, returned, bills)
 
         try:
             rows = fetch_all(lambda chunk=chunk: db.table("purchase_credit_notes")
@@ -674,7 +686,7 @@ def _credit_moved_gaps(db, firm_id: str, events: list[dict], mapping: challan_ma
             _logger.error("could not read purchase_credit_notes against this "
                           "quarter's bills: %s", e)
             rows = []
-        _accumulate_note_totals(rows, increased)
+        _accumulate_note_totals(rows, increased, bills)
 
     out: list[str] = []
     for bill_id, e in bills.items():

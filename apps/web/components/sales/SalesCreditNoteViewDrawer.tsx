@@ -13,6 +13,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { RecordPapers } from "@/components/documents/RecordPapers";
 import { PaperPdfButton } from "@/components/documents/PaperPdfButton";
 import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
+import { OwnCurrencyFigures, asBilled } from "@/components/documents/OwnCurrency";
+import { NoteInTheBooks } from "@/components/documents/NoteInTheBooks";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
@@ -29,6 +31,7 @@ import { ActivityNote } from "@/components/documents/ActivityNote";
 import { NoteIrn } from "@/components/gst/IrnRecordSection";
 import { statusWords } from "@/lib/text/statusWords";
 import type { Data } from "@/lib/api/contract";
+import { formatDate } from "@/lib/dates/format";
 
 const CN_STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
@@ -199,8 +202,8 @@ export function SalesCreditNoteViewDrawer({
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
-              <DetailRow label="CN date" value={cn.credit_note_date} />
-              <DetailRow label="Applied to invoice" value={cn.sales_invoice_id ? "Yes" : "Standalone"} />
+              <DetailRow label="CN date" value={formatDate(cn.credit_note_date)} />
+              <DetailRow label="Against invoice" value={cn.sales_invoice_id ? cn.document_no || "Yes" : "None"} />
               <DetailRow label="Reason" value={cn.reason ?? "—"} />
               {cn.goods_returned != null && <DetailRow label="Goods returned" value={goodsReturnedWords(cn.goods_returned)} />}
               <DetailRow label="Notes" value={cn.notes ?? "—"} />
@@ -217,6 +220,8 @@ export function SalesCreditNoteViewDrawer({
               </p>
             )}
           </section>
+
+          <NoteInTheBooks kind="credit_note" note={cn} onApplied={load} />
 
           {/* ── Action bar (status-gated) ───────────────────────────────── */}
           <div className="flex flex-wrap gap-2 pt-1">
@@ -249,7 +254,7 @@ export function SalesCreditNoteViewDrawer({
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.charge_kind ? "—" : l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{fmt(l.rate_paise)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{asBilled(cn, l.rate_paise)}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.gst_rate_bps / 100}%</td>
                     </tr>
                   ))}
@@ -257,6 +262,8 @@ export function SalesCreditNoteViewDrawer({
               </table>
             </div>
           </section>
+
+          <OwnCurrencyFigures d={cn} what="The note" />
 
           {/* ── GST breakdown ───────────────────────────────────────────── */}
           <section className="space-y-1.5">

@@ -8,8 +8,10 @@ WHAT WAS WRONG
     rupee shortfall nobody could see.
 
 WHAT THIS HOLDS (mock mode; the doors that write run on the e2e harness)
-    * each of the four notes, issued against a document billed in a foreign currency, is refused in a sentence that names the document
-      and its currency, and leaves the document, the ledger and the note as they were; against a rupee document it is issued as before;
+    * each of the four notes, drafted in rupees and issued against a document billed in a foreign currency, is refused in a sentence that
+      names the document and its currency, and leaves the document, the ledger and the note as they were; against a rupee document it is
+      issued as before. (A note drafted in the document's own currency is issued: POST-A-585,
+      `test_a_note_is_in_the_currency_of_the_document_it_corrects.py`);
     * a party's credit applied to a foreign invoice or bill is refused and the party keeps its credit (the balance taken first is put
       back); applied to a rupee document it still works;
     * the bank door refuses a line matched one-to-one to a foreign invoice or bill, on the post and on the preview, before the line
@@ -133,8 +135,7 @@ def test_billed_in_reads_blank_as_rupees_and_ignores_case_and_spaces():
 
 def test_each_sentence_names_the_document_its_currency_and_that_nothing_was_written():
     for sentence, nothing in ((fd.refusal_for_a_bank_line("INV-7", "USD", is_bill=False), "Nothing was posted."),
-                              (fd.refusal_for_a_party_credit("INV-7", "USD", is_bill=False), "Nothing was applied."),
-                              (fd.refusal_for_a_note("INV-7", "USD", is_bill=False, note="credit note"), "Nothing was issued.")):
+                              (fd.refusal_for_a_party_credit("INV-7", "USD", is_bill=False), "Nothing was applied.")):
         assert "Invoice INV-7" in sentence and "USD" in sentence and sentence.endswith(nothing), sentence
     assert "Bill B-9" in fd.refusal_for_a_bank_line("B-9", "EUR", is_bill=True) and "payment" in fd.refusal_for_a_bank_line("B-9", "EUR", is_bill=True)
     assert "receipt" in fd.refusal_for_a_bank_line("INV-7", "USD", is_bill=False)
@@ -143,12 +144,14 @@ def test_each_sentence_names_the_document_its_currency_and_that_nothing_was_writ
 # ── the four notes ────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("kind", list(NOTES))
-def test_a_note_against_a_foreign_document_is_refused_in_words_and_nothing_changes(monkeypatch, kind):
+def test_a_note_drafted_in_rupees_against_a_foreign_document_is_refused_in_words_and_nothing_changes(monkeypatch, kind):
+    """A draft made before the note took its document's currency, or against a document that has since been given one."""
     db = _world(monkeypatch)
     doc_of, make, issue, note_table, doc_table, column, noun = NOTES[kind]
-    doc_id = doc_of(db, currency="USD")
+    doc_id = doc_of(db)
     made = make(doc_id)
     assert made["success"] is True, made
+    _row(db, doc_table, doc_id)["txn_currency"] = "USD"
     before_doc = dict(_row(db, doc_table, doc_id))
     entries = len(db.rows("journal_entries"))
     with pytest.raises(HTTPException) as refused:
@@ -156,6 +159,7 @@ def test_a_note_against_a_foreign_document_is_refused_in_words_and_nothing_chang
     assert refused.value.status_code == 422
     sentence = str(refused.value.detail)
     assert noun in sentence and "is billed in USD" in sentence and " ".join(kind.split()[-2:]) in sentence and sentence.endswith("Nothing was issued."), sentence
+    assert "is in rupees" in sentence and "enter its amounts in USD" in sentence, sentence
     after = _row(db, doc_table, doc_id)
     assert (after.get(column), after.get("status"), after.get("paid_paise")) == (before_doc.get(column), before_doc.get("status"),
                                                                                  before_doc.get("paid_paise"))

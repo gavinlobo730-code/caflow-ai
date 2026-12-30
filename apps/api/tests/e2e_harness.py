@@ -46,22 +46,27 @@ from services.numbering import NUMBER_SERIES as _NUMBER_SERIES
 # a double that does not carry them hands back an empty result where Postgres
 # would have returned the answer, which looks exactly like a broken report.
 #   outstanding_paise — migration 278 (base currency)
-#   txn_outstanding   — migration 280 (transaction currency, minor units)
+#   txn_outstanding   — migrations 280 and 1006 (transaction currency, minor units; its notes counted)
 _GENERATED = {
     "client_sales_invoices": {
         "outstanding_paise": lambda r: (
             int(r.get("total_paise") or 0) + int(r.get("debit_note_paise") or 0)
             - int(r.get("paid_paise") or 0) - int(r.get("credited_paise") or 0)),
         "txn_outstanding": lambda r: (
-            int(r.get("txn_total") or 0) - int(r.get("paid_txn") or 0)),
+            int(r.get("txn_total") or 0) + int(r.get("debit_note_txn") or 0)
+            - int(r.get("paid_txn") or 0) - int(r.get("credited_txn") or 0)),
     },
     "purchase_bills": {
         "outstanding_paise": lambda r: (
             int(r.get("net_payable_paise") or 0) + int(r.get("credit_note_paise") or 0)
             - int(r.get("paid_paise") or 0) - int(r.get("debited_paise") or 0)),
         "txn_outstanding": lambda r: (
-            int(r.get("txn_net_payable") or 0) - int(r.get("paid_txn") or 0)),
+            int(r.get("txn_net_payable") or 0) + int(r.get("credit_note_txn") or 0)
+            - int(r.get("paid_txn") or 0) - int(r.get("debited_txn") or 0)),
     },
+    # What no document has taken of a note that lowers one (migration 1006).
+    **{t: {"left_paise": lambda r: int((r["party_paise"] if r.get("party_paise") is not None else r.get("total_paise")) or 0) - int(r.get("applied_paise") or 0)}
+       for t in ("credit_notes", "debit_notes")},
 }
 
 
@@ -107,9 +112,10 @@ _DEFAULTS: dict[str, dict] = {
     # in the same view here as it would in Postgres.
     "bank_transactions": {"match_status": "unmatched", "needs_review": False},
     "chart_of_accounts": {"is_active": True},
-    # NOT NULL DEFAULT 0 (migrations 050, 051): a write that asks for a document nothing has been paid on asks for a nil here.
-    "client_sales_invoices": {"paid_paise": 0},
-    "purchase_bills": {"paid_paise": 0},
+    # NOT NULL DEFAULT 0 (migrations 050, 051, 148, 210 and 1006): a write that asks for a document nothing has been paid on, or no note has moved,
+    # asks for a nil here.
+    "client_sales_invoices": {"paid_paise": 0, "paid_txn": 0, "credited_paise": 0, "credited_txn": 0, "debit_note_paise": 0, "debit_note_txn": 0},
+    "purchase_bills": {"paid_paise": 0, "paid_txn": 0, "debited_paise": 0, "debited_txn": 0, "credit_note_paise": 0, "credit_note_txn": 0},
     # NOT NULL DEFAULT false / 0 in the real schema (migrations 025, 351).
     # create_asset omits them, and post_depreciation reads asset["is_disposed"]
     # by subscript — a row inserted without it KeyErrors here where Postgres
@@ -1356,6 +1362,75 @@ class _Rpc:
         inv["status"], inv["issued_at"], inv["journal_entry_id"] = "issued", p.get("p_issued_at"), entry_id
         return entry_id
 
+    def _fn_issue_note_atomic(self):
+        """Mirror migration 1006's issue_note_atomic: the note must be a draft and as it was read, its document as it was read and worth it, then the document moves, the
+        entry is posted and the note is marked issued, or nothing is. `fail_issue_after_posting` on the database makes its last step fail, as for an invoice."""
+        from services.note_kinds import KINDS
+        p, entry, expect = self.params["p_note"], self.params["p_entry"], self.params["p_note"]["expect"]
+        kind, scope = KINDS[p["kind"]], {"firm_id": entry.get("firm_id"), "client_id": entry.get("client_id")}
+        mine = [r for r in self.db.rows(kind.table) if all(r.get(k) == v for k, v in scope.items())]
+        note = next((r for r in mine if r.get("id") == p["note_id"]), None)
+        if note is None:
+            raise _DatabaseRefusal("42501", f"issue_note_atomic: {p['note_id']} is not a note of this client")
+        if note.get("status") != "draft" or note.get("deleted_at"):
+            raise _DatabaseRefusal("55000", f"issue_note_atomic: the note is {note.get('status')} and not a draft")
+        n = lambda row, column: int(row.get(column) or 0)                                                                 # noqa: E731
+        abroad = str(note.get("txn_currency") or "INR").upper() != "INR"
+        total = n(note, "txn_total" if abroad else "total_paise")
+        if (note.get(kind.document_fk) or None) != p["document_id"] or total != p["total"] or n(note, "total_paise") != p["total_paise"]:
+            raise _DatabaseRefusal("VP001", f"issue_note_atomic: {note.get(kind.number)} changed while this was being prepared")
+        if (entry.get("reference_no") != note.get(kind.number) or str(entry.get("entry_date")) != str(note.get(kind.dated))
+                or entry.get("source_id") != note["id"] or entry.get("source_type") != kind.kind or not entry.get("is_posted")):
+            raise _DatabaseRefusal("42501", "issue_note_atomic: the entry is not the posted entry of this note (number, date and source must be its own)")
+        applied, applied_txn, doc, status = p["applied_paise"], p["applied_txn"], None, None
+        if p["document_id"]:
+            doc = next((r for r in self.db.rows(kind.document_table) if r.get("id") == p["document_id"] and all(r.get(k) == v for k, v in scope.items())), None)
+            if doc is None:
+                raise _DatabaseRefusal("42501", f"issue_note_atomic: document {p['document_id']} is not part of this client's books")
+            (less, less_txn), (more, more_txn) = (kind.moves_paise, kind.moves_txn), (kind.other_paise, kind.other_txn)
+            if not kind.lowers:
+                (less, less_txn), (more, more_txn) = (more, more_txn), (less, less_txn)
+            now = {"paid_paise": n(doc, "paid_paise"), "paid_txn": n(doc, "paid_txn"), "less_paise": n(doc, less), "less_txn": n(doc, less_txn), "more_paise": n(doc, more),
+                   "more_txn": n(doc, more_txn), "status": doc.get("status")}
+            if now != expect:
+                raise _DatabaseRefusal("VP001", f"issue_note_atomic: {doc.get(kind.document_no)} changed while this was being prepared")
+            left_open = _GENERATED[kind.document_table]["txn_outstanding" if abroad else "outstanding_paise"](doc)
+            taken = applied_txn if abroad else applied
+            if kind.lowers:
+                before = sum(n(r, "txn_total" if abroad else "total_paise") for r in mine if r.get(kind.document_fk) == doc["id"] and r["id"] != note["id"]
+                             and r.get("status") in ("issued", "applied") and not r.get("deleted_at"))
+                worth = n(doc, "txn_total") + n(doc, more_txn) if abroad else n(doc, "total_paise") - n(doc, "round_off_paise") + n(doc, more)
+                if total + before > worth:
+                    raise _DatabaseRefusal("VP001", f"issue_note_atomic: {doc.get(kind.document_no)} changed while this was being prepared: the notes on it now come to more")
+                if taken != min(total, max(left_open, 0)):
+                    raise _DatabaseRefusal("P0001", f"issue_note_atomic: {taken} of the note is taken off {doc.get(kind.document_no)}, which owes {left_open}")
+            elif taken != total:
+                raise _DatabaseRefusal("P0001", f"issue_note_atomic: a note that raises {doc.get(kind.document_no)} is all added to it")
+            left_open += -taken if kind.lowers else taken
+            settled = n(doc, "paid_paise") + n(doc, less) + (applied if kind.lowers else 0)
+            status = "paid" if left_open <= 0 else "partially_paid" if settled > 0 else doc.get("status")
+        before_posting = (list(self.db._tables.get("journal_entries", [])), list(self.db._tables.get("journal_lines", [])))
+        entry_id = _Rpc(self.db, "post_journal_atomic", {"p_entry": entry, "p_lines": self.params["p_lines"]})._fn_post_journal_atomic()
+        if getattr(self.db, "fail_issue_after_posting", False):
+            self.db._tables["journal_entries"], self.db._tables["journal_lines"] = before_posting
+            raise Exception("issue_note_atomic: the connection was lost")
+        if doc is not None and (applied or applied_txn):
+            doc[kind.moves_paise], doc["status"] = n(doc, kind.moves_paise) + applied, status
+            if abroad:
+                doc[kind.moves_txn] = n(doc, kind.moves_txn) + applied_txn
+            own = "credit_note_id" if kind.table in ("credit_notes", "purchase_credit_notes") else "debit_note_id"
+            self.db.seed(kind.table[:-1] + "_allocations", {"id": str(uuid.uuid4()), "firm_id": scope["firm_id"], own: note["id"], kind.document_fk: doc["id"],
+                                                            "allocated_paise": applied, "allocated_txn": applied_txn if abroad else None})
+        if p["exchange_paise"]:
+            own_day = note.get("rate_basis") == "own_day_rate"
+            self.db.seed("fx_adjustments", {**scope, "id": str(uuid.uuid4()), "kind": "realized", "document_type": kind.kind, "document_id": note["id"], "currency": note["txn_currency"],
+                                            "original_rate": str(note["exchange_rate"]), "settlement_rate": str(note["books_rate"] if own_day else note["exchange_rate"]),
+                                            "base_delta_paise": p["exchange_paise"], "journal_entry_id": entry_id,
+                                            "rate_source": note.get("books_rate_source") if own_day else "document", "created_by": entry.get("created_by")})
+        note.update({"status": "issued", "journal_entry_id": entry_id, "applied_paise": applied, "applied_txn": applied_txn if abroad else 0,
+                     "party_paise": p["party_paise"] if abroad else None})
+        return {"journal_entry_id": entry_id, "document_status": status}
+
     def _fn_numbered_document_atomic(self):
         """Mirror migration 167 numbered_document_atomic: insert a numbered
         header + its lines atomically (trivially atomic in-memory). Returns
@@ -1445,8 +1520,9 @@ class _Rpc:
             inv_id = a.get("sales_invoice_id")
             by_invoice[inv_id] = by_invoice.get(inv_id, 0) + allocated_paise
             txn_by_invoice[inv_id] = txn_by_invoice.get(inv_id, 0) + allocated_txn
-            expect_by_invoice.setdefault(inv_id, (a.get("expect_paid_paise"), a.get("expect_paid_txn"), a.get("expect_credited_paise")))
-            readings_by_invoice.setdefault(inv_id, set()).add((a.get("expect_paid_paise"), a.get("expect_paid_txn"), a.get("expect_credited_paise")))
+            said = tuple(a.get(k) for k in ("expect_paid_paise", "expect_paid_txn", "expect_credited_paise", "expect_open_txn", "expect_open_paise"))
+            expect_by_invoice.setdefault(inv_id, said)
+            readings_by_invoice.setdefault(inv_id, set()).add(said)
 
         # The real function is one transaction: a refusal part-way leaves nothing. This double appends as it goes, so it remembers
         # what it has written and takes it back before it raises (the journal, its lines and the receipt are already in the tables).
@@ -1491,9 +1567,9 @@ class _Rpc:
                 # asked before any amount is judged, as the function does: a receipt that lost a race is told so
                 allocated_txn = txn_by_invoice[inv_id]
                 inv_ccy = (str(inv.get("txn_currency") or "").strip() or "INR").upper()
-                txn_total = int(inv.get("txn_total") or 0)
+                open_txn, open_paise = (_GENERATED["client_sales_invoices"][c](inv) for c in ("txn_outstanding", "outstanding_paise"))
                 paid_txn = int(inv.get("paid_txn") or 0)
-                expect_paid, expect_paid_txn, expect_credited = expect_by_invoice[inv_id]
+                expect_paid, expect_paid_txn, expect_credited, expect_open_txn, expect_open_paise = expect_by_invoice[inv_id]
                 if inv_ccy != ccy:
                     refuse(f"settle_receipt_atomic: the receipt is in {ccy} and invoice {inv_id} is billed in {inv_ccy}")
                 if allocated_txn <= 0:
@@ -1503,7 +1579,9 @@ class _Rpc:
                 if expect_paid is None or expect_paid_txn is None:
                     refuse(f"settle_receipt_atomic: the allocation to invoice {inv_id} does not say what was read of the invoice (expect_paid_paise, expect_paid_txn)")
                 if (paid != int(expect_paid) or paid_txn != int(expect_paid_txn)
-                        or (expect_credited is not None and credited != int(expect_credited))):
+                        or (expect_credited is not None and credited != int(expect_credited))
+                        or (expect_open_txn is not None and open_txn != int(expect_open_txn))          # migration 1006
+                        or (expect_open_paise is not None and open_paise != int(expect_open_paise))):
                     refuse(f"settle_receipt_atomic: invoice {inv_id} changed while this receipt was being prepared", code="RC001")
             if not foreign and (str(inv.get("txn_currency") or "").strip() or "INR").upper() != "INR":
                 # migration 782: a rupee receipt does not settle an invoice billed in a foreign currency
@@ -1512,10 +1590,10 @@ class _Rpc:
             if new_paid + credited > total:
                 refuse(f"settle_receipt_atomic: allocation to invoice {inv_id} exceeds its outstanding")
             if foreign:
-                if allocated_txn > txn_total - paid_txn:
+                if allocated_txn > open_txn:
                     refuse(f"settle_receipt_atomic: allocation to invoice {inv_id} ({allocated_txn} in {ccy}) exceeds its outstanding")
                 new_paid_txn = paid_txn + allocated_txn
-                new_status = "paid" if new_paid_txn >= txn_total else "partially_paid"
+                new_status = "paid" if allocated_txn >= open_txn else "partially_paid"
                 undo.append((inv, dict(inv)))
                 inv["paid_paise"] = new_paid
                 inv["paid_txn"] = new_paid_txn
@@ -1628,7 +1706,7 @@ class _Rpc:
             bill_id = a.get("purchase_bill_id")
             by_bill[bill_id] = by_bill.get(bill_id, 0) + allocated_paise
             txn_by_bill[bill_id] = txn_by_bill.get(bill_id, 0) + allocated_txn
-            readings.setdefault(bill_id, []).append((a.get("expect_paid_paise"), a.get("expect_paid_txn"), a.get("expect_debited_paise")))
+            readings.setdefault(bill_id, []).append(tuple(a.get(k) for k in ("expect_paid_paise", "expect_paid_txn", "expect_debited_paise", "expect_open_txn", "expect_open_paise")))
 
         undo: list = []
         fx = payload.get("fx_adjustment")
@@ -1666,11 +1744,11 @@ class _Rpc:
             debited = int(bill.get("debited_paise") or 0)
             payable = int(bill.get("net_payable_paise") or 0) + int(bill.get("credit_note_paise") or 0)
             bill_ccy = (str(bill.get("txn_currency") or "").strip() or "INR").upper()
-            txn_net = int(bill.get("txn_net_payable") or 0)
+            open_txn, open_paise = (_GENERATED["purchase_bills"][c](bill) for c in ("txn_outstanding", "outstanding_paise"))
             paid_txn = int(bill.get("paid_txn") or 0)
             new_paid = paid + allocated_paise
             if foreign:
-                expect_paid, expect_paid_txn, expect_debited = readings[bill_id][0]
+                expect_paid, expect_paid_txn, expect_debited, expect_open_txn, expect_open_paise = readings[bill_id][0]
                 if bill_ccy != ccy:
                     refuse(f"settle_payment_atomic: the payment is in {ccy} and bill {bill_id} is billed in {bill_ccy}")
                 if allocated_txn <= 0:
@@ -1680,7 +1758,9 @@ class _Rpc:
                 if expect_paid is None or expect_paid_txn is None:
                     refuse(f"settle_payment_atomic: the allocation to bill {bill_id} does not say what was read of the bill (expect_paid_paise, expect_paid_txn)")
                 if (paid != int(expect_paid) or paid_txn != int(expect_paid_txn)
-                        or (expect_debited is not None and debited != int(expect_debited))):
+                        or (expect_debited is not None and debited != int(expect_debited))
+                        or (expect_open_txn is not None and open_txn != int(expect_open_txn))          # migration 1006
+                        or (expect_open_paise is not None and open_paise != int(expect_open_paise))):
                     refuse(f"settle_payment_atomic: bill {bill_id} changed while this payment was being prepared", code="VP001")
             elif bill_ccy != "INR":
                 refuse(f"settle_payment_atomic: the payment is in rupees and bill {bill_id} is billed in {bill_ccy}")
@@ -1688,14 +1768,14 @@ class _Rpc:
                 refuse(f"settle_payment_atomic: allocation to bill {bill_id} ({allocated_paise} paise) exceeds its outstanding")
             undo.append((bill, dict(bill)))
             if foreign:
-                if allocated_txn > txn_net - paid_txn:
+                if allocated_txn > open_txn:
                     refuse(f"settle_payment_atomic: allocation to bill {bill_id} ({allocated_txn} in {ccy}) exceeds its outstanding")
                 if single and allocated_txn != int(payload.get("txn_amount") or 0):
                     refuse("settle_payment_atomic: a payment that names its bill settles it for the payment's whole foreign amount")
                 if single and allocated_paise != int(payload.get("amount_paise") or 0) + fx_delta:
                     refuse("settle_payment_atomic: a payment that names its bill relieves it of the cash paid plus the exchange difference")
                 new_paid_txn = paid_txn + allocated_txn
-                new_status = "paid" if new_paid_txn >= txn_net else "partially_paid"
+                new_status = "paid" if allocated_txn >= open_txn else "partially_paid"
                 bill["paid_paise"], bill["paid_txn"], bill["status"] = new_paid, new_paid_txn, new_status
                 if not single:
                     alloc_store.append({"id": str(uuid.uuid4()), "purchase_payment_id": payment["id"], "purchase_bill_id": bill_id,

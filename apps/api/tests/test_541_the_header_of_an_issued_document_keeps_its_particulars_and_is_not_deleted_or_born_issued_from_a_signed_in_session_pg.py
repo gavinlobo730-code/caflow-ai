@@ -94,6 +94,7 @@ CLASSIFIED = {
             'debit_note_paise', 'last_reminded_at', 'reminder_count', 'is_overdue', 'days_overdue', 'aging_bucket',
             'last_internal_followup_at', 'internal_followup_count'],
         "frozen": [
+            'credited_txn', 'debit_note_txn',   # migration 1006 (POST-A-585): what its notes took off it and added to it in its own currency
             'id', 'firm_id', 'client_id', 'customer_id', 'invoice_no', 'invoice_date', 'supply_state_code',
             'is_interstate', 'taxable_amount_paise', 'cgst_paise', 'sgst_paise', 'igst_paise', 'total_gst_paise',
             'total_paise', 'created_by', 'created_at', 'billing_schedule_id', 'billing_period', 'source', 'issued_at',
@@ -118,6 +119,7 @@ CLASSIFIED = {
             'form_15ca_filed_on', 'form_15cb_udin', 'updated_at', 'status', 'cancelled_at', 'journal_entry_id',
             'paid_paise', 'paid_txn', 'debited_paise', 'credit_note_paise', 'landed_cost_basis'],
         "frozen": [
+            'debited_txn', 'credit_note_txn',   # migration 1006 (POST-A-585): the same of a bill
             'id', 'firm_id', 'client_id', 'vendor_id', 'bill_no', 'bill_date', 'supplier_invoice_date', 'taxable_amount_paise', 'cgst_paise',
             'sgst_paise', 'igst_paise', 'total_gst_paise', 'total_paise', 'tds_paise', 'tds_section', 'tds_rate_bps',
             'net_payable_paise', 'is_ai_extracted', 'ai_extraction_data', 'created_at', 'is_reverse_charge',
@@ -144,6 +146,8 @@ CLASSIFIED = {
         "allowed": [
             'notes', 'updated_at'],
         "frozen": [
+            # migration 1006 (POST-A-585): the note's currency and its rate, what was applied of it and what it moved the party by: the API's to write
+            'txn_currency', 'exchange_rate', 'txn_taxable', 'txn_total_gst', 'txn_total', 'rate_basis', 'books_rate', 'books_rate_source', 'party_paise', 'applied_txn',
             'id', 'firm_id', 'client_id', 'customer_id', 'sales_invoice_id', 'credit_note_no', 'credit_note_date',
             'reason', 'taxable_amount_paise', 'cgst_paise', 'sgst_paise', 'igst_paise', 'total_paise', 'status',
             'journal_entry_id', 'created_at', 'is_interstate', 'applied_paise', 'total_gst_paise', 'deleted_at',
@@ -152,11 +156,13 @@ CLASSIFIED = {
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
             'attachments',   # migration 922 (POST-A-736): the documents kept with the note, as the sales invoice has them
         ],
-        "generated": []},
+        "generated": ['left_paise']},
     "debit_notes": {
         "allowed": [
             'notes', 'document_url'],
         "frozen": [
+            # migration 1006 (POST-A-585): the note's currency and its rate, what was applied of it and what it moved the party by: the API's to write
+            'txn_currency', 'exchange_rate', 'txn_taxable', 'txn_total_gst', 'txn_total', 'rate_basis', 'books_rate', 'books_rate_source', 'party_paise', 'applied_txn',
             'id', 'firm_id', 'client_id', 'vendor_id', 'purchase_bill_id', 'debit_note_no', 'debit_note_date',
             'reason', 'is_interstate', 'is_reverse_charge', 'taxable_amount_paise', 'cgst_paise', 'sgst_paise',
             'igst_paise', 'total_paise', 'total_gst_paise', 'applied_paise', 'status', 'journal_entry_id',
@@ -166,11 +172,13 @@ CLASSIFIED = {
             'ineligible_itc_cgst_paise', 'ineligible_itc_sgst_paise', 'ineligible_itc_igst_paise', 'ineligible_itc_cess_paise',
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
         ],
-        "generated": []},
+        "generated": ['left_paise']},
     "purchase_credit_notes": {
         "allowed": [
             'notes', 'document_url'],
         "frozen": [
+            # migration 1006 (POST-A-585): the note's currency and its rate, what was applied of it and what it moved the party by: the API's to write
+            'txn_currency', 'exchange_rate', 'txn_taxable', 'txn_total_gst', 'txn_total', 'rate_basis', 'books_rate', 'books_rate_source', 'party_paise', 'applied_txn',
             'id', 'firm_id', 'client_id', 'vendor_id', 'purchase_bill_id', 'credit_note_no', 'credit_note_date',
             'reason', 'is_interstate', 'is_reverse_charge', 'taxable_amount_paise', 'cgst_paise', 'sgst_paise',
             'igst_paise', 'total_paise', 'total_gst_paise', 'applied_paise', 'status', 'journal_entry_id',
@@ -185,6 +193,8 @@ CLASSIFIED = {
         "allowed": [
             'notes', 'updated_at'],
         "frozen": [
+            # migration 1006 (POST-A-585): the note's currency and its rate, what was applied of it and what it moved the party by: the API's to write
+            'txn_currency', 'exchange_rate', 'txn_taxable', 'txn_total_gst', 'txn_total', 'rate_basis', 'books_rate', 'books_rate_source', 'party_paise', 'applied_txn',
             'id', 'firm_id', 'client_id', 'customer_id', 'sales_invoice_id', 'debit_note_no', 'debit_note_date',
             'reason', 'is_interstate', 'taxable_amount_paise', 'cgst_paise', 'sgst_paise', 'igst_paise',
             'total_paise', 'total_gst_paise', 'status', 'journal_entry_id', 'applied_paise', 'created_at',
@@ -793,8 +803,9 @@ def test_no_trigger_function_writes_the_six_tables_and_the_functions_that_do_are
     # and status on a bill, reached only through its guarded wrapper
     # ...and migration 955's `apply_foreign_advance_atomic` (POST-A-957), what is left of an advance in a foreign currency put against a bill or an invoice:
     # paid_paise and status in the entry's own transaction (SECURITY DEFINER, executable by the privileged client alone, and it asks who is calling first)
+    # ...and migration 1006's `issue_note_atomic` (POST-A-585): a note's issue moves its invoice or bill and marks the note issued, on the same terms
     assert writers == {"settle_receipt_atomic__unguarded", "settle_payment_atomic__unguarded", "issue_sales_invoice_atomic",
-                       "apply_foreign_advance_atomic", "move_documents_a_journal_settles"}, sorted(writers)
+                       "apply_foreign_advance_atomic", "move_documents_a_journal_settles", "issue_note_atomic"}, sorted(writers)
     # ...and migration 983's `move_documents_a_journal_settles` (POST-B-180): paid_paise and status of what a manual journal settles. It IS called by triggers (on the
     # journal's own two tables), so it writes at depth two and is not judged here. What keeps it out of a signed-in session's hands is that no such session writes
     # those two tables or runs the function, which is asked of the database:
@@ -980,6 +991,9 @@ def test_there_are_six_triggers_and_one_function(world):
 
 
 def test_a_second_run_of_the_migration_changes_nothing(world):
+    # Migration 1006 widened the function to the notes' new columns, so it is taken off first. This test and the next are the last of the file: nothing after them reads those columns.
+    later = _psql_file(world.dsn, next(MIGRATIONS.glob("1006_*_rollback.sql")))
+    assert later.returncode == 0, later.stderr
     before = _catalogue(world.dsn)
     done = _psql_file(world.dsn, MIGRATION)
     assert done.returncode == 0, done.stderr

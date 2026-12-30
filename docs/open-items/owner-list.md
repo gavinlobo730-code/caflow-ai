@@ -1091,7 +1091,8 @@ Settled 22-12-2026 (IST) from the stored form, the portal's manual and Rule 55: 
 - **Needed:** a practising CA's reading of AS 11 for a note against a foreign-currency document (and, for an export, whether the GST value of the note follows the same rate under Rule 34 of the CGST Rules).
 - **Who can supply it:** you, or a practising CA.
 - **Stays unbuilt meanwhile:** the foreign amount on a note and on a party's credit, and the exchange difference a note produces (POST-A-585). The refusal stays, and receipts and payments in the document's own currency work as they do.
-- **Ledger:** POST-A-585
+- **Answered 30-12-2026 (IST), nothing more needed from you (you said on 14-12-2026 that there is no CA to ask):** the texts were read. (1) and (2): the note's GST value is at the invoice's rate, because rule 34 of the CGST Rules takes a supply's value at the rate of that supply's day; for the books AS 11 (paragraphs 9 and 14) leaves it open, so the CA issuing the note is shown both paragraphs and chooses, and the choice is kept on the note. (3): both sides the same. (4): a credit left on a note stays in the note's currency and is put against a later document at the rate it was carried at, the difference being an exchange gain or loss of that day.
+- **Ledger:** closed (POST-A-585)
 
 ### S52. Which SAC goes on the practice's own fee invoice?
 

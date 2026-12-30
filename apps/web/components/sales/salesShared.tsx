@@ -128,12 +128,12 @@ export async function lookupOriginalInvoices(clientId: string, rows: ImportRow[]
   for (let i = 0; i < invoiceNos.length; i += CHUNK) {
     const { data } = await supabase
       .from("client_sales_invoices")
-      .select("id, invoice_no, customer_id, is_interstate")
+      .select("id, invoice_no, customer_id, is_interstate, txn_currency")
       .eq("client_id", clientId)
       .is("deleted_at", null)
       .in("invoice_no", invoiceNos.slice(i, i + CHUNK));
-    for (const r of (data ?? []) as Array<{ id: string; invoice_no: string; customer_id: string; is_interstate: boolean }>) {
-      out.push({ id: r.id, no: r.invoice_no, partyId: r.customer_id, isInterstate: r.is_interstate });
+    for (const r of (data ?? []) as Array<{ id: string; invoice_no: string; customer_id: string; is_interstate: boolean; txn_currency: string | null }>) {
+      out.push({ id: r.id, no: r.invoice_no, partyId: r.customer_id, isInterstate: r.is_interstate, currency: r.txn_currency });
     }
   }
   return out;

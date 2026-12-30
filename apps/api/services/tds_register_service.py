@@ -163,11 +163,14 @@ def notes_against_bill(db, firm_id: str, bill: dict) -> tuple[int, int]:
     the bill's own `debited_paise` / `credit_note_paise` rollups are used only
     as the CHEAP TEST for whether to ask at all, never as the figures.
 
-    That test is the point: a freshly received bill has both at zero, so the
-    ordinary path takes no extra read. Only a bill that has actually been
-    noted pays for this query.
+    That test is the point: a freshly received bill has both at zero and
+    nothing settled, so the ordinary path takes no extra read. A bill somebody
+    has PAID is asked although both are nil: goods sent back after the payment
+    take nothing off a bill that owes nothing, and the return is there all the
+    same (POST-A-585).
     """
-    if int(bill.get("debited_paise") or 0) == 0 and int(bill.get("credit_note_paise") or 0) == 0:
+    if (int(bill.get("debited_paise") or 0) == 0 and int(bill.get("credit_note_paise") or 0) == 0
+            and bill.get("status") == "received"):
         return 0, 0
     bill_id = bill.get("id")
     if not bill_id or db is None:

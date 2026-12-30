@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Optional
 
+from core.db_provider import privileged_for
 from core.db_paging import fetch_all_in
 from domain.gst.gst_tds import tax_deducted_from_bills
 from domain.income_tax.section_43b_h import Payment
@@ -104,3 +105,12 @@ def paid_or_deducted_by_bill(db, firm_id: str, client_id: str, bill_ids: list) -
         if bill_id in asked:
             out.setdefault(bill_id, []).append(Payment(paid_on=iso_day(day), amount_paise=tax))
     return out
+
+
+def set_off_by_a_note(db, firm_id: str, bill_ids: list) -> set[str]:
+    """The bills settled wholly or partly by what was left of a debit note on ANOTHER of the supplier's bills (POST-A-585). `applied_on` tells that from a note's own
+    bill, which it makes smaller. The supplier's debt was met without money moving; whether that is a payment is a question of law for the rule that asks, so `paid_by_bill`
+    does not count it and a rule that turns on payment names these."""
+    rows = fetch_all_in(lambda: privileged_for(db).table("debit_note_allocations").select("id, purchase_bill_id, applied_on").eq("firm_id", firm_id).not_.is_("applied_on", "null"),
+                        "purchase_bill_id", bill_ids, label="bill_payments.set_off_by_a_note") if bill_ids else []
+    return {str(r["purchase_bill_id"]) for r in rows if r.get("applied_on")}
