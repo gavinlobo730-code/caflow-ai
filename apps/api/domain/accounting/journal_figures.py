@@ -85,20 +85,20 @@ def _paise(value) -> int:
 
 
 def figures_of(lines: Iterable[dict]) -> Counter:
-    """The lines as a multiset of (account, debit, credit); a line with nothing on either side is not counted."""
+    """The lines as a multiset of (account, debit, credit, cost centre); a line with nothing on either side is not counted."""
     out: Counter = Counter()
     for line in lines or []:
         debit, credit = _paise(line.get("debit_paise")), _paise(line.get("credit_paise"))
         if debit == 0 and credit == 0:
             continue
-        out[(str(line.get("account_id")), debit, credit)] += 1
+        out[(str(line.get("account_id")), debit, credit, str(line.get("cost_centre_id") or ""))] += 1
     return out
 
 
 def totals_of(figures: Counter) -> tuple[int, int]:
     """(total debit, total credit) of a multiset of figures."""
-    debit = sum(d * n for (_a, d, _c), n in figures.items())
-    credit = sum(c * n for (_a, _d, c), n in figures.items())
+    debit = sum(d * n for (_a, d, _c, _centre), n in figures.items())
+    credit = sum(c * n for (_a, _d, c, _centre), n in figures.items())
     return debit, credit
 
 
@@ -112,6 +112,8 @@ def difference(existing_lines: Iterable[dict], proposed_lines: Iterable[dict], *
     held_total, wanted_total = totals_of(held)[0], totals_of(wanted)[0]
     if held_total != wanted_total:
         how = f"The entry in the ledger totals {rupee_text(held_total)} and {what} now comes to {rupee_text(wanted_total)}."
+    elif Counter(line[:3] for line in held.elements()) == Counter(line[:3] for line in wanted.elements()):
+        how = f"The entry in the ledger and {what} agree on every figure and name different cost centres."
     else:
         how = f"The entry in the ledger and {what} both total {rupee_text(held_total)}, but not in the same lines."
     return (

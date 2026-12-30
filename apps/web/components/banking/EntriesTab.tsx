@@ -73,7 +73,9 @@ export interface Entry {
    *  document_id and NO url — the store's link expires, so one is minted when
    *  it is opened. A pasted link has a url and no id. */
   attachments?: { name: string; url?: string | null; document_id?: string | null }[];
-  splits?: { account_id: string; amount_paise: number; narration: string | null }[];
+  splits?: { account_id: string; amount_paise: number; narration: string | null; cost_centre_id?: string | null }[];
+  /** The cost centre of the ledger the line is passed to (POST-A-965). */
+  cost_centre_id?: string | null;
   /** The CA's own words on the line, and whether the voucher takes them (POST-B-229). */
   memo?: string | null; memo_is_narration?: boolean;
   /** The day the bank returned the cheque this line was, its entry reversed that day (POST-B-234). */
@@ -99,6 +101,8 @@ export interface Entry {
   draft_error: string | null; drafted_at: string | null;
   posted_by_rule_id: string | null;
   gst_allowed?: boolean;
+  /** Whether what the line is booked to can be a cost centre's, by the rule the entry is made by (POST-A-965): not what a party owes, the GST account or another bank. */
+  centre_allowed?: boolean;
   /** POST-A-496: the draft books money out to an expense ledger and says nothing about GST, so the line is passed only with an
    *  answer, from its own screen or a bulk pass that asks for one. */
   gst_answer_needed?: boolean;

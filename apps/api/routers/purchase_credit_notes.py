@@ -216,6 +216,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
             "igst_paise": igst, **cess,
             "line_total_paise": taxable + cgst + sgst + igst + cess["cess_paise"],
             "service_catalogue_id": ln.get("service_catalogue_id"),
+            "cost_centre_id": ln.get("cost_centre_id"),
         })
     # CGST Act s.17(5): each line keeps the blocked mark it was sent with (POST-A-459, migration 685).
     computed = note_blocked_credit.mark_lines(computed, lines_data)

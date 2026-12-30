@@ -107,7 +107,7 @@ KINDS: tuple[Kind, ...] = (
                  Shared("tax", "Income Tax Department", "Your PAN, salary and the tax deducted, on the quarterly statement", "salary_statement"),
                  Shared("pt", "The State's professional tax department", "Your salary band and the tax deducted"),
                  Shared("bank", "Your employer's bank", "Your name, bank account and net salary, on the payment file"), _MAIL, _AI),
-         not_shown=(*_BOOKKEEPING, "hra_percent", "da_percent", "other_allowances_paise", "lta_paise", "medical_paise", "special_allowance_paise", "pf_applicable", "esi_applicable",
+         not_shown=(*_BOOKKEEPING, "cost_centre_id", "hra_percent", "da_percent", "other_allowances_paise", "lta_paise", "medical_paise", "special_allowance_paise", "pf_applicable", "esi_applicable",
                     "pt_applicable", "pt_state", "auth_user_id", "portal_enabled", "portal_invite_token_hash", "portal_invite_expires_at", "portal_invited_at", "portal_invited_by",
                     "portal_activated_at", "eps_eligible", "gratuity_act_covered", "pf_on_actual_wages", "pf_on_actual_wages_from", "pf_on_actual_wages_reference",
                     "fixed_term_employment", "staff_user_id", "eps_deferred_to_60", "esi_disability_relief_from", "payslip_email_enabled", "payslip_email_chosen_at", "reports_to_employee_id", "attachments",

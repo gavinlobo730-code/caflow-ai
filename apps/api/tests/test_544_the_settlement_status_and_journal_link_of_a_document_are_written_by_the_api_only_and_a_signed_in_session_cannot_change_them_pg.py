@@ -800,6 +800,7 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
         "guard_journal_entry",                            # migration 573's installer: the same, for the ledger-entry check
         "guard_ledger_account",                           # migration 570's installer: the same, for the ledger-account check
         "guard_member_firm",                              # migration 566's installer: the same, for the member check
+        "guard_cost_centre",                              # migration 1005's installer: the same, for the cost-centre check
         "numbered_document_atomic__unguarded",            # INSERT of the four note tables: judged by the role setting, so not a bypass
         "post_journal_atomic__unguarded",                 # the journal tables only
         "settle_payment_atomic__unguarded",               # migration 784 (POST-A-575): its dynamic INSERT is the payment row (`purchase_payments`, from the

@@ -20,6 +20,7 @@ from models.iso_date import a_real_date
 from core.query_day import query_day
 
 from models.common import api_response
+from models.cost_centre import NamesACostCentre
 from core.authz import assert_client_access, effective_client_ids, filter_by_client
 from core.permissions import rbac
 from services.audit_service import audited
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/api/recurring-purchase-bills", tags=["recurring_purc
 _FREQUENCIES = ("weekly", "monthly", "quarterly", "half_yearly", "yearly")
 
 
-class RecurringBillLineIn(BaseModel):
+class RecurringBillLineIn(NamesACostCentre):
     # MANDATORY, exactly as PurchaseBillLineIn makes it (migration 206) and for
     # a second reason on top: a template holding a line the bill engine would
     # refuse fails inside an UNATTENDED 06:00 IST job, which is the worst place
@@ -56,9 +57,6 @@ class RecurringBillLineIn(BaseModel):
     untaxed_kind: Optional[str] = None
     tds_applicable: bool = False
     expense_account_id: Optional[str] = None
-    # Which stock item this line restocks, if any — the inventory engine reads
-    # it at RECEIVE time (domain/inventory_service.apply_purchase_to_inventory).
-    service_catalogue_id: Optional[str] = None
 
     @field_validator("service_catalogue_id")
     @classmethod

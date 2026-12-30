@@ -60,8 +60,10 @@ def list_centres(db, firm_id: str, client_id: str,
     if db is None:
         rows = list(_MOCK.get(_mock_key(firm_id, client_id), []))
     else:
+        # The server's own client, naming the firm and the client: a bill, a bank line and a payroll run each name a centre under a permission of their own, and on a sign-in
+        # the table's read rule (migration 958) would answer "no such centre" to somebody who may do that work and not read the accounts.
         rows = fetch_all(
-            lambda: db.table("cost_centres")
+            lambda: privileged_for(db).table("cost_centres")
             .select("id, firm_id, client_id, code, name, description, is_active, created_at")
             .eq("firm_id", firm_id).eq("client_id", client_id),
             label="cost_centre_service.list",

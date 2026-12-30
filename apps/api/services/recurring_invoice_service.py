@@ -141,6 +141,7 @@ def _line_rows(lines: list[dict]) -> list[dict]:
             "gst_rate_bps": int(round(float(ln.get("gst_rate_percent", 18) or 0) * 100))
             if "gst_rate_percent" in ln else int(ln.get("gst_rate_bps", 1800) or 0),
             "is_service": bool(ln.get("is_service", False)),
+            "cost_centre_id": ln.get("cost_centre_id"),
             "sort_order": int(ln.get("sort_order", i)),
         })
     return rows
@@ -438,6 +439,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict, occurrence_iso: str
             rate_paise=int(ln.get("rate_paise", 0) or 0),
             gst_rate_percent=float(ln.get("gst_rate_bps", 1800) or 0) / 100.0,
             is_service=bool(ln.get("is_service", False)),
+            cost_centre_id=ln.get("cost_centre_id"),
         )
         for ln in _template_lines(template, db)
     ]

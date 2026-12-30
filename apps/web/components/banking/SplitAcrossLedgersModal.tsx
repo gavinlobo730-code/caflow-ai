@@ -46,6 +46,7 @@ import {
 } from "@/lib/banking/splitLegs";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
+import { LineCostCentre, type CentresRead } from "@/components/journal/LineCostCentre";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 interface SplitsResponse {
@@ -73,13 +74,14 @@ const carriesGst = (l: SplitLeg): boolean => (l.gst?.rateBps ?? "") !== "" && l.
 const blankLeg = (n: number): SplitLeg => ({ key: `leg-${n}`, account_id: "", amount: "", narration: "" });
 
 export function SplitAcrossLedgersModal({
-  txnId, description, amountPaise, isCredit, accounts, onClose, onDone, modeSwitch,
+  txnId, description, amountPaise, isCredit, accounts, centres, onClose, onDone, modeSwitch,
 }: {
   txnId: string;
   description: string;
   amountPaise: number;
   isCredit: boolean;
   accounts: AccountLike[];
+  centres: CentresRead;
   onClose: () => void;
   onDone: () => void;
   /** The across-ledgers / across-invoices switch, owned by the caller so both
@@ -112,6 +114,7 @@ export function SplitAcrossLedgersModal({
             amount: rupeeInputFromPaise(s.amount_paise),
             narration: s.narration ?? "",
             gst: partGstOf(s),
+            costCentreId: s.cost_centre_id ?? undefined,
           })));
           setSeq(existing.length + 1);
         }
@@ -153,6 +156,7 @@ export function SplitAcrossLedgersModal({
         amount_paise: rupeesToPaise(l.amount) ?? 0,
         narration: l.narration.trim() || null,
         ...partGstBody(l.gst),
+        ...(l.costCentreId ? { cost_centre_id: l.costCentreId } : {}),
       })));
       onDone();
     } catch (e) {
@@ -255,6 +259,8 @@ export function SplitAcrossLedgersModal({
                     aria-label={`Note for line ${i + 1}`}
                     size="sm" className="mt-1 px-2 py-1 text-2xs"
                   />
+                  <LineCostCentre centres={centres} value={l.costCentreId ?? ""} disabled={!editable || saving} ariaLabel={`Cost centre for line ${i + 1}`}
+                    onChange={(id) => update(l.key, { costCentreId: id === "" ? undefined : id })} />
                   {/* The GST inside this part (POST-B-230): the part's amount includes it, and each part answers for itself. */}
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Select value={l.gst?.rateBps ?? ""} disabled={!editable || saving} aria-label={`GST inside line ${i + 1}`}

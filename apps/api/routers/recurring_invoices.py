@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, field_validator
 
 from models.common import api_response
+from models.cost_centre import NamesACostCentre
 from models.iso_date import a_real_date
 from core.query_day import query_day
 from core.authz import assert_client_access, effective_client_ids, filter_by_client
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/api/recurring-invoices", tags=["recurring_invoices"]
 _FREQUENCIES = ("weekly", "monthly", "quarterly", "half_yearly", "yearly")
 
 
-class RecurringLineIn(BaseModel):
+class RecurringLineIn(NamesACostCentre):
     service_catalogue_id: str           # -> service_catalogue; mandatory (migration 206)
     description: str
     hsn_sac: Optional[str] = None

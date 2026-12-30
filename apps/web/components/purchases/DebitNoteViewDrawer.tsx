@@ -16,6 +16,7 @@ import { formatDateTime } from "@/lib/services/formatting";
 import type { DebitNoteDetail } from "@/components/purchases/DebitNoteEditor";
 import { goodsReturnedWords } from "@/lib/inventory/goodsReturned";
 import { Skeleton, TableSkeleton, TimelineSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import {
   ACTIVITY_NOT_YET_ASKED, activityItems, activityStatusOf, documentActivityUrl, emptyActivityLine, readDocumentActivity,
@@ -75,6 +76,7 @@ export function DebitNoteViewDrawer({
   onDuplicate: (dn: DebitNoteDetail) => void;
 }) {
   const [dn, setDn] = useState<DebitNoteDetail | null>(null);
+  const centres = useCentresOf(clientId, dn?.lines);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>(ACTIVITY_NOT_YET_ASKED);
   const [loading, setLoading] = useState(true);
@@ -259,7 +261,7 @@ export function DebitNoteViewDrawer({
                 <tbody className="divide-y divide-ps-border">
                   {dn.lines.map((l, i) => (
                     <tr key={l.id ?? i}>
-                      <td className="px-2 py-1.5 text-ps-body">{l.description}</td>
+                      <td className="px-2 py-1.5 text-ps-body">{l.description}<LineCentreName centres={centres} id={l.cost_centre_id} /></td>
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>

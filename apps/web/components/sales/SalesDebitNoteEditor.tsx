@@ -24,6 +24,8 @@ import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useIn
 import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
+import { DocumentCostCentre, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { withCentreOnEvery } from "@/lib/accounting/documentCentre";
 import { Trash2, Plus, Loader2, AlertCircle } from "lucide-react";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
@@ -96,6 +98,7 @@ export interface SalesDebitNoteLineDetail {
   cess_rate_bps?: number | string | null;
   cess_specific_paise_per_unit?: number | string | null;
   service_catalogue_id?: string | null;
+  cost_centre_id?: string | null;
   /** The charge on the invoice this line corrects (POST-B-199), or null on an ordinary line. */
   charge_kind?: ChargeKind | null;
 }
@@ -137,6 +140,7 @@ function detailLinesToEditorLines(lines: SalesDebitNoteDetail["lines"]): EditorL
     ...cessInputsFromStored(l),
     unit: l.unit ?? "",
     serviceCatalogueId: l.service_catalogue_id ?? null,
+    costCentreId: l.cost_centre_id ?? undefined,
     chargeKind: l.charge_kind ?? null,
     _k: i,
   }));
@@ -191,6 +195,7 @@ export function SalesDebitNoteEditor({
   const [priceNotice, setPriceNotice] = useState<string | null>(null);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
   // start whenever the note already carries cess (migration 615), so the fields are never hidden from a note that has them.
+  const costCentres = useCostCentres(clientId);
   const [showCess, setShowCess] = useState<boolean>(() => linesCarryCess(initialLines));
   const keyRef = useRef(initialLines.length);
   const nextKey = () => keyRef.current++;
@@ -543,6 +548,7 @@ export function SalesDebitNoteEditor({
             )}
           </div>
           {inclusiveOn && <AmountsAreNote />}
+          <DocumentCostCentre centres={costCentres} lines={lines} posted={isLocked} onChange={(id) => setLines((prev) => withCentreOnEvery(prev, id))} />
           {isLocked && (
             <p className="mb-2 text-3xs text-ps-hint">
               Frozen once issued — issue a fresh debit note to correct a quantity, rate, or item (CGST Act §34).
@@ -588,6 +594,7 @@ export function SalesDebitNoteEditor({
                       <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
                         <Input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder={line.chargeKind ? chargeLabel(line.chargeKind) : "Item description"} aria-label={`Line ${idx + 1} description`}
                           size="sm" className="px-2 py-1" />
+                        <LineCostCentre centres={costCentres} value={line.costCentreId ?? ""} disabled={isLocked} ariaLabel={`Line ${idx + 1} cost centre`} onChange={(id) => setLine(idx, { costCentreId: id || undefined })} />
                       </td>
                       <td data-label="HSN/SAC" className="py-1.5 px-1">
                         <HsnLookup clientId={clientId} value={line.hsn_sac} onChange={(v) => setLine(idx, { hsn_sac: v })}

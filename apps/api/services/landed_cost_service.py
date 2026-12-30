@@ -32,6 +32,7 @@ from domain.gst import bill_of_entry as boe_domain
 from domain.gst import bill_of_entry_lines as boe_lines
 from domain.inventory import landed_cost as landed
 from domain.inventory_service import freight_measures_of, own_lines_of_charges
+from services.document_centres import centre_or_refuse
 
 
 def _blocked_tax(line: dict) -> int:
@@ -63,7 +64,7 @@ def read_for_bill(db, *, firm_id: str, client_id: str, bill_id: str) -> dict:
     charges = fetch_all(
         lambda: db.table("purchase_bill_landed_costs")
         .select("id, description, amount_paise, expense_account_id, source, "
-                "bill_of_entry_id, bill_of_entry_line_id, applied_at, notes")
+                "bill_of_entry_id, bill_of_entry_line_id, applied_at, notes, cost_centre_id")
         .eq("firm_id", firm_id).eq("bill_id", bill_id),
         key="id", label="landed_cost.charges")
 
@@ -199,8 +200,9 @@ def keep_measures(db, *, firm_id: str, client_id: str, bill_id: str, name: str, 
 
 def add_charge(db, *, firm_id: str, client_id: str, bill_id: str, description: str,
                amount_paise: int, expense_account_id: Optional[str],
-               notes: Optional[str], actor_id: Optional[str]) -> dict:
-    """Record a manual landed cost against a bill."""
+               notes: Optional[str], actor_id: Optional[str], cost_centre_id: Optional[str] = None) -> dict:
+    """Record a manual landed cost against a bill. The ledger and the cost centre are the ones the transporter's bill put it on: the receipt takes it out of both."""
+    centre = centre_or_refuse(db, firm_id, client_id, cost_centre_id)
     # Written with the privileged client (POST-A-008, the accounting working tables): the route asked the person's accounting permission, the
     # client, and that the bill is that client's. The same holds for every write to this table below.
     inserted = privileged_for(db).table("purchase_bill_landed_costs").insert({
@@ -213,6 +215,7 @@ def add_charge(db, *, firm_id: str, client_id: str, bill_id: str, description: s
         "source": "manual",
         "bill_of_entry_id": None,
         "notes": notes,
+        "cost_centre_id": centre,
         "created_by": actor_id,
     }).execute()
     return (inserted.data or [{}])[0]

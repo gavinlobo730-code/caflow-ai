@@ -272,10 +272,10 @@ export function CostCentresTab({
           icon={<Layers size={32} />}
           title="No cost centres yet"
           description={
-            "A cost centre is a department, a branch or a project. Tag the " +
-            "expense and revenue lines of a voucher with one and this tab " +
-            "shows what each part of the business earned and spent. It " +
-            "changes no figure in the books."
+            "A cost centre is a department, a branch or a project. Choose one " +
+            "on a bill, an invoice, a note, a bank line, an employee or a " +
+            "journal, and this tab shows what each part of the business " +
+            "earned and spent. It changes no figure in the books."
           }
         />
       )}

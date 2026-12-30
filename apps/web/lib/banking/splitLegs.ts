@@ -32,6 +32,8 @@ export interface SplitLeg {
   narration: string;
   /** The GST inside this part's amount, where somebody said (POST-B-230). Absent is "nobody said", which is not 0%. */
   gst?: PartGst;
+  /** The cost centre this part belongs to (POST-A-965). */
+  costCentreId?: string;
 }
 
 /** What the screen holds about one part's GST: the rate as the select holds it, and the facts the return needs beside it. */

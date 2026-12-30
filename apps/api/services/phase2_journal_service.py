@@ -10,7 +10,7 @@ import os
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
 
 from fastapi import HTTPException
 
@@ -21,10 +21,11 @@ from core.ist_clock import _as_ist_date, month_end_date, ist_today
 from domain.day_text import day_text
 from services import control_ledger_service, income_ledger
 from services.ledger_door import carry_over_rpc, ledger_rpc
+from core.db_paging import fetch_all
 from core.observability import capture_posting_failure
 from domain.currency.lines_in_rupees import in_rupees
 from domain.currency.policy import BASE_CURRENCY, CurrencyPolicy
-from domain.accounting import control_accounts, journal_figures, journal_source as JS
+from domain.accounting import centre_legs, control_accounts, journal_figures, journal_source as JS
 from domain.accounting.journal_parties import NAMES as LINE_NAMES
 from domain.accounting.ledger_choice import LedgerError
 from domain.accounting.voucher_numbers import cited_as
@@ -166,9 +167,9 @@ class Phase2JournalService:
                 "credit_paise": 0,
                 "narration": "Trade receivable on sale",
             },
-            # Each ledger its lines name, its share (POST-B-177); a line that names none is the Sales ledger's.
-            *({"account_id": account, "debit_paise": 0, "credit_paise": value, "narration": "Sales revenue"}
-              for account, value in income_ledger.legs_of(invoice, sales_id, lambda: db.table("client_sales_invoice_lines").select("id, income_account_id, taxable_amount_paise").eq("sales_invoice_id", invoice["id"])).items()),
+            # Each ledger its lines name, its share (POST-B-177); a line that names none is the Sales ledger's. And each cost centre its own (POST-A-965).
+            *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": 0, "credit_paise": value, "narration": "Sales revenue"}
+              for leg, value in income_ledger.legs_of(invoice, sales_id, lambda: db.table("client_sales_invoice_lines").select("id, income_account_id, cost_centre_id, taxable_amount_paise").eq("sales_invoice_id", invoice["id"])).items()),
         ]
 
         # IGST Act §§7-8: separate posting per GST head so each head hits its own ledger.
@@ -457,8 +458,8 @@ class Phase2JournalService:
 
             # Taken back from the ledgers the lines name, which are the invoice's own unless a line says otherwise (POST-B-177).
             lines = [
-                {"account_id": account, "debit_paise": value, "credit_paise": 0, "narration": "Sales returns — credit note"}
-                for account, value in income_ledger.legs_of(cn, sales_id, lambda: db.table("credit_note_lines").select("id, income_account_id, taxable_amount_paise").eq("credit_note_id", cn["id"])).items()
+                {"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": value, "credit_paise": 0, "narration": "Sales returns — credit note"}
+                for leg, value in income_ledger.legs_of(cn, sales_id, lambda: db.table("credit_note_lines").select("id, income_account_id, cost_centre_id, taxable_amount_paise").eq("credit_note_id", cn["id"])).items()
             ]
 
             # CGST Act §34: per-head GST reversal matches the original posting heads.
@@ -568,12 +569,9 @@ class Phase2JournalService:
                 "debit_paise": dn["total_paise"],
                 "credit_paise": 0,
                 "narration": "Trade payable reduced by debit note",
-            }, {
-                "account_id": purchases_id,
-                "debit_paise": 0,
-                "credit_paise": int(dn["taxable_amount_paise"]) + sum(blocked.values()),
-                "narration": "Purchase returns — debit note",
-            }]
+            }, *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": 0, "credit_paise": value, "narration": "Purchase returns — debit note"}
+                 for leg, value in centre_legs.in_one_ledger(self._purchase_note_lines(dn, lambda note: db.table("debit_note_lines").select("id, cost_centre_id, taxable_amount_paise, itc_eligible, cgst_paise, sgst_paise, igst_paise, cess_paise").eq("debit_note_id", note)), purchases_id,
+                                                             int(dn["taxable_amount_paise"]) + sum(blocked.values())).items())]
             lines += self.input_tax_lines(
                 db, firm_id, client_id, {h: int(dn.get(f"{h.lower()}_paise") or 0) - blocked[h.lower()] for h in tax_control_accounts.INPUT_HEAD_KEYS},
                 side="credit_paise", narration="GST input tax credit reversed")
@@ -643,8 +641,8 @@ class Phase2JournalService:
                 "debit_paise": dn["total_paise"],
                 "credit_paise": 0,
                 "narration": "Trade receivable increased by debit note",
-            }, *({"account_id": account, "debit_paise": 0, "credit_paise": value, "narration": "Additional sales — debit note"}
-                 for account, value in income_ledger.legs_of(dn, sales_id, lambda: db.table("sales_debit_note_lines").select("id, income_account_id, taxable_amount_paise").eq("debit_note_id", dn["id"])).items())]
+            }, *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": 0, "credit_paise": value, "narration": "Additional sales — debit note"}
+                 for leg, value in income_ledger.legs_of(dn, sales_id, lambda: db.table("sales_debit_note_lines").select("id, income_account_id, cost_centre_id, taxable_amount_paise").eq("debit_note_id", dn["id"])).items())]
 
             if dn.get("cgst_paise", 0) > 0:
                 cgst_id = self._find_account(
@@ -739,12 +737,9 @@ class Phase2JournalService:
             # CGST Act s.17(5) (POST-A-459, migration 685): the tax on a line marked blocked is cost, as on the bill, and only the
             # creditable tax reaches the credit ledgers.
             blocked = note_blocked_credit.blocked_of(cn)
-            lines = [{
-                "account_id": purchases_id,
-                "debit_paise": int(cn["taxable_amount_paise"]) + sum(blocked.values()),
-                "credit_paise": 0,
-                "narration": "Additional purchases — credit note",
-            }]
+            lines = [{"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": value, "credit_paise": 0, "narration": "Additional purchases — credit note"}
+                     for leg, value in centre_legs.in_one_ledger(self._purchase_note_lines(cn, lambda note: db.table("purchase_credit_note_lines").select("id, cost_centre_id, taxable_amount_paise, itc_eligible, cgst_paise, sgst_paise, igst_paise, cess_paise").eq("credit_note_id", note)), purchases_id,
+                                                                 int(cn["taxable_amount_paise"]) + sum(blocked.values())).items()]
             lines += self.input_tax_lines(
                 db, firm_id, client_id, {h: int(cn.get(f"{h.lower()}_paise") or 0) - blocked[h.lower()] for h in tax_control_accounts.INPUT_HEAD_KEYS},
                 side="debit_paise", narration="GST input tax credit — additional")
@@ -786,6 +781,11 @@ class Phase2JournalService:
             # journal_for_credit_note's comment above.
             _logger.error("journal_for_purchase_credit_note error: %s", e, exc_info=True)
             raise
+
+    @staticmethod
+    def _purchase_note_lines(note: dict, lines_of: Callable[[str], Any]) -> list[dict]:
+        """What a purchase note's lines cost and the centre each names; none for a note with no id."""
+        return fetch_all(lambda: lines_of(note["id"]), label="phase2_journal.purchase_note_lines") if note.get("id") else []
 
     def _bill_round_off(self, db, firm_id: str, client_id: str, round_off_paise: int) -> list[dict]:
         if not round_off_paise:
@@ -832,17 +832,15 @@ class Phase2JournalService:
             # §40(a)(ia) mapping). Lines with no account fall back to the resolved
             # Purchases/Expense account. Grouping keeps one debit per distinct account.
             line_rows = in_rupees(bill, (db.table("purchase_bill_lines")
-                         .select("expense_account_id, taxable_amount_paise, "
+                         .select("expense_account_id, cost_centre_id, taxable_amount_paise, "
                                  "itc_eligible, cgst_paise, sgst_paise, igst_paise, "
                                  "cess_paise")
                          .eq("bill_id", bill.get("id")).execute().data) or [])
-            by_account: dict = {}
-            for lr in line_rows:
-                acc = lr.get("expense_account_id") or purchases_id
-                by_account[acc] = by_account.get(acc, 0) + int(lr.get("taxable_amount_paise") or 0)
+            by_account = centre_legs.by_ledger_and_centre(line_rows, lambda lr: lr.get("expense_account_id") or purchases_id,
+                                                          lambda lr: int(lr.get("taxable_amount_paise") or 0))
             # Fallback: no line rows available (e.g. header-only) → single purchases debit.
             if not by_account or sum(by_account.values()) != int(bill.get("taxable_amount_paise") or 0):
-                by_account = {purchases_id: int(bill.get("taxable_amount_paise") or 0)}
+                by_account = {centre_legs.Leg(purchases_id, None): int(bill.get("taxable_amount_paise") or 0)}
 
             # BLOCKED TAX IS A COST, NOT AN ASSET (PUR-04).
             #
@@ -881,30 +879,20 @@ class Phase2JournalService:
                              + int(bill.get("ineligible_itc_igst_paise") or 0)
                              + int(bill.get("ineligible_itc_cess_paise") or 0))
             if blocked_total:
-                per_line_blocked: dict = {}
-                for lr in line_rows:
-                    if lr.get("itc_eligible", True):
-                        continue
-                    acc = lr.get("expense_account_id") or purchases_id
-                    per_line_blocked[acc] = per_line_blocked.get(acc, 0) + (
-                        int(lr.get("cgst_paise") or 0)
-                        + int(lr.get("sgst_paise") or 0)
-                        + int(lr.get("igst_paise") or 0)
-                        + int(lr.get("cess_paise") or 0))
+                per_line_blocked = centre_legs.by_ledger_and_centre(line_rows, lambda lr: lr.get("expense_account_id") or purchases_id, centre_legs.blocked_tax_of)
                 if sum(per_line_blocked.values()) != blocked_total:
                     # The header is the authority — it is what the return reads
                     # (migration 240 keeps it as the lines' sum precisely so
                     # gstr3b_from_books needs no join), so a disagreement means
                     # the lines cannot carry the split, not that the header is
                     # wrong.
-                    per_line_blocked = {purchases_id: blocked_total}
-                for acc, amt in per_line_blocked.items():
-                    if amt:
-                        by_account[acc] = by_account.get(acc, 0) + amt
+                    per_line_blocked = {centre_legs.Leg(purchases_id, None): blocked_total}
+                for leg, amt in per_line_blocked.items():
+                    by_account[leg] = by_account.get(leg, 0) + amt
             lines = [
-                {"account_id": acc, "debit_paise": amt, "credit_paise": 0,
+                {"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": amt, "credit_paise": 0,
                  "narration": "Purchase / expense"}
-                for acc, amt in by_account.items() if amt
+                for leg, amt in by_account.items() if amt
             ]
 
             # Only the CREDITABLE tax reaches GST Input. The §17(5) portion is
@@ -1177,7 +1165,6 @@ class Phase2JournalService:
         run_id = run.get("id")
         if not run_id:
             return 0
-        from core.db_paging import fetch_all
         rows = fetch_all(
             lambda: privileged_for(db).table("payroll_slips")
                       .select("id, pf_employer_paise, esi_employer_paise, lwf_employer_paise, nps_employer_paise")
@@ -1193,8 +1180,26 @@ class Phase2JournalService:
                 + int(run.get("total_pf_admin_paise") or 0))
 
     @staticmethod
+    def _payroll_by_centre(db, run: dict) -> tuple[dict, dict]:
+        """({centre: gross}, {centre: the employer's contributions}) off the payslips, each of which keeps the centre its person worked in (POST-A-965)."""
+        rows = fetch_all(
+            lambda: privileged_for(db).table("payroll_slips")
+                      .select("id, cost_centre_id, gross_paise, pf_employer_paise, esi_employer_paise, lwf_employer_paise, nps_employer_paise, edli_paise")
+                      .eq("run_id", run["id"]).not_.is_("cost_centre_id", "null"),
+            label="payroll_slips.by_centre",
+        ) if run.get("id") else []
+        gross: dict = {}
+        contribution: dict = {}
+        for r in rows:
+            centre = centre_legs.centre_of(r)
+            gross[centre] = gross.get(centre, 0) + int(r.get("gross_paise") or 0)
+            contribution[centre] = contribution.get(centre, 0) + sum(
+                int(r.get(key) or 0) for key in ("pf_employer_paise", "esi_employer_paise", "lwf_employer_paise", "nps_employer_paise", "edli_paise"))
+        return gross, contribution
+
+    @staticmethod
     def _build_payroll_lines(account_ids: dict, run: dict,
-                             employer_contribution_paise: int) -> list[dict]:
+                             employer_contribution_paise: int, by_centre: tuple[Mapping, Mapping] = ({}, {})) -> list[dict]:
         """Build a payroll-accrual journal with the employee-benefit heads SPLIT.
 
         Dr Salaries and Wages                    = gross (IT Act s.17(1))
@@ -1338,23 +1343,24 @@ class Phase2JournalService:
         # salaries, which is exactly what this entry did before PAY-25.
         salaries = (gross if gross else total_cost - contribution)
 
+        gross_by_centre, contribution_by_centre = by_centre
         lines: list[dict] = [{
-            "account_id": account_ids["salary_exp"], "debit_paise": salaries, "credit_paise": 0,
+            "account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": value, "credit_paise": 0,
             "narration": f"Salaries and wages for {month} — {salary_words(month)}",
-        }]
+        } for leg, value in centre_legs.one_figure_by_centre(account_ids["salary_exp"], salaries, gross_by_centre).items()]
         # Schedule III Part II (b). Omitted entirely when nil, so a client with
         # no PF or ESI keeps the two-line entry it has always had and is never
         # asked to hold an account it will never post to.
         if contribution > 0:
-            lines.append({
-                "account_id": account_ids["employer_contribution"],
-                "debit_paise": contribution,
+            lines += [{
+                "account_id": leg.account, "cost_centre_id": leg.centre,
+                "debit_paise": value,
                 "credit_paise": 0,
                 "narration": (f"Employer PF, EDLI, administrative charge and ESI "
                               f"for {month} — Code on Social Security, 2020"
                               + (", with the employer's Labour Welfare Fund contribution" if lwf else "")
                               + (", with the employer's National Pension System contribution" if nps else "")),
-            })
+            } for leg, value in centre_legs.one_figure_by_centre(account_ids["employer_contribution"], contribution, contribution_by_centre).items()]
         for account_id, amount, narration in credits:
             lines.append({"account_id": account_id, "debit_paise": 0, "credit_paise": amount,
                           "narration": narration})
@@ -1466,6 +1472,7 @@ class Phase2JournalService:
                 },
                 run,
                 employer_contribution,
+                self._payroll_by_centre(db, run),
             )
 
             return self._create_journal(
@@ -1558,7 +1565,7 @@ class Phase2JournalService:
             )
 
         lines: list[dict] = [{
-            "account_id": account_ids["salary_exp"],
+            "account_id": account_ids["salary_exp"], "cost_centre_id": settlement.get("cost_centre_id"),
             "debit_paise": cost, "credit_paise": 0,
             "narration": f"Full and final settlement — {who}",
         }]
@@ -2366,6 +2373,7 @@ class Phase2JournalService:
             txn.get("debit_paise", 0), txn.get("credit_paise", 0),
             account_id, bank_coa_account_id,
         )
+        lines = centre_legs.on_the_ledger(lines, account_id, txn.get("cost_centre_id"))
         # Reference embeds the bank txn id so re-posting the same line is
         # idempotent (dedup) while distinct lines never collide.
         ref = f"{(txn.get('reference_no') or 'BANK')}-{str(txn.get('id', ''))[:8]}"
@@ -2636,7 +2644,7 @@ class Phase2JournalService:
         if callable(lines):
             lines = lines()
         try:
-            held = (db.table("journal_lines").select("account_id,debit_paise,credit_paise")
+            held = (db.table("journal_lines").select("account_id,cost_centre_id,debit_paise,credit_paise")
                     .eq("journal_entry_id", entry_id).execute().data) or []
         except Exception as read_error:
             capture_posting_failure(
@@ -2878,9 +2886,9 @@ class Phase2JournalService:
                 # the kernel does not resolve it, refuse it or default it — the
                 # door that built the line did that, and the database refuses a
                 # centre belonging to another client whatever reaches here.
-                # Absent on every one of the twenty-six posting paths but the
-                # manual journal, which is correct: a bank leg and a tax leg
-                # belong to no department.
+                # Named by a manual journal's line and by the income and cost
+                # legs of a document whose lines name one (POST-A-965). A bank
+                # leg, a party's and a tax leg belong to no department.
                 "cost_centre_id": l.get("cost_centre_id"),
                 # Migration 983: whom a manual journal's line is for and what it settles. Sent only where a line names somebody, because
                 # every other posting's own document does.

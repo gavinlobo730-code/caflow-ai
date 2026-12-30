@@ -19,6 +19,7 @@ from domain.payroll import identity as identity_domain
 from domain.payroll import pf_wage_election as pf_election_domain
 from domain.quantity import quantity_violation
 from models.calendar_month import MonthLabel
+from models.cost_centre import NamesACostCentre
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
 from core.ist_clock import ist_today
@@ -61,7 +62,7 @@ def _normalize_gender(v: Optional[str]) -> Optional[str]:
     return "other"
 
 
-class EmployeeIn(BaseModel):
+class EmployeeIn(NamesACostCentre):
     client_id: str
     name: str
     # The identifier this CLIENT uses — EMP001, a number off their previous
@@ -337,11 +338,11 @@ EMPLOYEE_KEPT_FACTS = {
 }
 
 
-class EmployeeUpdateIn(BaseModel):
+class EmployeeUpdateIn(NamesACostCentre):
     # POST-A-399, third slice. A designation, a department and a bank name are soft particulars a person typed, so an emptied box clears them
     # (written NULL); every other field still reads a null as "not sent", and the identifiers above are refused when emptied over a stored value.
     CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"designation", "department", "bank_name", "esi_disability_relief_from", "pt_local_body",
-                                                 "pt_half_yearly_income_paise", "pt_half_yearly_income_fy", "lwf_left_out_as"})
+                                                 "pt_half_yearly_income_paise", "pt_half_yearly_income_fy", "lwf_left_out_as", "cost_centre_id"})
 
     name: Optional[str] = None
     employee_code: Optional[str] = None

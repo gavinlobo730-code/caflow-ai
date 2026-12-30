@@ -37,13 +37,14 @@ POSTING = {
 
 def _taxable_leg_side(function_name: str, account_var: str) -> str:
     """'debit' or 'credit': the side the journal function puts on the revenue or expense account's line. A sales document's revenue may be
-    shared by several ledgers (POST-B-177): its lines are then written once, over `income_ledger.legs_of(<document>, sales_id, ...)`."""
+    shared by several ledgers (POST-B-177): its lines are then written once, over `income_ledger.legs_of(<document>, sales_id, ...)`. A purchase note's cost
+    is shared by the cost centres its lines name (POST-A-965), over `centre_legs.in_one_ledger(<lines>, purchases_id, ...)`."""
     tree = ast.parse((API_ROOT / "services" / "phase2_journal_service.py").read_text())
     fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == function_name)
     sides: set[str] = set()
     shared = {id(node.elt) for node in ast.walk(fn) if isinstance(node, (ast.ListComp, ast.GeneratorExp))
               for call in ast.walk(node.generators[0].iter)
-              if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr == "legs_of"
+              if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr in ("legs_of", "in_one_ledger")
               and any(isinstance(a, ast.Name) and a.id == account_var for a in call.args)}
     for node in ast.walk(fn):
         if not isinstance(node, ast.Dict):

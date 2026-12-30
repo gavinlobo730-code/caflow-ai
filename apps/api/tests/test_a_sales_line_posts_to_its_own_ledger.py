@@ -148,22 +148,29 @@ def _row(ledger: str | None, paise: int) -> dict:
     return {"income_account_id": ledger, "taxable_amount_paise": paise}
 
 
+def _by_ledger(rows: list, taxable_paise: int, **said) -> dict:
+    """What each ledger is moved by. No line here names a cost centre, so none of the legs does (POST-A-965)."""
+    legs = income_ledger.revenue_legs(rows, SALES, taxable_paise, **said)
+    assert all(leg.centre is None for leg in legs)
+    return {leg.account: value for leg, value in legs.items()}
+
+
 def test_each_ledger_is_moved_by_its_share_sales_first():
-    assert list(income_ledger.revenue_legs([_row(EXPORT, 300), _row(None, 500), _row(EXPORT, 200)], SALES, 1000).items()) == [(SALES, 500), (EXPORT, 500)]
+    assert list(_by_ledger([_row(EXPORT, 300), _row(None, 500), _row(EXPORT, 200)], 1000).items()) == [(SALES, 500), (EXPORT, 500)]
 
 
 def test_a_document_all_on_one_ledger_does_not_touch_sales():
-    assert income_ledger.revenue_legs([_row(EXPORT, 1000)], SALES, 1000) == {EXPORT: 1000}
+    assert _by_ledger([_row(EXPORT, 1000)], 1000) == {EXPORT: 1000}
 
 
 @pytest.mark.parametrize("rows", [[], [_row(EXPORT, 999)], [_row(EXPORT, 1100), _row(None, -100)]])
 def test_lines_that_do_not_make_the_documents_own_figure_are_not_split(rows):
-    assert income_ledger.revenue_legs(rows, SALES, 1000) == {SALES: 1000}
+    assert _by_ledger(rows, 1000) == {SALES: 1000}
 
 
 def test_a_foreign_invoice_shares_its_rupee_value_in_proportion_to_the_paisa():
     # USD 100.01 at 83.3333: the lines are in cents and the header in paise.
-    legs = income_ledger.revenue_legs([_row(EXPORT, 3333), _row(SERVICES, 3334), _row(None, 3334)], SALES, 8_334_16, lines_taxable=10_001)
+    legs = _by_ledger([_row(EXPORT, 3333), _row(SERVICES, 3334), _row(None, 3334)], 8_334_16, lines_taxable=10_001)
     assert sum(legs.values()) == 8_334_16 and set(legs) == {SALES, EXPORT, SERVICES}
     assert all(abs(legs[a] - 8_334_16 * w / 10_001) < 1 for a, w in ((EXPORT, 3333), (SERVICES, 3334), (SALES, 3334)))
 

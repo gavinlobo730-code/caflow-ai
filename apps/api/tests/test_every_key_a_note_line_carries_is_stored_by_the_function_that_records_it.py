@@ -47,11 +47,14 @@ def _columns(raw: str) -> set[str]:
 #: `IF p_lines_table IN ('a', 'b') THEN v_own_cols := ', x, y';`: the columns the function adds for some of the line tables only (migrations 685,
 #: 864 and 876).
 _OWN = re.compile(r"IF p_lines_table IN \(([^)]*)\) THEN\s*v_own_cols := '([^']*)';", re.S)
+#: `v_own_cols := v_own_cols || ', x';`: a column the four note line tables all have and nothing else was ever given (migration 1005).
+_EVERY_TABLES = re.compile(r"v_own_cols := v_own_cols \|\| '([^']*)';")
 
 
 def _own_columns(text: str, router: str) -> set[str]:
     table = router.removesuffix("s") + "_lines"
-    return {c for tables, cols in _OWN.findall(text) if f"'{table}'" in tables for c in _columns(cols)}
+    return ({c for tables, cols in _OWN.findall(text) if f"'{table}'" in tables for c in _columns(cols)}
+            | {c for cols in _EVERY_TABLES.findall(text) for c in _columns(cols)})
 
 
 def _function_columns(router: str = "") -> tuple[str, set[str]]:

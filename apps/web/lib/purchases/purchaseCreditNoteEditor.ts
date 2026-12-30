@@ -19,6 +19,8 @@ export interface PurchaseCreditNoteEditorLine extends NoteLineBlockedCredit {
   gst_rate: number; // percent, e.g. 18
   unit: string;
   service_catalogue_id: string;
+  /** The cost centre this line belongs to (POST-A-965). Absent is none. */
+  costCentreId?: string;
   /** GST compensation cess, ad valorem limb as a percentage and per-unit limb in rupees, as typed (migration 615: the note carries
    *  the cess of the bill it adjusts). Absent on a line that bears none. */
   cessPercent?: string;

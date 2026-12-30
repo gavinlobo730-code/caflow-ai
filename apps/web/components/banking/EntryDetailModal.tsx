@@ -36,6 +36,8 @@ import { UploadProgress } from "@/components/ui/upload-progress";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import { AccountLookup } from "@/components/lookups/AccountLookup";
 import { BankLineMemo } from "@/components/banking/BankLineMemo";
+import { BankLineCostCentre } from "@/components/banking/BankLineCostCentre";
+import { useCostCentres } from "@/components/journal/LineCostCentre";
 import { ReturnedChequeFromLine } from "@/components/banking/ReturnedChequeFromLine";
 import { SplitAcrossLedgersModal } from "@/components/banking/SplitAcrossLedgersModal";
 import { MultiInvoiceMatchModal, type SettlePrefill } from "@/components/banking/SettleDocumentsModal";
@@ -94,6 +96,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
   onClose: () => void; onChanged: () => Promise<void> | void;
 }) {
   const { toast } = useToast();
+  const costCentres = useCostCentres(clientId);
   const [t, setT] = useState<EntryDetail | null>(() => (initial ? fromRow(initial) : null));
   const [error, setError] = useState<string | null>(null);
   /** Where the server-only parts are up to. `initial` is read ONCE, at mount,
@@ -556,6 +559,11 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
         </section>
       )}
 
+      {!covered && !isSplit && !t.matched_entity_id && !t.transfer_pair_id && t.kind !== "contra" && t.centre_allowed !== false && (
+        <BankLineCostCentre centres={costCentres} txnId={t.id} value={t.cost_centre_id ?? null} posted={passed}
+          onSaved={(id) => { setT((cur) => cur && { ...cur, cost_centre_id: id }); void Promise.resolve(onChanged()).catch(() => { /* the list re-reads on its own next */ }); }} />
+      )}
+
       {/* ── the CA's own words (POST-B-229) ── keyed on what the server holds, so a re-read shows the stored memo */}
       {!covered && (
         <BankLineMemo key={`${t.id}:${t.memo ?? ""}:${String(t.memo_is_narration ?? false)}`} txnId={t.id} memo={t.memo ?? null}
@@ -650,7 +658,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
       </section>
 
       {splitMode === "ledgers" && (
-        <SplitAcrossLedgersModal txnId={t.id} description={t.description} amountPaise={amount} isCredit={t.credit_paise > 0}
+        <SplitAcrossLedgersModal centres={costCentres} txnId={t.id} description={t.description} amountPaise={amount} isCredit={t.credit_paise > 0}
           accounts={accounts} modeSwitch={splitModeSwitch}
           onClose={() => { setSplitMode(null); setPrefill(null); }}
           onDone={async () => { setSplitMode(null); setPrefill(null); await load(); void Promise.resolve(onChanged()).catch(() => {}); }} />

@@ -1083,6 +1083,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             # The order line this line bills (POST-A-104, migration 589); checked above.
             "sales_order_line_id": ln.get("sales_order_line_id"),
             "charge_kind": ln.get("charge_kind"),     # freight, packing or insurance with the supply (POST-B-199)
+            "cost_centre_id": ln.get("cost_centre_id"),
         })
 
     # The tax of an invoice already issued elsewhere is the tax it was issued with (POST-B-175), put on the lines before they are added up.
@@ -1383,6 +1384,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             "is_service":            ln["is_service"],
             "sales_order_line_id":   ln["sales_order_line_id"],
             "charge_kind":           ln["charge_kind"],
+            "cost_centre_id":        ln["cost_centre_id"],
         })
     # Atomicity: PostgREST exposes no multi-statement transaction here, so if
     # the line insert fails we compensate by deleting the just-created header.
@@ -2163,6 +2165,7 @@ def update_invoice(
                     # would silently stop billing its order line (POST-A-104).
                     "sales_order_line_id": ln.get("sales_order_line_id"),
                     "charge_kind": ln.get("charge_kind"),
+                    "cost_centre_id": ln.get("cost_centre_id"),
                 })
 
             # An invoice issued elsewhere keeps the tax it was issued with while its lines still come to it (POST-B-175).

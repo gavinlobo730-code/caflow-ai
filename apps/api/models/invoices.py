@@ -15,6 +15,7 @@ from domain.gst import uqc as _uqc
 from typing import ClassVar, FrozenSet, Literal, Optional, Any
 from decimal import Decimal
 from domain.money_sentence import amount_text
+from models.cost_centre import NamesACostCentre
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_day_that_has_happened
 
 # CGST Rule 46(b): a tax invoice's serial number must be a consecutive serial
@@ -271,7 +272,7 @@ class _MovesASalesLedger(BaseModel):
         return ledger_id_or_none(v, "The sales ledger")
 
 
-class SalesNoteLineIn(_MovesASalesLedger, InvoiceLineIn):
+class SalesNoteLineIn(NamesACostCentre, _MovesASalesLedger, InvoiceLineIn):
     """A line of a sales credit note or a sales debit note: an invoice line, and the ledger it takes from or adds to."""
     # A plain `InvoiceLineIn` built in Python is read by its attributes, so a caller that builds one still works.
     model_config = ConfigDict(from_attributes=True)
@@ -286,7 +287,7 @@ class SalesNoteLineIn(_MovesASalesLedger, InvoiceLineIn):
         return self
 
 
-class SalesInvoiceLineIn(_MovesASalesLedger, InvoiceLineIn):
+class SalesInvoiceLineIn(NamesACostCentre, _MovesASalesLedger, InvoiceLineIn):
     """A sales-invoice line, which may carry a §15(3)(a) discount.
 
     WHY THIS IS A SUBCLASS AND NOT TWO MORE FIELDS ON InvoiceLineIn
@@ -365,7 +366,7 @@ class SalesInvoiceLineIn(_MovesASalesLedger, InvoiceLineIn):
     # the columns (POST-A-058). An invoice line takes them from there.
 
 
-class PurchaseNoteLineIn(InvoiceLineIn):
+class PurchaseNoteLineIn(NamesACostCentre, InvoiceLineIn):
     """A line of a purchase debit note (a return to the supplier) or a purchase credit note (the supplier's increase): an invoice line
     that also says whether its input credit is blocked, CGST Act s.17(5), the two fields `PurchaseBillLineIn` carries (migration 240 on
     the bill, 685 on the notes). CA-set only, never inferred, and a blocked line names its reason. A note against a bill whose line was
@@ -695,7 +696,7 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
         return {k: (val.strip().upper() if val else val) for k, val in v.items()}
 
 
-class PurchaseBillLineIn(BaseModel):
+class PurchaseBillLineIn(NamesACostCentre):
     description: str
     hsn_sac: Optional[str] = None
     quantity: float = 1.0

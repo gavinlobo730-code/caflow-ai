@@ -24,6 +24,19 @@ export interface PurchaseBillEditorContext {
   clientName: string;
 }
 
+/** The ledgers a bill's line may be posted to: the client's own and the firm's, in use. */
+export function readBillAccounts(clientId: string) {
+  const supabase = getSupabaseClient();
+  return selectAll(() => supabase
+    .from("chart_of_accounts")
+    .select("id, account_code, account_name")
+    .or(`client_id.eq.${clientId},client_id.is.null`)
+    .in("account_type", ["Expense", "Asset"])
+    .eq("is_active", true)
+    .order("account_code")
+    .order("id"));
+}
+
 export async function loadPurchaseBillEditorContext(clientId: string): Promise<PurchaseBillEditorContext> {
   const supabase = getSupabaseClient();
   const [{ data: vendorData }, { data: accData }, { data: clientData }] = await Promise.all([
@@ -34,14 +47,7 @@ export async function loadPurchaseBillEditorContext(clientId: string): Promise<P
       .eq("is_active", true)
       .order("name")
       .order("id")),
-    selectAll(() => supabase
-      .from("chart_of_accounts")
-      .select("id, account_code, account_name")
-      .or(`client_id.eq.${clientId},client_id.is.null`)
-      .in("account_type", ["Expense", "Asset"])
-      .eq("is_active", true)
-      .order("account_code")
-      .order("id")),
+    readBillAccounts(clientId),
     supabase.from("clients").select("client_name, gstin, state_code").eq("id", clientId).maybeSingle(),
   ]);
   const c = clientData as { client_name: string | null; gstin: string | null; state_code: string | null } | null;

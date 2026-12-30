@@ -79,6 +79,15 @@ def _run(month="2026-08"):
     }
 
 
+class _NoneNamesACostCentre:
+    """The second read of the slips, of those that name a cost centre (POST-A-965): this run has none."""
+    def is_(self, *a, **k): return self
+    def gt(self, *a, **k): return self
+    def order(self, *a, **k): return self
+    def limit(self, *a, **k): return self
+    def execute(self): return type("R", (), {"data": []})()
+
+
 class _Slips:
     """A client that serves the run's slip row.
 
@@ -104,6 +113,9 @@ class _Slips:
     def gt(self, *a, **k): return self
     def order(self, *a, **k): return self
     def limit(self, *a, **k): return self
+
+    @property
+    def not_(self): return _NoneNamesACostCentre()
 
     def execute(self):
         # One page, then nothing — `fetch_all` stops on a short page, and a

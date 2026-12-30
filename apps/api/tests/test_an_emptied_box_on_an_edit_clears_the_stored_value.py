@@ -461,6 +461,7 @@ _NULLABLE_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_employees", "pt_half_yearly_income_paise"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
     ("payroll_employees", "pt_half_yearly_income_fy"): "migration 939 adds it without NOT NULL and test_939_..._pg.py keeps an employee with none",
     ("payroll_employees", "lwf_left_out_as"): "migration 947 adds it without NOT NULL and test_947_..._pg.py keeps an employee with none",
+    ("payroll_employees", "cost_centre_id"): "migration 1005 adds it without NOT NULL and test_1005_..._pg.py keeps an employee with none",
     ("vendors", "treaty_rate_condition"): "migration 918 adds it without NOT NULL and test_917_918_..._pg.py keeps a supplier with none",
 }
 

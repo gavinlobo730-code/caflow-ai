@@ -26,6 +26,8 @@ from typing import Iterable, Mapping, NamedTuple, Optional
 
 from fastapi import HTTPException
 
+from services.document_centres import assert_centres_are_the_clients
+
 
 def _item_id(line) -> Optional[str]:
     value = line.get("service_catalogue_id") if isinstance(line, Mapping) else getattr(line, "service_catalogue_id", None)
@@ -42,7 +44,7 @@ def assert_items_are_the_clients(db, firm_id: str, client_id: str, lines: Iterab
     cycle's own rule (`sales_cycle_service.check_invoice_lines_against_orders`): the order line must be this client's, on an order that
     is not cancelled and is `customer_id`'s, with that much still unbilled (every other live invoice counted, `exclude_invoice_id` left
     out, so a draft's edit is checked against everything else). A document whose lines name no order line, which is every document but
-    a sales invoice raised from an order, asks nothing more.
+    a sales invoice raised from an order, asks nothing more. And a line of any of them may name a cost centre, which is the client's too.
 
     `lines` are the request's lines, as dicts or models. `db` is a client that can read `service_catalogue` (None in mock mode,
     which has no catalogue, and then nothing is asked). Names the offending lines by their 1-based position.
@@ -72,6 +74,7 @@ def assert_items_are_the_clients(db, firm_id: str, client_id: str, lines: Iterab
             detail=(f"{'Lines' if many else 'Line'} {', '.join(str(n) for n in refused)} "
                     f"{'name' if many else 'names'} a product or service that is not in this client's catalogue. "
                     "Pick one from this client's catalogue, or add it there first."))
+    assert_centres_are_the_clients(db, firm_id, client_id, lines, known)
     billing = [{"sales_order_line_id": _field(line, "sales_order_line_id"), "quantity": _field(line, "quantity")} for line in lines]
     if any(b["sales_order_line_id"] for b in billing):
         from services import sales_cycle_service       # the order cycle's own rule, imported where it is asked

@@ -27,6 +27,7 @@ export interface InvoiceDraftLine {
   serviceCatalogueId?: string;
   salesOrderLineId?: string;
   incomeAccountId?: string;
+  costCentreId?: string;
   chargeKind?: ChargeKind;
   /** The place, in this draft, of the line the charge goes with. */
   goesWithPlace?: number;
@@ -80,6 +81,7 @@ export function draftLinesOf(lines: readonly KeyedLine[]): InvoiceDraftLine[] {
       ...(l.serviceCatalogueId ? { serviceCatalogueId: l.serviceCatalogueId } : {}),
       ...(l.salesOrderLineId ? { salesOrderLineId: l.salesOrderLineId } : {}),
       ...(l.incomeAccountId ? { incomeAccountId: l.incomeAccountId } : {}),
+      ...(l.costCentreId ? { costCentreId: l.costCentreId } : {}),
       ...(l.chargeKind ? { chargeKind: l.chargeKind } : {}),
       ...(place >= 0 ? { goesWithPlace: place } : {}),
       ...(l.discountPercent ? { discountPercent: l.discountPercent } : {}),
@@ -110,7 +112,7 @@ function oneOf<T extends string>(raw: unknown, values: readonly { value: T }[]):
   return values.find((o) => o.value === raw)?.value;
 }
 
-const OPTIONAL_TEXT = ["serviceCatalogueId", "salesOrderLineId", "incomeAccountId", "discountPercent", "cessPercent", "cessPerUnit"] as const;
+const OPTIONAL_TEXT = ["serviceCatalogueId", "salesOrderLineId", "incomeAccountId", "costCentreId", "discountPercent", "cessPercent", "cessPerUnit"] as const;
 
 function lineOf(raw: unknown, count: number): InvoiceDraftLine | null {
   const r = readField.record(raw);

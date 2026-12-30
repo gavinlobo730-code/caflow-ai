@@ -55,6 +55,10 @@ Callers reference accounts by intent, not id. `_find_account(db, firm_id, client
 | **Manual journal** | `manual_journal_service.create` → `_create_journal` |
 | **Reversal** | `routers/accounting.reverse_journal_entry` → `_create_journal` |
 
+### Which cost centre a line belongs to
+
+A line passed to the kernel may carry `cost_centre_id`. A document's lines are grouped by ledger and centre before they are posted (`domain/accounting/centre_legs`), and only the income and the cost legs name one: the party, the tax, tax deducted and the round-off do not. The stock entries behind goods carry it too, out of the buyer's department and into the seller's. A centre changes no figure (`domain/accounting/cost_centre`); the whole rule is in `docs/design-record/ledger-and-money.md`.
+
 ## Draft → Approve → Post lifecycle
 
 `services/journal_posting_service.py` is the single Draft→Post path:

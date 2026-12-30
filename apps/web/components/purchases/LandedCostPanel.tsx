@@ -36,12 +36,16 @@ import { Drawer } from "@/components/ui/drawer";
 import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import type { Body } from "@/lib/api/contract";
+import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
+import { LineCentreName, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { readBillAccounts } from "@/lib/purchases/editorContext";
 
 interface Charge {
   id: string;
   description: string;
   amount_paise: number;
   expense_account_id: string | null;
+  cost_centre_id?: string | null;
   source: string;
   bill_of_entry_id: string | null;
   applied_at: string | null;
@@ -97,6 +101,17 @@ export function LandedCostPanel({
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
 
+  const [accounts, setAccounts] = useState<AccountLike[]>([]);
+  const [bookedTo, setBookedTo] = useState("");
+  const [centre, setCentre] = useState("");
+  const costCentres = useCostCentres(clientId);
+  useEffect(() => {
+    let current = true;
+    readBillAccounts(clientId).then((res) => { if (current) setAccounts((res.data as AccountLike[]) ?? []); })
+      .catch(() => { /* the ledger is optional and the box says what an empty one means */ });
+    return () => { current = false; };
+  }, [clientId]);
+
   const load = useCallback(async () => {
     setBusy(true);
     try {
@@ -140,10 +155,10 @@ export function LandedCostPanel({
     try {
       const token = await getAuthToken();
       const res = await apiCall(`/api/purchase-bills/${billId}/landed-costs`, "POST", {
-        client_id: clientId, description: description.trim(), amount_paise: paise,
+        client_id: clientId, description: description.trim(), amount_paise: paise, expense_account_id: bookedTo || null, cost_centre_id: centre || null,
       } satisfies Body<"POST /api/purchase-bills/{bill_id}/landed-costs">, token, { timeoutMs: HELD_DIALOG_MS });
       if (!res.success) throw new Error(res.error ?? "Couldn't record the charge.");
-      setDescription(""); setAmount("");
+      setDescription(""); setAmount(""); setBookedTo(""); setCentre("");
       written = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't record the charge.");
@@ -278,6 +293,10 @@ export function LandedCostPanel({
                           <tr key={c.id}>
                             <td className="py-1.5 text-ps-ink">
                               {c.description}
+                              {c.expense_account_id && accounts.some((a) => a.id === c.expense_account_id) && (
+                                <span className="block text-3xs text-ps-hint">Booked to {accounts.find((a) => a.id === c.expense_account_id)?.account_name}</span>
+                              )}
+                              <LineCentreName centres={costCentres} id={c.cost_centre_id} />
                               {c.source === "bill_of_entry" && (
                                 <span className="ml-1.5 text-3xs text-ps-label">
                                   from the bill of entry
@@ -329,6 +348,12 @@ export function LandedCostPanel({
                     className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">
                     Add
                   </Button>
+                </div>
+                <div className="text-xs">
+                  <span className="block text-ps-hint mb-1">Booked to</span>
+                  <AccountLookup accounts={accounts} value={bookedTo} onChange={setBookedTo} disabled={saving} size="sm" placeholder="— Purchases —" ariaLabel="The ledger the charge was booked to" />
+                  <LineCostCentre centres={costCentres} value={centre} disabled={saving} onChange={setCentre} ariaLabel="The cost centre the charge was booked under" inAForm="sm" />
+                  <p className="mt-1 text-2xs text-ps-hint">The ledger the transporter&apos;s bill put it on. Receiving the goods takes it out of that ledger and into the stock.</p>
                 </div>
                 {received && (
                   <p className="text-2xs text-ps-hint">

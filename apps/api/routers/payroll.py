@@ -41,6 +41,8 @@ from services.timeline_service import timeline_service
 from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
+from services import cost_centre_service
+from services.document_centres import centre_or_refuse
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
 from services import employer_nps_service, expense_claim_service, lwf_service, pay_head_formula_service, pay_head_service, payslip_email_service, personal_data_access, pf_rate_service, pf_terms_service, voluntary_pf_service
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
@@ -2650,6 +2652,8 @@ def create_employee(
     for key in greater_chennai.EMPLOYEE_FIELDS:
         if payload.get(key) is None:
             payload.pop(key, None)
+    if not centre_or_refuse(db, current_user["firm_id"], data.client_id, payload.get("cost_centre_id")):
+        payload.pop("cost_centre_id", None)
     # The same again for the link to a team member (migration 776): an employee created without one never names the column. One created
     # WITH one is asked the three rules of a link first (the member is the firm's, the payroll is the firm's own, one person is one employee).
     if not payload.get("staff_user_id"):
@@ -2788,7 +2792,7 @@ def import_employees(
 
     db = _db()
     if not db:
-        result = importer.validate(data.rows, existing_by_code={})
+        result = importer.validate(data.rows, existing_by_code={}, centres=_centres_a_file_names(None, current_user["firm_id"], data))
         return api_response(True, result.summary())
 
     assert_practice_payroll_is_the_partners(data.client_id, current_user)
@@ -2803,7 +2807,7 @@ def import_employees(
                 .eq("client_id", data.client_id).execute().data) or []
     existing_by_code = importer.code_index(existing)
 
-    result = importer.validate(data.rows, existing_by_code=existing_by_code)
+    result = importer.validate(data.rows, existing_by_code=existing_by_code, centres=_centres_a_file_names(db, current_user["firm_id"], data))
     # An update row is the edit of an employee, so a blank cell over an identifier on file is refused in the edit's own sentence, keyed to
     # the spreadsheet row, and the whole file with it (POST-A-472). A column the file does not carry is not written at all (the importer).
     stored_by_id = {r["id"]: r for r in existing}
@@ -2856,6 +2860,14 @@ def import_employees(
         firm_id=current_user.get("firm_id", ""), actor_id=current_user.get("auth_user_id"))
     return api_response(True, {"ok": True, "problems": [],
                                "created": created, "updated": updated, "notices": result.notices})
+
+
+def _centres_a_file_names(db, firm_id: str, data: EmployeeImportIn) -> dict[str, str]:
+    """The client's cost centres by code and by name, read only for a file that has the column (POST-A-965)."""
+    from domain.payroll.employee_import import centre_index
+    if not any(str(key).strip().lower() == "cost_centre" for row in data.rows for key in (row or {})):
+        return {}
+    return centre_index(cost_centre_service.list_centres(db, firm_id, data.client_id))
 
 
 def _pf_election_conflicts_in_import(db, firm_id: str,
@@ -2919,12 +2931,13 @@ def update_employee(
     data: EmployeeUpdateIn,
     current_user: dict = Depends(rbac("payroll", "write"))
 ):
-    _assert_employee_scope(_db(), current_user, employee_id)
+    client_id = _assert_employee_scope(_db(), current_user, employee_id)
     db = _db()
     # POST-A-399. A designation or a department the person emptied is cleared (written NULL); every other null still reads "not sent".
     update = patch_dict(data)
     if not db:
         return api_response(True, update)
+    centre_or_refuse(db, current_user["firm_id"], str(client_id), update.get("cost_centre_id"))
     # An identifier emptied over a stored one is refused in a sentence rather than kept while the screen says "saved". The row is read only when
     # the request sent one of them empty.
     # The employee code and the date of birth are corrected and not removed the same way, each with its own reason (EMPLOYEE_KEPT_FACTS).
@@ -3487,9 +3500,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
         statutory_gaps.extend(_esi_one_off_gap(emp, slip, emp["id"] in esi_covered_earlier, fy))
         statutory_gaps.extend(_esi_higher_limit_gap(emp, slip, emp["id"] in esi_covered_earlier, fy, m))
         attendance_gaps.extend(_attendance_gap(emp, attendance is not None))
-        slip["run_id"]      = run_id
-        slip["employee_id"] = emp["id"]
-        slip["attendance_entered"] = attendance is not None
+        # The cost centre is the one they worked in that month: a move later changes no month before it (POST-A-965).
+        slip.update(run_id=run_id, employee_id=emp["id"], cost_centre_id=emp.get("cost_centre_id"), attendance_entered=attendance is not None)
 
         slips.append(slip)
         totals["gross"] += slip["gross_paise"]
@@ -10251,6 +10263,7 @@ def _store_and_post(db, current_user: dict, client_id: str, emp: dict, s, *, fy:
                 "loan_recovery_paise": loan_recovery_paise,
                 "cost_reductions_paise": cost_reductions_paise,
                 "employee_name": emp.get("name") or "",
+                "cost_centre_id": emp.get("cost_centre_id"),
                 "what": "Paid after leaving" if later_payment_on else "Full and final settlement",
             },
             firm_id=firm_id, client_id=client_id, created_by=current_user.get("id"))

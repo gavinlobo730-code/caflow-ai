@@ -40,6 +40,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Iterable, Optional
 
+from domain.accounting.centre_legs import on_the_ledger
 from domain.banking.charge_gst import non_bank_legs, split_inclusive_charge
 from domain.money_sentence import rupee_text
 
@@ -60,6 +61,7 @@ class Split:
     gst_credit_blocked_clause: Optional[str] = None
     gst_place_of_supply: Optional[str] = None
     gst_recipient_class: Optional[str] = None
+    cost_centre_id: Optional[str] = None
 
     @property
     def separates_gst(self) -> bool:
@@ -93,7 +95,7 @@ def parse_splits(raw: Iterable[dict]) -> list[Split]:
                          str(narration).strip() if narration else None,
                          int(rate) if rate is not None else None, bool(r.get("gst_is_interstate")),
                          r.get("gst_credit_blocked_clause") or None, r.get("gst_place_of_supply") or None,
-                         r.get("gst_recipient_class") or None))
+                         r.get("gst_recipient_class") or None, r.get("cost_centre_id") or None))
     return out
 
 
@@ -141,7 +143,7 @@ def _legs_of(s: Split, *, is_credit: bool, tax_account: Optional[Callable[[str],
     with the ledger it goes to; it is asked only where a part separates tax, so a split with none needs no GST ledger."""
     words = s.narration or "Split allocation"
     if not s.separates_gst:
-        return [{"account_id": s.account_id,
+        return [{"account_id": s.account_id, "cost_centre_id": s.cost_centre_id,
                  "debit_paise": 0 if is_credit else s.amount_paise,
                  "credit_paise": s.amount_paise if is_credit else 0,
                  "narration": words}]
@@ -153,7 +155,7 @@ def _legs_of(s: Split, *, is_credit: bool, tax_account: Optional[Callable[[str],
         if gst.has_gst:
             heads = ({"igst_account_id": tax_account("IGST")} if s.gst_is_interstate
                      else {"cgst_account_id": tax_account("CGST"), "sgst_account_id": tax_account("SGST")})
-        return non_bank_legs(gst, counter_account_id=s.account_id, is_credit=is_credit, narration=words, **heads)
+        return on_the_ledger(non_bank_legs(gst, counter_account_id=s.account_id, is_credit=is_credit, narration=words, **heads), s.account_id, s.cost_centre_id)
     except ValueError as e:
         raise SplitError(str(e)) from e
 

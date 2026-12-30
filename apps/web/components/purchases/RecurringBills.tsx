@@ -19,6 +19,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
+import { DocumentCostCentre, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { withCentreOnEvery } from "@/lib/accounting/documentCentre";
 import { Plus, RefreshCw, Clock, Trash2 } from "lucide-react";
 
 import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
@@ -31,6 +33,8 @@ import { formatPaise } from "@/lib/services/formatting";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { VendorLookup } from "@/components/lookups/VendorLookup";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
+import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
+import { readBillAccounts } from "@/lib/purchases/editorContext";
 
 import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
@@ -81,6 +85,7 @@ export interface RecurringBillLine {
   untaxed_kind?: string | null;
   tds_applicable: boolean;
   expense_account_id: string | null;
+  cost_centre_id?: string | null;
 }
 
 export interface RecurringBillTemplate {
@@ -134,6 +139,7 @@ export function RecurringBills({ clientId }: { clientId: string }) {
   const [templates, setTemplates] = useState<RecurringBillTemplate[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
+  const [accounts, setAccounts] = useState<AccountLike[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -152,18 +158,20 @@ export function RecurringBills({ clientId }: { clientId: string }) {
     try {
       const token = await getAuthToken();
       const supabase = getSupabaseClient();
-      const [tplRes, vendRes, catRes] = await Promise.all([
+      const [tplRes, vendRes, catRes, accRes] = await Promise.all([
         apiGet(`/api/recurring-purchase-bills?client_id=${encodeURIComponent(clientId)}`, token),
         selectAll(() => supabase.from("vendors").select("id, name")
           .eq("client_id", clientId).eq("is_active", true).order("name").order("id")),
         selectAll(() => supabase.from("service_catalogue")
           .select("id, name, kind, description, hsn_sac, gst_rate_bps, purchase_price_paise, unit")
           .eq("client_id", clientId).order("name").order("id")),
+        readBillAccounts(clientId),
       ]);
       if (!tplRes.success) throw new Error(tplRes.error ?? "Could not load templates");
       setTemplates((tplRes.data as RecurringBillTemplate[]) ?? []);
       setVendors((vendRes.data as Vendor[]) ?? []);
       setCatalogue((catRes.data as CatalogueItem[]) ?? []);
+      setAccounts((accRes.data as AccountLike[]) ?? []);
     } catch {
       // A failed fetch must read as retryable, not as "no templates" — the
       // same rule the bills and payments tabs carry (audit M17).
@@ -270,6 +278,7 @@ export function RecurringBills({ clientId }: { clientId: string }) {
           clientId={clientId}
           vendors={vendors}
           catalogue={catalogue}
+          accounts={accounts}
           existing={editor === "new" ? null : editor}
           onClose={() => setEditor(null)}
           onSaved={(text) => { setEditor(null); say("ok", text); load(); }}
@@ -437,13 +446,16 @@ interface DraftLine {
   blocked_credit_reason: string;
   untaxed_kind: string;
   tds_applicable: boolean;
+  /** The ledger the bill's line is posted to, and the cost centre it belongs to. Empty is "not said": Purchases, and none. */
+  expense_account_id: string;
+  costCentreId?: string;
 }
 
 function blankLine(): DraftLine {
   return {
     service_catalogue_id: "", description: "", hsn_sac: "", unit: "",
     quantity: "1", rate: "", gst_rate: "18", is_service: false,
-    itc_eligible: true, blocked_credit_reason: "", untaxed_kind: "", tds_applicable: false,
+    itc_eligible: true, blocked_credit_reason: "", untaxed_kind: "", tds_applicable: false, expense_account_id: "",
   };
 }
 
@@ -472,11 +484,12 @@ function paiseToRupeeText(paise: number): string {
 }
 
 function RecurringBillEditor({
-  clientId, vendors, catalogue, existing, onClose, onSaved,
+  clientId, vendors, catalogue, accounts, existing, onClose, onSaved,
 }: {
   clientId: string;
   vendors: Vendor[];
   catalogue: CatalogueItem[];
+  accounts: AccountLike[];
   existing: RecurringBillTemplate | null;
   onClose: () => void;
   onSaved: (msg: string) => void;
@@ -511,9 +524,12 @@ function RecurringBillEditor({
           blocked_credit_reason: l.blocked_credit_reason ?? "",
           untaxed_kind: l.untaxed_kind ?? "",
           tds_applicable: Boolean(l.tds_applicable),
+          expense_account_id: l.expense_account_id ?? "",
+          costCentreId: l.cost_centre_id ?? undefined,
         }))
       : [blankLine()]
   );
+  const costCentres = useCostCentres(clientId);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useTakenBackWhenFixed(setErr, END_BEFORE_START, !!endDate && endDate < startDate);
@@ -570,6 +586,8 @@ function RecurringBillEditor({
         blocked_credit_reason: l.itc_eligible ? undefined : (l.blocked_credit_reason || undefined),
         untaxed_kind: gstBps === 0 && !reverseCharge ? (l.untaxed_kind || undefined) : undefined,
         tds_applicable: l.tds_applicable,
+        expense_account_id: l.expense_account_id || undefined,
+        cost_centre_id: l.costCentreId || undefined,
       });
     }
 
@@ -667,6 +685,9 @@ function RecurringBillEditor({
               </button>
             </div>
             <div className="divide-y divide-ps-border">
+              {costCentres.list.length > 0 && (
+                <div className="px-3 pt-2"><DocumentCostCentre centres={costCentres} lines={lines} posted={false} onChange={(id) => setLines((ls) => withCentreOnEvery(ls, id))} /></div>
+              )}
               {lines.map((l, i) => (
                 <div key={i} className="p-3 space-y-2">
                   <div className="grid grid-cols-2 lg:grid-cols-6 gap-2 max-sm:grid-cols-1">
@@ -717,6 +738,13 @@ function RecurringBillEditor({
                       <Input aria-label="Unit" value={l.unit} onChange={(e) => setLine(i, { unit: e.target.value })}
                         placeholder="NOS"
                         size="sm" className="px-2 py-1" />
+                    </div>
+                    <div className="col-span-2 max-sm:col-span-1">
+                      <label className="block text-3xs text-ps-hint mb-1">Expense account</label>
+                      <AccountLookup accounts={accounts} value={l.expense_account_id} onChange={(id) => setLine(i, { expense_account_id: id })}
+                        size="sm" placeholder="— Purchases —" ariaLabel={`Expense account for line ${i + 1}`} />
+                      <LineCostCentre centres={costCentres} value={l.costCentreId ?? ""} disabled={false} ariaLabel={`Line ${i + 1} cost centre`}
+                        onChange={(id) => setLine(i, { costCentreId: id || undefined })} />
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-4">

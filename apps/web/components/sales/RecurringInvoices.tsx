@@ -36,6 +36,8 @@ import { mainAction } from "@/lib/keys/onScreen";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList, useShownSelection } from "@/lib/table/useList";
 import type { Body } from "@/lib/api/contract";
+import { DocumentCostCentre, LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
+import { withCentreOnEvery } from "@/lib/accounting/documentCentre";
 
 // ── Recurring Invoices (Phase 4.3) — draft generation from templates ─────────
 // Templates generate DRAFT invoices via the existing invoice engine. Never
@@ -44,7 +46,7 @@ import type { Body } from "@/lib/api/contract";
 interface RecurringLine {
   service_catalogue_id?: string | null;
   description: string; hsn_sac: string | null; quantity: number;
-  rate_paise: number; gst_rate_bps: number; is_service: boolean; sort_order?: number;
+  rate_paise: number; gst_rate_bps: number; is_service: boolean; sort_order?: number; cost_centre_id?: string | null;
 }
 interface RecurringTemplate {
   id: string; client_id: string; customer_id: string; title: string;
@@ -63,7 +65,7 @@ interface RecurringRun {
 }
 type RecEditorLine = {
   description: string; hsn_sac: string; quantity: string; rate: string; gst: number; is_service: boolean;
-  service_catalogue_id?: string; product?: ServiceCatalogueItem | null;
+  service_catalogue_id?: string; product?: ServiceCatalogueItem | null; costCentreId?: string;
 };
 
 const FREQ_LABEL: Record<string, string> = {
@@ -403,10 +405,11 @@ function RecurringEditor({
       ? existing.lines.map((l) => ({
           description: l.description, hsn_sac: l.hsn_sac ?? "", quantity: String(l.quantity ?? 1),
           rate: String((l.rate_paise ?? 0) / 100), gst: (l.gst_rate_bps ?? 1800) / 100, is_service: l.is_service,
-          service_catalogue_id: l.service_catalogue_id ?? undefined,
+          service_catalogue_id: l.service_catalogue_id ?? undefined, costCentreId: l.cost_centre_id ?? undefined,
         }))
       : [{ description: "", hsn_sac: "", quantity: "1", rate: "", gst: 18, is_service: true }]
   );
+  const costCentres = useCostCentres(clientId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -467,7 +470,7 @@ function RecurringEditor({
       service_catalogue_id: l.service_catalogue_id as string,            // a line without one was refused above
       description: l.description.trim(), hsn_sac: l.hsn_sac.trim() || null,
       quantity: l.quantity as number, rate_paise: l.rate as number,
-      gst_rate_percent: l.gst, is_service: l.is_service,
+      gst_rate_percent: l.gst, is_service: l.is_service, cost_centre_id: l.costCentreId,
     }));
     if (payloadLines.length === 0) { setError("Add at least one line item"); return; }
     setSaving(true); setError(null);
@@ -552,6 +555,7 @@ function RecurringEditor({
               <label className="text-xs font-medium text-ps-label">Line items</label>
               <button type="button" onClick={addLine} className="text-2xs text-link hover:underline flex items-center gap-1"><Plus size={11} /> Add line</button>
             </div>
+            <DocumentCostCentre centres={costCentres} lines={lines} posted={false} onChange={(id) => setLines((ls) => withCentreOnEvery(ls, id))} />
             <div className="space-y-2">
               {lines.map((l, i) => (
                 <div key={i} className="border border-ps-border rounded-lg p-2 space-y-1.5">
@@ -563,6 +567,7 @@ function RecurringEditor({
                     ariaLabel={`Line ${i + 1} product or service`}
                     placeholder="Product/Service…"
                   />
+                  <LineCostCentre centres={costCentres} value={l.costCentreId ?? ""} disabled={false} ariaLabel={`Line ${i + 1} cost centre`} className="" onChange={(id) => setLine(i, { costCentreId: id || undefined })} />
                   <div className="grid grid-cols-12 max-sm:grid-cols-2 gap-2 items-center">
                     <Input aria-label={`Line ${i + 1} description`} value={l.description} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Description"
                       size="sm" className="col-span-3 max-sm:col-span-2 w-auto" />

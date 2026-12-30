@@ -26,6 +26,7 @@ from domain.gst.gstr2b import parse_gstr2b
 from domain.extraction_lines import LABELS, UNIT, read_line
 from models.clearable import patch_dict
 from models.common import api_response
+from models.cost_centre import NamesACostCentre
 from models.gst_period import PeriodMMYYYY
 from models.invoices import PurchaseBillIn, PurchaseBillUpdateIn, BillFromDocumentIn
 from core.authz import assert_client_access
@@ -723,6 +724,7 @@ def _compute_bill_lines_and_totals(
             "blocked_credit_reason": ln.get("blocked_credit_reason"),
             "untaxed_kind":         ln.get("untaxed_kind"),
             "purchase_order_line_id": ln.get("purchase_order_line_id"),
+            "cost_centre_id": ln.get("cost_centre_id"),
         })
 
     # The supplier's own figures (POST-A-948) go on the lines first, so what is added up here is what the lines carry.
@@ -1431,6 +1433,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
             # GSTR-3B Table 5 (POST-A-059, migration 859).
             "untaxed_kind":          ln.get("untaxed_kind"),
             "purchase_order_line_id": ln.get("purchase_order_line_id"),
+            "cost_centre_id": ln.get("cost_centre_id"),
         }
         for ln in computed_lines
     ]
@@ -2104,6 +2107,7 @@ def update_purchase_bill(
                     "blocked_credit_reason": ln.get("blocked_credit_reason"),
                     "untaxed_kind":          ln.get("untaxed_kind"),
                     "purchase_order_line_id": ln.get("purchase_order_line_id"),
+                    "cost_centre_id": ln.get("cost_centre_id"),
                 }
                 for ln in computed["computed_lines"]
             ]
@@ -2936,7 +2940,7 @@ def create_bill_from_2b(
 # `services/landed_cost_service.py` reads and writes. Nothing here decides.
 
 
-class LandedCostIn(BaseModel):
+class LandedCostIn(NamesACostCentre):
     """One charge — freight inward, insurance in transit, a clearing agent's fee.
 
     `description` is free text because AS-2 paragraph 6's category is open
@@ -3058,7 +3062,7 @@ def add_landed_cost(
         get_supabase(), firm_id=firm_id, client_id=data.client_id, bill_id=bill_id,
         description=data.description, amount_paise=data.amount_paise,
         expense_account_id=data.expense_account_id, notes=data.notes,
-        actor_id=current_user.get("id"),
+        actor_id=current_user.get("id"), cost_centre_id=data.cost_centre_id,
     )
     log_event(firm_id, "purchase_bill_landed_cost", str(row.get("id") or bill_id),
               "create", actor_id=current_user.get("auth_user_id"),

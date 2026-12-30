@@ -2930,6 +2930,7 @@ export interface ForeignBankEntry {
 export interface BankSplitPart {
   account_id: string; amount_paise: number; narration?: string | null; gst_rate_bps?: number | null; gst_is_interstate?: boolean;
   gst_credit_blocked_clause?: string | null; gst_place_of_supply?: string | null; gst_recipient_class?: string | null;
+  cost_centre_id?: string | null;
 }
 
 /** One entry of GET /api/banking/account-types. */
@@ -7873,6 +7874,10 @@ export const api = {
     setMemo: (txnId: string, data: { memo: string | null; use_as_narration: boolean }) =>
       request<ApiResp<{ memo: string | null; memo_is_narration: boolean; note: string | null }>>(
         `/api/banking/transactions/${txnId}/memo`, { method: "PUT", body: JSON.stringify(data satisfies Body<"PUT /api/banking/transactions/{txn_id}/memo">) }),
+    /** POST-A-965. The cost centre of the ledger a line will be passed to; null takes it off. Refused once the line is in the books. */
+    setCostCentre: (txnId: string, data: { cost_centre_id: string | null }) =>
+      request<ApiResp<{ id: string; cost_centre_id: string | null }>>(
+        `/api/banking/transactions/${txnId}/cost-centre`, { method: "PUT", body: JSON.stringify(data satisfies Body<"PUT /api/banking/transactions/{txn_id}/cost-centre">) }),
     /** POST-B-234. The cheques this line could be the return of, and saying which one it was. */
     returnedChequeCandidates: (txnId: string) =>
       request<ApiResp<ReturnedChequeCandidates>>(`/api/banking/transactions/${txnId}/returned-cheque-candidates`),

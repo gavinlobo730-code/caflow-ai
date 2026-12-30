@@ -674,6 +674,23 @@ class _Rpc:
                             "is_inter_state": bool(o.get("is_inter_state")), "received": str(qty), "billed": str(billed), "unbilled": str(qty - billed), "last_received_on": last})
         return sorted(out, key=lambda r: (str(r["vendor_name"]), r["document_no"], r["description"]))
 
+    def _fn_cost_centre_allocation(self):
+        """Migration 995: income and expenditure by cost centre, ledger and month, off the posted entries of a period."""
+        p = self.params
+        entries = {e["id"]: str(e["entry_date"])[:7] for e in self.db.rows("journal_entries")
+                   if e["firm_id"] == p["p_firm"] and e["client_id"] == p["p_client"] and e.get("is_posted", True) and not e.get("deleted_at")
+                   and str(p["p_start"]) <= str(e["entry_date"]) <= str(p["p_end"])}
+        chart = {a["id"]: a for a in self.db.rows("chart_of_accounts") if a.get("account_type") in ("Revenue", "Income", "Expense")}
+        out: dict = {}
+        for ln in self.db.rows("journal_lines"):
+            if ln["journal_entry_id"] in entries and ln["account_id"] in chart:
+                key = (ln.get("cost_centre_id"), ln["account_id"], entries[ln["journal_entry_id"]])
+                had = out.setdefault(key, [0, 0])
+                had[0] += int(ln.get("debit_paise") or 0)
+                had[1] += int(ln.get("credit_paise") or 0)
+        return [{"cost_centre_id": c, "account_id": a, "account_name": chart[a].get("account_name"), "account_type": chart[a]["account_type"], "month": m,
+                 "debit_paise": dr, "credit_paise": cr} for (c, a, m), (dr, cr) in out.items()]
+
     def _fn_replace_bank_transaction_splits(self):
         """Migration 256: a line's parts, together, and the row told whether it has any."""
         p = self.params

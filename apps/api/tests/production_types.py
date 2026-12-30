@@ -88,6 +88,10 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_slips", "nps_employer_paise"): _EMPLOYER_NPS, ("payroll_runs", "total_nps_paise"): _EMPLOYER_NPS,
     # The schema fixture was refreshed to migration 977 on 29 December 2026 (16:39 IST), assembled over the capture before it and proved by md5
     # (tests/fixtures/README.md). Above: what a migration after that mark adds.
+    **{(table, "cost_centre_id"): "migration 1005 (POST-A-965): the cost centre a line, a bank entry or an employee names" for table in (
+        "client_sales_invoice_lines", "credit_note_lines", "sales_debit_note_lines", "purchase_bill_lines", "debit_note_lines", "purchase_credit_note_lines",
+        "purchase_bill_landed_costs", "recurring_invoice_template_lines", "recurring_purchase_bill_template_lines", "bank_transactions", "bank_transaction_splits", "payroll_employees",
+        "payroll_slips")},
 }
 
 

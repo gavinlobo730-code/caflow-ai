@@ -38,6 +38,7 @@ import { Input, Select } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { api } from "@/lib/api";
+import { LineCostCentre, useCostCentres } from "@/components/journal/LineCostCentre";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier } from "@/lib/payroll/employeeIdentifiers";
 import { esiNumberNotice } from "@/lib/payroll/esiNumber";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
@@ -121,6 +122,7 @@ export function AddEmployeeModal({
     esi_number: employee?.esi_number ?? "",
     joining_date: employee?.joining_date ?? "",
     department: employee?.department ?? "",
+    cost_centre_id: employee?.cost_centre_id ?? "",
     bank_account_no: employee?.bank_account_no ?? "",
     bank_ifsc: employee?.bank_ifsc ?? "",
     bank_name: employee?.bank_name ?? "",
@@ -143,6 +145,7 @@ export function AddEmployeeModal({
     // whole number.
     aadhaar: "",
   });
+  const costCentres = useCostCentres(form.client_id || undefined);
   // Greater Chennai's tax goes by LAST year's income, so last year is the one offered first (POST-A-885).
   const [chennai, setChennai] = useState<ChennaiForm>({
     body: (employee?.pt_local_body ?? "") as LocalBody,
@@ -272,6 +275,7 @@ export function AddEmployeeModal({
         esi_number: form.esi_number.trim() || null,
         joining_date: form.joining_date || null,
         department: form.department.trim() || null,
+        cost_centre_id: form.cost_centre_id || null,
         bank_account_no: form.bank_account_no.trim() || null,
         bank_ifsc: form.bank_ifsc.trim().toUpperCase() || null,
         bank_name: form.bank_name.trim() || null,
@@ -332,7 +336,7 @@ export function AddEmployeeModal({
                 <ClientLookup
                   clients={clients}
                   value={form.client_id}
-                  onChange={(id) => setForm(f => ({ ...f, client_id: id }))}
+                  onChange={(id) => setForm(f => ({ ...f, client_id: id, cost_centre_id: "" }))}
                   ariaLabel="Client"
                   placeholder="Select client…"
                 />
@@ -636,6 +640,13 @@ export function AddEmployeeModal({
             <Input aria-label="Department" value={form.department}
                    onChange={e => setForm(f => ({ ...f, department: e.target.value }))} />
           </div>
+          {costCentres.list.length > 0 && (
+            <div>
+              <p className="block text-xs font-medium text-ps-body mb-1">Cost centre</p>
+              <LineCostCentre centres={costCentres} value={form.cost_centre_id} disabled={false} className="" inAForm="md" onChange={(id) => setForm((f) => ({ ...f, cost_centre_id: id }))} />
+              <p className="text-3xs text-ps-hint mt-0.5">This person&apos;s pay and the employer&apos;s contributions are shown under it, from the next month worked out.</p>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Bank account number</label>
             <Input aria-label="Bank account number" invalid={!!removedAt("bank_account_no")} value={form.bank_account_no}

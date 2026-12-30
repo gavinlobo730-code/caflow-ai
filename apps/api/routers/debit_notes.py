@@ -215,6 +215,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
             # de-stocks — migration 189. Optional: unset just means this line
             # never moves stock (domain.inventory_service.apply_debit_note_to_inventory).
             "service_catalogue_id": ln.get("service_catalogue_id"),
+            "cost_centre_id": ln.get("cost_centre_id"),
         })
     # CGST Act s.17(5): each line keeps the blocked mark it was sent with (POST-A-459, migration 685).
     computed = note_blocked_credit.mark_lines(computed, lines_data)

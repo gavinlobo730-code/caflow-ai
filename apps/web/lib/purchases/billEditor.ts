@@ -43,6 +43,8 @@ export interface PurchaseBillLine {
   untaxed_kind?: string;
   /** The purchase-order line this line bills (POST-B-210). Absent on a line nobody ordered. */
   purchaseOrderLineId?: string;
+  /** The cost centre this line belongs to (POST-A-965). Absent is none. */
+  costCentreId?: string;
   /** The §17(5) clause, when itc_eligible is false. Free text by design
    *  (migration 240): the CA-facing wording may change without a migration. */
   blocked_credit_reason?: string;
@@ -117,6 +119,7 @@ export interface BillLinePayload {
   blocked_credit_reason?: string;
   untaxed_kind?: string;
   purchase_order_line_id?: string;
+  cost_centre_id?: string;
   /** Compensation cess, ad valorem limb, in basis points. Omitted where the
    *  CA typed nothing, which is the truth for every line that bears no cess. */
   cess_rate_bps?: number;
@@ -148,6 +151,7 @@ export function buildLinePayload(lines: PurchaseBillLine[]): BillLinePayload[] {
     // Only on a line that charges no GST: a rate typed after the reason was chosen leaves the reason behind.
     untaxed_kind: l.gst_rate === 0 ? (l.untaxed_kind || undefined) : undefined,
     ...(l.purchaseOrderLineId ? { purchase_order_line_id: l.purchaseOrderLineId } : {}),
+    ...(l.costCentreId ? { cost_centre_id: l.costCentreId } : {}),
     // Compensation cess, through the two shared parsers. Both REFUSE a
     // non-amount rather than coercing it to 0 — a cess silently read as zero
     // is a bill whose payable understates what the vendor charged and whose

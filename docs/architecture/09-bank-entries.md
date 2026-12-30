@@ -96,6 +96,8 @@ Three consequences, and they are the whole design:
   it is what Tally's users do all day. *Passed* is the state. Not "Post" (our
   internal word, which confused readers), not "Record", not "Add".
 
+A line, or each part of a split, may name one of the client's cost centres until it is passed (`PUT /api/banking/transactions/{id}/cost-centre`, POST-A-965). It goes on the counter ledger alone, never on the bank or the tax, and on nothing where the line settles an invoice or a bill.
+
 ## Every line carries a draft, and the CA passes it
 
 The machine always proposes; nothing is a separate "apply suggestions" step.

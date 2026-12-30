@@ -138,6 +138,7 @@ def _line_rows(lines: list[dict]) -> list[dict]:
             "tds_applicable": bool(ln.get("tds_applicable", False)),
             "expense_account_id": ln.get("expense_account_id"),
             "service_catalogue_id": ln.get("service_catalogue_id"),
+            "cost_centre_id": ln.get("cost_centre_id"),
             "sort_order": int(ln.get("sort_order", i)),
         })
     return rows
@@ -171,6 +172,7 @@ def _insert_lines(db, template_id: str, rows: list[dict]):
         "tds_applicable": r["tds_applicable"],
         "expense_account_id": r["expense_account_id"],
         "service_catalogue_id": r["service_catalogue_id"],
+        "cost_centre_id": r["cost_centre_id"],
         "sort_order": r["sort_order"],
     } for r in rows]).execute()
 
@@ -490,6 +492,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict,
             itc_eligible=bool(ln.get("itc_eligible", True)),
             blocked_credit_reason=ln.get("blocked_credit_reason"),
             untaxed_kind=ln.get("untaxed_kind"),
+            cost_centre_id=ln.get("cost_centre_id"),
         )
         for ln in _template_lines(template, db)
     ]

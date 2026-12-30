@@ -122,6 +122,13 @@ def settles_document(category: Optional[str], matched_entity_type: Optional[str]
             or (category in SETTLES_PURCHASE_BILL and matched_entity_type == "purchase_bill"))
 
 
+def belongs_to_a_department(category: Optional[str], *, settles_document: bool) -> bool:
+    """Whether what the line is booked to can be one cost centre's (POST-A-965): the client's own income or cost, or a ledger somebody chose. What a customer or a
+    supplier owes, the GST account and another bank are nobody's department, whether or not a document is matched. True of a line with no ledger chosen yet, so a
+    centre can be said first. One function for the entry and for the screen that asks, as `gst_split_allowed` is."""
+    return not settles_document and category not in AUTO_COUNTER and category != TRANSFER
+
+
 def gst_split_allowed(category: Optional[str], *, settles_document: bool,
                       is_split: bool = False) -> bool:
     """Can this line carry a GST rate?

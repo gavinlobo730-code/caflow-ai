@@ -28,6 +28,7 @@ from domain.banking.splits import (
     Split, parse_splits, validate_splits, SplitError,
 )
 from domain.gst.bank_charge_gst import facts_refusal
+from services.document_centres import assert_centres_are_the_clients
 
 _logger = logging.getLogger("caflow.bank_splits")
 
@@ -162,10 +163,12 @@ class BankSplitService:
             accounts = self._validate_accounts(db, firm_id, txn["client_id"],
                                                [s.account_id for s in parsed])
             self._refuse_gst_that_does_not_fit(parsed, accounts, is_credit=is_credit, on_day=txn.get("transaction_date"))
+            assert_centres_are_the_clients(db, firm_id, txn["client_id"], parsed)
             payload = [{"account_id": s.account_id, "amount_paise": s.amount_paise, "narration": s.narration,
                         "gst_rate_bps": s.gst_rate_bps, "gst_is_interstate": s.gst_is_interstate,
                         "gst_credit_blocked_clause": s.gst_credit_blocked_clause,
-                        "gst_place_of_supply": s.gst_place_of_supply, "gst_recipient_class": s.gst_recipient_class}
+                        "gst_place_of_supply": s.gst_place_of_supply, "gst_recipient_class": s.gst_recipient_class,
+                        "cost_centre_id": s.cost_centre_id}
                        for s in parsed]
 
         try:
