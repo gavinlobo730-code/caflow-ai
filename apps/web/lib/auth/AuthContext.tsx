@@ -1,6 +1,7 @@
 "use client";
 
 import { bindReadCacheToUser, forgetReads } from "@/lib/cache/readCache";
+import { bindListsToUser, forgetKeptLists } from "@/lib/table/keptList";
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase, getSupabaseClient } from "@/lib/supabase/client";
@@ -414,6 +415,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         // A different person (or nobody) at this tab is not painted from the last one's lists (POST-A-124).
         bindReadCacheToUser(session?.user?.id ?? null);
+        bindListsToUser(session?.user?.id ?? null);
         // Non-blocking role + firm resolution.
         applyContext(session?.user ?? null);
         // Recompute MFA assurance on every auth transition (login, refresh, verify).
@@ -537,6 +539,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // to the person signing out; the next person at this tab is offered none.
     clearAllDrafts(browserSessionStorage());
     forgetReads();
+    forgetKeptLists();
     forgetKeepSignedIn();
     await supabase.auth.signOut();
   }, []);
@@ -558,6 +561,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch { /* best-effort */ }
     clearAllDrafts(browserSessionStorage());
     forgetReads();
+    forgetKeptLists();
     forgetKeepSignedIn();
     await getSupabaseClient().auth.signOut({ scope: "local" });
   }, []);

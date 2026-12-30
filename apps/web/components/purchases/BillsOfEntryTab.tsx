@@ -249,7 +249,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
         />
       ) : (
         <div className="overflow-x-auto">
-          <ListSearch list={list} label="Search the bills of entry" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the bills of entry" of={clientId} className="px-0 pt-0" />
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">

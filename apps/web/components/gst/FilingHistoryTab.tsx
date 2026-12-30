@@ -53,7 +53,7 @@ export default function FilingHistoryTab({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-4">
       <h3 className="font-medium">Filing History</h3>
-      <ListSearch list={list} label="Search the filed returns" />
+      <ListSearch list={list} label="Search the filed returns" of={clientId} />
       <div className="ps-table-scroll"><table className="w-full text-sm border-collapse">
         <thead>
           <tr className="bg-ps-bg text-left">

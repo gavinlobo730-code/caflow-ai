@@ -32,7 +32,7 @@ export function AnnexureIITable({ rows, totals, fmt }: {
   });
   return (
     <div className="overflow-x-auto">
-      <ListSearch list={list} label="Search the employees of this year" className="px-0 pt-0" />
+      <ListSearch list={list} label="Search the employees of this year" of="this page's client" className="px-0 pt-0" />
       <table className="w-full text-2xs">
         <thead>
           <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">

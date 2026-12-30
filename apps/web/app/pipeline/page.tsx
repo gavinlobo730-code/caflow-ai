@@ -1166,7 +1166,7 @@ export default function PipelinePage() {
         </div>
       )}
 
-      <ListSearch list={list} label="Search the leads" className="px-0 py-0" />
+      <ListSearch list={list} label="Search the leads" of="the practice" file={false} className="px-0 py-0" />
 
       {/* Kanban board — skeleton columns while loading, real board otherwise */}
       {loading ? (

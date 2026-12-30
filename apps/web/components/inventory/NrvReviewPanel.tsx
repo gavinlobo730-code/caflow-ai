@@ -207,7 +207,7 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
         </p>
       )}
 
-      <ListSearch list={list} label="Search the items" />
+      <ListSearch list={list} label="Search the items under review" of={clientId} />
       <div className="overflow-x-auto border border-ps-border rounded-lg">
         <table className="w-full text-xs">
           <thead>

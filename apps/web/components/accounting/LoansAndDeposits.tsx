@@ -608,7 +608,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
               />
             ) : (
               <>
-                <ListSearch list={loanList} label="Search the loans" />
+                <ListSearch list={loanList} label="Search the loans" of={clientId ?? "the practice"} />
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -831,7 +831,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
               />
             ) : (
               <>
-                <ListSearch list={fdList} label="Search the deposits" />
+                <ListSearch list={fdList} label="Search the deposits" of={clientId ?? "the practice"} />
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>

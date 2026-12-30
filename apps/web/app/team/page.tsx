@@ -663,8 +663,8 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border bg-ps-bg/50">
-                <th className="text-left text-xs font-medium text-ps-label px-4 py-3 min-w-[180px] sticky left-0 bg-ps-bg/80 backdrop-blur-sm z-10">
+              <tr className="border-b border-ps-border bg-ps-bg">
+                <th className="text-left text-xs font-medium text-ps-label px-4 py-3 min-w-[180px] sticky left-0 bg-ps-bg z-10">
                   Member
                 </th>
                 {MODULES.map(mod => (
@@ -1172,7 +1172,7 @@ export default function TeamPage() {
             />
           ) : (
             <>
-              <ListSearch list={list} label="Search the team" />
+              <ListSearch list={list} label="Search the team" of="the practice" />
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>

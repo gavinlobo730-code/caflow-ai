@@ -89,8 +89,11 @@ test("the scrolling tabs and the clipped-table rule are below 1024 pixels only, 
   const rule = /\.ps-tabs\b|\.overflow-hidden:has\(> table\)/;
   const held = topLevelBlocks(read(CSS)).filter(([head, body]) => rule.test(head) || rule.test(body));
   assert.ok(held.length >= 1, "no tab or clipped-table rule was found, so this judged nothing");
-  for (const [head] of held) assert.equal(head, "@media screen and (max-width: 1023.98px)", `a rule sits under "${head}"`);
-  const body = held.map(([, b]) => b).join("\n");
+  // A laptop has one rule of its own for a row of tabs too long for the page, which goes on under itself (POST-A-153), and it never scrolls or clips.
+  const [laptop, phone] = [held.filter(([head]) => head === "@media screen and (min-width: 1024px)"), held.filter(([head]) => head !== "@media screen and (min-width: 1024px)")];
+  for (const [, b] of laptop) assert.match(b, /^\s*\.ps-tabs \{ flex-wrap: wrap; \}\s*\.ps-tabs > \* \{ white-space: nowrap; \}\s*$/);
+  for (const [head] of phone) assert.equal(head, "@media screen and (max-width: 1023.98px)", `a rule sits under "${head}"`);
+  const body = phone.map(([, b]) => b).join("\n");
   assert.match(body, /\.ps-tabs \{ flex-wrap: nowrap; overflow-x: auto;/);
   assert.match(body, /\.ps-tabs > \* \{ flex-shrink: 0; white-space: nowrap;/);
   assert.match(body, /\.overflow-hidden:has\(> table\) \{ overflow-x: auto; \}/);

@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
 import { MonitoringInit } from "@/components/monitoring/MonitoringInit";
 import { KeyboardRoom } from "@/components/KeyboardRoom";
+import { HeadingsStay } from "@/components/HeadingsStay";
 import { AI_NAME } from "@/lib/brand";
 
 // Our own file, never read from Google while the site is built (POST-A-973): the build stopped when Google answered in a form the
@@ -77,6 +78,7 @@ export default function RootLayout({
         {/* Outside the providers: a crash while signing in is one somebody has to hear about. */}
         <MonitoringInit />
         <KeyboardRoom />
+        <HeadingsStay />
         <AuthProvider>
           <SessionKeeper />
           <AuthGuard>

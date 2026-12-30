@@ -209,7 +209,7 @@ export function Gstr2bDifferences({ clientId, mayRecord, maySignOff, focus }: {
           {data.counts.differences > 0 && rows.length === 0 && <p className="text-xs text-ps-label">Every difference of this month has been decided on.</p>}
           {rows.length > 0 && (
             <>
-              <ListSearch list={list} label="Search the differences" />
+              <ListSearch list={list} label="Search the differences" of={clientId} />
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="text-ps-label border-b border-ps-border">

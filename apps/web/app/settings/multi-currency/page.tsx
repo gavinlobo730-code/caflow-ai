@@ -201,7 +201,7 @@ export default function MultiCurrencyPage() {
                 />
               ) : (
                 <>
-                  <ListSearch list={list} label="Search the clients" />
+                  <ListSearch list={list} label="Search the clients" of="the practice" />
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-ps-border text-ps-label bg-ps-bg">

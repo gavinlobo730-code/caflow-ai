@@ -260,7 +260,7 @@ export default function InsightsPage() {
             </p>
           ) : (
             <>
-              <ListSearch list={atRisk} label="Search the clients carrying compliance risk" />
+              <ListSearch list={atRisk} label="Search the clients carrying compliance risk" of="the practice" />
               <div className="ps-table-scroll">
                 <table className="w-full text-xs">
                   <thead>
@@ -320,7 +320,7 @@ export default function InsightsPage() {
             </p>
           ) : (
             <>
-              <ListSearch list={attention} label="Search the clients needing attention" />
+              <ListSearch list={attention} label="Search the clients needing attention" of="the practice" />
               <div className="ps-table-scroll">
                 <table className="w-full text-xs">
                   <thead>

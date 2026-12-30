@@ -148,7 +148,7 @@ export function ItcTimeBarRadar({ clientId }: { clientId: string }) {
 
           {radar.items.length > 0 ? (
             <>
-              <ListSearch list={list} label="Search the credits that lapse" />
+              <ListSearch list={list} label="Search the credits that lapse" of={clientId} />
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="text-ps-label border-b">

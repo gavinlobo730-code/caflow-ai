@@ -267,7 +267,7 @@ function ComplianceDashboard() {
           <p className="text-sm text-ps-hint text-center py-12">No obligations match the filters.</p>
         ) : (
           <>
-            <ListSearch list={list} label="Search the obligations" />
+            <ListSearch list={list} label="Search the obligations" of="the practice" file={false} />
           <table className="w-full text-xs">
             <thead>
               <tr className="text-ps-label border-b border-ps-border bg-ps-bg">

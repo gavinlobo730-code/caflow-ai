@@ -184,7 +184,7 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
   return (
     <div className="space-y-2">
       <div className="ps-table-scroll">
-        <ListSearch list={list} label="Search the invoices of this bucket" />
+        <ListSearch list={list} label="Search the invoices of this bucket" of={bucketKey} />
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-ps-label bg-ps-bg">

@@ -478,7 +478,7 @@ export default function RecurringJournals({ clientId }: { clientId?: string } = 
 
       <Card>
         <CardContent className="p-0 overflow-x-auto">
-          <ListSearch list={list} label="Search the recurring journals" />
+          <ListSearch list={list} label="Search the recurring journals" of={clientId ?? "the practice"} file={false} />
           <table className="w-full text-sm min-w-[860px]">
             <thead>
               <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">

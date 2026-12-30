@@ -119,7 +119,6 @@ export interface DataTableProps<T> {
   bulkActions?: BulkAction<T>[];
   /** Enables "Export CSV" of the current filtered view (all matching rows). */
   exportFilename?: string;
-  stickyHeader?: boolean;
   persistKey?: string;
   /** Offer named filters, kept in this browser beside the list's last ones (POST-A-142). Needs `persistKey`, and a list whose rows are all
    *  here: a server-paged one searches elsewhere. The map names a filter the list has at other times and not now. */
@@ -248,7 +247,6 @@ export function DataTable<T>({
   pageSizes = PAGE_SIZES,
   bulkActions,
   exportFilename,
-  stickyHeader = true,
   persistKey,
   savedFilters,
   emptyTitle = "No records",
@@ -583,7 +581,7 @@ export function DataTable<T>({
             data-compact=""
             data-bulk={hasBulk || undefined}
             data-sortable={t.visibleColumns.some((c) => c.sortable) || undefined}>
-            <thead className={cn(stickyHeader && "sticky top-0 z-10", "bg-ps-bg")}>
+            <thead className="bg-ps-bg">
               <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 {hasBulk && (
                   <th className="w-8 px-3 py-3" data-card="select">

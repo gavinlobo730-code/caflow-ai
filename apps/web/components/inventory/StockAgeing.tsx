@@ -125,7 +125,7 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
             </p>
           ) : (
             <>
-              <ListSearch list={list} label="Search the items" />
+              <ListSearch list={list} label="Search the items by age" of={clientId} />
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>

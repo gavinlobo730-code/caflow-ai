@@ -71,7 +71,7 @@ export default function CriticalClientsPage() {
       ) : (
         <Card className="bg-white border-ps-border shadow-sm">
           <CardContent className="p-0">
-            <ListSearch list={list} label="Search the clients" />
+            <ListSearch list={list} label="Search the clients" of="the practice" />
             <div className="ps-table-scroll">
               <table className="w-full text-sm">
                 <thead><tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">

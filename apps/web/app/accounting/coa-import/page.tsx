@@ -252,7 +252,7 @@ export default function CoaImportPage() {
           </div>
           <div className="bg-white rounded-xl border border-ps-border overflow-hidden max-h-72 overflow-y-auto shadow-sm">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-ps-bg">
+              <thead className="bg-ps-bg">
                 <tr className="text-3xs text-ps-label border-b border-ps-border">
                   <th className="px-4 py-2 text-left font-medium w-16">Code</th>
                   <th className="px-3 py-2 text-left font-medium">Name</th>

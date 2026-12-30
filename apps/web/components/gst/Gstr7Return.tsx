@@ -108,7 +108,7 @@ function EarlierRows({ part }: { part: Gstr7Part }) {
       {open && <p className="max-w-prose text-xs text-ps-label">The portal changes a row only while the supplier has not accepted it there.</p>}
       {open && (
         <div className="overflow-x-auto rounded-lg border border-ps-border">
-          <ListSearch list={list} label="Search the rows of earlier returns" />
+          <ListSearch list={list} label="Search the rows of earlier returns" of={part.clientId} />
           <table className="w-full text-xs">
             <thead><tr className="bg-ps-bg text-left text-ps-label">
               <SortTh list={list} by="month" className="px-3 py-2 text-left font-semibold">Return</SortTh><SortTh list={list} by="supplier" className="px-3 py-2 text-left font-semibold">Supplier</SortTh>

@@ -135,7 +135,7 @@ export function PartyBreakdown({
         </button>
       </div>
 
-      <ListSearch list={list} label="Search the parties" />
+      <ListSearch list={list} label="Search the parties" of={accountId} />
       <div className="overflow-x-auto rounded-lg border border-ps-border">
         <table className="w-full text-sm">
           <thead className="bg-ps-muted text-left text-xs uppercase tracking-wide text-ps-label">

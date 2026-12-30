@@ -79,7 +79,7 @@ export function ImsWorksheetPanel({ clientId, period, gstin }: { clientId: strin
           <p className="mt-2 text-xs text-ps-body">
             {sheet.counts?.accept ?? 0} to accept · {sheet.counts?.pending ?? 0} to keep pending until the reason is settled
           </p>
-          <ListSearch list={list} label="Search the documents to act on in the IMS" className="px-0 pt-0" />
+          <ListSearch list={list} label="Search the documents to act on in the IMS" of={clientId} file={false} className="px-0 pt-0" />
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

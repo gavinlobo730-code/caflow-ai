@@ -167,7 +167,7 @@ export function GoodsNotBilled({ clientId, canRecord, openRun }: { clientId: str
           )}
           {read.rows.length === 0 ? <p className="text-sm text-ps-label">Everything that had arrived by {formatDate(read.as_at)} was billed by then.</p> : (
             <>
-              <ListSearch list={list} label="Search the goods not billed" className="px-0 pt-0" />
+              <ListSearch list={list} label="Search the goods not billed" of={clientId} className="px-0 pt-0" />
             <div className="overflow-x-auto rounded border border-ps-border">
               <table className="w-full text-sm">
                 <thead>

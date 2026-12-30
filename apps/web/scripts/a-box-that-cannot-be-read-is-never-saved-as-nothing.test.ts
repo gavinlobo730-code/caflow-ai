@@ -88,7 +88,8 @@ test("the rule can fail", () => {
 test("no caller removes commas from text it then hands to a reader", () => {
   const STRIPS = /\.replace\(\/[^/\n]*,[^/\n]*\/g?,\s*""\)/;
   const offenders = ["app", "components", "lib"].flatMap((d) => sourceFiles(d))
-    .filter((rel) => rel !== "lib/money/rupeeInput.ts" && STRIPS.test(code(rel)));
+    // `shownTable` reads what a screen DREW, to put it in a file as a number, and hands nothing to a reader of what a person typed.
+    .filter((rel) => rel !== "lib/money/rupeeInput.ts" && rel !== "lib/table/shownTable.ts" && STRIPS.test(code(rel)));
   assert.deepEqual(offenders, [], "these files remove commas themselves: leave them for lib/money/rupeeInput.ts, which reads grouping and refuses a misplaced comma");
   assert.ok(STRIPS.test('paiseFromRupeeInput(raw.replace(/[,\\s₹]/g, ""))'), "the pattern no longer sees the shape it was written for");
   assert.ok(!STRIPS.test('raw.replace(/[\\s₹]/g, "")'));

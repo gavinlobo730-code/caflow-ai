@@ -394,7 +394,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
       <StaffLinksPanel links={staffLinks} side="payroll" onChanged={() => { void load(); reloadStaffLinks(); }} />
 
       <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
-        <ListSearch list={list} label="Search the employees" />
+        <ListSearch list={list} label="Search the employees" of={clientId} file={false} />
         <table className="w-full text-sm ps-cards">
           <thead>
             <tr className="border-b border-ps-border bg-ps-bg">
