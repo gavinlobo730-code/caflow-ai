@@ -125,7 +125,7 @@ def test_one_time_esi_wages_are_added_to_the_codes_wage():
     emp = _emp(hra_percent=50)
     slip = _compute_slip(emp, fy="2026-27", pt_month=6,
                          one_time=Bundle(total_paise=2_000_00, esi_wages_paise=2_000_00, pf_wages_paise=2_000_00,
-                                         taxable_paise=2_000_00, lines=("incentive",)))
+                                         taxable_paise=2_000_00, lines=({"kind": "incentive", "amount_paise": 2_000_00},)))
     assert slip["esi_employee_paise"] == 90_00, "0.75% of 10,000 + 2,000"
 
 

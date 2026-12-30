@@ -279,7 +279,7 @@ def test_arrears_of_basic_still_reach_the_pf_base_on_top():
 
     slip = _compute_slip(_breaching_employee(), fy="2025-26", pt_month=12,
                          one_time=Bundle(total_paise=2_000_00, pf_wages_paise=2_000_00,
-                                         taxable_paise=2_000_00, lines=("arrears",)))
+                                         taxable_paise=2_000_00, lines=({"kind": "arrears", "amount_paise": 2_000_00},)))
     # 14,000 from the wage base + 2,000 arrears, then the 15,000 ceiling bites.
     assert slip["pf_wages_paise"] == 14_000_00      # the §2(88) figure alone
     assert slip["pf_employee_paise"] == 1_800_00    # 12% of the capped 15,000

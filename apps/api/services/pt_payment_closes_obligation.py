@@ -21,6 +21,7 @@ GREATER CHENNAI'S TAX (POST-A-885) is a city's, for a half-year, taken in August
 WHAT IT DOES NOT DO
     * A Maharashtra client that files yearly has one date for the year. One month's payment does not meet it, so nothing is closed and the
       answer says so.
+    * Jharkhand's tax is paid for the quarter and Punjab's Rules name no monthly day (`NO_MONTHLY_LINE`): one month's payment closes nothing there either.
     * A state with no date on the calendar answers nothing: there is nothing to close.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: this records a payment the CA has already made at the state's site. It transmits nothing.
 """
@@ -44,7 +45,10 @@ from services.obligation_closure import FROM_COMPLIANCE, NOT_ON_THE_CALENDAR, an
 SCHEME = "professional_tax"
 
 #: The states whose monthly obligation is the tax AND a return due the same day.
-RETURN_GOES_WITH_THE_TAX = {"KA": "statement", "MH": "return"}
+RETURN_GOES_WITH_THE_TAX = {"KA": "statement", "MH": "return", "TR": "return"}
+#: The states whose tax is taken by the month and has no monthly line on the calendar: what one month's payment is told instead (POST-A-935).
+NO_MONTHLY_LINE = {"JH": "is paid for the quarter, so one month's payment closes nothing. When the quarter's three months are paid:",
+                   "PB": "has no monthly date in its Rules, so one month's payment closes nothing. When the year's return is furnished with its challans:"}
 
 
 def _state_of(remittance: dict) -> str:
@@ -134,6 +138,9 @@ def close_for_recorded_remittance(*, db, firm_id: str, client_id: str, remittanc
         return _close_the_half_year(db=db, firm_id=firm_id, client_id=client_id, remittance=remittance, start=start, actor=actor,
                                     may_write_compliance=may_write_compliance, may_read_payroll=may_read_payroll)
     wage_month = start.isoformat()[:7]
+    if state in NO_MONTHLY_LINE:
+        return [{**answer(NOT_ON_THE_CALENDAR, f"{ce.PT_DATED_STATES[state]} professional tax {NO_MONTHLY_LINE[state]} {FROM_COMPLIANCE}"),
+                 "month": wage_month, "needs_action": False}]
     what = _what(state, wage_month)
     if state in ce.PT_STATES_ASKING_HOW_OFTEN and _the_yearly_row(firm_id, client_id, state, start) is not None:
         return [{**answer(NOT_ON_THE_CALENDAR, f"This client files {ce.PT_DATED_STATES[state]} professional tax yearly, so one month's payment "
@@ -167,7 +174,7 @@ def note_after_retraction(*, db, firm_id: str, client_id: str, remittance: dict)
     state = _state_of(remittance)
     if remittance.get("scheme") == SCHEME and state == chennai.STATE:
         return _note_on_the_half_year(firm_id, client_id, remittance)
-    if remittance.get("scheme") != SCHEME or state not in ce.PT_DATED_STATES:
+    if remittance.get("scheme") != SCHEME or state not in ce.PT_DATED_STATES or state in NO_MONTHLY_LINE:
         return None
     return esi.note_that_the_month_stays_closed(
         firm_id=firm_id, client_id=client_id, remittance=remittance, obligation_type=ce.PT_OBLIGATION_TYPES[(state, ce.PT_MONTHLY)],

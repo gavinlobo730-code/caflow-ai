@@ -57,12 +57,19 @@ def test_each_built_in_table_covers_every_salary_and_is_in_date_order():
             assert limits[-1] is None and limits[:-1] == sorted(set(limits[:-1])) and bands[0].tax_paise == 0, (state, limits)
 
 
+#: The States whose own copy of the Act prints the rates and not the day they began: what dates the copy, and the first April after it.
+COPY_OF = {"AP": ("as amended to Act 42 of 2020", date(2021, 4, 1)), "TG": ("file dated 19-2-2019", date(2019, 4, 1))}
+
+
 def test_each_built_in_table_names_a_text_that_is_held_and_says_its_first_day():
     if not SOURCES.is_dir():
         pytest.skip("the documents are not in this checkout")
     for state, held in pt.BUILT_IN_SCHEDULES.items():
         for s in held:
             flat = re.sub(r"\s+", " ", (SOURCES / s.text).read_text(encoding="utf-8"))
+            if state in COPY_OF:                                # the copy prints no first day: it is used from the April after the change it is known to hold
+                assert COPY_OF[state][0] in flat and s.since == COPY_OF[state][1], state
+                continue
             d = s.since
             spellings = (f"{d.day}/{d.month}/{d.year}", f"{d.day:02d}.{d.month:02d}.{d.year}", f"{d.day:02d}/{d.month:02d}/{d.year}",
                          f"{d.day}.{d.month}.{d.year}", f"{d.day}-{d.month}-{d.year}")

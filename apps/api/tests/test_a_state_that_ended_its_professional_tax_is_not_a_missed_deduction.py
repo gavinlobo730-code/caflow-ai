@@ -69,13 +69,6 @@ def test_slabs_recorded_from_a_later_day_are_used_because_the_firm_has_read_some
     assert firm_rates.slabs_of_a_tax_that_ended(new, date(2027, 1, 31)) == []
 
 
-def test_punjabs_gap_names_its_own_act_and_who_pays_it():
-    act = " ".join((TEXTS / "punjab-state-development-tax-act-2018.txt").read_text(encoding="utf-8").split())
-    assert "Senior citizens shall, however, be exempted" in act and "only if they are income tax payees" in act and "Rs. 200/- per month" in act
-    note = pt.classify_state("PB").note
-    assert pt.classify_state("PB").is_gap and "State Development Tax Act 2018" in note and "₹200 a month" in note and "senior citizen" in note
-
-
 def test_a_certificate_is_asked_for_only_where_tax_is_deducted():
     """The sentence reads "is being deducted for employees in ...": it was said of a State whose slabs nobody holds, and would have been of Odisha."""
     staff = [{**STAFF, "pt_state": s} for s in ("KA", "gj", "OD", "AS", "")] + [{"pt_state": "MH", "pt_applicable": False}]
