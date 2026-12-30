@@ -42,11 +42,13 @@ schemas — see CLAUDE.md's annual-maintenance section.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 
 from domain.day_text import day_text
 from domain.payroll import greater_chennai
+from domain.payroll import yearly_professional_tax as yearly
 
 # ── Who levies it ────────────────────────────────────────────────────────────
 # Article 276(2) caps professional tax at ₹2,500 per person per year, but
@@ -90,14 +92,6 @@ ENDED_STATES: dict[str, PTEnded] = {
     "OD": PTEnded("Odisha", date(2026, 4, 1), "the State repealed its Act of 2000 (Odisha Ordinance 2 of 2026)",
                   "odisha-pt-repeal-bill-2026-09-22.txt"),
 }
-
-#: What a levying state with no rates built in charges, where its own text is read and a slab of wages cannot say it.
-READ_AND_NOT_A_SLAB = {
-    "PB": ("Punjab charges ₹200 a month under its State Development Tax Act 2018, only from a person whose taxable income for the year is above the "
-           "income-tax free limit, and not from a senior citizen (section 4). That test is not built in, so NOTHING has been deducted. That is a gap in "
-           "this run, not a finding that nothing is due. A slab recorded in Settings goes by the wage alone and cannot make the test."),
-}
-
 
 def ended(state: str | None, on: date | None = None) -> PTEnded | None:
     """The state's tax if it had ended by `on` (no date is current law), or None."""
@@ -184,14 +178,30 @@ BUILT_IN_SCHEDULES: dict[str, tuple[PTSchedule, ...]] = {
                                               PTBand(1_00_000_00, 170_00), PTBand(None, 208_00)),
                    text="west-bengal-1607-ft-2026-09-16-new-schedule.txt"),
     ),
+    # Andhra Pradesh and Telangana: the First Schedule of the 1987 Act, serial 1, the same three rows in each State's own copy: "Up to 15,000" nil, "From
+    # 15,001 to 20,000" 150 a month, "Above 20,000" 200. Neither copy prints the day the Schedule began, so `since` is the first April after a change the copy
+    # carries: Andhra Pradesh's holds the amendments up to Act 42 of 2020, Telangana's is the State's file of 19-02-2019.
+    "AP": (PTSchedule(date(2021, 4, 1), (PTBand(15_000_00, 0), PTBand(20_000_00, 150_00), PTBand(None, 200_00)), text="andhra-pradesh-pt-act-1987.txt"),),
+    "TG": (PTSchedule(date(2019, 4, 1), (PTBand(15_000_00, 0), PTBand(20_000_00, 150_00), PTBand(None, 200_00)), text="telangana-pt-act-1987.txt"),),
+    # Tripura: Notification F.II-1(7)-TAX/99(P-I) of 25-07-2018, serial 1, from its publication that day, on "monthly gross income". The corrigendum of
+    # 30-10-2018 begins the second row at Rs 7,501, so Rs 7,500 is nil.
+    "TR": (PTSchedule(date(2018, 7, 25), (PTBand(7_500_00, 0), PTBand(15_000_00, 150_00), PTBand(None, 208_00)), text="tripura-pt-rates-2018-07-25.txt"),),
 }
 
-#: The states a run works out by itself.
-MODELLED_STATES = frozenset(BUILT_IN_SCHEDULES)
+#: The states a run works out by itself. Three of them charge by the year and are in `yearly_professional_tax`.
+MODELLED_STATES = frozenset(BUILT_IN_SCHEDULES) | frozenset(yearly.YEAR_SCHEDULES)
+#: The states whose Act leaves bonus out of the salary a month is read against ("does not include bonus in any form and on any account or gratuity", section
+#: 2(m) of the 1987 Act in both). Karnataka's counts it (section 2(j)), West Bengal's says nothing of it, and Maharashtra's definition is not held.
+BONUS_IS_NOT_SALARY = frozenset({"AP", "TG"})
 
 #: How a payroll record may say that an employee is a woman. Any other value, and none, is the general band: an exemption nobody has
 #: substantiated is not granted, because it would under-withhold.
 _FEMALE_TOKENS = frozenset({"f", "female", "woman", "women", "w"})
+
+
+def bonus_in(one_time_lines: Iterable[Mapping] | None) -> int:
+    """The bonus among one payslip's one-time payments, by the kind each was recorded as. Gratuity is never one of them: it is paid by the settlement."""
+    return sum(int(x.get("amount_paise") or 0) for x in one_time_lines or () if str(x.get("kind") or "").strip().lower() == "bonus")
 
 
 def _schedule_on(state: str, on: date | None) -> PTSchedule | None:
@@ -220,8 +230,9 @@ def held_rates_gap(state: str, on: date) -> str:
     A month before the first rates held is not computed. West Bengal's rates before 01-10-2026 are held only in a copy the Department
     published, whose last change is of August 2016, so nothing held here shows that no notification moved them in the ten years after."""
     name = LEVYING_STATES[state]
-    if _schedule_on(state, on) is None:
-        return (f"{name} professional tax for a month before {day_text(BUILT_IN_SCHEDULES[state][0].since)} is not built in, so "
+    held = BUILT_IN_SCHEDULES.get(state) or yearly.YEAR_SCHEDULES[state]
+    if held[0].since > on:
+        return (f"{name} professional tax for a month before {day_text(held[0].since)} is not built in, so "
                 f"NOTHING has been deducted for its employees.")
     if state != "WB" or on >= WB_SCHEDULE_OF_2026_FROM:
         return ""
@@ -326,9 +337,6 @@ def classify_state(state: str | None, on: date | None = None) -> PTResult:
 
     if code in MODELLED_STATES:
         return PTResult(0, modelled=True, note="")
-
-    if code in READ_AND_NOT_A_SLAB:
-        return PTResult(0, modelled=False, note=READ_AND_NOT_A_SLAB[code])
 
     if code in LEVYING_STATES:
         return PTResult(0, modelled=False, note=(

@@ -47,6 +47,11 @@ OBLIGATION_NAMES: dict[str, str] = {
     "PT_WB_DEPOSIT": "Professional tax, West Bengal",
     "PT_TN_CHENNAI_DEPOSIT": "Professional tax, Greater Chennai",
     "PT_WB_RETURN": "Professional tax return, West Bengal",
+    "PT_JH_DEPOSIT": "Professional tax, Jharkhand (quarterly)",
+    "PT_MP_DEPOSIT": "Professional tax, Madhya Pradesh",
+    "PT_MP_RETURN": "Professional tax return, Madhya Pradesh",
+    "PT_PB_RETURN": "Professional tax return, Punjab",
+    "PT_TR_DEPOSIT": "Professional tax, Tripura",
     "LWF_MH_DEPOSIT": "Labour Welfare Fund, Maharashtra",
     "LWF_KA_DEPOSIT": "Labour Welfare Fund, Karnataka",
     # A State whose amounts the firm recorded itself (POST-B-159).

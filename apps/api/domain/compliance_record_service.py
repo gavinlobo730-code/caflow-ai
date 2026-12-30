@@ -42,6 +42,7 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 REOPENABLE_OBLIGATION_TYPES = frozenset({
     "ESI_DEPOSIT", "EPF_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "ADVANCE_TAX",
     "PT_MH_DEPOSIT", "PT_MH_YEARLY_DEPOSIT", "PT_KA_DEPOSIT", "PT_KA_RETURN", "PT_WB_DEPOSIT", "PT_WB_RETURN", "PT_TN_CHENNAI_DEPOSIT",
+    "PT_JH_DEPOSIT", "PT_MP_DEPOSIT", "PT_MP_RETURN", "PT_PB_RETURN", "PT_TR_DEPOSIT",
     "ESI_FORM_8B",
     "LABOUR_ANNUAL_RETURN",
     *ce.LWF_OBLIGATION_TYPES.values(),
@@ -101,6 +102,7 @@ REOPEN_AFTERMATH: dict[str, str] = {
     "PT_MH_DEPOSIT": _PT_AFTERMATH, "PT_MH_YEARLY_DEPOSIT": _PT_AFTERMATH, "PT_KA_DEPOSIT": _PT_AFTERMATH,
     "PT_KA_RETURN": _PT_AFTERMATH, "PT_WB_DEPOSIT": _PT_AFTERMATH, "PT_WB_RETURN": _PT_AFTERMATH,
     "PT_TN_CHENNAI_DEPOSIT": _PT_AFTERMATH,
+    **dict.fromkeys(("PT_JH_DEPOSIT", "PT_MP_DEPOSIT", "PT_MP_RETURN", "PT_PB_RETURN", "PT_TR_DEPOSIT"), _PT_AFTERMATH),
     **dict.fromkeys(ce.LWF_OBLIGATION_TYPES.values(), _PT_AFTERMATH),
     "ESI_DEPOSIT": "A payment record that closed it, if there was one, is still there: retract it on the payroll hand-off if it was "
                    "wrong. Nothing closes it again by itself.",

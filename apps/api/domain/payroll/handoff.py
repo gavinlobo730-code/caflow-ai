@@ -54,7 +54,7 @@ from datetime import date
 from typing import Mapping, Optional, Sequence
 
 from domain.compliance_engine import (
-    ESI_MONTH_NOTE, esi_deposit_statute, esi_under_2026_regulations, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
+    ESI_MONTH_NOTE, esi_deposit_statute, esi_under_2026_regulations, PT_NOTES, PT_QUARTERLY, PT_STATES_ASKING_HOW_OFTEN, PT_YEARLY, professional_tax_year_end,
 )
 from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_whole_text
@@ -566,7 +566,7 @@ def esic_obligation(
 
 
 _PT_NO_DATE = (
-    "No due date is shown because professional tax is a STATE levy and each state fixes its own, and this state's text has not been "
+    "No due date is shown because professional tax is a STATE levy and each state fixes its own, and this state's dates have not been "
     "read here. Read it off the state's own notification; a date guessed here would go straight into your calendar.")
 
 
@@ -583,9 +583,10 @@ def _professional_tax_due(code: str, wage_month: str, registration: dict) -> tup
                           f"{LEVYING_STATES[code]} monthly or yearly for FY {fy}. The date turns on it."), None
     row = dates_in_force.professional_tax_for_month(code, year, month, how_often)
     if row is None:
-        return None, _PT_NO_DATE, None
-    note = ("Paid with the yearly return, which covers the twelve months from March to February."
-            if row["kind"] == PT_YEARLY else "The day the State's own rules give for this month's deduction.")
+        return None, PT_NOTES.get(code, _PT_NO_DATE), None
+    note = {PT_YEARLY: "Paid with the yearly return, which covers the twelve months from March to February.",
+            PT_QUARTERLY: "Taken by the month and paid for the quarter: this month's deduction goes with the quarter's other months by this day.",
+            }.get(row["kind"], "The day the State's own rules give for this month's deduction.")
     return row["due_date"].isoformat(), note, row["statute"]
 
 

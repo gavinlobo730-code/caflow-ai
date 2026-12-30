@@ -365,7 +365,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A REPORT THAT READS DOCUMENTS SAYS WHAT THE CLIENT'S OLD BOOKS HOLD FOR THE SAME TIME
 - AFTER THE OLD VOUCHERS THE UNPAID BILLS ARE THE ONES THEY LEAVE UNPAID, WORKED FROM THE OPENING DAY EVERY TIME
 
-### `docs/design-record/payroll.md` (31 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
+### `docs/design-record/payroll.md` (32 entries): Payroll: accrual, PF on actual wages, gratuity, bonus, monthly review, declarations
 
 - THE PAYROLL ACCRUAL HAS TWO DEBITS, AND THE EMPLOYER SHARE COMES OFF THE SLIPS
 - THE STATUTORY BONUS IS AN ANNUAL DEBT AND THE PRODUCT COMPUTED IT ONLY FOR LEAVERS
@@ -385,6 +385,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE ONE-HALF TEST COUNTS COMMISSION AND STATUTORY BONUS, MONTH BY MONTH
 - ANOTHER EMPLOYER'S SALARY AND TAX JOIN THE YEAR'S ESTIMATE, AND A JOINER'S TAX IS SPREAD OVER THE MONTHS PAID
 - A STATE'S PROFESSIONAL-TAX RATES ARE DATA WITH THE DAY EACH BEGAN
+- THREE STATES CHARGE PROFESSIONAL TAX BY THE YEAR, AND THE LAST MONTH PUTS THE YEAR RIGHT
 - THE ARREARS-RELIEF SCREEN ASKS EACH EARLIER YEAR'S OWN REGIME
 - PROFESSIONAL TAX DATES ARE EACH STATE'S OWN, ADDED ONE STATE AT A TIME
 - GREATER CHENNAI'S PROFESSIONAL TAX IS THE CITY'S, TWICE A YEAR, ON LAST YEAR'S PAY
@@ -1407,8 +1408,8 @@ contribution. Both take the direction that is safe for the person who would
 otherwise carry the liability, which is why they differ.
 
 **Partly a gap: professional tax and the Labour Welfare Fund.** PT rates are
-dated data in `domain/payroll/professional_tax.BUILT_IN_SCHEDULES` for
-**Maharashtra, Karnataka and West Bengal**, and in `greater_chennai.py` for that
+dated data in `domain/payroll/professional_tax.BUILT_IN_SCHEDULES` for **Maharashtra, Karnataka, West Bengal, Andhra Pradesh, Telangana and Tripura**,
+in `yearly_professional_tax.py` for the three that charge by the year (**Jharkhand, Madhya Pradesh and Punjab**) and in `greater_chennai.py` for that
 city alone, read off stored texts. LWF is dated data in `lwf.ACTS` for **Maharashtra
 and Karnataka**, a firm records any other State's fixed sums (`firm_lwf_amounts`), and nothing is taken until Payroll Setup says the Act reaches the client.
 

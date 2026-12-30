@@ -746,11 +746,31 @@ def payroll_deposit_due_dates(period_year: int, period_month: int) -> list[dict]
 #                yearly return within one month of the expiry of the year. The
 #                Department's own page (25-12-2026) says the same for all
 #                employers: the 21st of the next month, and 30 April.
+#   Tripura      Rule 12(1) of the 1998 Rules: a monthly return "on or before the
+#                last day of every month" for the month immediately before, and
+#                rule 12(2): the tax is paid before the return is furnished.
+#   Madhya Pradesh  Section 12(2) of the 1995 Act: the tax "within ten days of the
+#                end of the month for which the deduction has been made"; rule
+#                11(1): a return for each quarter "on or before the fifteenth
+#                day of the month following the quarter".
+#   Jharkhand    Sections 5 and 6 of the 2011 Act: the quarter's tax "by the
+#                fifteenth day of the month after the expiry of a quarter". Rule
+#                12(1) prints the returns' days as 15 May, 16 August, 15 November
+#                and 15 February for the quarters ending 30 June, 30 September, 31
+#                December and 31 March: each falls inside
+#                the quarter they report, so no return date is given (`PT_NOTES`).
+#   Punjab       Rule 10 of the 2018 Rules: the yearly return by 30 April with the
+#                receipted challans. Section 10(2) of the Act has the tax paid
+#                every month "within the prescribed time" and the Rules read
+#                prescribe no day, so the month has no date (`PT_NOTES`).
 #
 # A state is added here when its own text has been read, and never before.
 #: The words `client_pt_registrations.return_frequency` stores (migration 907).
 PT_MONTHLY, PT_YEARLY = "monthly", "annual"
-PT_DATED_STATES: dict[str, str] = {"KA": "Karnataka", "MH": "Maharashtra", "WB": "West Bengal"}
+#: The quarter's tax (Jharkhand) and the quarter's return (Madhya Pradesh).
+PT_QUARTERLY = "quarterly"
+PT_DATED_STATES: dict[str, str] = {"JH": "Jharkhand", "KA": "Karnataka", "MH": "Maharashtra", "MP": "Madhya Pradesh", "PB": "Punjab", "TR": "Tripura",
+                                   "WB": "West Bengal"}
 #: The states where how often an employer files decides the dates, and is a fact about the client that somebody records.
 PT_STATES_ASKING_HOW_OFTEN: frozenset[str] = frozenset({"MH"})
 #: The obligation each professional tax date is recorded under. The state is in the key, because one client can owe two states for the
@@ -760,6 +780,16 @@ PT_OBLIGATION_TYPES: dict[tuple[str, str], str] = {
     ("MH", PT_MONTHLY): "PT_MH_DEPOSIT", ("MH", PT_YEARLY): "PT_MH_YEARLY_DEPOSIT",
     ("KA", PT_MONTHLY): "PT_KA_DEPOSIT", ("KA", PT_YEARLY): "PT_KA_RETURN",
     ("WB", PT_MONTHLY): "PT_WB_DEPOSIT", ("WB", PT_YEARLY): "PT_WB_RETURN",
+    ("TR", PT_MONTHLY): "PT_TR_DEPOSIT", ("PB", PT_YEARLY): "PT_PB_RETURN",
+    ("MP", PT_MONTHLY): "PT_MP_DEPOSIT", ("MP", PT_QUARTERLY): "PT_MP_RETURN", ("JH", PT_QUARTERLY): "PT_JH_DEPOSIT",
+}
+#: What a State's own text says about its dates that a date on the calendar cannot, told beside the rows the calendar did get.
+PT_NOTES: dict[str, str] = {
+    "JH": ("Jharkhand's quarterly return has no date here. Rule 12(1) prints 15 May, 16 August, 15 November and 15 February for the quarters ending 30 June, "
+           "30 September, 31 December and 31 March, which puts them inside the quarter they report. The dates added are the Act's own for the tax "
+           "(sections 5 and 6). Check the return's day with the Department."),
+    "PB": ("Punjab's professional tax is deducted by the month and has no monthly date here. Section 10(2) of its Act has it paid every month within the "
+           "prescribed time, and its Rules prescribe no day. The date added is the yearly return's (rule 10), which carries the receipted challans."),
 }
 #: The Greater Chennai Corporation's own professional tax (POST-A-885). It is a city's and not a State's, so it is not one of `PT_DATED_STATES`: Tamil
 #: Nadu as a State has no date. Rule 277(3) of the Tamil Nadu Urban Local Bodies Rules, 2023 (stored, read 27-12-2026): the employer pays the
@@ -828,6 +858,24 @@ def professional_tax_dates(state: str, financial_year_end: int, how_often: Optio
                 due = date(ry, rm, 15) if (ry, rm) >= _MH_DAY_15_FROM else last_day_of_month(ry, rm)
                 add(PT_MONTHLY, "tax and return", date(wy, wm, 1), last_day_of_month(wy, wm), due, statute)
         return out
+    if state == "PB":
+        add(PT_YEARLY, "yearly return", date(y - 1, 4, 1), date(y, 3, 31), date(y, 4, 30), "Rule 10, Punjab State Development Tax Rules, 2018")
+        return out
+    if state == "TR":
+        for wy, wm in fy:
+            add(PT_MONTHLY, "tax and return", date(wy, wm, 1), last_day_of_month(wy, wm), last_day_of_month(*next_month(wy, wm)),
+                "Rule 12, Tripura Professions, Trades, Callings and Employments Taxation Rules, 1998")
+        return out
+    if state in ("JH", "MP"):
+        for qy, qm in fy[2::3]:                                 # the last month of each quarter
+            label, statute = (("tax", "Sections 5 and 6, Jharkhand Tax on Professions, Trades, Callings and Employments Act, 2011") if state == "JH" else
+                              ("quarterly return", "Rule 11, Madhya Pradesh Vritti Kar Niyam, 1995"))
+            add(PT_QUARTERLY, label, date(qy, qm - 2, 1), last_day_of_month(qy, qm), nth_of_month(*next_month(qy, qm), 15), statute)
+        if state == "MP":
+            for wy, wm in fy:
+                add(PT_MONTHLY, "tax", date(wy, wm, 1), last_day_of_month(wy, wm), nth_of_month(*next_month(wy, wm), 10),
+                    "Section 12(2), Madhya Pradesh Vritti Kar Adhiniyam, 1995")
+        return sorted(out, key=lambda d: d["due_date"])
     days, monthly_statute, yearly_due, yearly_statute = {
         "KA": (20, "Section 6A, Karnataka Tax on Professions, Trades, Callings and Employments Act, 1976",
                date(y, 3, 31) + timedelta(days=60),
@@ -853,7 +901,7 @@ def professional_tax_date_for_month(state: str, wage_year: int, wage_month: int,
     rows = professional_tax_dates(state, professional_tax_year_end(state, wage_year, wage_month), how_often)
     start = date(wage_year, wage_month, 1)
     monthly = next((r for r in rows if r["kind"] == PT_MONTHLY and r["period_start"] == start), None)
-    if monthly or state != "MH":
+    if monthly or state not in ("MH", "JH"):
         return monthly
     return next((r for r in rows if r["period_start"] <= start <= r["period_end"]), None)
 

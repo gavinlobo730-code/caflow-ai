@@ -5,7 +5,7 @@
  *
  * WHY THIS SCREEN EXISTS
  *   Professional tax is set by each state, by its own notification on its own
- *   cycle. The software has slabs built in for FOUR states and, for any other
+ *   cycle. The software has the rates of some states built in and, for any other
  *   state it lists as levying the tax, reports a gap on the payroll run rather
  *   than deducting zero in silence: a nil nobody can see is the fault.
  *

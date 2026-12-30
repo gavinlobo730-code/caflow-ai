@@ -43,6 +43,8 @@ DEADLINE_KINDS: dict[str, str] = {
     "PT_MH_YEARLY_DEPOSIT": "Yearly professional tax, Maharashtra",
     "PT_KA_RETURN": "Yearly professional tax return, Karnataka",
     "PT_WB_RETURN": "Yearly professional tax return, West Bengal",
+    "PT_MP_RETURN": "Quarterly professional tax return, Madhya Pradesh",
+    "PT_PB_RETURN": "Yearly professional tax return, Punjab",
     "LABOUR_ANNUAL_RETURN": "Yearly labour return (Form XXIII)",
 }
 

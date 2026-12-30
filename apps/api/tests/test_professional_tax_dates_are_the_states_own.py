@@ -19,7 +19,7 @@ import services.compliance_obligation_service as ob
 from domain import compliance_engine as ce
 from domain.compliance_names import OBLIGATION_NAMES
 from domain.payroll import handoff
-from domain.payroll.professional_tax import BUILT_IN_SCHEDULES, LEVYING_STATES
+from domain.payroll.professional_tax import LEVYING_STATES, MODELLED_STATES
 from models.payroll import PTRegistrationIn
 from repositories.compliance_records_repository import compliance_records_repo
 
@@ -79,14 +79,14 @@ def test_no_date_is_given_where_none_is_known():
     assert ce.professional_tax_dates("GJ", 2027) == [] and ce.professional_tax_dates("TN", 2027) == []
     assert ce.professional_tax_dates("MH", 2019, ce.PT_YEARLY) == []
     for code in ce.PT_DATED_STATES:
-        assert code in BUILT_IN_SCHEDULES, "a state with dates and no rates would date a deduction the payroll cannot make"
+        assert code in MODELLED_STATES, "a state with dates and no rates would date a deduction the payroll cannot make"
         assert LEVYING_STATES[code] == ce.PT_DATED_STATES[code]
 
 
 # ── the calendar ──────────────────────────────────────────────────────────────
 
 def test_every_dated_row_has_a_key_a_name_and_its_own_state():
-    want = {(s, k) for s in ce.PT_DATED_STATES for k in (ce.PT_MONTHLY, ce.PT_YEARLY)}
+    want = {(s, r["kind"]) for s in ce.PT_DATED_STATES for how in (ce.PT_MONTHLY, ce.PT_YEARLY) for r in ce.professional_tax_dates(s, 2027, how)}
     assert set(ob.PT_OBLIGATION_TYPES) == want and len(set(ob.PT_OBLIGATION_TYPES.values())) == len(want)
     for (state, _kind), key in ob.PT_OBLIGATION_TYPES.items():
         assert key.startswith(f"PT_{state}_") and ce.PT_DATED_STATES[state] in OBLIGATION_NAMES[key]

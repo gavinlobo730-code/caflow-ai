@@ -46,9 +46,8 @@ def _code(path: Path) -> str:
     return re.sub(r"(?m)^\s*//.*$", "", src)
 
 
-#: The states that charge it today, have no rates built in and whose own text has not been read. One whose text has been read says what it says
-#: (`READ_AND_NOT_A_SLAB`, held to its Act by tests/test_a_state_that_ended_its_professional_tax_is_not_a_missed_deduction.py).
-UNBUILT = sorted(set(pt.levying_states()) - set(pt.MODELLED_STATES) - set(pt.READ_AND_NOT_A_SLAB))
+#: The states that charge it today and have no rates built in.
+UNBUILT = sorted(set(pt.levying_states()) - set(pt.MODELLED_STATES))
 
 
 def test_the_sweep_has_something_to_look_at():

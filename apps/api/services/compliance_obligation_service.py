@@ -90,7 +90,7 @@ RETURN_OBLIGATION_TYPES = frozenset({
     "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ",
     "ITR",
     "MCA_ADT1", "MCA_AOC4", "MCA_MGT7", "LLP_FORM_8", "LLP_FORM_11",
-    "PT_MH_YEARLY_DEPOSIT", "PT_KA_RETURN", "PT_WB_RETURN", "LABOUR_ANNUAL_RETURN",
+    "PT_MH_YEARLY_DEPOSIT", "PT_KA_RETURN", "PT_WB_RETURN", "PT_MP_RETURN", "PT_PB_RETURN", "LABOUR_ANNUAL_RETURN",
 })
 
 
@@ -808,11 +808,14 @@ def _professional_tax_obligations(financial_year: str, states: Optional[list[PtS
             continue
         for d in ce.professional_tax_dates(st.state, fy_end_year(financial_year), how_often):
             start, end = d["period_start"], d["period_end"]
-            when = (f"{month_name[start.month]} {start.year}" if d["kind"] == ce.PT_MONTHLY else f"FY {financial_year}")
+            when = {ce.PT_MONTHLY: f"{month_name[start.month]} {start.year}", ce.PT_QUARTERLY: f"{month_name[start.month]} to {month_name[end.month]} {end.year}",
+                    ce.PT_YEARLY: f"FY {financial_year}"}[d["kind"]]
             specs.append(_spec(PT_OBLIGATION_TYPES[(st.state, d["kind"])], "Payroll",
                                f"Professional tax {name}, {d['label']} {when}", start, end, d["due_date"]))
         if st.state == "WB":
             gaps.append(PT_WEST_BENGAL_NOTE)
+        if st.state in ce.PT_NOTES:
+            gaps.append(ce.PT_NOTES[st.state])
     if unread:
         gaps.append(f"Professional tax for {_names_of_states(unread)} has no date here: each state fixes its own, and only those of "
                     f"{_names_of_states(sorted(ce.PT_DATED_STATES))}, and Greater Chennai's, have been read. Take the date from the state's own notification.")

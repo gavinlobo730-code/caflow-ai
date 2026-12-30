@@ -77,6 +77,7 @@ from typing import Optional
 from domain.income_tax.itr_engine import (
     Deductions80C, Deductions80D, HRADetails, ITRComputeRequest, ITREngine,
 )
+from domain.income_tax.statutory_rates import rates_for
 from domain.payroll import age as age_domain
 from domain.money_sentence import rupee_text
 from domain.pan import is_pan
@@ -578,6 +579,18 @@ def withholding_tax_paise(*, month: Optional[int] = None, **kwargs) -> int:
     """
     before = _tax_with_other_income_paise(**kwargs)
     return max(0, before - other_tax_credit_paise(kwargs.get("decl"), month))
+
+
+def estimated_taxable_income(**kwargs) -> tuple[int, int]:
+    """(the year's taxable income, the income on which no income tax is charged), both as the employer estimates them to deduct tax and under the regime it
+    deducts under. For Punjab's development tax, which is due only from somebody above that income (POST-A-935). The caller leaves professional tax out."""
+    req = _build_request(**kwargs)
+    decl = kwargs.get("decl")
+    if decl is not None:
+        req.other_income_paise = max(0, decl.other_income_declared_paise)
+        req.house_property_income_paise = -max(0, decl.house_property_loss_declared_paise)
+    slabs = ITREngine._slabs_for(rates_for(req.fy), req.use_new_regime, req.is_senior_citizen, req.is_very_senior_citizen)
+    return ITREngine().compute(req).taxable_income_paise, ITREngine._basic_exemption_paise(slabs)
 
 
 def _tax_with_other_income_paise(**kwargs) -> int:
