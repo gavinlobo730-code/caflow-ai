@@ -3,6 +3,9 @@
 CGST s.34(1) and (3) have a registered person issue a credit or debit note to the recipient, and Rule 53(1A) lists what it holds. The product numbered, posted and
 returned them, and there was nothing to give the customer. The page is `invoice_pdf_service.build_note_pdf`; this reads the note, its lines, both parties and the
 invoice it corrects, each under the firm and the note's own client.
+
+A note is in the currency of its invoice (POST-A-585), and the page is in rupees as the invoice's own is: its lines are converted by the header's rate and the line under
+the figures says what the note comes to in that currency.
 """
 from __future__ import annotations
 
@@ -12,6 +15,9 @@ from fastapi import HTTPException
 from fastapi.responses import Response
 
 from core.supabase_client import get_supabase
+from domain.currency.document_currency import document_currency_from_row
+from domain.currency.lines_in_rupees import in_rupees, is_foreign
+from domain.money_text import minor_units_text
 from services import invoice_pdf_service as pdf
 
 STILL_A_DRAFT = "Issue the note first. A draft has no number of its own yet, and nothing has been posted for it."
@@ -33,6 +39,14 @@ def _debit_note(db, note_id: str, firm_id: str) -> tuple[Optional[dict], list[di
         return None, []
     lines = db.table("sales_debit_note_lines").select("*").eq("debit_note_id", note_id).order("sort_order").execute().data or []
     return {**note, "invoice_no": note.get("debit_note_no"), "invoice_date": note.get("debit_note_date")}, lines
+
+
+def _in_its_invoices_currency(db, note: dict) -> Optional[str]:
+    if not is_foreign(note):
+        return None
+    c = document_currency_from_row(db, note)
+    return (f"In {c.currency}, the currency of the invoice it corrects: {minor_units_text(int(note.get('txn_total') or 0), c.minor_unit)} {c.currency}. "
+            f"The figures above are in rupees, at that invoice's rate of Rs. {c.rate.normalize():f} to 1 {c.currency}.")
 
 
 def _one(query) -> dict[str, Any]:
@@ -59,7 +73,8 @@ def get_note_pdf(kind: str, note_id: str, firm_id: str) -> tuple[bytes, str]:
     against = _one(db.table("client_sales_invoices").select("invoice_no,invoice_date,supply_state_code,delivery_address")
                    .eq("id", note["sales_invoice_id"]).eq("firm_id", firm_id).eq("client_id", client_id)) if note.get("sales_invoice_id") else {}
     supplier = pdf._supplier_under_registration(db, firm_id, client, note.get("registration_gstin"))
-    body = pdf.build_note_pdf(kind, {**note, "amount_paise": note.get("taxable_amount_paise", 0), "supply_state_code": against.get("supply_state_code"), "lines": lines},
+    body = pdf.build_note_pdf(kind, {**note, "amount_paise": note.get("taxable_amount_paise", 0), "supply_state_code": against.get("supply_state_code"), "lines": in_rupees(note, lines),
+                                     "billed_in": _in_its_invoices_currency(db, note)},
                               supplier, customer, against)
     number = str(note.get("invoice_no") or note_id).replace("/", "-")
     return body, f"{kind}-note-{number}.pdf"

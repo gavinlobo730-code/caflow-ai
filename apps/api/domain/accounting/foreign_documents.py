@@ -9,12 +9,11 @@ WHAT WAS WRONG
     the next foreign receipt refused it in words that blamed a rupee shortfall nobody could see.
 
 WHAT THIS DOES, AND WHAT IT DOES NOT
-    One question and the sentences a person reads when the answer is yes. A door asks `billed_in(document)` before it writes
-    anything and refuses with the sentence for its own kind of door. It is a REFUSAL and not a carry: carrying both amounts through a
-    note or a credit needs a foreign amount on the note (a credit note on a foreign invoice is itself in that currency) and a rule for
-    the exchange difference, which is accounting that this product does not hold yet, so the honest answer today is that the
-    document is settled in its own currency. The refusal says so, names the way that works (record the receipt or the payment in the
-    document's currency) and says nothing was written.
+    One question and the sentences a person reads when the answer is yes, for the two doors whose own money is in rupees: a bank line and
+    what a bank line left over as a party's credit. A door asks `billed_in(document)` before it writes anything and refuses with the
+    sentence for its own kind of door, which names the way that works (record the receipt or the payment in the document's currency) and
+    says nothing was written. A credit or debit note no longer needs one: it is in the currency of its document and moves both amounts
+    (POST-A-585, `services/note_settlement_service.py`).
 
     `billed_in` reads `txn_currency`, the column that holds a document's own currency. An absent or blank value is rupees, which is
     what every document written before the multi-currency columns is.
@@ -41,8 +40,8 @@ def refusal_for_a_bank_line(number: str, currency: str, *, is_bill: bool) -> str
     """A bank line in rupees matched one-to-one to a document billed in a foreign currency."""
     act, party = ("payment", "supplier") if is_bill else ("receipt", "customer")
     return (f"{_noun(is_bill)} {number} is billed in {currency}, and a bank line is in rupees. Matching the line to it here would "
-            f"settle its rupee amount and leave its {currency} amount outstanding. Record the {act} in {currency}, with the rate the "
-            f"money moved at, from the {party}'s page. Nothing was posted.")
+            f"settle its rupee amount and leave its {currency} amount outstanding. Open the line, choose to settle {_noun(is_bill).lower()}s, and say how much "
+            f"{currency} it paid; or record the {act} in {currency}, with the rate the money moved at, from the {party}'s page. Nothing was posted.")
 
 
 def refusal_for_a_party_credit(number: str, currency: str, *, is_bill: bool) -> str:
@@ -51,10 +50,3 @@ def refusal_for_a_party_credit(number: str, currency: str, *, is_bill: bool) -> 
     return (f"{_noun(is_bill)} {number} is billed in {currency}, and a party's credit is held in rupees. Applying it here would "
             f"settle the rupee amount and leave the {currency} amount outstanding. Record a {act} in {currency} instead. "
             "Nothing was applied.")
-
-
-def refusal_for_a_note(number: str, currency: str, *, is_bill: bool, note: str) -> str:
-    """A credit or debit note (`note` says which) issued against a document billed in a foreign currency."""
-    return (f"{_noun(is_bill)} {number} is billed in {currency}. A {note} here changes its rupee amount only and would leave its "
-            f"{currency} amount as it was, so the {_noun(is_bill).lower()} would disagree with itself. A {note} against a document "
-            "billed in a foreign currency is not issued here. Nothing was issued.")

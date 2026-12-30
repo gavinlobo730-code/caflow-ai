@@ -67,6 +67,9 @@ TRIGGER = "a_documents_settlement_is_written_by_the_api_only"
 TRIGGER_541 = "a_document_that_is_not_a_draft_keeps_its_particulars"
 MIGRATION = MIGRATIONS / f"{_STEM}.sql"
 ROLLBACK = MIGRATIONS / f"{_STEM}_rollback.sql"
+#: Migration 1006 (POST-A-585) gave the notes and their documents a currency and widened these triggers to its amounts: its own test holds that. This file measures what 544
+#: wrote, so 1006 is taken off the copy it works on.
+LATER_ROLLBACK = next(MIGRATIONS.glob("1006_*_rollback.sql"))
 GUARD_TEST = API_ROOT / "tests" / "test_the_document_header_writers_use_the_privileged_client_and_name_the_firm_and_client.py"
 
 FIRM = "54400000-0000-0000-0000-000000000001"
@@ -272,6 +275,8 @@ def seeded(pg_template):
         pytest.skip("could not create the seeded database")
     d = f"{admin} dbname={name}"
     try:
+        taken_off = _psql_file(d, LATER_ROLLBACK)
+        assert taken_off.returncode == 0, taken_off.stderr
         auth = ", ".join(f"('{a}', '{n}@t.in')" for n, (_i, a, _r) in PEOPLE.items())
         members = ", ".join(f"('{i}', '{FIRM}', '{a}', '{n}@t.in', '{n}', '{r}', true)" for n, (i, a, r) in PEOPLE.items())
         assigned = ", ".join(f"('{FIRM}', '{PEOPLE[n][0]}', '{CLIENT_A}')" for n in CLIENT_A_MEMBERS)
@@ -769,12 +774,13 @@ def test_a_watched_name_that_is_not_a_column_makes_the_trigger_refuse_the_write_
     assert _wrote(_op(world.dsn, "service_role", f"UPDATE purchase_bills SET paid_paise = paid_paise + 1 WHERE id = '{doc}'"))
 
 
-def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_here(world):
+def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_here(pg_template):
     """No trigger function writes a header table, and the only database functions that can are the ones named below, found from their
     SOURCES: by name (a literal INSERT, UPDATE or DELETE against one of the six), and by dynamic SQL (EXECUTE with an INSERT or an
     UPDATE, which names its table in a variable and so is invisible to a name scan: `numbered_document_atomic__unguarded` is one, and
     was the bypass the review found)."""
-    out = _rows(world.dsn, "SELECT json_agg(json_build_object('n', p.proname, 's', p.prosrc, 't', p.prorettype = 'trigger'::regtype))::text "
+    # every file applied, and not this file's own copy, so a function a later migration adds is seen
+    out = _rows(f"{_ADMIN.strip()} dbname={pg_template.name}", "SELECT json_agg(json_build_object('n', p.proname, 's', p.prosrc, 't', p.prorettype = 'trigger'::regtype))::text "
                            "FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prokind = 'f' "
                            "AND p.proname NOT LIKE 't544\\_%'")
     functions = json.loads("".join(row[0] for row in out))
@@ -790,6 +796,8 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
                                                           # executable by the privileged client alone, and asks who is calling first
         "apply_foreign_advance_atomic",                   # migration 955 (POST-A-957): what is left of an advance in a foreign currency is put against a bill or
                                                           # an invoice, paid_paise and status, in the entry's own transaction; the same three facts as the one above
+        "issue_note_atomic",                              # migration 1006 (POST-A-585): a note's issue moves its invoice or bill and marks the note issued in the
+                                                          # entry's own transaction. SECURITY DEFINER, executable by the server alone, and it asks whose client it is
         "move_documents_a_journal_settles",               # migration 983 (POST-B-180): what a manual journal settles is put against the invoice or bill its line
                                                           # names, and given back when the entry is undone. SECURITY DEFINER, executable by nobody: only the two
                                                           # triggers on the journal's own tables call it
@@ -813,6 +821,7 @@ def test_the_functions_that_can_write_a_header_table_are_exactly_the_ones_named_
         "record_challan_lot_atomic",                      # the six header tables; SECURITY INVOKER, executable by the privileged client alone
         "apply_foreign_advance_atomic",                   # migration 955 (POST-A-957): it runs no dynamic SQL; its own comment says who holds EXECUTE. What it writes
                                                           # is in the first set above
+        "issue_note_atomic",                              # migration 1006 (POST-A-585): the same, it runs no dynamic SQL and its own comment says who holds EXECUTE
         "platform_purge_firm_step",                       # migration 822 (POST-A-700): its dynamic INSERT is into platform_purge_broken only; it DELETES a
                                                           # purged firm's rows, as platform_purge_firm does, and writes no header row; service role alone
     }

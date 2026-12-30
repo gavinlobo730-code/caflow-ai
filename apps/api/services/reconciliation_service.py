@@ -30,13 +30,16 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from domain.accounting import control_accounts, journal_exceptions, journal_source, ledger_anomalies
+from core.ist_clock import ist_today
+from domain.accounting import control_accounts, journal_exceptions, journal_source, ledger_anomalies, party_ledger
 from domain.accounting.ledger_choice import LedgerAmbiguous
+from domain.accounting.note_credit import credit_left_on_notes
 from domain.tds import nothing_withheld
 from domain.money_sentence import rupee_text
 from domain.reporting.sources import SupabaseLedgerSource
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
+from services import journal_party_service
 from services.control_ledger_service import resolve_id
 
 _logger = logging.getLogger("caflow.reconciliation")
@@ -265,9 +268,35 @@ def check_inventory_cache_drift(db, firm_id: str, client_id: str, entries) -> li
 _LIVE_INVOICE_STATUSES = ["issued", "partially_paid", "paid"]
 
 
+def _held_against_no_document(db, firm_id: str, client_id: str, *, is_bill: bool) -> int:
+    """What stands in the parties' control account against no invoice or bill, as a sum that LOWERS it: money received or paid before its document, what is left of a note
+    worth more than its document still owed, what a bank line settled beyond its document, and what a manual journal put on a party's account. A note that raises a balance and names no document is the other way.
+
+    Until POST-A-585 the check read documents alone, so a book holding one advance was reported as a critical difference."""
+    if is_bill:
+        advances = fetch_all(lambda: db.table("purchase_payments").select("id, unallocated_paise, is_reversed").eq("firm_id", firm_id).eq("client_id", client_id)
+                             .gt("unallocated_paise", 0), label="reconciliation.payments_on_account")
+        raised = fetch_all(lambda: db.table("purchase_credit_notes").select("id, total_paise, deleted_at").eq("firm_id", firm_id).eq("client_id", client_id)
+                           .eq("status", "issued").is_("purchase_bill_id", "null"), label="reconciliation.credit_notes_on_account")
+    else:
+        advances = fetch_all(lambda: db.table("receipts").select("id, unallocated_paise, is_reversed").eq("firm_id", firm_id).eq("client_id", client_id)
+                             .gt("unallocated_paise", 0), label="reconciliation.receipts_on_account")
+        raised = fetch_all(lambda: db.table("sales_debit_notes").select("id, total_paise, deleted_at").eq("firm_id", firm_id).eq("client_id", client_id)
+                           .eq("status", "issued").is_("sales_invoice_id", "null"), label="reconciliation.debit_notes_on_account")
+    journals = journal_party_service.on_account(db, firm_id, client_id, party_ledger.VENDOR if is_bill else party_ledger.CUSTOMER, ist_today().isoformat())
+    over = fetch_all(lambda: db.table("party_credit_balances").select("id, balance_paise").eq("firm_id", firm_id).eq("client_id", client_id)
+                     .eq("party_type", "vendor" if is_bill else "customer").gt("balance_paise", 0), label="reconciliation.credit_balances")
+    return (sum(int(a.get("unallocated_paise") or 0) for a in advances if not a.get("is_reversed"))
+            + sum(int(b.get("balance_paise") or 0) for b in over)
+            + sum(n["left_paise"] for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill))
+            + sum(j["lowers_paise"] for j in journals)
+            - sum(int(n.get("total_paise") or 0) for n in raised if not n.get("deleted_at")))
+
+
 def check_ar_subledger_vs_gl(db, firm_id: str, client_id: str, entries) -> list[dict]:
     """GL Trade Receivables balance must equal the sum of what is still open on
-    the client's live sales invoices (total - paid - credited + debit notes)."""
+    the client's live sales invoices (total - paid - credited + debit notes),
+    less what its customers hold against no invoice."""
     try:
         account_id = resolve_id(db, firm_id=firm_id, client_id=client_id, ledger=control_accounts.AR)
     except LedgerAmbiguous as two:
@@ -286,13 +315,13 @@ def check_ar_subledger_vs_gl(db, firm_id: str, client_id: str, entries) -> list[
         int(i.get("total_paise") or 0) - int(i.get("paid_paise") or 0)
         - int(i.get("credited_paise") or 0) + int(i.get("debit_note_paise") or 0)
         for i in invoices
-    )
+    ) - _held_against_no_document(db, firm_id, client_id, is_bill=False)
     diff = gl_paise - subledger_paise
     if diff != 0:
         return [_finding(
             "ar_subledger_vs_gl", "warning" if abs(diff) < 100_000 else "critical",
-            f"GL Trade Receivables ({rupee_text(gl_paise)}) does not match the sum of outstanding "
-            f"sales invoices ({rupee_text(subledger_paise)}) — off by {rupee_text(diff)}.",
+            f"GL Trade Receivables ({rupee_text(gl_paise)}) does not match what the sales invoices "
+            f"still owe, less what customers have in credit ({rupee_text(subledger_paise)}) — off by {rupee_text(diff)}.",
             amount_paise=diff, gl_paise=gl_paise, subledger_paise=subledger_paise,
         )]
     return []
@@ -318,13 +347,13 @@ def check_ap_subledger_vs_gl(db, firm_id: str, client_id: str, entries) -> list[
         int(b.get("net_payable_paise") or 0) - int(b.get("paid_paise") or 0)
         - int(b.get("debited_paise") or 0) + int(b.get("credit_note_paise") or 0)
         for b in bills
-    )
+    ) - _held_against_no_document(db, firm_id, client_id, is_bill=True)
     diff = gl_paise - subledger_paise
     if diff != 0:
         return [_finding(
             "ap_subledger_vs_gl", "warning" if abs(diff) < 100_000 else "critical",
-            f"GL Trade Payables ({rupee_text(gl_paise)}) does not match the sum of outstanding "
-            f"purchase bills ({rupee_text(subledger_paise)}) — off by {rupee_text(diff)}.",
+            f"GL Trade Payables ({rupee_text(gl_paise)}) does not match what the purchase bills "
+            f"still owe, less what is held with suppliers in advance or credit ({rupee_text(subledger_paise)}) — off by {rupee_text(diff)}.",
             amount_paise=diff, gl_paise=gl_paise, subledger_paise=subledger_paise,
         )]
     return []

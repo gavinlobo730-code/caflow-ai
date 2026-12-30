@@ -96,7 +96,7 @@ from routers import purchase_cycle  # PUR-25 — purchase order, goods receipt, 
 from routers import recurring_journals
 from routers import narration_templates
 from routers import compliance_ops
-from routers import purchase_bills, purchase_payments, foreign_advances, document_intelligence_v1, llp_annual
+from routers import purchase_bills, purchase_payments, foreign_advances, note_currency, document_intelligence_v1, llp_annual
 from routers import party_credits
 from routers import gst_workspace, tds_workspace, mca_workspace, document_intelligence_v2
 from routers import payroll, payroll_increment, payroll_lwf, payroll_employer_nps, payroll_pf_terms, payroll_portal_invites, payroll_claims, payroll_leave, payroll_pay_heads, payroll_pf_rate, payroll_voluntary_pf, fixed_assets, banking
@@ -533,6 +533,7 @@ app.include_router(bill_uploads.router, dependencies=_STAFF)
 app.include_router(purchase_bills.router, dependencies=_STAFF)
 app.include_router(purchase_payments.router, dependencies=_STAFF)
 app.include_router(foreign_advances.router, dependencies=_STAFF)
+app.include_router(note_currency.router, dependencies=_STAFF)
 app.include_router(llp_annual.router, dependencies=_STAFF)
 app.include_router(party_credits.router, dependencies=_STAFF)
 app.include_router(document_intelligence_v1.router, dependencies=_STAFF)

@@ -10,7 +10,7 @@ import os
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Any, Callable, Mapping, Optional
+from typing import Mapping, Optional
 
 from fastapi import HTTPException
 
@@ -19,7 +19,7 @@ from fastapi import HTTPException
 # providers are imported lazily in exchange_rate_service() to keep the hot path light.
 from core.ist_clock import _as_ist_date, month_end_date, ist_today
 from domain.day_text import day_text
-from services import control_ledger_service, income_ledger
+from services import control_ledger_service, income_ledger, note_journal, note_kinds
 from services.ledger_door import carry_over_rpc, ledger_rpc
 from core.db_paging import fetch_all
 from core.observability import capture_posting_failure
@@ -29,7 +29,8 @@ from domain.accounting import centre_legs, control_accounts, journal_figures, jo
 from domain.accounting.journal_parties import NAMES as LINE_NAMES
 from domain.accounting.ledger_choice import LedgerError
 from domain.accounting.voucher_numbers import cited_as
-from domain.gst import note_blocked_credit, tax_control_accounts
+from domain.accounting.what_a_note_moves import Moves, of_a_note
+from domain.gst import tax_control_accounts
 from domain.sales import issue_readiness
 from domain.tds.provisions import salary_words, section_words
 from domain.currency.rate_types import DEFAULT_RATE_TYPE, is_valid_rate_type
@@ -429,10 +430,7 @@ class Phase2JournalService:
             _logger.error("journal_for_receipt error: %s", e)
             raise
 
-    def journal_for_credit_note(
-        self, cn: dict, firm_id: str, client_id: str,
-        *, created_by: Optional[str] = None,
-    ) -> Optional[str]:
+    def journal_for_credit_note(self, cn: dict, firm_id: str, client_id: str, *, created_by: Optional[str] = None, moves: Optional[Moves] = None, issues: Optional[dict] = None) -> Optional[str]:
         """
         Dr Sales Returns (Sales Revenue account) = taxable_amount_paise
         Dr GST Output Tax Payable (CGST/SGST/IGST) — per-head accounts
@@ -441,177 +439,22 @@ class Phase2JournalService:
         CGST Act §34: Credit notes for reduction in taxable value.
         IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_credit_note: %s", cn.get("credit_note_no"))
-            return None
+        return self._journal_for_a_note(note_kinds.CREDIT_NOTE, cn, firm_id, client_id, created_by=created_by, moves=moves, issues=issues)
 
-        try:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-
-            sales_id = self._find_account(
-                db, firm_id, client_id, "%Sales%", system_key="revenue"
-            )
-            receivables_id = self._find_account(
-                db, firm_id, client_id, "%Trade Receivable%", system_key="ar"
-            )
-
-            # Taken back from the ledgers the lines name, which are the invoice's own unless a line says otherwise (POST-B-177).
-            lines = [
-                {"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": value, "credit_paise": 0, "narration": "Sales returns — credit note"}
-                for leg, value in income_ledger.legs_of(cn, sales_id, lambda: db.table("credit_note_lines").select("id, income_account_id, cost_centre_id, taxable_amount_paise").eq("credit_note_id", cn["id"])).items()
-            ]
-
-            # CGST Act §34: per-head GST reversal matches the original posting heads.
-            if cn.get("cgst_paise", 0) > 0:
-                cgst_id = self._find_account(
-                    db, firm_id, client_id, "%GST Output%", system_key="gst_cgst"
-                )
-                lines.append({
-                    "account_id": cgst_id,
-                    "debit_paise": cn["cgst_paise"],
-                    "credit_paise": 0,
-                    "narration": "CGST output tax reversed",
-                })
-            if cn.get("sgst_paise", 0) > 0:
-                sgst_id = self._find_account(
-                    db, firm_id, client_id, "%GST Output%", system_key="gst_sgst"
-                )
-                lines.append({
-                    "account_id": sgst_id,
-                    "debit_paise": cn["sgst_paise"],
-                    "credit_paise": 0,
-                    "narration": "SGST output tax reversed",
-                })
-            if cn.get("igst_paise", 0) > 0:
-                igst_id = self._find_account(
-                    db, firm_id, client_id, "%GST Output%", system_key="gst_igst"
-                )
-                lines.append({
-                    "account_id": igst_id,
-                    "debit_paise": cn["igst_paise"],
-                    "credit_paise": 0,
-                    "narration": "IGST output tax reversed",
-                })
-
-            # Compensation cess reversed to its OWN liability, the ledger the invoice
-            # credited (Compensation Act s.11(2) proviso: this cess is never set off
-            # against GST). `total_paise` includes it (migration 615), so a note that
-            # carries cess and no leg for it would not balance.
-            if int(cn.get("cess_paise") or 0) > 0:
-                lines.append({
-                    "account_id": self._find_account(
-                        db, firm_id, client_id, "%Compensation Cess Payable%",
-                        system_key="gst_cess_output"),
-                    "debit_paise": int(cn["cess_paise"]),
-                    "credit_paise": 0,
-                    "narration": "Compensation cess reversed — Compensation Act s.8",
-                })
-
-            lines.append({
-                "account_id": receivables_id,
-                "debit_paise": 0,
-                "credit_paise": cn["total_paise"],
-                "narration": "Trade receivable reduced by credit note",
-            })
-
-            return self._create_journal(
-                created_by=created_by,
-                db=db,
-                firm_id=firm_id,
-                client_id=client_id,
-                entry_date=cn.get("credit_note_date", str(ist_today())),
-                reference_no=cn["credit_note_no"],
-                narration=f"Credit note {cn['credit_note_no']} — CGST Act §34",
-                entry_type="Journal",
-                lines=lines,
-                source_type=JS.CREDIT_NOTE, source_id=cn.get("id"),
-            )
-        except ValueError:
-            raise
-        except Exception as e:
-            # task #103: align with journal_for_sales_invoice (F7/R2.9) — do not
-            # swallow unexpected errors into a None "silent failure"; re-raise so
-            # the caller surfaces a real error instead of a misleading generic one.
-            _logger.error("journal_for_credit_note error: %s", e, exc_info=True)
-            raise
-
-    def journal_for_debit_note(
-        self, dn: dict, firm_id: str, client_id: str,
-        *, created_by: Optional[str] = None,
-    ) -> Optional[str]:
+    def journal_for_debit_note(self, dn: dict, firm_id: str, client_id: str, *, created_by: Optional[str] = None, moves: Optional[Moves] = None, issues: Optional[dict] = None) -> Optional[str]:
         """
         Vendor-side purchase return (mirror of the credit note on the AP side):
         Dr Trade Payables      = total_paise         (we owe the vendor less)
         Cr Purchases/Expense   = taxable_amount_paise (reverse the expense)
         Cr GST Input Tax Credit (CGST/SGST/IGST)     (reverse the ITC claimed)
         Cr Compensation Cess Input Credit = cess_paise (its own ledger, migration 615)
+        Under reverse charge the vendor charged no tax, so total_paise is the taxable value and
+        Dr GST Output Tax Payable (CGST/SGST/IGST)   (no longer owed on this purchase)
         CGST Act §34: debit notes for reduction in value/tax.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_debit_note: %s", dn.get("debit_note_no"))
-            return None
+        return self._journal_for_a_note(note_kinds.DEBIT_NOTE, dn, firm_id, client_id, created_by=created_by, moves=moves, issues=issues)
 
-        try:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-
-            payables_id = self._find_account(
-                db, firm_id, client_id, "%Trade Payable%", system_key="ap"
-            )
-            purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
-
-            # CGST Act s.17(5) (POST-A-459, migration 685): the tax on a line marked blocked was never credit, so the bill put it on
-            # the cost; the note takes it back off the cost, and the credit ledgers move by the creditable tax only, as the bill's did.
-            blocked = note_blocked_credit.blocked_of(dn)
-            lines = [{
-                "account_id": payables_id,
-                "debit_paise": dn["total_paise"],
-                "credit_paise": 0,
-                "narration": "Trade payable reduced by debit note",
-            }, *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": 0, "credit_paise": value, "narration": "Purchase returns — debit note"}
-                 for leg, value in centre_legs.in_one_ledger(self._purchase_note_lines(dn, lambda note: db.table("debit_note_lines").select("id, cost_centre_id, taxable_amount_paise, itc_eligible, cgst_paise, sgst_paise, igst_paise, cess_paise").eq("debit_note_id", note)), purchases_id,
-                                                             int(dn["taxable_amount_paise"]) + sum(blocked.values())).items())]
-            lines += self.input_tax_lines(
-                db, firm_id, client_id, {h: int(dn.get(f"{h.lower()}_paise") or 0) - blocked[h.lower()] for h in tax_control_accounts.INPUT_HEAD_KEYS},
-                side="credit_paise", narration="GST input tax credit reversed")
-            # The cess credit the bill took goes back to its OWN asset (Compensation
-            # Act s.11(2) proviso), the ledger the bill debited; a blocked line's cess was cost.
-            cess_reversed = int(dn.get("cess_paise") or 0) - blocked["cess"]
-            if cess_reversed > 0:
-                lines.append({
-                    "account_id": self._find_account(
-                        db, firm_id, client_id, "%Compensation Cess Input%",
-                        system_key="gst_cess_input"),
-                    "debit_paise": 0,
-                    "credit_paise": cess_reversed,
-                    "narration": "Compensation cess input credit reversed — Compensation Act s.8",
-                })
-
-            return self._create_journal(
-                created_by=created_by,
-                db=db,
-                firm_id=firm_id,
-                client_id=client_id,
-                entry_date=dn.get("debit_note_date", str(ist_today())),
-                reference_no=dn["debit_note_no"],
-                narration=f"Debit note {dn['debit_note_no']} — CGST Act §34",
-                entry_type="Journal",
-                lines=lines,
-                source_type=JS.DEBIT_NOTE, source_id=dn.get("id"),
-            )
-        except ValueError:
-            raise
-        except Exception as e:
-            # task #103: align with journal_for_sales_invoice (F7/R2.9) — see
-            # journal_for_credit_note's comment above.
-            _logger.error("journal_for_debit_note error: %s", e, exc_info=True)
-            raise
-
-    def journal_for_sales_debit_note(
-        self, dn: dict, firm_id: str, client_id: str,
-        *, created_by: Optional[str] = None,
-    ) -> Optional[str]:
+    def journal_for_sales_debit_note(self, dn: dict, firm_id: str, client_id: str, *, created_by: Optional[str] = None, moves: Optional[Moves] = None, issues: Optional[dict] = None) -> Optional[str]:
         """
         Sales-side value/tax INCREASE — the mirror image of journal_for_credit_note:
         Dr Trade Receivables    = total_paise         (customer owes us MORE)
@@ -621,95 +464,9 @@ class Phase2JournalService:
         CGST Act §34(3): debit notes for an increase in taxable value or tax charged.
         IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_sales_debit_note: %s", dn.get("debit_note_no"))
-            return None
+        return self._journal_for_a_note(note_kinds.SALES_DEBIT_NOTE, dn, firm_id, client_id, created_by=created_by, moves=moves, issues=issues)
 
-        try:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-
-            receivables_id = self._find_account(
-                db, firm_id, client_id, "%Trade Receivable%", system_key="ar"
-            )
-            sales_id = self._find_account(
-                db, firm_id, client_id, "%Sales%", system_key="revenue"
-            )
-
-            lines = [{
-                "account_id": receivables_id,
-                "debit_paise": dn["total_paise"],
-                "credit_paise": 0,
-                "narration": "Trade receivable increased by debit note",
-            }, *({"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": 0, "credit_paise": value, "narration": "Additional sales — debit note"}
-                 for leg, value in income_ledger.legs_of(dn, sales_id, lambda: db.table("sales_debit_note_lines").select("id, income_account_id, cost_centre_id, taxable_amount_paise").eq("debit_note_id", dn["id"])).items())]
-
-            if dn.get("cgst_paise", 0) > 0:
-                cgst_id = self._find_account(
-                    db, firm_id, client_id, "%GST Output%", system_key="gst_cgst"
-                )
-                lines.append({
-                    "account_id": cgst_id,
-                    "debit_paise": 0,
-                    "credit_paise": dn["cgst_paise"],
-                    "narration": "CGST output tax — additional",
-                })
-            if dn.get("sgst_paise", 0) > 0:
-                sgst_id = self._find_account(
-                    db, firm_id, client_id, "%GST Output%", system_key="gst_sgst"
-                )
-                lines.append({
-                    "account_id": sgst_id,
-                    "debit_paise": 0,
-                    "credit_paise": dn["sgst_paise"],
-                    "narration": "SGST output tax — additional",
-                })
-            if dn.get("igst_paise", 0) > 0:
-                igst_id = self._find_account(
-                    db, firm_id, client_id, "%GST Output%", system_key="gst_igst"
-                )
-                lines.append({
-                    "account_id": igst_id,
-                    "debit_paise": 0,
-                    "credit_paise": dn["igst_paise"],
-                    "narration": "IGST output tax — additional",
-                })
-            # Additional compensation cess, to its OWN liability (Compensation Act
-            # s.11(2) proviso), as the invoice's own cess was.
-            if int(dn.get("cess_paise") or 0) > 0:
-                lines.append({
-                    "account_id": self._find_account(
-                        db, firm_id, client_id, "%Compensation Cess Payable%",
-                        system_key="gst_cess_output"),
-                    "debit_paise": 0,
-                    "credit_paise": int(dn["cess_paise"]),
-                    "narration": "Compensation cess payable — additional, Compensation Act s.8",
-                })
-
-            return self._create_journal(
-                created_by=created_by,
-                db=db,
-                firm_id=firm_id,
-                client_id=client_id,
-                entry_date=dn.get("debit_note_date", str(ist_today())),
-                reference_no=dn["debit_note_no"],
-                narration=f"Sales debit note {dn['debit_note_no']} — CGST Act §34(3)",
-                entry_type="Journal",
-                lines=lines,
-                source_type=JS.SALES_DEBIT_NOTE, source_id=dn.get("id"),
-            )
-        except ValueError:
-            raise
-        except Exception as e:
-            # task #103: align with journal_for_sales_invoice (F7/R2.9) — see
-            # journal_for_credit_note's comment above.
-            _logger.error("journal_for_sales_debit_note error: %s", e, exc_info=True)
-            raise
-
-    def journal_for_purchase_credit_note(
-        self, cn: dict, firm_id: str, client_id: str,
-        *, created_by: Optional[str] = None,
-    ) -> Optional[str]:
+    def journal_for_purchase_credit_note(self, cn: dict, firm_id: str, client_id: str, *, created_by: Optional[str] = None, moves: Optional[Moves] = None, issues: Optional[dict] = None) -> Optional[str]:
         """
         Purchase-side value/tax INCREASE — the mirror image of journal_for_debit_note
         (a vendor undercharged us; we owe them more):
@@ -717,75 +474,39 @@ class Phase2JournalService:
         Dr GST Input Tax Credit (CGST/SGST/IGST)      (additional ITC claimed)
         Dr Compensation Cess Input Credit = cess_paise (its own ledger, migration 615)
         Cr Trade Payables      = total_paise           (we owe the vendor more)
+        and under reverse charge Cr GST Output Tax Payable, total_paise being the taxable value alone.
         CGST Act §34(3): debit notes for an increase in value/tax — issued by the
         vendor; this is our own AP-side record of it, mirroring how the existing
         Purchase Debit Note already records the vendor's §34(1) reduction.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_purchase_credit_note: %s", cn.get("credit_note_no"))
-            return None
+        return self._journal_for_a_note(note_kinds.PURCHASE_CREDIT_NOTE, cn, firm_id, client_id, created_by=created_by, moves=moves, issues=issues)
 
+    def _journal_for_a_note(self, kind: note_kinds.NoteKind, note: dict, firm_id: str, client_id: str, *, created_by: Optional[str],
+                            moves: Optional[Moves], issues: Optional[dict] = None) -> Optional[str]:
+        """`services/note_journal` builds the entry of all four. `moves` is what the note does to its document, worked out by `services/note_settlement_service`; a note in
+        rupees moves its own total whatever that was, so a caller that has none may leave it out. `issues` makes the posting the note's issue: the document moves, the
+        exchange difference is kept and the note is marked issued in the same transaction."""
+        if _USE_MOCK:
+            _logger.info("[MOCK] journal_for_%s: %s", kind.kind, note.get(kind.number))
+            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
-
-            payables_id = self._find_account(
-                db, firm_id, client_id, "%Trade Payable%", system_key="ap"
-            )
-            purchases_id = self._find_account(db, firm_id, client_id, "%Purchase%")
-
-            # CGST Act s.17(5) (POST-A-459, migration 685): the tax on a line marked blocked is cost, as on the bill, and only the
-            # creditable tax reaches the credit ledgers.
-            blocked = note_blocked_credit.blocked_of(cn)
-            lines = [{"account_id": leg.account, "cost_centre_id": leg.centre, "debit_paise": value, "credit_paise": 0, "narration": "Additional purchases — credit note"}
-                     for leg, value in centre_legs.in_one_ledger(self._purchase_note_lines(cn, lambda note: db.table("purchase_credit_note_lines").select("id, cost_centre_id, taxable_amount_paise, itc_eligible, cgst_paise, sgst_paise, igst_paise, cess_paise").eq("credit_note_id", note)), purchases_id,
-                                                                 int(cn["taxable_amount_paise"]) + sum(blocked.values())).items()]
-            lines += self.input_tax_lines(
-                db, firm_id, client_id, {h: int(cn.get(f"{h.lower()}_paise") or 0) - blocked[h.lower()] for h in tax_control_accounts.INPUT_HEAD_KEYS},
-                side="debit_paise", narration="GST input tax credit — additional")
-            # Additional cess credit, to its OWN asset (Compensation Act s.11(2)
-            # proviso), as the bill's own cess credit was; a blocked line's cess is cost.
-            cess_claimed = int(cn.get("cess_paise") or 0) - blocked["cess"]
-            if cess_claimed > 0:
-                lines.append({
-                    "account_id": self._find_account(
-                        db, firm_id, client_id, "%Compensation Cess Input%",
-                        system_key="gst_cess_input"),
-                    "debit_paise": cess_claimed,
-                    "credit_paise": 0,
-                    "narration": "Compensation cess input credit — additional, Compensation Act s.8",
-                })
-            lines.append({
-                "account_id": payables_id,
-                "debit_paise": 0,
-                "credit_paise": cn["total_paise"],
-                "narration": "Trade payable increased by credit note",
-            })
-
+            moved = moves or of_a_note(note, None, lowers=kind.lowers, is_bill=kind.is_bill)
+            lines = note_journal.lines_for(self, db, kind, note, moved, firm_id, client_id)
+            _ccy = self._currency_kwargs(db, note_journal.taken_at(note), firm_id, client_id, lines)
+            note_journal.in_its_own_total(note, lines)
             return self._create_journal(
-                created_by=created_by,
-                db=db,
-                firm_id=firm_id,
-                client_id=client_id,
-                entry_date=cn.get("credit_note_date", str(ist_today())),
-                reference_no=cn["credit_note_no"],
-                narration=f"Purchase credit note {cn['credit_note_no']} — CGST Act §34(3)",
-                entry_type="Journal",
-                lines=lines,
-                source_type=JS.PURCHASE_CREDIT_NOTE, source_id=cn.get("id"),
-            )
-        except ValueError:
+                created_by=created_by, db=db, firm_id=firm_id, client_id=client_id, entry_date=note.get(kind.dated) or str(ist_today()), reference_no=note[kind.number],
+                narration=note_journal.narration(kind, note), entry_type="Journal", lines=lines, source_type=kind.kind, source_id=note.get("id"), issues_note=issues, **_ccy)
+        except (ValueError, journal_figures.NoteWasOvertaken, journal_figures.NoteNoLongerADraft):
             raise
         except Exception as e:
-            # task #103: align with journal_for_sales_invoice (F7/R2.9) — see
-            # journal_for_credit_note's comment above.
-            _logger.error("journal_for_purchase_credit_note error: %s", e, exc_info=True)
+            # task #103: align with journal_for_sales_invoice (F7/R2.9) — do not
+            # swallow unexpected errors into a None "silent failure"; re-raise so
+            # the caller surfaces a real error instead of a misleading generic one.
+            _logger.error("journal_for_%s error: %s", kind.kind, e, exc_info=True)
             raise
-
-    @staticmethod
-    def _purchase_note_lines(note: dict, lines_of: Callable[[str], Any]) -> list[dict]:
-        """What a purchase note's lines cost and the centre each names; none for a note with no id."""
-        return fetch_all(lambda: lines_of(note["id"]), label="phase2_journal.purchase_note_lines") if note.get("id") else []
 
     def _bill_round_off(self, db, firm_id: str, client_id: str, round_off_paise: int) -> list[dict]:
         if not round_off_paise:
@@ -2688,6 +2409,9 @@ class Phase2JournalService:
         # to the entry, in ONE database transaction (`issue_sales_invoice_atomic`, migration 577), so a failure between the two cannot
         # leave an entry in the ledger behind a draft. Left unset, nothing about the kernel changes.
         issues_invoice: Optional[dict] = None,
+        # POST-A-585: a credit or debit note's issue, by the same rule: its document moves, this entry is posted and the note is marked issued in one transaction
+        # (`issue_note_atomic`, migration 1006). `services/note_settlement_service.py` says what is in it.
+        issues_note: Optional[dict] = None,
     ) -> str:
         """
         Insert a balanced double-entry journal entry and its lines.
@@ -2818,7 +2542,7 @@ class Phase2JournalService:
         already = self._live_entry_for(
             db, firm_id=firm_id, client_id=client_id, entry_date=entry_date, reference_no=reference_no,
             lines=lines, must_match=must_match, source_type=source_type, source_id=source_id, entry_type=entry_type)
-        if already and not issues_invoice:
+        if already and not (issues_invoice or issues_note):
             return already
         # An issue that finds its entry already live (the draft was stranded by an earlier issue, and `must_match` has just proved the
         # entry carries these very figures) still has to mark the invoice issued: it goes on to the database function, whose
@@ -2908,12 +2632,12 @@ class Phase2JournalService:
             # immediately obvious rather than presenting as "every posting is down."
             entry_id = self._post_through_the_ledger_door(
                 db, firm_id=firm_id, client_id=client_id, entry_payload=entry_payload, line_payloads=line_payloads,
-                issues_invoice=issues_invoice, reference_no=reference_no)
+                issues_invoice=issues_invoice, issues_note=issues_note, reference_no=reference_no)
         else:
-            if issues_invoice:
+            if issues_invoice or issues_note:
                 # The invoice's status is written by one door, and a two-statement issue is exactly what this parameter ends: a client
                 # without `rpc` cannot do it, and a double that wants to issue implements the function (tests/e2e_harness.py does).
-                raise RuntimeError("Issuing an invoice needs the database function issue_sales_invoice_atomic: this client has no rpc.")
+                raise RuntimeError("Issuing an invoice or a note needs its database function (issue_sales_invoice_atomic, issue_note_atomic): this client has no rpc.")
             # In-memory test double without rpc — two inserts (trivially atomic in
             # a synchronous fake). Never reached in production (the Supabase client
             # always exposes rpc).
@@ -2939,14 +2663,17 @@ class Phase2JournalService:
         return entry_id
 
     def _post_through_the_ledger_door(self, db, *, firm_id: str, client_id: str, entry_payload: dict, line_payloads: list,
-                                      issues_invoice: Optional[dict], reference_no: str) -> str:
+                                      issues_invoice: Optional[dict], issues_note: Optional[dict] = None, reference_no: str) -> str:
         """The one call to the database's ledger writer, on the privileged client through `services/ledger_door` (POST-A-317), and the
         words for what can go wrong with it. `issues_invoice` makes it the invoice's own function (`issue_sales_invoice_atomic`, migration
-        577), which posts the entry AND marks the invoice issued in one transaction; otherwise it is `post_journal_atomic`.
+        577), which posts the entry AND marks the invoice issued in one transaction, and `issues_note` a note's (`issue_note_atomic`,
+        migration 1006); otherwise it is `post_journal_atomic`.
 
         There is deliberately NO fallback from `post_journal_atomic` to the old two-insert path: it would silently reintroduce the F2
         orphan-header bug migration 152 fixed. A missing function surfaces as a clear, diagnosable error instead of an opaque 500, so a
         migrate-before-deploy mistake is obvious rather than presenting as 'every posting is down'."""
+        if issues_note:
+            return self._issue_the_note(db, issues_note, entry_payload, line_payloads, firm_id=firm_id, client_id=client_id)
         try:
             if issues_invoice:
                 result = ledger_rpc(
@@ -2993,6 +2720,21 @@ class Phase2JournalService:
         if not entry_id:
             raise RuntimeError(f"Failed to post journal for ref={reference_no}")
         return entry_id
+
+    def _issue_the_note(self, db, note: dict, entry_payload: dict, line_payloads: list, *, firm_id: str, client_id: str) -> str:
+        """Post a note's entry through its own function, which moves the document it corrects and marks it issued in the same transaction. The two answers a caller must
+        tell apart from a posting that failed: somebody else moved a figure this was worked out from, and the note is no longer a draft. Nothing was posted in either."""
+        try:
+            out = ledger_rpc(db, "issue_note_atomic", {"p_note": note, "p_entry": entry_payload, "p_lines": line_payloads}, firm_id=firm_id, client_id=client_id).execute().data or {}
+        except Exception as failed:
+            if _sqlstate_of(failed) == "VP001" or "changed while this was being prepared" in str(failed):
+                raise journal_figures.NoteWasOvertaken(str(failed)) from failed
+            if _sqlstate_of(failed) == "55000" and "issue_note_atomic" in str(failed):
+                raise journal_figures.NoteNoLongerADraft(str(failed)) from failed
+            raise
+        if not out.get("journal_entry_id"):
+            raise RuntimeError(f"Failed to post the entry of {entry_payload['reference_no']}")
+        return out["journal_entry_id"]
 
     def carry_over_vouchers(self, db, firm_id: str, client_id: str, job_id: Optional[str], vouchers: list[dict], *, created_by: Optional[str]) -> list[dict]:
         """Post a batch of vouchers of the books a client came from, each whole or not at all, and answer what became of each (POST-C-154).

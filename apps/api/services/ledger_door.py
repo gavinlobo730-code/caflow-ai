@@ -74,7 +74,7 @@ log = logging.getLogger("caflow.ledger_door")
 
 #: the payload each function reads the posting person from, and where the reserved key goes
 _ENTRY_KEY = {"post_journal_atomic": "p_entry", "settle_receipt_atomic": "p_journal_entry", "issue_sales_invoice_atomic": "p_entry",
-              "settle_payment_atomic": "p_journal_entry", "apply_foreign_advance_atomic": "p_apply"}
+              "settle_payment_atomic": "p_journal_entry", "apply_foreign_advance_atomic": "p_apply", "issue_note_atomic": "p_entry"}
 AUDIT_ACTOR_KEY = "audit_actor"
 
 
@@ -122,6 +122,8 @@ def ledger_rpc(db, fn: str, params: dict, *, firm_id: str, client_id: str):
         return client.rpc("settle_payment_atomic", params)
     if fn == "apply_foreign_advance_atomic":
         return client.rpc("apply_foreign_advance_atomic", params)
+    if fn == "issue_note_atomic":
+        return client.rpc("issue_note_atomic", params)
     return client.rpc("settle_receipt_atomic", params)
 
 

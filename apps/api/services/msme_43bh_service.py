@@ -49,7 +49,7 @@ from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import section_43b_h as rule
 from domain.money_sentence import rupee_text
 from services import carried_over_voucher_service, journal_party_service
-from services.bill_payments import iso_day, paid_or_deducted_by_bill
+from services.bill_payments import iso_day, paid_or_deducted_by_bill, set_off_by_a_note
 
 _logger = logging.getLogger("caflow.tax.msme_43bh")
 
@@ -294,5 +294,10 @@ def for_financial_year(db, firm_id: str, client_id: str,
         out["gaps"] = [*out["gaps"], f"{by_journal} bill{' was' if by_journal == 1 else 's were'} settled wholly or partly by a manual journal. A journal does not say "
                                      f"whether the supplier was paid or the sum was given up, so what it settled is counted here as not paid. Where it was a payment or a "
                                      f"set-off, take it out of the disallowance."]
+    by_note = len(set_off_by_a_note(db, firm_id, [b.bill_id for b in result.bills])) if out["applicable"] else 0
+    if by_note:
+        out["gaps"] = [*out["gaps"], f"{by_note} bill{' was' if by_note == 1 else 's were'} settled wholly or partly by what was left of a debit note on another of the "
+                                     f"supplier's bills. No money moved on it, so what it settled is counted here as not paid. Where you take a set-off as payment, take it out of "
+                                     f"the disallowance."]
     out["ca_review_required"] = True
     return out

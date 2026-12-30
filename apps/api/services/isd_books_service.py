@@ -179,11 +179,11 @@ def _notes_under(db, firm_id: str, client_id: str, distributor: reg.Registration
     """(the supplier's credit notes, the supplier's debit notes) recorded under the distributor."""
     returns = fetch_all(lambda: _under(db.table("debit_notes").select(
         "id, vendor_id, purchase_bill_id, debit_note_no, debit_note_date, is_reverse_charge, registration_gstin, taxable_amount_paise, igst_paise, cgst_paise, sgst_paise, cess_paise, "
-        "ineligible_itc_igst_paise, ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, ineligible_itc_cess_paise")
+        "ineligible_itc_igst_paise, ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, ineligible_itc_cess_paise, txn_currency, txn_taxable")
         .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "issued").gte("debit_note_date", since).lte("debit_note_date", end), distributor), label="isd.returns")
     rises = fetch_all(lambda: _under(db.table("purchase_credit_notes").select(
         "id, vendor_id, purchase_bill_id, credit_note_no, credit_note_date, is_reverse_charge, registration_gstin, taxable_amount_paise, igst_paise, cgst_paise, sgst_paise, cess_paise, "
-        "ineligible_itc_igst_paise, ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, ineligible_itc_cess_paise")
+        "ineligible_itc_igst_paise, ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, ineligible_itc_cess_paise, txn_currency, txn_taxable")
         .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "issued").gte("credit_note_date", since).lte("credit_note_date", end), distributor), label="isd.rises")
     return returns, rises
 
@@ -221,8 +221,9 @@ def isd_books(db, firm_id: str, client_id: str, distributor: reg.Registration, s
         "ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, ineligible_itc_cess_paise")
                              .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "cancelled"), "id", list(distributed), label="isd.cancelled_bills")
     bill_lines, note_lines = _lines_of(db, [str(b["id"]) for b in bills], [str(r["id"]) for r in returns], [str(r["id"]) for r in rises])
-    # A bill in another currency keeps its lines in that currency; the return is in rupees.
+    # A bill in another currency keeps its lines in that currency, and so does a note against it; the return is in rupees.
     bill_lines = {str(b["id"]): in_rupees(b, bill_lines.get(str(b["id"]), [])) for b in bills}
+    note_lines = {str(n["id"]): in_rupees(n, note_lines.get(str(n["id"]), [])) for n in [*returns, *rises]}
     return IsdBooks(bills, returns, rises, transfers, cancelled, bill_lines, note_lines, _suppliers(db, firm_id, client_id, [*bills, *returns, *rises, *cancelled]))
 
 

@@ -3313,6 +3313,8 @@ export type AgeingDocument = {
  *  what ties the report to the control account is the ageing total LESS
  *  them. `days_old` is AGE, not lateness: an advance has no due date. */
 export type AgeingAdvance = {
+  /** Which note it is, where it is what is left of an issued one (POST-A-585); null or absent on a receipt or a payment. */
+  kind?: "credit_note" | "debit_note" | null;
   document_id: string;
   document_no: string | null;
   party_id: string | null;

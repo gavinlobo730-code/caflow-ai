@@ -121,7 +121,7 @@ class CreditInTheBills:
                 (grs._issued_debit_notes(self.db, self.firm_id, self.client_id, start, end), "debit_note_lines", "debit_note_id", "debit_note_no", -1),
                 (grs._issued_purchase_credit_notes(self.db, self.firm_id, self.client_id, start, end), "purchase_credit_note_lines", "credit_note_id", "credit_note_no", 1)):
             numbers = {str(d["id"]): str(d.get(number) or d["id"]) for d in docs}
-            lines = self._note_lines(table, fk, numbers)
+            lines = _in_rupees({str(d["id"]): d for d in docs}, self._note_lines(table, fk, numbers), fk)
             items = self._items(lines)
             out += [(self._what(ln, items.get(str(ln.get("service_catalogue_id"))) or {}), numbers[str(ln[fk])], ln, sign)
                     for ln in lines if ln.get("itc_eligible") is not False]

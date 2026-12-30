@@ -15,7 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { baseTotalOfHeads, rateParts, toBaseMinor } from "./currencyPreview.ts";
+import { baseTotalOfHeads, rateGiven, rateParts, toBaseMinor } from "./currencyPreview.ts";
 
 // POST-A-266: the preview is the save's conversion, pinned to the Python by the vectors both suites read.
 const V = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../shared/fx-conversion-vectors.json"), "utf8")) as {
@@ -47,4 +47,14 @@ test("the editors show the save's conversion and no longer multiply the total on
     assert.match(src, /baseTotalOfHeads\(/, f);
     assert.doesNotMatch(src, /estimateBaseMinor|≈ INR total/, f);
   }
+});
+
+test("the rate a bank line gave is its rupees over the currency, whatever that currency's decimals", () => {
+  assert.equal(rateGiven(8_410_00, 100_00, 2), "84.1");              // Rs 8,410 for USD 100
+  assert.equal(rateGiven(8_300_00, 100_00, 2), "83");
+  assert.equal(rateGiven(55_000_00, 100_000, 0), "0.55");            // Rs 55,000 for 1,00,000 yen
+  assert.equal(rateGiven(2_730_00, 10_000, 3), "273");               // Rs 2,730 for 10.000 dinars
+  assert.equal(rateGiven(100_00, 3_00, 2), "33.3333");
+  assert.equal(rateGiven(1_000_00, 10_00, 2), "100");
+  for (const [paise, minor, unit] of [[0, 100, 2], [100, 0, 2], [100, 100, null]] as const) assert.equal(rateGiven(paise, minor, unit), null);
 });

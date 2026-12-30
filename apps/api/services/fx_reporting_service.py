@@ -23,6 +23,10 @@ import logging
 from typing import Optional
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from domain.currency.open_in_currency import what_is_open
+from domain.accounting.what_a_note_moves import OWN_DAY_RATE
+from domain.accounting.note_credit import credit_left_on_notes
+from services.note_kinds import issued_abroad
 from services.statement_currency import with_minor_units
 
 _logger = logging.getLogger("caflow.fx_reporting")
@@ -74,7 +78,8 @@ class FXReportingService:
         def _q():
             return (db.table("client_sales_invoices")
                     .select("id, invoice_no, invoice_date, customer_id, status, total_paise, paid_paise, "
-                            "credited_paise, txn_currency, exchange_rate, txn_total, paid_txn")
+                            "credited_paise, debit_note_paise, outstanding_paise, txn_currency, exchange_rate, "
+                            "txn_total, paid_txn, credited_txn, debit_note_txn, txn_outstanding")
                     .eq("firm_id", firm_id).eq("client_id", client_id)
                     .neq("txn_currency", _BASE)
                     .not_.in_("status", list(_DEAD))
@@ -88,14 +93,20 @@ class FXReportingService:
                 continue
             if _d(r.get("invoice_date")) > _d(as_of):
                 continue
-            base_out = int(r.get("total_paise") or 0) - int(r.get("paid_paise") or 0) - int(r.get("credited_paise") or 0)
-            foreign_out = int(r.get("txn_total") or 0) - int(r.get("paid_txn") or 0)
-            if foreign_out > 0:
+            left = what_is_open(r, is_bill=False)
+            if left.minor > 0:
                 out.append({"id": r.get("id"), "doc_no": r.get("invoice_no"), "party_id": r.get("customer_id"),
                             "date": _d(r.get("invoice_date")), "currency": cur,
-                            "exchange_rate": str(r.get("exchange_rate") or 1),
-                            "foreign_outstanding_minor": foreign_out, "base_outstanding_paise": base_out})
-        return out
+                            "exchange_rate": str(r.get("exchange_rate") or 1), "document_type": "sales_invoice",
+                            "foreign_outstanding_minor": left.minor, "base_outstanding_paise": left.paise})
+        return out + self._credit_on_notes(db, firm_id, client_id, as_of, is_bill=False)
+
+    def _credit_on_notes(self, db, firm_id, client_id, as_of: str, *, is_bill: bool) -> list[dict]:
+        """What is left of the notes in a foreign currency, as lines below nil: it stands in the same account as the invoices or the bills and lowers it (POST-A-585)."""
+        return [{"id": n["id"], "doc_no": n["number"], "party_id": n["party_id"], "date": n["date"], "currency": n["currency"],
+                 "exchange_rate": n["exchange_rate"], "document_type": n["kind"],
+                 "foreign_outstanding_minor": -n["left_minor"], "base_outstanding_paise": -n["left_paise"]}
+                for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill, as_of=_d(as_of), abroad_only=True)]
 
     def _open_foreign_bills(self, db, firm_id, client_id, as_of: str) -> list[dict]:
         # The AP mirror of _open_foreign_invoices above, filtered the same way and
@@ -103,7 +114,8 @@ class FXReportingService:
         def _q():
             return (db.table("purchase_bills")
                     .select("id, bill_no, bill_date, vendor_id, status, net_payable_paise, paid_paise, "
-                            "debited_paise, txn_currency, exchange_rate, txn_net_payable, paid_txn")
+                            "debited_paise, credit_note_paise, outstanding_paise, txn_currency, exchange_rate, "
+                            "txn_net_payable, paid_txn, debited_txn, credit_note_txn, txn_outstanding")
                     .eq("firm_id", firm_id).eq("client_id", client_id)
                     .neq("txn_currency", _BASE)
                     .not_.in_("status", list(_DEAD))
@@ -117,14 +129,13 @@ class FXReportingService:
                 continue
             if _d(r.get("bill_date")) > _d(as_of):
                 continue
-            base_out = int(r.get("net_payable_paise") or 0) - int(r.get("paid_paise") or 0) - int(r.get("debited_paise") or 0)
-            foreign_out = int(r.get("txn_net_payable") or 0) - int(r.get("paid_txn") or 0)
-            if foreign_out > 0:
+            left = what_is_open(r, is_bill=True)
+            if left.minor > 0:
                 out.append({"id": r.get("id"), "doc_no": r.get("bill_no"), "party_id": r.get("vendor_id"),
                             "date": _d(r.get("bill_date")), "currency": cur,
-                            "exchange_rate": str(r.get("exchange_rate") or 1),
-                            "foreign_outstanding_minor": foreign_out, "base_outstanding_paise": base_out})
-        return out
+                            "exchange_rate": str(r.get("exchange_rate") or 1), "document_type": "purchase_bill",
+                            "foreign_outstanding_minor": left.minor, "base_outstanding_paise": left.paise})
+        return out + self._credit_on_notes(db, firm_id, client_id, as_of, is_bill=True)
 
     def _foreign_bank_balances(self, db, firm_id, client_id) -> list[dict]:
         """Open foreign BANK balances from posted data (Task 5).
@@ -335,9 +346,27 @@ class FXReportingService:
         return {"as_of": as_of,
                 "by_currency": self._with_minor_units(db, sorted(by.values(), key=lambda x: x["currency"]))}
 
+    def _notes_at_their_rates(self, db, firm_id, client_id, start, end) -> list[dict]:
+        """The issued notes in a foreign currency (POST-A-585). Each takes the rate frozen on the document it corrects, which nobody chose again; what WAS chosen is
+        how the books take it, so that is what the line says, with the rate of the note's own day where that is the answer."""
+        out = []
+        for kind, r in issued_abroad(db, firm_id=firm_id, client_id=client_id):
+            if not _within(r.get(kind.dated), start, end):
+                continue
+            own_day = r.get("rate_basis") == OWN_DAY_RATE
+            out.append({
+                "document_type": kind.kind, "document_id": r.get("id"), "document_no": r.get(kind.number),
+                "date": _d(r.get(kind.dated)), "currency": r["txn_currency"].upper(),
+                "exchange_rate": str((r.get("books_rate") if own_day else r.get("exchange_rate")) or 1),
+                "rate_source": (r.get("books_rate_source") if own_day else None) or "document",
+                "rate_type": r.get("rate_basis"), "rate_date": _d(r.get(kind.dated)) if own_day else None,
+                "rate_selected_by": None, "rate_overridden": own_day and r.get("books_rate_source") == "manual-override",
+            })
+        return out
+
     # ── 4. Exchange-rate audit ─────────────────────────────────────────────────
     def exchange_rate_audit(self, db, firm_id, client_id, start=None, end=None) -> dict:
-        documents = []
+        documents = self._notes_at_their_rates(db, firm_id, client_id, start, end)
         for tbl, no_col, date_col in (("client_sales_invoices", "invoice_no", "invoice_date"),
                                       ("purchase_bills", "bill_no", "bill_date")):
             # Every one of these three conditions belongs in the query (CLAUDE.md,
@@ -399,10 +428,6 @@ class FXReportingService:
         receivables = self._open_foreign_invoices(db, firm_id, client_id, as_of)
         payables = self._open_foreign_bills(db, firm_id, client_id, as_of)
         banks = self._foreign_bank_balances(db, firm_id, client_id)
-        for r in receivables:
-            r["document_type"] = "sales_invoice"
-        for p in payables:
-            p["document_type"] = "purchase_bill"
         for rows in (receivables, payables, banks):
             self._with_minor_units(db, rows)
         return {"as_of": as_of, "receivables": receivables, "payables": payables, "bank_accounts": banks}

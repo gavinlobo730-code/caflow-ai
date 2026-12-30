@@ -18,6 +18,7 @@ LINES = {"client_sales_invoice_lines": "sales_invoice_id", "purchase_bill_lines"
 #: Reads that put the lines in order themselves, or for which there is no order to keep.
 NOT_ASKED = {
     "services/draft_document_lines.py": "`_in_document_order` sorts what these give back, because the lines a save replaced arrive in no order",
+    "services/note_kinds.py": "read in `id` pages: `lines_of` sorts what they give back, and the journal, the other reader, adds them up",
     "services/draft_integrity_service.py": "the lines are added up and compared with the header, never shown",
 }
 

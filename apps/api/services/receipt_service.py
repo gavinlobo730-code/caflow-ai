@@ -21,6 +21,7 @@ from types import SimpleNamespace
 from fastapi import HTTPException
 
 from domain.accounting.payment_account import resolve_payment_account
+from domain.currency.open_in_currency import as_expected, rupees_that_go_with, what_is_open
 from core.db_provider import privileged_for
 from domain.day_text import day_text
 from services.audit_service import log_event
@@ -382,7 +383,7 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
                     {"sales_invoice_id": inv["id"], "allocated_paise": ar_relieved, "allocated_txn": f,
                      # what the read saw of the invoice: the function compares it with the locked row
                      "expect_paid_paise": int(inv.get("paid_paise") or 0), "expect_paid_txn": int(inv.get("paid_txn") or 0),
-                     "expect_credited_paise": int(inv.get("credited_paise") or 0)}
+                     "expect_credited_paise": int(inv.get("credited_paise") or 0), **as_expected(inv, is_bill=False)}
                     for (inv, f, ar_relieved) in settle_plan
                 ],
             }, firm_id=firm_id, client_id=client_id).execute()
@@ -499,17 +500,16 @@ def _plan_foreign_settlement(db, firm_id: str, client_id: str, ccy: str, minor: 
     """What a foreign receipt settles of each invoice, from a read of the invoice as it stands now.
 
     Returns ([(invoice row, foreign amount, rupees relieved)], total rupees relieved). Each invoice is relieved at ITS OWN booking rate,
-    and the rupees are snapped to what is left of it when the foreign amount clears it, so a part-settled invoice never ends paid with a
-    rounding residue. The rows are a READ: the function that records the receipt compares each with the invoice once it holds the lock
-    (migration 781) and refuses the receipt if it moved."""
-    from decimal import Decimal
-    from domain.currency.conversion import to_base_minor
+    and the last of what is open in its currency takes the last of its rupees, so a part-settled invoice never ends paid with a
+    rounding residue (`domain/currency/open_in_currency`, which counts the credit and debit notes against it in both amounts). The rows
+    are a READ: the function that records the receipt compares each with the invoice once it holds the lock (migrations 781 and 1006)
+    and refuses the receipt if it moved."""
     plan, total_ar_relieved = [], 0
     for a in allocations:
         inv_id = a.get("sales_invoice_id")
         inv = (db.table("client_sales_invoices")
                .select("id, invoice_no, customer_id, status, txn_currency, exchange_rate, total_paise, paid_paise, paid_txn, credited_paise, "
-                       "debit_note_paise, txn_total")
+                       "debit_note_paise, txn_total, credited_txn, debit_note_txn, outstanding_paise, txn_outstanding")
                .eq("id", inv_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or [None])[0]
         if not inv:
             raise HTTPException(status_code=422, detail=f"Invoice {inv_id} is not part of this client's books.")
@@ -521,23 +521,19 @@ def _plan_foreign_settlement(db, firm_id: str, client_id: str, ccy: str, minor: 
         if (inv.get("txn_currency") or "INR").upper() != ccy:
             raise HTTPException(status_code=422, detail=(
                 f"Currency mismatch: receipt is {ccy} but invoice {inv_id} is billed in {inv.get('txn_currency')}."))
-        R0 = Decimal(str(inv.get("exchange_rate") or 1))
-        base_out = int(inv["total_paise"]) - int(inv.get("paid_paise") or 0) - int(inv.get("credited_paise") or 0)
-        foreign_out = int(inv.get("txn_total") or 0) - int(inv.get("paid_txn") or 0)
+        left = what_is_open(inv, is_bill=False)
         f = int(a["allocated_paise"])
-        if f > foreign_out:
+        if f > left.minor:
             raise HTTPException(status_code=422, detail=(
-                f"Allocation {minor_units_text(f, minor)} exceeds invoice {inv_id} outstanding {minor_units_text(foreign_out, minor)} {ccy}."))
-        # Snap the base to clear exactly on full settlement — no rounding drift.
-        ar_relieved = base_out if f == foreign_out else to_base_minor(f, R0, minor)
-        # The RUPEES this would relieve must still be owed. They can run out before the foreign amount does: a credit note on a foreign
-        # invoice lowers what is owed in rupees and not the foreign outstanding. The function asks the same of the locked row and would
-        # refuse in a log's words; this says it to the person. (A sales debit note raises what is collectible, as the function counts it.)
-        rupees_owed = base_out + int(inv.get("debit_note_paise") or 0)
-        if ar_relieved > rupees_owed:
+                f"Allocation {minor_units_text(f, minor)} exceeds invoice {inv_id} outstanding {minor_units_text(left.minor, minor)} {ccy}."))
+        ar_relieved = rupees_that_go_with(inv, f, is_bill=False, minor_unit=minor)
+        # The RUPEES this would relieve must still be owed. A note moves both amounts together since POST-A-585, so they run out first only on an
+        # invoice an older credit note moved in rupees alone. The function asks the same of the locked row and would refuse in a log's words;
+        # this says it to the person.
+        if ar_relieved > left.paise:
             why = "A credit note has reduced what is owed. " if int(inv.get("credited_paise") or 0) > 0 else ""
             raise HTTPException(status_code=422, detail=(
-                f"Invoice {inv_id} has {rupee_text(max(rupees_owed, 0))} left to settle in rupees, less than this allocation of "
+                f"Invoice {inv_id} has {rupee_text(max(left.paise, 0))} left to settle in rupees, less than this allocation of "
                 f"{minor_units_text(f, minor)} {ccy} would settle at the invoice's own rate ({rupee_text(ar_relieved)}). "
                 f"{why}Allocate a smaller amount to this invoice."))
         plan.append((inv, f, ar_relieved))

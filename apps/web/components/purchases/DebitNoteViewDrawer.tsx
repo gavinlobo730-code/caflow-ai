@@ -17,6 +17,8 @@ import type { DebitNoteDetail } from "@/components/purchases/DebitNoteEditor";
 import { goodsReturnedWords } from "@/lib/inventory/goodsReturned";
 import { Skeleton, TableSkeleton, TimelineSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { LineCentreName, useCentresOf } from "@/components/journal/LineCostCentre";
+import { OwnCurrencyFigures, asBilled } from "@/components/documents/OwnCurrency";
+import { NoteInTheBooks } from "@/components/documents/NoteInTheBooks";
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import {
   ACTIVITY_NOT_YET_ASKED, activityItems, activityStatusOf, documentActivityUrl, emptyActivityLine, readDocumentActivity,
@@ -25,6 +27,7 @@ import {
 import { ActivityNote } from "@/components/documents/ActivityNote";
 import { statusWords } from "@/lib/text/statusWords";
 import type { Data } from "@/lib/api/contract";
+import { formatDate } from "@/lib/dates/format";
 
 const DN_STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
@@ -222,13 +225,15 @@ export function DebitNoteViewDrawer({
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 pt-1">
-              <DetailRow label="DN date" value={dn.debit_note_date} />
-              <DetailRow label="Applied to bill" value={dn.purchase_bill_id ? "Yes" : "Standalone"} />
+              <DetailRow label="DN date" value={formatDate(dn.debit_note_date)} />
+              <DetailRow label="Against bill" value={dn.purchase_bill_id ? dn.document_no || "Yes" : "None"} />
               <DetailRow label="Reason" value={dn.reason ?? "—"} />
               {dn.goods_returned != null && <DetailRow label="Goods returned" value={goodsReturnedWords(dn.goods_returned)} />}
               <DetailRow label="Notes" value={dn.notes ?? "—"} />
             </div>
           </section>
+
+          <NoteInTheBooks kind="debit_note" note={dn} onApplied={load} />
 
           {/* ── Action bar (status-gated) ───────────────────────────────── */}
           <div className="flex flex-wrap gap-2 pt-1">
@@ -265,7 +270,7 @@ export function DebitNoteViewDrawer({
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.quantity}</td>
                       <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{fmt(l.rate_paise)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-ps-body">{asBilled(dn, l.rate_paise)}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.gst_rate_bps / 100}%</td>
                     </tr>
                   ))}
@@ -273,6 +278,8 @@ export function DebitNoteViewDrawer({
               </table>
             </div>
           </section>
+
+          <OwnCurrencyFigures d={dn} what="The note" />
 
           {/* ── GST breakdown ───────────────────────────────────────────── */}
           <section className="space-y-1.5">

@@ -138,9 +138,8 @@ bank revaluation) + a supporting index. No existing column removed/altered. Appl
 
 - **Capability A only:** INR-functional books transacting in foreign currency. Presentation-currency
   translation / consolidation (FCTR/OCI, Capability B) remains out of scope.
-- **Correction documents (credit/debit notes) are INR-only** — they have no currency columns, so a
-  credit note against a foreign invoice is recorded in INR. Foreign correction documents are a
-  future additive change (not required for MVP reporting).
+- **Correction documents (credit/debit notes) are in the currency of the document they correct since POST-A-585** (30-12-2026, migration 1006). The rate the books take one
+  at is asked of the person who issues it and kept on the note; the record is in `docs/design-record/banking-and-multicurrency.md`.
 - **Foreign-amount display precision:** the frontend formats foreign amounts at 2 decimals; a
   zero-decimal currency (e.g. JPY) shows trailing zeros. The base (INR) amount is always exact.
 - **Rate providers:** manual `fx_rates` only; RBI/ECB feeds are stubbed (Phase 1 abstraction).

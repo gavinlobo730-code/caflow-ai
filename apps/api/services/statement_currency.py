@@ -16,6 +16,19 @@ statement is byte-for-byte identical to today's.
 from __future__ import annotations
 
 
+def rupees_of_a_note(note: dict) -> int:
+    """What an issued note moved the party's account by. For a note in a foreign currency that is `party_paise`, which its own total differs from where the books took it
+    at its own day's rate or it cleared the last of its document (POST-A-585)."""
+    return int((note["party_paise"] if note.get("party_paise") is not None else note.get("total_paise")) or 0)
+
+
+def note_in_its_currency(note: dict) -> dict:
+    """A note's own currency on a statement's line, as an invoice's is shown: the currency, the rate the books took it at, and its total in it."""
+    abroad = (note.get("txn_currency") or "INR").upper() != "INR"
+    return {"txn_currency": note.get("txn_currency") or "INR", "exchange_rate": str(note.get("books_rate") or note.get("exchange_rate") or 1),
+            "txn_amount": int(note.get("txn_total") or 0) if abroad else rupees_of_a_note(note)}
+
+
 def attach_currency_outstanding(result: dict, party: dict, events: list[dict],
                                 end: str, *, credit_positive: bool = False,
                                 opening_position: dict | None = None) -> None:
@@ -131,3 +144,11 @@ def with_minor_units(db, rows: list[dict], currency_key: str = "currency") -> li
         u = units.get(r.get(currency_key))
         r["minor_unit"] = int(u) if u is not None else None
     return rows
+
+
+def with_its_own_decimals(db, document: dict) -> dict:
+    """One document as its own page shows it, with how many decimals its currency has: its lines and its `txn_…` columns are in that currency (POST-A-585)."""
+    if (document.get("txn_currency") or "INR").upper() == "INR":
+        document["minor_unit"] = 2
+        return document
+    return with_minor_units(db, [document], "txn_currency")[0]

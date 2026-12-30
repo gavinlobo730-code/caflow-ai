@@ -138,7 +138,7 @@ def credit_that_can_be_passed(db, firm_id: str, client_id: str, distributor: reg
         if not b.get("is_opening")]
     returns = fetch_all(lambda: db.table("debit_notes").select(
         "id, vendor_id, purchase_bill_id, debit_note_no, debit_note_date, is_reverse_charge, registration_gstin, taxable_amount_paise, igst_paise, cgst_paise, sgst_paise, cess_paise, "
-        "ineligible_itc_igst_paise, ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, ineligible_itc_cess_paise")
+        "ineligible_itc_igst_paise, ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, ineligible_itc_cess_paise, txn_currency, txn_taxable")
         .eq("firm_id", firm_id).eq("client_id", client_id).eq("is_reverse_charge", True).eq("status", "issued").gte("debit_note_date", since).lte("debit_note_date", end),
         label="isd.reverse_charge_returns")
     done = _passed(db, firm_id, client_id, [str(b["id"]) for b in bills] + [str(n["purchase_bill_id"]) for n in returns if n.get("purchase_bill_id")] + [str(n["id"]) for n in returns])

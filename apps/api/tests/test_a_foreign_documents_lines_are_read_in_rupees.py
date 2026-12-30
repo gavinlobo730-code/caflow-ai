@@ -151,10 +151,15 @@ def test_the_printed_invoice_states_the_discount_it_gives(monkeypatch):
 
 # ── nobody reads one without it ─────────────────────────────────────────────────────────────────────────────────────────────
 
-#: A module that reads the MONEY on a sales invoice's or a purchase bill's lines, and why it may do so in the document's own currency. A module not
+#: A module that reads the MONEY on the lines of a sales invoice, a purchase bill or a note (POST-A-585), and why it may do so in the document's own currency. A module not
 #: here that reads it goes through `lines_in_rupees`.
 IN_THE_DOCUMENTS_OWN_CURRENCY = {
     "domain/account_recent.py": "reads which ledger a line used, not its amount",
+    "routers/credit_notes.py": "the editor shows and saves a line in the note's currency",
+    "routers/debit_notes.py": "the editor shows and saves a line in the note's currency",
+    "routers/purchase_credit_notes.py": "the editor shows and saves a line in the note's currency",
+    "routers/sales_debit_notes.py": "the editor shows and saves a line in the note's currency",
+    "services/note_kinds.py": "hands the lines on as they were typed: `note_money` adds them up in their own currency and converts the sums, `note_journal` puts them in rupees",
     "routers/purchase_bills.py": "the editor shows and saves a line in the document's currency",
     "routers/sales_invoices.py": "the editor shows and saves a line in the document's currency",
     "services/export_sections.py": "copies each column as stored, the document's currency and rate beside it in the header file",
@@ -166,7 +171,7 @@ IN_THE_DOCUMENTS_OWN_CURRENCY = {
     "services/purchase_cycle_service.py": "compares quantities and prices with an order in the same currency",
     "services/sales_cycle_service.py": "copies an order's or a quotation's line on to the next document in the same currency",
 }
-_READS = re.compile(r'table\("(?:client_sales_invoice_lines|purchase_bill_lines)"\)\s*\.select\((.*?)\)', re.S)
+_READS = re.compile(r'table\("(?:client_sales_invoice_lines|purchase_bill_lines|credit_note_lines|debit_note_lines|sales_debit_note_lines|purchase_credit_note_lines)"\)\s*\.select\((.*?)\)', re.S)
 
 
 def _readers() -> dict[str, str]:

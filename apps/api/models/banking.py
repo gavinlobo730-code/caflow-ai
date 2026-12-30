@@ -416,8 +416,8 @@ class BankMatchMultiIn(BaseModel):
     reference_no: Optional[str] = None
     notes: Optional[str] = None
     tds_paise: int = 0   # AR only — ignored when entity_type is purchase_bill
-    # Multi-Currency — must match every allocated document's currency; amounts
-    # are in that currency's minor units.
+    # Multi-Currency — must match every allocated document's currency; each `allocated_paise` is then in that currency's minor units. The line itself
+    # is always rupees, so the rate is what the bank gave for them and is not asked for; one that is sent has to give the line's rupees (POST-A-585).
     currency: Optional[str] = None
     exchange_rate: Optional[Decimal] = None
 

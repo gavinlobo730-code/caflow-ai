@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Put what is left of a foreign-currency payment or receipt against a bill or an invoice recorded since (POST-A-957): one dialog for both sides, because the
- * rule is one. The rupee dialogs re-send every allocation; this one only adds, in the advance's own currency, and an application is undone by reversing the
- * payment or receipt. What is left, the documents it can go to and the exchange difference are all the server's.
+ * Put what is left of a foreign-currency payment or receipt, or of an issued credit or debit note in any currency (POST-A-585), against another bill or invoice
+ * (POST-A-957): one dialog for all four, because the rule is one. The rupee dialogs re-send every allocation; this one only adds, in the advance's own currency, and an application is undone by reversing the
+ * payment or receipt; one of a note's cannot be undone. What is left, the documents it can go to and the exchange difference are all the server's.
  */
 import { useCallback, useEffect, useState } from "react";
 import { apiCall, apiGet, getAuthToken, fmt } from "@/lib/invoices/shared";
@@ -28,12 +28,14 @@ interface Position {
 interface Applied { why: string; difference_paise: number; left_after: number; carried_after_paise: number; minor_unit: number; currency: string }
 
 const WORDS = {
-  payment: { document: "Bill", documents: "bills", party: "supplier" },
-  receipt: { document: "Invoice", documents: "invoices", party: "customer" },
+  payment: { called: "payment", document: "Bill", party: "supplier" },
+  receipt: { called: "receipt", document: "Invoice", party: "customer" },
+  credit_note: { called: "credit note", document: "Invoice", party: "customer" },
+  debit_note: { called: "debit note", document: "Bill", party: "supplier" },
 } as const;
 
 export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSaved }: {
-  kind: "payment" | "receipt"; paidId: string; onClose: () => void; onSaved: (message: string) => void;
+  kind: keyof typeof WORDS; paidId: string; onClose: () => void; onSaved: (message: string) => void;
 }) {
   const [position, setPosition] = useState<Position | null>(null);
   const [unread, setUnread] = useState<string | null>(null);
@@ -64,6 +66,8 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
   const body = position && chosen.length > 0 && !unreadable && day
     ? { applied_on: day, allocations: chosen.map((d) => ({ document_id: d.document_id, amount: d.amount ?? 0 })) } : null;
   const preview = useServerPreview<Applied>(`/api/foreign-advances/${kind}/${paidId}/preview`, body satisfies Body<"POST /api/foreign-advances/{kind}/{paid_id}/preview"> | null, "What applying it would do could not be worked out.");
+  const abroad = position?.currency !== "INR";
+  const isANote = kind === "credit_note" || kind === "debit_note";
   const money = (minor: number) => (position ? formatMoney(minor, position.currency, position.minor_unit) : "");
 
   async function apply() {
@@ -80,7 +84,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
   }
 
   return (
-    <Modal title={`Apply ${position?.paid_no ?? `this ${kind}`}`} note={position ? <>{money(position.left)} left, carried in the books at {fmt(position.carried_paise)}</> : undefined}
+    <Modal title={`Apply ${position?.paid_no ?? `this ${words.called}`}`} note={position ? abroad ? <>{money(position.left)} left, carried in the books at {fmt(position.carried_paise)}</> : <>{money(position.left)} left</> : undefined}
       maxWidthClass="max-w-[720px]" onClose={() => { if (!saving) onClose(); }}>
       {unread ? (
         <div className="flex items-center gap-3">
@@ -90,7 +94,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
       ) : !position ? <LoadingRegion label="Loading what is left"><SkeletonText lines={3} /></LoadingRegion>
         : position.documents.length === 0 ? (
           <p className="text-xs text-ps-hint py-6 text-center">
-            This {words.party} has nothing open in {position.currency} to put it against. Record the {words.document.toLowerCase()} first, then come back here.
+            This {words.party} has nothing open{abroad ? ` in ${position.currency}` : ""} to put it against. Record the {words.document.toLowerCase()} first, then come back here.
           </p>
         ) : (
           <div className="space-y-3">
@@ -105,7 +109,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
                   <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2">{words.document}</th>
                     <th className="py-1.5 pr-2">Date</th>
-                    <th className="py-1.5 pr-2 text-right">Booked at</th>
+                    {abroad && <th className="py-1.5 pr-2 text-right">Booked at</th>}
                     <th className="py-1.5 pr-2 text-right">Still owed</th>
                     <th className="py-1.5">Apply ({position.currency})</th>
                   </tr>
@@ -115,7 +119,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
                     <tr key={d.document_id} className="border-b border-ps-border">
                       <td className="py-1.5 pr-2 font-mono text-ps-ink">{d.document_no}</td>
                       <td className="py-1.5 pr-2 text-ps-label">{formatDate(d.document_date)}</td>
-                      <td className="py-1.5 pr-2 text-right font-mono">{d.exchange_rate}</td>
+                      {abroad && <td className="py-1.5 pr-2 text-right font-mono">{d.exchange_rate}</td>}
                       <td className="py-1.5 pr-2 text-right font-mono text-state-attention">{money(d.left)}</td>
                       <td className="py-1.5">
                         <div className="flex items-center gap-1.5">
@@ -141,7 +145,7 @@ export default function ApplyForeignAdvanceModal({ kind, paidId, onClose, onSave
 
       {err && <Callout tone="problem">{err}</Callout>}
       <div className="flex items-center justify-between gap-3 border-t border-ps-border pt-3">
-        <p className="text-3xs text-ps-hint">To take it off again, reverse the {kind}.</p>
+        <p className="text-3xs text-ps-hint">{isANote ? "This cannot be taken off again once it is applied." : `To take it off again, reverse the ${kind}.`}</p>
         <div className="flex gap-2">
           <button disabled={saving} onClick={onClose} className="px-3 py-1.5 text-xs border border-ps-border rounded-lg text-ps-body hover:bg-ps-bg">Cancel</button>
           <Button variant="plain" size="none" onClick={apply} disabled={saving || preview.loading || !preview.data}

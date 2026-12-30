@@ -25,8 +25,8 @@ WHAT IT CHECKS, AND WHAT IT DELIBERATELY DOES NOT
       * the carried-over flag is clear (an invoice and a bill: the four notes have no such column);
       * the total is the sum of its parts, in the way the document's own create path adds them (an invoice: taxable + the three
         tax heads + cess + round-off; a bill: the same, but the taxable value and the round-off alone on a reverse-charge bill, where
-        the supplier charged no tax; a note: taxable + the three tax heads + cess, since migration 615); `total_gst_paise` is the three
-        heads;
+        the supplier charged no tax; a note: taxable + the three tax heads + cess, since migration 615, and the taxable value alone
+        on a purchase note under reverse charge); `total_gst_paise` is the three heads;
       * an invoice's round-off is EXACTLY what rounding to the nearest rupee gives (half up), and nil unless the invoice is marked
         for rounding and is in rupees: round-off is the one term of the total the lines say nothing about, so without this a
         forged round-off with a matching total passed. A bill's is the supplier's own, so it is under a rupee and in rupees, and nothing
@@ -81,11 +81,12 @@ NAME_OF = {
     SALES_DEBIT_NOTE: "debit note",
 }
 
-#: The kinds whose header carries a compensation-cess column, a rupee round-off and a foreign-currency pair. The four notes carry the
+#: The kinds whose header carries a compensation-cess column and a rupee round-off. The four notes carry the
 #: cess since migration 615 (POST-A-058): their create and edit paths add it into the total, as the invoice's and the bill's do.
 _HAS_CESS = frozenset(KINDS)
 _HAS_ROUND_OFF = frozenset({SALES_INVOICE, PURCHASE_BILL})
-_HAS_FOREIGN = frozenset({SALES_INVOICE, PURCHASE_BILL})
+#: What a supplier may have raised without charging tax, because the client pays it to the government itself (CGST Act s.9(3) and (4)).
+_ON_THE_PURCHASE_SIDE = frozenset({PURCHASE_BILL, DEBIT_NOTE, PURCHASE_CREDIT_NOTE})
 #: `is_opening` exists on two tables only (migration 391: the invoice and the bill). The four notes have no such column, so there is
 #: nothing for a member to set on them and nothing to ask.
 _HAS_OPENING = frozenset({SALES_INVOICE, PURCHASE_BILL})
@@ -100,10 +101,8 @@ def _rupees(paise: int) -> str:
     return rupee_text(paise)
 
 
-def is_foreign(kind: str, header: Mapping[str, Any]) -> bool:
-    """Is this a document in a currency other than rupees (only an invoice and a bill can be)?"""
-    if kind not in _HAS_FOREIGN:
-        return False
+def is_foreign(header: Mapping[str, Any]) -> bool:
+    """Is this a document in a currency other than rupees? A note is in the currency of the document it corrects (POST-A-585)."""
     currency = (header.get("txn_currency") or "INR").strip().upper()
     return currency != "INR"
 
@@ -143,10 +142,10 @@ def _round_off_problems(kind: str, header: Mapping[str, Any], before_rounding: i
     if kind not in _HAS_ROUND_OFF:
         return []
     if kind == PURCHASE_BILL:
-        if abs(round_off) <= MOST_PAISE and not (round_off and is_foreign(kind, header)):
+        if abs(round_off) <= MOST_PAISE and not (round_off and is_foreign(header)):
             return []
         return [Problem(ARITHMETIC, f"its round-off is {_rupees(round_off)}, and a supplier's round-off is under a rupee and on a bill in rupees")]
-    enabled = bool(header.get("round_off_enabled")) and not is_foreign(kind, header)
+    enabled = bool(header.get("round_off_enabled")) and not is_foreign(header)
     expected = nearest_rupee_delta(before_rounding) if enabled else 0
     if round_off == expected:
         return []
@@ -163,10 +162,10 @@ def _header_problems(kind: str, header: Mapping[str, Any]) -> list[Problem]:
     gst = _paise(header, "cgst_paise") + _paise(header, "sgst_paise") + _paise(header, "igst_paise")
     cess = _paise(header, "cess_paise") if kind in _HAS_CESS else 0
     round_off = _paise(header, "round_off_paise") if kind in _HAS_ROUND_OFF else 0
-    if kind == PURCHASE_BILL and header.get("is_reverse_charge"):
+    if kind in _ON_THE_PURCHASE_SIDE and header.get("is_reverse_charge"):
         parts = taxable + round_off          # the supplier charged no tax: what is owed to them is the taxable value and their round-off
         parts_say = ("the taxable value" + (" and the round-off" if round_off else "") + " alone, because the supplier charged no tax on a "
-                     "reverse-charge bill")
+                     f"reverse-charge {NAME_OF[kind]}")
     else:
         parts = taxable + gst + cess + round_off
         parts_say = _says((["cess"] if kind in _HAS_CESS else []) + (["round-off"] if kind in _HAS_ROUND_OFF else []))
@@ -230,7 +229,7 @@ def _line_problems(kind: str, header: Mapping[str, Any], rows: list[Mapping[str,
     the document's currency converted at its stored rate for a foreign one."""
     if not rows:
         return [Problem(LINES, f"it has no lines, so nothing stands behind its {_rupees(_paise(header, 'total_paise'))}")]
-    found = _foreign_problems(header, rows) if is_foreign(kind, header) else []
+    found = _foreign_problems(header, rows) if is_foreign(header) else []
     checks = [("taxable value", "taxable_amount_paise"), ("CGST", "cgst_paise"), ("SGST", "sgst_paise"), ("IGST", "igst_paise")]
     if kind in _HAS_CESS:
         checks.append(("cess", "cess_paise"))
@@ -240,8 +239,8 @@ def _line_problems(kind: str, header: Mapping[str, Any], rows: list[Mapping[str,
         expected = convert(_sum(rows, column))
         if _paise(header, column) != expected:
             found.append(Problem(LINES, f"its {label} is {_rupees(_paise(header, column))} but its lines come to "
-                                        f"{_rupees(expected)}" + (" at the document's exchange rate" if is_foreign(kind, header) else "")))
-    if kind in (PURCHASE_BILL, DEBIT_NOTE, PURCHASE_CREDIT_NOTE):   # the two purchase notes since migration 685 (POST-A-459)
+                                        f"{_rupees(expected)}" + (" at the document's exchange rate" if is_foreign(header) else "")))
+    if kind in _ON_THE_PURCHASE_SIDE:   # the two purchase notes since migration 685 (POST-A-459)
         found.extend(_blocked_credit_problems(header, rows, convert))
     return found
 
@@ -256,7 +255,7 @@ def problems(kind: str, header: Mapping[str, Any], lines: Optional[Iterable[Mapp
     a document in rupees needs none."""
     if kind not in KINDS:
         raise ValueError(f"{kind!r} is not a document kind this check knows")
-    if is_foreign(kind, header):
+    if is_foreign(header):
         if to_base is None:
             raise ValueError("a foreign-currency document is compared with its lines through its own conversion (to_base)")
         convert = to_base

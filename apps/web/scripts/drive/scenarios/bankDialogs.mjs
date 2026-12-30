@@ -133,7 +133,7 @@ export const scenarios = [
       const debit = { debit_paise: 50070000, credit_paise: 0, kind: "payment", description: "NEFT BHARAT CONSTRUCTIONS 77" };
       let gaps = [{ code: "tds_statement_already_filed", message: FILED_QUARTER }];
       stub.setTable("vendors", [{ id: "v-1", name: "Bharat Constructions", gstin: null, is_active: true }]);
-      stub.setTable("purchase_bills", [{ id: "b-1", bill_no: "BC/41", bill_date: "2026-05-01", net_payable_paise: 70000, total_paise: 70000, paid_paise: 0, debited_paise: 0, credit_note_paise: 0, status: "received", txn_currency: null }]);
+      stub.setTable("purchase_bills", [{ id: "b-1", bill_no: "BC/41", bill_date: "2026-05-01", net_payable_paise: 70000, total_paise: 70000, outstanding_paise: 70000, paid_paise: 0, debited_paise: 0, credit_note_paise: 0, status: "received", txn_currency: null }]);
       stub.route({ method: "POST", re: /transactions\/e-1\/match-multi$/, reply: () => ok({
         id: "e-1", match_status: "posted", matched_entity_type: "purchase_payment", matched_entity_id: "p-1", journal_entry_id: "j-1", allocations_count: 1,
         purchase_payment: { id: "p-1", payment_no: "VPMT-2627-0001", tds_paise: 1000000, statutory_gaps: gaps.map((g) => g.code), gap_details: gaps } }) });

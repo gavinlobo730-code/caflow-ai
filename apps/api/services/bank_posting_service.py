@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
 
@@ -24,6 +24,7 @@ from services import period_lock_service
 from services.timeline_service import timeline_service
 from domain.banking import parse_narration
 from domain.banking import posting_map as pmap
+from domain.banking import settle_abroad
 from domain.accounting import foreign_documents as _foreign
 from domain.accounting.centre_legs import on_the_ledger
 from domain.banking.charge_gst import split_inclusive_charge, build_inclusive_lines
@@ -117,7 +118,7 @@ class BankPostingService:
 
         A bank line is in rupees. Settled one-to-one against an invoice or a bill billed in a foreign currency it moves the rupees paid
         and never the foreign amount, so the document reads settled in rupees with its foreign amount outstanding and no exchange
-        difference recorded. The queue's multi-document settlement (`match_and_settle_multi`) carries the currency and the rate and is
+        difference recorded. The queue's multi-document settlement (`match_and_settle_multi`) asks how much of the currency the line settles and is
         the way that works; this is the one-to-one door. Asked before the line is claimed and before anything is posted, so the refusal
         leaves nothing, and in the same place as the currency check of the bank account, for the same reason: nothing catches it here."""
         category, kind, doc_id = txn.get("category"), txn.get("matched_entity_type"), txn.get("matched_entity_id")
@@ -1215,6 +1216,26 @@ class BankPostingService:
                 "new_paid_paise": new_paid, "status": status}
 
     # ── Multi-invoice bank allocation ────────────────────────────────────────
+    @staticmethod
+    def _what_a_rupee_line_settles(db, rupees_paise: int, foreign_minor: int, currency: str, stated_rate, tds_paise: int) -> tuple[int, Any]:
+        """(the amount the line settles, its rate). Against documents in rupees that is the line itself; against others, what the allocations come to in their
+        currency and the rate the bank gave. `domain/banking/settle_abroad.py` says why the line's own figure is never read as an amount in that currency."""
+        if currency == "INR":
+            return rupees_paise, stated_rate
+        from domain.currency import currency_service
+        held = currency_service.get_currency(db, currency)
+        if not held:
+            raise HTTPException(status_code=422, detail=f"Unsupported currency: {currency}.")
+        if tds_paise:
+            raise HTTPException(status_code=422, detail=(
+                f"Tax the customer withheld on a {currency} invoice is stated in {currency} and in rupees. Record the receipt under Receipts, which asks for both, then tie this "
+                "bank line to it."))
+        minor = int(held.get("minor_unit", 2))
+        wrong = settle_abroad.problem(rupees_paise, foreign_minor, minor, currency, stated_rate)
+        if wrong:
+            raise HTTPException(status_code=422, detail=wrong)
+        return foreign_minor, settle_abroad.rate_the_bank_gave(rupees_paise, foreign_minor, minor)
+
     def match_and_settle_multi(
         self, db, firm_id: str, txn_id: str, entity_type: str, allocations: list[dict],
         reference_no: Optional[str] = None, notes: Optional[str] = None,
@@ -1264,6 +1285,7 @@ class BankPostingService:
 
         client_id = txn["client_id"]
         total_alloc = sum(int(a["allocated_paise"]) for a in allocations)
+        amount, exchange_rate = self._what_a_rupee_line_settles(db, amount, total_alloc, (currency or "INR").strip().upper(), exchange_rate, tds_paise)
         settlement_cap = amount + (tds_paise if entity_type == "sales_invoice" else 0)
         if total_alloc > settlement_cap:
             raise HTTPException(status_code=422,

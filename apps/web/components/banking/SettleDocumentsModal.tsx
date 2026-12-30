@@ -21,6 +21,12 @@ import { Callout } from "@/components/ui/callout";
 import { Input } from "@/components/ui/field";
 import { topLevelNotesFrom } from "@/lib/purchases/registerNotes";
 import { formatDate } from "@/lib/dates/format";
+import { formatMoney } from "@/lib/services/formatting";
+import { rateGiven } from "@/lib/services/currencyPreview";
+import { arrayOrEmpty } from "@/lib/api/shape";
+import type { ApiResp } from "@/lib/api/index";
+import type { CurrencyOption } from "@/lib/invoices/gst";
+import { amountReader, currencyAmountHint, currencyInputFromMinor } from "@/lib/money/currencyAmount";
 
 // ── Bank settlement modal ───────────────────────────────────────────────────
 // Allocates ONE bank transaction across one or more sales invoices (a credit
@@ -40,13 +46,22 @@ import { formatDate } from "@/lib/dates/format";
 //   backend measured — a starting figure to confirm or correct, not a decision.
 
 export interface SplitDoc {
-  id: string; no: string; date: string; outstanding_paise: number; currency: string;
+  id: string; no: string; date: string; currency: string;
+  /** What it still owes in the smallest unit of ITS OWN currency: paise where that is rupees. The database's own sum. */
+  open: number;
+  /** The rate it is in the books at, as recorded; null on a rupee document that carries none. */
+  rate: string | null;
 }
 export interface SplitParty { id: string; name: string; gstin?: string | null }
 export interface SettlePrefill {
   partyId: string;
   docId: string | null;
   tdsPaise: number;
+}
+
+/** What a document still owes in its own currency: the generated column of that unit (migrations 278 and 955). */
+function openIn(r: { txn_currency: string | null; outstanding_paise: number; txn_outstanding: number | null }): number {
+  return Math.max(0, (r.txn_currency || "INR") === "INR" ? r.outstanding_paise : r.txn_outstanding ?? 0);
 }
 
 export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone, modeSwitch }: {
@@ -73,7 +88,8 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [amounts, setAmounts] = useState<Record<string, string>>({});   // rupees, per doc id
-  const [exchangeRate, setExchangeRate] = useState("");
+  // How many decimals each currency has, read only where a document in another currency is on the list. A code it does not hold stays unread.
+  const [units, setUnits] = useState<Record<string, number>>({});
   // TDS withheld by the customer, in rupees as typed. Only meaningful on a
   // credit (a receipt): TDS the client itself withholds on a vendor payment is
   // already carried in the bill's net_payable_paise, so it must not be added a
@@ -110,42 +126,49 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
       const supabase = getSupabaseClient();
       if (isCredit) {
         const { data, error } = await selectAll<{
-          id: string; invoice_no: string; invoice_date: string; total_paise: number;
-          paid_paise: number; credited_paise: number | null; debit_note_paise: number | null;
-          status: string; txn_currency: string | null;
+          id: string; invoice_no: string; invoice_date: string;
+          outstanding_paise: number; status: string; txn_currency: string | null; txn_outstanding: number | null; exchange_rate: number | string | null;
         }>(() =>
           supabase.from("client_sales_invoices")
-            .select("id, invoice_no, invoice_date, total_paise, paid_paise, credited_paise, debit_note_paise, status, txn_currency")
+            .select("id, invoice_no, invoice_date, outstanding_paise, status, txn_currency, txn_outstanding, exchange_rate")
             .eq("client_id", clientId).eq("customer_id", partyId).is("deleted_at", null)
             .neq("status", "cancelled").neq("status", "draft").order("invoice_date"));
         setDocsUnread(!!error);
         setDocs((error ? [] : data ?? []).map((r) => ({
-          id: r.id, no: r.invoice_no, date: r.invoice_date, currency: r.txn_currency || "INR",
-          // Mirrors bank_posting_service._invoice_outstanding (CGST Act §34).
-          outstanding_paise: Math.max(
-            r.total_paise + (r.debit_note_paise || 0) - r.paid_paise - (r.credited_paise || 0), 0),
-        })).filter((d) => d.outstanding_paise > 0));
+          id: r.id, no: r.invoice_no, date: r.invoice_date, currency: r.txn_currency || "INR", open: openIn(r), rate: r.exchange_rate == null ? null : String(Number(r.exchange_rate)),
+        })).filter((d) => d.open > 0));
       } else {
         const { data, error } = await selectAll<{
-          id: string; bill_no: string; bill_date: string; net_payable_paise: number; total_paise: number;
-          paid_paise: number; debited_paise: number | null; credit_note_paise: number | null;
-          status: string; txn_currency: string | null;
+          id: string; bill_no: string; bill_date: string; outstanding_paise: number; status: string; txn_currency: string | null; txn_outstanding: number | null; exchange_rate: number | string | null;
         }>(() =>
           supabase.from("purchase_bills")
-            .select("id, bill_no, bill_date, net_payable_paise, total_paise, paid_paise, debited_paise, credit_note_paise, status, txn_currency")
+            .select("id, bill_no, bill_date, outstanding_paise, status, txn_currency, txn_outstanding, exchange_rate")
             .eq("client_id", clientId).eq("vendor_id", partyId).is("deleted_at", null)
             .not("status", "in", "(cancelled,draft)").order("bill_date"));
         setDocsUnread(!!error);
         setDocs((error ? [] : data ?? []).map((r) => ({
-          id: r.id, no: r.bill_no, date: r.bill_date, currency: r.txn_currency || "INR",
-          // Mirrors bank_posting_service._bill_outstanding.
-          outstanding_paise: Math.max(
-            (r.net_payable_paise || r.total_paise) + (r.credit_note_paise || 0) - r.paid_paise - (r.debited_paise || 0), 0),
-        })).filter((d) => d.outstanding_paise > 0));
+          id: r.id, no: r.bill_no, date: r.bill_date, currency: r.txn_currency || "INR", open: openIn(r), rate: r.exchange_rate == null ? null : String(Number(r.exchange_rate)),
+        })).filter((d) => d.open > 0));
       }
       setLoadingDocs(false);
     })();
   }, [partyId, clientId, isCredit]);
+
+  const anyAbroad = docs.some((d) => d.currency !== "INR");
+  useEffect(() => {
+    if (!anyAbroad) return;
+    let live = true;
+    (async () => {
+      const res = await (api.currencies.list() as Promise<ApiResp<CurrencyOption[]>>).catch(() => {
+        // A failed read leaves every other currency unread, and an amount in it is refused in words rather than guessed at two decimals.
+        return null;
+      });
+      if (live) setUnits(Object.fromEntries(arrayOrEmpty<CurrencyOption>(res?.data).map((c) => [c.code, c.minor_unit])));
+    })();
+    return () => { live = false; };
+  }, [anyAbroad]);
+  const unitOf = (d: SplitDoc): number | null => (d.currency === "INR" ? 2 : units[d.currency] ?? null);
+  const money = (minor: number, d: SplitDoc) => (d.currency === "INR" ? fmt(minor) : formatMoney(minor, d.currency, unitOf(d)));
 
   // Opened from a short match suggestion: tick the document the backend
   // matched and allocate its FULL outstanding — the point of the TDS field is
@@ -156,9 +179,9 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
   useEffect(() => {
     if (!prefillDocId || docs.length === 0 || checked.size > 0) return;
     const doc = docs.find((d) => d.id === prefillDocId);
-    if (!doc) return;
+    if (!doc || doc.currency !== "INR") return;
     setChecked(new Set([doc.id]));
-    setAmounts({ [doc.id]: (doc.outstanding_paise / 100).toFixed(2) });
+    setAmounts({ [doc.id]: (doc.open / 100).toFixed(2) });
     // `checked` is deliberately excluded: this must fire when the docs arrive,
     // not re-run every time the selection changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,7 +197,10 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
   // no error anywhere. `|| 0` did the same for "12abc" (→ 12) and a blank.
   // rsToP now refuses, and an unreadable field blocks the save rather than
   // silently allocating zero.
-  const allocOf = (id: string): number | null => rsToP(amounts[id] ?? "");
+  const allocOf = (id: string): number | null => {
+    const doc = docs.find((d) => d.id === id);
+    return !doc || doc.currency === "INR" ? rsToP(amounts[id] ?? "") : amountReader(true, unitOf(doc))(amounts[id] ?? "");
+  };
   const badAllocIds = Array.from(checked).filter((id) => allocOf(id) === null);
   const totalAllocatedPaise = Array.from(checked)
     .reduce((sum, id) => sum + (allocOf(id) ?? 0), 0);
@@ -189,6 +215,8 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
   const checkedCurrencies = new Set(Array.from(checked).map((id) => docs.find((d) => d.id === id)?.currency ?? "INR"));
   const currency = checkedCurrencies.size === 1 ? Array.from(checkedCurrencies)[0] : null;
   const isForeign = currency != null && currency !== "INR";
+  /** What the bank's rupees come to for 1 unit of the currency, once every amount is typed. */
+  const given = isForeign && badAllocIds.length === 0 ? rateGiven(txnAmount, totalAllocatedPaise, units[currency] ?? null) : null;
 
   function toggle(doc: SplitDoc) {
     setChecked((prev) => {
@@ -200,8 +228,14 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
         next.add(doc.id);
         const alreadyAllocated = Array.from(next).filter((id) => id !== doc.id)
           .reduce((sum, id) => sum + (allocOf(id) ?? 0), 0);
+        if (doc.currency !== "INR") {
+          // The line's rupees say nothing of how many dollars they are, so none are filled in: all that is owed, offered for a line that paid part, would post the rest as an
+          // exchange gain.
+          setAmounts((a) => ({ ...a, [doc.id]: "" }));
+          return next;
+        }
         const remainingBefore = Math.max(settlementCap - alreadyAllocated, 0);
-        const fill = Math.min(doc.outstanding_paise, remainingBefore);
+        const fill = Math.min(doc.open, remainingBefore);
         setAmounts((a) => ({ ...a, [doc.id]: (fill / 100).toFixed(2) }));
       }
       return next;
@@ -212,7 +246,15 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
     if (checked.size === 0) { setError(`Select at least one ${docLabel}.`); return; }
     if (badAllocIds.length > 0) {
       const nos = badAllocIds.map((id) => docs.find((d) => d.id === id)?.no ?? id).join(", ");
-      setError(`The amount against ${nos} isn't a number. Type it in rupees, like 125000 or 125000.50 — not 1,25,000.`);
+      const first = docs.find((d) => d.id === badAllocIds[0]);
+      const unit = first && first.currency !== "INR" ? unitOf(first) : undefined;
+      setError(first && unit !== undefined ? `The amount against ${nos} can't be read. ${unit === null ? `How many decimals ${first.currency} has could not be read: close this and open it again.` : currencyAmountHint(first.currency, unit)}`
+        : `The amount against ${nos} isn't a number. Type it in rupees, like 125000 or 1,25,000.50.`);
+      return;
+    }
+    const nothingOn = Array.from(checked).filter((id) => allocOf(id) === 0);
+    if (nothingOn.length > 0) {
+      setError(`Say how much of this ${isCredit ? "money" : "payment"} is for ${nothingOn.map((id) => docs.find((d) => d.id === id)?.no ?? id).join(", ")}${isForeign ? `, in ${currency}` : ""}, or untick it.`);
       return;
     }
     if (isCredit && tds.trim() !== "" && tdsParsed === null) {
@@ -220,8 +262,11 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
       return;
     }
     if (checkedCurrencies.size > 1) { setError(`Select ${docLabel}s in a single currency.`); return; }
-    if (isForeign && !exchangeRate) { setError("Enter the exchange rate for this foreign-currency settlement."); return; }
-    if (totalAllocatedPaise > settlementCap) {
+    if (isForeign && tdsPaise > 0) {
+      setError(`Tax withheld on a ${currency} invoice is stated in ${currency} and in rupees. Record the receipt under Receipts, which asks for both, then tie this bank line to it.`);
+      return;
+    }
+    if (!isForeign && totalAllocatedPaise > settlementCap) {
       setError(tdsPaise > 0
         ? "Total allocated exceeds the amount received plus TDS."
         : "Total allocated exceeds the transaction amount.");
@@ -234,7 +279,6 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
         allocations: Array.from(checked).map((id) => ({ entity_id: id, allocated_paise: allocOf(id) ?? 0 })),
         tds_paise: tdsPaise > 0 ? tdsPaise : undefined,
         currency: isForeign ? currency! : undefined,
-        exchange_rate: isForeign ? exchangeRate : undefined,
       }) as { success: boolean; error?: string | null; data?: { purchase_payment?: unknown } | null };
       if (!res.success) { setError(res.error ?? `Could not settle these ${docLabel}s.`); return; }
       // What the TDS register said about an advance this payment left (POST-B-170), in the sentences the Payments screen shows. The dialog
@@ -273,7 +317,7 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
       footer={
         <>
           <button onClick={onClose} disabled={saving} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-          <Button variant="plain" size="none" onClick={save} disabled={saving || checked.size === 0 || remaining < 0} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
+          <Button variant="plain" size="none" onClick={save} disabled={saving || checked.size === 0 || (!isForeign && remaining < 0)} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
             {saving ? "Settling…" : `Confirm allocation`}
           </Button>
         </>
@@ -312,10 +356,14 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
                   <input aria-label={`Settle ${d.no}`} type="checkbox" checked={checked.has(d.id)} onChange={() => toggle(d)} className="h-3.5 w-3.5 rounded border-ps-disabled shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-ps-ink truncate">{d.no}</p>
-                    <p className="text-3xs text-ps-hint">{formatDate(d.date)} · Outstanding {fmt(d.outstanding_paise)} {d.currency !== "INR" ? d.currency : ""}</p>
+                    <p className="text-3xs text-ps-hint">{formatDate(d.date)} · Outstanding {money(d.open, d)}</p>
                   </div>
+                  {checked.has(d.id) && d.currency !== "INR" && unitOf(d) !== null && (
+                    <Button variant="plain" size="none" onClick={() => setAmounts((a) => ({ ...a, [d.id]: currencyInputFromMinor(d.open, unitOf(d) ?? 2) }))}
+                      className="text-3xs text-link hover:underline shrink-0">All of it</Button>
+                  )}
                   {checked.has(d.id) && (
-                    <Input aria-label={`Amount to settle on ${d.no}`}
+                    <Input aria-label={`Amount to settle on ${d.no}`} placeholder={d.currency === "INR" ? undefined : d.currency}
                       type="number" min="0" step="0.01" value={amounts[d.id] ?? ""}
                       onChange={(e) => setAmounts((a) => ({ ...a, [d.id]: e.target.value }))}
                       size="sm" className="w-24 text-right font-mono px-2 py-1"
@@ -346,14 +394,19 @@ export function MultiInvoiceMatchModal({ txn, clientId, prefill, onClose, onDone
           </div>
         )}
 
-        {isForeign && (
-          <div>
-            <label className="block text-xs font-medium text-ps-label mb-1">Exchange rate ({currency} → INR) *</label>
-            <Input aria-label={`Exchange rate (${currency} to INR)`} type="number" step="0.0001" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} placeholder="e.g. 83.25" />
-          </div>
+        {isForeign && checked.size > 0 && (
+          <p className="rounded-lg bg-ps-bg px-3 py-2 text-xs text-ps-label">
+            {given === null ? `Say how much ${currency} the bank's ${fmt(txnAmount)} ${isCredit ? "came from" : "paid"}.` : (
+              <>
+                The bank {isCredit ? "gave" : "took"} {fmt(txnAmount)} for {formatMoney(totalAllocatedPaise, currency ?? "INR", units[currency ?? ""] ?? null)}, which is Rs {given} to 1 {currency}.
+                {" "}{Array.from(checked).map((id) => docs.find((d) => d.id === id)).filter((d): d is SplitDoc => !!d?.rate).map((d) => `${d.no} is in the books at Rs ${d.rate}.`).join(" ")}
+                {" "}The difference is an exchange gain or loss.
+              </>
+            )}
+          </p>
         )}
 
-        {checked.size > 0 && (
+        {!isForeign && checked.size > 0 && (
           <div className={`rounded-lg px-3 py-2 text-xs ${remaining < 0 ? "bg-state-problem-surface text-state-problem" : "bg-ps-bg text-ps-label"}`}>
             Allocated {fmt(totalAllocatedPaise)} of {fmt(settlementCap)}
             {tdsPaise > 0 && ` (${fmt(txnAmount)} received + ${fmt(tdsPaise)} TDS)`}

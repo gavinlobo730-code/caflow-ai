@@ -30,6 +30,7 @@ from fastapi import HTTPException
 from domain.currency.conversion import to_base_minor
 from domain.currency import currency_service
 from domain.currency.fx_writer import fx_writer
+from domain.currency.open_in_currency import what_is_open
 from domain.day_text import day_text
 from services.period_validation_service import period_validation_service
 from services.phase2_journal_service import phase2_journal_service as K
@@ -46,7 +47,8 @@ def _next_day(period_end: str) -> str:
 class FXRevaluationService:
     def _open_receivables(self, db, firm_id, client_id, period_end):
         rows = fetch_all(lambda: db.table("client_sales_invoices")
-                             .select("id, txn_currency, exchange_rate, total_paise, paid_paise, credited_paise, debit_note_paise, txn_total, paid_txn, status, invoice_date")
+                             .select("id, txn_currency, exchange_rate, total_paise, paid_paise, credited_paise, debit_note_paise, outstanding_paise, txn_total, paid_txn, credited_txn, "
+                                     "debit_note_txn, txn_outstanding, status, invoice_date")
                              .eq("firm_id", firm_id).eq("client_id", client_id))
         out = []
         for r in rows:
@@ -56,18 +58,22 @@ class FXRevaluationService:
                 continue
             if str(r.get("invoice_date") or "")[:10] > str(period_end)[:10]:
                 continue
-            # Net receivable = (total + debit notes) − paid − credit notes (CGST Act
-            # §34), matching sales_invoices.get_outstanding / customer_statement_service.
-            base_out = (int(r["total_paise"]) + int(r.get("debit_note_paise") or 0)
-                        - int(r.get("paid_paise") or 0) - int(r.get("credited_paise") or 0))
-            foreign_out = int(r.get("txn_total") or 0) - int(r.get("paid_txn") or 0)
-            if foreign_out > 0:
-                out.append(((r.get("txn_currency") or "").upper(), foreign_out, base_out))
-        return out
+            left = what_is_open(r, is_bill=False)          # both figures count the notes (CGST Act s.34), as every other reader's do
+            if left.minor > 0:
+                out.append(((r.get("txn_currency") or "").upper(), left.minor, left.paise))
+        return out + self._credit_on_notes(db, firm_id, client_id, period_end, is_bill=False)
+
+    def _credit_on_notes(self, db, firm_id, client_id, period_end, *, is_bill: bool):
+        """What is left of the notes in a foreign currency, taken OFF what the account is owed: it stands in the same account and is a sum payable in a determinable amount of
+        money, which is a monetary item (AS 11 paragraph 7.11), so it moves with the closing rate like the documents beside it (POST-A-585)."""
+        from domain.accounting.note_credit import credit_left_on_notes
+        return [(n["currency"], -n["left_minor"], -n["left_paise"])
+                for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill, as_of=period_end, abroad_only=True)]
 
     def _open_payables(self, db, firm_id, client_id, period_end):
         rows = fetch_all(lambda: db.table("purchase_bills")
-                             .select("id, txn_currency, exchange_rate, net_payable_paise, paid_paise, debited_paise, credit_note_paise, txn_net_payable, paid_txn, status, bill_date")
+                             .select("id, txn_currency, exchange_rate, net_payable_paise, paid_paise, debited_paise, credit_note_paise, outstanding_paise, txn_net_payable, paid_txn, "
+                                     "debited_txn, credit_note_txn, txn_outstanding, status, bill_date")
                              .eq("firm_id", firm_id).eq("client_id", client_id))
         out = []
         for r in rows:
@@ -77,14 +83,10 @@ class FXRevaluationService:
                 continue
             if str(r.get("bill_date") or "")[:10] > str(period_end)[:10]:
                 continue
-            # Net payable = (net_payable + credit notes) − paid − debited (CGST Act
-            # §34), matching purchase_credit_notes.py / vendor_statement_service.ap_aging.
-            base_out = (int(r.get("net_payable_paise") or 0) + int(r.get("credit_note_paise") or 0)
-                        - int(r.get("paid_paise") or 0) - int(r.get("debited_paise") or 0))
-            foreign_out = int(r.get("txn_net_payable") or 0) - int(r.get("paid_txn") or 0)
-            if foreign_out > 0:
-                out.append(((r.get("txn_currency") or "").upper(), foreign_out, base_out))
-        return out
+            left = what_is_open(r, is_bill=True)
+            if left.minor > 0:
+                out.append(((r.get("txn_currency") or "").upper(), left.minor, left.paise))
+        return out + self._credit_on_notes(db, firm_id, client_id, period_end, is_bill=True)
 
     def _open_bank_balances(self, db, firm_id, client_id, period_end):
         """Open FOREIGN bank balances (Phase 5). Each foreign-currency bank account is

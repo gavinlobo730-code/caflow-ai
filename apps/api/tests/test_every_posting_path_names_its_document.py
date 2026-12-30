@@ -55,6 +55,7 @@ import pytest
 
 from domain.accounting import journal_source as JS
 from services.manual_journal_service import _is_manual, _not_manual_message
+from services.note_kinds import KINDS as NOTE_KINDS
 
 API_ROOT = Path(__file__).resolve().parents[1]
 SEARCH_DIRS = ("services", "routers")
@@ -131,8 +132,8 @@ PROPAGATED = "<propagated>"
 def _stamped_source(node, consts: dict) -> str | None:
     """The source_type a call passes, as a VALUE.
 
-    Four legitimate forms: a literal, a choice between two literals, a `JS.NAME`
-    attribute, or the calling module's own constant. A fifth — reading `source_type` off another entry —
+    Five legitimate forms: a literal, a choice between two literals, a `JS.NAME`
+    attribute, the name a table of notes holds, or the calling module's own constant. A sixth — reading `source_type` off another entry —
     is propagation and answers PROPAGATED. Anything else answers None, which
     the guards treat as a failure rather than a pass, because a source this
     parser cannot read is a check it is not making."""
@@ -142,6 +143,9 @@ def _stamped_source(node, consts: dict) -> str | None:
         v = k.value
         if isinstance(v, ast.Constant) and isinstance(v.value, str):
             return v.value
+        if isinstance(v, ast.Attribute) and v.attr == "kind":
+            # One function posts the four notes (`services/note_journal`), and the source is the note's own name in the table of them. All four must be of the vocabulary.
+            return next(iter(NOTE_KINDS)) if set(NOTE_KINDS) <= set(JS.ALL_SOURCES) else None
         if isinstance(v, ast.Attribute):
             return getattr(JS, v.attr, None)
         if isinstance(v, ast.Name):

@@ -140,10 +140,9 @@ def test_every_write_on_the_eight_tables_is_made_with_the_privileged_client():
     assert wrong == [], f"writes made on a caller's session: {wrong}"
     # The rule must not be vacuous: the 13 writes known on 18-10-2026 across the 8 tables and 8 modules, less the two the branding
     # route made on `invoice_sequences`, removed on 5-12-2026 with the function that read it (POST-A-607); nothing writes that table
-    # now and POST-A-625 drops it.
-    assert len(found) >= 11, f"the scan found {len(found)} writes: the collector is broken: {found}"
-    assert {t for _p, _f, t in found} >= {"credit_note_allocations", "scheduler_runs",
-                                           "task_dependencies", "task_tags", "task_templates",
+    # now and POST-A-625 drops it. The two a note's issue made on `credit_note_allocations` went into its database function on 30-12-2026 (POST-A-585, migration 1006).
+    assert len(found) >= 9, f"the scan found {len(found)} writes: the collector is broken: {found}"
+    assert {t for _p, _f, t in found} >= {"scheduler_runs", "task_dependencies", "task_tags", "task_templates",
                                            "task_timeline_events", "user_capacity"}
 
 
@@ -175,16 +174,11 @@ def test_the_browser_touches_none_of_the_eight_tables():
     assert hits == [], hits
 
 
-def test_the_credit_note_application_is_written_and_deleted_for_the_firm():
-    tree = ast.parse((API_ROOT / "routers" / "credit_notes.py").read_text(encoding="utf-8"))
-    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "issue_credit_note")
-    chains = [ast.unparse(n) for n in ast.walk(fn)
-              if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "execute"
-              and "credit_note_allocations" in ast.unparse(n)]
-    assert len(chains) == 2, chains
-    assert all(c.startswith("_write_db()") for c in chains), chains
-    delete = next(c for c in chains if ".delete()" in c)
-    assert ".eq('firm_id', firm_id)" in delete, delete
+def test_the_credit_note_application_is_written_by_its_database_functions_alone():
+    """The issue of a note, and what is left of one put against another invoice, each write the row inside the function that moves the invoice and posts the entry
+    (migrations 1006 and 955), which take the firm from a payload the ledger door has checked. No Python writes it."""
+    writes = [(str(p.relative_to(API_ROOT)), fn, table) for p, text in _api_sources() if "credit_note_allocations" in text for fn, _l, table, _v, _ok in _writes_to_the_eight(text)]
+    assert [w for w in writes if w[2] == "credit_note_allocations"] == [], writes
 
 
 # ── behaviour ────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -35,6 +35,7 @@ from services.document_header_writer import update_header
 from services import issue_readiness_service
 from services import named_row_ownership
 from services import document_registration
+from services import note_kinds
 from services import income_ledger
 from services import supply_document_service
 from domain.gst import place_of_supply
@@ -43,6 +44,7 @@ from domain.gst import ecommerce_operator, supply_classification
 from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
+from services.statement_currency import with_its_own_decimals
 from services.internal_client_service import is_internal_client, assert_partner_for_internal_id, is_partner
 from services.email_service import GENERIC_SEND_FAILURE_MESSAGE
 from core.ist_clock import ist_fy_label, ist_today
@@ -1867,7 +1869,8 @@ def get_invoice(
             .order("sort_order")
             .execute()
         )
-        return api_response(True, _as_its_own_page_shows_it(invoice, lines_resp.data or [], db=db, firm_id=current_user.get("firm_id")))
+        shown = _as_its_own_page_shows_it(invoice, lines_resp.data or [], db=db, firm_id=current_user.get("firm_id"))
+        return api_response(True, with_its_own_decimals(db, shown))
     except HTTPException:
         raise
     except Exception as e:
@@ -2569,6 +2572,7 @@ def cancel_invoice(
                 detail=("This invoice has receipts, credit notes or debit notes applied and cannot be cancelled. "
                         "Reverse the receipt(s) or issue a credit/debit note instead."),
             )
+        note_kinds.refuse_if_an_issued_note_names_it(db, invoice_id, is_bill=False, firm_id=firm_id or "", client_id=inv.get("client_id") or "")
 
         # A cancellation reversal is a NEW posting dated today — it must fall in an
         # open financial year.

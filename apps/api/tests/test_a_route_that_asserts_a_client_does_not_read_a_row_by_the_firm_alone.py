@@ -69,7 +69,6 @@ REVIEWED: dict[tuple[str, str], str] = {
     ("month_summary.py", "download_month_summary"): "the vendors are the ones on this client's own bills",
     ("month_summary.py", "read_month_summary"): "the vendors are the ones on this client's own bills",
     ("month_summary.py", "send_month_summary"): "the vendors are the ones on this client's own bills",
-    ("rcm_documents.py", "issue_document"): "the vendor id is read from the bill or the payment the route tied to the client",
     ("rcm_documents.py", "preview_payment_voucher"): "the vendor id is read from the bill or the payment the route tied to the client",
     ("rcm_documents.py", "preview_self_invoice"): "the vendor id is read from the bill or the payment the route tied to the client",
     ("tds.py", "compute_24q_from_books"): "the employees are the ones on this client's own payroll rows",

@@ -509,22 +509,66 @@ def test_bank_multi_match_foreign_bills(monkeypatch):
     bill2 = _usd_bill(pb, vend["id"], 80.0, 40000, "USB-4")
     txn = db.seed("bank_transactions", {
         "firm_id": FIRM, "client_id": "CLI2", "transaction_date": "2025-07-01",
+        # The bank took Rs 82,500 for the USD 1,000: 82.5 to a dollar, against bills booked at 80.
         "description": "USD wire", "reference_no": "WIRE-1",
-        "debit_paise": 100000, "credit_paise": 0, "balance_paise": 0, "match_status": "unmatched",
+        "debit_paise": 8_250_000, "credit_paise": 0, "balance_paise": 0, "match_status": "unmatched",
     })
 
     result = bps.bank_posting_service.match_and_settle_multi(
         db, FIRM, txn["id"], "purchase_bill",
         [{"entity_id": bill1["id"], "allocated_paise": 60000},
          {"entity_id": bill2["id"], "allocated_paise": 40000}],
-        currency="USD", exchange_rate="80.0", actor=CALLER,
+        currency="USD", actor=CALLER,
     )
     assert result["matched_entity_type"] == "purchase_payment"
+    paid = db.table("purchase_payments").select("*").eq("id", result["matched_entity_id"]).execute().data[0]
+    assert (paid["amount_paise"], paid["txn_amount"], float(paid["exchange_rate"])) == (8_250_000, 100_000, 82.5)
+    assert account_balance(db, coa_id(db, FIRM, "bank", "CLI2")) == -8_250_000     # the line's own rupees, to the paisa
+    assert account_balance(db, coa_id(db, FIRM, "fx_realized", "CLI2")) == 250_000
     b1 = db.table("purchase_bills").select("*").eq("id", bill1["id"]).execute().data[0]
     b2 = db.table("purchase_bills").select("*").eq("id", bill2["id"]).execute().data[0]
     assert b1["status"] == "paid" and b2["status"] == "paid"
     tb = trial_balance(db, FIRM, "CLI2")
     assert tb["total_debit_paise"] == tb["total_credit_paise"]
+
+
+@pytest.mark.parametrize("extra, said", [
+    ({"exchange_rate": "80.0"}, ["1,000.00 USD at 80 is ₹80,000", "this bank line is ₹82,500"]),
+    ({"tds_paise": 5_000}, ["stated in USD and in rupees", "Receipts"]),
+])
+def test_a_rupee_line_is_never_read_as_dollars(monkeypatch, extra, said):
+    """The dialog used to send the line's rupees as if they were dollars, with a typed rate on top (POST-A-585)."""
+    cu, ve, si, pb, db = _setup(monkeypatch)
+    import services.bank_posting_service as bps
+    _enable_multi_currency(db, monkeypatch)
+    vend = ve.create_vendor(VendorIn(client_id="CLI2", name="US Vendor 3", state_code="27"), CALLER)["data"]
+    bill = _usd_bill(pb, vend["id"], 80.0, 100000, "USB-5")
+    txn = db.seed("bank_transactions", {
+        "firm_id": FIRM, "client_id": "CLI2", "transaction_date": "2025-07-01", "description": "USD wire", "reference_no": "WIRE-2",
+        "debit_paise": 8_250_000, "credit_paise": 0, "balance_paise": 0, "match_status": "unmatched"})
+    with pytest.raises(HTTPException) as refused:
+        bps.bank_posting_service.match_and_settle_multi(db, FIRM, txn["id"], "purchase_bill", [{"entity_id": bill["id"], "allocated_paise": 100_000}],
+                                                        currency="USD", actor=CALLER, **extra)
+    assert refused.value.status_code == 422
+    for words in said:
+        assert words in str(refused.value.detail)
+    assert db.table("bank_transactions").select("*").eq("id", txn["id"]).execute().data[0]["match_status"] == "unmatched"
+    assert db.table("purchase_payments").select("*").execute().data == []
+
+
+@pytest.mark.parametrize("rupees, foreign, unit, rate", [
+    (8_250_000, 100_000, 2, "82.50"),          # Rs 82,500 for USD 1,000
+    (5_555_555, 100_000, 0, "0.55555550"),     # Rs 55,555.55 for 100,000 yen
+    (100, 3, 2, "33.33"),                      # one rupee for three cents: 33.33 x 0.03 = 0.9999, which is one rupee to the paisa
+    (27_123_457, 1_000_000, 3, "271.23457"),   # KWD 1,000.000
+])
+def test_the_rate_is_what_the_bank_gave_and_gives_its_rupees_back(rupees, foreign, unit, rate):
+    from decimal import Decimal
+    from domain.banking.settle_abroad import rate_the_bank_gave
+    from domain.currency.conversion import to_base_minor
+    got = rate_the_bank_gave(rupees, foreign, unit)
+    assert got == Decimal(rate)
+    assert to_base_minor(foreign, got, unit) == rupees
 
 
 # ── Model validation (pure Pydantic, no DB) ──────────────────────────────────────

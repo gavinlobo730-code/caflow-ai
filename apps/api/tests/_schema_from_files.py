@@ -143,12 +143,14 @@ def _top_level_split(text: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
-def _status_values(clause: str) -> set[str]:
-    """The quoted literals of every CHECK in this clause that names the column `status` itself (not `filing_status`)."""
+def _status_values(clause: str, others: set[str]) -> set[str]:
+    """The quoted literals of every CHECK in this clause that names the column `status` itself (not `filing_status`) and none of the table's `others`: a CHECK that ties
+    `status` to another column (a note that is not a draft has its rate) is not the list of what `status` may be."""
     values: set[str] = set()
     for m in re.finditer(r"\bcheck\s*\(", clause, re.I):
         expr = _balanced(clause, m.end() - 1)
-        if re.search(r"(?<![a-z0-9_.])status(?![a-z0-9_])", expr, re.I):
+        named = set(re.findall(r"[a-z_]\w*", re.sub(r"'(?:[^']|'')*'", "", expr.lower())))
+        if re.search(r"(?<![a-z0-9_.])status(?![a-z0-9_])", expr, re.I) and not named & others:
             values |= set(re.findall(r"'((?:[^']|'')*)'", expr))
     return {v.replace("''", "'") for v in values}
 
@@ -163,7 +165,7 @@ class _Replay:
         self.keys: dict[str, dict[str, str]] = {}         # replayed: table -> {constraint name: column} for keys to users
 
     def _status_check(self, table: str, clause: str, default_name: str) -> None:
-        values = _status_values(clause)
+        values = _status_values(clause, self.live.get(table, set()) - {"status"})
         if values:
             name = re.search(r"\bconstraint\s+" + _IDENT + r"\s+check\b", clause, re.I)
             self.status.setdefault(table, set()).update(values)
