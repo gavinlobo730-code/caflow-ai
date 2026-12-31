@@ -20,7 +20,8 @@ const SECTIONS = sectionsWithDynamicPages(SHAPES);
 const SAMPLES = ["probe", "7f3c2a1e-0b4d-4c6e-9a8f-1d2e3f4a5b6c"];
 
 const fill = (shape: PageShape, value: string) => "/" + shape.map((s) => (s.startsWith(":") ? value : s)).join("/");
-const forms = (base: string) => [base, `${base}/`, `${base}.txt`, `${base}/index.txt`];
+const PARTS = ["__next._tree.txt", "__next.clients.$d$id.sales.__PAGE__.txt"];
+const forms = (base: string) => [base, `${base}/`, `${base}.txt`, `${base}/index.txt`, ...PARTS.map((p) => `${base}/${p}`)];
 const ownFile = (shape: PageShape) => "/" + shape.map((s) => (s.startsWith(":") ? "_placeholder" : s)).join("/") + "/";
 
 test("the shapes the Functions serve from are the page tree's, as it stands", () => {
@@ -32,7 +33,7 @@ test("the sections that need the code are the three that hold a page under a dyn
   assert.deepEqual(SECTIONS, ["clients", "health", "relationships"]);
 });
 
-test("every page in the three sections, in all four address shapes and with two kinds of id, gets its own file", () => {
+test("every page in the three sections, in all five address shapes and with two kinds of id, gets its own file", () => {
   let checked = 0;
   const differ: object[] = [];
   for (const shape of SHAPES.filter((s) => SECTIONS.includes(s[0]))) {
@@ -40,7 +41,8 @@ test("every page in the three sections, in all four address shapes and with two 
     for (const value of SAMPLES) {
       for (const url of forms(fill(shape, value))) {
         checked++;
-        const want = url.endsWith(".txt") ? `${own}index.txt` : own;
+        const part = PARTS.find((p) => url.endsWith(`/${p}`));
+        const want = part ? own + part : url.endsWith(".txt") ? `${own}index.txt` : own;
         const code = pageFor(url, SHAPES);
         if (code !== want) differ.push({ url, want, code });
       }
@@ -55,6 +57,8 @@ test("a real page beside a client's page is never taken for a client id", () => 
   assert.equal(pageFor("/health/critical.txt", SHAPES), "/health/critical/index.txt");
   assert.equal(pageFor("/health/some-client", SHAPES), "/health/_placeholder/");
   assert.equal(pageFor("/clients/index.txt", SHAPES), "/clients/index.txt", "the list's own page data, not a client's");
+  assert.equal(pageFor("/clients/__next._tree.txt", SHAPES), "/clients/__next._tree.txt", "the list's own tree, not a client's");
+  assert.equal(pageFor("/health/critical/__next._tree.txt", SHAPES), "/health/critical/__next._tree.txt");
   assert.equal(pageFor("/clients/abc/year-end/xbrl/", SHAPES), "/clients/_placeholder/year-end/xbrl/", "not an engagement called xbrl");
   assert.equal(pageFor("/clients/abc/year-end/eng-1/", SHAPES), "/clients/_placeholder/year-end/_placeholder/");
   assert.equal(pageFor("/clients/abc/sales/invoices/inv-9/edit", SHAPES), "/clients/_placeholder/sales/invoices/_placeholder/edit/");
@@ -78,6 +82,8 @@ test("an address that is not a page is passed on untouched", () => {
   assert.equal(pageFor("/clients/abc/no-such-section/", SHAPES), null);
   assert.equal(pageFor("/clients/abc/accounting/logo.png", SHAPES), null);
   assert.equal(pageFor("/clients//accounting/", SHAPES), null);
+  assert.equal(pageFor("/clients/abc/no-such-section/__next._tree.txt", SHAPES), null);
+  assert.equal(pageFor("/clients/abc/../__next._tree.txt", SHAPES), null);
   assert.equal(pageFor("/clients/../accounting/", SHAPES), null);
   assert.equal(readAddress("relative/path"), null);
 });

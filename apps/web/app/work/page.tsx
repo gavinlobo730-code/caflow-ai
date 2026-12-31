@@ -258,7 +258,7 @@ export default function WorkPage() {
       setRecentDone(done);
 
       if (process.env.NODE_ENV === "development") {
-        // eslint-disable-next-line no-console
+         
         console.debug(`[${PRODUCT_NAME}/work-page] total load: ${Date.now() - t0}ms`);
       }
     } catch (e: unknown) {

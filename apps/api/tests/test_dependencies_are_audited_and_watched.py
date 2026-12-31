@@ -253,7 +253,7 @@ def test_a_baseline_parses_holds_one_id_per_line_and_says_it_may_only_shrink(pat
     # when fastapi 0.141.1 took starlette 1.10.0 and the last seven advisories with it (POST-A-171). The header, which is what
     # stops the file growing back into an allowlist, is still required below.
     # A pnpm baseline may reach it too, on the evidence of its own regenerated report: when the snapshot below holds
-    # nothing for the app, the baseline holds nothing either (marketing carries two lines, both postcss pinned by Next).
+    # nothing for the app, the baseline holds nothing either (both apps, since Next 16 stopped pinning an old postcss on 31-12-2026).
     assert len(base) > 0 or path.name in EMPTY_IS_A_BASELINE_TOO or _its_report_holds_nothing(path)
     assert "MAY ONLY SHRINK" in text, "the header that stops this file growing into an allowlist is missing"
     for advisory, note in base.items():
@@ -277,7 +277,7 @@ def test_the_pip_baseline_names_no_severity_because_pip_audit_reports_none():
 
 # ── the baselines cover the reports they were written from ──────────────────────
 
-SNAPSHOT = json.loads((Path(__file__).resolve().parent / "fixtures" / "audit" / "pnpm-reports-2026-11-15.json")
+SNAPSHOT = json.loads((Path(__file__).resolve().parent / "fixtures" / "audit" / "pnpm-reports-2026-12-31.json")
                       .read_text(encoding="utf-8"))
 
 
@@ -331,8 +331,8 @@ def _baseline_of(entry: dict) -> dict:
 
 def test_the_snapshot_covers_the_population_and_is_not_an_empty_shell():
     """Vacuity guard for the test above: every pnpm app in the tree has a snapshot, and each has real rows unless
-    its baseline is empty too. The second half is so that the day an app's last high advisory leaves its lockfile
-    (marketing carries two, both postcss 8.4.31 pinned by Next), regenerating the snapshot is the fix, and an
+    its baseline is empty too. The second half is so that the day an app's last high advisory left its lockfile
+    (31-12-2026, for both), regenerating the snapshot was the fix, and an
     emptied snapshot beside a baseline that still names something is refused."""
     assert sorted(SNAPSHOT["apps"]) == _npm_apps()
     for app, entry in SNAPSHOT["apps"].items():

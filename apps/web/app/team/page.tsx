@@ -585,8 +585,9 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
   // overrides are real now, so the template can show access the person does
   // not have (or hide access they do), and the grid says whose row it is
   // (POST-A-515 (d); `unreadMembers` below).
+  const activeIds = activeMembers.map(m => m.id).join(",");
   const loadEffective = useCallback(async () => {
-    const ids = activeMembers.map(m => m.id);
+    const ids = activeIds.split(",").filter(Boolean);
     if (ids.length === 0) return;
     const answers = await Promise.all(ids.map(async (id) => {
       try {
@@ -596,8 +597,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
     }));
     setUnreadMembers(ids.filter((_, i) => answers[i] === null));
     setEffective(Object.fromEntries(answers.filter(Boolean) as [string, Record<string, string[]>][]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeMembers.map(m => m.id).join(",")]);
+  }, [activeIds]);
 
   useEffect(() => { void loadEffective(); }, [loadEffective]);
 

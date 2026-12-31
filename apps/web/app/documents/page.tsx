@@ -336,7 +336,7 @@ export default function DocumentsPage() {
       title: "Documents deleted",
       description: `${rows.length} document${rows.length === 1 ? "" : "s"} deleted.`,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [toast]);
 
   async function handleDownload(doc: ClientDocumentRow) {

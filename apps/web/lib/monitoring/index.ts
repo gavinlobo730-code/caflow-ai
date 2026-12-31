@@ -22,10 +22,14 @@
  * captured by the global handler; a boundary-caught throw is not lost in that window, because
  * `reportClientError` waits for the SDK rather than dropping the error.
  */
-import { buildSentryOptions } from "./options.ts";
+import type { ExhaustiveDataCollection } from "@sentry/nextjs";
+import { buildSentryOptions, maskAttribute, NOTHING_COLLECTED } from "./options.ts";
 import type { BuildEnv } from "./options.ts";
 
 type SentryModule = typeof import("@sentry/nextjs");
+
+/** The SDK's own list of what it can collect, held against ours: a kind an update adds fails the type check until options.ts decides it. */
+const DATA_COLLECTION: ExhaustiveDataCollection = NOTHING_COLLECTED;
 
 /** Read here, and only here, so Next can inline each `NEXT_PUBLIC_*` at build time. */
 function buildEnv(): BuildEnv {
@@ -45,12 +49,12 @@ async function start(): Promise<SentryModule | null> {
     const Sentry = await import("@sentry/nextjs");
     Sentry.init({
       ...options,
-      // The defaults, minus what options.ts drops by name, with the breadcrumb integration swapped for
-      // one that never records a console line (the scrubber would drop it anyway; not collecting it
-      // is the stronger half).
+      dataCollection: DATA_COLLECTION,
+      // The defaults options.ts keeps by name, and the breadcrumb integration with the wording of what was clicked masked. Console
+      // lines are an integration of their own, which is not kept.
       integrations: (defaults: Array<{ name: string }>) => [
-        ...options.integrations(defaults).filter((i) => i.name !== "Breadcrumbs"),
-        Sentry.breadcrumbsIntegration({ console: false }),
+        ...options.integrations(defaults),
+        Sentry.breadcrumbsIntegration({ dom: { maskAttribute } }),
       ],
     } as unknown as Parameters<typeof Sentry.init>[0]);
     return Sentry;

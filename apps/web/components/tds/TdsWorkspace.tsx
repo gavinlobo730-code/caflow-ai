@@ -1088,6 +1088,31 @@ function ReturnsTab({ clientId }: { clientId: string }) {
   );
 }
 
+/** One bucket of the comparison. Outside the screen, so typing in the form above does not build it afresh. */
+function ReconRows({ title, tone, rows }: {
+  title: string; tone: string; rows: Record<string, unknown>[];
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      <p className={`text-xs font-medium ${tone}`}>{title} · {rows.length}</p>
+      {rows.map((m, i) => (
+        <div key={i} className="text-xs text-ps-body border rounded p-2">
+          <span className="font-mono">
+            PAN {(m.key as string[])?.[0] || "—"} §{(m.key as string[])?.[1]}
+          </span>
+          {" — "}
+          Register: {rupees(m.book_paise as number)}, 26AS: {rupees(m.form26as_paise as number)}
+          {(m.diff_paise as number) ? `, Diff: ${rupees(m.diff_paise as number)}` : ""}
+          {m.reason ? (
+            <p className="text-2xs text-ps-label mt-0.5">{m.reason as string}</p>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── 26AS Reconciliation ────────────────────────────────────────────────────
 
 function Form26ASTab({ clientId }: { clientId: string }) {
@@ -1135,30 +1160,6 @@ function Form26ASTab({ clientId }: { clientId: string }) {
   const recon = (result?.reconciliation_result ?? null) as Record<string, unknown> | null;
   const summary = (recon?.summary ?? {}) as Record<string, number>;
   const bucket = (k: string) => (recon?.[k] ?? []) as Record<string, unknown>[];
-
-  function Rows({ title, tone, rows }: {
-    title: string; tone: string; rows: Record<string, unknown>[];
-  }) {
-    if (rows.length === 0) return null;
-    return (
-      <div className="space-y-1">
-        <p className={`text-xs font-medium ${tone}`}>{title} · {rows.length}</p>
-        {rows.map((m, i) => (
-          <div key={i} className="text-xs text-ps-body border rounded p-2">
-            <span className="font-mono">
-              PAN {(m.key as string[])?.[0] || "—"} §{(m.key as string[])?.[1]}
-            </span>
-            {" — "}
-            Register: {rupees(m.book_paise as number)}, 26AS: {rupees(m.form26as_paise as number)}
-            {(m.diff_paise as number) ? `, Diff: ${rupees(m.diff_paise as number)}` : ""}
-            {m.reason ? (
-              <p className="text-2xs text-ps-label mt-0.5">{m.reason as string}</p>
-            ) : null}
-          </div>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-4">
@@ -1222,12 +1223,12 @@ function Form26ASTab({ clientId }: { clientId: string }) {
                   (summary.net_variance_paise ?? 0) > 0 ? "more" : "less"}`
               : " — they agree"}.
           </p>
-          <Rows title="Amount differs" tone="text-state-attention" rows={bucket("mismatched")} />
-          <Rows title="On the portal, not in the register" tone="text-state-problem"
+          <ReconRows title="Amount differs" tone="text-state-attention" rows={bucket("mismatched")} />
+          <ReconRows title="On the portal, not in the register" tone="text-state-problem"
             rows={bucket("missing_in_books")} />
-          <Rows title="In the register, not on the portal" tone="text-state-problem"
+          <ReconRows title="In the register, not on the portal" tone="text-state-problem"
             rows={bucket("missing_in_26as")} />
-          <Rows title="No deductee PAN — cannot be looked up" tone="text-ps-label"
+          <ReconRows title="No deductee PAN — cannot be looked up" tone="text-ps-label"
             rows={bucket("no_pan")} />
         </div>
       )}

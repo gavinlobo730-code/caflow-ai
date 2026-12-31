@@ -153,7 +153,6 @@ function buildStatutoryCalendar(
   today: Date,
   served: PayrollDepositDueDates_FY | null,
 ): StatutoryDueRow[] {
-  const start = fyStartYear(fy);
   const rows: StatutoryDueRow[] = [];
 
   // ESI returns, soonest first. The first is for the half-year that ended with the last financial year.

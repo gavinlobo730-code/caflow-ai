@@ -313,7 +313,7 @@ export default function ClientPortalPage() {
     loadSharedDocs(selectedClientId);
     loadPortalMessages(selectedClientId);
     loadDues(selectedClientId);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [selectedClientId, clients]);
 
   async function loadDocRequests(clientId: string) {

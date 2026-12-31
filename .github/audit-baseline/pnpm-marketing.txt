@@ -16,9 +16,5 @@
 # Format: one advisory id per line, then `# package version [severity] - title (fix: ...)`.
 
 # 15-11-2026 (POST-A-174): the twelve next 14.2.35 lines, three of them critical, left with the upgrade of this app to
-# Next 15.5.28 and React 19, as their note had said they would. The two postcss lines stay: Next 15.5 still pins its own
-# postcss 8.4.31 exactly, a tool that runs while the site is BUILT (it reads stylesheets and their source maps from this
-# repository) and is not served to anyone; they leave when Next moves its pin.
-
-GHSA-6G55-P6WH-862Q      # postcss 8.4.31 [high] — PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMapp (fix: >=8.5.12)
-GHSA-R28C-9Q8G-F849      # postcss 8.4.31 [high] — PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Ar (fix: >=8.5.18)
+# Next 15.5.28 and React 19, as their note had said they would. The two postcss lines stayed because Next 15.5
+# pins its own postcss 8.4.31, and left on 31-12-2026 with Next 16 (POST-A-213), which does not. Nothing is on this list now.

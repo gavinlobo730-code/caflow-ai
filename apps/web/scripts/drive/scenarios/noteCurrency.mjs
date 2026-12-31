@@ -242,7 +242,7 @@ export const scenarios = [
       const dialog = page.getByRole("dialog", { name: "Apply CN/9" });
       await dialog.getByRole("button", { name: "All", exact: true }).click();
       await dialog.getByText("EXP/10 is settled by USD 50.00.").waitFor();
-      await dialog.getByText("This cannot be taken off again once it is applied.").waitFor();
+      await dialog.getByText(`To take it off again, use "Take back" on the customer's statement.`).waitFor();
       stub.forgetWrites();
       await dialog.getByRole("button", { name: "Apply", exact: true }).click();
       await expectWrites(stub, new RegExp(`${ADVANCE.source}/apply$`), 1, "one application");

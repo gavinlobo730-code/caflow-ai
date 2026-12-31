@@ -98,7 +98,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
       }
     })();
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once when the dialog opens for this client
+     
   }, [clientId]);
 
   function choose(service: PracticeService | undefined) {

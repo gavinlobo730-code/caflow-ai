@@ -357,7 +357,7 @@ export default function ItNoticesTracker({ clientId: fixedClientId }: { clientId
 
   useEffect(() => {
     if (presetClientId) setClientFilter(presetClientId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [presetClientId]);
 
   async function updateStatus(id: string, status: NoticeStatus) {

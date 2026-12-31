@@ -13,13 +13,15 @@
  * as a Cloudflare Pages Function or a Worker and be tested here against every page of the tree (lib/edge/sectionPages.test.ts),
  * while scripts/check-live-redirects.mjs asks the live site for the same addresses.
  *
- * THE RULE. An address is one of four shapes the export answers (`trailingSlash: true` plus Next's page-data file):
+ * THE RULE. An address is one of five shapes the export answers (`trailingSlash: true` plus Next's page-data files):
  *     /a/b       /a/b/       (the page)       /a/b.txt       /a/b/index.txt       (its page data)
+ *     /a/b/__next.<part>.txt                  (one part of its page data, which Next 16 fetches ahead of a click: `_tree`, and
+ *                                              one file per segment, named with the segment's NAME, never the id in the address)
  * Its segments are matched against every page's shape (lib/workspace/knownRoutes.generated.ts, written from the app/ tree on
  * every build). Where more than one shape matches, the one with the FEWEST dynamic segments wins, so a real page such as
  * `/health/critical` is never taken for a client called "critical" (the retired redirect file needed literal "shadow" rules
  * listed first for the same reason). The answer is the matched shape with each dynamic segment replaced by `_placeholder`, as a
- * directory (`/a/b/`) or its page data (`/a/b/index.txt`). An address no page's shape matches is not rewritten at all and is
+ * directory (`/a/b/`) or the page-data file asked for (`/a/b/index.txt`, `/a/b/__next._tree.txt`). An address no page's shape matches is not rewritten at all and is
  * passed to the static files unchanged, which answer it or give the 404 page, as before.
  */
 
@@ -27,6 +29,8 @@ export type PageShape = readonly string[];
 
 const PLACEHOLDER = "_placeholder";
 const PAYLOAD_FILE = "index.txt";
+/** One part of a page's data, the last segment of an address: `__next._tree.txt`, or the page's own segment. */
+const isPayloadPart = (file: string): boolean => file.startsWith("__next.") && file.endsWith(".txt") && file.length > 11;
 
 const isDynamic = (segment: string): boolean => segment.startsWith(":");
 
@@ -39,17 +43,18 @@ export function sectionsWithDynamicPages(shapes: readonly PageShape[]): string[]
   return [...found].sort();
 }
 
-/** An address read as a page: its segments and whether the page data (`index.txt`) was asked for. Null for an address that is
- *  not one of the four shapes (an empty segment in the middle, a file of another kind). */
-export function readAddress(pathname: string): { segments: string[]; payload: boolean } | null {
+/** An address read as a page: its segments, and the page-data file asked for (null for the page itself). Null for an address
+ *  that is not one of the five shapes (an empty segment in the middle, a file of another kind). */
+export function readAddress(pathname: string): { segments: string[]; payload: string | null } | null {
   let base = pathname;
-  let payload = false;
-  if (base.endsWith(`/${PAYLOAD_FILE}`)) {
-    base = base.slice(0, -(PAYLOAD_FILE.length + 1));
-    payload = true;
+  let payload: string | null = null;
+  const last = base.slice(base.lastIndexOf("/") + 1);
+  if (last === PAYLOAD_FILE || isPayloadPart(last)) {
+    base = base.slice(0, -(last.length + 1));
+    payload = last;
   } else if (base.endsWith(".txt")) {
     base = base.slice(0, -4);
-    payload = true;
+    payload = PAYLOAD_FILE;
   } else if (base.endsWith("/")) {
     base = base.slice(0, -1);
   }
@@ -91,5 +96,5 @@ export function pageFor(pathname: string, shapes: readonly PageShape[]): string 
   const shape = matchShape(address.segments, shapes);
   if (!shape) return null;
   const dir = shape.length === 0 ? "/" : `/${shape.map((s) => (isDynamic(s) ? PLACEHOLDER : s)).join("/")}/`;
-  return address.payload ? `${dir}${PAYLOAD_FILE}` : dir;
+  return address.payload ? `${dir}${address.payload}` : dir;
 }

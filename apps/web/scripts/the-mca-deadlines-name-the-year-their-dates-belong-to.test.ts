@@ -24,5 +24,6 @@ test("the MCA deadlines heading takes its year and its AGM from the date the car
   assert.match(SRC, /Deadlines for FY \{_agmFinancialYear\(\)\}/, "the heading no longer reads the AGM's financial year");
   assert.match(SRC, /function _agmFinancialYear\(\)[\s\S]{0,200}_agm\(\)\.getFullYear\(\), 2, 31\)/,
     "the AGM's financial year is no longer the year of the 31 March before the AGM the cards are dated from");
-  assert.match(SRC, /function keyDeadlines\(\)[\s\S]{0,80}const agm = _agm\(\);/, "the cards no longer date themselves from _agm()");
+  assert.match(SRC, /function keyDeadlines\(\)[\s\S]{0,200}_fromAgm\(15\)/, "the cards no longer date themselves from the AGM");
+  assert.match(SRC, /function _fromAgm\(days: number\): Date \{\s*const agm = _agm\(\);/, "a card's date is no longer counted from the AGM the heading names");
 });

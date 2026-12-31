@@ -29,8 +29,9 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import type { AddressInfo } from "node:net";
-import { fileURLToPath } from "node:url";
-import { CONTROL_PATH, PAGE_FILE_HEADER, PRODUCTION_URL, deriveProbes, run, sectionsOf } from "./check-live-redirects.mjs";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { CONTROL_PATH, PAGE_FILE_HEADER, PRODUCTION_URL, deriveProbes, pageDataParts, run, sectionsOf } from "./check-live-redirects.mjs";
 import { walkPages } from "./walk-pages.mjs";
 import { pageFor, sectionsWithDynamicPages } from "../lib/edge/sectionPages.ts";
 import { PAGE_FILE_HEADER as FUNCTIONS_HEADER } from "../lib/edge/serveSectionPage.ts";
@@ -46,7 +47,7 @@ const { sections, probes } = deriveProbes(SHAPES) as { sections: string[]; probe
 
 // ── which URLs are asked ───────────────────────────────────────────────────────
 
-test("every page of the three sections is asked for: a client's page in four shapes, a real page in two", () => {
+test("every page of the three sections is asked for: a client's page in four shapes, a real page in two, and each in the two parts of its data", () => {
   assert.deepEqual(sections, ["clients", "health", "relationships"]);
   const byPage = new Map<string, Probe[]>();
   for (const p of probes) byPage.set(p.page, [...(byPage.get(p.page) ?? []), p]);
@@ -54,7 +55,7 @@ test("every page of the three sections is asked for: a client's page in four sha
   assert.equal(byPage.size, expected.length, "one entry per page of the three sections");
   for (const shape of expected) {
     const asked = byPage.get("/" + shape.join("/")) ?? [];
-    assert.equal(asked.length, shape.some((s) => s.startsWith(":")) ? 4 : 2, `/${shape.join("/")}`);
+    assert.equal(asked.length, (shape.some((s) => s.startsWith(":")) ? 4 : 2) + 2, `/${shape.join("/")}`);
   }
   assert.ok(probes.length > 150, `URLs: ${probes.length}`);
   assert.ok(probes.every((p) => !p.url.includes("_placeholder")), "an address is asked with a real-looking id, never the placeholder");
@@ -69,6 +70,22 @@ test("the file each URL should get is read off the page's own shape", () => {
   assert.equal(target("/clients/probe/year-end/probe/"), "/clients/_placeholder/year-end/_placeholder/");
   assert.equal(target("/health/critical/"), "/health/critical/", "a real page beside a client's page is its own file");
   assert.equal(target("/clients/index.txt"), "/clients/index.txt", "the list's own page data, not a client's");
+});
+
+test("the parts of a page's data are asked for by the names the framework itself builds and fetches them under", async () => {
+  // A part's name is Next's own business and may change with it. Held to the function Next names them with, so an update that
+  // renames them fails here and not on every click into a client.
+  const encoder = createRequire(import.meta.url).resolve("next/dist/shared/lib/segment-cache/segment-value-encoding.js");
+  const { convertSegmentPathToStaticExportFilename: nameOf, createSegmentRequestKeyPart: partOf } = (await import(pathToFileURL(encoder).href)) as {
+    convertSegmentPathToStaticExportFilename: (segmentPath: string) => string;
+    createSegmentRequestKeyPart: (segment: unknown) => string;
+  };
+  const anId = partOf(["id", "a-real-client", "d", null]);
+  const names = (...shape: string[]) => pageDataParts(shape) as string[];
+  assert.deepEqual(names("clients", ":id", "sales"), [nameOf("/_tree"), nameOf(`/clients/${anId}/sales/__PAGE__`)]);
+  assert.deepEqual(names("health", "critical"), [nameOf("/_tree"), nameOf("/health/critical/__PAGE__")]);
+  const target = (url: string) => probes.find((p) => p.url === url)?.target;
+  assert.equal(target("/clients/probe/sales/__next._tree.txt"), "/clients/_placeholder/sales/__next._tree.txt");
 });
 
 test("the sections the check asks are the ones the Functions serve, each with a Function of its own", () => {

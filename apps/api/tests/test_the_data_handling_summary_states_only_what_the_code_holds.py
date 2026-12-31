@@ -861,11 +861,13 @@ def test_no_replay_or_recording_tool_is_in_either_browser_app():
 
 
 def test_the_product_drops_a_replay_integration_even_if_one_is_added():
-    """Defence in depth the page can lean on: the error tracker's options drop the replay integrations by name."""
+    """Defence in depth the page can lean on: the error tracker starts only the integrations named, and no replay or feedback one is."""
     options = (WEB / "lib" / "monitoring" / "options.ts").read_text(encoding="utf-8")
-    dropped = re.search(r"DROPPED_INTEGRATIONS[^=]*=\s*\[([^\]]*)\]", options)
-    assert dropped, "DROPPED_INTEGRATIONS is gone from lib/monitoring/options.ts"
-    assert '"Replay"' in dropped.group(1) and '"ReplayCanvas"' in dropped.group(1)
+    kept = re.search(r"KEPT_INTEGRATIONS[^=]*=\s*\[([^\]]*)\]", options)
+    assert kept, "KEPT_INTEGRATIONS is gone from lib/monitoring/options.ts"
+    assert "KEPT_INTEGRATIONS.includes(i.name)" in options, "the list is not what chooses them"
+    names = re.findall(r'"(\w+)"', kept.group(1))
+    assert len(names) >= 5 and not [n for n in names if re.search("replay|feedback|tracing|profil|console", n, re.I)], names
 
 
 def test_the_replay_scan_would_catch_a_replay_tool():

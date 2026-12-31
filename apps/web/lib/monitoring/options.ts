@@ -15,12 +15,12 @@
  *   * NO TRACING. `tracesSampleRate` is left UNSET, not zero: in Sentry's SDK a defined rate of 0
  *     still switches tracing on, installs the browser-tracing integration and attaches `sentry-trace`
  *     and `baggage` headers to outgoing requests, which are extra preflights to the API. The
- *     integration is also filtered out by name below.
+ *     integration is also not among those kept below.
  *   * NO REPLAY, at all — not "errors only with masking". A recording of a payroll or bank screen is a
  *     different risk from a stack trace, it is a decision for the owner and not a default, and
  *     enabling it means routes that must be blocked (payroll, bank, the client portal). Until that is
  *     decided there is no `replayIntegration` anywhere in apps/web and the guard says so.
- *   * NO DEFAULT PII, no user, no request headers or body (`scrub.ts`).
+ *   * NOTHING COLLECTED BY DEFAULT (`NOTHING_COLLECTED`), and no user, request headers or body sent (`scrub.ts`).
  *   * A BUDGET per page session (`EventBudget`).
  *
  * THE DSN IS A BUILD-TIME VARIABLE because this is a static export: `NEXT_PUBLIC_SENTRY_DSN`, inlined
@@ -43,22 +43,59 @@ export interface BuildEnv {
   environment?: string;
 }
 
-/** Integrations by the name the SDK gives them. Everything here is either a cost or a recording. */
-export const DROPPED_INTEGRATIONS: readonly string[] = [
-  "BrowserTracing",
-  "Replay",
-  "ReplayCanvas",
-  "Feedback",
-  "GraphQLClient",
-  "BrowserProfiling",
-  "LaunchDarkly",
-  "Console",
-  "CaptureConsole",
-  // Release-health sessions: an envelope on every page load, for a crash-free-sessions figure nobody has
-  // asked for. It is a decision to turn ON when somebody wants that number, not a default that spends a
-  // request per navigation for every CA.
-  "BrowserSession",
+/**
+ * The SDK's own integrations this install runs, by the name the SDK gives them, and nothing else is started.
+ *
+ * A LIST OF WHAT IS KEPT, not of what is dropped: an SDK update adds integrations to its defaults (11 added `ConversationId` and
+ * `CultureContext`), and a list of names to drop lets each new one in unread. Left out on purpose, each a cost or a recording:
+ * browser tracing, replay, feedback, profiling, release-health sessions (an envelope on every page load, for a figure nobody has
+ * asked for), console lines, and the reader's language and time zone. `Breadcrumbs` is added by `index.ts`.
+ *
+ * `options.test.ts` asks the installed SDK whether each name is still one it starts, because a RENAME is silent the other way
+ * round: `InboundFilters` became `EventFilters`, and without it `ignoreErrors` and `denyUrls` below do nothing.
+ */
+export const KEPT_INTEGRATIONS: readonly string[] = [
+  "EventFilters",
+  "FunctionToString",
+  "BrowserApiErrors",
+  "GlobalHandlers",
+  "LinkedErrors",
+  "Dedupe",
+  "HttpContext",
+  "NextjsClientStackFrameNormalization",
 ];
+
+/**
+ * What the SDK may collect by itself: nothing. Version 11 has no `sendDefaultPii`; it has one switch per kind of data and EVERY ONE
+ * DEFAULTS TO ON (`userInfo`, cookies, headers, bodies, query strings), so an install that kept the old option would have been
+ * collecting all of them without a word. `scrub.ts` removes the same things again from whatever is sent; this is the first of the two.
+ * `index.ts` holds this object against the SDK's own list of kinds, so a kind added by an update fails the type check until it is
+ * decided here.
+ */
+export const NOTHING_COLLECTED = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: false, response: false },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  hostName: false,
+  stackFrameVariables: false,
+  // Lines of our own published bundle around a frame: how a developer reads the stack, and not anybody's data.
+  frameContextLines: 5,
+};
+
+/**
+ * What a click's breadcrumb may say about the element clicked: which element it was, and never its words. A button's `aria-label` or
+ * `title` here reads "Remove Sharma Traders", and a name is the one thing `scrub.ts` cannot recognise.
+ */
+export function maskAttribute(key: string, value: string): string {
+  return key === "id" || key === "class" || key === "type" || key === "name" ? value : "[text]";
+}
 
 /** Noise that would spend the quota on nothing a developer can act on. */
 export const IGNORED_ERRORS: Array<string | RegExp> = [
@@ -79,7 +116,7 @@ export interface MonitoringOptions {
   dsn: string;
   release?: string;
   environment: string;
-  sendDefaultPii: false;
+  dataCollection: typeof NOTHING_COLLECTED;
   sampleRate: number;
   maxBreadcrumbs: number;
   attachStacktrace: true;
@@ -87,7 +124,7 @@ export interface MonitoringOptions {
   denyUrls: RegExp[];
   beforeSend: (event: LooseEvent) => LooseEvent | null;
   beforeBreadcrumb: (crumb: LooseBreadcrumb) => LooseBreadcrumb | null;
-  /** Filters the SDK's defaults by name. Never adds one: what is added is decided in index.ts. */
+  /** Picks the SDK's defaults by name. Never adds one: what is added is decided in index.ts. */
   integrations: (defaults: Array<{ name: string }>) => Array<{ name: string }>;
   // Deliberately absent — and asserted absent by scripts/the-browser-reports-crashes-...test.ts:
   //   tracesSampleRate, tracePropagationTargets, replaysSessionSampleRate, replaysOnErrorSampleRate
@@ -101,7 +138,7 @@ export function buildSentryOptions(env: BuildEnv, budget: EventBudget = new Even
     dsn,
     release: env.release?.trim() || undefined,
     environment: env.environment?.trim() || "production",
-    sendDefaultPii: false,
+    dataCollection: NOTHING_COLLECTED,
     // Every distinct error; what stops a loop is the budget, not sampling, because a sampled 10% of an
     // outage is how a first occurrence goes unreported.
     sampleRate: 1,
@@ -114,6 +151,6 @@ export function buildSentryOptions(env: BuildEnv, budget: EventBudget = new Even
       return budget.allow(clean) ? clean : null;
     },
     beforeBreadcrumb: scrubBreadcrumb,
-    integrations: (defaults) => defaults.filter((i) => !DROPPED_INTEGRATIONS.includes(i.name)),
+    integrations: (defaults) => defaults.filter((i) => KEPT_INTEGRATIONS.includes(i.name)),
   };
 }
