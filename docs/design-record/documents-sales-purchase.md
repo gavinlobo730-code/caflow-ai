@@ -266,6 +266,10 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   invented. Numbering goes through the one `domain/gst/invoice_series`
   authority, and uniqueness is per client **per kind**, because Rule 46(b)
   allows "one or multiple series" and these are two.
+  **Their heads are `RSI` and `RPV` since 31-12-2026 (POST-A-980).** They were `RCM-SI` and `RCM-PV`,
+  and with the year and the serial the suggested number was eighteen characters, which the issue refuses:
+  the rule allows sixteen. `tests/test_a_number_the_product_suggests_is_one_the_rule_allows.py` holds it for
+  these two and for the advance vouchers, up to the thousandth document of a year.
 
 - **A JOURNAL'S SUPPORTING DOCUMENTS ARE A DRAFT-ONLY EDIT, AND THE SCREEN SAYS
   SO** (ACC-25). `JournalEntryIn` has taken validated attachments since the

@@ -184,7 +184,7 @@ def _self_invoice(bill=None, lines=None, recipient=None):
         supplier=rd.Party(name="Ramesh Transport", address="Pune", gstin=None,
                           state_code="27"),
         recipient=recipient or _party(),
-        document_no="RCM-SI/2026-27/001", document_date="2026-06-10")
+        document_no="RSI/2026-27/001", document_date="2026-06-10")
 
 
 def test_a_nil_head_is_omitted_rather_than_printed_as_zero():
@@ -250,7 +250,7 @@ def _voucher(payment=None, settled=None, recipient=None):
             {"bill": _bill(), "settled_paise": 10_000_00}],
         supplier=rd.Party(name="Ramesh Transport", gstin=None, state_code="27"),
         recipient=recipient or _party(),
-        document_no="RCM-PV/2026-27/001", document_date="2026-07-02")
+        document_no="RPV/2026-27/001", document_date="2026-07-02")
 
 
 def test_the_voucher_states_the_whole_amount_paid_and_the_rcm_tax():

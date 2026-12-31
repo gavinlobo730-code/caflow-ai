@@ -98,9 +98,11 @@ RULE_FOR_KIND = {
 #: 46(b) expressly allows "one or multiple series", and putting a self-invoice
 #: number into the outward sales sequence would place a number in the GSTR-1
 #: series that no outward supply carries.
+#: THREE LETTERS, because the year and the serial are written after them and the rule allows sixteen characters: `RCM-SI/2026-27/001` is
+#: eighteen, so the number the form suggested was one the issue refused, every time (POST-A-980).
 DEFAULT_PREFIX_FOR_KIND = {
-    KIND_SELF_INVOICE: "RCM-SI/",
-    KIND_PAYMENT_VOUCHER: "RCM-PV/",
+    KIND_SELF_INVOICE: "RSI/",
+    KIND_PAYMENT_VOUCHER: "RPV/",
 }
 
 # ── The registration question ────────────────────────────────────────────────
