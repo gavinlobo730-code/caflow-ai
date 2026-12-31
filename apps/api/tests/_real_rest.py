@@ -14,7 +14,7 @@ WHAT IT IS NOT
 USE
     A test takes the fixture `rest` (a `Rest`): `rest.service()` is the client the server writes with, `rest.signed_in(auth_user_id)` one as a person, and
     `rest.sql(...)` seeds and looks. `HARNESS_POSTGREST` is the path of the program; the database job of CI sets it. Where Postgres is there and the
-    program is not, the tests FAIL and do not skip, so that CI cannot stop running them without anybody seeing. `scripts/ci/postgrest.py` fetches it; set
+    program is not, the tests FAIL and do not skip, so that CI cannot stop running them without anybody seeing. `scripts/ci/fetch_postgrest.py` fetches it; set
     `HARNESS_POSTGREST=none` to leave these tests out on a computer that has a Postgres and no PostgREST.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ from urllib.parse import quote
 
 import pytest
 
-from scripts.ci.postgrest import VERSION
+from scripts.ci.fetch_postgrest import VERSION
 
 #: The rows one answer may hold: Supabase's own setting for this project, and the figure `core/db_paging` is written against.
 MAX_ROWS = 1000
@@ -134,7 +134,7 @@ def _program() -> str:
         pytest.skip("HARNESS_POSTGREST=none: this computer has no PostgREST")
     path = said or shutil.which("postgrest") or ""
     assert path and os.access(path, os.X_OK), (
-        f"these tests need PostgREST {VERSION}: run scripts/ci/postgrest.py and set HARNESS_POSTGREST to the path it prints, or to `none` to leave them out on this computer")
+        f"these tests need PostgREST {VERSION}: run scripts/ci/fetch_postgrest.py and set HARNESS_POSTGREST to the path it prints, or to `none` to leave them out on this computer")
     return path
 
 

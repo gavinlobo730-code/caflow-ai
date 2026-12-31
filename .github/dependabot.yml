@@ -50,10 +50,15 @@
 #                           starting under Render's health check, cannot be run from CI.
 #       python (docker)   minor and major ignored: the lock is compiled for Python 3.11 and the image must stay on
 #                           it; the digest and the patch releases of 3.11 still arrive.
-#       next, eslint-config-next, tailwindcss, typescript, @sentry/nextjs
+#       next, eslint-config-next, tailwindcss, @sentry/nextjs
 #                           major ignored in apps/web and apps/marketing (the two sites are on the same
 #                           versions). Next 16 and Tailwind 4 fail the Cloudflare Pages build as they stand;
 #                           the redirect and _headers generation and the static export are Next-sensitive.
+#       typescript          6 is adopted (POST-A-213, 31 December 2026) and 7 is ignored. 7 is the rewritten
+#                           compiler: its package no longer exports the programming interface about fifty of
+#                           the web app's test scripts read the source with (`import ts from "typescript"`), and
+#                           typescript-eslint, which the linter runs on, declares `<6.1.0`. Take it when the
+#                           second of those says it can be taken.
 #     Security advisories are not hidden by this: the pip-audit and pnpm audit workflows are the alarm
 #     and their baselines may only shrink.
 #
