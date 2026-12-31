@@ -133,6 +133,14 @@ class _Query:
         self._where.append(f"{self._col(col)} <> {self._q(val)}")
         return self
 
+    def gte(self, col, val):
+        self._where.append(f"{self._col(col)} >= {self._q(val)}")
+        return self
+
+    def lte(self, col, val):
+        self._where.append(f"{self._col(col)} <= {self._q(val)}")
+        return self
+
     def in_(self, col, vals):
         vals = list(vals)
         self._where.append("1=0" if not vals else f"{self._col(col)} IN ({','.join(self._q(v) for v in vals)})")

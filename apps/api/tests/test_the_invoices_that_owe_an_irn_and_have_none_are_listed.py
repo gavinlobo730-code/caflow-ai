@@ -331,6 +331,7 @@ def test_the_endpoint_is_read_gated_and_asserts_the_client(monkeypatch, db):
     import core.supabase_client as sc
     monkeypatch.setenv("SUPABASE_URL", "test://db")
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
+    monkeypatch.setattr(svc, "ist_today", lambda: TODAY)      # the endpoint looks back a number of days from today
     _invoice(db, "INV-29", 29)
     out = router.invoices_that_owe_an_irn_and_have_none(client_id=CLIENT, since=None,
                                                         current_user=CALLER)

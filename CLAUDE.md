@@ -346,7 +346,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - WHAT CAN BE A PAN IS ONE MODULE, AND ONE THAT CAN BE NOBODY'S IS NOT A PAN
 - A STATE CODE HAS THREE LISTS AND A PICKER, AND A PARTY'S OWN STATE IS CHECKED AT EVERY DOOR
 
-### `docs/design-record/ledger-and-money.md` (14 entries): The general ledger, posting kernel, period locks, money columns, reports and interest/cheque/price-list features
+### `docs/design-record/ledger-and-money.md` (15 entries): The general ledger, posting kernel, period locks, money columns, reports and interest/cheque/price-list features
 
 - A VOUCHER'S LINES HAVE AN ORDER AND TWO FUNCTIONS RECORD IT
 - THE LIVE REPORTS LEAVE AS A SERVER-MADE PDF OR EXCEL THAT IS THE SCREEN, AND A REPORT THAT DOES NOT FOOT IS NOT PRINTED
@@ -362,6 +362,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CLIENT KEEPS SAVED NARRATIONS FOR ITS MANUAL JOURNALS, PICKING ONE FILLS THE BOX, AND THE ENTRY KEEPS ITS OWN WORDS
 - EVERY LEDGER THE PRODUCT POSTS TO BY ITSELF IS FOUND BY ITS KEY, TWO THAT COULD BE IT ARE NEVER CHOSEN BETWEEN
 - WHAT A FIRM TAKES WITH IT IS FIVE EXPORTS, EACH ASKING ITS OWN PERMISSION, AND NO TABLE IS LEFT OUT WITHOUT A REASON
+- A STATEMENT SHOWS WHAT WAS UNDONE ON THE DAYS IT STOOD, AND THE DAY IS THE REVERSAL'S OWN
 
 ### `docs/design-record/opening-balances-and-imports.md` (13 entries): Opening balances as documents and the bulk imports of a migrated client's books
 

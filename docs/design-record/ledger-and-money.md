@@ -227,3 +227,16 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **Found with it:** a recurring bill's screen neither showed nor sent the expense account, so a template saved again lost it and its bills went to Purchases; and no screen asked which ledger a freight charge had been booked to, so the
   receipt took it out of Purchases wherever it was, leaving Freight with a cost that was already in the stock.
   **What it does not do:** the spreadsheet imports of invoices and bills and a stock adjustment take no centre.
+- **A STATEMENT SHOWS WHAT WAS UNDONE ON THE DAYS IT STOOD, AND THE DAY IS THE REVERSAL'S OWN** (POST-A-975, migration 1016, 31-12-2026). **WHAT WAS WRONG:** a receipt of 28 April whose cheque the bank returned on 5 May
+  is on the ledger from the one day to the other. The customer's statement and the opening figure of the next one left the receipt and its reversal out together, so a statement to 30 April asked for what had been
+  paid that day, the statement for May opened at a figure the April one had not closed at, and neither was the control account's. A supplier's payment was left out the same way, and so were an invoice and a bill
+  cancelled on a later day. It was chosen when reversals were first built, because no money had moved in the end.
+  **THE RULE:** each of the four is a line on its own day and another, the other way, on the day it was undone: "Receipt R-1, undone: the bank returned the cheque", "Invoice I-2, cancelled". The day is the date of the
+  reversal in the ledger and is kept nowhere else: `public.entry_undone_on` asks it in the database and `services/undone_documents.py` in the service. One whose reversal cannot be found stays out altogether, as it did,
+  because no day says from when it was off the books. A foreign receipt that was applied later carries its exchange difference on the day it was applied, and that too the other way on the day its own entry was undone,
+  which is not always the day of the receipt's.
+  **The totals under a statement are net of what was undone in its days**, so opening, invoiced, received and credited still lead to the closing figure; a month that holds only the undoing says "Received" as a minus.
+  **Held by:** the three-way tie of `tests/test_1016_..._pg.py` (the control account for the party, the opening position of the day after, and the statement the service prints) on days before, between and after; and by
+  `tests/test_statement_opening_parity_pg.py`, whose six new scenarios fail on the function as it was.
+  **Found with it:** a supplier's statement was written to say the invoice's own date of a bill that came late (POST-A-964) and its read never asked for the column, so it never said it. It does now.
+  **NOT CHANGED:** the ageing reads each document's balance of TODAY and ages it from the day asked for, and says so (POST-A-983 is the ageing as it stood on a past day).

@@ -147,7 +147,7 @@ def test_reverse_receipt_already_reversed_rejected(monkeypatch):
     assert ex.value.status_code == 422
 
 
-def test_reversed_receipt_excluded_from_customer_statement(monkeypatch):
+def test_a_reversed_receipt_is_on_the_customers_statement_on_its_day_and_undone_on_the_day_it_was(monkeypatch):
     from services.customer_statement_service import customer_statement_service as CS
     cu, si, rc, pb, pp, ve, db = _setup(monkeypatch)
     cust = cu.create_customer(CustomerIn(client_id="CLI", name="Acme", state_code="27"), CALLER)["data"]
@@ -158,8 +158,10 @@ def test_reversed_receipt_excluded_from_customer_statement(monkeypatch):
     rc.reverse_receipt(rcpt["id"], JournalReversalIn(reversal_date="2026-06-15"), CALLER)
 
     stmt = CS.generate(db, FIRM, "CLI", cust["id"], "2026-04-01", "2027-03-31")
-    assert not any(t["type"] == "receipt" for t in stmt["transactions"])
-    assert stmt["closing_balance_paise"] == 1_180_000   # invoice still outstanding — receipt undone
+    assert [(t["date"], t["type"], t["debit_paise"], t["credit_paise"]) for t in stmt["transactions"] if t["type"].startswith("receipt")] == [
+        ("2026-06-10", "receipt", 0, 1_180_000), ("2026-06-15", "receipt_undone", 1_180_000, 0)]
+    assert stmt["totals"]["received_paise"] == 0 and stmt["closing_balance_paise"] == 1_180_000   # the invoice is owed again
+    assert CS.generate(db, FIRM, "CLI", cust["id"], "2026-04-01", "2026-06-14")["closing_balance_paise"] == 0
 
 
 # ── reverse_payment ──────────────────────────────────────────────────────────
@@ -225,7 +227,7 @@ def test_reverse_payment_already_reversed_rejected(monkeypatch):
     assert ex.value.status_code == 422
 
 
-def test_reversed_payment_excluded_from_vendor_statement(monkeypatch):
+def test_a_reversed_payment_is_on_the_suppliers_statement_on_its_day_and_undone_on_the_day_it_was(monkeypatch):
     from services.vendor_statement_service import vendor_statement_service as VS
     cu, si, rc, pb, pp, ve, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI", name="Acme Supplies", state_code="27"), CALLER)["data"]
@@ -238,8 +240,10 @@ def test_reversed_payment_excluded_from_vendor_statement(monkeypatch):
     pp.reverse_purchase_payment(payment["id"], JournalReversalIn(reversal_date="2026-06-15"), CALLER)
 
     stmt = VS.generate(db, FIRM, "CLI", vend["id"], "2026-04-01", "2027-03-31")
-    assert not any(t["type"] == "payment" for t in stmt["transactions"])
-    assert stmt["closing_balance_paise"] == net_payable   # bill still outstanding — payment undone
+    assert [(t["date"], t["type"], t["credit_paise"], t["debit_paise"]) for t in stmt["transactions"] if t["type"].startswith("payment")] == [
+        ("2026-06-10", "payment", 0, net_payable), ("2026-06-15", "payment_undone", net_payable, 0)]
+    assert stmt["totals"]["paid_paise"] == 0 and stmt["closing_balance_paise"] == net_payable   # the bill is owed again
+    assert VS.generate(db, FIRM, "CLI", vend["id"], "2026-04-01", "2026-06-14")["closing_balance_paise"] == 0
 
 
 # ── generic reverse endpoint must redirect Receipt/Payment journals ──────────
