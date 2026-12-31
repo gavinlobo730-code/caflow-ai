@@ -115,15 +115,11 @@ def test_an_available_report_has_no_problem_and_a_picker_can_list_them_all():
 
 
 def test_the_shape_of_a_report_is_the_dates_the_schedule_hands_it():
-    """Both ends is a stretch, the end alone is a position, and no date at all is a report that is read on the day it
-    is prepared. The shape cannot say more than the parameters do."""
+    """Both ends is a stretch and the end alone is a position. The shape cannot say more than the parameters do."""
     for k in R.REPORT_KINDS:
         if k.available:
             params = R._EXPORT_DATE_PARAMS[k.export_id]
-            wanted = (R.PERIOD if "start" in params.values()
-                      else R.AS_AT if "end" in params.values() else R.LIVE)
-            assert wanted == k.shape, k.id
-    assert {k.id for k in R.REPORT_KINDS if k.shape == R.LIVE} == {"ar_ageing", "ap_ageing"}
+            assert "end" in params.values() and k.shape == (R.PERIOD if "start" in params.values() else R.AS_AT), k.id
 
 
 # ═══ The period reaches the export where the export reads it ════════════════════════════════════════════════════
@@ -186,14 +182,12 @@ def test_the_dates_a_schedule_hands_the_export_are_the_dates_the_export_reads(ki
     elif kind.id == "balance_sheet":
         assert spy.seen == {"as_of_date": end}
     else:
-        # No date: the ageing is read on the day it is prepared (see `test_a_scheduled_ageing_is_as_at_the_day_...`).
-        assert params == {} and ageing == {"as_of": None}
+        assert ageing == {"as_of": end}
 
 
 # ═══ A position is claimed only by a report that rebuilds it ═══════════════════════════════════════════════════
 #
-# The first draft of this module called the two ageing reports a "position as at the period end" and handed them the
-# period's end as `as_of`. They read each document's CURRENT outstanding balance and use the date only to age it, so a
+# The two ageing reports used to read each document's CURRENT outstanding balance and use the date only to age it, so a
 # September report prepared on 5 October omitted the invoice that was open on 30 September and paid on 2 October, and
 # listed the one raised on 3 October. These tests drive the REAL reports over a book where something happened after the
 # period ended, and hold each kind's shape to what its report does.
@@ -201,8 +195,8 @@ def test_the_dates_a_schedule_hands_the_export_are_the_dates_the_export_reads(ki
 PERIOD_ENDS = D("2026-09-30")
 PREPARED_ON = D("2026-10-05")
 
-# (id, raised_on, total_paise, settled_on). The books store only TODAY's state (a settlement overwrites paid_paise), so
-# the truth about 30 September is held here, beside the facts that make it true, and never read from the report.
+# (id, raised_on, total_paise, settled_on). A document's own row holds only TODAY's state (a settlement overwrites paid_paise),
+# and what settled it has a day. The truth about 30 September is held here, beside the facts that make it true, and never read from the report.
 DOCUMENTS = [
     ("A", "2026-09-20", 100_000, "2026-10-02"),    # open on 30 Sep, paid after: IN the September position
     ("B", "2026-10-03", 50_000, None),             # did not exist on 30 Sep: NOT in it
@@ -229,6 +223,11 @@ def _books_as_stored_on_the_prepared_day():
             "id": i, "firm_id": "F", "client_id": "C", "vendor_id": "VE", "bill_no": f"BILL-{i}",
             "bill_date": raised, "due_date": raised, "net_payable_paise": total,
             "paid_paise": total if settled else 0, "status": "received", "deleted_at": None})
+        if settled:
+            db.seed("receipts", {"id": f"R{i}", "firm_id": "F", "client_id": "C", "customer_id": "CU", "receipt_date": settled, "amount_paise": total, "unallocated_paise": 0})
+            db.seed("receipt_allocations", {"receipt_id": f"R{i}", "sales_invoice_id": i, "allocated_paise": total})
+            db.seed("purchase_payments", {"id": f"P{i}", "firm_id": "F", "client_id": "C", "vendor_id": "VE", "payment_date": settled, "amount_paise": total, "unallocated_paise": 0})
+            db.seed("purchase_payment_allocations", {"purchase_payment_id": f"P{i}", "purchase_bill_id": i, "allocated_paise": total})
     return db
 
 
@@ -237,6 +236,10 @@ def _pin_the_prepared_day(monkeypatch):
     import services.vendor_statement_service as vs
     monkeypatch.setattr(cs, "ist_today", lambda: PREPARED_ON)
     monkeypatch.setattr(vs, "ist_today", lambda: PREPARED_ON)
+    from core import ist_clock
+    from services import open_on_a_day
+    monkeypatch.setattr(open_on_a_day, "ist_today", lambda: PREPARED_ON)
+    monkeypatch.setattr(ist_clock, "ist_today", lambda: PREPARED_ON)          # the double's own day (`tests/e2e_harness`)
 
 
 def _run_a_scheduled_ageing(kind_id, monkeypatch, *, handed=None):
@@ -332,8 +335,7 @@ def _the_report_rebuilds_the_position(kind_id, monkeypatch) -> bool:
 def test_a_kind_claims_a_position_exactly_when_its_report_rebuilds_one(kind, monkeypatch):
     """THE RULE. A report is `AS_AT` only if, made for September over a book where documents were raised and settled
     after 30 September, it still gives September's position. A kind that claims more than its report does is the
-    defect this guard exists for; a kind that claims less (a report that learns to look back and is still `LIVE`) is
-    caught the same way, so the day an ageing is made to reconstruct, this fails and says to flip its shape."""
+    defect this guard exists for."""
     assert _the_report_rebuilds_the_position(kind.id, monkeypatch) == (kind.shape == R.AS_AT), kind.id
 
 
@@ -343,26 +345,18 @@ def test_the_scenario_is_not_vacuous_the_position_on_the_last_day_differs_from_t
 
 
 @pytest.mark.parametrize("kind_id", ["ar_ageing", "ap_ageing"])
-def test_an_ageing_given_a_past_date_re_ages_todays_open_documents_and_does_not_look_back(kind_id, monkeypatch):
-    """The premise the LIVE shape rests on, driven through the real report with the date the first draft handed it.
-    The document settled after 30 September is missing, the one raised after it is listed, and the date only moved
-    the ages. If this starts failing because an ageing now reconstructs, the kind may become AS_AT."""
-    data, _ = _run_a_scheduled_ageing(kind_id, monkeypatch, handed={"as_of": PERIOD_ENDS.isoformat()})
-    assert _listed_ids(kind_id, data) == OPEN_ON_PREPARED_DAY
-    assert _listed_ids(kind_id, data) != OPEN_AT_PERIOD_END
-    assert "A" not in _listed_ids(kind_id, data) and "B" in _listed_ids(kind_id, data)
-    assert data["total_outstanding_paise"] == 50_000 + 20_000          # not the 1,20,000 that was open on 30 Sep
+def test_a_scheduled_ageing_is_as_at_the_end_of_its_period_and_says_so(kind_id, monkeypatch):
+    """The document settled after 30 September is in it at what it owed that day, the one raised after it is not, and the header names the period's end and not the day it was
+    made (POST-A-983)."""
+    data, doc = _run_a_scheduled_ageing(kind_id, monkeypatch)
+    assert _listed_ids(kind_id, data) == OPEN_AT_PERIOD_END and data["total_outstanding_paise"] == 100_000 + 20_000
+    assert data["as_of"] == PERIOD_ENDS.isoformat() and doc.period == f"As at {day_text(PERIOD_ENDS)}"
 
 
 @pytest.mark.parametrize("kind_id", ["ar_ageing", "ap_ageing"])
-def test_a_scheduled_ageing_is_as_at_the_day_it_is_prepared_and_says_so(kind_id, monkeypatch):
-    """What the LIVE sentence promises is what the schedule produces: the open documents of the day it is made, aged
-    from that day, under a header that names that day and not the period's end."""
-    data, doc = _run_a_scheduled_ageing(kind_id, monkeypatch)
-    assert _listed_ids(kind_id, data) == OPEN_ON_PREPARED_DAY
-    assert data["as_of"] == PREPARED_ON.isoformat()
-    assert doc.period == f"As at {day_text(PREPARED_ON)}"
-    assert PERIOD_ENDS.isoformat() not in doc.period and PERIOD_ENDS.isoformat() not in doc.file_stem
+def test_one_asked_for_with_no_day_is_what_is_open_on_the_day_it_is_made(kind_id, monkeypatch):
+    data, _ = _run_a_scheduled_ageing(kind_id, monkeypatch, handed={})
+    assert _listed_ids(kind_id, data) == OPEN_ON_PREPARED_DAY and data["as_of"] == PREPARED_ON.isoformat()
 
 
 def test_the_export_params_name_only_dates_the_export_reads():

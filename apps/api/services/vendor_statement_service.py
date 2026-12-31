@@ -26,7 +26,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from services import foreign_advance_service, journal_party_service, undone_documents
+from services import foreign_advance_service, journal_party_service, open_on_a_day, undone_documents
 from services.carried_over_voucher_service import statement_events
 from domain.accounting.note_credit import credit_left_on_notes
 from services.statement_currency import attach_currency_outstanding, note_in_its_currency, rupees_of_a_note, summarize_by_currency, with_minor_units
@@ -36,7 +36,7 @@ from domain.reporting.party_advances import (
     AdvancePosition,
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, left_on_notes, unapplied_advances,
 )
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 
 _logger = logging.getLogger("caflow.vendor_statement")
 
@@ -295,19 +295,21 @@ class VendorStatementService:
 
     def ap_aging(self, db, firm_id: str, client_id: str, as_of: Optional[str] = None) -> dict:
         """Accounts-payable aging: per non-cancelled bill, outstanding = net_payable −
-        paid − debited, bucketed by age from due_date (or bill_date). Mirrors AR aging."""
+        paid − debited, bucketed by age from due_date (or bill_date). Mirrors AR aging, an earlier day's included."""
         today = date.fromisoformat(_d(as_of)) if as_of else ist_today()
+        then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.VENDOR, today)
         # Filtered in the query, not in Python — see customer_statement_service
         # .ar_aging for the reasoning; this is its mirror. outstanding_paise is a
         # generated column (migration 278).
-        bills = fetch_all(lambda: db.table("purchase_bills")
+        def read():
+            return (db.table("purchase_bills")
                  .select("id, vendor_id, bill_no, bill_date, supplier_invoice_date, due_date, net_payable_paise, paid_paise, "
                          "debited_paise, credit_note_paise, outstanding_paise, status, txn_currency, "
                          "exchange_rate, txn_net_payable, paid_txn, debited_txn, credit_note_txn, txn_outstanding, is_disputed")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
-                 .is_("deleted_at", "null")
-                 .not_.in_("status", list(_DEAD_BILL))
-                 .gt("outstanding_paise", 0))
+                 .is_("deleted_at", "null"))
+        bills = then.rows(read, label="vendor_statement.open_then") if then else fetch_all(
+            lambda: read().not_.in_("status", list(_DEAD_BILL)).gt("outstanding_paise", 0))
         vnames = {v["id"]: v.get("name") for v in fetch_all(lambda: db.table("vendors").select("id, name")
                   .eq("firm_id", firm_id).eq("client_id", client_id))}
 
@@ -360,7 +362,7 @@ class VendorStatementService:
         # Its own section, never folded into `buckets`: a supplier advance is
         # an ASSET, and adding it to the payables ageing would misstate the
         # Schedule III payables note this report feeds.
-        advances = self._unapplied_advances(db, firm_id, client_id, vnames, today)
+        advances = self._unapplied_advances(db, firm_id, client_id, vnames, today, then)
 
         # What a manual journal put on somebody's account against no document (POST-B-180): in the control account and on the statement, so in the tie-up.
         by_journal = journal_party_service.on_account_of(db, firm_id, client_id, "vendor", vnames, today.isoformat())
@@ -391,8 +393,22 @@ class VendorStatementService:
             out["by_currency"] = by_ccy
         return out
 
+    def _advances_then(self, db, firm_id: str, client_id: str, vnames: dict, today, then: open_on_a_day.OpenThen) -> AdvancePosition:
+        """The same section for an earlier day: what each payment and note was still worth against no document then. There is no second figure to check it on, so none is."""
+        held = then.held("payment")
+        rows = fetch_all_in(lambda: db.table("purchase_payments").select("id, payment_no, payment_date, vendor_id, txn_currency")
+                            .eq("firm_id", firm_id).eq("client_id", client_id), "id", list(held), label="vendor_statement.advances_then")
+        notes = credit_left_on_notes(db, firm_id, client_id, is_bill=True, held=then.held("debit_note"))
+        return unapplied_advances([
+            *left_on_notes(notes, vnames),
+            *(AdvanceInput(kind="payment", document_id=r["id"], document_no=r.get("payment_no"), party_id=r.get("vendor_id"), party_name=vnames.get(r.get("vendor_id")),
+                           document_date=r.get("payment_date"), settlement_paise=held[str(r["id"])][0], unallocated_paise=held[str(r["id"])][0],
+                           currency=(r.get("txn_currency") or "INR"),
+                           left_minor=held[str(r["id"])][1] if (r.get("txn_currency") or "INR").upper() != "INR" else None) for r in rows),
+        ], today=today, document_label="payment")
+
     def _unapplied_advances(self, db, firm_id: str, client_id: str,
-                            vnames: dict, today) -> AdvancePosition:
+                            vnames: dict, today, then: Optional[open_on_a_day.OpenThen] = None) -> AdvancePosition:
         """Vendor payments with an unapplied balance, aged.
 
         The filter is in the QUERY (CLAUDE.md, "Reporting performance"): a
@@ -402,6 +418,8 @@ class VendorStatementService:
         write paths — see domain/reporting/party_advances for why it is read
         rather than derived.
         """
+        if then is not None:
+            return self._advances_then(db, firm_id, client_id, vnames, today, then)
         pays = fetch_all(lambda: db.table("purchase_payments")
                 .select("id, payment_no, payment_date, vendor_id, amount_paise, "
                         "unallocated_paise, refunded_paise, refunded_txn, is_reversed, txn_currency, txn_amount")

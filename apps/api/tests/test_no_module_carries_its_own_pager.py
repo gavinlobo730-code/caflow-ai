@@ -31,13 +31,13 @@ WHAT IS LEFT
 from __future__ import annotations
 
 import ast
-import datetime as dt
 import logging
 from pathlib import Path
 
 import pytest
 
 from core import db_paging
+from core.ist_clock import ist_today
 
 API = Path(__file__).resolve().parents[1]
 SKIP = {"tests", "migrations", "__pycache__", ".venv", "venv"}
@@ -289,7 +289,7 @@ def _cases():
                           gst_2b_reconciliation_service as g2b, gst_advance_service as adv,
                           gst_return_service as grs, itc_register_service as itc,
                           reconciliation_service as rec, tds_return_service as trs)
-    as_of = dt.date(2026, 3, 31)
+    as_of = ist_today()                     # what is open now: an earlier day is read by its ids (`services/open_on_a_day`)
     return {
         "ageing_schedule._fetch_receivables": (lambda db: ags._fetch_receivables(db, "F", "C", as_of),
                                                "client_sales_invoices", 8),

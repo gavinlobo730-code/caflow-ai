@@ -37,6 +37,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.ist_clock import ist_today
+from services import open_on_a_day
 from core.db_provider import privileged_for
 from domain.reporting import ageing
 from domain.purchases import supplier_date
@@ -80,17 +81,20 @@ def _parse_as_of(as_of: Optional[str]) -> date:
 # ── The Python half's data fetch ─────────────────────────────────────────────
 
 def _fetch_receivables(db, firm_id: str, client_id: str, as_of: date) -> list:
-    rows = fetch_all(lambda: db.table("client_sales_invoices")
+    then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.CUSTOMER, as_of)
+
+    def read():
+        return (db.table("client_sales_invoices")
             .select("id, invoice_date, due_date, outstanding_paise, status, "
                     "is_disputed, considered_doubtful, credit_risk")
             .eq("firm_id", firm_id).eq("client_id", client_id)
-            .is_("deleted_at", "null")
-            .not_.in_("status", list(_DEAD_INVOICE))
-            .gt("outstanding_paise", 0))
+            .is_("deleted_at", "null"))
+    rows = then.rows(read, label="ageing_schedule.invoices_then") if then else fetch_all(
+        lambda: read().not_.in_("status", list(_DEAD_INVOICE)).gt("outstanding_paise", 0))
     out = []
     for r in rows:
         # Belt and braces for a test double that ignores the query filters.
-        if (r.get("status") or "") in _DEAD_INVOICE:
+        if then is None and (r.get("status") or "") in _DEAD_INVOICE:
             continue
         invoiced = _as_date(r.get("invoice_date"))
         if invoiced and invoiced > as_of:
@@ -106,18 +110,21 @@ def _fetch_receivables(db, firm_id: str, client_id: str, as_of: date) -> list:
 
 
 def _fetch_payables(db, firm_id: str, client_id: str, as_of: date) -> list:
-    rows = fetch_all(lambda: db.table("purchase_bills")
+    then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.VENDOR, as_of)
+
+    def read():
+        return (db.table("purchase_bills")
             .select("id, vendor_id, bill_date, supplier_invoice_date, due_date, outstanding_paise, status, is_disputed")
             .eq("firm_id", firm_id).eq("client_id", client_id)
-            .is_("deleted_at", "null")
-            .not_.in_("status", list(_DEAD_BILL))
-            .gt("outstanding_paise", 0))
+            .is_("deleted_at", "null"))
+    rows = then.rows(read, label="ageing_schedule.bills_then") if then else fetch_all(
+        lambda: read().not_.in_("status", list(_DEAD_BILL)).gt("outstanding_paise", 0))
     vendors = {v["id"]: v for v in fetch_all(
         lambda: db.table("vendors").select("id, name, msme_status")
         .eq("firm_id", firm_id).eq("client_id", client_id))}
     out = []
     for b in rows:
-        if (b.get("status") or "") in _DEAD_BILL:
+        if then is None and (b.get("status") or "") in _DEAD_BILL:
             continue
         billed = _as_date(b.get("bill_date"))
         if billed and billed > as_of:
