@@ -52,7 +52,7 @@ NO DATABASE HANDLE, NO MONEY CONVERSION. `services/time_rates_service` fetches.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional
 
 #: The fee-engagement statuses whose work is live. The SAME set the obligation
 #: generator treats as active (`compliance_obligation_service` imports this), so
@@ -75,7 +75,7 @@ class RateResolution:
         return self.rate_paise is not None
 
 
-def clean_rate(rate: object) -> Optional[int]:
+def clean_rate(rate: Any) -> Optional[int]:
     """A rate as whole non-negative paise, or None when it is absent or unusable.
 
     `bool` is refused although it is an `int` (True is not ₹0.01 an hour) and a
@@ -110,7 +110,7 @@ def resolve_rate(*, entry_rate_paise: object = None,
     return RateResolution(None, None)
 
 
-def value_paise(minutes: object, rate_paise: object) -> Optional[int]:
+def value_paise(minutes: Any, rate_paise: object) -> Optional[int]:
     """minutes x rate / 60, floored, in whole paise — or None when there is no
     rate, because a figure computed from nothing is not 0."""
     rate = clean_rate(rate_paise)

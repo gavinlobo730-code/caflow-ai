@@ -1303,7 +1303,7 @@ def position_detail(
     assert_client_access(current_user, client_id)
     as_of = query_day(as_of, "as_of", required=True)
     try:
-        when = _date.fromisoformat(as_of[:10])
+        when = _date.fromisoformat(str(as_of)[:10])
     except Exception as _cause:
         raise HTTPException(status_code=422, detail="The date must be YYYY-MM-DD.") from _cause
     if _USE_MOCK:
@@ -1325,7 +1325,7 @@ def expiry_report(
     assert_client_access(current_user, client_id)
     as_of = query_day(as_of, "as_of", required=True)
     try:
-        when = _date.fromisoformat(as_of[:10])
+        when = _date.fromisoformat(str(as_of)[:10])
     except Exception as _cause:
         raise HTTPException(status_code=422, detail="The date must be YYYY-MM-DD.") from _cause
     if _USE_MOCK:

@@ -308,7 +308,7 @@ def build_24q_from_payroll(
                     moved_in[month] = day
                 if not recorded:
                     undated.add(month)
-            emp = employees_by_id.get(slip.get("employee_id")) or {}
+            emp = employees_by_id.get(str(slip.get("employee_id"))) or {}
             name = (emp.get("name") or "").strip()
             label = name or slip.get("employee_id") or "unknown employee"
             tds = int(slip.get("tds_paise") or 0)

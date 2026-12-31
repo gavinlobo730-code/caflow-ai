@@ -292,7 +292,7 @@ def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
     # registration keeps its own, and `previous` is read for this file's registration alone (a header recording none is the main one's).
     same_registration = previous is not None and gstr2b_routing.normalise(previous.get("gstin")) in (
         "", gstr2b_routing.normalise(parsed.gstin))
-    if relation == gstr2b_intake.OLDER_DOWNLOAD and same_registration:
+    if relation == gstr2b_intake.OLDER_DOWNLOAD and same_registration and previous:
         # A stale download never replaces a newer reconciliation through the bulk door (see the module docstring).
         return _result(
             name, REFUSED, gstin=routing.gstin, period=period,
@@ -327,7 +327,7 @@ def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
                        "Nothing was reconciled and nothing was saved.")
 
     replaced = None
-    if previous:
+    if previous and relation:
         replaced = {"reconciled_at": previous.get("reconciled_at"),
                     "generated_on": previous.get("generated_on"),
                     # How the new download stands to that one, and the sentence

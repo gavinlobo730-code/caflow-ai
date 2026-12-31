@@ -34,6 +34,7 @@ from services.carried_over_voucher_service import statement_events
 from domain.accounting.note_credit import credit_left_on_notes
 from services.statement_currency import attach_currency_outstanding, note_in_its_currency, rupees_of_a_note, summarize_by_currency, with_minor_units
 from domain.reporting.party_advances import (
+    AdvancePosition,
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, left_on_notes, unapplied_advances,
 )
 from core.db_paging import fetch_all
@@ -408,7 +409,7 @@ class CustomerStatementService:
         return out
 
     def _unapplied_advances(self, db, firm_id: str, client_id: str,
-                            cnames: dict, today) -> "object":
+                            cnames: dict, today) -> AdvancePosition:
         """Customer receipts with an unapplied balance, aged.
 
         THE SETTLEMENT IS CASH PLUS THE TAX THE CUSTOMER WITHHELD. IT Act §198

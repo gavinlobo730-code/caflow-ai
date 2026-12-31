@@ -283,8 +283,8 @@ def create_debit_note(data: DebitNoteIn, current_user: dict):
         # debit note INCREASES what the vendor charged and the credit taken with
         # it, so dating one into a filed period claims ITC that return never
         # did — §16(4) puts that credit in the CURRENT return instead.
+        from core.supabase_client import get_supabase
         if not _USE_MOCK:
-            from core.supabase_client import get_supabase
             period_lock_service.assert_open(
                 get_supabase(), firm_id or "", client_id, data["debit_note_date"], only_in_gstr3b=True)
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from

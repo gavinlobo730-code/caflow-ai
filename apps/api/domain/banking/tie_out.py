@@ -97,7 +97,7 @@ def tie_out(
     computed = opening + credits - debits
     difference = computed - closing
 
-    result = {
+    result: dict = {
         "checked": True,
         "agrees": difference == 0,
         "rows": len(txns),
@@ -436,7 +436,7 @@ def statement_check(
                "Nothing else confirmed that every line was read."))
     elif not verified and not refusal:
         gap = (
-            (tot.get("gap") + " ") if tot.get("gap") and tot.get("ambiguous") else
+            f"{tot['gap']} " if tot.get("gap") and tot.get("ambiguous") else
             "Nothing confirms that every line was read: this statement prints "
             "no totals of its own, and the opening and closing balances were "
             "not given. ") + f"{len(txns)} transactions were parsed."

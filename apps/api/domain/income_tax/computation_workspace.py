@@ -210,7 +210,7 @@ def create_disallowance(
     IT Act Section 43B: statutory liabilities (PF/ESI/GST/Bonus) allowed only on actual payment.
     """
     if _USE_MOCK:
-        row = {
+        row: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,
@@ -374,7 +374,7 @@ def create_deduction_claim(
     notes: str | None = None,
 ) -> dict:
     if _USE_MOCK:
-        row = {
+        row: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,
@@ -440,7 +440,7 @@ def create_bf_loss(
     """One row of the register. The last assessment year is `loss_carry_forward`'s to derive, and is None for a loss
     that never expires (s.32(2), s.73A; migration 871 holds that)."""
     if _USE_MOCK:
-        row = {
+        row: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,

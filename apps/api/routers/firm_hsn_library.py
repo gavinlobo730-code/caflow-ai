@@ -266,7 +266,7 @@ def bulk_add_codes(
             try:
                 parsed = FirmHsnLibraryIn(**item)
             except PydanticValidationError as e:
-                msgs = "; ".join(err.get("msg", str(err)) for err in e.errors())
+                msgs = "; ".join(err["msg"] for err in e.errors())
                 errors.append({"index": idx, "hsn_code": item.get("hsn_code"), "error": msgs})
                 continue
             payload = parsed.model_dump()

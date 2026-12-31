@@ -11,7 +11,11 @@ one would not be the function in the other. So this file replaces itself in `sys
 `services.compliance_engine` and `domain.compliance_engine` are one object (a test holds that). New code imports the domain name.
 """
 import sys
+from typing import TYPE_CHECKING
 
 from domain import compliance_engine as _engine
+
+if TYPE_CHECKING:                                       # the type checker reads the file and not `sys.modules`: it is told what the name holds
+    from domain.compliance_engine import *  # noqa: F403
 
 sys.modules[__name__] = _engine

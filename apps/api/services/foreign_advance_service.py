@@ -18,7 +18,7 @@ is written by `apply_foreign_advance_atomic`, together or not at all, and an app
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from fastapi import HTTPException
 
@@ -366,7 +366,7 @@ def apply(db: Any, firm_id: str, side: Side, paid_id: str, allocations: list[Map
 
 # ── what reads it afterwards ────────────────────────────────────────────────
 
-def undoing_the_exchange_entries(db: Any, firm_id: str, allocations: list[Mapping], reversal_date: str, *, narration: str, created_by: Optional[str]) -> list[dict]:
+def undoing_the_exchange_entries(db: Any, firm_id: str, allocations: Sequence[Mapping], reversal_date: str, *, narration: str, created_by: Optional[str]) -> list[dict]:
     """The entries that undo the exchange differences of a payment or receipt being reversed: the bills it was applied to are owed again, so nothing was settled. Each is dated
     the reversal's day, or its own where that is later. Nothing is posted here: `reverse_settlement_atomic` posts them with the reversal, all or none (POST-A-971).
 

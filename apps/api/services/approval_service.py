@@ -198,7 +198,7 @@ def approve(firm_id: str, request_id: str, approver: dict, choice: Optional[dict
             logger.error("approval %s: the action failed AND the request could not be put back to pending",
                          request_id, exc_info=True)
         raise
-    updated = approval_repo.update(firm_id, request_id, {"result": result})
+    updated = approval_repo.update(firm_id, request_id, {"result": result}) or {}
     extra = spec["audit_extra"](req, result, approver) if spec.get("audit_extra") else {}
     _audit(firm_id, req, "approved", approver, **extra)
     if spec.get("after_approval"):

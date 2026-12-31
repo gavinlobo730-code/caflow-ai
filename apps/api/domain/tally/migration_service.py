@@ -96,9 +96,8 @@ def run_message(job: dict | None) -> str | None:
     return None
 
 
-def _with_run_message(job: dict | None) -> dict | None:
-    if job is not None:
-        job["run_message"] = run_message(job)
+def _with_run_message(job: dict) -> dict:
+    job["run_message"] = run_message(job)
     return job
 
 
@@ -188,7 +187,7 @@ def create_migration_job(
     client_id: str | None = None,
 ) -> dict:
     if _USE_MOCK:
-        job = {
+        job: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,
@@ -250,7 +249,7 @@ def get_migration_job(firm_id: str, job_id: str) -> dict | None:
     res = sb.table("tally_migration_jobs").select("*").eq("id", job_id).eq(
         "firm_id", firm_id
     ).maybe_single().execute()
-    return _with_run_message(res.data)
+    return _with_run_message(res.data) if res.data else None
 
 
 # ── Tally XML Parsing ─────────────────────────────────────────────────────────
@@ -452,7 +451,7 @@ def validate_migration_data(
         if key not in import_types:
             continue
         for party in parsed.get(key, []):
-            item = {
+            item: dict = {
                 "item_type": kind,
                 "tally_id": party.get("tally_id"),
                 "tally_data": party,

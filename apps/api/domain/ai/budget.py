@@ -93,7 +93,10 @@ def month_of(today: _dt.date) -> Month:
 
 def month_for(instant: _dt.datetime) -> Month:
     """The IST month an instant falls in. A naive instant is read as UTC."""
-    return month_of(ist_date_of(instant))
+    day = ist_date_of(instant)
+    if day is None:
+        raise ValueError(f"{instant!r} has no Indian calendar day")
+    return month_of(day)
 
 
 def parse_month(raw: Optional[str], today: _dt.date) -> Month:
@@ -392,8 +395,8 @@ def fold(by_day: Iterable[dict], by_feature: Iterable[dict]) -> dict:
     for r in day_rows:
         d = _delta(r)
         _add(totals, d)
-        key = str(r.get("day") or "")[:10]
-        _add(days.setdefault(key, {"day": key, **_ZERO}), d)
+        on = str(r.get("day") or "")[:10]
+        _add(days.setdefault(on, {"day": on, **_ZERO}), d)
 
     features: dict[tuple, dict] = {}
     models: dict[tuple, set] = {}

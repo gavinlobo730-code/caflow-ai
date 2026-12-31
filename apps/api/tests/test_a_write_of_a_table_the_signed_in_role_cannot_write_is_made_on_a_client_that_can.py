@@ -145,6 +145,8 @@ class _Classifier:
         return result
 
     def expr(self, e, key, depth: int):
+        if isinstance(e, ast.Call) and called_name(e) == "cast" and len(e.args) == 2:
+            return self.expr(e.args[1], key, depth)                 # `cast(T, x)` is x, said to the type checker
         if isinstance(e, ast.Call):
             return self._call_kind(e, key, depth)
         if isinstance(e, ast.BoolOp):

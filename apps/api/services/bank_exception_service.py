@@ -189,7 +189,8 @@ def _seen_before(db, firm_id: str, client_id: str, *, column: str, wanted: set[s
 
     # The page size is read when called and handed to the pager, so the request and the short-page test below are one number (a
     # copy taken at import would disagree with a pager whose PAGE a test shrank, and call a cut-off history complete).
-    size, pages, read = db_paging.PAGE, 0, {}
+    size, pages = db_paging.PAGE, 0
+    read: dict = {}
     for rows in iter_pages(history, "id", label="bank_exceptions.seen_before", stats=read, page_size=size):
         pages += 1
         for r in rows:
@@ -371,7 +372,8 @@ def review_list(db, firm_id: str, client_id: str, *, from_date: str, to_date: st
         history_empty = not _any_earlier_line(
             db, firm_id, client_id, before=from_date, bank_account_id=bank_account_id)
         if history_empty:
-            seen_payees, seen_accounts = set(), set()
+            seen_payees: set = set()
+            seen_accounts: set = set()
             payees_complete = accounts_complete = True
         else:
             seen_payees, payees_complete = _seen_before(

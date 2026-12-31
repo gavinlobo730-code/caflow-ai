@@ -437,7 +437,7 @@ class WorkflowEngineV2:
         visited = set() if visited is None else visited
 
         while current_step and steps_executed < MAX_STEPS:
-            step_id = current_step["id"]
+            step_id, step_name = current_step["id"], current_step["name"]
 
             # Cycle detection
             if step_id in visited:
@@ -533,7 +533,7 @@ class WorkflowEngineV2:
                 )
                 self._repo.log_execution(
                     instance["id"], firm_id, "failed",
-                    {"step": current_step["name"], "error": refusal_sentence(exc)},
+                    {"step": step_name, "error": refusal_sentence(exc)},
                 )
                 return {"status": "failed", "instance_id": instance["id"], "error": refusal_sentence(exc), "steps_executed": steps_executed}
 
@@ -901,7 +901,7 @@ class WorkflowEngineV2:
         step_map: dict[str, dict] = {s["id"]: s for s in steps}
         logs = self._repo.list_action_logs(instance_id)
         paused = [log for log in logs if log.get("status") == "paused"]
-        approval_step = step_map.get(paused[-1].get("step_id") if paused else approval_step_id)
+        approval_step = step_map.get(str(paused[-1].get("step_id") if paused else approval_step_id))
         context = dict(instance.get("context_data") or {})
         decided = {"decision": "approved", "approved_by": user_id}
         try:
@@ -921,7 +921,7 @@ class WorkflowEngineV2:
             after = approval_step.get("next_step_id")
             current_step = step_map.get(after) if after else None
         else:
-            current_step = step_map.get(instance.get("current_step_id"))
+            current_step = step_map.get(str(instance.get("current_step_id")))
 
         # What the run has already done is what it may not do again, and what it
         # has already spent of its step budget.

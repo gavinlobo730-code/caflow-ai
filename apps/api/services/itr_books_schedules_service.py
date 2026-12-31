@@ -111,7 +111,7 @@ def for_filing(db: Any, *, firm_id: str, filing: dict) -> dict:
     else:
         section_32 = section_32_service.assemble(db, firm_id, client_id, financial_year)
 
-    year = {"assessment_year": str(filing.get("assessment_year") or ""), "financial_year": financial_year}
+    year: dict[str, Any] = {"assessment_year": str(filing.get("assessment_year") or ""), "financial_year": financial_year}
     register = _register(db, firm_id, client_id, fy_end.isoformat(), form)
     # ITR-6 alone has Ind AS parts, and the portal takes one set of statements or the other (POST-B-342).
     framework = ind_as_service.for_return(firm_id, client_id, financial_year) if form == books_schedules_ind_as.FORM else None

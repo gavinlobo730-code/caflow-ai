@@ -336,7 +336,7 @@ def _self_occupied_cap(p: Property, result: PropertyResult, fy: str) -> int:
         missing.append("the date the house was completed")
     if p.lender_certificate is None:
         missing.append("whether the lender's certificate of the interest is held")
-    if missing:
+    if missing or p.loan_taken_on is None or p.completed_on is None:
         result.gaps.append(
             f"{p.name}: {', '.join(missing)} not recorded, so the ₹30,000 cap "
             "was taken. It is the lower of the two caps and cannot understate "

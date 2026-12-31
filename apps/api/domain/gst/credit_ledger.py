@@ -145,10 +145,8 @@ class CreditBalance:
         None unless ALL FOUR are present — migration 474 CHECKs them as a set,
         so a partial row cannot be written, and a reader that tolerated one
         would read a missing head as nil."""
-        vals = [row.get(f"{prefix}_{h}_paise") for h in HEADS]
-        if any(v is None for v in vals):
-            return None
-        return cls(*(int(v) for v in vals))
+        vals = [v for v in (row.get(f"{prefix}_{h}_paise") for h in HEADS) if v is not None]
+        return cls(*(int(v) for v in vals)) if len(vals) == len(HEADS) else None
 
 
 @dataclass(frozen=True)

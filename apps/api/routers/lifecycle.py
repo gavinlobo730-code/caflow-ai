@@ -1102,7 +1102,7 @@ def convert_lead(
         # H10: audit the conversion (mock path — converted client id may be None).
         try:
             log_event(
-                current_user["firm_id"], "client", data.client_id, "convert",
+                current_user["firm_id"], "client", str(data.client_id), "convert",
                 actor_id=current_user.get("auth_user_id"),
                 actor_email=current_user.get("email"),
                 new_data={"lead_id": lead_id, "converted_client_id": data.client_id},
@@ -1462,24 +1462,23 @@ def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, 
     if row.get("status") not in ("Draft", "Sent"):
         raise HTTPException(status_code=409, detail=f"This proposal is {row.get('status')}; a link is made only for a draft or a sent one.")
     token, stored = token_form.new_token()
+    from core import db_provider
     now = datetime.now(timezone.utc).isoformat()
     first_send = row.get("status") == "Draft"
     if not db:
         row.update({"sign_token": stored, "status": "Sent", "updated_at": now, **({"sent_at": now} if first_send else {})})
     elif first_send:
-        from core import db_provider
         of_client(db_provider.service_db().table("proposals").update({
             "sign_token": stored, "status": "Sent", "sent_at": now, "updated_at": now,
         }).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
     else:
-        from core import db_provider
         of_client(db_provider.service_db().table("proposals").update({
             "sign_token": stored, "status": "Sent", "updated_at": now,
         }).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
     base = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
     link = f"{base}/proposal/?t={token}" if base else None
     mailed, about_the_mail = proposal_follow_on_service.mail_the_link(firm_id, row, data.email_to if data else None, link)
-    if mailed:
+    if mailed and data:
         sent_to = {"link_emailed_to": (data.email_to or "").strip(), "link_emailed_at": now}
         if not db:
             row.update(sent_to)

@@ -28,7 +28,7 @@ import uuid
 import logging
 from datetime import datetime, date
 from core.ist_clock import ist_today
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -743,7 +743,7 @@ def create_filing(
             # Rule 11(1): MGT-7A from FY 2020-21 (POST-A-734).
             raise HTTPException(status_code=422, detail=too_early)
         cin = (str(company.get("cin") or "").strip().upper() or None) if company else None
-        if cin is None and (body.cin or "").strip():
+        if cin is None and body.cin and body.cin.strip():
             # A CIN typed where the company named holds none, or no company is named (POST-A-442). Its shape is judged here, the
             # Company Master's rule (`validate_cin`); which company it is, is matched when the filing is marked filed (`company_of`).
             typed = body.cin.strip().upper()
@@ -1191,7 +1191,7 @@ def mca_calendar(
         # R3.1: offsets sourced from compliance_engine.MCA_AGM_OFFSET_DAYS,
         # the same constants services/compliance_obligation_service.py's
         # _roc_obligations uses — previously hardcoded independently here.
-        annual_forms = [
+        annual_forms: list[dict[str, Any]] = [
             {
                 "form_type": "ADT-1",
                 "description": "Auditor Appointment — Companies Act 2013 §139",

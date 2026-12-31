@@ -273,7 +273,7 @@ def resolve_for_compute(current_user: Mapping[str, Any], losses: list[dict], fin
             raise DuplicateLoss("The same loss record was sent twice, which would offer it twice. Send each recorded loss once.")
         seen.add(loss_id)
         row = workspace.get_bf_loss(current_user["firm_id"], loss_id)
-        if (not row or str(row.get("client_id")) != str(client_id) or not can_access_client(current_user, row.get("client_id"))):
+        if (not row or str(row.get("client_id")) != str(client_id) or not can_access_client(dict(current_user), row.get("client_id"))):
             raise LossNotFound("Loss record not found")
         offered = available_for_year_paise(row, financial_year)
         sent = int(item.get("amount_paise") or 0)
@@ -331,7 +331,7 @@ def _lines_of(computation: Any) -> Optional[list[dict]]:
     if not isinstance(brought, Mapping):
         return None
     lines = brought.get("lines")
-    return [ln for ln in lines if isinstance(ln, Mapping)] if isinstance(lines, list) else None
+    return [ln for ln in lines if isinstance(ln, dict)] if isinstance(lines, list) else None
 
 
 def _answer(state: str, message: str, losses: Optional[list[dict]] = None) -> dict:
@@ -751,8 +751,8 @@ def take_back_use(current_user: Mapping[str, Any], loss_id: str, entry_id: str, 
     why = clean_reason(reason)
     row = _loss(firm_id, loss_id)
     hand_part = str(entry_id) == HAND_RECORDED
-    held = ({"financial_year": None, "amount_paise": baseline_paise(row), "return_type": "hand_recorded"} if hand_part
-            else entries_of(row).get(str(entry_id)))
+    held: dict[str, Any] = ({"financial_year": None, "amount_paise": baseline_paise(row), "return_type": "hand_recorded"} if hand_part
+            else dict(entries_of(row).get(str(entry_id)) or {}))
     try:
         columns = take_back(row, entry_id)
     except NoSuchEntry:

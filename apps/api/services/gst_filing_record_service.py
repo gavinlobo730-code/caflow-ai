@@ -42,7 +42,7 @@ from __future__ import annotations
 import calendar
 import logging
 from datetime import date
-from typing import Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from core.exceptions import ValidationError
 from core.ist_clock import ist_today
@@ -354,7 +354,7 @@ def build_filings_row(
     # rule for deriving one; if a caller has both and they disagree, what the
     # obligation says the return covered is the answer.
     start, end = bounds if bounds else period_bounds(period, frequency)
-    row = {
+    row: dict[str, Any] = {
         "firm_id": firm_id,
         "client_id": client_id,
         "filing_type": filing_type,

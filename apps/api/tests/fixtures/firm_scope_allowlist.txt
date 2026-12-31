@@ -234,10 +234,10 @@ services/portal_access_service.py | _bind | client_portal_users | update | 1 | h
 services/portal_access_service.py | _find_all_active_by_auth | client_portal_users | read | 1 | helper-of-allowlisted-call | chain=fcff8b79ef
 services/portal_access_service.py | _find_by_invite_token | client_portal_users | read | 1 | bearer-token | token=invite_token chain=f899e520df
 services/portal_access_service.py | accept_portal_invite | call:_bind | update | 1 | bearer-token | token=invite_token chain=83c30bd24b
-services/portal_access_service.py | list_portal_memberships | call:_find_all_active_by_auth | read | 1 | principal-lookup | chain=f16b811c6e
+services/portal_access_service.py | list_portal_memberships | call:_find_all_active_by_auth | read | 1 | principal-lookup | chain=8810e42703
 services/purchase_payment_service.py | create_payment_core | call:journal_for_purchase_payment | read | 1 | gated-by-route | route=routers/purchase_payments.py::create_purchase_payment via=_create_purchase_payment chain=92785ebd21
 services/rcm_document_service.py | _bill_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/rcm_document_service.py::_bill_or_none chain=402389b4b6
-services/rcm_document_service.py | issue | call:preview_self_invoice | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=de9657fac4
+services/rcm_document_service.py | issue | call:preview_self_invoice | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=66249d9d13
 services/rcm_document_service.py | preview_self_invoice | call:_bill_lines | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=cd11655fc9
 services/receipt_service.py | create_receipt_core | call:journal_for_receipt | read | 1 | helper-of-allowlisted-call | chain=06c10cbd29
 services/receipt_service.py | create_receipt_core | receipt_allocations | insert | 1 | child-by-parent | source=services/receipt_service.py::create_receipt_core chain=d6c13df44c

@@ -251,7 +251,9 @@ class FXReportingService:
 
     # ── 1. Realized FX gain/loss ───────────────────────────────────────────────
     def realized_fx(self, db, firm_id, client_id, start=None, end=None) -> dict:
-        lines, by_ccy, gain, loss = [], {}, 0, 0
+        lines: list[dict] = []
+        by_ccy: dict = {}
+        gain = loss = 0
         for r in self._dated_adjustments(db, firm_id, client_id, start, end, kind="realized"):
             when = r.get("date")
             delta = int(r.get("base_delta_paise") or 0)

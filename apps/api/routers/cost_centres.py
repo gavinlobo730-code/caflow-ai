@@ -17,7 +17,7 @@ WHY IT IS ITS OWN ROUTER RATHER THAN PART OF /api/accounting
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
 from datetime import date
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -179,11 +179,12 @@ def cost_centre_allocation(
     firm_id = current_user.get("firm_id")
     assert_client_access(current_user, client_id)
     db = _db()
+    tree: dict[str, Any] = {"rows": [], "no_centre": None, "said": []}
     if db is None:
-        out, tree = svc.allocation(None, firm_id, client_id, financial_year), {"rows": [], "no_centre": None, "said": []}
+        out = svc.allocation(None, firm_id, client_id, financial_year)
     else:
         tree = reports.year_by_centre(db, firm_id, client_id, financial_year)
-        out = tree.pop("own")
+        out = tree.pop("own")          # the same shape as `allocation`'s answer
 
     def centre(c) -> dict:
         return {

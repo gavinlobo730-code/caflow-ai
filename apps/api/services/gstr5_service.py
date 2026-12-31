@@ -130,7 +130,8 @@ def _not_recorded_before(person: reg.Registration, month: Month, kept: Sequence[
     """Earlier months of the registration with no return recorded here. s.39(10): a return is not taken while an earlier one is owed, and what an unrecorded month left is not known."""
     began = str(person.effective_from or "")[:10]
     first = f"{began[5:7]}{began[:4]}" if began else (kept[0]["period"] if kept else month.key)
-    have, out, at = {r["period"] for r in kept}, [], first
+    have, at = {r["period"] for r in kept}, first
+    out: list[str] = []
     while _in_time(at) < _in_time(month.key) and len(out) < 24:
         if at not in have:
             out.append(_named(at))

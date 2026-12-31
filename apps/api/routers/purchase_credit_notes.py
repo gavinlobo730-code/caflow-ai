@@ -285,8 +285,8 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
         # so dating one into a filed period makes that return's 4(B) reversal
         # figure wrong in the direction that overstates credit — the mirror of
         # the sales side, which has refused this since SALES-15.
+        from core.supabase_client import get_supabase
         if not _USE_MOCK:
-            from core.supabase_client import get_supabase
             period_lock_service.assert_open(
                 get_supabase(), firm_id or "", client_id, data["credit_note_date"], only_in_gstr3b=True)
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from

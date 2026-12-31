@@ -133,7 +133,7 @@ def _header_check(extracted: dict) -> tuple[dict, dict]:
 
     diff = parts - total
     agrees = abs(diff) <= TOLERANCE_PAISE
-    note = None if agrees else (
+    misread = None if agrees else (
         "The taxable value and tax read from this document do not add up "
         "to the total read from it. One of the four has been misread. "
         "Check every figure against the invoice — the bill is still saved "
@@ -146,7 +146,7 @@ def _header_check(extracted: dict) -> tuple[dict, dict]:
         "difference_paise": diff,
         "agrees": agrees,
         "tolerance_paise": TOLERANCE_PAISE,
-        "note": note,
+        "note": misread,
     }
     return legacy, _sub(HEADER_SUM, ran=True, agrees=agrees, difference_paise=diff,
                         reason=None if agrees else
@@ -168,15 +168,14 @@ def _read_lines(extracted: dict) -> tuple[list[dict], int, int, int]:
     for item in items:
         qty, rate = _number(item.get("quantity")), _number(item.get("rate_paise"))
         bps = _number(item.get("gst_rate_bps"))
-        valued = qty is not None and qty > 0 and rate is not None and rate >= 0
-        if not valued:
+        if qty is None or qty <= 0 or rate is None or rate < 0:
             no_value += 1
             continue
         taxable = int((qty * rate).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-        rated = bps is not None and bps >= 0
-        if not rated:
+        charged = int(bps) if bps is not None and bps >= 0 else None
+        if charged is None:
             no_rate += 1
-        out.append({"taxable": taxable, "bps": int(bps) if rated else None})
+        out.append({"taxable": taxable, "bps": charged})
     return out, len(items), no_value, no_rate
 
 

@@ -59,10 +59,11 @@ class _Memo:
     def once(self, key: Any, loader: Callable[[], Any]) -> Any:
         while True:
             with self._lock:
-                cell = self._cells.get(key)
-                mine = cell is None
+                held = self._cells.get(key)
+                mine = held is None
+                cell = _Cell() if held is None else held
                 if mine:
-                    cell = self._cells[key] = _Cell()
+                    self._cells[key] = cell
             if not mine:
                 cell.done.wait()
                 if cell.done.is_set() and cell.value is not _FAILED:
@@ -138,7 +139,7 @@ def rows_by_id(kind: str, firm_id: str, ids: Iterable[str], loader: Callable[[li
             missing.append(i)
     if missing:
         fetched = loader(missing)
-        by = {}
+        by: dict = {}
         for r in fetched:
             by.setdefault(r.get(id_field), []).append(r)
         for i in missing:

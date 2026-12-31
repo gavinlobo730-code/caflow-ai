@@ -12,7 +12,7 @@ a canonical, ordered field list) — never Python's salted hash().
 from __future__ import annotations
 
 import hashlib
-from typing import Optional
+from typing import Any, Optional
 
 
 def transaction_hash(
@@ -88,16 +88,16 @@ def hash_rows(client_id: str, bank_account_id: Optional[str],
     out: list[str] = []
     repeated = 0
     for r in rows:
-        fields = (client_id, bank_account_id, r.get("transaction_date"),
-                  r.get("debit_paise") or 0, r.get("credit_paise") or 0,
-                  r.get("balance_paise") or 0, r.get("description"),
-                  r.get("reference_no"))
-        base = transaction_hash(*fields, occurrence=0)
+        fields: dict[str, Any] = dict(
+            client_id=client_id, bank_account_id=bank_account_id, transaction_date=r.get("transaction_date"),
+            debit_paise=r.get("debit_paise") or 0, credit_paise=r.get("credit_paise") or 0,
+            balance_paise=r.get("balance_paise") or 0, description=r.get("description"), reference_no=r.get("reference_no"))
+        base = transaction_hash(**fields, occurrence=0)
         n = seen.get(base, 0)
         seen[base] = n + 1
         if n:
             repeated += 1
-        out.append(base if n == 0 else transaction_hash(*fields, occurrence=n))
+        out.append(base if n == 0 else transaction_hash(**fields, occurrence=n))
     return out, repeated
 
 

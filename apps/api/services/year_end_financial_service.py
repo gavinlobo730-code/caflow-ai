@@ -9,7 +9,7 @@ Reference: Companies Act 2013, Schedule III, Part I (Balance Sheet) and Part II 
 import hashlib
 import json
 import os
-from typing import Dict, Any
+from typing import Any, Dict, cast
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -43,7 +43,7 @@ def _mock_statements(client_id: str, firm_id: str, fy_start: str, fy_end: str) -
     Return representative mock Schedule III data for dev/test.
     All values in integer paise. Never float.
     """
-    balance_sheet = {
+    balance_sheet: dict[str, Any] = {
         "equity_and_liabilities": {
             line: 0 for line in BS_EQUITY_LIABILITY_LINES
         },
@@ -51,7 +51,7 @@ def _mock_statements(client_id: str, firm_id: str, fy_start: str, fy_end: str) -
             line: 0 for line in BS_ASSET_LINES
         },
     }
-    profit_loss = {
+    profit_loss: dict[str, Any] = {
         "income": {line: 0 for line in PL_INCOME_LINES},
         "expenses": {line: 0 for line in PL_EXPENSE_LINES},
         "profit_before_exceptional_paise": 0,
@@ -806,7 +806,7 @@ def generate_financial_statements(
 
     # The comparative period, struck by the same _aggregate/_statement pair on
     # the same mappings — only the date windows differ.
-    prior = None
+    prior, _prior_cum_raw = None, cast(dict[str, Any], {})
     if has_prior_period:
         prior_balances, _prior_raw = _aggregate(
             pr_cum_debit, pr_cum_credit, pr_fy_debit, pr_fy_credit)

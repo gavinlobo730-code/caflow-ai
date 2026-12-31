@@ -51,7 +51,7 @@ import time
 import zipfile
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional, cast
 
 from core.db_paging import IN_CHUNK, iter_pages
 from core.ist_clock import ist_now
@@ -162,7 +162,7 @@ class _Counting(io.RawIOBase):
     def writable(self) -> bool:
         return True
 
-    def write(self, data) -> int:           # type: ignore[override]
+    def write(self, data) -> int:
         view = bytes(data)
         self.sha.update(view)
         self.bytes += len(view)
@@ -177,8 +177,8 @@ class _CsvMember:
         self.name = name
         self._zip_member = zf.open(name, "w", force_zip64=True)
         self._count = _Counting(self._zip_member)
-        self._text = io.TextIOWrapper(self._count, encoding="utf-8-sig", newline="", write_through=False)
-        self._writer: Optional[csv.writer] = None
+        self._text = io.TextIOWrapper(cast(Any, self._count), encoding="utf-8-sig", newline="", write_through=False)
+        self._writer: Any = None
         self.columns: list[str] = []
         self.rows = 0
         self.prefixed = 0

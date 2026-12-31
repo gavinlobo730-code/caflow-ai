@@ -269,8 +269,8 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):
         # debit note a declaration in the return for the month it is issued in,
         # and a filed return can no longer take one (CGST §37) — the increase
         # goes in a later period's amendment tables.
+        from core.supabase_client import get_supabase
         if not _USE_MOCK:
-            from core.supabase_client import get_supabase
             period_lock_service.assert_open(
                 get_supabase(), firm_id or "", client_id, data["debit_note_date"], outward=True)
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from

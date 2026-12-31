@@ -60,9 +60,8 @@ THE INVITATION'S TOKEN NEVER LEAVES THIS MODULE BUT THROUGH `find_by_invite_toke
     other way opens nothing either.
 """
 import os
-from typing import Optional
+from typing import Optional, overload
 from repositories.base import BaseRepository
-from core.exceptions import NotFoundError
 from core import db_provider
 from domain.firm.invite_token import lookup_values
 
@@ -90,6 +89,10 @@ def _mock_in_firm(u: dict, firm_id: str) -> bool:
     return u.get("firm_id") in (None, firm_id)
 
 
+@overload
+def _without_token(row: dict) -> dict: ...
+@overload
+def _without_token(row: None) -> None: ...
 def _without_token(row: Optional[dict]) -> Optional[dict]:
     """The row as every method but `find_by_invite_token` returns it: no token, and whether one is set."""
     if not row:
@@ -288,12 +291,6 @@ class UserRepository(BaseRepository[dict]):
                   .in_("invite_token", values).is_("auth_user_id", None)
                   .maybe_single().execute())
         return result.data
-
-    def get_or_raise(self, id: str, *, firm_id: str) -> dict:
-        user = self.find_by_id(id, firm_id=firm_id)
-        if not user:
-            raise NotFoundError("User", id)
-        return user
 
     def create(self, data: dict) -> dict:
         # The row's own firm_id is the scope of an INSERT; one without it would

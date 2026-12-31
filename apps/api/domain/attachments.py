@@ -84,7 +84,7 @@ class Attachment:
         return out
 
 
-def _validate_url(url: str) -> str:
+def _validate_url(url: Optional[str]) -> str:
     text = (url or "").strip()
     if not text:
         raise AttachmentError("An attachment needs a link.")
@@ -118,7 +118,7 @@ def _validate_document_id(document_id: str) -> str:
         raise AttachmentError("That document reference is not a document id.") from _cause
 
 
-def _validate_name(name: str) -> str:
+def _validate_name(name: Optional[str]) -> str:
     text = (name or "").strip()
     if not text:
         raise AttachmentError("An attachment needs a name.")

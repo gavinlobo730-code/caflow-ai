@@ -59,7 +59,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from core import db_errors
 
@@ -132,11 +132,11 @@ class MemoryClaimStore:
         with self._lock:
             row = self._rows.get(key)
             if row is None:
-                row = {"id": str(uuid.uuid4()), "owner": owner, "status": "running",
+                first: dict[str, Any] = {"id": str(uuid.uuid4()), "owner": owner, "status": "running",
                        "attempt": 1, "expires_at": now + lease_seconds, "finished_at": None,
                        "run_date": str(run_date)}
-                self._rows[key] = row
-                return {"claimed": True, "id": row["id"], "attempt": 1}
+                self._rows[key] = first
+                return {"claimed": True, "id": first["id"], "attempt": 1}
             may_take = (
                 (row["status"] == "running" and row["expires_at"] <= now)
                 or (row["status"] == "failed"
@@ -202,7 +202,7 @@ class PostgrestClaimStore:
     service role. `db` is a zero-argument callable returning the client, so the
     scheduler's own `_get_db` (which tests replace) stays the one seam."""
 
-    def __init__(self, db: Callable[[], object]) -> None:
+    def __init__(self, db: Callable[[], Any]) -> None:
         self._db = db
 
     @staticmethod
@@ -264,7 +264,7 @@ def memory_store() -> MemoryClaimStore:
     return _shared_memory
 
 
-def store_for(*, mock: bool, db: Callable[[], object]):
+def store_for(*, mock: bool, db: Callable[[], Any]):
     """The store a caller should use: a test's override, else memory in mock mode,
     else the database. The CALLER says whether it is in mock mode, because the
     scheduler's own `_USE_MOCK` is what the suite flips."""

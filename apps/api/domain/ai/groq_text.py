@@ -331,8 +331,8 @@ async def _one_attempt(
         return (None, failure, (None, None, None, 0), response.status_code,
                 _retry_after(response))
 
-    reply, failure, tokens = _read_reply(response, model, call_id, fallback_used)
-    return reply, failure, tokens, response.status_code, None
+    reply, unread, tokens = _read_reply(response, model, call_id, fallback_used)
+    return reply, unread, tokens, response.status_code, None
 
 
 async def chat_detailed(

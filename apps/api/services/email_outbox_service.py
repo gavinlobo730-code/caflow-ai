@@ -72,7 +72,7 @@ from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from core import db_errors, db_provider
 from services import email_service
@@ -258,7 +258,7 @@ class PostgrestOutboxStore:
     tests/_backend_query_parser reads a literal's keys against the real schema and a payload held
     in a variable is a blind spot whose budget is exact."""
 
-    def __init__(self, db: Callable[[], object]) -> None:
+    def __init__(self, db: Callable[[], Any]) -> None:
         self._db = db
 
     def now(self) -> datetime:

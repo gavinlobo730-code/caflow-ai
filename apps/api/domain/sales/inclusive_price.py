@@ -276,11 +276,11 @@ def work_back_imported_lines(document: dict, *, label: str) -> tuple[dict, list[
 
 
 def prepare_imported_rows(items: list, *, rates_include_gst: bool, number_key: str,
-                          label_word: str) -> tuple[list[tuple[int, str, object]], list[dict], list[dict]]:
+                          label_word: str) -> tuple[list[tuple[int, str, dict]], list[dict], list[dict]]:
     """The rows of a bulk import, each with its rates worked back when the file's rates include GST: (index, document number,
     row) for every row to read, an error per row that could not be worked back, and a note per line no rate reaches exactly.
     With `rates_include_gst` off every row passes through unchanged, so an existing file reads exactly as before."""
-    rows: list[tuple[int, str, object]] = []
+    rows: list[tuple[int, str, dict]] = []
     errors: list[dict] = []
     notes: list[dict] = []
     for i, raw in enumerate(items):

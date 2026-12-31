@@ -251,6 +251,7 @@ def export_params(report_type: str, period: "Period") -> dict[str, str]:
     if problem is not None:
         raise ValueError(problem.sentence)
     kind = kind_of(report_type)
+    assert kind is not None and kind.export_id is not None         # `kind_problem` refused the rest
     ends = {"start": period.start, "end": period.end}
     return {name: ends[which].isoformat() for name, which in _EXPORT_DATE_PARAMS[kind.export_id].items()}
 
@@ -541,8 +542,8 @@ def slot_sentence(report_type: str, slot: Slot, *, prepared_on: Optional[date] =
         return f"{due} Shows the position as at {_dmy(p.end)}, the end of {p.label}."
     if kind is not None and kind.shape == LIVE:
         # A bare IST date only: a datetime is an instant, and its calendar day depends on the zone it is read in.
-        named = isinstance(prepared_on, date) and not isinstance(prepared_on, datetime)
-        day = f"on {_dmy(prepared_on)}, the day it was prepared," if named else "on the day it is prepared,"
+        named = prepared_on is not None and isinstance(prepared_on, date) and not isinstance(prepared_on, datetime)
+        day = f"on {_dmy(prepared_on)}, the day it was prepared," if prepared_on is not None and named else "on the day it is prepared,"
         return (f"{due} Lists the documents open {day} aged from that day. It does not look back to "
                 f"{_dmy(p.end)}, the end of {p.label}; that only says which due date this report is for.")
     return f"{due} Covers {_dmy(p.start)} to {_dmy(p.end)} ({p.label})."

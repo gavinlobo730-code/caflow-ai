@@ -148,7 +148,7 @@ def create_schedule(db, write_db, firm_id: str, *, client_id: str, report_type: 
     stored = {"id": str(uuid4()), "firm_id": firm_id, **row, "recipients": [r.address for r in judged.accepted],
               "is_active": True}
     written = (write_db.table("scheduled_reports").insert(stored).execute().data) or [stored]
-    return _view({**stored, **written[0]}, {str(client_id): client})
+    return _view({**stored, **written[0]}, {str(client_id): client or {}})
 
 
 def set_active(db, write_db, firm_id: str, schedule: Mapping, *, on: bool) -> dict:

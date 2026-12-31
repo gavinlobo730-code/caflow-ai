@@ -227,7 +227,7 @@ def extract_notice(
     # fails validation (a date no notice could carry): nothing is stored.
     extracted, error, status_code = _run_notice_extraction(
         body.document_text, firm_id=firm_id, user_id=current_user.get("id"))
-    if error:
+    if error or extracted is None:
         raise HTTPException(status_code=status_code, detail=error)
 
     try:

@@ -7,7 +7,7 @@ import uuid
 import logging
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import ClassVar, FrozenSet, Optional, Annotated
+from typing import Annotated, Any, ClassVar, FrozenSet, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import field_validator
@@ -343,6 +343,7 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         # Determine is_interstate
         is_interstate = False
         original_invoice = None
+        db: Any = None
 
         if _USE_MOCK:
             # Mock: if sales_invoice_id given, look it up
@@ -421,7 +422,7 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
 
         # WHICH REGISTRATION ISSUES IT (POST-B-091): the invoice's, for a note against one; the one chosen, for a note against none.
         registration = document_registration.MAIN if _USE_MOCK else document_registration.for_note(
-            db, firm_id or "", client_id, original_table=document_registration.SALES_INVOICE,   # type: ignore[possibly-undefined]
+            db, firm_id or "", client_id, original_table=document_registration.SALES_INVOICE,
             original_id=data.get("sales_invoice_id"), original_stored=(original_invoice or {}).get("registration_gstin") or "",
             chosen=data.get("registration_gstin"), on=data["credit_note_date"], note="credit note")
 
@@ -429,10 +430,10 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         computed_lines, *_ = _compute_lines(
             lines_data, is_interstate, owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
         # The ledger each line takes from: the invoice's own, unless the line says another (POST-B-177).
-        income_ledger.put_on(None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,   # type: ignore[possibly-undefined]
+        income_ledger.put_on(None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,
                              invoice_id=data.get("sales_invoice_id"))
         # What it comes to, in rupees and in the invoice's own currency where that is another (POST-A-585).
-        money = note_money.for_a_new_note(None if _USE_MOCK else db, note_kinds.CREDIT_NOTE, firm_id or "", client_id, data, computed_lines)  # type: ignore[possibly-undefined]
+        money = note_money.for_a_new_note(None if _USE_MOCK else db, note_kinds.CREDIT_NOTE, firm_id or "", client_id, data, computed_lines)
 
         # Validate posting date is not in a locked financial year (migration 020)
         period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
@@ -460,7 +461,7 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         # simply carries no GST. `domain/gst/credit_note_window.py` carries the
         # reasoning and the wording.
         section_34_warning = _section_34_2_warning(
-            None if _USE_MOCK else db, firm_id or "", client_id,   # type: ignore[possibly-undefined]
+            None if _USE_MOCK else db, firm_id or "", client_id,
             data["credit_note_date"], original_invoice)
 
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from

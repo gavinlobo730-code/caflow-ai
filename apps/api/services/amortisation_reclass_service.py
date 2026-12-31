@@ -374,7 +374,7 @@ def prepare(db, firm_id: str, client_id: str, as_at: str, carried_over_from_acco
     carried_is_shared = not named or carried_over_from_account_id == shared["id"]
     carried_row = shared
     if not carried_is_shared:
-        carried_row = _check_named_ledger(db, firm_id, client_id, own.row, shared, carried_over_from_account_id, out)
+        carried_row = _check_named_ledger(db, firm_id, client_id, own.row, shared, str(carried_over_from_account_id), out)
         if carried_row is None:
             return out
         out["carried_over_ledger"] = {"id": carried_row["id"], "code": carried_row.get("account_code"),

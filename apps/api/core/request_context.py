@@ -44,7 +44,7 @@ from contextlib import contextmanager
 import functools
 import uuid
 from contextvars import ContextVar, Token
-from typing import Optional
+from typing import Any, MutableMapping, Optional
 
 _logger = logging.getLogger("caflow.request_context")
 
@@ -194,7 +194,7 @@ def bind_firm(firm_id: object) -> None:
     tag_sentry("firm_id", value)
 
 
-def route_template(scope: dict) -> str:
+def route_template(scope: MutableMapping[str, Any]) -> str:
     """The matched route as DECLARED (`/api/clients/{client_id}`), never the path as requested.
 
     FastAPI's route puts itself on the scope when it matches (`child_scope["route"]`), so this is only
@@ -205,7 +205,7 @@ def route_template(scope: dict) -> str:
     return path if isinstance(path, str) and path else UNMATCHED_ROUTE
 
 
-def request_id_of(scope: Optional[dict]) -> Optional[str]:
+def request_id_of(scope: Optional[MutableMapping[str, Any]]) -> Optional[str]:
     """The id for a request, from the scope first (every layer shares it) and the ContextVar second."""
     if scope:
         value = scope.get(SCOPE_KEY)
@@ -256,12 +256,13 @@ class RequestContextFormatter(logging.Formatter):
         if not hasattr(record, "request_context"):
             record.request_context = ""
         text = super().format(record)
-        if record.name == ACCESS_LOGGER or not record.request_context:
+        context = getattr(record, "request_context", "")
+        if record.name == ACCESS_LOGGER or not context:
             return text
         # A traceback is the LAST thing in `text`; the suffix belongs on the first line, where a search for the
         # id finds the message, not after the stack.
         first, newline, rest = text.partition("\n")
-        return f"{first}{record.request_context}{newline}{rest}"
+        return f"{first}{context}{newline}{rest}"
 
 
 #: The HTTP library behind every call to the database, the sign-in service, storage, the AI services and the mail service.

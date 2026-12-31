@@ -42,7 +42,7 @@ def get_plan(db, firm_id: str, client_id: str, financial_year: str) -> Optional[
 
 def save_plan(db, writer, firm_id: str, *, client_id: str, financial_year: str, fields: Mapping) -> dict:
     """Save the client's plan for the year: change the one already saved, or save a new one. Returns the plan as stored."""
-    figures = {k: int(fields.get(k) or 0) for k in AMOUNTS}
+    figures: dict = {k: int(fields.get(k) or 0) for k in AMOUNTS}
     figures["regime"] = fields.get("regime") or "new"
     figures["updated_at"] = datetime.now(timezone.utc).isoformat()   # an instant, not a day
     existing = get_plan(db, firm_id, client_id, financial_year)

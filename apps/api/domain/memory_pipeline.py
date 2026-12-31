@@ -5,7 +5,7 @@ Transforms raw event data into structured semantic memory.
 import os
 import logging
 from datetime import date, datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 from core.ist_clock import IST, ist_now, ist_today, ist_date_of
 from domain.practice.compliance_overdue import is_settled, overdue_records
 from core.observability import capture_soft_failure
@@ -72,7 +72,7 @@ class MemoryPipeline:
         if not client:
             raise ValueError(f"Client {client_id} not found")
 
-        profile_data = {}
+        profile_data: dict[str, Any] = {}
         data_points = 0
 
         # ── Behavioural profile ──────────────────────────────────────────────
@@ -120,7 +120,7 @@ class MemoryPipeline:
             profile_data["compliance_score"] = max(0, round(100 - (len(missed) / max(1, len(client_compliance)) * 50), 1))
 
             # Recurring issues: look for types that appear more than once as overdue
-            issue_counts = {}
+            issue_counts: dict[str, int] = {}
             for c in missed:
                 ct = c.get("compliance_type", "unknown")
                 issue_counts[ct] = issue_counts.get(ct, 0) + 1
@@ -225,7 +225,7 @@ class MemoryPipeline:
         critical clients over ALL clients, the unscored included. A row created before is cleared by the next run (POST-A-284)."""
         clients = _get_client_repo().find_all(firm_id=firm_id)
 
-        profile_data = {key: None for key in NOT_COMPUTED_FIRM_FIGURES}
+        profile_data: dict[str, Any] = {key: None for key in NOT_COMPUTED_FIRM_FIGURES}
 
         try:
             # Portfolio health: the health engine's stored scores (`domain/health/client_scores`), and NONE, not 75, when no client
@@ -257,7 +257,7 @@ class MemoryPipeline:
             # while deleting that is the whole point: nothing was lost, a wrong
             # label was.
             all_tasks = _get_task_repo().find_all(firm_id=firm_id) if hasattr(_get_task_repo(), 'find_all') else []
-            month_counts = {}
+            month_counts: dict[str, int] = {}
             for t in all_tasks:
                 if t.get("created_at"):
                     try:
@@ -295,7 +295,7 @@ class MemoryPipeline:
 
             # Deadline concentration by month
             compliance_items = _get_compliance_records_repo().find_all(firm_id=firm_id)
-            deadline_counts = {}
+            deadline_counts: dict[str, int] = {}
             for c in compliance_items:
                 if c.get("due_date"):
                     try:
@@ -328,7 +328,7 @@ class MemoryPipeline:
         Detect if current conditions match historical issue patterns.
         Returns list of triggered warnings.
         """
-        triggers = []
+        triggers: list[dict] = []
         profile = _get_memory_repo().get_current_profile(firm_id, client_id)
         if not profile:
             return triggers
@@ -387,7 +387,7 @@ class MemoryPipeline:
         """
         Predict deadline risk based on behavioural profile and response time history.
         """
-        triggers = []
+        triggers: list[dict] = []
         profile = _get_memory_repo().get_current_profile(firm_id, client_id)
         avg_response_days = (profile or {}).get("avg_response_time_days") or 5
 
@@ -549,7 +549,7 @@ class MemoryPipeline:
 
     def detect_pattern_anomalies(self, firm_id: str, client_id: str) -> list[dict]:
         """Detect statistical anomalies in task/compliance activity."""
-        anomalies = []
+        anomalies: list[dict] = []
 
         try:
             all_tasks = _get_task_repo().find_all(firm_id=firm_id, client_id=client_id) if hasattr(_get_task_repo(), 'find_all') else []
@@ -557,7 +557,7 @@ class MemoryPipeline:
                 return anomalies  # Not enough data for meaningful baseline
 
             # Monthly task volume baseline
-            month_counts = {}
+            month_counts: dict[str, int] = {}
             for t in all_tasks:
                 if t.get("created_at"):
                     try:
@@ -618,7 +618,7 @@ class MemoryPipeline:
 
     def run_full_pipeline(self, firm_id: str) -> dict:
         """Run complete memory pipeline for all clients in a firm."""
-        results = {
+        results: dict[str, Any] = {
             "profiles_updated": 0,
             "triggers_created": 0,
             "anomalies_detected": 0,

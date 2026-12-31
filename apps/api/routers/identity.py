@@ -180,14 +180,14 @@ def resend_invite(user_id: str, current_user: dict = Depends(rbac("team", "write
     previous = user_repo.invite_columns(user_id, firm_id=firm_id)
     # Only an earlier invitation whose link still WORKS is worth putting back if the new mail fails: one that is
     # live (`invited`) and kept hashed, i.e. one the server mailed and whose link can still sign its owner in.
-    previous_works = bool(previous) and state == "invited" and is_stored_form(previous.get("invite_token"))
+    previous_works = previous is not None and state == "invited" and is_stored_form(previous.get("invite_token"))
     invitation = staff_invite_service.fresh_invitation(now)
     updated = user_repo.update(user_id, invitation.columns, firm_id=firm_id)
     if not updated:
         raise HTTPException(404, "User not found in firm")
     mail = staff_invite_service.send({**member, **updated, "firm_id": firm_id}, invitation, current_user)
     restored = None
-    if not mail.sent and previous_works:
+    if not mail.sent and previous_works and previous:
         # The new mail did not go: put the earlier invitation back, so its link keeps working, but only while the row
         # still holds the invitation this request wrote (a withdraw, an acceptance or another resend that landed
         # while the mail was being sent is never undone).

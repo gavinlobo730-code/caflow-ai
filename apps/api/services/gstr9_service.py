@@ -11,7 +11,7 @@ Nothing is posted, nothing is filed, nothing is transmitted.
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
 
@@ -327,7 +327,7 @@ def figure_rows(financial_year: str, working: Optional[dict] = None, figures: Op
     The parts of 6C and 6D are asked only where the year has reverse-charge credit, or where one was stated before. `books_say` is what the books hold for
     a box (`late_credit_service`), shown beside it and never put in it."""
     new_form = g9._from_13_2025(financial_year)
-    rows = []
+    rows: list[dict[str, Any]] = []
     if new_form:
         rows.append({"key": "itc_of_preceding_fy", "code": "6A1",
                      "label": "Credit of the preceding year availed in this year's April to October returns"})

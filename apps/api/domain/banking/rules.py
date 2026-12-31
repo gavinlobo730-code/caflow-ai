@@ -251,7 +251,7 @@ def by_precedence(rules: list[dict]) -> list[dict]:
     """
     return sorted(
         rules,
-        key=lambda r: (int(r.get("priority") if r.get("priority") is not None else 100),
+        key=lambda r: (int(100 if r.get("priority") is None else r["priority"]),
                        str(r.get("created_at") or ""),
                        str(r.get("id") or "")),
     )

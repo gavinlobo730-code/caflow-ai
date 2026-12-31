@@ -92,6 +92,8 @@ def _prepare(db, firm_id: str, schedule: Mapping, slot: rs.Slot, *, svc, store, 
     """The prepared run row for one slot, or a `prepare_failed` one that says why. Never raises for the report's own reasons."""
     from services.report_export_service import ExportRefused, export_for_schedule
     kind = rs.kind_of(schedule["report_type"])
+    if kind is None or kind.export_id is None:
+        raise ValueError(f"no such report: {schedule['report_type']}")
     try:
         params = rs.export_params(schedule["report_type"], slot.period)
         made = export_for_schedule(kind.export_id, rs.ATTACHMENT_FORMATS, svc=svc, db=db, firm_id=firm_id,
@@ -128,7 +130,7 @@ def prepare_due_for_firm(db, firm_id: str, *, today: date, svc, now_iso: str,
 
     `today` is the IST day (the caller reads the clock); `now_iso` is the instant written as `prepared_at`; `svc` is a
     `ReportingService` over the firm's books; `store_for(firm, client)` returns the storage door for a client's folder."""
-    summary = {"schedules": 0, "prepared": 0, "missed": 0, "failed": 0, "blocked": 0, "blocked_reasons": {}}
+    summary: dict[str, Any] = {"schedules": 0, "prepared": 0, "missed": 0, "failed": 0, "blocked": 0, "blocked_reasons": {}}
     schedules = fetch_all(lambda: db.table("scheduled_reports").select(_SCHEDULE_COLUMNS)
                           .eq("firm_id", firm_id).eq("is_active", True), label="scheduled_reports")
     summary["schedules"] = len(schedules)

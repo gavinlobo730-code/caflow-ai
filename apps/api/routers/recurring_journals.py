@@ -109,8 +109,7 @@ def get_template(template_id: str = Path(...),
 
 
 @router.patch("/{template_id}")
-def update_template(template_id: str = Path(...),
-                    body: TemplateUpdateIn = ...,
+def update_template(body: TemplateUpdateIn, template_id: str = Path(...),
                     current_user: dict = Depends(rbac("accounting", "write"))):
     t = _scoped(current_user, template_id)
     out = svc.update_template(current_user["firm_id"], template_id,

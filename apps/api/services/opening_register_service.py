@@ -114,7 +114,7 @@ def import_register(db, firm_id: str, client_id: str, *, as_at: Optional[str],
     register WOULD hold, so the CA can compare them with the ledger first.
     """
     position, why = reg.position_problem(as_at, ist_today())
-    if why:
+    if why or position is None:
         raise HTTPException(status_code=422, detail=why)
     if not rows:
         raise HTTPException(status_code=422, detail="The file has no rows to import.")

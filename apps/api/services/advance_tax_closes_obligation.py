@@ -116,7 +116,7 @@ def decide_instalment(
         return Decision()
     dated = sorted((p for p in payments if p.paid_on is not None and p.paid_paise > 0),
                    key=lambda p: (p.paid_on, str(p.challan or "")))
-    on_time = [p for p in dated if p.paid_on <= due]
+    on_time = [p for p in dated if p.paid_on and p.paid_on <= due]
     running, met_on = 0, None
     for p in on_time:
         running += p.paid_paise
@@ -196,7 +196,7 @@ def close_for_saved_register(
                    if r.get("obligation_type") == OBLIGATION_TYPE}
     today = ist_today()
     out: list[dict[str, Any]] = []
-    closable: list[tuple[Any, Decision, dict]] = []
+    closable: list[tuple[Any, Decision, date, dict]] = []
     for inst in result.installments:
         record = obligations.get(inst.due_date.isoformat())
         if record is None or is_settled(record.get("status")):
@@ -207,7 +207,7 @@ def close_for_saved_register(
             touched=any(int(r["installment_number"]) == inst.installment_number and int(r.get("paid_amount_paise") or 0) > 0
                         for r in rows))
         if decision.filed_on is not None:
-            closable.append((inst, decision, record))
+            closable.append((inst, decision, decision.filed_on, record))
         elif decision.sentence:
             out.append(_with_action({**answer(NOT_CLOSED, decision.sentence, record.get("id")),
                                      "instalment": inst.installment_number, "due_date": inst.due_date.isoformat()}))
@@ -216,16 +216,16 @@ def close_for_saved_register(
         return out + [_with_action(answer(NOT_ALLOWED, "Your access does not include Compliance, so the advance-tax "
                                                        "obligations the payments cover were left open. Someone with "
                                                        "Compliance access can mark them filed there."))]
-    for inst, decision, record in closable:
+    for inst, decision, paid_on, record in closable:
         what = _what(inst.cumulative_required_percent, inst.due_date, financial_year)
         closed = mark_filed_and_answer(
             record, what=what, operation="advance_tax_closes_obligation.mark_filed", firm_id=firm_id, client_id=client_id,
-            compliance_type=COMPLIANCE_TYPE, filed_date=decision.filed_on.isoformat(), arn=decision.reference, actor=actor)
+            compliance_type=COMPLIANCE_TYPE, filed_date=paid_on.isoformat(), arn=decision.reference, actor=actor)
         if closed.get("closed"):
             # Said, not only done: a closed obligation cannot be corrected afterwards, so the person is told what was
             # recorded and can check it against the challan.
-            closed = {**closed, "filed_on": decision.filed_on.isoformat(), "reference": decision.reference,
-                      "message": f"{closed['message']} Recorded as paid on {day_text(decision.filed_on)}"
+            closed = {**closed, "filed_on": paid_on.isoformat(), "reference": decision.reference,
+                      "message": f"{closed['message']} Recorded as paid on {day_text(paid_on)}"
                                  + (f", challan {decision.reference}" if decision.reference else "")
                                  + ", the day the payments reached the instalment: check it against the challan."}
         out.append(_with_action({**closed, "instalment": inst.installment_number, "due_date": inst.due_date.isoformat()}))

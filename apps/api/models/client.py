@@ -159,9 +159,8 @@ class ClientCreate(BaseModel):
     status: ClientStatus = ClientStatus.ACTIVE
     is_test: bool = False
     notes: Optional[str] = None
-    # The client form sends both (POST-A-619): the address on the return's deductor block and GSTR-1 Table 11's switch
+    # The client form sends this beside `address_line1` above (POST-A-619): the address on the return's deductor block and GSTR-1 Table 11's switch
     # (CGST s.13(2)). Not stated is omitted, so the column's own default stands (routers/clients._new_client_row).
-    address_line1: Optional[str] = None
     gst_advance_tax_applicable: Optional[bool] = None
 
     @field_validator("pan")
@@ -235,7 +234,6 @@ class ClientUpdate(BaseModel):
     pan: Optional[str] = None
     gstin: Optional[str] = None
     state_code: Optional[str] = None
-    address_line1: Optional[str] = None
     mobile: Optional[str] = None
     email: Optional[str] = None
     address_line1: Optional[str] = None

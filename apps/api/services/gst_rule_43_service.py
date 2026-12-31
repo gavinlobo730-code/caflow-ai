@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date
-from typing import Optional
+from typing import Any, Optional
 
 from core.db_paging import fetch_all
 from domain.gst import rule_43
@@ -150,7 +150,7 @@ def _quarterly_readings(db, firm_id: str, client_id: str, period: str, goods: li
     window = return_period.resolve(period, QUARTERLY)
     q = gst_exempt_turnover_service.turnover(db, firm_id, client_id, window.key, QUARTERLY)
     quarter_turnover = rule_43.Turnover(exempt_paise=int(q["exempt_paise"]), total_paise=int(q["total_paise"]))
-    readings = {"month_by_month": {"te_paise": {}, "refusal": None}, "quarter_fraction": {"te_paise": {}, "refusal": None}}
+    readings: dict[str, dict[str, Any]] = {"month_by_month": {"te_paise": {}, "refusal": None}, "quarter_fraction": {"te_paise": {}, "refusal": None}}
     for month in window.months:
         start = _period_start(month)
         book = gst_exempt_turnover_service.turnover(db, firm_id, client_id, month)

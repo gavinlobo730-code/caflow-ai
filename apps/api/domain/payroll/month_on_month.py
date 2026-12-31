@@ -231,17 +231,17 @@ def reasons_for(now: Optional[dict], before: Optional[dict]):
     a leaver are — the alternative is to skip it and report a gross movement
     with no cause.
     """
-    moved, days = [], []
+    moved: list[tuple[str, int]] = []
+    days: list[tuple[str, float]] = []
     for key, label in COMPONENTS:
         a = int((now or {}).get(key) or 0)
         b = int((before or {}).get(key) or 0)
         if a != b:
             moved.append((label, a - b))
     for key, label in DAY_FIELDS:
-        a = float((now or {}).get(key) or 0)
-        b = float((before or {}).get(key) or 0)
-        if a != b:
-            days.append((label, a - b))
+        this, last = float((now or {}).get(key) or 0), float((before or {}).get(key) or 0)
+        if this != last:
+            days.append((label, this - last))
     # Largest absolute movement first, inside the row as well as between rows.
     moved.sort(key=lambda m: (-abs(m[1]), m[0]))
     return moved, days

@@ -217,9 +217,7 @@ def derive_state_code(
         if prefix in _VALID_STATE_CODES:
             return prefix
     if state_name:
-        code = INDIAN_STATE_CODES.get(str(state_name).strip().lower())
-        if code:
-            return code
+        return INDIAN_STATE_CODES.get(str(state_name).strip().lower()) or None
     return None
 
 

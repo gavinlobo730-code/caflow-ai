@@ -25,6 +25,7 @@ THE SHEET IS THE STOCK HELD NOW
 """
 from __future__ import annotations
 
+from collections import Counter
 from decimal import Decimal, InvalidOperation
 from typing import Iterable, Mapping, Optional
 
@@ -65,8 +66,7 @@ def lines_problem(item_ids: Iterable[str], *, capped: bool = True) -> Optional[s
         return "Enter a net realisable value for at least one item."
     if capped and len(ids) > MAX_LINES:
         return f"A review can post at most {MAX_LINES} items in one request; this one names {len(ids)}."
-    seen: set[str] = set()
-    twice = sorted({i for i in ids if i in seen or seen.add(i)})
+    twice = [i for i, times in Counter(ids).items() if times > 1]
     if twice:
         return ("An item is named more than once. Enter one net realisable value for each item."
                 if len(twice) == 1 else
@@ -113,7 +113,7 @@ def sheet_row(item: Mapping, latest: Optional[Mapping], nrv_per_unit_paise: Opti
     }
     if nrv_per_unit_paise is None:
         return {**base, "status": NOT_ENTERED}
-    answer = nrv_writedown_answer(latest if qty > 0 else None, int(nrv_per_unit_paise))
+    answer = nrv_writedown_answer(dict(latest) if latest and qty > 0 else None, int(nrv_per_unit_paise))
     if not answer["has_stock"]:
         return {**base, "status": NO_STOCK, "write_down_paise": 0, "new_value_paise": 0}
     return {

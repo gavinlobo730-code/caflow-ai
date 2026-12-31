@@ -158,7 +158,8 @@ def create_account(
     if client_id:
         assert_client_access(current_user, client_id)
     # Asked before either store is written, so mock mode refuses what production refuses.
-    if not (data.code or "").strip():
+    code = (data.code or "").strip()
+    if not code:
         raise HTTPException(
             status_code=422,
             detail="An account code is required — it is what the chart is ordered "
@@ -170,7 +171,7 @@ def create_account(
         # handed the model's own (`code`, `name`) and answered every create with a KeyError, a 500 (found seeding the demo firm, PRE-A-004).
         try:
             return api_response(True, accounting_service.create_account({
-                "account_code": data.code.strip(), "account_name": data.name,
+                "account_code": code, "account_name": data.name,
                 "account_type": data.account_type.value if hasattr(data.account_type, "value") else str(data.account_type),
                 "account_subtype": (data.account_subtype or "").strip() or None, "parent_id": data.parent_id,
                 "parent_group": (data.parent_group or "").strip() or None,
@@ -186,7 +187,7 @@ def create_account(
         res = db.table("chart_of_accounts").insert({
             "firm_id": current_user["firm_id"],
             "client_id": client_id,
-            "account_code": data.code.strip(),
+            "account_code": code,
             "account_name": data.name,
             "account_type": data.account_type.value if hasattr(data.account_type, "value") else str(data.account_type),
             "parent_id": data.parent_id,

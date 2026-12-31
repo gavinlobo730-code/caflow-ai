@@ -13,7 +13,7 @@ from __future__ import annotations
 import io
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
 
@@ -519,7 +519,7 @@ class BankReconciliationService:
         """
         session = self._get_session(db, firm_id, recon_id)
         self._require_mutable(session)
-        update = {k: int(v) for k, v in fields.items()
+        update: dict[str, Any] = {k: int(v) for k, v in fields.items()
                   if k in ("opening_balance_paise", "closing_balance_paise")
                   and v is not None}
         if not update:
@@ -924,7 +924,6 @@ class BankReconciliationService:
         try:
             snapshot["brs"] = self.brs(db, firm_id, recon_id)
         except Exception as e:                                    # noqa: BLE001
-            from core.observability import capture_soft_failure
             capture_soft_failure(e, operation="bank_reconciliation_brs_snapshot",
                                  reconciliation_id=recon_id, firm_id=firm_id)
         snapshot["reconciliation"].update({"status": "completed", "completed_at": now, "completed_by": actor_id})
@@ -1173,6 +1172,8 @@ class BankReconciliationService:
         if session.get("status") != "completed" or not session.get("completed_at"):
             return None
         completed = _instant(session.get("completed_at"))
+        if completed is None:
+            return {"count": 0, "deposits_paise": 0, "withdrawals_paise": 0}
         stmt_ids = self._account_statement_ids(db, firm_id, session["bank_account_id"])
         rows = fetch_all(
             lambda: (privileged_for(db).table("bank_transactions")
@@ -1180,12 +1181,12 @@ class BankReconciliationService:
                      .eq("firm_id", firm_id).in_("statement_id", stmt_ids)
                      .gte("transaction_date", session["period_start"])
                      .lte("transaction_date", session["period_end"])),
-            label="reconciliation.added_after_completion") if stmt_ids and completed else []
+            label="reconciliation.added_after_completion") if stmt_ids else []
         late = [r for r in rows
                 if not r.get("reconciliation_id") and r.get("entry_state") != E.SET_ASIDE
                 and any((_instant(r.get(k)) or completed) > completed for k in ("created_at", "posted_at"))]
         count = len(late)
-        out = {"count": count,
+        out: dict[str, Any] = {"count": count,
                "deposits_paise": sum(int(r.get("credit_paise") or 0) for r in late),
                "withdrawals_paise": sum(int(r.get("debit_paise") or 0) for r in late)}
         if count:

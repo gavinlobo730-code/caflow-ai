@@ -341,7 +341,7 @@ def build_annexure_ii(
     out = AnnexureII()
     by_emp: dict[str, list[dict]] = {}
     for s in slips:
-        by_emp.setdefault(s.get("employee_id"), []).append(s)
+        by_emp.setdefault(s["employee_id"], []).append(s)
     openings = {str(k): o for k, o in (opening_by_employee or {}).items() if int(o.get("months_paid") or 0) > 0}
     # Somebody whose settlement, or whose payment after leaving, is the only thing the year paid them has a row too: tax was deducted from it.
     held = {str(k) for k in by_emp}

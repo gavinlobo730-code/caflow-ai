@@ -160,7 +160,7 @@ def suggestions(*, firm_id: str, client_id: str, fy: str,
     is absent, which is NOT the same as typed zero.
     """
     typed = typed or {}
-    ay = assessment_year_for(fy)
+    ay = assessment_year_for(fy) or ""
     statement = ais_service.get_statement(
         firm_id=firm_id, client_id=client_id, assessment_year=ay)
     upload = statement.get("upload")
@@ -254,7 +254,7 @@ def decide(*, firm_id: str, client_id: str, fy: str, line_key: str,
     if decision not in (*DECISIONS, "undecided"):
         raise DecisionRefused(
             f"A decision is accepted, rejected or undecided, not {decision!r}.")
-    ay = assessment_year_for(fy)
+    ay = assessment_year_for(fy) or ""
     statement = ais_service.get_statement(
         firm_id=firm_id, client_id=client_id, assessment_year=ay)
     line = _lines_from(statement.get("records") or []).get(line_key)

@@ -9,7 +9,7 @@ All monetary values: integer paise (BIGINT). Never float.
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -72,9 +72,8 @@ def get_financial_statements(
     # checked at all (mock) — never checked the caller's assignment to its
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
-    if _USE_MOCK:
-        supabase = None
-    else:
+    supabase: Any = None
+    if not _USE_MOCK:
         from core.supabase_client import get_supabase
         supabase = get_supabase()
 
@@ -109,9 +108,8 @@ def create_snapshot(
     # checked at all (mock) — never checked the caller's assignment to its
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
-    if _USE_MOCK:
-        supabase = None
-    else:
+    supabase: Any = None
+    if not _USE_MOCK:
         from core.supabase_client import get_supabase
         supabase = get_supabase()
 

@@ -686,7 +686,7 @@ LABOUR_RETURN_NOT_READ = ("The staff or the registrations of this client could n
 
 
 def _labour_return_reason(financial_year: str, employees: int, places: str) -> str:
-    due = ce.labour_annual_return(fy_end_year(financial_year))["due_date"]
+    due = (ce.labour_annual_return(fy_end_year(financial_year)) or {})["due_date"]
     return (f"The yearly labour return in Form XXIII was added, due {day_text(due)}: this client has {employees} staff on its payroll and {places}. "
             "The Central rules ask it of an employer with branches in more than one State (Social Security (Central) Rules, 2026, rule 53(5)). If this "
             "client has none, its own State's rules apply, which are not held here: record this one as not required and check the State's.")
@@ -1524,7 +1524,7 @@ def itr_profile_for(client_id: str,
 
     has_audit = False
     try:
-        has_audit = has_active_audit_engagement(client_id, firm_id)
+        has_audit = has_active_audit_engagement(client_id, str(firm_id))
     except Exception:  # noqa: BLE001 - same reason; a read must not stop generation
         _logger.warning(
             "itr_profile_for: could not read engagements for client %s — the ITR "
@@ -1533,7 +1533,7 @@ def itr_profile_for(client_id: str,
     return entity_type, has_audit
 
 
-def has_active_audit_engagement(client_id: str, firm_id: Optional[str]) -> bool:
+def has_active_audit_engagement(client_id: str, firm_id: str) -> bool:
     """Whether an ACTIVE engagement of this client is an audit. It raises when the engagements cannot be read, for a caller that must not
     say "no audit" on an outage; `itr_profile_for` above is the one that carries on.
 
@@ -2432,7 +2432,7 @@ def assign(firm_id: str, record_id: str, preparer_id: Optional[str] = None,
                              "info", firm_id=firm_id, entity_type="compliance_record", entity_id=record_id)
     except Exception as exc:  # pragma: no cover
         capture_soft_failure(exc, operation="compliance.reassigned.timeline", firm_id=firm_id, record_id=record_id)
-    return updated
+    return updated or {}
 
 
 def transition(firm_id: str, record_id: str, new_status: str, actor: Optional[dict] = None,
@@ -2472,7 +2472,7 @@ def _people_who_can_open(firm_id: str, client_id, named: set, cache: Optional[di
         key = (str(uid), str(client_id or ""))
         if key not in cache:
             person = user_repo.find_by_id(uid, firm_id=firm_id)
-            cache[key] = bool(person) and member_reaches_client(person, client_id, firm_id)
+            cache[key] = person is not None and bool(person) and member_reaches_client(person, client_id, firm_id)
         if cache[key]:
             reach.add(uid)
     return reach

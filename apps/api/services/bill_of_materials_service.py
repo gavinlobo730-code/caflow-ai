@@ -36,7 +36,7 @@ def _not_found() -> HTTPException:
     return HTTPException(status_code=404, detail=_NOT_FOUND)
 
 
-def _quantity(value) -> str:
+def _quantity(value) -> Optional[str]:
     """A NUMERIC as the API sends a quantity: a string of the decimal, so 2.5 is never 2.4999999."""
     return format(Decimal(str(value)).normalize(), "f") if value is not None else None
 

@@ -45,7 +45,8 @@ def validate_config() -> dict:
     question: a KEY being present says nothing about a SWITCH being on. It is
     reported in the readiness payload and never in /health, so a deploy is not
     failed by a setting."""
-    missing_required, missing_optional = [], []
+    missing_required: list[str] = []
+    missing_optional: list[str] = []
     for name, required, _note in _CONFIG:
         if not os.environ.get(name):
             (missing_required if required else missing_optional).append(name)

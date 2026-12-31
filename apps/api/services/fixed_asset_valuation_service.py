@@ -14,6 +14,7 @@ A return is not asked about: neither the entry nor the depreciation after it is 
 from __future__ import annotations
 
 import calendar
+from functools import partial
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -381,7 +382,7 @@ def _revaluation(db, firm_id: str, entry: RevaluationIn) -> Plan:
         if asset.get("impairment_paise") and not value.is_revalued(asset) and asked.fair_value_paise > value.stands_at(asset):
             unimpaired, how = _unimpaired(db, asset, entries.get(str(asset["id"]), ()), entry.valued_on, asked.unimpaired_paise)
             said = how + " A rise up to that is income, and the rest is surplus (AS 28 paragraph 102)."
-        change = _in_words(asset, lambda a=asset, k=asked, u=unimpaired: value.revalue(a, k.fair_value_paise, entry.treatment, unimpaired_paise=u))
+        change = _in_words(asset, partial(value.revalue, asset, asked.fair_value_paise, entry.treatment, unimpaired_paise=unimpaired))
         worked.append(_worked(asset, asked, change, value.REVALUATION, entry.valued_on, given=asked.fair_value_paise, basis=said))
     particulars = entry.model_dump(include={"valuer_name", "independent_valuer", "registered_valuer", "from_market_prices", "method", "rest_by", "note"})
     return Plan(value.REVALUATION, entry.valued_on, entry.client_id, tuple(worked), entry.asset_category, entry.treatment, particulars, tuple(notes))
@@ -432,7 +433,7 @@ def _impairment(db, firm_id: str, entry: ImpairmentIn) -> Plan:
         if alone:
             raise _refuse(f"{_said(alone[0])} is goodwill, which brings in no money of its own, so it is tested with the group it belongs to (AS 28 paragraph 79). Choose the group's assets together.")
         to = {str(a["id"]): _recoverable(k) or 0 for a, k in pairs}
-    worked = [_worked(a, k, _in_words(a, lambda a=a: value.impair(a, to[str(a["id"])])), value.IMPAIRMENT, entry.valued_on, given=_recoverable(k)) for a, k in pairs if str(a["id"]) in to]
+    worked = [_worked(a, k, _in_words(a, partial(value.impair, a, to[str(a["id"])])), value.IMPAIRMENT, entry.valued_on, given=_recoverable(k)) for a, k in pairs if str(a["id"]) in to]
     return Plan(value.IMPAIRMENT, entry.valued_on, entry.client_id, tuple(worked), None, None, _how_it_was_found(entry), tuple(notes))
 
 
@@ -472,7 +473,7 @@ def _reversal(db, firm_id: str, entry: ImpairmentReversalIn) -> Plan:
             notes.append(f"Nothing is reversed on {_names(still)}.")
     else:
         to = {str(a["id"]): _recoverable(k) or 0 for a, k in pairs}
-    worked = [_worked(a, k, _in_words(a, lambda a=a: value.reverse_impairment(a, to[str(a["id"])], most.get(str(a["id"]), 0))), value.REVERSAL, entry.valued_on,
+    worked = [_worked(a, k, _in_words(a, partial(value.reverse_impairment, a, to[str(a["id"])], most.get(str(a["id"]), 0))), value.REVERSAL, entry.valued_on,
                       given=_recoverable(k), basis=said.get(str(a["id"]))) for a, k in pairs if str(a["id"]) in to]
     return Plan(value.REVERSAL, entry.valued_on, entry.client_id, tuple(worked), None, None, _how_it_was_found(entry), tuple(notes))
 
@@ -515,9 +516,9 @@ def _transfer(db, firm_id: str, entry: SurplusTransferIn) -> Plan:
         if amount is None and asset.get("is_disposed"):
             amount, said = held, "It was sold, so the whole of its surplus is realised."
         elif amount is None:
-            used, said = _in_words(asset, lambda a=asset, o=own: _realised_by_use(db, a, o, entry.valued_on))
+            used, said = _in_words(asset, partial(_realised_by_use, db, asset, own, entry.valued_on))
             amount = min(used, held)
-        change = _in_words(asset, lambda a=asset, n=amount: value.transfer_surplus(a, n))
+        change = _in_words(asset, partial(value.transfer_surplus, asset, amount))
         left = held - change.earnings_paise
         worked.append(Worked(asset=asset, change=change, before={"revaluation_surplus_paise": held}, after={"revaluation_surplus_paise": left}, given_paise=asked.amount_paise,
                              notes=(said,) if said else (), basis=said or None))

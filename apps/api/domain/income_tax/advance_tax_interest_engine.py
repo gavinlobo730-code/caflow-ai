@@ -533,9 +533,9 @@ def _apply_proviso(
 
     first_due = min(due_dates.values())
     last_due = max(due_dates.values())
-    pool = [[p.paid_date, p.paid_amount_paise] for p in payments
-            if p.paid_date is not None and p.paid_amount_paise > 0]
-    pool.sort(key=lambda row: row[0])
+    paid = sorted(((p.paid_date, p.paid_amount_paise) for p in payments
+                   if p.paid_date is not None and p.paid_amount_paise > 0), key=lambda row: row[0])
+    left = [amount for _, amount in paid]              # what of each payment no income has claimed yet
 
     out: list[UnforeseenLine] = []
     for it in sorted(items, key=lambda i: (i.arose_on, i.kind)):
@@ -544,10 +544,10 @@ def _apply_proviso(
         needed = it.tax_paise
         got = 0
         taken: list[tuple[int, int]] = []
-        for idx, (paid_on, amount) in enumerate(pool):
-            if amount <= 0 or paid_on < it.arose_on or paid_on > settle_by:
+        for idx, (paid_on, _) in enumerate(paid):
+            if left[idx] <= 0 or paid_on < it.arose_on or paid_on > settle_by:
                 continue
-            take = min(amount, needed - got)
+            take = min(left[idx], needed - got)
             if take <= 0:
                 break
             taken.append((idx, take))
@@ -568,7 +568,7 @@ def _apply_proviso(
                 f"{day_text(settle_by)}, so the shortfall it caused at every earlier "
                 f"instalment is excused.")
             for idx, take in taken:
-                pool[idx][1] -= take
+                left[idx] -= take
         else:
             where = ("the instalments that remain" if remaining
                      else "31 March, there being no instalment left")

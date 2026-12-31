@@ -456,7 +456,7 @@ def rollback_import(
             current_user["firm_id"], job_id, current_user["id"],
             lambda db, table, ids: imported_parties_with_records(db, current_user["firm_id"], table, ids),
             lambda db, client_id, items: tally_import_writer.take_back(
-                db, firm_id=current_user["firm_id"], client_id=client_id, items=items, actor=current_user, doors=_doors()))
+                db, firm_id=current_user["firm_id"], client_id=str(client_id), items=items, actor=current_user, doors=_doors()))
         return api_response(True, result)
     except HTTPException:
         raise                       # a closed opening day, in its own words

@@ -70,7 +70,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Optional
+from typing import Any, Optional
 
 from domain.tds.section_195_rates import (
     NATURE_BUSINESS_PROFITS_NO_PE, NATURE_INTEREST_194LC, NATURE_LTCG_112, NATURE_LTCG_112A, NATURE_STCG_111A, PAYEE_AOP_BOI, PAYEE_CLASS_LABELS,
@@ -322,7 +322,7 @@ def resolve_section_195(
     # `fy` is the year whose rates were USED; `rates_verified` is asked of the
     # year requested, because for a year not held `rates` is another year's
     # table and its own flag says verified (POST-A-732).
-    meta = {"fy": rates.fy, "rates_verified": rates_are_verified(fy)}
+    meta: dict[str, Any] = {"fy": rates.fy, "rates_verified": rates_are_verified(fy)}
     key = (nature or "").strip().lower()
 
     if not key:

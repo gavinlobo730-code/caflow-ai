@@ -116,7 +116,7 @@ def create_sync_job(
     scope = scope or list(SNAPSHOT_TYPES)
 
     if _USE_MOCK:
-        job = {
+        job: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,
@@ -261,7 +261,7 @@ def _save_snapshot(
         "sync_job_id": sync_job_id,
         "synced_at": datetime.now(timezone.utc).isoformat(),
     }
-    privileged_for(sb).table("gst_portal_snapshots").insert(row).execute()  # type: ignore
+    privileged_for(sb).table("gst_portal_snapshots").insert(row).execute()
 
 
 def save_manual_snapshot(
@@ -275,7 +275,7 @@ def save_manual_snapshot(
 ) -> dict:
     """Save manually uploaded GST portal data."""
     if _USE_MOCK:
-        snap = {
+        snap: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,

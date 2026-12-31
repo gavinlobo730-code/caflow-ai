@@ -36,6 +36,7 @@ THE DEFAULT DEPENDS ON WHERE THE PROCESS IS RUNNING (SECURITY-PRIVACY-16)
     is reported by the posture check as its own ERROR rather than papered over.
 """
 import os
+from typing import Any
 
 from core.env import env_or_default
 
@@ -72,7 +73,7 @@ def api_docs_enabled() -> bool:
     return app_env() in _DEVELOPMENT_ENVS
 
 
-def docs_kwargs() -> dict[str, str | None]:
+def docs_kwargs() -> dict[str, Any]:
     """The three FastAPI arguments that decide whether the schema is public.
 
     All three, because they are independent: `openapi_url=None` alone leaves

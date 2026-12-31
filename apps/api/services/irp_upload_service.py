@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import partial
 from typing import Callable, Iterable, Optional
 
 from core.db_paging import fetch_all_in
@@ -225,8 +226,8 @@ def _self_invoices(db, firm_id: str, client_id: str, ids: list[str], client: _Cl
 
 _READERS: dict[str, Callable[..., dict[str, _Read]]] = {
     rule.INVOICE: _invoices,
-    rule.CREDIT_NOTE: lambda *a: _notes(*a, rule.CREDIT_NOTE),
-    rule.DEBIT_NOTE: lambda *a: _notes(*a, rule.DEBIT_NOTE),
+    rule.CREDIT_NOTE: partial(_notes, kind=rule.CREDIT_NOTE),
+    rule.DEBIT_NOTE: partial(_notes, kind=rule.DEBIT_NOTE),
     rule.SELF_INVOICE: _self_invoices,
 }
 

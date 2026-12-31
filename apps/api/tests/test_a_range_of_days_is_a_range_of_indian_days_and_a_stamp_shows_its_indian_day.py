@@ -647,7 +647,7 @@ def test_three_private_copies_of_the_stamp_to_day_conversion_are_folded_onto_the
         assert gone not in defined, f"{rel} defines {gone} again"
         assert "ist_date_of" in (API_ROOT / rel).read_text(encoding="utf-8")
     budget = (API_ROOT / "domain/ai/budget.py").read_text(encoding="utf-8")
-    assert "month_of(ist_date_of(instant))" in budget and "astimezone(IST)" not in budget.split("def month_for", 1)[1].split("def ", 1)[0]
+    assert "ist_date_of(instant)" in budget and "astimezone(IST)" not in budget.split("def month_for", 1)[1].split("def ", 1)[0]
     # the one copy that stays says why, and keeps its two differences
     kept = (API_ROOT / "domain/health/overrides.py").read_text(encoding="utf-8")
     assert "KEPT AS ITS OWN FUNCTION" in kept and "except ValueError:\n        raise" in kept

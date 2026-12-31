@@ -184,8 +184,7 @@ class BillingScheduleUpdateIn(BaseModel):
 
 
 @router.patch("/schedules/{schedule_id}")
-def update_schedule(schedule_id: str = Path(...),
-                    body: BillingScheduleUpdateIn = ...,
+def update_schedule(body: BillingScheduleUpdateIn, schedule_id: str = Path(...),
                     current_user: dict = Depends(rbac("billing", "write"))):
     """Change a schedule's fee, cadence, service or active flag.
 

@@ -43,7 +43,7 @@ def bills_since(deducts_on: Optional[str], month_start: date) -> str:
 def open_bills(db, firm_id: str, client_id: str, deductor: reg.Registration, held: Sequence[reg.Registration], start: date, end: date) -> OpenBills:
     ours = buying_registrations(held, deductor)
     scrap = deductor.deducts_on == rule.METAL_SCRAP
-    got = privileged_for(db).rpc("bills_a_gst_deductor_may_deduct_from", {
+    got: Any = privileged_for(db).rpc("bills_a_gst_deductor_may_deduct_from", {
         "p_firm_id": firm_id, "p_client_id": client_id, "p_registrations": [r.gstin for r in ours], "p_unnamed": any(reg.belongs_to(None, r, list(held)) for r in ours),
         "p_state": deductor.gstin[:2], "p_from": bills_since(deductor.deducts_on, start), "p_month_start": start.isoformat(), "p_to": end.isoformat(),
         "p_codes": list(rule.SCRAP_CODES) if scrap else None, "p_mixed": list(rule.MIXED_CODES) if scrap else None, "p_limit": BILLS_SHOWN}).execute().data or {}

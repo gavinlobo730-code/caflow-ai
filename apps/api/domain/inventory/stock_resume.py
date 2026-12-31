@@ -48,7 +48,7 @@ and it does not lock. The route holds an in-process lock per document, which is 
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 #: Which stock-in rows are refused: none (a stock-out), every one recorded against stock that was already short, or only those
 #: that have no journal behind them.
@@ -156,8 +156,9 @@ def _same_quantity(row: dict, quantity) -> bool:
 
 def _same_value(row: dict, cost_paise: int) -> bool:
     """A stock-in row recorded when the item was not short holds the line's whole cost."""
+    held: Any = row.get("value_delta_paise")
     try:
-        return int(row.get("value_delta_paise")) == int(cost_paise)
+        return int(held) == int(cost_paise)
     except (TypeError, ValueError):
         # A row with no readable value is not shown to hold the line's whole cost: the stricter answer.
         return False

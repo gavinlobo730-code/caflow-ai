@@ -19,7 +19,7 @@ ONE BOUNDED QUERY, NOT ONE PER ROW
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
 
@@ -71,7 +71,7 @@ class BankPayeeService:
         name = (payee_name or "").strip()
 
         if not name:
-            update = {"payee_name": None, "payee_type": None, "payee_id": None}
+            update: dict[str, Any] = {"payee_name": None, "payee_type": None, "payee_id": None}
         else:
             ptype = (payee_type or "other").strip().lower()
             if ptype not in PAYEE_TYPES:

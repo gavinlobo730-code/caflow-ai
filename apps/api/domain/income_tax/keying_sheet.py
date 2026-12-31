@@ -61,7 +61,7 @@ from typing import Any, Optional
 
 from domain.income_tax.current_year_set_off import HEAD_WORDS
 from domain.income_tax.itr_json import (
-    INCOME_HEAD_KEYS, build_itr_payload, mapping_for,
+    INCOME_HEAD_KEYS, ITRForm, build_itr_payload, mapping_for,
     itr_field_placements)
 from domain.income_tax.itr_schema import LATEST_ASSESSMENT_YEAR, SchemaUnavailable, resolve
 from domain.money_sentence import rupee_whole_text
@@ -131,12 +131,12 @@ def chapter_vi_a_from_computation(computation: dict) -> tuple[dict, list]:
     unplaced: list[str] = []
     for line in (deductions.get("chapter_vi_a_lines") or []):
         section = str((line or {}).get("section") or "").strip().upper()
-        key = _VIA_FROM_LINES.get(section)
-        if key is None:
+        box = _VIA_FROM_LINES.get(section)
+        if box is None:
             if section:
                 unplaced.append(section)
             continue
-        out[key] = int((line or {}).get("allowed_paise") or 0)
+        out[box] = int((line or {}).get("allowed_paise") or 0)
     return out, sorted(set(unplaced))
 
 
@@ -309,7 +309,7 @@ def losses_of_the_year_in_their_own_box(form: str, computation: Optional[dict],
 
 def keying_sheet(
     *,
-    form: str,
+    form: ITRForm,
     assessment_year: str,
     computation: Optional[dict],
     snapshot: Optional[dict] = None,

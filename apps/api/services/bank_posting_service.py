@@ -558,7 +558,7 @@ class BankPostingService:
                 "cgst_paise": split.cgst_paise, "sgst_paise": split.sgst_paise,
                 "igst_paise": split.igst_paise, "tax_paise": split.tax_paise,
             }
-            if (gst_facts or {}).get("blocked_clause"):
+            if gst_facts and gst_facts.get("blocked_clause"):
                 # A blocked payment posts the whole amount to the ledger chosen; the tax goes on the return and out again.
                 out["gst"]["blocked_under"] = gst_facts["blocked_clause"]
         return out

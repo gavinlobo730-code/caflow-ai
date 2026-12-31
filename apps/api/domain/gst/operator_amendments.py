@@ -194,7 +194,7 @@ def _consumer_rows(filed: Mapping[str, Any], books: Mapping[str, Any], out: dict
 def add_to_section(grouped: dict, entry: Mapping[str, Any]) -> None:
     """One entry into the section's own shape."""
     tab, *parties = str(entry.get("group") or "").split(_SEP)
-    rows = grouped.setdefault(entry["section"], {}).setdefault(tab, [])
+    rows: list[dict[str, Any]] = grouped.setdefault(entry["section"], {}).setdefault(tab, [])
     keys, inside = _WHOSE[tab]
     if not keys:
         rows.append(entry["node"])
@@ -202,7 +202,8 @@ def add_to_section(grouped: dict, entry: Mapping[str, Any]) -> None:
     whose = dict(zip(keys, parties, strict=True))
     bucket = next((b for b in rows if all(b.get(k) == v for k, v in whose.items())), None)
     if bucket is None:
-        bucket = {**whose, inside: []}
+        bucket = dict[str, Any](whose)
+        bucket[inside] = []
         rows.append(bucket)
     bucket[inside].append(entry["node"])
 

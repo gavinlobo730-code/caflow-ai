@@ -21,7 +21,7 @@ All monetary values: integer paise (BIGINT). Never float.
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Optional, List
+from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -108,7 +108,7 @@ def get_mappings(
         return api_response(True, existing)
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
     rows = (
         db.table("account_group_mappings")
         .select("*")
@@ -155,7 +155,7 @@ def create_or_update_mapping(
         return api_response(True, new_record)
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
     record["account_name"] = _account_name(db, data.account_id, firm_id)
 
     # Check if mapping already exists for this firm+account_id
@@ -230,7 +230,7 @@ def bulk_update_mappings(
         return api_response(True, {"updated_count": len(records)})
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
     for record in records:
         record["account_name"] = _account_name(db, record["account_id"], firm_id)
 
@@ -301,7 +301,7 @@ def get_default_mappings(
         })
 
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    db: Any = get_supabase()
 
     existing_count_res = (
         db.table("account_group_mappings")

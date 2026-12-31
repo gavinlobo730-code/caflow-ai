@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Mapping, Optional, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
@@ -240,7 +240,7 @@ def isd_lines_from_the_books(books: IsdBooks, answers: Mapping[tuple[str, str], 
     out: list[isd.MonthLine] = []
     not_shared: list[dict] = []
 
-    def said(row: Mapping) -> dict[str, str]:
+    def said(row: Mapping) -> dict[str, Any]:
         v = books.suppliers.get(str(row.get("vendor_id"))) or {}
         return {"supplier": str(v.get("name") or ""), "supplier_gstin": str(v.get("gstin") or "")}
 

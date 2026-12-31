@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from domain.income_tax import statutory_rates as sr
-from domain.income_tax.assessee import SLAB_KINDS, is_entity
+from domain.income_tax.assessee import SLAB_KINDS, AssesseeKind, is_entity
 from domain.money_sentence import rupee_whole_text
 
 _S112A = "Section 112A"
@@ -133,7 +133,7 @@ def _s112a_tax_by_transfer(transfers: list[Transfer], held: sr.FYTaxRates, fy: s
 
 
 def offer(transfers: list[Transfer], fy: str, total_income_paise: Optional[int], *,
-          assessee_kind: Optional[str]) -> tuple[list[Offer], list[str]]:
+          assessee_kind: Optional[AssesseeKind]) -> tuple[list[Offer], list[str]]:
     """(one Offer per transfer, in the order given, and the sentences saying what was and was not applied).
 
     `assessee_kind` is `assessee.assessee_kind_for_entity_type`'s answer for the client (None where it has no tax basis recorded),

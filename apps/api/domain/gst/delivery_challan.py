@@ -64,7 +64,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Optional
+from typing import Any, Iterable, Optional
 
 from . import hsn_digits
 from domain.day_text import day_text
@@ -605,7 +605,7 @@ def header_does_not_add_up_sentence(document_no: object, header: dict, lines: li
     """
     from domain.money_sentence import rupee_text
 
-    def paise(value: object) -> int:
+    def paise(value: Any) -> int:
         return int(value or 0)
 
     differing: list[str] = []
@@ -634,7 +634,7 @@ DRAFT_LINE_FIELDS = ("description", "hsn_sac")
 LINES_ARE_CORRECTED_ALONE = "A draft's lines are corrected in a request of their own: give no status beside them. Cancel the challan, or correct its lines, not both at once."
 
 
-def draft_line_corrections_problem(document_no: object, status: object, fixes: object, line_ids: object) -> Optional[str]:
+def draft_line_corrections_problem(document_no: object, status: object, fixes: object, line_ids: Optional[Iterable]) -> Optional[str]:
     """The sentence for a correction to a challan's lines that cannot be made, or None (POST-A-417). Pure. `fixes` is what the amendment gave as `lines`, `line_ids` the ids of the challan's own lines IN THE ORDER THE
     SCREEN SHOWS THEM, so a sentence can say "line 2" and not an id the person never sees.
 

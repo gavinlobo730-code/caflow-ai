@@ -94,11 +94,11 @@ class EmployeeIn(NamesACostCentre):
     pt_state: Optional[str] = None
     #: POST-A-885, migration 939: for an employee in Tamil Nadu, whose professional tax it is, and the income the Corporation's is read against where
     #: this client's payslips do not hold it (`domain/payroll/greater_chennai`). None: not recorded.
-    pt_local_body: Optional[Literal[greater_chennai.LOCAL_BODIES]] = None
+    pt_local_body: Optional[greater_chennai.LocalBody] = None
     pt_half_yearly_income_paise: Optional[int] = Field(None, ge=0)
     pt_half_yearly_income_fy: OptionalFYLabel = None
     #: POST-A-934, migration 947: why the State's Labour Welfare Fund Act does not count this person (`domain/payroll/lwf`). None: it does.
-    lwf_left_out_as: Optional[Literal[lwf.LEFT_OUT_AS]] = None
+    lwf_left_out_as: Optional[lwf.LeftOutAs] = None
     uan: Optional[str] = None
     esi_number: Optional[str] = None
     bank_account_no: Optional[str] = None
@@ -363,10 +363,10 @@ class EmployeeUpdateIn(NamesACostCentre):
     esi_applicable: Optional[bool] = None
     pt_applicable: Optional[bool] = None
     pt_state: Optional[str] = None
-    pt_local_body: Optional[Literal[greater_chennai.LOCAL_BODIES]] = None
+    pt_local_body: Optional[greater_chennai.LocalBody] = None
     pt_half_yearly_income_paise: Optional[int] = Field(None, ge=0)
     pt_half_yearly_income_fy: OptionalFYLabel = None
-    lwf_left_out_as: Optional[Literal[lwf.LEFT_OUT_AS]] = None
+    lwf_left_out_as: Optional[lwf.LeftOutAs] = None
     bank_account_no: Optional[str] = None
     bank_ifsc: Optional[str] = None
     bank_name: Optional[str] = None

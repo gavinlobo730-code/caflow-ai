@@ -123,7 +123,7 @@ def reaches(relief: str, kind: Optional[str]) -> bool:
     recorded the reach of is not granted by default, and the KeyError a typo
     would otherwise raise is the same refusal with worse manners."""
     entry = RELIEF_REACH.get(relief)
-    return bool(entry) and kind in entry[1]
+    return entry is not None and kind in entry[1]
 
 
 def unavailable_for(kind: Optional[str]) -> list[str]:

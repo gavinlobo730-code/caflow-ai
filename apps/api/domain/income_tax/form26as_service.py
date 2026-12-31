@@ -79,7 +79,7 @@ def create_upload(
     document_id: str | None = None,
 ) -> dict:
     if _USE_MOCK:
-        row = {
+        row: dict = {
             "id": str(uuid4()),
             "firm_id": firm_id,
             "client_id": client_id,
@@ -442,7 +442,8 @@ def split_by_credit(records: list[dict]) -> tuple[list[dict], list[dict]]:
     register that is exactly the advance tax, every year, for every client who
     paid any.
     """
-    keep, aside = [], []
+    keep: list = []
+    aside: list = []
     for r in records:
         (keep if (r.get("record_type") or "tds_other") in CREDIT_RECORD_TYPES
          else aside).append(r)

@@ -37,6 +37,13 @@ from typing import Optional
 QUANTITY_DECIMALS = 3
 
 
+def decimals_of(number: Decimal) -> int:
+    """How many decimals a finite Decimal carries, as it was typed: 2 for 1.50, and -2 for 1E+2."""
+    exponent = number.as_tuple().exponent
+    assert isinstance(exponent, int)                               # a letter only for a NaN or an infinity, which the caller refused
+    return -exponent
+
+
 def quantity_violation(value) -> Optional[str]:
     """Why this quantity cannot be stored as typed, or None.
 
@@ -55,8 +62,8 @@ def quantity_violation(value) -> Optional[str]:
         return "Quantity must be a number."
     if not d.is_finite():
         return "Quantity must be a number."
-    if -d.as_tuple().exponent > QUANTITY_DECIMALS:
+    if decimals_of(d) > QUANTITY_DECIMALS:
         return (f"Quantity is kept to {QUANTITY_DECIMALS} decimals ({value} has "
-                f"{-d.as_tuple().exponent}). Round it before saving — the database "
+                f"{decimals_of(d)}). Round it before saving — the database "
                 f"would round it silently and the value would no longer match it.")
     return None

@@ -33,6 +33,7 @@ from services.statement_currency import attach_currency_outstanding, note_in_its
 from domain.day_text import day_text
 from domain.purchases import supplier_date
 from domain.reporting.party_advances import (
+    AdvancePosition,
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, left_on_notes, unapplied_advances,
 )
 from core.db_paging import fetch_all
@@ -374,7 +375,7 @@ class VendorStatementService:
         return out
 
     def _unapplied_advances(self, db, firm_id: str, client_id: str,
-                            vnames: dict, today) -> "object":
+                            vnames: dict, today) -> AdvancePosition:
         """Vendor payments with an unapplied balance, aged.
 
         The filter is in the QUERY (CLAUDE.md, "Reporting performance"): a

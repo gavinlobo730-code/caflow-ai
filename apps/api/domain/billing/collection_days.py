@@ -52,7 +52,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Iterable, Optional
+from typing import Any, Iterable, Optional
 
 
 @dataclass(frozen=True)
@@ -97,9 +97,9 @@ def average_days_to_collect(allocations: Iterable[dict]) -> CollectionDays:
     for row in allocations:
         if row.get("is_voided"):
             continue
-        paise = row.get("allocated_paise")
+        given: Any = row.get("allocated_paise")
         try:
-            paise = int(paise)
+            paise = int(given)
         except (TypeError, ValueError):
             skipped += 1
             continue

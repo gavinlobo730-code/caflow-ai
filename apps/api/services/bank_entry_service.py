@@ -568,7 +568,7 @@ class BankEntryService:
             # re-invoking rank_suggestions — is enough: the ranker scores each
             # candidate independently of its neighbours, so dropping a claimed
             # one changes nothing else about the remaining order.
-            claimed_documents: set[tuple[str, Optional[str]]] = set()
+            claimed_documents: set[tuple[Optional[str], Optional[str]]] = set()
             for t in rows:
                 key = str(t.get("id"))
                 if claimed_documents and key in candidates:
@@ -1141,7 +1141,7 @@ class BankEntryService:
             return {"passed": 0, "failed": 0, "skipped": 0, "remaining": 0, "results": [],
                     **({"rules_not_posting": refused} if refused else {})}
         person = batch_gst is not None and not only_trusted
-        answered = person and batch_gst.get("rate") is not None
+        answered = batch_gst is not None and person and batch_gst.get("rate") is not None
 
         def make(count: bool = False, held: bool = False):
             q = self._base(db, firm_id, client_id, bank_account_id, count=count)

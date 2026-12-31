@@ -116,7 +116,7 @@ def _problems(exc: ValidationError) -> str:
     the model's output and may carry whatever the document said."""
     seen: list[str] = []
     for err in exc.errors():
-        loc = ".".join(str(p) for p in err.get("loc", ()) if not isinstance(p, int)) or "reply"
+        loc = ".".join(str(p) for p in err["loc"] if not isinstance(p, int)) or "reply"
         msg = str(err.get("msg", "invalid")).rstrip(".")
         item = f"{loc} ({msg})"
         if item not in seen:

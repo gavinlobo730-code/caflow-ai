@@ -28,12 +28,22 @@ max-complexity = 15
 [tool.ruff.lint.pylint]
 max-statements = 75
 
-# The type check of domain/ and core/ (POST-A-035). What it finds today is a baseline that can only shrink
-# (tests/fixtures/mypy_baseline.txt); tests/test_the_type_checker_finds_nothing_new.py runs it. Imports from outside the
-# two packages are read for their types but not reported on (`follow_imports = "silent"`), and a library with no types
-# is taken as untyped rather than refused.
+# The type check of the whole server (POST-A-035). It finds nothing, and tests/test_the_type_checker_finds_nothing_new.py
+# keeps it so. `check_untyped_defs` reads a function that says no types, `strict_equality` refuses a comparison that can
+# never be true (a number with a text; not a date with one, whose own class says it takes anything), `extra_checks` a call that hands on what the other side cannot take. A library with
+# no types is taken as untyped rather than refused. scripts/ci/mypy_untyped_rows.py says what the database client does here.
 [tool.mypy]
 python_version = "3.11"
-files = ["domain", "core"]
+files = ["domain", "core", "models", "repositories", "services", "jobs", "routers", "main.py"]
+plugins = ["pydantic.mypy", "scripts/ci/mypy_untyped_rows.py"]
+allow_redefinition = true
+local_partial_types = true
+check_untyped_defs = true
+strict_equality = true
+extra_checks = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+# A name bound on one path and read on another: an error of the person's request, and only on the path nobody ran (POST-A-035).
+enable_error_code = ["possibly-undefined"]
 ignore_missing_imports = true
 follow_imports = "silent"

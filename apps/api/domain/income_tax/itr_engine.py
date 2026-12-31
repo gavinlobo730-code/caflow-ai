@@ -848,7 +848,7 @@ def _state_foreign_tax_relief(req: "ITRComputeRequest", result: "ITRComputeResul
     return allowed
 
 
-def _stamp_rate_provenance(result, requested_fy: str, rates) -> None:
+def _stamp_rate_provenance(result, requested_fy: Optional[str], rates) -> None:
     """Record whether the rates used are the rates for the year that was ASKED.
 
     `rates_for()` FALLS BACK: a year the registry does not hold silently returns
@@ -1606,7 +1606,7 @@ class ITREngine:
             )
             if refusal:
                 refusals.append(refusal)
-            elif basis.basis == aop_boi.BASIS_MAXIMUM_MARGINAL_RATE and any((
+            elif basis is not None and basis.basis == aop_boi.BASIS_MAXIMUM_MARGINAL_RATE and any((
                     req.capital_gains_stcg_paise, req.capital_gains_ltcg_paise,
                     req.capital_gains_ltcg_other_paise)):
                 # §111A, §112A and §112 charge their gains at their own rates and
@@ -1841,7 +1841,7 @@ class ITREngine:
             else:
                 minimum = compute_mat(
                     book_profit_paise=req.book_profit_paise,
-                    company_regime=req.company_regime,  # type: ignore[arg-type]
+                    company_regime=req.company_regime,
                     fy=req.fy,  # the year ASKED, so an unheld one is named in the reasons (POST-A-732)
                 )
         else:
@@ -1849,7 +1849,7 @@ class ITREngine:
                 adjusted_total_income_paise=(
                     req.book_profit_paise
                     if req.book_profit_paise is not None else total_income),
-                assessee=req.assessee_kind,  # type: ignore[arg-type]
+                assessee=req.assessee_kind,
                 claimed_specified_deduction=req.claimed_specified_deduction,
                 fy=req.fy,  # the year ASKED, so an unheld one is named in the reasons (POST-A-732)
                 # IT-21. §115JC(5) disapplies the minimum tax for the assessees it

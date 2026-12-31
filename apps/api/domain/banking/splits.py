@@ -38,7 +38,7 @@ Integer paise throughout.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from domain.accounting.centre_legs import on_the_ledger
 from domain.banking.charge_gst import non_bank_legs, split_inclusive_charge
@@ -85,8 +85,9 @@ def parse_splits(raw: Iterable[dict]) -> list[Split]:
         account_id = str(r.get("account_id") or "").strip()
         if not account_id:
             raise SplitError(f"Split {i + 1} has no account selected.")
+        given: Any = r.get("amount_paise")
         try:
-            amount = int(r.get("amount_paise"))
+            amount = int(given)
         except (TypeError, ValueError) as _cause:
             raise SplitError(f"Split {i + 1} has no amount.") from _cause
         narration = r.get("narration")

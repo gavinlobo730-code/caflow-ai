@@ -56,16 +56,17 @@ REQUIRED_COLUMNS = ("line_order", "debit_paise", "created_at", "id")
 def _key(row: dict) -> tuple:
     raw = row.get("line_order")
     try:
-        ordered = raw is not None and int(raw) >= 0
+        place = int(raw) if raw is not None else -1
     except (TypeError, ValueError):
         # line_order is an integer column or absent; anything else sorts as a line with no recorded order, after the ordered ones.
-        ordered = False
+        place = -1
+    ordered = place >= 0
     return (
         # A line WITH an order sorts before one without. Within one voucher
         # they are all one or all the other — every posting writes its lines in
         # a single call — so this term only ever separates whole vouchers.
         0 if ordered else 1,
-        int(raw) if ordered else 0,
+        place if ordered else 0,
         0 if int(row.get("debit_paise") or 0) > 0 else 1,
         str(row.get("created_at") or ""),
         str(row.get("id") or ""),

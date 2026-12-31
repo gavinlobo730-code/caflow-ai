@@ -53,14 +53,14 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     record_id = str(ref.get("record_id") or "")
     if not record_id:
         raise ValueError("eway demo needs ref.record_id")
-    rec = next(iter(db.table("eway_bill_records").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+    rec: dict = next(iter(db.table("eway_bill_records").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
                     .eq("id", record_id).limit(1).execute().data or []), {})
     if not rec:
         raise ValueError("E-way bill record not found")
     if rec.get("ewb_number") or (rec.get("status") or "draft") != "draft":
         raise ValueError("This e-way bill record is no longer a draft, so there is nothing to walk through: a number is "
                          "recorded on it, or it was cancelled.")
-    inv = (next(iter(db.table("client_sales_invoices").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+    inv: dict = (next(iter(db.table("client_sales_invoices").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
                      .eq("id", rec["sales_invoice_id"]).limit(1).execute().data or []), {})
            if rec.get("sales_invoice_id") else {})
     number = str(rec.get("invoice_number") or inv.get("invoice_no") or "")

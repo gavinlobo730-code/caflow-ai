@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Optional
+from typing import Literal, Optional
 
 from domain.money_sentence import rupee_text
 
@@ -36,6 +36,8 @@ STATE = "TN"
 GREATER_CHENNAI = "greater_chennai"
 ELSEWHERE = "elsewhere"
 LOCAL_BODIES = (GREATER_CHENNAI, ELSEWHERE)
+#: The same two, as the type of the box that asks (a test holds the two together).
+LocalBody = Literal["greater_chennai", "elsewhere"]
 
 #: The three columns of the employee record this reads (migration 939).
 EMPLOYEE_FIELDS = ("pt_local_body", "pt_half_yearly_income_paise", "pt_half_yearly_income_fy")

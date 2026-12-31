@@ -162,7 +162,7 @@ def set_lock(
                     new_data={"financial_year": financial_year, "lock": lock},
                 )
                 raise HTTPException(status_code=403, detail="Incorrect lock PIN.")
-            if verdict.needs_rehash:
+            if verdict.needs_rehash and stored_hash:
                 _upgrade_stored_hash(db, firm_id, stored_hash, pin)
         elif pin:
             # First lock: adopt the supplied PIN for future lock/unlock actions.

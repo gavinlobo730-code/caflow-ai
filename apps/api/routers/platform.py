@@ -23,6 +23,7 @@ the members' `users` rows, which is where that stamp lives: it writes a row in
 `closed_account_markers` (migration 772) for each member BEFORE the purge, and `core/auth`
 answers a session older than the marker from that row.
 """
+from typing import cast
 import logging
 import threading
 import time
@@ -386,7 +387,7 @@ def _prepare_delete(db, row) -> list[str]:
 def _after_scheduling(row: dict, admin: dict) -> None:
     """A delete was just confirmed (POST-A-701): tell the firm's people it is erased in thirty minutes, then wait those minutes."""
     _tell_the_firm(str(row["target_firm_id"]), firm_closure_notice.scheduled_mail, str(row.get("firm_name") or ""),
-                   purge_requests.ist_words(purge_requests._parse(row.get("erase_after"))))
+                   purge_requests.ist_words(cast(datetime, purge_requests._parse(row.get("erase_after")))))
     _wait_then_begin(str(row["id"]), admin)
 
 

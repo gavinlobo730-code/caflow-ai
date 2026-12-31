@@ -342,7 +342,7 @@ def scan(accounts: Iterable[LedgerAccount],
         still_for = (_months_between(last_moved, ledger_ends)
                      if (last_moved and ledger_ends) else None)
         if (abs(closing) >= materiality_paise
-                and still_for is not None
+                and last_moved is not None and still_for is not None
                 and still_for >= DORMANT_MONTHS):
             out.append(Anomaly(
                 kind=DORMANT_BALANCE,

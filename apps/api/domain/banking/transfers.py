@@ -195,8 +195,11 @@ def detect(txns: Iterable[dict], *, window_days: int = DEFAULT_WINDOW_DAYS) -> l
     candidates: list[tuple[int, str, str, dict, dict]] = []
     for o in outs:
         for i in ins:
-            if _can_pair(o, i, window_days):
-                gap = abs((_as_date(i["transaction_date"]) - _as_date(o["transaction_date"])).days)
+            if not _can_pair(o, i, window_days):
+                continue
+            d_out, d_in = _as_date(o["transaction_date"]), _as_date(i["transaction_date"])
+            if d_out and d_in:                                     # `_can_pair` read both already
+                gap = abs((d_in - d_out).days)
                 candidates.append((gap, str(o.get("id")), str(i.get("id")), o, i))
 
     out_options: dict = {}

@@ -122,7 +122,7 @@ def extract_invoice(
     extracted, error, status_code = _run_extraction(
         content, content_type, filename,
         firm_id=current_user.get("firm_id"), user_id=current_user.get("id"))
-    if error:
+    if error or extracted is None:
         # R2.8/F19: no more fabricated fallback data — surface the failure
         # honestly so the CA knows to enter the bill manually, instead of a
         # plausible-looking invoice silently flowing into the draft bill form.

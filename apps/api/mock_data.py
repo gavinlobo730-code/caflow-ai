@@ -20,7 +20,7 @@ from services.compliance_engine import enrich_compliance_task
 # `tests/test_a_date_bound_at_import_says_so.py` requires.
 _FIXTURES_BUILT_ON = ist_today()
 
-MOCK_TEAM_MEMBERS = [
+MOCK_TEAM_MEMBERS: list[dict] = [
     {
         "id": "tm-001",
         "name": "Gavin Lobo",
@@ -30,7 +30,7 @@ MOCK_TEAM_MEMBERS = [
     }
 ]
 
-MOCK_CLIENTS = [
+MOCK_CLIENTS: list[dict] = [
     {
         "id": "c-001",
         "client_name": "Sharma Enterprises",
@@ -179,7 +179,7 @@ def _make_tasks() -> list[dict]:
 
 MOCK_COMPLIANCE_TASKS = _make_tasks()
 
-MOCK_ACTIVITY_LOGS = [
+MOCK_ACTIVITY_LOGS: list[dict] = [
     {
         "id": "al-001", "client_id": "c-001", "actor_id": "tm-001",
         "action": "document_uploaded",
@@ -203,7 +203,7 @@ MOCK_ACTIVITY_LOGS = [
     },
 ]
 
-MOCK_AI_INSIGHTS = [
+MOCK_AI_INSIGHTS: list[dict] = [
     {
         "id": "ai-001",
         "client_id": "c-001",
@@ -247,7 +247,7 @@ from services.workflow_service import WORKFLOW_TEMPLATES
 
 MOCK_WORKFLOWS = WORKFLOW_TEMPLATES  # templates are the canonical workflow list
 
-MOCK_TASKS = [
+MOCK_TASKS: list[dict] = [
     # Sharma Enterprises — GSTR-1 urgent
     {
         "id": "task-001", "client_id": "c-001", "workflow_id": "wf-tpl-002",
@@ -461,7 +461,7 @@ def _seed_compliance_records() -> list[dict]:
 
 MOCK_COMPLIANCE_RECORDS: list[dict] = _seed_compliance_records()
 
-MOCK_ENGAGEMENTS = [
+MOCK_ENGAGEMENTS: list[dict] = [
     {
         "id": "eng-001",
         "firm_id": "firm-001",
@@ -522,7 +522,7 @@ MOCK_ENGAGEMENTS = [
 
 ENGAGEMENT_INDEX = {e["id"]: e for e in MOCK_ENGAGEMENTS}
 
-MOCK_INVOICES = [
+MOCK_INVOICES: list[dict] = [
     {
         "id": "inv-001",
         "firm_id": "firm-001",
@@ -555,7 +555,7 @@ MOCK_INVOICES = [
 
 INVOICE_INDEX = {i["id"]: i for i in MOCK_INVOICES}
 
-MOCK_TIME_ENTRIES = [
+MOCK_TIME_ENTRIES: list[dict] = [
     {
         "id": "te-001",
         "firm_id": "firm-001",

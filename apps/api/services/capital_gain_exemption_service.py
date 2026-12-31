@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from datetime import date
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from domain.income_tax import reinvestment_exemption as rex
 from domain.income_tax.capital_gains_engine import compute_register_entry, fy_for_date, is_long_term, section_48_gain_paise
@@ -147,7 +147,7 @@ def exemption_for_entry(entry: dict, claim_rows: list[dict], *,
     purchase_date = _d(entry.get("purchase_date"))
     transfer_date = _d(entry.get("sale_date"))
     try:
-        gain = section_48_gain_paise(compute_register_entry(entry), transfer_date)
+        gain = section_48_gain_paise(compute_register_entry(entry), cast(date, transfer_date))
     except (KeyError, TypeError, ValueError):   # no asset type or no date: the costs as typed, and the gap below names the date
         gain = (sale_value - int(entry.get("purchase_cost_paise") or 0)
                 - int(entry.get("improvement_cost_paise") or 0))

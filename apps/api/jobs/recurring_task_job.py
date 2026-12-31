@@ -3,13 +3,15 @@ Background job for recurring task generation.
 Runs once daily to generate tasks for configs where next_due_date is reached.
 """
 import logging
+from typing import Optional
+
 from services.recurring_task_service import generate_due_recurring_tasks
 
 
 logger = logging.getLogger("caflow.jobs")
 
 
-def run_recurring_generation_job(firm_id: str = None) -> dict:
+def run_recurring_generation_job(firm_id: Optional[str] = None) -> dict:
     """
     Run the recurring task generation job.
 

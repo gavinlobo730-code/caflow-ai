@@ -63,7 +63,7 @@ import hashlib
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Any, Optional, cast
 
 from fastapi import HTTPException
 
@@ -370,7 +370,7 @@ def mint_activation_session(token: str, db=None) -> dict:
     caller already holds a token proven valid, so there is no oracle risk in
     saying the problem is transient rather than folding it into "invalid".
     """
-    db = db or (None if _USE_MOCK else _db())
+    db = db or cast(Any, None if _USE_MOCK else _db())
     invite = _pending_unexpired_invite(token, db)
     if not invite:
         raise _INVALID_INVITE

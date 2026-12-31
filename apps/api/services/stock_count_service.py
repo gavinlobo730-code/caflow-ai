@@ -233,7 +233,7 @@ def credits_of(db, *, firm_id: str, session: dict, plan: cs.CountPlan) -> dict[s
     from services import write_off_credit_service
     policy = resolve_costing_policy(db, session["client_id"])
     return {p.line.service_catalogue_id: write_off_credit_service.credit_to_give_back(
-        db, firm_id=firm_id, client_id=session["client_id"], service_catalogue_id=p.line.service_catalogue_id, quantity=p.quantity, policy=policy,
+        db, firm_id=firm_id, client_id=session["client_id"], service_catalogue_id=p.line.service_catalogue_id, quantity=p.quantity or Decimal(0), policy=policy,
         is_interstate=p.line.itc_reversal_is_interstate) for p in marked}
 
 
@@ -285,7 +285,7 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
     period_validation_service.validate_posting_date(firm_id or "", session["count_date"])
     reversing = [p for p in plan.postable if p.direction == cs.DECREASE and p.line.reverse_itc]
     credits = credits_of(db, firm_id=firm_id, session=session, plan=plan)
-    if any(adjustment_effect.reaches_a_return(direction=p.direction, reverse_itc=p.line.reverse_itc, credit_paise=credits[p.line.service_catalogue_id]["credit"].total_paise)
+    if any(adjustment_effect.reaches_a_return(direction=cs.DECREASE, reverse_itc=p.line.reverse_itc, credit_paise=credits[p.line.service_catalogue_id]["credit"].total_paise)
            for p in reversing):
         period_lock_service.assert_open(db, firm_id, session["client_id"], session["count_date"], only_in_gstr3b=True)
 
@@ -301,7 +301,7 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
                 db, firm_id=firm_id, client_id=session["client_id"],
                 service_catalogue_id=p.line.service_catalogue_id,
                 movement_date=session["count_date"],
-                quantity=float(p.quantity), direction=p.direction,
+                quantity=float(p.quantity or 0), direction=str(p.direction),
                 reverse_itc=bool(p.line.reverse_itc) if p.direction == cs.DECREASE else False,
                 # THE SESSION'S OWN REFERENCE on every line, which is what
                 # makes the hundred journals one count.

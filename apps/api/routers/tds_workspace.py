@@ -13,7 +13,7 @@ import uuid
 import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -790,7 +790,7 @@ def _remove_what_its_document_left_behind(db, firm_id: str, rec: dict) -> Option
     from services import tds_register_service
     document = _document_of(db, firm_id, rec)
     why = left_behind_sentence(rec, document)
-    if why is None:
+    if why is None or document is None:
         return None
     client_id = rec.get("client_id")
     done = (tds_register_service.sync_for_payment(db, firm_id, client_id, document) if rec.get("purchase_payment_id")
@@ -1069,7 +1069,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         # IT Act s.197: the certificate's rate replaces the section's limb, so the PAN's 4th character did not choose it.
         rate_basis = f"Charged at the rate on the supplier's {certificate(cert_no, fy_label=fy)}, not at the rate the PAN's 4th character picks."
     elif manual_register.usable_pan_key(pan) is not None:
-        rate_basis = f"Charged at the {limb} rate: PAN 4th character {pan[3].upper()}."
+        rate_basis = f"Charged at the {limb} rate: PAN 4th character {str(pan)[3].upper()}."
     elif pan and str(pan).strip().upper() not in ("PANNOTAVBL", "PANAPPLIED"):
         # Text in the PAN box that is not a PAN, which is not one of the two placeholders either. The 1961 Act's s. 206AA(6) deems a PAN that is
         # invalid not furnished (read 7-12-2026, POST-A-638), so the engine charges it as a payee with no PAN, and the sentence says why.
@@ -1484,6 +1484,7 @@ def deposit_due(
         # `services/tds_deposit_worksheet_service`, which the obligation closer asks as well.
         from services import tds_deposit_worksheet_service as worksheet
         window = worksheet.month_window(year, mon)
+        from core.supabase_client import get_supabase
         if _USE_MOCK:
             fy, quarter = window["fy"], window["quarter"]
             quarter_rows = [d for d in _MOCK_DEDUCTIONS.values()
@@ -1493,7 +1494,6 @@ def deposit_due(
             challans = [c for c in _MOCK_CHALLANS.values() if c.get("client_id") == client_id
                         and c.get("financial_year") == fy and c.get("quarter") == quarter]
         else:
-            from core.supabase_client import get_supabase
             quarter_rows, challans = worksheet.read_register(get_supabase(), firm_id, client_id, window)
         entity = None if _USE_MOCK else worksheet.entity_type_for(get_supabase(), firm_id, client_id, quarter_rows)
         sheet, _mapping, _rows = worksheet.build_sheet(year, mon, window, quarter_rows, challans, entity_type=entity)
@@ -1522,7 +1522,7 @@ def deposit_state(
             deductions = [d for d in _MOCK_DEDUCTIONS.values() if d.get("client_id") == client_id]
             challans = [c for c in _MOCK_CHALLANS.values() if c.get("client_id") == client_id]
             got = undeposited.position(deductions, challans, client_ids=[client_id])
-            return api_response(True, state.assemble(client_id, deductions, challans, tuple(got)))
+            return api_response(True, state.assemble(client_id, deductions, challans, (got[0], got[1])))
         from core.supabase_client import get_supabase
         return api_response(True, state.read(get_supabase(), firm_id, client_id))
     except HTTPException:
@@ -2653,7 +2653,7 @@ def record_lower_deduction_certificate(
     try:
         assert_client_access(current_user, body.client_id)
         firm_id = current_user["firm_id"]
-        fields = dict(vendor_id=body.vendor_id, section=body.section, certificate_no=body.certificate_no, rate_bps=body.rate_bps,
+        fields: dict[str, Any] = dict(vendor_id=body.vendor_id, section=body.section, certificate_no=body.certificate_no, rate_bps=body.rate_bps,
                       valid_from=body.valid_from, valid_to=body.valid_to, ceiling_paise=body.ceiling_paise, notes=body.notes)
         if _USE_MOCK:
             row = ldc_service.record(None, firm_id=firm_id, client_id=body.client_id, actor=current_user,

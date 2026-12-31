@@ -301,7 +301,7 @@ def _take_back_openings(db: Any, firm_id: str, client_id: str, items: list[dict]
         if shut:
             raise HTTPException(status_code=422, detail=shut)
         contra = phase2_journal_service._find_account(db, firm_id, client_id, trial_balance.OPENING_EQUITY)
-        trial_balance.post_ledger_openings(db, firm_id, client_id, going, contra, on=day, created_by=user_id)
+        trial_balance.post_ledger_openings(db, firm_id, client_id, going, contra, on=str(day), created_by=user_id)
     return undone, kept
 
 

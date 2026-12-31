@@ -17,13 +17,17 @@ WHAT IT DOES
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional, overload
 
 from fastapi import HTTPException
 
 from models.iso_date import a_real_date
 
 
+@overload
+def query_day(value: Optional[str], name: str, *, required: Literal[True]) -> str: ...
+@overload
+def query_day(value: Optional[str], name: str, *, required: bool = False) -> Optional[str]: ...
 def query_day(value: Optional[str], name: str, *, required: bool = False) -> Optional[str]:
     """The canonical day named by a query parameter, None when none was named, a 422 (naming `name`) when the text is not a day.
 

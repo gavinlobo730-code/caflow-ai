@@ -71,7 +71,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Optional
 
 from domain.gst import uqc
-from domain.quantity import QUANTITY_DECIMALS
+from domain.quantity import QUANTITY_DECIMALS, decimals_of
 
 #: The ledger's own exponent. Read from `domain/quantity` rather than restated,
 #: because it is the same NUMERIC(10,3) both are about.
@@ -144,9 +144,9 @@ def problem_with_pair(primary: Optional[str], alternate: Optional[str],
     if factor <= 0:
         return ("The conversion factor must be greater than zero — it is how many "
                 f"{uqc.normalise(primary)} make one {uqc.normalise(alternate)}.")
-    if -factor.as_tuple().exponent > QUANTITY_DECIMALS:
+    if decimals_of(factor) > QUANTITY_DECIMALS:
         return (f"The conversion factor is kept to {QUANTITY_DECIMALS} decimals "
-                f"({units_per_alternate} has {-factor.as_tuple().exponent}).")
+                f"({units_per_alternate} has {decimals_of(factor)}).")
     return None
 
 
@@ -169,7 +169,7 @@ def to_primary(quantity_in_alternate, unit: AlternateUnit) -> Conversion:
     # float's idea of it: 0.001 BOX at 12 is 0.012 PCS and passes; 10 PCS at a
     # factor of 3 is 3.333... and never arises here, because the division is
     # the DISPLAY direction and does not store anything.
-    if -product.normalize().as_tuple().exponent > QUANTITY_DECIMALS:
+    if decimals_of(product.normalize()) > QUANTITY_DECIMALS:
         return Conversion(None, (
             f"{quantity_in_alternate} {unit.code} is {product} "
             f"— more than {QUANTITY_DECIMALS} decimals, which is what the stock "

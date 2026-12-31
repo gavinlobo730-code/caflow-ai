@@ -120,6 +120,11 @@ class Event:
     message_id: Optional[str]
 
 
+def _dict(raw: object) -> dict:
+    """A part of the report that should be an object, or an empty one."""
+    return raw if isinstance(raw, dict) else {}
+
+
 def _addresses(raw: object) -> tuple:
     items = raw if isinstance(raw, list) else [raw]
     seen: list[str] = []
@@ -141,13 +146,13 @@ def classify(payload: object) -> Event:
     if not isinstance(payload, dict):
         return Event(IGNORED, "", (), None)
     event_type = str(payload.get("type") or "")
-    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    data = _dict(payload.get("data"))
     message_id = str(data.get("email_id")) if data.get("email_id") else None
     addresses = _addresses(data.get("to"))
     if event_type == "email.complained":
         return Event(COMPLAINT, event_type, addresses, message_id)
     if event_type == "email.bounced":
-        bounce = data.get("bounce") if isinstance(data.get("bounce"), dict) else {}
+        bounce = _dict(data.get("bounce"))
         kind = HARD_BOUNCE if str(bounce.get("type") or "").strip().lower() == "permanent" else SOFT_BOUNCE
         return Event(kind, event_type, addresses, message_id)
     return Event(IGNORED, event_type, (), message_id)

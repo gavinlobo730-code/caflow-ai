@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from functools import partial
 from typing import Optional
 
 from core import db_provider
@@ -114,6 +115,10 @@ def _employer(firm_id: str, client_id: str) -> tuple[str, Optional[str]]:
     return (row.get("client_name") or row.get("legal_name") or "your employer"), (row.get("email") or None)
 
 
+def _tell(employee: dict, employer: str, label: str, url: str, reply_to: Optional[str], _refs: list) -> bool:
+    return email_service.send_payslip_ready(employee["email"], employee.get("name"), employer, label, url, sender_name=employer, reply_to=reply_to)
+
+
 def send(firm_id: str, run_id: str) -> Optional[dict]:
     """Email every employee of the run's current release who is to be told and has not been, then answer how it stands. Sends nobody a
     second email for one release, so it is the first send and the retry alike. None for a run that is not the firm's."""
@@ -139,8 +144,7 @@ def send(firm_id: str, run_id: str) -> Optional[dict]:
             # The day is the RELEASE's, not today's: it is in the send's key, so a retry tomorrow is the same mail and never a second one.
             mail.deliver(firm_id, rule.EVENT, {"email": employee["email"], "name": employee.get("name")},
                          [mail.Ref(rule.REF_TYPE, r["slip_id"], release)],
-                         lambda _refs, e=employee: email_service.send_payslip_ready(
-                             e["email"], e.get("name"), employer, label, url, sender_name=employer, reply_to=reply_to),
+                         partial(_tell, employee, employer, label, url, reply_to),
                          day=loaded["released_on"], kind="employee")
     finally:
         with _LOCK:

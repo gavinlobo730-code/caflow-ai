@@ -514,7 +514,7 @@ def _typed_for_the_payee(db, *, firm_id: str, client_id: Optional[str], vendor_p
             and str(r.get("id")) != str(exclude_deduction_id) and manual_register.usable_pan_key(r.get("deductee_pan")) == pan]
 
 
-def _typed_in_year(rows: list, section: str, label: str, inside, by_key: Optional[dict] = None) -> tuple[int, int, int, int]:
+def _typed_in_year(rows: list, section: str, label: Optional[str], inside, by_key: Optional[dict] = None) -> tuple[int, int, int, int]:
     """How many typed rows count toward this section's year there are (`section_rates.aggregate_counts`), what they paid, what they
     withheld and what of it falls in the window. What they paid is added to `by_key` under each row's own section key."""
     from domain.tds.section_rates import aggregate_counts
@@ -886,7 +886,7 @@ def _payee_pan(vendor: dict, on_date) -> tuple[bool, bool]:
     return holds and not inoperative, inoperative
 
 
-def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str, section: str, on_date) -> str:
+def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: Optional[str], section: str, on_date) -> str:
     """Why a withholding is floored: the PAN recorded as inoperative, or no PAN on file.
 
     The floor is the ROW'S, as the engine applied it, and not always 20%: a purchase of goods has 5% (the second proviso to
@@ -902,7 +902,7 @@ def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str, section: st
             + inoperative_pan_date_note(event_fy) + inoperative_pan_relief(on_date))
 
 
-def _above_the_limit(section: Optional[str], fy: str, year_paise: int, limit_paise: int) -> str:
+def _above_the_limit(section: Optional[str], fy: Optional[str], year_paise: int, limit_paise: int) -> str:
     """The part a purchase of goods is charged on, or "" for every other section.
 
     s.194Q(1) charges "such sum exceeding fifty lakh rupees" (Note 1 to s.393(1) Table Sl. No. 8(ii) of the 2025 Act), where the
@@ -914,12 +914,12 @@ def _above_the_limit(section: Optional[str], fy: str, year_paise: int, limit_pai
     return f", charged on the {rupee_whole_text(max(0, year_paise - limit_paise))} above {rupee_whole_text(limit_paise)}"
 
 
-def _old_books_sentence(db, firm_id: str, client_id: Optional[str], vendor: dict, section: str, fy: str, on_date: str, agg: "Aggregate") -> str:
+def _old_books_sentence(db, firm_id: str, client_id: Optional[str], vendor: dict, section: str, fy: Optional[str], on_date: str, agg: "Aggregate") -> str:
     """POST-A-945: what the client's old books credited the supplier in the year, after the day the CA's recorded figure runs to, is not in the total the limit was
     tested on. Asked only where the section adds the year up."""
     from services import carried_over_voucher_service
     from services.vendor_tds_carried_in_service import section_problem
-    if db is None or not client_id or not vendor.get("id") or section_problem(section, fy) is not None:
+    if db is None or not client_id or not vendor.get("id") or fy is None or section_problem(section, fy) is not None:
         return ""
     first = str(_fy_bounds_from_label(fy)[0])
     if agg.carried_in_up_to:
@@ -1314,7 +1314,7 @@ def _payee_gates(vendor: dict, tds_section: Optional[str], on_date, firm_id: str
     institution, read_from = (None, "")
     if (tds_section or "").upper().strip() == SECTION:
         institution, read_from = _institution_of_the_person(vendor, db, firm_id=firm_id, client_id=client_id)
-    inst = reading(institution, tds_section, fy_label(on_date))
+    inst = reading(institution, tds_section, fy_label(on_date) or "")
     if inst is not None:
         return ResidentWithholding(tds_paise=0, rate_bps=0, why=inst.sentence + read_from + _adjusted_sentence(adjusted, event_noun),
                                    applies=False, fy_prior_paise=agg.base_paise, fy_prior_tds_paise=agg.tds_paise,
@@ -1331,7 +1331,7 @@ def buyer_test_reading(tds_section: Optional[str], on_date, firm_id: str, client
         return None
     from domain.tds.buyer_test import buyer_reading, preceding_year
     from services.buyer_turnover_service import turnover_for
-    purchase_fy = fy_label(on_date)
+    purchase_fy = fy_label(on_date) or ""
     return buyer_reading(purchase_fy, turnover_for(firm_id, client_id, preceding_year(purchase_fy)))
 
 
@@ -1389,13 +1389,13 @@ def _other_clauses_words(parts: tuple) -> str:
     return " and ".join(f"{rupee_whole_text(paise)} recorded under §{key} at {percent_text(bps)}" for key, paise, bps in parts)
 
 
-def _certificate_words(number: str, fy: str) -> str:
+def _certificate_words(number: str, fy: Optional[str]) -> str:
     """The certificate at the start of a sentence, named by the year's own Act."""
     words = certificate(number, fy_label=fy)
     return words[0].upper() + words[1:]
 
 
-def _certificate_sentence(resolution, cert, year_total: int, fy: str) -> str:
+def _certificate_sentence(resolution, cert, year_total: int, fy: Optional[str]) -> str:
     """What a s.197 certificate did to a year's aggregate, said on the document: the slice it reached, and what was left outside."""
     from domain.tds.section_rates import split_for
     said = (f" {_certificate_words(cert.certificate_no, fy)} at "
@@ -1439,7 +1439,9 @@ def _year_aggregate_sentence(section: str, fy: Optional[str], on_date: str, own_
         return (f"§{section} at {rate_pct:g}% on the year's aggregate of "
                 f"{rupee_whole_text((fy_prior + own_base))}{above}, less {rupee_whole_text(fy_prior_tds)} "
                 f"already withheld on {earlier}.")
-    day = split_for(section, fy)[0]
+    two = split_for(section, fy)
+    assert two is not None      # `prior_before` is only ever worked out for a year whose rate changed inside it
+    day = two[0]
     before = prior_before + (own_base if str(on_date)[:10] < day.isoformat() else 0)
     words = f"{day.day} {day.strftime('%B %Y')}"
     return (f"§{section} on the year's aggregate of {rupee_whole_text(fy_prior + own_base)}: {rupee_whole_text(before)} credited or "
@@ -1447,7 +1449,7 @@ def _year_aggregate_sentence(section: str, fy: Optional[str], on_date: str, own_
             f"day, less {rupee_whole_text(fy_prior_tds)} already withheld on {earlier}.")
 
 
-def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> str:
+def _what_the_section_leaves_open(section: str, fy: Optional[str], *, applies: bool) -> str:
     """Two sentences about the SECTION rather than this document, each said on the document it affects.
 
     THE LIMB THIS SOFTWARE CANNOT PRICE, rather than left in a module comment: where a section charges one limb at a lower rate
@@ -1699,7 +1701,7 @@ def resolve_withholding(
             section="195", fy_start=_fy_start, fy_end=_fy_end,
             has_pan=_has_pan(vendor.get("pan")))
         _note = None
-        _treaty_section = _treaty_names(fy_label(on_date))[0]
+        _treaty_section = _treaty_names(fy_label(on_date) or "")[0]
         if _pos.found and _pos.certificate is not None:
             _note = (
                 f"{_certificate_words(_pos.certificate.certificate_no, fy_label(on_date))} is on "

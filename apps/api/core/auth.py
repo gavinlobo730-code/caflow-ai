@@ -306,7 +306,7 @@ def decode_supabase_jwt(token: str) -> dict:
     )
 
 
-def _token_predates_revocation(payload: dict, revoked_epoch: float) -> bool:
+def _token_predates_revocation(payload: Mapping[str, Any], revoked_epoch: float) -> bool:
     return auth_time.issued_before_revocation(payload, revoked_epoch)
 
 
@@ -328,7 +328,7 @@ def _instant_epoch(value) -> float:
     return moment.timestamp()
 
 
-def _refuse_a_session_signed_out_from_elsewhere(user_data: dict, payload: dict, auth_user_id: str) -> None:
+def _refuse_a_session_signed_out_from_elsewhere(user_data: dict, payload: Mapping[str, Any], auth_user_id: str) -> None:
     """POST-A-486 — "sign out my other sessions": the person ended every session but one. A token of a session that began before that
     instant and is not the kept one is refused, the kept session and any later sign-in are not. Fails closed like the revocation in
     `get_current_user`: a mark nobody can read is not evidence it was withdrawn."""

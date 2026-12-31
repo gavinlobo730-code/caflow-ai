@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timezone, timedelta
-from typing import Optional, Sequence
+from typing import Any, Iterable, Optional, Sequence
 
 from core.ist_clock import ist_fy_label, ist_date_of
 
@@ -856,7 +856,7 @@ def _late_bills(db, firm_id: str, client_id: str, bills: list[dict], names: dict
         day = supplier_date.document_day(b)
         window = supplier_date.credit_window(day, first_day, annual_returns_filed=filed)
         credit = sum(int(b.get(f"{h}_paise") or 0) - int(b.get(f"ineligible_itc_{h}_paise") or 0) for h in ("igst", "cgst", "sgst", "cess"))
-        over = bool(window) and window["status"] == correction_window.CLOSED and credit > 0
+        over = window is not None and window["status"] == correction_window.CLOSED and credit > 0
         out.append({"bill_id": str(b["id"]), "bill_no": str(b.get("bill_no") or b.get("our_reference") or ""), "supplier": names.get(b.get("vendor_id"), ""),
                     "invoice_date": day, "booked_on": str(b["bill_date"])[:10], "credit_paise": credit, "credit_time_over": over,
                     "credit_until": window["closes_on"] if window else None})
@@ -1526,7 +1526,7 @@ def late_filing_block(result, period: str, filed_on,
 def _outward_transactions(db, firm_id: str, client_id: str,
                           start: str, end: str,
                           bank_gst: "bank_charge_gst.BankGSTOnTheReturn | None" = None,
-                          disposals: "list | None" = None,
+                          disposals: "Iterable | None" = None,
                           ) -> "list[SalesTransaction]":
     """Every outward document of the period, as the computer wants to see it.
 
@@ -1635,7 +1635,8 @@ def _outward_transactions(db, firm_id: str, client_id: str,
     # inter-State supply to an unregistered person, a composition dealer or a UIN holder into Table 3.2. A line without them keeps
     # the defaults and stays in 3.1(a) alone, as before.
     for out in bank_gst.outward:
-        placed = bool(out.place_of_supply and out.recipient_class)
+        where: dict[str, Any] = ({"is_interstate": out.split.is_interstate, "place_of_supply": out.place_of_supply, "recipient_type": out.recipient_class}
+                                 if out.place_of_supply and out.recipient_class else {})
         sales.append(SalesTransaction(
             transaction_type="bank_receipt",
             taxable_amount_paise=out.split.taxable_paise,
@@ -1645,8 +1646,7 @@ def _outward_transactions(db, firm_id: str, client_id: str,
             cess_paise=0,
             supply_type="taxable",
             is_reverse_charge=False,
-            **({"is_interstate": out.split.is_interstate, "place_of_supply": out.place_of_supply,
-                "recipient_type": out.recipient_class} if placed else {}),
+            **where,
         ))
     # An asset disposal is an outward supply too (FA-08b), and the disposal
     # journal already credits GST Output for it. Same argument as the bank
@@ -3710,7 +3710,7 @@ def gstr9_summary_from_returns(financial_year: str, gstr1_rows: list[dict],
         g3b = g3b_by_period.get(p)
         g1_status = (g1 or {}).get("status")
         g3b_status = (g3b or {}).get("status")
-        if g1_status == "submitted":
+        if g1 and g1_status == "submitted":
             gstr1_filed += 1
             totals["taxable_paise"] += int(g1.get("total_taxable_paise") or 0)
             totals["igst_paise"] += int(g1.get("total_igst_paise") or 0)

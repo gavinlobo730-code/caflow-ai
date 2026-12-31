@@ -7,7 +7,7 @@ client's own and the firm-level ones, active only.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional, overload
 
 from domain.payroll import ledger_accounts as L
 from domain.payroll.ledger_accounts import PayrollLedger, Resolved
@@ -20,6 +20,10 @@ def _scope(db, firm_id: str, client_id: Optional[str]):
     return q.is_("client_id", "null")
 
 
+@overload
+def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: PayrollLedger, required: Literal[True] = True) -> Resolved: ...
+@overload
+def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: PayrollLedger, required: bool) -> Optional[Resolved]: ...
 def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: PayrollLedger,
             required: bool = True) -> Optional[Resolved]:
     """The account for `ledger` in this client's view of the firm's chart. Raises PayrollLedgerMissing when there is none and
@@ -35,6 +39,10 @@ def resolve(db, *, firm_id: str, client_id: Optional[str], ledger: PayrollLedger
     return found
 
 
+@overload
+def resolve_id(db, *, firm_id: str, client_id: Optional[str], ledger: PayrollLedger, required: Literal[True] = True) -> str: ...
+@overload
+def resolve_id(db, *, firm_id: str, client_id: Optional[str], ledger: PayrollLedger, required: bool) -> Optional[str]: ...
 def resolve_id(db, *, firm_id: str, client_id: Optional[str], ledger: PayrollLedger,
                required: bool = True) -> Optional[str]:
     found = resolve(db, firm_id=firm_id, client_id=client_id, ledger=ledger, required=required)

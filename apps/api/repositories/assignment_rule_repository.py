@@ -56,7 +56,9 @@ class AssignmentRuleRepository(BaseRepository[dict]):
             "created_at": self.now_iso(),
             "updated_at": self.now_iso()
         }).execute()
-        return result.data[0] if result.data else None
+        if not result.data:
+            raise RuntimeError("the assignment rule was not written: the insert returned no row")
+        return dict(result.data[0])
 
     def update(self, id: str, data: dict, *, firm_id: str) -> Optional[dict]:
         if _USE_MOCK:
@@ -92,8 +94,8 @@ class AssignmentRuleRepository(BaseRepository[dict]):
 
         # Build lookup structures for faster access
         user_by_id = {u["id"]: u for u in available_users}
-        users_by_role = {}
-        users_by_team = {}
+        users_by_role: dict[str, list[dict]] = {}
+        users_by_team: dict[str, list[dict]] = {}
 
         for user in available_users:
             role = user.get("role")

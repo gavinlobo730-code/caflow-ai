@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Any, Literal, Optional, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -838,7 +838,7 @@ def filing_keying_sheet(
         client_id=str(filing.get("client_id") or ""),
         financial_year=str(filing.get("financial_year") or ""))
     sheet = keying_sheet(
-        form=str(filing.get("itr_form") or ""),
+        form=cast(Any, str(filing.get("itr_form") or "")),
         # The filing's own AY, never the snapshot's: the filing is what is
         # being furnished, and a snapshot computed for one year and pinned to
         # another is a mistake this sheet must show rather than smooth over.
@@ -1354,13 +1354,13 @@ def create_bf_loss(
     # claims relief they are not.
     expiry = req.expiry_assessment_year
     derivation = None
-    if loss_carry_forward.never_expires(req.loss_type):
+    rule = loss_carry_forward.rule_for(req.loss_type)
+    if rule and loss_carry_forward.never_expires(req.loss_type):
         # No last year exists, and one that was sent would end a loss the Act does not end.
         if expiry:
-            rule = loss_carry_forward.rule_for(req.loss_type)
             raise HTTPException(status_code=422, detail=(
                 f"{rule.section} carries this forward with no limit of time, so it has no last assessment year. Leave that box empty."))
-        derivation = loss_carry_forward.rule_for(req.loss_type).note
+        derivation = rule.note
     elif not expiry:
         expiry, derivation = loss_carry_forward.expiry_for(
             req.loss_type, req.assessment_year)

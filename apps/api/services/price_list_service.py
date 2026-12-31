@@ -250,7 +250,7 @@ def customer_assignments(db, firm_id: str, client_id: str) -> list[dict]:
             "is_active": c.get("is_active") is not False,
             "price_list_id": c.get("price_list_id"),
             "price_list_name": pl.get("name") if pl else None,
-            "price_list_archived": bool(pl) and not pl.get("is_active"),
+            "price_list_archived": pl is not None and not pl.get("is_active"),
             "customer_group_id": group.get("id"), "customer_group_name": group.get("name"),
         })
     out.sort(key=lambda r: str(r["customer_name"] or "").lower())

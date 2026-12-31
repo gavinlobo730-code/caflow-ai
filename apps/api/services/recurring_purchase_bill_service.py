@@ -289,7 +289,7 @@ def update_template(firm_id: str, template_id: str, data: dict, db=None) -> dict
         _insert_lines(db, template_id, new_lines)
         for ln in new_lines:
             ln["template_id"] = template_id
-    return get_template(firm_id, template_id, db=db)
+    return get_template(firm_id, template_id, db=db) or {}
 
 
 def set_status(firm_id: str, template_id: str, status: str, db=None) -> dict:
@@ -309,7 +309,7 @@ def set_status(firm_id: str, template_id: str, status: str, db=None) -> dict:
     (privileged_for(db).table("recurring_purchase_bill_templates")
        .update({"status": status, "updated_at": fields["updated_at"]})
        .eq("id", template_id).eq("firm_id", firm_id).execute())
-    return get_template(firm_id, template_id, db=db)
+    return get_template(firm_id, template_id, db=db) or {}
 
 
 def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
@@ -561,7 +561,9 @@ def _run_template(firm_id: str, t: dict, actor: dict, as_of: date, db) -> dict:
     single-template run, so the catch-up rule cannot differ between them."""
     end = _d(t["end_date"]) if t.get("end_date") else None
     nrd = _d(t["next_run_date"]) if t.get("next_run_date") else None
-    generated, skipped, failed = [], [], []
+    generated: list = []
+    skipped: list = []
+    failed: list = []
     steps = 0
     while nrd and nrd <= as_of and (end is None or nrd <= end) and steps < MAX_CATCHUP_PER_RUN:
         occ = nrd.isoformat()
@@ -594,7 +596,9 @@ def generate_due_recurring_bills(firm_id: str, client_id: Optional[str] = None,
     as_of = _d(as_of) if as_of else ist_today()
     db = db or (None if _USE_MOCK else _db())
     actor = actor or _system_actor(firm_id)
-    generated, skipped, failed = [], [], []
+    generated: list = []
+    skipped: list = []
+    failed: list = []
     for t in list_templates(firm_id, client_id=client_id, status="active", db=db):
         out = _run_template(firm_id, t, actor, as_of, db)
         generated += out["generated"]
@@ -645,7 +649,7 @@ def template_history(firm_id: str, template_id: str, db=None) -> list[dict]:
             .eq("firm_id", firm_id).eq("template_id", template_id)
             .order("created_at", desc=True).execute().data or [])
     ids = [r["purchase_bill_id"] for r in runs if r.get("purchase_bill_id")]
-    by_id: dict = {}
+    by_id = {}
     if ids:
         bills = (db.table("purchase_bills")
                  .select("id,bill_no,our_reference,status,total_paise")

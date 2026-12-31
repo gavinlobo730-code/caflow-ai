@@ -17,7 +17,7 @@ same bill, supplier or return, the CA has to say the new one is in addition to i
 from __future__ import annotations
 
 from datetime import date
-from typing import Optional
+from typing import NoReturn, Optional
 
 from fastapi import HTTPException
 
@@ -31,7 +31,7 @@ from services import itc_register_service as register
 _CREDITABLE = ("igst", "cgst", "sgst", "cess")
 
 
-def _refuse(message: str, status: int = 422):
+def _refuse(message: str, status: int = 422) -> NoReturn:
     raise HTTPException(status_code=status, detail=message)
 
 

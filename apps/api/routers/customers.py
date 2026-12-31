@@ -6,7 +6,7 @@ import os
 import uuid
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from domain.accounting.opening_documents import RECEIVABLE, not_itemised_paise
 from domain.gst.gstin import problem_with as gstin_problem
@@ -357,7 +357,7 @@ def create_customer(
     except PydanticValidationError as e:
         # Surface specific field-level validation errors to the caller
         msgs = "; ".join(
-            err.get("msg", str(err)) for err in e.errors()
+            err["msg"] for err in e.errors()
         )
         _logger.warning("create_customer validation: %s", msgs)
         raise HTTPException(status_code=422, detail=msgs) from e
@@ -420,7 +420,7 @@ def bulk_create_customers(
             try:
                 parsed = CustomerIn(**item)
             except PydanticValidationError as e:
-                msgs = "; ".join(err.get("msg", str(err)) for err in e.errors())
+                msgs = "; ".join(err["msg"] for err in e.errors())
                 errors.append({"index": idx, "name": item.get("name"), "error": msgs})
                 continue
             except Exception as e:
@@ -790,7 +790,7 @@ def get_customer_dependencies(
         cust = _load_customer_or_404(current_user, customer_id)
         opening = cust.get("opening_balance_paise") or 0
         if _USE_MOCK:
-            deps = {"counts": {"invoices": 0, "receipts": 0, "credit_notes": 0, "debit_notes": 0,
+            deps: dict[str, Any] = {"counts": {"invoices": 0, "receipts": 0, "credit_notes": 0, "debit_notes": 0,
                                "recurring_templates": 0, "cheques": 0, "journals": 0,
                                "opening_balance": 1 if opening else 0},
                     "total": 1 if opening else 0, "has_any": bool(opening)}

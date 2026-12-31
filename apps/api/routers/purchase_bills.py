@@ -1172,7 +1172,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     # it. Mirrors sales_invoices.py's identical snapshot for customers.
     # The supplier's days run from their own invoice, on a bill that came late too (POST-A-964).
     eff_due_date, eff_credit_days = resolve_credit_terms(
-        supplier_date.document_day(data), data.get("due_date"), data.get("credit_days"),
+        supplier_date.document_day(data) or data["bill_date"], data.get("due_date"), data.get("credit_days"),
         vendor.get("credit_days"),
     )
 
@@ -1400,7 +1400,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
 
     # Written as the API, after the checks above; the row names its firm and client (the signed-in role holds no write on the header
     # once the grant is taken away, POST-A-335).
-    bill_resp = privileged_for(db).table("purchase_bills").insert(bill_payload).execute()  # type: ignore[possibly-undefined]
+    bill_resp = privileged_for(db).table("purchase_bills").insert(bill_payload).execute()
     bill      = bill_resp.data[0] if bill_resp.data else bill_payload
     bill_id   = bill.get("id", str(uuid.uuid4()))
 
@@ -1438,7 +1438,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         }
         for ln in computed_lines
     ]
-    lines_resp = privileged_for(db).table("purchase_bill_lines").insert(line_payloads).execute()  # type: ignore[possibly-undefined]
+    lines_resp = privileged_for(db).table("purchase_bill_lines").insert(line_payloads).execute()
     bill["lines"] = lines_resp.data or computed_lines
 
     # Per-bill audit/timeline writes — skipped in bulk mode (see the
@@ -2178,7 +2178,7 @@ def _sync_tds_register(db, firm_id: str, bill: dict) -> dict:
     """
     try:
         from services.tds_register_service import sync_for_bill
-        vendor = {}
+        vendor: dict = {}
         if bill.get("vendor_id"):
             # residential_status / country_of_residence / tax_identification
             # _number decide whether this deduction belongs in 26Q or 27Q and
@@ -2895,7 +2895,7 @@ def create_bill_from_2b(
             "vendor_id": vendor_id,
             # The supplier's own number, as filed. Never folded or replaced.
             "bill_no":   doc.document_number,
-            **_dated_for_the_books(firm_id, data.client_id, doc.document_date),
+            **_dated_for_the_books(firm_id, data.client_id, str(doc.document_date)),
             "lines":     list(plan.lines),
             "notes":     plan.notes,
         }

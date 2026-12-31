@@ -24,7 +24,7 @@ import os
 import uuid
 import logging
 from datetime import date, datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
 
@@ -307,7 +307,7 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
 
 def _advance_schedule(firm_id: str, schedule: dict, cadence: str) -> None:
     nxt = next_run_after(cadence, schedule.get("next_run_date"), schedule.get("anchor_date"))
-    updates = {"next_run_date": nxt}
+    updates: dict[str, Any] = {"next_run_date": nxt}
     if nxt is None:  # one_time schedule completes after a single run
         updates["is_active"] = False
     if _USE_MOCK:
@@ -635,7 +635,9 @@ def run_due(firm_id: str, current_user: dict, as_of: Optional[str] = None) -> di
     """Generate drafts for all due schedules. Idempotent: already-generated
     schedules are skipped (counted separately)."""
     as_of = as_of or _today_iso()
-    generated, skipped, needs_code = [], [], []
+    generated: list = []
+    skipped: list = []
+    needs_code: list = []
     for s in list_schedules(firm_id, active_only=True):
         nrd = s.get("next_run_date")
         if not (nrd and nrd <= as_of):

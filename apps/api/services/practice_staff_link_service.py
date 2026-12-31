@@ -39,7 +39,7 @@ A_CLIENTS_EMPLOYEE = (
 
 
 def already_linked(name: Optional[str]) -> str:
-    who = f"{name.strip()} in" if (name or "").strip() else "another employee in"
+    who = f"{name.strip()} in" if name and name.strip() else "another employee in"
     return f"That team member is already linked to {who} the firm's own payroll. Remove that link first: one person is one employee."
 
 

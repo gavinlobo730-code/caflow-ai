@@ -300,7 +300,8 @@ def send_month(db: Any, current_user: dict, client_id: str, month: str, asked: l
     send_id = _claim_send(db, current_user, client_id, first, paper, on_portal)
     practice_name, practice_email = practice_mail_service.practice_sender(firm_id)
     subject, words = _mail_of(paper, practice_name)
-    went, missed = [], []
+    went: list = []
+    missed: list = []
     for address in people:
         ok, _message = email_service.send_with_attachments(address, subject, words, [(body, name)], sender_name=practice_name, reply_to=practice_email,
                                                            idempotency_key=f"month-summary-{send_id}-{address}")

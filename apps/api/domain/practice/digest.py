@@ -61,7 +61,7 @@ Pure: no database, no model call, no clock beyond what the caller passes.
 """
 from __future__ import annotations
 
-from typing import Iterable, Optional
+from typing import Iterable, Mapping, Optional
 
 from domain.practice import executive_dashboard as ed
 
@@ -101,10 +101,10 @@ def _n(count: int, singular: str, plural: Optional[str] = None) -> str:
     return f"{count} {singular if count == 1 else (plural or singular + 's')}"
 
 
-def _clients(counts: dict[str, int], names: dict[str, str]) -> tuple[list[dict], int]:
+def _clients(counts: dict[str, int], names: Mapping[str, Optional[str]]) -> tuple[list[dict], int]:
     """(the clients to name, the number of clients in all), biggest count first,
     then by name so the order is the same on every read."""
-    rows = [{"client_id": cid, "client_name": names.get(cid) or "A client", "count": n}
+    rows: list[dict] = [{"client_id": cid, "client_name": names.get(cid) or "A client", "count": n}
             for cid, n in counts.items() if n > 0]
     rows.sort(key=lambda r: (-r["count"], r["client_name"].lower(), r["client_id"]))
     return rows[:MAX_CLIENTS_LISTED], len(rows)

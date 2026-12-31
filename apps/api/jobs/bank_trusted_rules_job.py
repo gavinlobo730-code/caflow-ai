@@ -32,6 +32,7 @@ BOUNDED
 """
 from __future__ import annotations
 
+from typing import Any
 import logging
 import os
 
@@ -71,7 +72,7 @@ def run_trusted_rules_for_firm(firm_id: str, db=None) -> dict:
     db = db or _get_db()
     out: dict = {"clients": {}, "passed": 0, "failed": 0}
     for client_id in _clients_with_trusted_rules(db, firm_id):
-        summary = {"redrafted": 0, "passed": 0, "failed": 0, "remaining": 0}
+        summary: dict[str, Any] = {"redrafted": 0, "passed": 0, "failed": 0, "remaining": 0}
         # 1. Propose for what nobody has proposed for. Only never-drafted lines:
         #    a forced refresh is the screen's to ask for.
         drafted = 0

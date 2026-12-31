@@ -176,8 +176,9 @@ def decide(*, today: date, due: date, month_start: date, what: str, deducted_pai
     if any(str(c.get("minor_head") or "").strip() == "400" for c in challans):
         return leave("a challan naming the month is against a demand (minor head 400), and a payment against a demand is not a "
                      "deposit of the tax deducted.", FROM_COMPLIANCE)
-    dated = [(c, _as_date(c.get("payment_date"))) for c in challans]
-    if any(d is None for _, d in dated):
+    read = [(c, _as_date(c.get("payment_date"))) for c in challans]
+    dated = [(c, d) for c, d in read if d is not None]
+    if len(dated) < len(read):
         return leave("a challan naming the month has no payment date.", "Check the challan on the Challans tab.")
     future = [d for _, d in dated if d > today]
     if future:

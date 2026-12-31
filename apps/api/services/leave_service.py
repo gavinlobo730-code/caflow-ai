@@ -185,7 +185,9 @@ class Record:
         who = str(person["id"])
         mine = [r for r in self.requests if str(r["employee_id"]) == who]
         worked_kinds = {str(k["id"]) for k in self.kinds if k.get("counts_as_worked")}
-        taken, refused, counted = defaultdict(Decimal), defaultdict(Decimal), defaultdict(Decimal)
+        taken: dict = defaultdict(Decimal)
+        refused: dict = defaultdict(Decimal)
+        counted: dict = defaultdict(Decimal)
         for r in mine:
             y = int(str(r["first_day"])[:4])
             paid = Decimal(str(r["days"])) - Decimal(str(r["unpaid_days"]))

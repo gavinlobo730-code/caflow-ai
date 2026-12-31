@@ -1013,7 +1013,8 @@ def _in_proportion(client: "DemoClient", size: Proportions, financial_year: str)
 
     sold = _goods_units(_posted_docs(sales, financial_year))
     bought = _goods_units(_posted_docs(client.purchases, financial_year))
-    overall = (sum(sold.values()) / sum(bought.values())) if sum(bought.values()) else Decimal(1)
+    units_bought = sum(bought.values(), Decimal(0))
+    overall = sum(sold.values(), Decimal(0)) / units_bought if units_bought else Decimal(1)
     services_sold = _services_value(_posted_docs(sales, financial_year))
     # A bill a project under construction absorbs is capital spending, not the cost of what the year sells, so it is
     # left out of the base the share is measured on (and priced at the same rate as every other bill).
@@ -2007,7 +2008,7 @@ def build(financial_year: str = "2025-26") -> DemoFirm:
         ("Bank charges - folio and cheque book", 27, 354_00, 1_800),
     )
 
-    clients = (
+    clients: tuple[DemoClient, ...] = (
         client("Anand Textiles", "Anand Textiles Private Limited",
                "Private Limited", pan("AABCA", "7412", "M"),
                size=Proportions(turnover_paise=3_00_00_000_00, cost_share_bps=7_500),

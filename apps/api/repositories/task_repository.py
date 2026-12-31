@@ -1,7 +1,6 @@
 import os
 from typing import Optional
 from repositories.base import BaseRepository
-from core.exceptions import NotFoundError
 from services.task_service import compute_task_urgency
 from core import db_provider
 from core.db_paging import fetch_all
@@ -79,12 +78,6 @@ class TaskRepository(BaseRepository[dict]):
         result = query.order("created_at", desc=True).execute()
         tasks = result.data or []
         return [{**t, "urgency": compute_task_urgency(t.get("due_date"), t.get("status", ""))} for t in tasks]
-
-    def get_or_raise(self, id: str) -> dict:
-        task = self.find_by_id(id)
-        if not task:
-            raise NotFoundError("Task", id)
-        return task
 
     def find_by_status(self, status: str, firm_id: Optional[str] = None) -> list[dict]:
         return self.find_all(status=status, firm_id=firm_id)

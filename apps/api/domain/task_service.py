@@ -9,7 +9,7 @@ from domain.practice.compliance_overdue import is_settled, overdue_records
 
 class TaskDomainService:
 
-    def get_kanban(self, firm_id: Optional[str] = None, client_id: Optional[str] = None) -> dict:
+    def get_kanban(self, firm_id: str, client_id: Optional[str] = None) -> dict:
         tasks = task_repo.find_all(firm_id=firm_id, client_id=client_id)
         clients = client_repo.find_all(firm_id=firm_id)
         client_map = {c["id"]: c["client_name"] for c in clients}
@@ -55,7 +55,7 @@ class TaskDomainService:
         # reuse the same scoring math for every client in one pass.
         records_by_client: dict[str, list[dict]] = {}
         for r in all_records:
-            records_by_client.setdefault(r.get("client_id"), []).append(r)
+            records_by_client.setdefault(str(r.get("client_id")), []).append(r)
         high_risk_clients = sum(
             1 for c in active_clients
             if compliance_record_service.score_from_records(records_by_client.get(c["id"], []), today)[0] < 50
