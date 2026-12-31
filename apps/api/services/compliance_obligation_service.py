@@ -178,7 +178,7 @@ def _other_monthly_returns(financial_year: str, kind: str, live_from: Optional[d
     if form is None or fy_end_year(financial_year) - 1 < ce.OTHER_GST_RETURNS_FROM_FY_START_YEAR:
         return []
     shown = OBLIGATION_NAMES[form]
-    out = [_spec(form, "GST", f"{shown} {month_name[m]} {y}", date(y, m, 1), ce.last_day_of_month(y, m), ce.other_gst_return_due_date(form, y, m))
+    out = [_spec(form, "GST", f"{shown} {month_name[m]} {y}", date(y, m, 1), ce.last_day_of_month(y, m), ce.other_gst_return_due_date(form, y, m, live_to))
            for (y, m) in fy_months(financial_year)]
     ends = [d for d in (live_to, _short_lived_until(kind, live_from)) if d is not None]
     return [s for s in out if (live_from is None or s["period_end"] >= live_from.isoformat())
@@ -347,8 +347,8 @@ OTHER_RETURN_NOTES = {
         "statement of section 52(5) (FORM GSTR-9B, before 31 December) is not on the calendar: no text held here gives that form."),
     _gst_types.NON_RESIDENT: (
         "GSTR-5 falls due on the 13th, or within seven days after the registration's last day if that comes first (section 39(5)), and that last "
-        "day is not recorded here. Months are listed for 180 days from the registration date, the longest section 27(1) allows: record one after "
-        "the registration ended as not required."),
+        "day is not recorded. Until it is, months are listed for 180 days from the registration date, the longest section 27(1) allows. Record the "
+        "day the registration ended and generate again."),
 }
 #: Said for a casual taxable person, who files GSTR-1 and GSTR-3B and no annual return.
 CASUAL_OWES_NO_ANNUAL_RETURN = (
@@ -360,13 +360,13 @@ SHORT_LIVED_WITH_NO_DATE = (
     "(section 27(1)): record its date on the client and generate again.")
 
 
-def _another_returns_note(kind: str, financial_year: str, dated: bool) -> str:
+def _another_returns_note(kind: str, financial_year: str, dated: bool, ended: bool = False) -> str:
     """What the calendar says for a registration that files GSTR-5, 6, 7 or 8 in place of the ordinary three."""
     said = [GST_TYPE_FILES_ANOTHER_RETURN.format(what=_gst_types.OTHER_RETURN_FORMS[kind])]
     if fy_end_year(financial_year) - 1 < ce.OTHER_GST_RETURNS_FROM_FY_START_YEAR:
         said.append(OTHER_RETURN_NOT_HELD_FOR_THE_YEAR.format(form=OBLIGATION_NAMES[_gst_types.MONTHLY_RETURN_OF[kind]], fy=financial_year))
     else:
-        said += [OTHER_RETURN_NOTES[kind]] if kind in OTHER_RETURN_NOTES else []
+        said += [OTHER_RETURN_NOTES[kind]] if kind in OTHER_RETURN_NOTES and not (kind == _gst_types.NON_RESIDENT and ended) else []
         said += [SHORT_LIVED_WITH_NO_DATE] if kind in _gst_types.SHORT_LIVED and not dated else []
     return " ".join(said)
 
@@ -386,7 +386,7 @@ def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: s
         return None, None, None
     kind = (c.get("gst_registration_type") or "").strip().lower() or None
     if kind in _gst_types.OTHER_RETURN_FORMS and kind != _gst_types.COMPOSITION:
-        return kind, None, _another_returns_note(kind, financial_year, bool(c.get("gst_registration_date")))
+        return kind, None, _another_returns_note(kind, financial_year, bool(c.get("gst_registration_date")), bool(c.get("gst_registration_end_date")))
     if kind == _gst_types.CASUAL:
         note = CASUAL_OWES_NO_ANNUAL_RETURN.format(fy=financial_year)
         return kind, None, note if c.get("gst_registration_date") else f"{note} {SHORT_LIVED_WITH_NO_DATE}"

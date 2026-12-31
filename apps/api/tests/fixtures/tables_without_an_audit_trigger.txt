@@ -140,6 +140,7 @@ gstr4_annual_b2b_rc_supplies
 gstr4_annual_b2b_supplies
 gstr4_annual_import_of_services
 gstr4_annual_urp_supplies
+gstr5_returns
 gstr9c_expense_lines
 gstr9c_rate_wise_lines
 gstr9c_reconciliations

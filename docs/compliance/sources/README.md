@@ -1113,11 +1113,12 @@ The six notifications and four pages are added to `SHA256SUMS-2026-12-29.txt` in
 
 ### Two texts for two items of Claude's own list, fetched by Claude on 30-12-2026 (IST)
 
-Fetched and stored, NOT yet read against the code: no rate and no rule rests on either until the item is built.
+Both items are built (POST-A-959, POST-A-966), each from its text.
 
 | File | What it is for |
 |---|---|
 | `income-tax/finance-act-2022.txt` | the Finance Act 2022 in full, for the rates of FY 2021-22 that an updated return needs, read 31-12-2026 (POST-A-959): the First Schedule, section 29 (section 115JC's rates) and Chapter III |
-| `gst-notifications/form-gstr-5-as-on-2019-04-23.txt` | FORM GSTR-5 and its instructions as on 23-04-2019, for the return of a non-resident taxable person (POST-A-966) |
+| `gst-notifications/form-gstr-5-as-on-2019-04-23.txt` | FORM GSTR-5 and its instructions as on 23-04-2019, for the return of a non-resident taxable person (POST-A-966). Its header names the three later changes, all stored here |
+| `gst-notifications/05-2018-central-tax.txt` | Notification 5/2018-Central Tax, from the GST Council's own site: the late fee of a GSTR-5 is Rs 25 a day (central tax), and Rs 10 where its central tax is nil (POST-A-966, fetched 31-12-2026) |
 
 `SHA256SUMS-2026-12-30.txt` in each folder records the original PDF and the text.

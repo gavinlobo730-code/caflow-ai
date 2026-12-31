@@ -144,6 +144,8 @@ HELPERS = {
     "_isd_books.py",
     # POST-B-102, the second half: a client that deducts GST, its suppliers and its bills in the double, for the three tests of the GSTR-7.
     "_gst_tds_books.py",
+    # POST-A-966: a client registered as a non-resident taxable person, with its sales and imports in the double, for the two tests of the GSTR-5.
+    "_gstr5_books.py",
     # POST-A-008, the tranches of the tables a signed-in session can write that the access matrix does not observe. The three rules each
     # "these tables are written with the privileged client" guard asks (every write privileged, every update and delete naming the firm
     # and the client, the census of write sites), with the group as an argument, so each tranche names its tables and counts and none

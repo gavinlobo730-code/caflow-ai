@@ -1938,3 +1938,19 @@ document with wrong figures. The portal's own tools have since been read (POST-B
   **A NUMBER IS JUDGED BY ITS KIND.** The fourteenth place of a deductor's or a collector's GSTIN is not a Z, so neither could be recorded, and an operator's GSTR-8 could not be prepared for a real one. `gstin.problem_with_a_number_of`
   asks the shape of the kind, `lib/gst/gstin.gstinProblemOf` mirrors it, and `tests/fixtures/gstin.json` holds the two together.
   **NOT DONE**: no upload file is written, because no description of it has been read; the certificate GSTR-7A is the portal's own; and paying output tax from what customers deducted is a journal the CA makes.
+- **A NON-RESIDENT TAXABLE PERSON'S ONE RETURN, FORM GSTR-5, IS LAID OUT FROM ITS MONTH AND KEPT AS IT WAS FILED** (POST-A-966, 31-12-2026; migration 1010). A person with no fixed place of business in India is registered for the
+  time it is here (sections 24(v) and 27) and files one return a month in place of the GSTR-1 and the GSTR-3B. Sections 17(5)(f), 27, 39(5), 47, 49(5), 50 and 128, rules 63 and 64, the form with its three later changes (79/2020 item 9,
+  12/2024 item 35, 5/2026 item 52) and Notification 5/2018-Central Tax were read and are stored.
+  **THE TABLES ARE THE GSTR-1'S OWN ROWS UNDER ANOTHER FORM'S NUMBERS**: `domain/gst/gstr5.outward` takes what `gstr1_from_books` built and places it in 5, 6, 7A, 7B and 8B, so the limit above which a sale to a consumer is listed by
+  itself, the place of supply and the rate are decided once. What the form has no table for (an export, an exempt or non-GST sale, an advance, a sale whose buyer pays the tax) is NAMED with its amount and is in no figure.
+  **CREDIT IS ON IMPORTED GOODS AND NOTHING ELSE** (section 17(5)(f)): Table 3 is the month's bills of entry, and credit the books took on a purchase in India is named and not counted. Integrated credit pays integrated tax, then central
+  and State by halves, which is how `gstr3b_computer` spends it, and a test holds the two together; reverse charge is paid in cash. A bill of entry holds its tax and not its rate, so the rate is worked back: the quarter of a per cent that gives the tax to
+  within a rupee, or what the two figures say.
+  **A FILED MONTH IS A ROW THAT IS NEVER WORKED OUT AGAIN**: `gstr5_returns` keeps the tables as filed, and the credit left, which the next month opens with. `record_gstr5_return` writes it and the month's `public.filings` row in one
+  transaction, so THE MONTH IS CLOSED TO NEW ENTRIES: unlike a GSTR-6 or a GSTR-7 this one form carries the sales and pays the tax. The calendar's own tick closes it too, and the workspace then fills that row in and makes no second.
+  Months go in order, and by year before month, because MMYYYY sorts January 2027 before December 2026.
+  **WHAT CHANGED AFTER A RETURN GOES IN THE NEXT ONE**: 8A, 8C and 9 come from the same comparison the GSTR-1's amendments use, against what the portal holds NOW (`as_last_said`), and what has no box there is listed for the CA to decide.
+  **THE DUE DATE IS THE EARLIER OF TWO** (section 39(5)): the 13th, or seven days after the registration's last day, which is why the panel stays when the registration has ended. The day it ends is a fact the CA records; where it is not,
+  the calendar says so.
+  **THE LATE FEE IS ITS OWN** (5/2018): Rs 25 a day under each Act, Rs 10 where the central tax is nil, up to section 47's Rs 5,000 each. Interest is worked on what is paid in cash.
+  **NOT DONE**: no upload file, because no description of one has been read. Table 4 and its 10B (a bill of entry corrected) stay empty, because a posted bill of entry cannot be changed here.

@@ -48,6 +48,7 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 const Gstr6Panel = dynamic(() => import("@/components/gst/Gstr6Panel"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the distributor's month"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const Gstr5Panel = dynamic(() => import("@/components/gst/Gstr5Panel"), { ssr: false, loading: () => <LoadingRegion label="Opening the return"><SkeletonText lines={4} /></LoadingRegion> });
 const Gstr7Panel = dynamic(() => import("@/components/gst/Gstr7Panel"), { ssr: false, loading: () => <LoadingRegion label="Opening the tax deducted"><SkeletonText lines={4} /></LoadingRegion> });
 const TaxCustomersDeducted = dynamic(() => import("@/components/gst/TaxCustomersDeducted").then((m) => m.TaxCustomersDeducted), { ssr: false, loading: () => <LoadingRegion label="Opening the tax customers deducted"><SkeletonText lines={1} /></LoadingRegion> });
 const IsdReceived = dynamic(() => import("@/components/gst/IsdReceived").then((m) => m.IsdReceived), { ssr: false, loading: () => <LoadingRegion label="Opening the credit received"><SkeletonText lines={1} /></LoadingRegion> });
@@ -549,6 +550,9 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
         .map((r) => <Gstr6Panel key={r.gstin} clientId={clientId} gstin={r.gstin} openPeriod={opened?.gstin === r.gstin ? opened.period : null} />)}
       {!loading && !loadFailed && rows.filter((r) => r.files_gstr7 && !r.effective_to)
         .map((r) => <Gstr7Panel key={r.gstin} clientId={clientId} gstin={r.gstin} isPrimary={!!r.is_primary} openPeriod={opened?.gstin === r.gstin ? opened.period : null} />)}
+      {/* The one kind whose panel stays after the registration has ended: its last return is due within seven days AFTER that day (CGST section 39(5), POST-A-966). */}
+      {!loading && !loadFailed && rows.filter((r) => r.files_gstr5)
+        .map((r) => <Gstr5Panel key={r.gstin} clientId={clientId} gstin={r.gstin} from={r.effective_from} to={r.effective_to} />)}
       {receivers.length > 0 && <IsdReceived clientId={clientId} registrations={receivers} />}
       {sellers.length > 0 && <TaxCustomersDeducted clientId={clientId} registrations={sellers} open={opened !== null && opened.period === null} />}
 
@@ -584,18 +588,10 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                 {(() => {
                   const chosen = kinds?.registration_types?.find(t => t.value === form.registration_type);
                   if (!chosen?.other_return_form) return null;
-                  // The return this type owes IS prepared here, on this same
-                  // row once added, for exactly the types this screen knows
-                  // how to prepare (files_cmp08, files_gstr8, files_gstr6, files_gstr7, files_gstr4_annual)
-                  // — every other one genuinely is not, so the two get
-                  // different sentences.
-                  const prepared = chosen.files_cmp08 || chosen.files_gstr8 || chosen.files_gstr6 || chosen.files_gstr7 || chosen.files_gstr4_annual;
+                  // Every type that owes another form has its return prepared here once the registration is added (POST-A-966 was the last).
                   return (
                     <span className="block text-3xs text-state-attention mt-1 leading-tight">
-                      {chosen.other_return_form}. No GSTR-1 or GSTR-3B will be
-                      prepared for it{prepared
-                        ? " — its own return is, once this registration is added"
-                        : ", which this product does not yet build"}.
+                      {chosen.other_return_form}. No GSTR-1 or GSTR-3B will be prepared for it: its own return is, once this registration is added.
                     </span>
                   );
                 })()}

@@ -729,6 +729,13 @@ GSTR8_DUE_BEFORE_SECTION_47_NAMED_IT = (
     "was due before that day. Whether a fee runs from 1 October 2022 on a statement that was already late then is not settled "
     "by any text held here, so none is assumed."
 )
+#   GSTR-5 (a non-resident taxable person's return, furnished under s.39(5), so s.47(1)'s fee): Notification 5/2018-Central Tax
+#     (23-01-2018, POST-A-966) waives the fee above Rs 25 a day, and above Rs 10 a day "where the total amount of central tax payable in
+#     the said return is nil". It notifies no cap, so s.47(1)'s own applies, and no notification changing it was found on 31-12-2026.
+_SOURCE_GSTR5 = (
+    "Notification 5/2018-Central Tax (23-01-2018), read off the notification: Rs 25 a day central tax, Rs 10 where the central tax payable in "
+    "the return is nil. It notifies no cap, so section 47(1)'s own Rs 5,000 under each Act applies."
+)
 _FY_GSTR4 = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27")
 _FY_GSTR7 = _FY_2021
 _FY_GSTR8 = _FY_2021[1:]  # from FY 2022-23: the first year holding a statement due on or after 1 October 2022
@@ -736,6 +743,9 @@ LATE_FEE_RATES.update({
     **{("gstr4", fy): LateFeeRate(per_day_paise=50_00, nil_return_per_day_paise=20_00, nil_cap_paise=500_00,
                                   turnover_caps=(TurnoverCap(upto_paise=None, cap_paise=2_000_00),),
                                   source=_SOURCE_GSTR4, verified=True) for fy in _FY_GSTR4},
+    **{("gstr5", fy): LateFeeRate(per_day_paise=50_00, nil_return_per_day_paise=20_00, nil_cap_paise=10_000_00,
+                                  turnover_caps=(TurnoverCap(upto_paise=None, cap_paise=10_000_00),),
+                                  source=_SOURCE_GSTR5, verified=True) for fy in (*_FY_2018, *_FY_2021)},
     **{("gstr7", fy): LateFeeRate(per_day_paise=50_00, nil_return_per_day_paise=0, nil_cap_paise=0,
                                   turnover_caps=(TurnoverCap(upto_paise=None, cap_paise=2_000_00),),
                                   source=_SOURCE_GSTR7, verified=True) for fy in _FY_GSTR7},
@@ -1181,7 +1191,7 @@ def late_fee(
                 f"This return is {days} day(s) late and the section 47 late fee "
                 f"for {return_type.upper()} in FY {financial_year} is not "
                 f"recorded. This product holds the GSTR-1 and GSTR-3B fee for "
-                f"FY {held_years[0]} to FY {held_years[-1]}, GSTR-4 from FY "
+                f"FY {held_years[0]} to FY {held_years[-1]} and GSTR-5 for the same years, GSTR-4 from FY "
                 f"{_FY_GSTR4[0]}, GSTR-7 from June 2021, GSTR-8 where it was due on or after "
                 f"1 October 2022 and the GSTR-9 fee from FY {GSTR9_FEE_FIRST_HELD_FY}; "
                 f"any other return, or a period outside those, has not been "

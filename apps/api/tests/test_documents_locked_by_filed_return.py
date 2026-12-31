@@ -448,12 +448,15 @@ def test_both_receipt_paths_ask_before_they_write():
 def test_the_premise_behind_leaving_other_receipts_open(monkeypatch):
     """If a filing type appears that depends on collections or on the balance
     sheet — an ITR, a tax audit report, GSTR-9 — the decision has to be retaken
-    for EVERY client, not just the advance-tax ones."""
+    for EVERY client, not just the advance-tax ones.
+
+    GSTR-5 joined on 31-12-2026 (POST-A-966) and changes nothing: the form is made of supplies, notes and imports,
+    and has no table for an advance, so a receipt moves no figure of it."""
     from services import gst_filing_record_service as gfr
 
     types = {v for k, v in vars(gfr).items()
              if k.startswith("FILING_TYPE_") and isinstance(v, str)}
-    assert types == {"GSTR-1", "GSTR-3B"}, (
+    assert types == {"GSTR-1", "GSTR-3B", "GSTR-5"}, (
         f"public.filings now records {sorted(types)} — re-read the argument in "
         "receipt_service._assert_open_where_a_receipt_feeds_a_return before "
         "leaving ordinary receipts unguarded")

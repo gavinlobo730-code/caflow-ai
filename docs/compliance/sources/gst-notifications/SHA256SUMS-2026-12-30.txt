@@ -1,2 +1,4 @@
 6bac6f8b3d58b8a1a3f73088add9b25182389e07fe6989fe6478b722341f1f3b  23042019-CGST-Rules-2017-Part-B-Forms.pdf  (cbic-gst.gov.in)
-faa17ca626b5685f5ecd9885fc36e60ca3546c02be91ad86735dd13dc02c06b2  form-gstr-5-as-on-2019-04-23.txt
+437cc2e29369b6a286db731f5a237ff534fd43fbe02829f09f2072e745f93898  form-gstr-5-as-on-2019-04-23.txt
+5c47308737a4d1af2561b744529be08bd1a7f0bfd26a1be438b9a6ae3edcba09  notification-5-2018-central_tax-english.pdf  (gstcouncil.gov.in, fetched 31-12-2026)
+7f840199b46c4998b3f1888fb84114693bf95666e4b84e12119888445943c821  05-2018-central-tax.txt

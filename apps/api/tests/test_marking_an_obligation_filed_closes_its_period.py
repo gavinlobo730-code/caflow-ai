@@ -426,7 +426,7 @@ def test_the_two_doors_share_one_map_of_which_returns_lock():
     import routers.compliance as cal
     assert cal._CALENDAR_TYPE_TO_FILING_TYPE is filings.FILING_TYPE_FOR_RETURN
     assert cal._NO_FILING_ROW_REASON is filings.NO_FILING_ROW_REASON
-    assert set(filings.FILING_TYPE_FOR_RETURN) == {"GSTR1", "GSTR3B"}
+    assert set(filings.FILING_TYPE_FOR_RETURN) == {"GSTR1", "GSTR3B", "GSTR5"}
 
 
 def test_only_update_record_moves_an_obligation_to_filed():

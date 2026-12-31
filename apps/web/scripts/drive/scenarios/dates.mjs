@@ -46,6 +46,7 @@ import { openAsk, openGive } from "./clientRequest.mjs";
 import { openGiveATeam } from "./staffTeams.mjs";
 import { openDistributor } from "../distributor.mjs";
 import { openDeducted } from "../gstDeducted.mjs";
+import { openVisitorsFiling } from "../gstr5.mjs";
 import fs from "node:fs";
 
 /** The GST routes' whole answers, written from the builders by apps/api/scripts/write_drive_gst_answers.py and held to them by
@@ -3122,6 +3123,12 @@ const EDITORS = [
     cleared: "Enter the day it was filed on the portal.",
     fields: [{ box: (p) => p.getByLabel("Filed on", { exact: true }), label: "Filed on", key: "filed_on", full: "07/10/2026", iso: "2026-10-07" }],
     save: (p) => p.getByRole("button", { name: "Record as filed", exact: true }), write: /api\/gst-tds\/filed$/,
+  },
+  {
+    id: "gstr5-filed-on", shortForm: "15/01/2026", title: "GST > Registrations, GSTR-5: the day it was filed on the portal", open: openVisitorsFiling,
+    cleared: "Enter the day it was filed on the portal.",
+    fields: [{ box: (p) => p.getByLabel("Filed on", { exact: true }), label: "Filed on", key: "filed_on", full: "07/10/2026", iso: "2026-10-07" }],
+    save: (p) => p.getByRole("button", { name: "Record as filed", exact: true }), write: /api\/gstr5\/filed$/,
   },
   {
     id: "gst-taken-by-a-customer", shortForm: "15/01/2026", title: "GST > Registrations, GST customers deducted: the day it was taken and the day it was accepted", open: openDeducted("taken"),
