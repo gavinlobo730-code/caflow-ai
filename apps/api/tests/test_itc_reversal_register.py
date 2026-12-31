@@ -38,6 +38,7 @@ JUNE, JULY = "062026", "072026"
 class FakeDB:
     def __init__(self): self.store = {}
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 GST_INPUT = "acc-gst-input"

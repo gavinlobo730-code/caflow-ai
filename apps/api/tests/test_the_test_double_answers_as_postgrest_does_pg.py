@@ -253,6 +253,13 @@ def test_the_double_works_out_the_columns_the_database_works_out(rest):  # noqa:
     assert columns("is_identity = 'YES'") == {f"{t}.{c}" for t, cols in production_types.IDENTITY.items() for c in cols}
 
 
+def test_what_the_double_removes_with_a_row_the_database_removes_too(rest):  # noqa: F811
+    cascades = {tuple(line.split()) for line in rest.sql("""
+        SELECT c.confrelid::regclass || ' ' || c.conrelid::regclass || ' ' || a.attname FROM pg_constraint c
+          JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1] WHERE c.contype = 'f' AND c.confdeltype = 'c'""").splitlines()}
+    assert {(parent, child, column) for parent, kids in e2e_harness._GOES_WITH.items() for child, column in kids} <= cascades
+
+
 def test_the_double_joins_two_tables_by_the_key_the_database_has(rest):  # noqa: F811
     keys = {tuple(line.split()) for line in rest.sql("""
         SELECT c.conrelid::regclass || ' ' || c.confrelid::regclass || ' ' || a.attname FROM pg_constraint c

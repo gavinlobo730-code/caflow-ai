@@ -28,10 +28,10 @@ from datetime import date
 import pytest
 
 import routers.income_tax as it
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import advance_tax_closes_obligation as closes
 from services.advance_tax_closes_obligation import Decision, Payment, decide_instalment
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -46,12 +46,12 @@ AFTER_THE_YEAR = date(2026, 4, 1)
 def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(closes, "ist_today", lambda: AFTER_THE_YEAR)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _obligation(number, *, client=CLIENT, otype="ADVANCE_TAX", status="Not Started", due=None):
@@ -196,7 +196,7 @@ def test_an_instalment_the_register_never_paid_anything_toward_is_not_answered(w
 def test_an_obligation_already_filed_keeps_its_own_date_and_is_not_answered(world):
     ob = _all_four()
     first = _now(ob[1])
-    compliance_records_repo.update(first["id"], {"status": "Filed", "filed_date": "2025-06-12", "acknowledgement_no": "MINE"})
+    compliance_records_repo.update(first["id"], {"status": "Filed", "filed_date": "2025-06-12", "acknowledgement_no": "MINE"}, firm_id=first["firm_id"], client_id=first["client_id"])
     answers = _by_number(_close([_row(1, 15_000_00, date(2025, 6, 10), "CH-1"), _row(2), _row(3), _row(4)]))
     assert 1 not in answers
     assert _now(ob[1])["filed_date"] == "2025-06-12" and _now(ob[1])["acknowledgement_no"] == "MINE"
@@ -275,7 +275,6 @@ def _inst(n, paid, on, challan):
 @pytest.fixture
 def door(world, monkeypatch):
     monkeypatch.setattr(it, "assert_client_access", lambda user, client_id: None)
-    monkeypatch.setattr(it, "_db", lambda: None)
     monkeypatch.setattr(it, "can_user", lambda user, resource, action: True)
 
 

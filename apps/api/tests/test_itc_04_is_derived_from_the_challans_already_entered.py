@@ -328,7 +328,6 @@ def test_an_unknown_window_is_refused_not_guessed(db):
 
 
 def test_the_router_turns_an_unknown_window_into_a_422(monkeypatch, db):
-    monkeypatch.setattr(router, "_mock", lambda: False)
     monkeypatch.setattr(router, "_db", lambda: db)
     monkeypatch.setattr(router, "assert_client_access", lambda *_a, **_k: None)
     with pytest.raises(HTTPException) as e:
@@ -636,7 +635,6 @@ def test_the_job_workers_challan_number_is_not_held_to_rule_55s_sixteen_characte
 def test_the_statement_endpoint_refuses_an_unassigned_client_before_it_reads(monkeypatch, db):
     def refuse(*_a, **_k):
         raise HTTPException(status_code=404, detail="Not found")
-    monkeypatch.setattr(router, "_mock", lambda: False)
     monkeypatch.setattr(router, "assert_client_access", refuse)
     monkeypatch.setattr(router, "_db", lambda: pytest.fail("the database was touched"))
     with pytest.raises(HTTPException) as e:
@@ -649,7 +647,6 @@ def test_recording_a_return_asserts_the_body_clients_access_and_audits(monkeypat
     c = _challan(db, "JW/080", "2026-05-10")
     ln = _line(db, c, qty="10")
     seen = {}
-    monkeypatch.setattr(router, "_mock", lambda: False)
     monkeypatch.setattr(router, "_db", lambda: db)
     monkeypatch.setattr(router, "assert_client_access",
                         lambda user, cid: seen.setdefault("client", cid))

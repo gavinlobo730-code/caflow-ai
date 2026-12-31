@@ -12,7 +12,6 @@ settles: CGST s.16(2)(b) and MSMED s.15 with s.2(b)).
 # route posts: a CA recording what is owed on a day for goods received and not
 # billed (`services/goods_accrual_service.py`), which the next day takes back.
 """
-import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -38,10 +37,6 @@ from services.purchase_order_billing import bill_from_an_order
 from core import db_provider
 
 router = APIRouter(prefix="/api/purchase-cycle", tags=["purchase_cycle"])
-
-
-def _mock() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 # Every route here is already rbac()-gated. get_supabase() is the
@@ -81,8 +76,6 @@ def list_orders(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, [])
     return api_response(True, svc.list_orders(
         _db(), current_user.get("firm_id"), client_id, only_open))
 
@@ -94,8 +87,6 @@ def order_lines(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, [])
     svc.order_of_client(_db(), current_user.get("firm_id"), order_id, client_id)
     return api_response(True, svc.order_lines(
         _db(), current_user.get("firm_id"), order_id))
@@ -109,10 +100,6 @@ def order_position(
 ):
     """What this order still has open, per line. Derived, never stored."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"order": None, "lines": [],
-                                   "status_would_be": "approved", "moves": [],
-                                   "posts_nothing": oc.POSTS_NOTHING})
     svc.order_of_client(_db(), current_user.get("firm_id"), order_id, client_id)
     return api_response(True, svc.order_open_position(
         _db(), current_user.get("firm_id"), order_id))
@@ -122,8 +109,6 @@ def order_position(
 def bill_seed(order_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     """What a new bill for this order starts with: what has arrived and is not billed (POST-B-210). Writes nothing."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"order": {"id": order_id, "document_no": None, "currency": "INR"}, "seed": {"vendor_id": None, "lines": []}, "notes": []})
     svc.order_of_client(_db(), current_user.get("firm_id"), order_id, client_id)
     return api_response(True, bill_from_an_order(_db(), current_user.get("firm_id"), order_id))
 
@@ -136,8 +121,6 @@ def _order_as_paper(db, row: dict) -> paper.TradeDocument:
 def download_order_pdf(order_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     """The approved order as the page the supplier is given (POST-B-204). Transmits nothing."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
     db = _db()
     row = svc.order_of_client(db, current_user["firm_id"], order_id, client_id)
     return paper.trade_document_pdf(db, current_user["firm_id"], client_id, _order_as_paper(db, row))
@@ -147,8 +130,6 @@ def download_order_pdf(order_id: str, client_id: str = Query(...), current_user:
 def order_sends(order_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     """Who the order was mailed to and when, what the mail service answered, and what stops the page or the mail today."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"send_to": None, "cannot_print": None, "cannot_send": None, "moves": [], "sends": []})
     db = _db()
     row = svc.order_of_client(db, current_user["firm_id"], order_id, client_id)
     return api_response(True, paper.how_a_trade_document_was_sent(db, current_user["firm_id"], client_id, _order_as_paper(db, row)))
@@ -158,8 +139,6 @@ def order_sends(order_id: str, client_id: str = Query(...), current_user: dict =
 def send_order(order_id: str, payload: SendTradeDocumentIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
     """Mail the approved order to the supplier, once, by this click. The order's status is not touched."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"sent": True, "sent_to": payload.to_email, "said": None})
     db = _db()
     row = svc.order_of_client(db, current_user["firm_id"], order_id, client_id)
     return api_response(True, paper.send_trade_document(db, current_user, client_id, _order_as_paper(db, row), typed=payload.to_email))
@@ -185,9 +164,6 @@ def create_order(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     assert_client_access(current_user, payload.client_id)
-    if _mock():
-        return api_response(True, {"id": "mock-purchase-order",
-                                   "document_no": payload.document_no})
     made = svc.create_order(_db(), current_user.get("firm_id"), payload.model_dump(), current_user.get("id"))
     _audit(current_user, "purchase_order", str((made or {}).get("id") or ""), "create", payload.client_id,
            {"document_no": payload.document_no})
@@ -204,8 +180,6 @@ def update_order(
     """Amend a purchase order. One with a goods receipt against it keeps its
     lines — a receipt was already checked for over-receipt against them."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"id": order_id})
     svc.order_of_client(_db(), current_user.get("firm_id"), order_id, client_id)
     amended = svc.update_order(_db(), current_user.get("firm_id"), order_id, payload.model_dump())
     _audit(current_user, "purchase_order", order_id, "update", client_id, _amended(payload))
@@ -220,8 +194,6 @@ def list_receipts(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, [])
     return api_response(True, svc.list_receipts(
         _db(), current_user.get("firm_id"), client_id))
 
@@ -233,8 +205,6 @@ def receipt_lines(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, [])
     svc.receipt_of_client(_db(), current_user.get("firm_id"), receipt_id, client_id)
     return api_response(True, svc.receipt_lines(
         _db(), current_user.get("firm_id"), receipt_id))
@@ -246,10 +216,6 @@ def create_receipt(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     assert_client_access(current_user, payload.client_id)
-    if _mock():
-        return api_response(True, {"id": "mock-goods-receipt",
-                                   "document_no": payload.document_no,
-                                   "received_on": payload.received_on})
     made = svc.create_receipt(_db(), current_user.get("firm_id"), payload.model_dump(), current_user.get("id"))
     _audit(current_user, "goods_receipt", str((made or {}).get("id") or ""), "create", payload.client_id,
            {"document_no": payload.document_no, "received_on": payload.received_on})
@@ -270,8 +236,6 @@ def update_receipt(
     rather than the day of delivery.
     """
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"id": receipt_id})
     svc.receipt_of_client(_db(), current_user.get("firm_id"), receipt_id, client_id)
     amended = svc.update_receipt(_db(), current_user.get("firm_id"), receipt_id, payload.model_dump())
     # The objection and its removal are the edit that moves a statutory date (MSMED s.2(b) Explanation), so the fields go in the event.
@@ -292,13 +256,6 @@ def match_bill(
     Reports. Blocks nothing, posts nothing, and applies no tolerance.
     """
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"bill_id": bill_id, "matched": False,
-                                   "has_order": False, "has_receipt": False,
-                                   "lines": [], "differences": [], "gaps": [],
-                                   "caveats": [], "acceptance_date": None,
-                                   "acceptance_source": "",
-                                   "ca_review_required": True})
     svc.bill_of_client(_db(), current_user.get("firm_id"), bill_id, client_id)
     return api_response(True, svc.match_bill(
         _db(), current_user.get("firm_id"), bill_id))
@@ -310,8 +267,6 @@ def match_bill(
 def set_billed_on(receipt_id: str, payload: BilledOnIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
     """Which bill a delivery nobody ordered was billed on. One against an order needs none: its bill's lines name the order's."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"receipt_id": receipt_id, "bill_id": payload.bill_id})
     svc.receipt_of_client(_db(), current_user.get("firm_id"), receipt_id, client_id)
     said = accrual.billed_on(_db(), current_user.get("firm_id"), client_id, receipt_id, payload.bill_id, current_user)
     _audit(current_user, "goods_receipt", receipt_id, "billed_on", client_id, {"bill_id": payload.bill_id})
@@ -326,8 +281,6 @@ def _told(payload: GoodsNotBilledIn) -> tuple[dict, dict]:
 def received_not_billed(payload: GoodsNotBilledIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     """What had arrived by a day and was not billed by it, beside what the books hold for that day. Computes and writes nothing."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"as_at": payload.as_at, "rows": [], "total_paise": 0, "gaps": [], "notes": [], "currencies": [], "standing": None, "changed": None, "days": [], "ledgers": []})
     db, firm_id = _db(), current_user.get("firm_id")
     return api_response(True, {**accrual.goods_owed_view(db, firm_id, client_id, payload.as_at, *_told(payload)), "ledgers": accrual.ledger_choices(db, firm_id, client_id)})
 
@@ -336,8 +289,6 @@ def received_not_billed(payload: GoodsNotBilledIn, client_id: str = Query(...), 
 def record_received_not_billed(payload: GoodsNotBilledIn, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
     """Record what is owed on the day and take it back the next. # CA REVIEW REQUIRED: a CA presses this for a day they name."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        raise HTTPException(status_code=503, detail="There are no books to record this in.")
     try:
         return api_response(True, accrual.record_goods_owed(_db(), current_user.get("firm_id"), client_id, payload.as_at, *_told(payload), current_user))
     except ValueError as e:         # a ledger this chart does not have, in the kernel's own words
@@ -348,6 +299,4 @@ def record_received_not_billed(payload: GoodsNotBilledIn, client_id: str = Query
 def take_back_received_not_billed(as_at: Annotated[IsoDate, Query(...)], client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "write"))):
     """Take back what was recorded for a day: a correcting entry, with nothing deleted."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        raise HTTPException(status_code=503, detail="There are no books to record this in.")
     return api_response(True, accrual.record_goods_owed(_db(), current_user.get("firm_id"), client_id, as_at, {}, {}, current_user, nothing=True))

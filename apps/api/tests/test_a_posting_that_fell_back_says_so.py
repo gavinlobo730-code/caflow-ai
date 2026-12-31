@@ -158,7 +158,7 @@ def test_stamp_all_survives_a_row_that_is_not_a_dict():
 # ── 4. both doors serve it ──────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("router, served", [("receipts", 3), ("purchase_payments", 4)])
+@pytest.mark.parametrize("router, served", [("receipts", 2), ("purchase_payments", 3)])
 def test_the_router_stamps_every_document_it_serves(router, served):
     """Counted rather than matched: a response added later without the stamp
     raises the api_response count without raising the stamp count."""

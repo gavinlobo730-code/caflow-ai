@@ -44,9 +44,6 @@ from jobs import claims
 
 logger = logging.getLogger("caflow.jobs")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-_MOCK_RUNS: list[dict] = []
-
 _scheduler = None
 
 # All per-firm job names recorded in scheduler_runs, in run order. Kept in sync
@@ -94,12 +91,6 @@ _get_db = db_provider.service_db
 
 def _already_ran_today(job_name: str, firm_id: Optional[str]) -> bool:
     today = ist_today().isoformat()
-    if _USE_MOCK:
-        return any(
-            r["job_name"] == job_name and r["run_date"] == today
-            and r.get("firm_id") == firm_id and r["status"] == "success"
-            for r in _MOCK_RUNS
-        )
     try:
         query = (
             _get_db().table("scheduler_runs").select("id")
@@ -131,7 +122,7 @@ _held = threading.local()
 
 
 def _claim_store():
-    return claims.store_for(mock=_USE_MOCK, db=lambda: _get_db())
+    return claims.store_for(db=lambda: _get_db())
 
 
 def _state() -> tuple[dict, dict]:
@@ -209,9 +200,6 @@ def _log_run(job_name: str, firm_id: Optional[str], status: str, detail: dict,
     if started_at:
         record["started_at"] = started_at
     try:
-        if _USE_MOCK:
-            _MOCK_RUNS.append(record)
-            return
         try:
             _get_db().table("scheduler_runs").insert(record).execute()
         except Exception as e:
@@ -223,13 +211,6 @@ def _log_run(job_name: str, firm_id: Optional[str], status: str, detail: dict,
 
 
 def _list_firm_ids() -> list[str]:
-    if _USE_MOCK:
-        from repositories.user_repository import user_repo
-        try:
-            users = user_repo.find_all()
-            return sorted({u["firm_id"] for u in users if u.get("firm_id")})
-        except Exception:
-            return []
     # PAGED, AND THIS IS THE READ THE WHOLE SWEEP ITERATES OVER. PostgREST caps
     # a response at ~1000 rows and says nothing when it does, so the 1001st
     # firm's every daily job — the compliance calendar, recurring tasks,
@@ -843,8 +824,6 @@ def _all_runs_today() -> list[dict]:
     success belongs to, not merely that some firm succeeded — see its docstring.
     """
     today = ist_today().isoformat()
-    if _USE_MOCK:
-        return [r for r in _MOCK_RUNS if r.get("run_date") == today]
     try:
         # PAGED, AND THE IDEMPOTENCY OF THE WHOLE SWEEP RESTS ON IT. This feeds
         # _pending_jobs_today(), which decides what still needs running — so a
@@ -864,12 +843,6 @@ def _all_runs_today() -> list[dict]:
 
 def _last_run_for_job(job_name: str) -> Optional[dict]:
     """Most recent run (date + status) for a job, or None. Defensive."""
-    if _USE_MOCK:
-        rows = [r for r in _MOCK_RUNS if r.get("job_name") == job_name]
-        if not rows:
-            return None
-        latest = rows[-1]
-        return {"run_date": latest.get("run_date"), "status": latest.get("status")}
     try:
         result = (
             _get_db().table("scheduler_runs").select("run_date,status")

@@ -10,7 +10,6 @@ directly through this router. The one exception is POST .../adjust below:
 a CA-initiated physical-count correction, damage, theft, destruction or
 free-sample giveaway, the only movement with no other document to attach to.
 """
-import os
 import logging
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -30,7 +29,6 @@ from services import period_lock_service
 from services import write_off_credit_service
 from domain.inventory import adjustment_effect
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.inventory")
 
 router = APIRouter(prefix="/api/inventory", tags=["inventory"])
@@ -73,8 +71,6 @@ def list_stock_items(
     same as before."""
     assert_client_access(current_user, client_id)
     try:
-        if _USE_MOCK:
-            return api_response(True, [])
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
@@ -125,9 +121,6 @@ def stock_summary(
     as_of = query_day(as_of, "as_of")
     try:
         from services import stock_position_service
-        if _USE_MOCK:
-            return api_response(True, stock_position_service.position(
-                None, current_user.get("firm_id"), client_id, as_of))
 
         from core.supabase_client import get_supabase
         return api_response(True, stock_position_service.position(
@@ -172,10 +165,6 @@ def stock_ageing(
     as_of = query_day(as_of, "as_of")
     try:
         from services import stock_ageing_service
-        if _USE_MOCK:
-            return api_response(True, stock_ageing_service.ageing(
-                None, current_user.get("firm_id"), client_id, as_of,
-                service_catalogue_id))
 
         from core.supabase_client import get_supabase
         return api_response(True, stock_ageing_service.ageing(
@@ -217,9 +206,6 @@ def reorder_report(
     as_of = query_day(as_of, "as_of")
     try:
         from services import reorder_service
-        if _USE_MOCK:
-            return api_response(True, reorder_service.assess(
-                None, current_user.get("firm_id"), client_id, as_of))
 
         from core.supabase_client import get_supabase
         return api_response(True, reorder_service.assess(
@@ -245,8 +231,6 @@ def item_groups(
     assert_client_access(current_user, client_id)
     try:
         from services import reorder_service
-        if _USE_MOCK:
-            return api_response(True, {"groups": []})
 
         from core.supabase_client import get_supabase
         return api_response(True, {"groups": reorder_service.item_groups(
@@ -272,8 +256,6 @@ def get_item_stock_ledger(
     start_date = query_day(start_date, "start_date")
     end_date = query_day(end_date, "end_date")
     try:
-        if _USE_MOCK:
-            return api_response(True, {"item": None, "lines": []})
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
@@ -343,8 +325,6 @@ def _credit_to_give_back(db, service_catalogue_id: str, data, *, firm_id: str) -
 def write_off_credit(service_catalogue_id: str, data: WriteOffCreditIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """What writing these units off would give back (CGST Act s.17(5)(h)), bill by bill, before anything is posted. Writes nothing."""
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     db, firm_id = get_supabase(), current_user.get("firm_id") or ""
     rows = (db.table("service_catalogue").select("id, kind, gst_rate_bps").eq("id", service_catalogue_id).eq("firm_id", firm_id).eq("client_id", data.client_id).limit(1).execute()).data
@@ -370,8 +350,6 @@ def adjust_stock(
                 status_code=422,
                 detail="ITC reversal only applies to a decrease (loss/write-off), not a surplus.",
             )
-        if _USE_MOCK:
-            return api_response(True, None)
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
@@ -438,8 +416,6 @@ def documents_with_unrecorded_stock(
     row with a value and no journal. The database function does the counting (migration 579). A read that could not be made is a
     failure, never an empty list: an empty list means every goods document has its stock."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"total": 0, "documents": []})
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
     found = retry_service.unrecorded_documents(get_supabase(), firm_id=current_user.get("firm_id") or "", client_id=client_id)
@@ -457,8 +433,6 @@ def retry_stock_effect(
     (POST-A-092). The same four functions a first issue calls, run again so that a line already recorded is not recorded twice.
     A missing document and another client's document are the same 404."""
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="Stock cannot be completed in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
@@ -493,8 +467,6 @@ def documents_marked_settled(
     """The client's documents the CA marked as settled by hand (POST-A-092, migration 620), newest first, each with the reason they typed. A read that could
     not be made is a failure, never an empty list: an empty list means no document is marked."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"settlements": []})
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
     try:
@@ -520,8 +492,6 @@ def settle_stock_effect(
     problem = stock_settlement.reason_problem(data.reason)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="A document cannot be marked in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
@@ -557,8 +527,6 @@ def take_back_a_stock_settlement(
 ):
     """Take a mark back (POST-A-092): the document is listed again if its stock is still not all recorded. The mark's own client is the one whose access is
     proved; a missing mark, another firm's and an id that is not one are the same 404."""
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="A mark cannot be taken back in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import stock_effect_retry_service as retry_service
@@ -599,8 +567,6 @@ def writedown_stock_to_nrv(
     without posting."""
     assert_client_access(current_user, data.client_id)
     try:
-        if _USE_MOCK:
-            return api_response(True, None)
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
@@ -659,8 +625,6 @@ def preview_writedown_stock_to_nrv(
     """
     assert_client_access(current_user, data.client_id)
     try:
-        if _USE_MOCK:
-            return api_response(True, None)
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
@@ -705,9 +669,6 @@ def preview_nrv_review(
     CA has typed, what it would write down. The arithmetic is the posting's own (`_compute_nrv_writedown`) on the same ledger row.
     Reads only: no movement, no journal, no audit entry. POST because the typed NRVs are a body, as for the single preview."""
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        from domain.inventory import nrv_review
-        return api_response(True, nrv_review.build_sheet([], {}, {}))
     from core.supabase_client import get_supabase
     from services import nrv_review_service
     try:
@@ -733,8 +694,6 @@ def post_nrv_review(
     # CA REVIEW REQUIRED — the CA confirms the sheet before this runs.
     """
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="Write-downs cannot be posted in the demo without a database.")
     firm_id = current_user.get("firm_id") or ""
     from core.supabase_client import get_supabase
     from services import nrv_review_service
@@ -834,8 +793,6 @@ def open_count_session(
     as at the COUNT DATE — not as at today, which would give the CA a variance
     against a position the count was never taken against."""
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        return api_response(True, {"id": "mock-session", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import stock_count_service
     return api_response(True, stock_count_service.open_session(
@@ -850,8 +807,6 @@ def list_count_sessions(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     # Spelled out rather than passed as the service's SESSION_COLUMNS: the
     # column guard reads every `.select()` against the real schema and can
@@ -871,8 +826,6 @@ def get_count_session(
 ):
     """The sheet and what it will post. The variance is recomputed here, never
     stored — see domain/inventory/count_session.py."""
-    if _USE_MOCK:
-        return api_response(True, {"session": None, "lines": []})
     from core.supabase_client import get_supabase
     from services import stock_count_service
     db = get_supabase()
@@ -895,8 +848,6 @@ def save_count_session(
     sheet is one round trip rather than a hundred.
     """
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        return api_response(True, {"saved": len(data.entries)})
     from core.supabase_client import get_supabase
     from services import stock_count_service
     db = get_supabase()
@@ -922,9 +873,6 @@ def post_count_session(
 
     # CA REVIEW REQUIRED — the CA confirms the variance list before this runs.
     """
-    if _USE_MOCK:
-        return api_response(True, {"session_id": session_id, "posted_count": 0,
-                                   "posted": [], "failed": [], "failed_count": 0})
     from core.supabase_client import get_supabase
     from services import stock_count_service
     db = get_supabase()
@@ -940,7 +888,6 @@ def post_count_session(
                         "posted_count": result["posted_count"],
                         "failed_count": result["failed_count"]})
     return api_response(True, result)
-
 
 
 # ── Which cost formula the books are kept on (AS-2 paragraph 16, INV-02) ─────
@@ -962,8 +909,6 @@ def get_costing_policy(
     chosen it.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import inventory_costing_policy_service as svc
     db = get_supabase()
@@ -990,8 +935,6 @@ def put_costing_policy(
     the database.
     """
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import inventory_costing_policy_service as svc
     db = get_supabase()
@@ -1183,10 +1126,6 @@ def list_godowns(
 ):
     """Every place this client keeps stock, and which one a movement defaults to."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        from domain.inventory import location as _loc_domain
-        return api_response(True, {"godowns": [], "default_godown_id": None,
-                                   "unallocated_means": _loc_domain.UNALLOCATED_MEANS})
     return api_response(True, _loc().list_godowns(
         _loc_db(), firm_id=current_user.get("firm_id") or "", client_id=client_id))
 
@@ -1197,8 +1136,6 @@ def create_godown(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        return api_response(True, {"id": "mock-godown", **data.model_dump()})
     firm_id = current_user.get("firm_id") or ""
     row = _loc().create_godown(
         _loc_db(), firm_id=firm_id, client_id=data.client_id, name=data.name,
@@ -1219,8 +1156,6 @@ def close_godown(
 ):
     """Close a godown. Refused while it still holds stock."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"ok": True, "closed": True})
     firm_id = current_user.get("firm_id") or ""
     result = _loc().close_godown(_loc_db(), firm_id=firm_id,
                                  client_id=client_id, godown_id=godown_id)
@@ -1240,8 +1175,6 @@ def reopen_godown(
 ):
     """Reopen a closed godown. Does not restore it as the default."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"ok": True, "reopened": True})
     firm_id = current_user.get("firm_id") or ""
     result = _loc().reopen_godown(_loc_db(), firm_id=firm_id,
                                   client_id=client_id, godown_id=godown_id)
@@ -1260,8 +1193,6 @@ def list_batches(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, [])
     return api_response(True, _loc().list_batches(
         _loc_db(), firm_id=current_user.get("firm_id") or "",
         client_id=client_id, service_catalogue_id=service_catalogue_id))
@@ -1273,8 +1204,6 @@ def create_batch(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        return api_response(True, {"id": "mock-batch", **data.model_dump()})
     firm_id = current_user.get("firm_id") or ""
     row = _loc().create_batch(
         _loc_db(), firm_id=firm_id, client_id=data.client_id,
@@ -1306,9 +1235,6 @@ def position_detail(
         when = _date.fromisoformat(str(as_of)[:10])
     except Exception as _cause:
         raise HTTPException(status_code=422, detail="The date must be YYYY-MM-DD.") from _cause
-    if _USE_MOCK:
-        return api_response(True, {"as_of": when.isoformat(), "rows": [],
-                                   "total_value_paise": 0})
     return api_response(True, _loc().position_detail(
         _loc_db(), firm_id=current_user.get("firm_id") or "",
         client_id=client_id, as_of=when,
@@ -1328,9 +1254,6 @@ def expiry_report(
         when = _date.fromisoformat(str(as_of)[:10])
     except Exception as _cause:
         raise HTTPException(status_code=422, detail="The date must be YYYY-MM-DD.") from _cause
-    if _USE_MOCK:
-        from domain.inventory import batches as _b
-        return api_response(True, _b.expiry_report([], as_of=when).as_dict())
     return api_response(True, _loc().expiry_report(
         _loc_db(), firm_id=current_user.get("firm_id") or "",
         client_id=client_id, as_of=when))
@@ -1349,11 +1272,6 @@ def transfer_preview(
     needs a tax invoice — a decision about a document, not about stock.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        from domain.inventory import location as _loc_domain
-        return api_response(True, {"is_supply": None,
-                                   "reason": _loc_domain.REGISTRATION_NOT_RECORDED,
-                                   "same_registration": None, "gaps": []})
     result = _loc().transfer_preview(
         _loc_db(), firm_id=current_user.get("firm_id") or "",
         client_id=client_id, from_godown_id=from_godown_id,
@@ -1376,9 +1294,6 @@ def transfer_stock(
     move IS a supply and the answer says so; the tax invoice is the CA's.
     """
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        return api_response(True, {"ok": True, "quantity": data.quantity,
-                                   "value_paise": 0, "decision": {}})
     firm_id = current_user.get("firm_id") or ""
     result = _loc().transfer(
         _loc_db(), firm_id=firm_id, client_id=data.client_id,
@@ -1400,8 +1315,6 @@ def transfer_supplies(client_id: str = Query(...), current_user: dict = Depends(
     """Stock moved between two registrations of this client, the transfers still owing a tax invoice first."""
     assert_client_access(current_user, client_id)
     from services import stock_transfer_supply_service as supplies
-    if _USE_MOCK:
-        return api_response(True, supplies.nothing_listed())
     return api_response(True, supplies.listing(_loc_db(), current_user.get("firm_id") or "", client_id))
 
 
@@ -1409,8 +1322,6 @@ def transfer_supplies(client_id: str = Query(...), current_user: dict = Depends(
 def prepare_transfer_invoice(supply_id: str, data: TransferInvoiceIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """Prepare the DRAFT tax invoice for one transfer. Nothing is posted or issued: the CA numbers it and issues it."""
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        raise HTTPException(status_code=404, detail="That transfer was not found for this client.")
     from services import stock_transfer_supply_service as supplies
     made = supplies.prepare_invoice(
         _loc_db(), actor=current_user, client_id=data.client_id, supply_id=supply_id, basis=data.basis, stated_paise=data.stated_paise,

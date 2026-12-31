@@ -56,9 +56,9 @@ def _usable(db, firm_id: str, client_id: str, ids: set) -> set:
 
 
 def assert_usable(db, firm_id: str, client_id: str, account_id: Optional[str]) -> None:
-    """Refuse (422) an item's ledger that is not an active income ledger of its client. Nothing is asked for none, or in mock mode."""
+    """Refuse (422) an item's ledger that is not an active income ledger of its client. Nothing is asked for none, or with no database."""
     account_id = _text(account_id)
-    if db is None or account_id is None:
+    if account_id is None:
         return
     if account_id.lower() not in _usable(db, firm_id, client_id, {account_id}):
         raise HTTPException(status_code=422, detail="That sales ledger is not an active income ledger of this client. Choose one of the client's income ledgers.")
@@ -118,15 +118,10 @@ def put_on(db, firm_id: str, client_id: str, computed: list, stated: list, *, in
            cache: Optional[dict] = None) -> None:
     """Write each computed line's ledger onto it, from the request line at the same place in `stated`.
 
-    `db` is None in mock mode, where there is no chart to ask: a line then keeps what it named. `invoice_id` is the invoice a note is
+    `db` is None with no database, where there is no chart to ask: a line then keeps what it named. `invoice_id` is the invoice a note is
     raised against, already found to be the client's by the route. `cache` is a dict a bulk import keeps for one client, so a file costs
     one read per distinct item and per distinct ledger and not one per invoice. Refuses before anything is written."""
     named = [_text(ln.get(COLUMN)) if isinstance(ln, Mapping) else _text(getattr(ln, COLUMN, None)) for ln in stated]
-    if db is None:
-        for ln, account in zip(computed, named, strict=True):
-            ln[COLUMN] = account
-        _charges_follow_their_lines(computed)
-        return
     open_items = {str(i) for i, account in ((ln.get("service_catalogue_id"), account) for ln, account in zip(computed, named, strict=True))
                   if i and account is None}
     items = _items(db, firm_id, client_id, open_items, None if cache is None else cache.setdefault("items", {})) if open_items else {}

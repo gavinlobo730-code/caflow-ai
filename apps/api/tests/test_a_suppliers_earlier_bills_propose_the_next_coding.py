@@ -515,7 +515,6 @@ def api(monkeypatch, world):
     from routers import purchase_bills as pb
 
     db, supplier, rent = world
-    monkeypatch.setattr(pb, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     seen: list[str] = []
     monkeypatch.setattr(pb, "assert_client_access", lambda user, cid: seen.append(cid))
@@ -571,15 +570,6 @@ def test_a_role_without_accounting_read_is_refused(api):
     r = client.get("/api/purchase-bills/vendor-history",
                    params={"client_id": CLIENT, "vendor_id": supplier["id"]})
     assert r.status_code == 403
-
-
-def test_mock_mode_says_it_did_not_check_rather_than_that_there_is_no_history(monkeypatch, api):
-    from routers import purchase_bills as pb
-    client, supplier, *_ = api
-    monkeypatch.setattr(pb, "_USE_MOCK", True)
-    r = client.get("/api/purchase-bills/vendor-history",
-                   params={"client_id": CLIENT, "vendor_id": supplier["id"]})
-    assert r.json()["data"] == {"checked": False}
 
 
 def test_the_route_is_a_get_that_writes_nothing_and_calls_no_model():

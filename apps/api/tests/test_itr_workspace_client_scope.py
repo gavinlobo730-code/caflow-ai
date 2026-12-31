@@ -23,10 +23,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.itr_workspace as itr
-from domain.income_tax.computation_workspace import (
-    _MOCK_SNAPSHOTS, _MOCK_DISALLOWANCES, _MOCK_LOSSES,
-)
-from domain.income_tax.itr_workflow import _MOCK_FILINGS
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -55,15 +52,15 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    _MOCK_SNAPSHOTS.clear()
-    _MOCK_DISALLOWANCES.clear()
-    _MOCK_LOSSES.clear()
-    _MOCK_FILINGS.clear()
+    stores.TAX_COMPUTATION_SNAPSHOTS.clear()
+    stores.TAX_DISALLOWANCES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
+    stores.ITR_FILINGS.clear()
     yield
-    _MOCK_SNAPSHOTS.clear()
-    _MOCK_DISALLOWANCES.clear()
-    _MOCK_LOSSES.clear()
-    _MOCK_FILINGS.clear()
+    stores.TAX_COMPUTATION_SNAPSHOTS.clear()
+    stores.TAX_DISALLOWANCES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
+    stores.ITR_FILINGS.clear()
 
 
 def _seed(store, row_id, client_id, firm_id=FIRM, **extra):
@@ -86,7 +83,7 @@ def test_listing_snapshots_for_your_own_client_still_works(deny):
 
 
 def test_snapshot_scope_refuses_another_clients_snapshot(deny):
-    _seed(_MOCK_SNAPSHOTS, "S-THEIRS", THEIRS)
+    _seed(stores.TAX_COMPUTATION_SNAPSHOTS, "S-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as e:
         itr._assert_snapshot_scope(EXEC_USER, "S-THEIRS")
     assert e.value.status_code == 404
@@ -94,14 +91,14 @@ def test_snapshot_scope_refuses_another_clients_snapshot(deny):
 
 
 def test_snapshot_scope_returns_your_own_snapshot(deny):
-    _seed(_MOCK_SNAPSHOTS, "S-MINE", MINE)
+    _seed(stores.TAX_COMPUTATION_SNAPSHOTS, "S-MINE", MINE)
     row = itr._assert_snapshot_scope(EXEC_USER, "S-MINE")
     assert row["id"] == "S-MINE"
     assert deny == [MINE]
 
 
 def test_snapshot_scope_refuses_another_firms_snapshot_before_the_client_check(deny):
-    _seed(_MOCK_SNAPSHOTS, "S-ALIEN", "c-x", firm_id="firm-2")
+    _seed(stores.TAX_COMPUTATION_SNAPSHOTS, "S-ALIEN", "c-x", firm_id="firm-2")
     with pytest.raises(HTTPException) as e:
         itr._assert_snapshot_scope(EXEC_USER, "S-ALIEN")
     assert e.value.status_code == 404
@@ -109,7 +106,7 @@ def test_snapshot_scope_refuses_another_firms_snapshot_before_the_client_check(d
 
 
 def test_missing_and_hidden_snapshots_use_the_identical_message(deny):
-    _seed(_MOCK_SNAPSHOTS, "S-THEIRS", THEIRS)
+    _seed(stores.TAX_COMPUTATION_SNAPSHOTS, "S-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as missing:
         itr._assert_snapshot_scope(EXEC_USER, "S-NOPE")
     with pytest.raises(HTTPException) as hidden:
@@ -119,14 +116,14 @@ def test_missing_and_hidden_snapshots_use_the_identical_message(deny):
 
 
 def test_reviewing_another_clients_snapshot_is_refused(deny):
-    _seed(_MOCK_SNAPSHOTS, "S-THEIRS", THEIRS, status="draft")
+    _seed(stores.TAX_COMPUTATION_SNAPSHOTS, "S-THEIRS", THEIRS, status="draft")
     with pytest.raises(HTTPException):
         itr.review_snapshot("S-THEIRS", current_user=MANAGER_USER)
-    assert _MOCK_SNAPSHOTS["S-THEIRS"]["status"] == "draft"
+    assert stores.TAX_COMPUTATION_SNAPSHOTS["S-THEIRS"]["status"] == "draft"
 
 
 def test_reviewing_your_own_snapshot_still_works(deny):
-    _seed(_MOCK_SNAPSHOTS, "S-MINE", MINE, status="draft")
+    _seed(stores.TAX_COMPUTATION_SNAPSHOTS, "S-MINE", MINE, status="draft")
     out = itr.review_snapshot("S-MINE", current_user=MANAGER_USER)
     assert out["data"]["status"] == "reviewed"
 
@@ -147,7 +144,7 @@ def test_listing_filings_for_your_own_client_still_works(deny):
 
 
 def test_filing_scope_refuses_another_clients_filing(deny):
-    _seed(_MOCK_FILINGS, "F-THEIRS", THEIRS)
+    _seed(stores.ITR_FILINGS, "F-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as e:
         itr._assert_filing_scope(EXEC_USER, "F-THEIRS")
     assert e.value.status_code == 404
@@ -155,13 +152,13 @@ def test_filing_scope_refuses_another_clients_filing(deny):
 
 
 def test_filing_scope_returns_your_own_filing(deny):
-    _seed(_MOCK_FILINGS, "F-MINE", MINE)
+    _seed(stores.ITR_FILINGS, "F-MINE", MINE)
     row = itr._assert_filing_scope(EXEC_USER, "F-MINE")
     assert row["id"] == "F-MINE"
 
 
 def test_filing_scope_refuses_another_firms_filing_before_the_client_check(deny):
-    _seed(_MOCK_FILINGS, "F-ALIEN", "c-x", firm_id="firm-2")
+    _seed(stores.ITR_FILINGS, "F-ALIEN", "c-x", firm_id="firm-2")
     with pytest.raises(HTTPException) as e:
         itr._assert_filing_scope(EXEC_USER, "F-ALIEN")
     assert e.value.status_code == 404
@@ -169,7 +166,7 @@ def test_filing_scope_refuses_another_firms_filing_before_the_client_check(deny)
 
 
 def test_missing_and_hidden_filings_use_the_identical_message(deny):
-    _seed(_MOCK_FILINGS, "F-THEIRS", THEIRS)
+    _seed(stores.ITR_FILINGS, "F-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as missing:
         itr._assert_filing_scope(EXEC_USER, "F-NOPE")
     with pytest.raises(HTTPException) as hidden:
@@ -179,24 +176,24 @@ def test_missing_and_hidden_filings_use_the_identical_message(deny):
 
 
 def test_transitioning_another_clients_filing_is_refused(deny):
-    _seed(_MOCK_FILINGS, "F-THEIRS", THEIRS, status="draft")
+    _seed(stores.ITR_FILINGS, "F-THEIRS", THEIRS, status="draft")
     with pytest.raises(HTTPException):
         itr.transition_filing("F-THEIRS", itr.TransitionFilingRequest(new_status="review"),
                               current_user=MANAGER_USER)
-    assert _MOCK_FILINGS["F-THEIRS"]["status"] == "draft"
+    assert stores.ITR_FILINGS["F-THEIRS"]["status"] == "draft"
 
 
 def test_acknowledging_another_clients_filing_is_refused(deny):
-    _seed(_MOCK_FILINGS, "F-THEIRS", THEIRS, status="ready_for_filing")
+    _seed(stores.ITR_FILINGS, "F-THEIRS", THEIRS, status="ready_for_filing")
     with pytest.raises(HTTPException):
         itr.record_acknowledgement(
             "F-THEIRS", itr.AcknowledgementRequest(acknowledgement_number="ACK1", filing_date="2026-07-31"),
             current_user=MANAGER_USER)
-    assert _MOCK_FILINGS["F-THEIRS"]["status"] == "ready_for_filing"
+    assert stores.ITR_FILINGS["F-THEIRS"]["status"] == "ready_for_filing"
 
 
 def test_acknowledging_your_own_filing_still_works(deny):
-    _seed(_MOCK_FILINGS, "F-MINE", MINE, status="ready_for_filing")
+    _seed(stores.ITR_FILINGS, "F-MINE", MINE, status="ready_for_filing")
     out = itr.record_acknowledgement(
         "F-MINE", itr.AcknowledgementRequest(acknowledgement_number="ACK1", filing_date="2026-07-31"),
         current_user=MANAGER_USER)
@@ -218,7 +215,7 @@ def test_listing_disallowances_for_your_own_client_still_works(deny):
 
 
 def test_disallowance_scope_refuses_another_clients_row(deny):
-    _seed(_MOCK_DISALLOWANCES, "D-THEIRS", THEIRS)
+    _seed(stores.TAX_DISALLOWANCES, "D-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as e:
         itr._assert_disallowance_scope(EXEC_USER, "D-THEIRS")
     assert e.value.status_code == 404
@@ -226,7 +223,7 @@ def test_disallowance_scope_refuses_another_clients_row(deny):
 
 
 def test_disallowance_scope_refuses_another_firms_row_before_the_client_check(deny):
-    _seed(_MOCK_DISALLOWANCES, "D-ALIEN", "c-x", firm_id="firm-2")
+    _seed(stores.TAX_DISALLOWANCES, "D-ALIEN", "c-x", firm_id="firm-2")
     with pytest.raises(HTTPException) as e:
         itr._assert_disallowance_scope(EXEC_USER, "D-ALIEN")
     assert e.value.status_code == 404
@@ -234,7 +231,7 @@ def test_disallowance_scope_refuses_another_firms_row_before_the_client_check(de
 
 
 def test_missing_and_hidden_disallowances_use_the_identical_message(deny):
-    _seed(_MOCK_DISALLOWANCES, "D-THEIRS", THEIRS)
+    _seed(stores.TAX_DISALLOWANCES, "D-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as missing:
         itr._assert_disallowance_scope(EXEC_USER, "D-NOPE")
     with pytest.raises(HTTPException) as hidden:
@@ -244,15 +241,15 @@ def test_missing_and_hidden_disallowances_use_the_identical_message(deny):
 
 
 def test_updating_another_clients_disallowance_status_is_refused(deny):
-    _seed(_MOCK_DISALLOWANCES, "D-THEIRS", THEIRS, status="pending")
+    _seed(stores.TAX_DISALLOWANCES, "D-THEIRS", THEIRS, status="pending")
     with pytest.raises(HTTPException):
         itr.update_disallowance_status("D-THEIRS", itr.DisallowanceStatusRequest(status="accepted"),
                                        current_user=MANAGER_USER)
-    assert _MOCK_DISALLOWANCES["D-THEIRS"]["status"] == "pending"
+    assert stores.TAX_DISALLOWANCES["D-THEIRS"]["status"] == "pending"
 
 
 def test_updating_your_own_disallowance_status_still_works(deny):
-    _seed(_MOCK_DISALLOWANCES, "D-MINE", MINE, status="pending")
+    _seed(stores.TAX_DISALLOWANCES, "D-MINE", MINE, status="pending")
     out = itr.update_disallowance_status("D-MINE", itr.DisallowanceStatusRequest(status="accepted"),
                                          current_user=MANAGER_USER)
     assert out["data"]["status"] == "accepted"
@@ -287,7 +284,7 @@ def test_listing_bf_losses_for_your_own_client_still_works(deny):
 
 
 def test_bf_loss_scope_refuses_another_clients_row(deny):
-    _seed(_MOCK_LOSSES, "L-THEIRS", THEIRS)
+    _seed(stores.BROUGHT_FORWARD_LOSSES, "L-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as e:
         itr._assert_bf_loss_scope(EXEC_USER, "L-THEIRS")
     assert e.value.status_code == 404
@@ -295,7 +292,7 @@ def test_bf_loss_scope_refuses_another_clients_row(deny):
 
 
 def test_bf_loss_scope_refuses_another_firms_row_before_the_client_check(deny):
-    _seed(_MOCK_LOSSES, "L-ALIEN", "c-x", firm_id="firm-2")
+    _seed(stores.BROUGHT_FORWARD_LOSSES, "L-ALIEN", "c-x", firm_id="firm-2")
     with pytest.raises(HTTPException) as e:
         itr._assert_bf_loss_scope(EXEC_USER, "L-ALIEN")
     assert e.value.status_code == 404
@@ -303,7 +300,7 @@ def test_bf_loss_scope_refuses_another_firms_row_before_the_client_check(deny):
 
 
 def test_missing_and_hidden_bf_losses_use_the_identical_message(deny):
-    _seed(_MOCK_LOSSES, "L-THEIRS", THEIRS)
+    _seed(stores.BROUGHT_FORWARD_LOSSES, "L-THEIRS", THEIRS)
     with pytest.raises(HTTPException) as missing:
         itr._assert_bf_loss_scope(EXEC_USER, "L-NOPE")
     with pytest.raises(HTTPException) as hidden:
@@ -322,29 +319,29 @@ def audited(monkeypatch):
 
 
 def test_recording_a_year_on_another_clients_loss_is_refused_and_writes_nothing(deny, audited):
-    _seed(_MOCK_LOSSES, "L-THEIRS", THEIRS,
+    _seed(stores.BROUGHT_FORWARD_LOSSES, "L-THEIRS", THEIRS,
          utilized_amount_paise=0, remaining_amount_paise=100000, original_amount_paise=100000, utilisations={})
     with pytest.raises(HTTPException) as e:
         itr.record_year_use("L-THEIRS", itr.YearUseRequest(financial_year="2024-25", amount_paise=5000, reason="x"),
                             current_user=EXEC_USER)
     assert e.value.status_code == 404
-    assert _MOCK_LOSSES["L-THEIRS"]["utilized_amount_paise"] == 0 and audited == []
+    assert stores.BROUGHT_FORWARD_LOSSES["L-THEIRS"]["utilized_amount_paise"] == 0 and audited == []
 
 
 def test_taking_back_a_use_on_another_clients_loss_is_refused_and_writes_nothing(deny, audited):
     held = {"manual:2024-25": {"financial_year": "2024-25", "amount_paise": 5000, "return_type": "manual"}}
-    _seed(_MOCK_LOSSES, "L-THEIRS", THEIRS,
+    _seed(stores.BROUGHT_FORWARD_LOSSES, "L-THEIRS", THEIRS,
          utilized_amount_paise=5000, remaining_amount_paise=95000, original_amount_paise=100000, utilisations=held)
     with pytest.raises(HTTPException) as e:
         itr.take_back_loss_use("L-THEIRS", "manual:2024-25", itr.TakeBackRequest(reason="x"), current_user=EXEC_USER)
     assert e.value.status_code == 404
-    assert _MOCK_LOSSES["L-THEIRS"]["utilisations"] == held and audited == []
+    assert stores.BROUGHT_FORWARD_LOSSES["L-THEIRS"]["utilisations"] == held and audited == []
 
 
 def test_recording_a_year_on_your_own_loss_still_works(deny, audited):
-    _seed(_MOCK_LOSSES, "L-MINE", MINE,
+    _seed(stores.BROUGHT_FORWARD_LOSSES, "L-MINE", MINE,
          utilized_amount_paise=0, remaining_amount_paise=100000, original_amount_paise=100000, utilisations={})
     out = itr.record_year_use("L-MINE", itr.YearUseRequest(financial_year="2024-25", amount_paise=5000, reason="Filed on the portal"),
                               current_user=EXEC_USER)
     assert out["data"]["state"] == "written" and out["data"]["recorded_paise"] == 5000
-    assert _MOCK_LOSSES["L-MINE"]["utilized_amount_paise"] == 5000 and len(audited) == 1
+    assert stores.BROUGHT_FORWARD_LOSSES["L-MINE"]["utilized_amount_paise"] == 5000 and len(audited) == 1

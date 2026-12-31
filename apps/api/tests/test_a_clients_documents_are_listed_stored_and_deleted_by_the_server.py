@@ -23,8 +23,13 @@ import io
 import pytest
 from fastapi import HTTPException, UploadFile
 from fastapi.testclient import TestClient
+from tests import stores
 
 import routers.client_documents as cd
+
+ITS_MEMBERS = {"firm-001": ["Partner-1", "Manager-1", "Executive-1", "Reviewer-1"]}
+
+ITS_CLIENTS = {"firm-001": ["11111111-2222-3333-4444-555555555555"]}
 
 FIRM, OTHER_FIRM = "firm-001", "firm-002"
 CLIENT, OTHER_CLIENT = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
@@ -207,13 +212,12 @@ def world(monkeypatch):
     # names. `server_storage` stays as a second name for the same object so the clean-up tests read as they always did.
     storage = server_storage = _Storage("server", timeline)
     events: list[tuple] = []
-    monkeypatch.setattr(cd, "_USE_MOCK", False)
     monkeypatch.setattr(cd, "_db", lambda: db)
     # The REAL door runs (`core/storage_door`), over a server client whose bucket is the recorder below: so the folder rule is
     # exercised by every test here and not stubbed out.
     import core.supabase_client as sc
     buckets: list[str] = []
-    server = type("S", (), {"storage": type("St", (), {"from_": staticmethod(lambda b: (buckets.append(b), storage)[1])})})()
+    server = type("S", (), {"table": stores.beside(db).table, "storage": type("St", (), {"from_": staticmethod(lambda b: (buckets.append(b), storage)[1])})})()
     monkeypatch.setattr(sc, "get_service_supabase", lambda: server)
     monkeypatch.setattr(cd, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(cd, "assert_partner_for_internal_id", lambda *a, **k: None)
@@ -603,23 +607,6 @@ def test_a_new_version_with_no_category_takes_its_parents_and_an_explicit_one_wi
 
 
 # ── the two payload literals ─────────────────────────────────────────────────────────────────────────────────────────
-
-def test_the_two_payload_literals_do_not_drift():
-    """The mock branch's row and the live INSERT are two literals on purpose (the column guard reads the source for the
-    columns a query names, and an insert of a NAME is invisible to it). They must carry the same columns, or the in-memory
-    twin stops being a picture of what the database receives."""
-    import ast
-    import inspect
-    import textwrap
-
-    tree = ast.parse(textwrap.dedent(inspect.getsource(cd.upload_client_document)))
-    literals = [n for n in ast.walk(tree) if isinstance(n, ast.Dict)
-                and any(isinstance(k, ast.Constant) and k.value == "uploaded_by" for k in n.keys)]
-    assert len(literals) == 2, "the upload route must hold exactly the mock row and the insert payload"
-    keys = [{k.value for k in lit.keys if isinstance(k, ast.Constant)} for lit in literals]
-    assert keys[0] - {"id", "created_at"} == keys[1] - {"id", "created_at"}
-    assert {"firm_id", "client_id", "file_path", "uploaded_by", "version", "financial_year"} <= keys[1]
-
 
 # ── in front of the app: who may do what ─────────────────────────────────────────────────────────────────────────────
 

@@ -6,7 +6,6 @@ versioned snapshots for audit trail and sign-off.
 Reference: Companies Act 2013, Schedule III.
 All monetary values: integer paise (BIGINT). Never float.
 """
-import os
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -22,10 +21,9 @@ from domain.reporting.year_end_lines import (
     schedule_line_for_account, statutory_schedule_bucket,
 )
 # M2 audit finding: every endpoint below resolved its engagement by firm_id
-# alone (_get_engagement, live mode) or not at all (_mock_engagement_meta,
-# mock mode — checked existence only, not even firm_id); list_versions and
+# alone (_get_engagement); list_versions and
 # get_version didn't resolve the engagement at all, applying only an inline
-# firm_id filter in live mode and no tenancy check whatsoever in mock mode.
+# firm_id filter.
 # Delegates to year_end.py's own _assert_engagement_scope rather than a
 # fourth copy of the same check (year_end_reviews.py, year_end_checklist.py
 # already delegate the same way) — also closes the same
@@ -33,7 +31,6 @@ from domain.reporting.year_end_lines import (
 # elsewhere in this sweep.
 from routers.year_end import _assert_engagement_scope
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 router = APIRouter(prefix="/year-end", tags=["year-end-statements"])
 
@@ -41,11 +38,6 @@ _VALID_SCHEDULE_TYPES = {
     "cash_bank", "receivables", "payables",
     "fixed_assets", "gst", "tds", "loans",
 }
-
-# ── Mock version store ────────────────────────────────────────────────────────
-# engagement_id → list of version snapshots
-_MOCK_VERSIONS: dict[str, list[dict]] = {}
-
 
 # ── Request models ────────────────────────────────────────────────────────────
 
@@ -73,9 +65,8 @@ def get_financial_statements(
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
     supabase: Any = None
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        supabase = get_supabase()
+    from core.supabase_client import get_supabase
+    supabase = get_supabase()
 
     try:
         statements = generate_financial_statements(
@@ -109,9 +100,8 @@ def create_snapshot(
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
     supabase: Any = None
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        supabase = get_supabase()
+    from core.supabase_client import get_supabase
+    supabase = get_supabase()
 
     try:
         statements = generate_financial_statements(
@@ -131,18 +121,14 @@ def create_snapshot(
     version_id = str(uuid.uuid4())
 
     # Auto-increment version number
-    if _USE_MOCK:
-        existing_versions = _MOCK_VERSIONS.get(engagement_id, [])
-        version_number = len(existing_versions) + 1
-    else:
-        count_res = (
-            supabase
-            .table("financial_statement_versions")
-            .select("id", count="exact")
-            .eq("engagement_id", engagement_id)
-            .execute()
-        )
-        version_number = (count_res.count or 0) + 1
+    count_res = (
+        supabase
+        .table("financial_statement_versions")
+        .select("id", count="exact")
+        .eq("engagement_id", engagement_id)
+        .execute()
+    )
+    version_number = (count_res.count or 0) + 1
 
     snapshot = {
         "id":                version_id,
@@ -158,10 +144,6 @@ def create_snapshot(
         "created_by":        current_user.get("auth_user_id"),
         "created_at":        now,
     }
-
-    if _USE_MOCK:
-        _MOCK_VERSIONS.setdefault(engagement_id, []).append(snapshot)
-        return api_response(True, snapshot)
 
     result = supabase.table("financial_statement_versions").insert(snapshot).execute()
     created = result.data[0]
@@ -185,9 +167,6 @@ def list_versions(
     # mode had no tenancy check whatsoever.
     _assert_engagement_scope(current_user, engagement_id)
 
-    if _USE_MOCK:
-        return api_response(True, _MOCK_VERSIONS.get(engagement_id, []))
-
     from core.supabase_client import get_supabase
     db = get_supabase()
     rows = (
@@ -210,13 +189,6 @@ def get_version(
 ):
     # M2 audit finding: never resolved the engagement at all.
     _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        versions = _MOCK_VERSIONS.get(engagement_id, [])
-        ver = next((v for v in versions if v["id"] == version_id), None)
-        if not ver:
-            raise HTTPException(status_code=404, detail="Version not found")
-        return api_response(True, ver)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -264,94 +236,6 @@ def get_schedule(
     # checked at all (mock) — never checked the caller's assignment to its
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
-
-    # Mock schedule data — all values in integer paise
-    mock_schedules: dict = {
-        "cash_bank": {
-            "schedule_type": "cash_bank",
-            "line_items": [
-                {"description": "Cash in Hand",         "amount_paise": 10_000_00},
-                {"description": "Current Account - SBI","amount_paise": 40_000_00},
-            ],
-            "total_paise": 50_000_00,
-        },
-        "receivables": {
-            "schedule_type": "receivables",
-            "line_items": [
-                {"description": "Outstanding > 6 months", "amount_paise": 15_000_00},
-                {"description": "Outstanding < 6 months", "amount_paise": 45_000_00},
-            ],
-            "total_paise": 60_000_00,
-        },
-        "payables": {
-            "schedule_type": "payables",
-            "line_items": [
-                {"description": "MSME Creditors",      "amount_paise": 10_000_00},
-                {"description": "Other Creditors",     "amount_paise": 15_000_00},
-            ],
-            "total_paise": 25_000_00,
-        },
-        "fixed_assets": {
-            "schedule_type": "fixed_assets",
-            "line_items": [
-                {
-                    "description":           "Plant & Machinery",
-                    "gross_block_paise":      80_000_00,
-                    "accumulated_dep_paise":  0,
-                    "net_block_paise":        80_000_00,
-                },
-            ],
-            "total_net_block_paise": 80_000_00,
-        },
-        "gst": {
-            "schedule_type": "gst",
-            "line_items": [
-                {"description": "IGST Payable",  "amount_paise": 2_000_00},
-                {"description": "CGST Payable",  "amount_paise": 1_000_00},
-                {"description": "SGST Payable",  "amount_paise": 1_000_00},
-                {"description": "GST Input ITC", "amount_paise": 500_00},
-            ],
-            "net_gst_payable_paise": 3_500_00,
-        },
-        "tds": {
-            "schedule_type": "tds",
-            "line_items": [
-                {"description": "TDS Payable - 194C", "amount_paise": 500_00},
-                {"description": "TDS Receivable",     "amount_paise": 300_00},
-            ],
-            "net_tds_payable_paise": 200_00,
-        },
-        "loans": {
-            "schedule_type": "loans",
-            "line_items": [
-                {"description": "Term Loan - HDFC Bank", "amount_paise": 30_000_00, "category": "secured"},
-            ],
-            "total_paise": 30_000_00,
-        },
-    }
-
-    if _USE_MOCK:
-        # ONE SHAPE, MOCK AND LIVE (FA-09). The mock branch answered with a
-        # per-schedule shape of its own — `net_gst_payable_paise` here,
-        # `total_net_block_paise` there, `total_paise` elsewhere, and a
-        # `category` key on one line type — while the live branch always
-        # answers `line_items` + `total_paise` + `gaps`. A caller written
-        # against either was wrong about the other, and the SCREEN could not be
-        # written against both. The mock figures are kept; only the envelope is
-        # made the live one, and each schedule's own total is summed from its
-        # own lines rather than restated.
-        mock = mock_schedules.get(schedule_type, {"line_items": []})
-        lines = list(mock.get("line_items", []))
-        return api_response(True, {
-            "engagement_id":  engagement_id,
-            "financial_year": eng.get("financial_year", ""),
-            "schedule_type":  schedule_type,
-            "line_items":     lines,
-            "total_paise":    sum(int(l.get("amount_paise") or
-                                      l.get("net_block_paise") or 0)
-                                  for l in lines),
-            "gaps":           [],
-        })
 
     from core.supabase_client import get_supabase
     db = get_supabase()

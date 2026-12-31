@@ -35,7 +35,6 @@ import core.supabase_client as sc
 import routers.tds_workspace as tw
 from domain import compliance_record_service as crs
 from domain.tds.section_rates import quarter_dates
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from routers.tds_workspace import (
     CreateReturnRequest, UpdateReturnStatusRequest, create_return, update_return_status,
@@ -43,8 +42,10 @@ from routers.tds_workspace import (
 from services import obligation_closure
 from services import tds_return_closes_obligation as closes
 from tests._route_answer import answer
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@f.test", "role": "Partner"}
 FY = "2025-26"
 STATED, PRN = "2025-10-28", "PRN2526Q2000042"
@@ -52,9 +53,8 @@ STATED, PRN = "2025-10-28", "PRN2526Q2000042"
 
 @pytest.fixture(autouse=True)
 def world(monkeypatch):
-    assert tw._USE_MOCK, "this file drives the handlers in their in-memory mode"
-    tw._MOCK_RETURNS.clear()
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.TDS_RETURNS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(tw, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(tw.timeline_service, "log_timeline_event", lambda *a, **k: None)
     import services.audit_service as au
@@ -62,8 +62,8 @@ def world(monkeypatch):
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield
-    tw._MOCK_RETURNS.clear()
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.TDS_RETURNS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _obligation(kind="TDS26Q", quarter="Q2", fy=FY, status="Not Started", client=CLIENT, ctype="TDS", firm=FIRM, **extra):
@@ -95,7 +95,7 @@ def _approve(row, **extra):
 
 def _file(row, *, day=STATED, prn=PRN, approved=True, **extra):
     """Mark the statement filed, approving it first (a statement is filed from CA approved) unless told it already is."""
-    if approved and tw._MOCK_RETURNS[row["id"]]["status"] in ("pending", "prepared"):
+    if approved and stores.TDS_RETURNS[row["id"]]["status"] in ("pending", "prepared"):
         _approve(row, acknowledge_incomplete=extra.get("acknowledge_incomplete", False))
     return answer(update_return_status, row["id"], UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=prn, ack_number="ACK-1", filing_date=day, **extra), PARTNER)
@@ -118,7 +118,7 @@ def test_a_date_that_is_not_a_date_is_refused_in_the_doors_own_words_and_nothing
     assert out["success"] is False and out["status_code"] == 422
     assert "The filing date is not a date: write it as YYYY-MM-DD." in out["error"] and "receipt" in out["error"]
     assert "filed_date" not in out["error"].replace("filing_date", "")
-    stored = tw._MOCK_RETURNS[row["id"]]
+    stored = stores.TDS_RETURNS[row["id"]]
     assert stored["status"] == "ca_approved" and not stored.get("prn") and not stored.get("filed_at")
     assert _now(obligation)["status"] == "Not Started"
 
@@ -127,8 +127,8 @@ def test_a_filing_date_in_the_future_is_refused_in_the_doors_own_words():
     row = _statement()
     out = _file(row, day="2999-01-01")
     assert out["success"] is False and out["status_code"] == 422 and "is after today's date in India" in out["error"] and "filing_date" not in out["error"]
-    assert tw._MOCK_RETURNS[row["id"]]["status"] == "ca_approved"
-    assert not tw._MOCK_RETURNS[row["id"]].get("filed_at")
+    assert stores.TDS_RETURNS[row["id"]]["status"] == "ca_approved"
+    assert not stores.TDS_RETURNS[row["id"]].get("filed_at")
 
 
 def test_a_date_written_another_valid_way_is_stored_in_the_one_spelling():
@@ -156,7 +156,7 @@ def test_marking_a_statement_filed_without_a_date_is_refused_and_nothing_is_file
         status="filed", ca_approved=True, prn=PRN), PARTNER)
     assert out["success"] is False and out["status_code"] == 422
     assert "date the statement was filed" in out["error"] and "never defaulted" in out["error"]
-    assert tw._MOCK_RETURNS[row["id"]]["status"] == "ca_approved" and not tw._MOCK_RETURNS[row["id"]].get("prn")
+    assert stores.TDS_RETURNS[row["id"]]["status"] == "ca_approved" and not stores.TDS_RETURNS[row["id"]].get("prn")
     assert _now(obligation)["status"] == "Not Started"
 
 
@@ -182,7 +182,7 @@ def test_a_statement_cannot_have_been_filed_before_its_quarter_ended():
     out = _file(row, day="2025-09-29")
     assert out["success"] is False and out["status_code"] == 409
     assert "before the quarter ended on 30 Sep 2025" in out["error"] and "Q2" in out["error"]
-    assert tw._MOCK_RETURNS[row["id"]]["status"] == "ca_approved" and not tw._MOCK_RETURNS[row["id"]].get("prn")
+    assert stores.TDS_RETURNS[row["id"]]["status"] == "ca_approved" and not stores.TDS_RETURNS[row["id"]].get("prn")
     assert _now(obligation)["status"] == "Not Started"
 
 
@@ -221,7 +221,7 @@ def test_a_statement_that_was_never_approved_cannot_be_marked_filed(before):
     out = _file(row, approved=False)
     assert out["success"] is False and out["status_code"] == 409
     assert "CA approved" in out["error"] and before in out["error"]
-    stored = tw._MOCK_RETURNS[row["id"]]
+    stored = stores.TDS_RETURNS[row["id"]]
     assert stored["status"] == before and not stored.get("prn") and not stored.get("ca_approved_by")
     assert _now(obligation)["status"] == "Not Started"
 
@@ -229,7 +229,7 @@ def test_a_statement_that_was_never_approved_cannot_be_marked_filed(before):
 def test_a_filed_statement_always_carries_who_approved_it_and_when():
     row = _statement()
     assert _file(row)["success"] is True
-    stored = tw._MOCK_RETURNS[row["id"]]
+    stored = stores.TDS_RETURNS[row["id"]]
     assert stored["ca_approved_by"] == PARTNER["id"] and stored["ca_approved_at"]
 
 
@@ -238,12 +238,12 @@ def test_a_filed_statement_always_carries_who_approved_it_and_when():
 def test_a_filed_statement_cannot_be_moved_back(step):
     row = _statement()
     assert _file(row)["success"] is True
-    before = dict(tw._MOCK_RETURNS[row["id"]])
+    before = dict(stores.TDS_RETURNS[row["id"]])
     out = answer(update_return_status, row["id"], UpdateReturnStatusRequest(status=step, ca_approved=True,
                                                                     acknowledge_incomplete=True), PARTNER)
     assert out["success"] is False and out["status_code"] == 409
     assert f"PRN {PRN}" in out["error"] and "correction statement on TRACES" in out["error"]
-    assert tw._MOCK_RETURNS[row["id"]] == before
+    assert stores.TDS_RETURNS[row["id"]] == before
 
 
 def test_a_second_filed_is_still_the_duplicate_it_was():
@@ -251,7 +251,7 @@ def test_a_second_filed_is_still_the_duplicate_it_was():
     _file(row)
     out = _file(row, prn="ANOTHER-PRN", day="2025-10-29")
     assert out["success"] is False and out["status_code"] == 409 and "already been filed" in out["error"]
-    assert tw._MOCK_RETURNS[row["id"]]["prn"] == PRN
+    assert stores.TDS_RETURNS[row["id"]]["prn"] == PRN
 
 
 # ── 3. an update that matched no row ────────────────────────────────────────
@@ -290,15 +290,13 @@ class _OneStatementDatabase:
         self.updates, self.selected, self.read_filters, self.update_filters = [], [], [], []
 
     def table(self, name):
-        assert name == "tds_returns"
-        return _Chain(self, "select")
+        return _Chain(self, "select") if name == "tds_returns" else stores.OF_THE_TEST.table(name)
 
 
 def _against_a_database(monkeypatch, *, update_matches):
     row = {"id": "r-1", "client_id": CLIENT, "status": "ca_approved", "deductee_count": 1, "quarter_end": "2025-09-30",
            "return_type": "26Q", "quarter": "Q2", "financial_year": FY, "prn": None}
     db = _OneStatementDatabase(row, update_matches=update_matches)
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     return db
 

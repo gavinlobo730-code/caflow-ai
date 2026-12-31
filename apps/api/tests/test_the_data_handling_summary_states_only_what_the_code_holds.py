@@ -70,6 +70,10 @@ from tests._marketing_copy import MARKETING, blank_class_names, blank_comments, 
 from tests._marketing_vocabulary import topics_of
 from tests.health_double import StoredScoresFrom
 from core.brand import as_read
+from tests import stores
+
+ITS_MEMBERS = {"f1": ["u1"]}
+
 
 API = Path(__file__).resolve().parents[1]
 REPO = API.parents[1]
@@ -1019,14 +1023,12 @@ def test_a_sign_in_is_recorded_with_its_address_and_browser_and_read_by_partners
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    import repositories.login_events_repository as le
-    import repositories.login_sessions_repository as ls
     import routers.identity as idmod
     from core.auth import get_current_user
     from core.permissions import PERMISSIONS, Role
 
-    le._MOCK_EVENTS.clear()
-    ls._MOCK_ROWS.clear()
+    stores.LOGIN_EVENTS.clear()
+    stores.LOGIN_SESSIONS.clear()
     monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
     monkeypatch.setattr(idmod.login_devices_service, "user_repo", type("U", (), {"find_all": staticmethod(lambda firm_id=None: [])}))
     app = FastAPI()
@@ -1038,10 +1040,10 @@ def test_a_sign_in_is_recorded_with_its_address_and_browser_and_read_by_partners
         "/api/identity/login-event", json={"event": "login"},
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36", "X-Forwarded-For": "203.0.113.9"})
     assert r.status_code == 200
-    (event,) = le._MOCK_EVENTS
+    (event,) = stores.LOGIN_EVENTS
     assert event["ip"] == "203.0.113.9" and "Chrome" in event["user_agent"] and event["event"] == "login"
-    le._MOCK_EVENTS.clear()
-    ls._MOCK_ROWS.clear()
+    stores.LOGIN_EVENTS.clear()
+    stores.LOGIN_SESSIONS.clear()
 
     readers = {role.value if hasattr(role, "value") else str(role) for role in PERMISSIONS["team"]["read"]}
     assert readers == {Role.PARTNER.value, Role.MANAGER.value}, (

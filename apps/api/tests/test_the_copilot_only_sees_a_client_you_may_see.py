@@ -37,6 +37,7 @@ from domain.ai.client_brief import build_client_brief
 API = pathlib.Path(__file__).resolve().parent.parent
 
 FIRM = "firm-1"
+ITS_MEMBERS = {FIRM: ["u1"]}
 MINE, THEIRS = "client-mine", "client-theirs"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Executive"}
 

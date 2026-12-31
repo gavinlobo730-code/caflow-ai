@@ -11,6 +11,8 @@ Roles: Partner > Manager > Executive > Reviewer > Client.
 from core.permissions import can, is_at_least
 from core.authz import is_firmwide, can_access_client
 
+ITS_CLIENTS = {"F": ["ANY-CLIENT"], "G": ["ANOTHER-FIRMS"]}
+
 
 PARTNER, MANAGER, EXEC, REVIEWER, CLIENT = "Partner", "Manager", "Executive", "Reviewer", "Client"
 STAFF = [PARTNER, MANAGER, EXEC, REVIEWER]
@@ -125,6 +127,6 @@ def test_only_partner_is_firmwide():
 
 
 def test_firmwide_can_access_any_client():
-    # Partner (firm-wide) may access any client; mock/dev is permissive for others
-    # (real assignment enforcement runs against the live DB / RLS).
-    assert can_access_client({"role": PARTNER}, "ANY-CLIENT") is True
+    # Partner (firm-wide) may access any client OF THE FIRM, and nobody a client that is not one of its own.
+    assert can_access_client({"role": PARTNER, "firm_id": "F"}, "ANY-CLIENT") is True
+    assert can_access_client({"role": PARTNER, "firm_id": "F"}, "ANOTHER-FIRMS") is False

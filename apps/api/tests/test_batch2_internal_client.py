@@ -14,7 +14,7 @@ from fastapi import HTTPException
 
 import services.internal_client_service as ics
 from repositories.client_repository import client_repo
-from mock_data import MOCK_CLIENTS
+from tests import stores
 
 PARTNER = {"firm_id": "F1", "role": "Partner"}
 STAFF = {"firm_id": "F1", "role": "Executive"}
@@ -69,7 +69,7 @@ def test_g4_the_practices_own_payroll_is_the_partners_alone(monkeypatch):
 def test_g2_repo_excludes_internal_by_default():
     marker = {"id": "__int_test__", "client_name": "Z Internal",
               "is_internal": True, "status": "active"}
-    MOCK_CLIENTS.append(marker)
+    stores.CLIENTS_ROWS.append(marker)
     try:
         default_ids = [c["id"] for c in client_repo.find_all()]
         assert "__int_test__" not in default_ids, "internal client must be excluded by default (G2)"
@@ -79,4 +79,4 @@ def test_g2_repo_excludes_internal_by_default():
         base = client_repo.count()
         assert base == len(default_ids)
     finally:
-        MOCK_CLIENTS.remove(marker)
+        stores.CLIENTS_ROWS.remove(marker)

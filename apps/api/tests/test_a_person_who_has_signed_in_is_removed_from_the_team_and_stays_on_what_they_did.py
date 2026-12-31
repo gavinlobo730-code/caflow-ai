@@ -15,8 +15,6 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import repositories.assignment_repository as ar
-import repositories.login_events_repository as le
 import repositories.user_repository as ur
 import routers.identity as idmod
 from core.auth import get_current_user
@@ -24,6 +22,7 @@ from domain.firm import team_removal as rule
 from routers.identity import router as identity_router
 from routers.team import router as team_router
 from services import email_service, team_removal_service, user_permission_service
+from tests import stores
 
 PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "p@f", "auth_user_id": "auth-p", "full_name": "Priya Shah"}
 MANAGER = {"id": "m", "firm_id": "F1", "role": "Manager", "email": "m@f", "auth_user_id": "auth-m"}
@@ -39,11 +38,8 @@ def _member(uid, role="Executive", auth=True, firm="F1", **more):
 def team(monkeypatch):
     rows = [_member("p", "Partner"), _member("m", "Manager"), _member("j", email="Joy@f"), _member("other", firm="F2"),
             _member("asked", auth=False, status="invited", invite_token="h", invite_expires_at="2099-01-01T00:00:00+00:00")]
-    monkeypatch.setattr(ur, "_USE_MOCK", True)
-    monkeypatch.setattr(ur, "MOCK_TEAM_MEMBERS", rows, raising=False)
-    monkeypatch.setattr(ur, "_mock_in_firm", lambda u, firm_id: u.get("firm_id") == firm_id)
-    monkeypatch.setattr(ar, "_USE_MOCK", True)
-    monkeypatch.setattr(ar, "_MOCK_ASSIGNMENTS", [{"firm_id": "F1", "user_id": "j", "client_id": c} for c in ("c1", "c2")]
+    stores.USERS.hold(rows)
+    stores.USER_CLIENT_ASSIGNMENTS.hold([{"firm_id": "F1", "user_id": "j", "client_id": c} for c in ("c1", "c2")]
                         + [{"firm_id": "F1", "user_id": "m", "client_id": "c1"}])
     audit: list[tuple] = []
     monkeypatch.setattr(idmod, "log_event", lambda *a, **k: audit.append((a[3], k)))
@@ -52,9 +48,9 @@ def team(monkeypatch):
     mails: list[tuple] = []
     monkeypatch.setattr(email_service, "send_back_on_the_team", lambda to, **k: mails.append((to, k)) or True)
     monkeypatch.setattr(email_service, "send_firm_invite", lambda to, **k: mails.append((to, k)) or True)
-    le._MOCK_EVENTS.clear()
+    stores.LOGIN_EVENTS.clear()
     yield {"rows": rows, "audit": audit, "cleared": cleared, "mails": mails}
-    le._MOCK_EVENTS.clear()
+    stores.LOGIN_EVENTS.clear()
 
 
 def _client(user):
@@ -76,7 +72,7 @@ def test_a_person_who_signed_in_is_taken_off_the_team_and_their_row_stays(team):
     row = _row(team, "j")
     assert row["deleted_at"] and row["is_active"] is False and row["sessions_revoked_at"], "access or a session of theirs is left"
     assert row["full_name"] == "J Name" and row["auth_user_id"] == "auth-j", "what names them on the records was taken away"
-    assert ar._MOCK_ASSIGNMENTS == [{"firm_id": "F1", "user_id": "m", "client_id": "c1"}], "their clients stay with them, or somebody else lost one"
+    assert [(r["firm_id"], r["user_id"], r["client_id"]) for r in stores.USER_CLIENT_ASSIGNMENTS] == [("F1", "m", "c1")], "their clients stay with them, or somebody else lost one"
     assert team["cleared"] == ["j"], "their permission ticks stay"
     (action, kept), = team["audit"]
     assert action == "remove_from_team" and kept["actor_id"] == "auth-p"
@@ -134,7 +130,7 @@ def test_the_only_partner_is_not_switched_off_or_given_another_role_either(team,
 def test_inviting_them_again_opens_the_same_row_under_the_role_now_given(team):
     c = _client(PARTNER)
     c.delete("/api/identity/users/j")
-    ar._MOCK_ASSIGNMENTS.append({"firm_id": "F1", "user_id": "j", "client_id": "c9"})        # one a failed clean-up left behind
+    stores.USER_CLIENT_ASSIGNMENTS.append({"firm_id": "F1", "user_id": "j", "client_id": "c9"})        # one a failed clean-up left behind
     before = len(team["rows"])
     r = c.post("/api/identity/users", json={"full_name": "Joy Das", "email": " joy@F ", "role": "Reviewer"})
     assert r.status_code == 200, r.text
@@ -144,7 +140,7 @@ def test_inviting_them_again_opens_the_same_row_under_the_role_now_given(team):
     row = _row(team, "j")
     assert row["deleted_at"] is None and row["is_active"] is True and row["role"] == "Reviewer" and row["full_name"] == "Joy Das"
     assert row["sessions_revoked_at"], "a session ended at the removal came back"
-    assert not any(a["user_id"] == "j" for a in ar._MOCK_ASSIGNMENTS), "an old client came back with them"
+    assert not any(a["user_id"] == "j" for a in stores.USER_CLIENT_ASSIGNMENTS), "an old client came back with them"
     (to, words), = team["mails"]
     assert to == "Joy@f" and words["sign_in_link"].endswith("/login") and "invite_link" not in words
     assert team["audit"][-1][0] == "back_on_the_team"
@@ -199,6 +195,8 @@ def test_the_work_is_counted_in_their_own_firm_by_the_id_each_column_holds(team,
     log: list[list] = []
     monkeypatch.setattr(team_removal_service.db_provider, "service_db_or_none",
                         lambda: type("Db", (), {"table": lambda _s, name: _Counted(log, name)})())
+    monkeypatch.setattr(team_removal_service.db_provider, "service_db",
+                        lambda: type("Db", (), {"table": lambda _s, name: _Counted(log, name)})())
     data = _client(PARTNER).get("/api/identity/users/j/removal").json()["data"]
     assert data["has_signed_in"] is True and data["refused"] is None and data["clients"] == 2
     assert data["work"][0] == "2 open tasks" and len(data["work"]) == len(rule.WORK_KINDS)
@@ -212,6 +210,7 @@ def test_the_work_is_counted_in_their_own_firm_by_the_id_each_column_holds(team,
 
 def test_a_team_they_lead_is_named_beside_the_work(team, monkeypatch):
     monkeypatch.setattr(team_removal_service.db_provider, "service_db_or_none", lambda: type("Db", (), {"table": lambda _s, name: _Counted([], name)})())
+    monkeypatch.setattr(team_removal_service.db_provider, "service_db", lambda: type("Db", (), {"table": lambda _s, name: _Counted([], name)})())
     monkeypatch.setattr(team_removal_service.staff_team_service, "names_of_teams_led_by", lambda firm_id, user_id: ["Audit"] if (firm_id, user_id) == ("F1", "j") else [])
     assert _client(PARTNER).get("/api/identity/users/j/removal").json()["data"]["work"][-1] == "the lead of the team Audit"
 
@@ -220,6 +219,7 @@ def test_a_count_that_cannot_be_read_is_an_error_and_never_nothing(team, monkeyp
     def _down(_self, _name):
         raise RuntimeError("the database did not answer")
     monkeypatch.setattr(team_removal_service.db_provider, "service_db_or_none", lambda: type("Db", (), {"table": _down})())
+    monkeypatch.setattr(team_removal_service.db_provider, "service_db", lambda: type("Db", (), {"table": _down})())
     assert _client(PARTNER).get("/api/identity/users/j/removal").status_code == 500
 
 

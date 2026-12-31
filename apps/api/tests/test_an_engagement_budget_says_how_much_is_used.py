@@ -11,6 +11,9 @@ from __future__ import annotations
 import pytest
 
 from domain.practice import engagement_budget as eb
+from tests import stores
+
+ITS_CLIENTS = {"f-1": ["c-1"]}
 
 
 def entry(minutes, rate=None):
@@ -85,6 +88,7 @@ def test_a_refused_budget_is_said_in_words_through_the_route(partner, monkeypatc
     eid = "e-1"
     bad = partner.put(f"/api/engagements/{eid}/budget", json={"budget_alert_percent": 80})
     assert bad.status_code == 422 and "needs an hour or a fee budget" in bad.text
+    stores.CURRENT.seed("fee_engagements", dict(row))
     ok = partner.put(f"/api/engagements/{eid}/budget", json={"budget_minutes": 600, "budget_alert_percent": 80})
     assert ok.status_code == 200, ok.text
     assert ok.json()["data"]["budget_minutes"] == 600
@@ -110,7 +114,7 @@ def ringing(monkeypatch):
     db.seed("fee_engagements", {"id": "E1", "firm_id": "F1", "client_id": "C1", "service_type": "tax_audit", "budget_minutes": 600, "budget_fee_paise": None, "budget_alert_percent": 80})
     db.seed("fee_engagements", {"id": "E2", "firm_id": "F1", "client_id": "C1", "service_type": "gst", "budget_minutes": None, "budget_fee_paise": None, "budget_alert_percent": None})
     db.seed("clients", {"id": "C1", "firm_id": "F1", "client_name": "Demo Fabrication Works"})
-    monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(svc.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(svc.user_repo, "find_all", lambda firm_id=None, role=None: [{"id": "P1", "role": "Partner"}, {"id": "P2", "role": "Partner", "is_active": False}])
     rung: list = []
     monkeypatch.setattr(svc.notifications_repo, "create", lambda data, db=None: rung.append(data))

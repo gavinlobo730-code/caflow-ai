@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from tests import stores
+
 from domain.gst import gstr9_builder as g9
 from domain.gst.gstr2b import parse_gstr2b, table_3_totals
 
@@ -139,18 +141,15 @@ def test_a_month_before_the_registration_began_has_no_2b_to_be_missing(monkeypat
     assert _year(monkeypatch, [_header("042025")], ended).months_missing == ("052025",)
 
 
-def test_both_write_paths_keep_the_totals_of_the_file():
+def test_the_totals_of_the_file_are_kept_on_the_months_header():
     import services.gst_2b_reconciliation_service as svc
     parsed = _file(b2b=[{"ctin": "29AAACB1234B1ZM", "inv": [_inv("1", 100)]}])
     header = svc._header_row(parsed, 1, 0, [])
     assert header["credit_igst_paise"] == 100_00 and header["credit_documents_left_out"] == 0
-    written = []
-
-    class Table:
-        def insert(self, row): written.append(row); return self
-        def execute(self): return None
-    svc._record_reconciliation(type("D", (), {"table": lambda self, _n: Table()})(), firm_id="f", client_id="c", period="062025", header=header)
-    assert {k: v for k, v in header.items() if k.startswith("credit")}.items() <= written[0].items()
+    db = stores.CURRENT
+    svc._replace_period(db, firm_id="f", client_id="c", period="062025", rows=[], parsed=parsed, book_bill_count=0, problems=[])
+    [kept] = db.rows("gstr2b_reconciliations")
+    assert {k: v for k, v in header.items() if k.startswith("credit")}.items() <= kept.items()
 
 
 # ── the annual fee's limit ───────────────────────────────────────────────────

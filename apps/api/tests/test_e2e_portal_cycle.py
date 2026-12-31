@@ -13,7 +13,6 @@ test_portal*; here we validate the data surfaces + scoping.)
 """
 import services.portal_data_service as pds
 import services.internal_client_service as ics
-import repositories.compliance_records_repository as crepo
 from tests.e2e_harness import FakeDB, wire_e2e
 
 
@@ -25,7 +24,6 @@ def _setup(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [])
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: INTERNAL if firm_id == FIRM else None)
-    monkeypatch.setattr(crepo, "_USE_MOCK", False)
     # Portal client CLI ↔ internal customer CUST (the fee-relationship link).
     db.seed("client_firm_customer_links", {"firm_id": FIRM, "client_id": "CLI", "internal_customer_id": "CUST"})
     # A second portal client CLI2 ↔ a DIFFERENT customer CUST2.

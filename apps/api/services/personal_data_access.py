@@ -15,7 +15,7 @@ HOW A ROUTE USES IT
 WHAT IS NOT RECORDED
     A read made over PostgREST (the payroll, bank and document tables were taken out of the browser's reach first, POST-A-339), a
     client portal contact or an employee reading their own records (a data principal looking at their own data), and a read that
-    was refused. Mock mode keeps the rows in memory so the rule is the same.
+    was refused.
 """
 from __future__ import annotations
 
@@ -35,9 +35,6 @@ KINDS: frozenset[str] = frozenset({"payroll", "bank", "document", "export"})
 
 NOT_RECORDED = ("This was not opened: the record that you opened it could not be written, and personal data is never shown without "
                 "that record. Try again in a minute.")
-
-#: Mock mode's rows (no database), newest last.
-_MOCK: list[dict] = []
 
 
 def _row(current_user: dict, *, kind: str, what: str, route: str, client_id: Optional[str], record_type: Optional[str],
@@ -80,10 +77,7 @@ def record_for_clients(current_user: dict, client_ids: Iterable[Optional[str]], 
 
 
 def _write(current_user: dict, rows: list[dict], *, kind: str, route: str) -> None:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        _MOCK.extend({**r, "read_by": str(current_user["id"])} for r in rows)
-        return
+    db = db_provider.service_db()
     try:
         db.table("personal_data_access_log").insert([{
             "id": r["id"], "firm_id": r["firm_id"], "client_id": r["client_id"], "read_by": current_user["id"],
@@ -97,10 +91,7 @@ def _write(current_user: dict, rows: list[dict], *, kind: str, route: str) -> No
 
 def window(firm_id: str, *, client_id: Optional[str], limit: int, offset: int) -> tuple[list[dict], int]:
     """The firm's rows, newest first, optionally for one client, as a window of `limit` from `offset`, with the total."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        rows = [r for r in reversed(_MOCK) if r["firm_id"] == str(firm_id) and (client_id is None or r["client_id"] == str(client_id))]
-        return rows[offset:offset + limit], len(rows)
+    db = db_provider.service_db()
     q = (db.table("personal_data_access_log")
          .select("id, client_id, read_by, reader_email, reader_role, kind, what, route, record_type, record_id, created_at",
                  count="exact")

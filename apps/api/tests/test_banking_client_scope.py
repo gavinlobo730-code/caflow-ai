@@ -21,7 +21,6 @@ There are two things to prove and they need different tests:
      REGISTERED ROUTES and fails for any new one that skips the guard.
 """
 import inspect
-import re
 
 import pytest
 from fastapi import HTTPException
@@ -30,6 +29,8 @@ import routers.banking as rb
 
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u1"]}
 USER = {"id": "u1", "firm_id": FIRM, "role": "manager"}
 
 
@@ -76,23 +77,6 @@ def test_every_row_addressed_banking_endpoint_asserts_client_scope(path, method,
     assert guard in src, (
         f"{method} {path} is addressed by a row id and never calls {guard}(). "
         f"Firm scoping alone lets a row id from another manager's client through.")
-
-
-def test_the_guard_runs_after_the_mock_mode_short_circuit():
-    """`if not db: return …` comes first, so the guard cannot dereference None.
-    Getting this backwards would 500 every request in a dev environment."""
-    for path, _m, endpoint in _row_addressed_banking_routes():
-        src = inspect.getsource(endpoint)
-        guard = "_assert_txn_scope" if "{txn_id}" in path else "_assert_recon_scope"
-        lines = src.split("\n")
-        guard_at = next(i for i, l in enumerate(lines) if guard + "(" in l and "def " not in l)
-        db_at = next(i for i, l in enumerate(lines) if re.search(r"\bdb = _db\(\)", l))
-        assert db_at < guard_at, f"{path}: the guard runs before db is resolved"
-        # …and behind the mock-mode check, written either way round: most
-        # handlers early-return on `if not db:`, report.csv nests under `if db:`.
-        preceding = "\n".join(lines[db_at:guard_at])
-        assert re.search(r"if not db:|if db:", preceding), \
-            f"{path}: the guard is not behind the mock-mode check"
 
 
 # ══════════════════════════════════════════════════════════════════════════════

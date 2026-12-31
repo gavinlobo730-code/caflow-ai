@@ -34,6 +34,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.data).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.data).rpc(fn, params)
 
     # convenience seeding
     def seed(self, table, row):
@@ -79,7 +80,6 @@ def email_calls(monkeypatch):
 def db(monkeypatch):
     """Force the non-mock DB path and route _db()/_open_invoices through a FakeDB."""
     fake = FakeDB()
-    monkeypatch.setattr(coll, "_USE_MOCK", False)
     monkeypatch.setattr(coll, "_db", lambda: fake)
     return fake
 

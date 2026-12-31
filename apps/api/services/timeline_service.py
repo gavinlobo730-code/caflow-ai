@@ -8,7 +8,6 @@ Columns: id, client_id, firm_id, financial_year, period, category, event_type,
          entity_id, actor_type, actor_id, actor_name, amount_paise,
          is_pinned, visibility, created_at, deleted_at, deleted_by
 """
-import os
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -16,16 +15,11 @@ from typing import Optional
 from core import db_provider
 from core.ist_clock import ist_now, ist_today
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 # Events are written with the privileged client and by nobody signed in (POST-A-228, migration 515): under the production
 # default (USE_USER_JWT) `get_supabase()` is the CALLER's own session, so this table's INSERT grant to `authenticated` was
 # what let a browser name any actor it liked. The firm is always named by the caller of this service, never read from a row.
 _write_db = db_provider.service_db
 _logger = logging.getLogger("caflow.timeline_service")
-
-# In-memory store for mock mode — enables GET /api/timeline in dev
-MOCK_TIMELINE_EVENTS: list[dict] = []
-
 
 class TimelineService:
     """Writes structured events to the client_timeline_events table."""
@@ -54,7 +48,7 @@ class TimelineService:
         Insert a structured event into client_timeline_events.
 
         Non-fatal: never raises; logs warnings on any failure.
-        In mock mode: logs at INFO level only, no DB call.
+    With no database it only writes to the log.
 
         Args:
             client_id:       CA client UUID, or empty where there is no client: nothing is written then.
@@ -90,14 +84,6 @@ class TimelineService:
             visibility=visibility,
         )
 
-        if _USE_MOCK:
-            _logger.info(
-                "[MOCK] timeline_event firm=%s client=%s fy=%s category=%s type=%s title=%r",
-                firm_id, client_id, financial_year, category, event_type, title,
-            )
-            MOCK_TIMELINE_EVENTS.append(row)
-            return
-
         try:
             self._insert(row)
 
@@ -119,9 +105,6 @@ class TimelineService:
         Takes the same keywords as `log_timeline_event` and returns the stored row.
         """
         row = self._row(**fields)
-        if _USE_MOCK:
-            MOCK_TIMELINE_EVENTS.append(row)
-            return row
         return self._insert(row)
 
     def _insert(self, row: dict) -> dict:

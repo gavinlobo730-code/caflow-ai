@@ -224,11 +224,3 @@ def test_an_unknown_slip_is_a_404(db, deny):
 # Mock mode
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_the_guards_are_inert_without_a_database(deny):
-    """Mock mode has no assignments table, so there is nothing to resolve. The
-    guards return rather than 404 — refusing everything would break local dev,
-    and there is no other tenant's data present to protect."""
-    assert pr._assert_run_scope(None, USER, "RUN-THEIRS") is None
-    assert pr._assert_employee_scope(None, USER, "E-THEIRS") is None
-    assert pr._assert_slip_scope(None, USER, "S-THEIRS") is None
-    assert deny == []

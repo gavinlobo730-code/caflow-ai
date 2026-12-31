@@ -26,7 +26,7 @@ FILED_STATEMENT_STATUSES = ("filed", "revised")
 
 def is_filed(db, *, firm_id: str, client_id: str, financial_year: str, quarter: str, return_type: str) -> bool:
     """True where this client's statement of this kind for this quarter is recorded as filed or revised."""
-    if db is None or not (firm_id and client_id):
+    if not (firm_id and client_id):
         return False
     try:
         rows = (privileged_for(db).table("tds_returns").select("id, status")

@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from domain.engagement import sign_token as token_form
+from tests import stores
 
 _USER = {"auth_user_id": "u-p", "id": "u-p", "firm_id": "firm-1", "email": "p@test.example", "role": "Partner", "full_name": "P"}
 
@@ -37,17 +38,15 @@ def world(monkeypatch):
     import routers.document_acceptance as da
     from services import document_acceptance_service as svc
     monkeypatch.setenv("FRONTEND_URL", "https://app.example.test")
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
     monkeypatch.setattr(da, "assert_client_access", lambda user, cid, **k: None)
     docs = [{"id": "d-pdf", "client_id": "c-1", "firm_id": "firm-1", "file_name": "Representation letter.pdf",
              "file_path": "firm-1/c-1/letters/rep.pdf", "mime_type": "application/pdf"},
             {"id": "d-xls", "client_id": "c-1", "firm_id": "firm-1", "file_name": "Ledger.xlsx",
              "file_path": "firm-1/c-1/x/ledger.xlsx", "mime_type": "application/vnd.ms-excel"}]
-    monkeypatch.setattr(cd, "_MOCK_ROWS", docs)
+    stores.CLIENT_DOCUMENTS.hold(docs)
     monkeypatch.setattr(cd, "_own_row", lambda user, doc_id: next(d for d in docs if d["id"] == doc_id))
-    svc._MOCK_ROWS.clear()
-    svc._MOCK_FILES.clear()
-    svc._MOCK_FILES["firm-1/c-1/letters/rep.pdf"] = _pdf("I confirm the books are complete.")
+    stores.DOCUMENT_ACCEPTANCE_REQUESTS.clear()
+    stores.CURRENT.storage.files(svc.BUCKET)["firm-1/c-1/letters/rep.pdf"] = _pdf("I confirm the books are complete.")
     app.dependency_overrides[get_current_user] = lambda: _USER
     try:
         yield TestClient(app), svc
@@ -69,7 +68,7 @@ def test_only_a_pdf_is_sent_and_the_link_is_shown_once_and_kept_as_a_hash(world)
     r = _ask(c)
     assert r.status_code == 200 and r.json()["data"]["link"].startswith("https://app.example.test/accept/?t=")
     t = _token(r)
-    row = svc._MOCK_ROWS[0]
+    row = stores.DOCUMENT_ACCEPTANCE_REQUESTS[0]
     assert row["token_hash"] == token_form.stored_form(t) and t not in str(row) and len(row["document_sha256"]) == 64
     assert "token_hash" not in r.json()["data"]["request"]
     listed = c.get("/api/document-acceptance/documents/d-pdf").json()["data"]["requests"]
@@ -83,7 +82,7 @@ def test_the_public_page_says_what_kind_of_acceptance_it_is_and_shows_nothing_in
     assert view["document_name"] == "Representation letter.pdf" and view["status"] == "sent"
     assert "not an Aadhaar eSign" in view["kind"] and "digital signature certificate" in view["kind"]
     assert not {"id", "firm_id", "client_id", "token_hash", "document_sha256"} & set(view)
-    assert svc._MOCK_ROWS[0]["viewed_at"]
+    assert stores.DOCUMENT_ACCEPTANCE_REQUESTS[0]["viewed_at"]
 
 
 def test_acceptance_happens_once_and_keeps_a_signed_copy_with_the_audit_page(world):
@@ -93,8 +92,8 @@ def test_acceptance_happens_once_and_keeps_a_signed_copy_with_the_audit_page(wor
     assert c.post(f"/api/public/document-acceptance/{t}/accept", json={"name": "Meera Shah", "consent": False}).status_code == 422
     ok = c.post(f"/api/public/document-acceptance/{t}/accept", json={"name": "Meera Shah", "consent": True})
     assert ok.status_code == 200 and ok.json()["data"]["status"] == "accepted"
-    row = svc._MOCK_ROWS[0]
-    copy = PdfReader(io.BytesIO(svc._MOCK_FILES[row["signed_copy_path"]]))
+    row = stores.DOCUMENT_ACCEPTANCE_REQUESTS[0]
+    copy = PdfReader(io.BytesIO(stores.CURRENT.storage.files(svc.BUCKET)[row["signed_copy_path"]]))
     assert len(copy.pages) == 2
     assert "I confirm the books are complete." in copy.pages[0].extract_text()
     audit = copy.pages[1].extract_text()
@@ -106,20 +105,20 @@ def test_acceptance_happens_once_and_keeps_a_signed_copy_with_the_audit_page(wor
 def test_a_document_changed_since_the_link_cannot_be_accepted(world):
     c, svc = world
     t = _token(_ask(c))
-    svc._MOCK_FILES["firm-1/c-1/letters/rep.pdf"] = _pdf("A different letter.")
+    stores.CURRENT.storage.files(svc.BUCKET)["firm-1/c-1/letters/rep.pdf"] = _pdf("A different letter.")
     r = c.post(f"/api/public/document-acceptance/{t}/accept", json={"name": "Meera Shah", "consent": True})
     assert r.status_code == 409 and "changed" in r.text
-    assert svc._MOCK_ROWS[0]["status"] == "sent"
+    assert stores.DOCUMENT_ACCEPTANCE_REQUESTS[0]["status"] == "sent"
 
 
 def test_a_withdrawn_or_expired_request_cannot_be_answered(world):
     c, svc = world
     t = _token(_ask(c))
-    rid = svc._MOCK_ROWS[0]["id"]
+    rid = stores.DOCUMENT_ACCEPTANCE_REQUESTS[0]["id"]
     assert c.post(f"/api/document-acceptance/{rid}/withdraw").json()["data"]["status"] == "withdrawn"
     assert c.post(f"/api/public/document-acceptance/{t}/accept", json={"name": "M", "consent": True}).status_code == 409
     t2 = _token(_ask(c))
-    svc._MOCK_ROWS[-1]["expires_on"] = "2020-01-01"
+    stores.DOCUMENT_ACCEPTANCE_REQUESTS[-1]["expires_on"] = "2020-01-01"
     assert c.post(f"/api/public/document-acceptance/{t2}/accept", json={"name": "M", "consent": True}).status_code == 410
 
 
@@ -127,7 +126,7 @@ def test_a_declined_request_keeps_its_reason(world):
     c, svc = world
     t = _token(_ask(c))
     assert c.post(f"/api/public/document-acceptance/{t}/decline", json={"reason": "Figures wrong"}).json()["data"]["status"] == "declined"
-    assert svc._MOCK_ROWS[0]["declined_reason"] == "Figures wrong"
+    assert stores.DOCUMENT_ACCEPTANCE_REQUESTS[0]["declined_reason"] == "Figures wrong"
 
 
 def test_a_stored_form_or_short_token_opens_nothing(world):

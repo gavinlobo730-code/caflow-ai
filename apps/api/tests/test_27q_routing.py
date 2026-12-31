@@ -16,6 +16,7 @@ from domain.tds.residency import (
     FORM_26Q, FORM_27Q, GAP_27Q_IDENTIFIERS_MISSING, GAP_RESIDENCY_NOT_CLASSIFIED,
 )
 from services.tds_register_service import sync_for_bill
+from tests import stores
 
 
 class _DB:
@@ -275,7 +276,7 @@ def _compute(vendor, section="194C"):
         bill_date="2025-10-25",
         firm_id="f1",
         dc=identity_currency("2025-10-25"),
-        db=None,
+        db=stores.CURRENT,
     )
 
 

@@ -60,8 +60,8 @@ def test_a_hard_override_is_critical_at_any_score_the_function_is_asked_about():
 
 
 def test_the_router_stores_the_flags_the_scoring_module_gives_and_no_threshold_of_its_own():
-    """No dict in the Health router stores `is_critical` / `is_at_risk` from a comparison of its own, and the two score builders (the
-    mock and the database one) store them by asking the module. Written as the rule (no threshold beside the flag, one call to the one
+    """No dict in the Health router stores `is_critical` / `is_at_risk` from a comparison of its own, and the score builder stores
+    them by asking the module. Written as the rule (no threshold beside the flag, one call to the one
     definition) and not as a spelling of the old comparison."""
     tree = ast.parse((API_ROOT / "routers" / "health.py").read_text(encoding="utf-8"))
     calls = {"is_critical": 0, "is_at_risk": 0}
@@ -79,7 +79,7 @@ def test_the_router_stores_the_flags_the_scoring_module_gives_and_no_threshold_o
                 handed = [a.id for a in value.args if isinstance(a, ast.Name)]
                 assert handed == (["overall_score", "hard_override"] if key.value == "is_critical" else ["overall_score"]), (
                     f"routers/health.py line {value.lineno} asks {key.value} with {handed}")
-    assert calls == {"is_critical": 2, "is_at_risk": 2}, "the mock and the database builders both ask the module for both flags"
+    assert calls == {"is_critical": 1, "is_at_risk": 1}, "the builder asks the module for both flags"
 
 
 def test_a_cached_dashboard_from_before_the_verdict_was_the_engines_is_not_served():

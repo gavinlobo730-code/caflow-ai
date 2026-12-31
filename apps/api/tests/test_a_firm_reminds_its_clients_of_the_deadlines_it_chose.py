@@ -18,6 +18,7 @@ from domain.compliance_names import OBLIGATION_NAMES
 from domain.practice import deadline_reminder as rule_of
 from services import email_service
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, USER = "firm-1", {"firm_id": "firm-1", "id": "u1"}
 DUE = date(2026, 7, 20)
@@ -64,8 +65,7 @@ def books(monkeypatch):
     db = FakeDB()
     for client, more in (("c1", {}), ("c2", {}), ("own", {"is_internal": True}), ("gone", {"deleted_at": "2026-01-01"})):
         db.seed("clients", {"id": client, "firm_id": FIRM, "client_name": client.upper(), "is_internal": False, "deleted_at": None, **more})
-    svc.reset_mock_stores()
-    mail.MOCK_LOG.clear()
+    stores.PRACTICE_EMAIL_LOG.clear()
     monkeypatch.setattr(deadlines, "_db", lambda: db)
     monkeypatch.setattr(mail, "mail_enabled", lambda: True)
     monkeypatch.setattr(mail, "practice_sender", lambda firm: ("Shah & Co", "shah@x.test"))
@@ -86,7 +86,7 @@ def _rule(on=True, kinds=("GSTR3B", "EPF_DEPOSIT"), days=(7, 1), words=None):
 
 def _run(db, day):
     out = svc.run_reminders(FIRM, day)
-    for r in mail.MOCK_LOG:                                                               # the log the standing reads back
+    for r in stores.PRACTICE_EMAIL_LOG:                                                               # the log the standing reads back
         if r["event_type"] == "deadline_reminder" and not any(x["id"] == r["id"] for x in db.rows("practice_email_log")):
             db.seed("practice_email_log", {**r, "sent_for_date": day.isoformat()})
     return out
@@ -121,7 +121,6 @@ def test_nothing_goes_until_a_kind_is_chosen_and_the_one_switch_is_on(books, on,
 
 
 def test_a_firm_that_never_wrote_a_rule_chose_no_deadline():
-    svc.reset_mock_stores()
     assert svc.reminder_rule("another")["deadline_kinds"] == [] and svc.reminder_rule("another")["automatic_on"] is False
 
 

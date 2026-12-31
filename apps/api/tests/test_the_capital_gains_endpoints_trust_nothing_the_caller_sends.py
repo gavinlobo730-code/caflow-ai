@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 from tests.e2e_harness import FakeDB
 from core.auth import get_current_user
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 PARTNER_F1 = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p1@f1.test"}
 PARTNER_F2 = {"id": "u2", "firm_id": "F2", "role": "Partner", "email": "p2@f2.test"}
 

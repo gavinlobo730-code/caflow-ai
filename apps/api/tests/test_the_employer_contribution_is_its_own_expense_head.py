@@ -240,9 +240,7 @@ def _run(**kw):
 
 
 def _post(svc, run, db, monkeypatch):
-    import services.phase2_journal_service as mod
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     return svc.journal_for_payroll(run, "F1", "C1")
 
 

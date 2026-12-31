@@ -78,4 +78,4 @@ GST **stays INR** (`06-multi-currency-phase0.md`), and the upstream conversion i
 
 ## Tests
 
-`tests/test_gst_engine.py`, `tests/test_gstr3b_setoff_and_rcm.py`, `tests/test_gst_parity_vectors.py`, `tests/test_phase3_gst.py` and the GST portions of `tests/test_hardening.py`. They run in mock mode with no database; the real-Postgres modules are the ones named `test_*_pg.py`.
+`tests/test_gst_engine.py`, `tests/test_gstr3b_setoff_and_rcm.py`, `tests/test_gst_parity_vectors.py`, `tests/test_phase3_gst.py` and the GST portions of `tests/test_hardening.py`. They run over the tests' in-memory database; the real-Postgres modules are the ones named `test_*_pg.py`.

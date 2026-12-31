@@ -38,6 +38,8 @@ from core.ist_clock import ist_fy_label, normalise_fy_label
 from main import app
 from models.fy import AYLabel, FYLabel, OptionalAYLabel, OptionalFYLabel
 
+ITS_CLIENTS = {"firm-001": ["client-001"]}
+
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
 API = pathlib.Path(__file__).resolve().parent.parent

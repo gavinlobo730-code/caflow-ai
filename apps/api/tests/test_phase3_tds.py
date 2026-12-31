@@ -1,6 +1,7 @@
 """Phase 3 TDS workspace tests — challans, returns, 26AS reconciliation, certificates."""
 import pytest
 from fastapi.testclient import TestClient
+from tests import stores
 
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
@@ -17,19 +18,17 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_mock_stores():
-    from routers.tds_workspace import (
-        _MOCK_CHALLANS, _MOCK_RETURNS, _MOCK_CERTIFICATES, _MOCK_FORM26AS, _MOCK_DEDUCTIONS
-    )
-    _MOCK_CHALLANS.clear()
-    _MOCK_RETURNS.clear()
-    _MOCK_CERTIFICATES.clear()
-    _MOCK_FORM26AS.clear()
-    _MOCK_DEDUCTIONS.clear()
+    stores.TDS_CHALLANS.clear()
+    stores.TDS_RETURNS.clear()
+    stores.TDS_CERTIFICATES.clear()
+    stores.TDS_DEDUCTIONS.clear()
     yield
 
 
 _HEADERS = {"X-User-Email": "partner@test.com", "X-User-Role": "partner", "X-Firm-ID": "firm-1"}
 _CLIENT_ID = "client-123"
+ITS_CLIENTS = {"firm-1": [_CLIENT_ID]}
+ITS_MEMBERS = {"firm-1": ["dev-user"]}
 
 
 def test_create_challan(client):
@@ -176,14 +175,13 @@ def _seed_register(**over):
     pasted into the request beside the 26AS extract, which is why this test
     supplied both sides and never touched the database.
     """
-    from routers.tds_workspace import _MOCK_DEDUCTIONS
     import uuid as _uuid
     row = {"id": str(_uuid.uuid4()), "firm_id": "firm-1", "client_id": _CLIENT_ID,
            "deductee_name": "Vendor", "deductee_pan": "ABCCE1234F",
            "section": "194C", "tds_paise": 10000,
            "transaction_date": "2025-06-10", "financial_year": "2025-26"}
     row.update(over)
-    _MOCK_DEDUCTIONS[row["id"]] = row
+    stores.TDS_DEDUCTIONS[row["id"]] = row
     return row
 
 

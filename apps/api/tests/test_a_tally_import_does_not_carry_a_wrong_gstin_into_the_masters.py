@@ -47,6 +47,7 @@ import pytest
 
 import domain.tally.migration_service as svc
 from domain.tally import party_identifiers as pid
+from tests import stores
 
 API = pathlib.Path(__file__).resolve().parent.parent
 SERVICE = API / "domain" / "tally" / "migration_service.py"
@@ -238,7 +239,8 @@ def test_the_preview_names_every_withheld_party_and_slices_none(monkeypatch):
     of ACTIONS, and a truncated one reads as the whole of them."""
     parties = [_ledger(f"Cust {i}", TRANSPOSED, GOOD_PAN) for i in range(25)]
     items, _ = svc.validate_migration_data({"customers": parties}, ["customers"])
-    monkeypatch.setitem(svc._MOCK_ITEMS, "job-1", items)
+    stores.TALLY_MIGRATION_JOBS["job-1"] = {"id": "job-1", "firm_id": "firm-1", "status": "validated"}
+    stores.TALLY_MIGRATION_ITEMS["job-1"] = [{**i, "firm_id": "firm-1"} for i in items]
 
     preview = svc.get_migration_preview("firm-1", "job-1")
 
@@ -255,7 +257,7 @@ def test_a_clean_export_reports_nothing_withheld(monkeypatch):
     items, _ = svc.validate_migration_data(
         {"customers": [_ledger("Acme", GOOD_GSTIN, GOOD_PAN)]}, ["customers"]
     )
-    monkeypatch.setitem(svc._MOCK_ITEMS, "job-2", items)
+    monkeypatch.setitem(stores.TALLY_MIGRATION_ITEMS, "job-2", items)
     assert svc.get_migration_preview("firm-1", "job-2")["withheld_identifiers"] == []
 
 

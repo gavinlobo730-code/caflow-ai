@@ -7,14 +7,12 @@ Returns True if the given date falls in a locked FY for that firm.
 Indian Financial Year: April 1 – March 31.
 Locking is managed by Partners via the firm settings.
 """
-import os
 import logging
 from datetime import datetime
 from typing import Optional
 
 from fastapi import HTTPException
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.period_validation")
 
 
@@ -55,7 +53,6 @@ class PeriodValidationService:
         Raise HTTPException(422) if date_str falls in a locked FY for firm_id.
 
         Uses the is_fy_locked() Postgres RPC function (migration 020).
-        In mock mode: always passes without any DB call.
 
         Fail-closed: if the lock status cannot be determined (RPC/DB error), the
         operation is BLOCKED rather than allowed through. Accounting integrity
@@ -71,9 +68,6 @@ class PeriodValidationService:
             HTTPException(422): If the lock status could not be verified.
             ValueError:         If date_str is not a valid ISO date.
         """
-        if _USE_MOCK:
-            # In mock mode there is no DB — always allow posting
-            return
 
         # Validate date format early and derive FY string for error messages
         fy_string = get_fy_for_date(date_str)

@@ -31,6 +31,8 @@ from pydantic import ValidationError
 import domain.income_tax.computation_workspace as cw
 from routers import itr_workspace as iw
 
+ITS_CLIENTS = {"F-snap": ["C-snap"]}
+
 MIGRATION = (Path(__file__).resolve().parents[1] / "migrations"
              / "427_a_snapshot_records_the_regime_an_entity_is_actually_taxed_under.sql")
 #: The one that declares the list as it stands: a co-operative society's three joined it (POST-C-104).

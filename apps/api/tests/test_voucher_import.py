@@ -41,6 +41,8 @@ from domain.accounting import voucher_import as vi
 from services import voucher_import_service as svc
 from tests.e2e_harness import FakeDB as SharedDB
 
+ITS_CLIENTS = {"F1": ["K1"]}
+
 API_ROOT = Path(__file__).resolve().parents[1]
 
 CHART = [
@@ -304,6 +306,7 @@ class _DB:
                       "journal_entries": [], "journal_lines": []}
 
     def table(self, name): return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 class Kernel:

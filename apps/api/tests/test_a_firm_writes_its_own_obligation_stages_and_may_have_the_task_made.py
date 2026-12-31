@@ -20,6 +20,7 @@ from services import obligation_stage_lists_service as lists
 from services import obligation_work_service as work
 from tests.e2e_harness import FakeDB
 from tests.test_an_obligation_is_worked_as_a_staged_task import RECORD, USER, world  # noqa: F401 - the shared fixture
+from tests import stores
 
 FIRM = "firm-1"
 PARTNER = {"id": "u-p", "auth_user_id": "a-p", "firm_id": FIRM, "role": "Partner", "email": "p@f.test"}
@@ -56,7 +57,8 @@ def test_a_list_that_cannot_be_worked_is_refused_in_words(wanted, says):
 @pytest.fixture
 def db(monkeypatch):
     fake = FakeDB()
-    monkeypatch.setattr(lists.db_provider, "service_db_or_none", lambda: fake)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(lists.db_provider, name, lambda: fake)
     monkeypatch.setattr(lists, "log_event", lambda *a, **k: fake.seed("audit", {"id": k["new_data"] and str(len(fake.rows("audit"))), **k["new_data"], "old": k["old_data"]}))
     return fake
 
@@ -124,7 +126,8 @@ def night(world, db, monkeypatch):                                              
     from services import internal_client_service as internal
     from services.notification_service import NotificationService
     told: list = []
-    monkeypatch.setattr(job.db_provider, "service_db_or_none", lambda: db)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(job.db_provider, name, lambda: db)
     monkeypatch.setattr(cos, "_people_who_can_open", lambda firm_id, client_id, named, cache=None: {n for n in named if n != "u-stranger"})
     monkeypatch.setattr(internal, "is_internal_client", lambda client_id, firm_id: client_id == "c-practice")
     monkeypatch.setattr(user_repo, "find_by_id", lambda i, firm_id=None: {"id": i, "firm_id": firm_id})
@@ -139,7 +142,7 @@ def night(world, db, monkeypatch):                                              
         def run(self):
             return job.run_for_firm(FIRM, today=TODAY)
     n = Night()
-    n.told, n.tasks, n.db = told, world[0].MOCK_TASKS, db
+    n.told, n.tasks, n.db = told, stores.TASKS_ROWS, db
     return n
 
 

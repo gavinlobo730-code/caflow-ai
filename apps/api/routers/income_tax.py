@@ -38,7 +38,6 @@ from domain.income_tax import act_2025_places, rounding, startup_esop, trust_bas
 from domain.income_tax import self_assessment as sa_domain
 from services import self_assessment_service
 from services import income_tax_block_names, personal_data_access
-from domain.income_tax import msmed_interest as _msmed
 from domain.income_tax import reinvestment_exemption as rex
 from services import capital_gain_exemption_service as cgx
 from domain.income_tax.advance_tax_interest_engine import (
@@ -1083,7 +1082,7 @@ def remove_regime_election(client_id: str, financial_year: Annotated[FYLabel, Qu
 # capital_gains or advance_tax_payments, so every save 500'd with "The
 # server is not permitted to write this table." Same fix as
 # routers/fixed_assets.py (PR #626).
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 
 
 @router.get("/capital-gains/cii-table")
@@ -1228,8 +1227,6 @@ def list_capital_gains(
     # closed this for the write side (see the task #238 comment below).
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     res = (db.table("capital_gains").select("*")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
            .order("sale_date", desc=True).execute())
@@ -1273,7 +1270,6 @@ class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
         if v not in REGISTER_ASSET_TYPES:
             raise ValueError(f"asset_type must be one of {sorted(REGISTER_ASSET_TYPES)} for a register entry")
         return v
-
 
 
 @router.post("/capital-gains")
@@ -1339,8 +1335,6 @@ def create_capital_gains(
         # POST-A-741 (migration 851): a notified zero coupon bond (s.2(48)), the third fact; NULL is NOT RECORDED.
         "is_zero_coupon_bond": req.is_zero_coupon_bond,
     }
-    if not db:
-        return api_response(True, {"id": "mock-id", **payload})
     row = db.table("capital_gains").insert(payload).execute()
     record = (row.data or [{}])[0]
     return api_response(True, {**record, **act_2025_places.say(_cg_response(result), fy_for_date(req.sale_date))})
@@ -1352,10 +1346,7 @@ def _assert_capital_gains_scope(current_user: dict, record_id: str, db) -> None:
     (unlike list/create) there is no client_id to check until the row is
     fetched — delete_capital_gains previously checked only firm_id, letting
     an unassigned Executive/Reviewer delete another staff member's assigned
-    client's capital-gains record. Mock mode (db is None) has no persistent
-    store to protect against, matching every other handler in this module."""
-    if db is None:
-        return
+    client's capital-gains record. Nothing is asked where `db` is None."""
     row = (db.table("capital_gains").select("client_id").eq("id", record_id)
            .eq("firm_id", current_user["firm_id"]).execute())
     rec = (row.data or [None])[0]
@@ -1370,8 +1361,6 @@ def delete_capital_gains(
 ):
     db = _db()
     _assert_capital_gains_scope(current_user, record_id, db)
-    if not db:
-        return api_response(True, {"id": record_id})
     row = (db.table("capital_gains").delete().eq("id", record_id)
            .eq("firm_id", current_user["firm_id"]).execute())
     if not row.data:
@@ -1486,8 +1475,6 @@ def get_reinvestment_sections(
 
 def _entry_and_claims(current_user: dict, record_id: str, db):
     """The register entry, scope-checked, and its claims — or a 404."""
-    if db is None:
-        return None, []
     row = (db.table("capital_gains").select("*").eq("id", record_id)
            .eq("firm_id", current_user["firm_id"]).limit(1).execute())
     entry = (row.data or [None])[0]
@@ -1518,10 +1505,6 @@ def get_capital_gain_exemption(
 ):
     """What s.54 / 54B / 54EC / 54F exempt on this transfer, claim by claim."""
     db = _db()
-    if db is None:
-        return api_response(True, {"gain_paise": 0, "total_exemption_paise": 0,
-                                   "taxable_gain_paise": 0, "claims": [],
-                                   "gaps": [], "caveats": []})
     entry, claim_rows = _entry_and_claims(current_user, record_id, db)
     result = cgx.exemption_for_entry(entry, claim_rows,
                                      client_id=entry["client_id"],
@@ -1544,8 +1527,6 @@ def add_capital_gain_reinvestment(
     — refusing the WRITE would leave them nowhere to put what they do know.
     """
     db = _db()
-    if db is None:
-        return api_response(True, {"id": "mock-id", **req.model_dump(mode="json")})
     entry, _ = _entry_and_claims(current_user, record_id, db)
     # Written inline for the same reason the projection above is: the column
     # guard reads a literal dict and a `payload` variable is invisible to it.
@@ -1578,8 +1559,6 @@ def delete_capital_gain_reinvestment(
     current_user: dict = Depends(rbac("income_tax", "compute")),
 ):
     db = _db()
-    if db is None:
-        return api_response(True, {"id": claim_id})
     # Scope-checked through the parent entry, which is what carries the
     # client_id — the same shape as _assert_capital_gains_scope.
     _entry_and_claims(current_user, record_id, db)
@@ -1827,12 +1806,9 @@ def advance_tax_unforeseen_income(
     from domain.income_tax.advance_tax_interest_engine import (
         UNFORESEEN_KIND_LABELS, UNFORESEEN_KINDS)
     # SERVED, so the screen spells neither the three kinds the proviso names nor
-    # the words for them. `kinds` rides on every answer, mock mode included.
+    # the words for them. `kinds` rides on every answer.
     kinds = [{"key": k, "label": UNFORESEEN_KIND_LABELS[k]} for k in UNFORESEEN_KINDS]
     db = _db()
-    if not db:
-        return _about_year({"fy": fy, "kinds": kinds, "candidates": [],
-                                   "caveats": caveats}, fy)
 
     start, end = fy_bounds(fy)
     rows = (db.table("capital_gains").select("*")
@@ -2214,8 +2190,6 @@ def list_advance_tax(
     # query but never checked against the caller's assignment.
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     res = (db.table("advance_tax_payments").select("*")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id).eq("financial_year", fy)
            .order("installment_number").execute())
@@ -2308,9 +2282,6 @@ def save_advance_tax(
             "paid_date": inst.paid_date.isoformat() if inst and inst.paid_date else None,
             "challan_number": inst.challan_number if inst else None,
         })
-    if not db:
-        return api_response(True, {"installments": rows,
-                                   "compliance_obligations": _close_the_instalment_obligations(current_user, req, rows)})
     result = (db.table("advance_tax_payments")
               .upsert(rows, on_conflict="firm_id,client_id,financial_year,installment_number").execute())
     # Rows the schedule no longer has. Only ever non-empty when a client's basis
@@ -2322,8 +2293,6 @@ def save_advance_tax(
          .eq("financial_year", req.fy).in_("installment_number", stale).execute())
     return api_response(True, {"installments": result.data or rows,
                                "compliance_obligations": _close_the_instalment_obligations(current_user, req, rows)})
-
-
 
 
 # ── IT Act §140A — the Challan 280 a return is accompanied by (IT-13) ────────
@@ -2463,12 +2432,6 @@ def create_self_assessment_challan(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
     assert_client_access(current_user, req.client_id)
     db = _db()
-    if not db:
-        # Mock mode echoes the request. There is no stored row to read back
-        # and nothing downstream reads this, and echoing it rather than
-        # building a second copy of the column mapping keeps the INSERT below
-        # the only place that names the columns — see the comment there.
-        return api_response(True, req.model_dump(mode="json"))
     existing = (db.table("self_assessment_challans")
                 .select("id, bsr_code, deposit_date, challan_serial_no")
                 .eq("firm_id", current_user["firm_id"])
@@ -2525,8 +2488,6 @@ def delete_self_assessment_challan(
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
     db = _db()
-    if not db:
-        return api_response(True, {"id": challan_id})
     # The client scope is checked off the ROW rather than off a caller-supplied
     # client_id — a challan id alone must not authorise a read of somebody
     # else's client, and the firm filter is the primary isolation control.
@@ -2625,9 +2586,6 @@ def set_section_32_block_row(
                 detail=f"{req.itr_schedule_row!r} is not a row of the depreciation schedules of the return. "
                        f"Choose one of: {', '.join(_rows.keys_for('ITR-3'))}.")
     db = _db()
-    if not db:
-        return api_response(True, {"block_key": req.block_key, "financial_year": req.financial_year,
-                                   "itr_schedule_row": req.itr_schedule_row})
     found = (db.table("income_tax_asset_blocks").select("id, rate_percent")
              .eq("firm_id", firm_id).eq("client_id", req.client_id)
              .eq("financial_year", req.financial_year).eq("block_key", req.block_key)
@@ -2728,8 +2686,6 @@ def section_80jjaa_working(
     assert_client_access(current_user, client_id)
     stated = _stated_costs(stated_costs)
     db = _db()
-    if not db:
-        raise HTTPException(503, detail="The payroll this working reads could not be reached just now.")
     from domain.income_tax import section_80jjaa as s80jjaa
     from services import section_80jjaa_service as svc
     business = s80jjaa.BusinessFacts(
@@ -2808,15 +2764,6 @@ def msme_section_43bh(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return _about_year({
-            "financial_year": fy, "applicable": True, "disallowed_paise": 0,
-            "allowed_on_payment_paise": 0, "bills": [], "gaps": [],
-            "caveats": [], "source": "mock", "ca_review_required": True,
-            # The §16 shape is present in mock mode too, so a screen reading it
-            # does not have to branch on which backend answered.
-            "msmed_interest": _msmed.compute(
-                [], financial_year=fy, bank_rate_bps=bank_rate_bps).to_dict()}, fy)
     from services.msme_43bh_service import MSME43BHError, for_financial_year
     try:
         return _about_year(for_financial_year(
@@ -2864,8 +2811,6 @@ def msme_section_43bh_export(
     from services import report_export_service as exports
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="Exports are built from the live books and are unavailable without the database.")
     from services.msme_43bh_service import MSME43BHError, for_financial_year
     try:
         working = act_2025_places.say(for_financial_year(db, current_user["firm_id"], client_id, fy, bank_rate_bps=bank_rate_bps), fy)
@@ -2897,25 +2842,6 @@ def section_32_depreciation(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return _about_year({"financial_year": fy, "blocks": [],
-                                   "depreciation_paise": 0,
-                                   "additional_depreciation_paise": 0,
-                                   "additional_brought_forward_paise": 0,
-                                   "additional_carried_forward_paise": 0,
-                                   "additional_brought_forward_transition": None,
-                                   "allowance_paise": 0,
-                                   "short_term_capital_gain_paise": 0,
-                                   "unclassified_assets": [],
-                                   "blocks_without_opening_wdv": [],
-                                   # The §32(1)(iia) working is present in mock
-                                   # mode too, so a screen reading it does not
-                                   # have to branch on which backend answered.
-                                   "additional_depreciation": {
-                                       "reaches_the_assessee": False,
-                                       "gaps": [], "caveats": [],
-                                       "verified": False},
-                                   "statutory_gaps": [], "is_complete": True}, fy)
     from services.section_32_service import section_32_service
     return _about_year(section_32_service.assemble(
         db, current_user["firm_id"], client_id, fy), fy)
@@ -2953,8 +2879,6 @@ def upsert_section_32_block(
         # Written only when it was SENT, so a request that predates the field does not null a row somebody recorded, and so the
         # upsert names no column the database may not have yet (migration 552) for a caller that never meant to touch it.
         row["itr_schedule_row"] = req.itr_schedule_row
-    if not db:
-        return api_response(True, row)
     out = (db.table("income_tax_asset_blocks")
            .upsert(row, on_conflict="firm_id,client_id,financial_year,block_key")
            .execute())
@@ -3000,8 +2924,6 @@ def set_section_32_1_iia_business(
     db = _db()
     answer = {"client_id": req.client_id,
               "section_32_1_iia_business": req.section_32_1_iia_business}
-    if not db:
-        return api_response(True, answer)
     # The payload is written out HERE rather than built above and passed by
     # name. It has one literal key and nothing dynamic about it, and
     # `test_backend_columns_exist_pg` can only check a column it can read: a
@@ -3085,10 +3007,9 @@ def book_to_tax_bridge(
 
     section_32 = None
     db = _db()
-    if db:
-        from services.section_32_service import section_32_service
-        section_32 = section_32_service.assemble(
-            db, current_user["firm_id"], req.client_id, req.fy)
+    from services.section_32_service import section_32_service
+    section_32 = section_32_service.assemble(
+        db, current_user["firm_id"], req.client_id, req.fy)
 
     # THE THREE DERIVABLE INPUTS. A caller's value wins; anything omitted is
     # read out of these books and carries a sentence saying so. A figure that
@@ -3096,23 +3017,11 @@ def book_to_tax_bridge(
     # zero depreciation in the accounts and depreciation that could not be read
     # are different facts, and the bridge's `reasons` is where the second one
     # belongs.
-    if db:
-        resolved = _b2t.resolve_inputs(
-            db, current_user["firm_id"], req.client_id, req.fy, current_user,
-            book_profit_paise=req.book_profit_paise,
-            disallowances_paise=req.disallowances_paise,
-            depreciation_per_books_paise=req.depreciation_per_books_paise)
-    else:
-        resolved = {
-            k: _b2t.DerivedInput(v, _b2t.CALLER_SUPPLIED, False)
-            for k, v in (("book_profit", req.book_profit_paise or 0),
-                         ("disallowances", req.disallowances_paise or 0),
-                         ("depreciation_per_books",
-                          req.depreciation_per_books_paise or 0))
-        }
-        resolved["tax_on_income"] = _b2t.DerivedInput(0, _b2t.TAX_NOT_ADDED_BACK, False)
-        resolved["gratuity_provided"] = _b2t.DerivedInput(0, _b2t.GRATUITY_NOT_ADDED_BACK, False)
-        resolved |= dict.fromkeys(bridge_fixed_assets.KEYS, _b2t.DerivedInput(0, _b2t.ASSETS_NOT_ADJUSTED, False))
+    resolved = _b2t.resolve_inputs(
+        db, current_user["firm_id"], req.client_id, req.fy, current_user,
+        book_profit_paise=req.book_profit_paise,
+        disallowances_paise=req.disallowances_paise,
+        depreciation_per_books_paise=req.depreciation_per_books_paise)
     unreadable = [d.source for d in resolved.values() if d.value is None]
 
     bridge = build_bridge(
@@ -3188,10 +3097,6 @@ def form_3cd_register(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        from domain.income_tax import form_3cd as f3cd
-        return api_response(True, f3cd.build_register(
-            client_id=client_id, financial_year=fy, derived={}).to_dict())
     from services.form_3cd_service import build
     return api_response(True, build(
         db, current_user["firm_id"], client_id, fy,
@@ -3216,10 +3121,6 @@ def form_3cd_working_paper(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        raise HTTPException(
-            status_code=503,
-            detail="The working paper is built from the live books and is unavailable without the database.")
     from domain.reporting.export_document import ExportRefused
     from services.form_3cd_service import build
     from services.report_export_service import export_form_3cd
@@ -3238,8 +3139,6 @@ def form_3cd_working_paper(
 def _live_db():
     """The database, or a refusal in words: what these three read and write is kept nowhere else."""
     db = _db()
-    if db is None:
-        raise HTTPException(status_code=503, detail="This needs the live books, which could not be reached just now.")
     return db
 
 
@@ -3337,10 +3236,6 @@ def save_form_3cd_manual_clauses(
             status_code=403,
             detail="Only someone who may approve income tax work can record the Form 3CD checklist as finalised.")
     db = _db()
-    if not db:
-        return api_response(True, {"client_id": client_id, "financial_year": fy,
-                                   "clauses_json": req.clauses,
-                                   "status": req.status or "draft"})
     from services.form_3cd_service import FinalisedNeedsApprover, save_manual_clauses
     try:
         saved = save_manual_clauses(

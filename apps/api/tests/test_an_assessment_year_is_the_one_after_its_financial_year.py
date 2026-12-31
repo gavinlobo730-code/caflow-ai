@@ -23,6 +23,9 @@ from core.ist_clock import assessment_year_for
 from domain.income_tax.act_2025 import return_year
 from domain.income_tax.itr_engine import _assessment_year_for
 from routers import itr_workspace as iw
+from tests import stores
+
+ITS_CLIENTS = {"firm-ay": ["C-ay"]}
 
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
@@ -99,12 +102,11 @@ def test_the_endpoint_answers_a_mismatched_pair_with_a_422():
     """Through FastAPI, so the model validator is proved to be what the route
     actually runs — and it refuses BEFORE a filing row can be written."""
     from main import app
-    from domain.income_tax import itr_workflow
 
-    before = len(itr_workflow._MOCK_FILINGS)
+    before = len(stores.ITR_FILINGS)
     res = TestClient(app).post("/api/itr/filings", headers=_HEADERS, json={
         "client_id": "C-ay", "financial_year": "2025-26",
         "assessment_year": "2027-28", "itr_form": "ITR-6"})
     assert res.status_code == 422
     assert "is not the year FY 2025-26 is returned for" in res.text
-    assert len(itr_workflow._MOCK_FILINGS) == before
+    assert len(stores.ITR_FILINGS) == before

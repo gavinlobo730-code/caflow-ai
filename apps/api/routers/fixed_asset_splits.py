@@ -57,9 +57,7 @@ class SplitIn(BaseModel):
 
 def _asset_in_reach(asset_id: str, current_user: dict) -> tuple:
     """The database and the live asset, once the caller may reach the client the row is of."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The database is not configured, so an asset cannot be split.")
+    db = db_provider.service_db()
     rows = (db.table("fixed_assets").select("*").eq("id", asset_id).eq("firm_id", current_user["firm_id"]).is_("deleted_at", "null").limit(1).execute().data) or []
     if not rows or not can_access_client(current_user, rows[0].get("client_id")):
         raise HTTPException(status_code=404, detail=splits.NOT_FOUND)

@@ -36,9 +36,12 @@ from models.invoices import (
 )
 from services import draft_integrity_service as service
 from tests.e2e_harness import FakeDB, seed_standard_coa, trial_balance, wire_e2e
+from tests import stores
 
 API = pathlib.Path(__file__).resolve().parents[1]
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["CLI"]}
+ITS_ROWS = {"vendors": [{"id": "V", "firm_id": FIRM, "client_id": "CLI"}]}
 CALLER = {"firm_id": FIRM, "id": "u", "auth_user_id": "auth", "email": "ca@f.test", "role": "Partner"}
 
 
@@ -857,14 +860,12 @@ def test_an_issued_invoice_still_answers_a_discount_in_the_locked_fields_words(m
 
 def test_the_in_memory_twins_of_both_edits_refuse_what_the_database_paths_refuse(monkeypatch):
     """Mock mode and local development answer from lists in memory; a screen driven against them has to meet the same refusals."""
-    monkeypatch.setattr(si, "_USE_MOCK", True)
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES", [{"id": "MI", "firm_id": FIRM, "client_id": "CLI", "status": "draft",
+    stores.CLIENT_SALES_INVOICES.hold([{"id": "MI", "firm_id": FIRM, "client_id": "CLI", "status": "draft",
                                                      "invoice_date": "2025-06-01"}])
     with pytest.raises(HTTPException) as e:
         si.update_invoice("MI", SalesInvoiceUpdateIn(discount_paise=5_000), CALLER)
     assert e.value.status_code == 422 and "send the lines with it" in _said(e.value)
-    monkeypatch.setattr(pb, "_USE_MOCK", True)
-    monkeypatch.setattr(pb, "MOCK_PURCHASE_BILLS", [{
+    stores.PURCHASE_BILLS.hold([{
         "id": "MB", "firm_id": FIRM, "client_id": "CLI", "vendor_id": "V", "status": "draft", "bill_date": "2025-06-01",
         "is_interstate": False, "is_reverse_charge": False, "total_paise": 118_000}])
     with pytest.raises(HTTPException) as e:
@@ -956,19 +957,6 @@ def test_a_draft_bill_edited_back_from_reverse_charge_is_totalled_with_its_tax_a
     assert pb.update_purchase_bill(bill, PurchaseBillUpdateIn(is_reverse_charge=False, lines=[_bill_line()]), CALLER)["success"]
     row = _row(db, "purchase_bills", bill)
     assert row["is_reverse_charge"] is False and row["total_paise"] == 118_000 and row["net_payable_paise"] == 118_000
-
-
-def test_the_in_memory_twin_of_the_bill_edit_totals_under_the_new_flag_too(monkeypatch):
-    """Mock mode and local development answer from lists in memory; the same rule, so a screen driven against them shows what the
-    database path will."""
-    monkeypatch.setattr(pb, "_USE_MOCK", True)
-    monkeypatch.setattr(pb, "MOCK_PURCHASE_BILLS", [{
-        "id": "MB", "firm_id": FIRM, "client_id": "CLI", "vendor_id": "V", "status": "draft", "bill_date": "2025-06-01",
-        "is_interstate": False, "is_reverse_charge": False, "total_paise": 118_000}])
-    monkeypatch.setattr(pb, "MOCK_PURCHASE_BILL_LINES", [])
-    res = pb.update_purchase_bill("MB", PurchaseBillUpdateIn(is_reverse_charge=True, lines=[_bill_line()]), CALLER)
-    assert res["success"] is True, res
-    assert res["data"]["is_reverse_charge"] is True and res["data"]["total_paise"] == 100_000
 
 
 def test_changing_reverse_charge_without_the_lines_is_refused_in_words_and_changes_nothing(monkeypatch):
@@ -1127,7 +1115,6 @@ def test_the_rule_found_the_six_routes_and_every_poster_of_a_drafts_journal_is_o
         # the helper the sales invoice's issue route hands the posting to since migration 577 (POST-A-092): it is the write itself,
         # so the question is asked by its one caller, `issue_invoice`, before the call (the route rule above) - held below
         ("sales_invoices", "_post_and_mark_issued"),
-        # the mock-mode branch lives inside the issue routes themselves
     }
     names = {"journal_for_sales_invoice", "journal_for_purchase_bill", "journal_for_credit_note", "journal_for_debit_note",
              "journal_for_sales_debit_note", "journal_for_purchase_credit_note"}
@@ -1137,7 +1124,7 @@ def test_the_rule_found_the_six_routes_and_every_poster_of_a_drafts_journal_is_o
         for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
             if any(isinstance(c, ast.Call) and getattr(c.func, "attr", "") in names for c in ast.walk(fn)):
                 seen.add((path.stem, fn.name))
-    expected = {(m, f) for m, (f, _) in ISSUE_ROUTERS.items()} | posters
+    expected = {(m, f) for m, (f, _) in ISSUE_ROUTERS.items() if (m, f) != ("sales_invoices", "issue_invoice")} | posters
     assert seen == expected, f"a route posts a document's journal and is not asked about: {sorted(seen ^ expected)}"
     assert len(ISSUE_ROUTERS) == 6
 

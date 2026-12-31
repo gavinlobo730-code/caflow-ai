@@ -36,9 +36,9 @@ from fastapi.testclient import TestClient
 
 import routers.compliance_ops as ops
 from core.auth import get_current_user
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from services import compliance_engine as ce
 from services import compliance_obligation_service as ob
+from tests import stores
 
 FIRM = "firm-cal-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -48,12 +48,12 @@ TODAY = date(2026, 10, 10)
 
 @pytest.fixture(autouse=True)
 def records(monkeypatch):
-    saved = list(MOCK_COMPLIANCE_RECORDS)
-    MOCK_COMPLIANCE_RECORDS.clear()
+    saved = list(stores.COMPLIANCE_RECORDS_ROWS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(ob, "ist_today", lambda: TODAY)
-    yield MOCK_COMPLIANCE_RECORDS
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_COMPLIANCE_RECORDS.extend(saved)
+    yield stores.COMPLIANCE_RECORDS_ROWS
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.extend(saved)
 
 
 def _row(rid, due, status="Not Started", client=MINE, otype="GSTR3B", label=None):
@@ -61,7 +61,7 @@ def _row(rid, due, status="Not Started", client=MINE, otype="GSTR3B", label=None
            "compliance_type": "GST", "period_label": label or f"{otype} {due}",
            "period_start": due, "period_end": due, "due_date": due, "status": status,
            "created_at": "2026-04-01T00:00:00+00:00", "updated_at": "2026-04-01T00:00:00+00:00"}
-    MOCK_COMPLIANCE_RECORDS.append(row)
+    stores.COMPLIANCE_RECORDS_ROWS.append(row)
     return row
 
 
@@ -193,7 +193,7 @@ def test_a_qrmp_clients_gstr_3b_comes_back_on_the_22nd_or_24th_the_engine_comput
     the browser calendar showed every client. The screen holds no date of its own;
     this asserts the endpoint returns the engine's, untouched."""
     for spec in ob._gst_obligations("2026-27", ce.QUARTERLY, state):
-        MOCK_COMPLIANCE_RECORDS.append({**spec, "id": f"{spec['obligation_type']}-{spec['period_start']}",
+        stores.COMPLIANCE_RECORDS_ROWS.append({**spec, "id": f"{spec['obligation_type']}-{spec['period_start']}",
                                         "firm_id": FIRM, "client_id": MINE, "status": "Not Started",
                                         "created_at": "2026-04-01T00:00:00+00:00",
                                         "updated_at": "2026-04-01T00:00:00+00:00"})
@@ -256,7 +256,6 @@ def test_the_database_read_is_bounded_by_the_window_and_the_overdue_read_is_not(
         delivered.append(len(rows))
         return rows
 
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", False)
     monkeypatch.setattr(repo_mod, "_get_db", lambda: db)
     monkeypatch.setattr(repo_mod, "fetch_all", counting)
 
@@ -276,6 +275,5 @@ def test_the_unbounded_database_read_is_unchanged_for_every_other_caller(monkeyp
     for i in range(7):
         db.seed("compliance_records", {"firm_id": FIRM, "client_id": MINE, "due_date": f"2026-0{i + 1}-20",
                                        "status": "Not Started", "deleted_at": None})
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", False)
     monkeypatch.setattr(repo_mod, "_get_db", lambda: db)
     assert len(repo_mod.compliance_records_repo.find_all(firm_id=FIRM)) == 7

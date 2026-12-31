@@ -34,6 +34,8 @@ FIRM, OTHER_FIRM = "firm-1", "firm-2"
 # Fixed ids: an id made at import time would name the parametrised tests differently in each parallel worker.
 CLIENT, OTHER_CLIENT, INTERNAL, ARCHIVED = ("00000000-0000-4000-8000-0000000000c1", "00000000-0000-4000-8000-0000000000c2",
                                             "00000000-0000-4000-8000-0000000000c3", "00000000-0000-4000-8000-0000000000c4")
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["user-1"]}
 ACTOR = {"id": "user-1", "auth_user_id": "auth-1", "email": "manager@firm.in", "firm_id": FIRM, "role": "Manager"}
 
 

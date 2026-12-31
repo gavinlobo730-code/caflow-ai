@@ -374,13 +374,6 @@ def test_the_total_is_the_whole_challan_and_not_its_tax_box():
         db, firm_id="F1", client_id="C1", financial_year="2025-26") == 50_000_00
 
 
-def test_no_database_answers_an_empty_position_rather_than_raising():
-    from services import self_assessment_service as svc
-    out = svc.position(None, firm_id="F1", client_id="C1",
-                       financial_year="2025-26")
-    assert out["challans"] == [] and out["total_paid_paise"] == 0
-
-
 # ── the keying sheet's §140A line (IT-17's other half) ───────────────────────
 
 def _computation():

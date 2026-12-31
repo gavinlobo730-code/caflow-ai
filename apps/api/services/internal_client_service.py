@@ -23,7 +23,6 @@ application-layer checks are the *effective* control. The RLS restrictive
 policies in migration 074 are defence-in-depth for any direct (non-service-role)
 database access. "Partner" is the Owner-equivalent role per the approved mapping.
 """
-import os
 import logging
 from typing import Optional
 
@@ -34,7 +33,6 @@ from core.observability import capture_soft_failure
 from domain.pan import is_pan
 
 _logger = logging.getLogger("caflow.internal_client")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 # Owner-equivalent roles (approved mapping: Owner -> Partner). Accept either label.
 _PARTNER_ROLES = {"partner", "owner"}
@@ -49,8 +47,8 @@ def is_partner(current_user: dict) -> bool:
 
 
 def get_internal_client_id(firm_id: Optional[str]) -> Optional[str]:
-    """Return firms.internal_client_id for the firm, or None (also None in mock)."""
-    if not firm_id or _USE_MOCK:
+    """Return firms.internal_client_id for the firm, or None (also None with no database)."""
+    if not firm_id:
         return None
     res = _db().table("firms").select("internal_client_id").eq("id", firm_id).limit(1).execute()
     if res.data:
@@ -168,12 +166,12 @@ def provision(
 ) -> Optional[str]:
     """Idempotently create the firm's internal client and link
     firms.internal_client_id. Returns the internal client id, or None if it could
-    not be provisioned (mock mode, or no valid PAN — clients.pan is NOT NULL +
+    not be provisioned (no database, or no valid PAN — clients.pan is NOT NULL +
     regex-validated). Safe to call repeatedly (e.g. on every firm creation).
 
     state_code is derived (Part C) from the explicit code, then the GSTIN prefix,
     then the state name — best-effort, never fatal."""
-    if _USE_MOCK or not firm_id:
+    if not firm_id:
         return None
 
     existing = get_internal_client_id(firm_id)

@@ -18,11 +18,11 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-import domain.portal_service as portal_store
 from domain.workflow import outside, step_links, vocabulary
 from domain.workflow_engine_v2 import workflow_engine as engine
 from repositories import client_repository, workflow_repository as wr
 from services import practice_mail_service, workflow_actions, workflow_events, workflow_schedule_service as schedules
+from tests import stores as tables
 
 FIRM = "firm-1"
 PARTNER = {"auth_user_id": "u-partner", "id": "u-partner", "firm_id": FIRM, "email": "p@test.example", "role": "Partner"}
@@ -44,22 +44,21 @@ def check(asks, otherwise=None):
 
 @pytest.fixture(autouse=True)
 def world(monkeypatch):
-    from repositories.task_repository import MOCK_TASKS, TASK_INDEX
-    stores = (wr.MOCK_TEMPLATES, wr.MOCK_STEPS, wr.MOCK_INSTANCES, wr.MOCK_ACTION_LOGS, wr.MOCK_EXECUTIONS, wr.MOCK_FAILURES, wr.MOCK_SCHEDULES, MOCK_TASKS,
-              portal_store._MOCK_DOC_REQUESTS)
-    kept, index = [list(s) for s in stores], dict(TASK_INDEX)
+    stores = (tables.WORKFLOW_TEMPLATES, tables.WORKFLOW_STEPS, tables.WORKFLOW_INSTANCES, tables.WORKFLOW_ACTION_LOGS, tables.WORKFLOW_EXECUTIONS, tables.WORKFLOW_FAILURES, tables.WORKFLOW_SCHEDULES, tables.TASKS_ROWS,
+              tables.DOCUMENT_REQUESTS)
+    kept, index = [list(s) for s in stores], dict(tables.TASKS)
     for s in stores:
         s.clear()
-    TASK_INDEX.clear()
+    tables.TASKS.clear()
     monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, fid=None: CLIENTS.get(cid))
     monkeypatch.setattr(client_repository.client_repo, "find_all", lambda firm_id=None, **_k: list(CLIENTS.values()))
     monkeypatch.setattr("domain.workflow_engine_v2.time.sleep", lambda _s: None)
     monkeypatch.setattr(practice_mail_service, "mail_enabled", lambda: False)
-    yield SimpleNamespace(tasks=MOCK_TASKS, requests=portal_store._MOCK_DOC_REQUESTS)
+    yield SimpleNamespace(tasks=tables.TASKS_ROWS, requests=tables.DOCUMENT_REQUESTS)
     for s, was in zip(stores, kept, strict=True):
         s[:] = was
-    TASK_INDEX.clear()
-    TASK_INDEX.update(index)
+    tables.TASKS.clear()
+    tables.TASKS.update(index)
 
 
 @pytest.fixture
@@ -158,7 +157,8 @@ class _Table:
 
 @pytest.mark.parametrize("rows, still_open", [([{"status": "In Progress"}], True), ([{"status": "Filed"}], False), ([{"status": "Not Required"}], False), ([], False)])
 def test_a_deadline_is_open_as_it_stands_when_it_is_asked(monkeypatch, rows, still_open):
-    monkeypatch.setattr(workflow_actions.db_provider, "service_db_or_none", lambda: _Table(rows))
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(workflow_actions.db_provider, name, lambda: _Table(rows))
     assert outside.CHECKS["deadline_is_open"](FIRM, "c-1", {"instance": {"trigger_data": {"obligation_id": "o1"}}, "context": {}}) is still_open
 
 
@@ -170,7 +170,7 @@ def test_a_document_is_asked_for_and_what_still_has_not_come_is_known(world):
     assert out["status"] == "completed" and titles(world) == ["Chase the client"]
     [asked] = world.requests
     assert (asked["title"], asked["client_id"], asked["status"]) == ("Bank statement", "c-1", "pending") and asked["due_date"]
-    log = next(x for x in wr.MOCK_ACTION_LOGS if x["step_name"] == "request_document")
+    log = next(x for x in tables.WORKFLOW_ACTION_LOGS if x["step_name"] == "request_document")
     assert log["status"] == "success" and "switched off" in log["result_data"]["not_told_because"]
     asked["status"] = "fulfilled"
     assert outside.CHECKS["document_is_awaited"](FIRM, "c-1", {"instance": {}, "context": {"document_request_ids": [asked["id"]]}}) is False
@@ -201,7 +201,7 @@ def test_a_mail_nobody_got_is_recorded_as_not_sent(monkeypatch, mail_on, why):
         _mail_on(monkeypatch, [])
     t = saved([act("email_client", subject="Hello", message="Good news")])
     engine.start_manually(FIRM, t["id"], {"client_id": "c-1"}, client_id="c-1")
-    [log] = [x for x in wr.MOCK_ACTION_LOGS if x["step_name"] == "email_client"]
+    [log] = [x for x in tables.WORKFLOW_ACTION_LOGS if x["step_name"] == "email_client"]
     assert log["status"] == "skipped" and why in log["result_data"]["not_mailed_because"] and "request" not in log["result_data"]["not_mailed_because"]
 
 
@@ -234,12 +234,12 @@ def test_days_are_for_clients_the_person_works_on(http, monkeypatch):
 
 def test_the_schedule_follows_the_workflow(http):
     made = http.api.post("/api/workflows/templates", json=_body([task("a")], "scheduled", MONTHLY, True)).json()["data"]
-    [row] = wr.MOCK_SCHEDULES
+    [row] = tables.WORKFLOW_SCHEDULES
     assert (row["template_id"], row["cron_expression"]) == (made["id"], "0 9 5 * *") and row["next_run_at"]
     http.api.patch(f"/api/workflows/templates/{made['id']}", json={"trigger_config": {**MONTHLY, "day": 7}})
-    assert [s["cron_expression"] for s in wr.MOCK_SCHEDULES] == ["0 9 7 * *"]
+    assert [s["cron_expression"] for s in tables.WORKFLOW_SCHEDULES] == ["0 9 7 * *"]
     http.api.patch(f"/api/workflows/templates/{made['id']}", json={"trigger_type": "manual"})
-    assert wr.MOCK_SCHEDULES == []
+    assert tables.WORKFLOW_SCHEDULES == []
 
 
 # ---- the days, and the events -------------------------------------------------------------------------------------------------------------

@@ -59,9 +59,7 @@ class FindingIn(BaseModel):
 def _db():
     # The register's own door (`routers/fixed_assets._db`): every read here is firm-scoped and asked of the client check first, and
     # the signed-in role holds no write on either table, so the privileged client is the one this reads and writes with.
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The database is not configured, so asset counts cannot be read or recorded.")
+    db = db_provider.service_db()
     return db
 
 

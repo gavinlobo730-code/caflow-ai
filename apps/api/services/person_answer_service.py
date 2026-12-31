@@ -166,16 +166,16 @@ def people(current_user: dict, asked: dict[str, Optional[str]], *, route: str) -
     """The records that may be the person asked about, for the firm to say which are."""
     needs = _needs(asked)
     mine, not_looked = _split_kinds(current_user)
-    db = db_provider.service_db_or_none()
+    db = db_provider.service_db()
     allowed = effective_client_ids(current_user)
     out: list[dict] = []
     more: list[str] = []
-    for kind in (mine if db is not None else []):
+    for kind in (mine):
         hits, cut = _matching(db_provider.privileged_for(db), current_user["firm_id"], kind, needs, allowed)
         more += [kind.label] if cut else []
         out += [{"kind": kind.key, "kind_label": kind.label, "id": str(h["row"]["id"]), "name": _name(kind, h["row"]), "client_id": h["row"].get("client_id") if kind.of_client else None,
                  "matched_on": h["on"], "shows": _hint(kind, h["row"])} for h in hits]
-    names = _client_names(db_provider.privileged_for(db), current_user["firm_id"], [str(o["client_id"]) for o in out if o["client_id"]]) if db is not None else {}
+    names = _client_names(db_provider.privileged_for(db), current_user["firm_id"], [str(o["client_id"]) for o in out if o["client_id"]])
     for o in out:
         o["client_name"] = names.get(str(o["client_id"])) if o["client_id"] else None
     _log_employees(current_user, [o for o in out if o["kind"] == "employee"], route)
@@ -216,7 +216,7 @@ def _shown(held: record.Held, value: Any) -> Optional[str]:
 
 def _read(current_user: dict, chosen: Sequence[dict]) -> list[tuple[record.Kind, dict]]:
     """The records the firm ticked. One that is not the firm's, or of a client or a kind the caller may not see, answers as one that is not there."""
-    db = db_provider.privileged_for(db_provider.service_db_or_none())
+    db = db_provider.privileged_for(db_provider.service_db())
     allowed = effective_client_ids(current_user)
     out = []
     for c in chosen:
@@ -277,9 +277,7 @@ def _seen(db: Any, firm_id: str, kind: record.Kind, row: dict, counts: dict[str,
 
 def build(current_user: dict, request: dict, chosen: Sequence[dict], *, route: str) -> dict:
     """The answer to one request over the records the firm ticked, with who each was shared with offered for the firm to say."""
-    if db_provider.service_db_or_none() is None:
-        raise HTTPException(status_code=422, detail="There is no record to read here.")
-    db, firm_id = db_provider.privileged_for(db_provider.service_db_or_none()), current_user["firm_id"]
+    db, firm_id = db_provider.privileged_for(db_provider.service_db()), current_user["firm_id"]
     read = _read(current_user, chosen)
     names = _client_names(db, firm_id, [str(r["client_id"]) for k, r in read if k.of_client and r.get("client_id")])
     _log_employees(current_user, [r for k, r in read if k.key == "employee"], route)
@@ -342,6 +340,6 @@ def letter(current_user: dict, request: dict, chosen: Sequence[dict], ticked: Se
     if set(ticked) - known:
         raise HTTPException(status_code=422, detail="The list of who it was shared with has changed. Prepare the answer again.")
     shared = [s for s in answer["shared"] if s["key"] in set(ticked)] + [{"who": o["who"], "what": o["what"]} for o in others]
-    db = db_provider.privileged_for(db_provider.service_db_or_none())
+    db = db_provider.privileged_for(db_provider.service_db())
     firm = (db.table("firms").select("id, name").eq("id", current_user["firm_id"]).limit(1).execute().data or [{}])[0]
     return render_letter_pdf(letter_html(firm.get("name") or "This firm", answer, shared)), f"answer-to-a-data-request-{ist_today().isoformat()}.pdf"

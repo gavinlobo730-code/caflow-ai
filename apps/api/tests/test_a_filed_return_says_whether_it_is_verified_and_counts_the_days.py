@@ -13,9 +13,10 @@ from core.exceptions import ValidationError
 from core.ist_clock import ist_today
 from domain.compliance_names import OBLIGATION_NAMES
 from domain.compliance_record_service import ComplianceRecordService
-from domain.income_tax import filing_season, itr_workflow, return_verification as rule
+from domain.income_tax import filing_season, return_verification as rule
 from repositories import compliance_records_repository as repo
 from services import itr_verification_service as service
+from tests import stores
 
 FIRM, CLIENT = "ver-firm", "ver-client"
 ACTOR = {"id": "u1", "auth_user_id": "a1", "firm_id": FIRM, "email": "ca@example.in", "role": "Partner"}
@@ -24,16 +25,16 @@ SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources
 
 @pytest.fixture(autouse=True)
 def _clean():
-    itr_workflow._MOCK_FILINGS.clear()
+    stores.ITR_FILINGS.clear()
     yield
-    itr_workflow._MOCK_FILINGS.clear()
-    repo.MOCK_COMPLIANCE_RECORDS[:] = [r for r in repo.MOCK_COMPLIANCE_RECORDS if r.get("firm_id") != FIRM]
+    stores.ITR_FILINGS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS[:] = [r for r in stores.COMPLIANCE_RECORDS_ROWS if r.get("firm_id") != FIRM]
 
 
 def filed(on: date | str, fy: str = "2025-26", **over) -> dict:
-    row = {"id": f"r-{len(itr_workflow._MOCK_FILINGS)}", "firm_id": FIRM, "client_id": CLIENT, "financial_year": fy, "return_type": "original",
+    row = {"id": f"r-{len(stores.ITR_FILINGS)}", "firm_id": FIRM, "client_id": CLIENT, "financial_year": fy, "return_type": "original",
            "itr_form": "ITR-3", "status": "filed", "acknowledgement_number": "123456789012345", "filing_date": str(on), **over}
-    itr_workflow._MOCK_FILINGS[row["id"]] = row
+    stores.ITR_FILINGS[row["id"]] = row
     return row
 
 
@@ -115,7 +116,7 @@ def test_recording_a_return_puts_its_countdown_on_the_deadlines():
     [line] = lines()
     assert said["added"] and line["due_date"] == (today + timedelta(days=28)).isoformat() and line["compliance_type"] == "Income Tax"
     assert line["status"] == "Not Started" and "FY 2025-26" in line["period_label"]
-    service.start(itr_workflow._MOCK_FILINGS["r-0"], ACTOR)
+    service.start(stores.ITR_FILINGS["r-0"], ACTOR)
     assert len(lines()) == 1, "asked again, it adds no second line"
     assert OBLIGATION_NAMES[rule.OBLIGATION_TYPE]
 

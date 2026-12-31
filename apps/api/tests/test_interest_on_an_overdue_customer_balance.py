@@ -818,6 +818,8 @@ from fastapi.testclient import TestClient                 # noqa: E402
 import routers.late_interest as door                      # noqa: E402
 from core.auth import get_current_user                    # noqa: E402
 
+ITS_CLIENTS = {FIRM: [CLIENT]}
+
 REVIEWER = {**CALLER, "role": "Reviewer"}
 EXECUTIVE = {**CALLER, "role": "Executive"}
 

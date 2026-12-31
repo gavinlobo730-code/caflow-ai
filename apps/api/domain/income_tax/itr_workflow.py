@@ -24,19 +24,13 @@ IT Act 1961 — Section 139 (Return of Income), Section 140 (Verification of Ret
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Optional
-from uuid import uuid4
 
 from domain.income_tax import return_type as RT
 from core import db_provider
 
 _logger = logging.getLogger("caflow.itr.workflow")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-_MOCK_FILINGS: dict[str, dict] = {}
-_MOCK_VERSIONS: dict[str, list] = {}
 
 # Valid workflow transitions
 _TRANSITIONS: dict[str, list[str]] = {
@@ -155,27 +149,6 @@ def create_itr_filing(
     ack, ack_date = _earlier_receipt(
         firm_id, kind, original_filing_id,
         original_acknowledgement_number, original_filing_date)
-    if _USE_MOCK:
-        row: dict = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "financial_year": financial_year,
-            "assessment_year": assessment_year,
-            "itr_form": itr_form,
-            "status": "draft",
-            "return_type": kind,
-            "original_filing_id": original_filing_id,
-            "original_acknowledgement_number": ack,
-            "original_filing_date": ack_date,
-            "computation_snapshot_id": computation_snapshot_id,
-            "notes": notes,
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_FILINGS[row["id"]] = row
-        return row
 
     sb = _supabase()
     row = {
@@ -233,9 +206,6 @@ def already_furnished_updated_return(firm_id: str, client_id: str,
 
 
 def list_itr_filings(firm_id: str, client_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return [f for f in _MOCK_FILINGS.values()
-                if f["firm_id"] == firm_id and f["client_id"] == client_id]
     sb = _supabase()
     res = sb.table("itr_filings").select("*").eq("firm_id", firm_id).eq(
         "client_id", client_id
@@ -246,9 +216,6 @@ def list_itr_filings(firm_id: str, client_id: str) -> list[dict]:
 def get_filing(firm_id: str, filing_id: str) -> dict | None:
     """Fetch a single ITR filing by id, scoped to firm_id. Used by the
     router to resolve the filing's client before checking assignment scope."""
-    if _USE_MOCK:
-        f = _MOCK_FILINGS.get(filing_id)
-        return f if f and f.get("firm_id") == firm_id else None
     sb = _supabase()
     res = sb.table("itr_filings").select("*").eq(
         "id", filing_id
@@ -294,10 +261,6 @@ def _pinned_snapshot_is_unreviewed(firm_id: str, filing: dict) -> Optional[str]:
 
 def _snapshot_status(firm_id: str, snapshot_id: str) -> Optional[str]:
     """The pinned snapshot's status, or None where there is no such row."""
-    from domain.income_tax import computation_workspace as cw
-    if _USE_MOCK:
-        snap = cw._MOCK_SNAPSHOTS.get(snapshot_id)
-        return str(snap.get("status")) if snap else None
     rows = (_supabase().table("tax_computation_snapshots").select("status")
             .eq("id", snapshot_id).eq("firm_id", firm_id).limit(1)
             .execute().data) or []
@@ -342,15 +305,6 @@ def _refuse_a_step_from_a_moved_status(sb, res, firm_id: str, filing_id: str, cu
 def pin_computation(firm_id: str, filing_id: str, snapshot_id: str) -> dict:
     """Pin a saved computation to a filing that has none (POST-A-368). The pin is the record of what a return was built on, so it is set once and
     never replaced: the update names the empty pin as its condition, and a filing that already has one is refused in words."""
-    if _USE_MOCK:
-        filing = _MOCK_FILINGS.get(filing_id)
-        if not filing or filing.get("firm_id") != firm_id:
-            raise ITRWorkflowError("Filing not found")
-        if filing.get("computation_snapshot_id"):
-            raise ITRWorkflowError("This return is already built on a saved computation, and that is not changed once it is set.")
-        filing["computation_snapshot_id"] = snapshot_id
-        filing["updated_at"] = datetime.now(timezone.utc).isoformat()
-        return filing
     sb = _supabase()
     res = sb.table("itr_filings").update({
         "computation_snapshot_id": snapshot_id, "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -369,12 +323,6 @@ def set_verification(firm_id: str, filing_id: str, how: str | None, on: str | No
     this; the update names what was read as its condition, so two people recording at once do not write over each other."""
     from domain.day_text import day_text
     stamp = datetime.now(timezone.utc).isoformat()
-    if _USE_MOCK:
-        filing = _MOCK_FILINGS.get(filing_id)
-        if not filing or filing.get("firm_id") != firm_id:
-            raise ITRWorkflowError("Filing not found")
-        filing.update({"verified_how": how, "verified_on": on, "updated_at": stamp})
-        return filing
     sb = _supabase()
     q = sb.table("itr_filings").update({"verified_how": how, "verified_on": on, "updated_at": stamp}).eq(
         "id", filing_id).eq("firm_id", firm_id).eq("status", "filed")
@@ -416,27 +364,6 @@ def transition_itr_status(
     may become filed from it.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
-    if _USE_MOCK:
-        filing = _MOCK_FILINGS.get(filing_id)
-        if not filing:
-            raise ValueError("Filing not found")
-        allowed = _TRANSITIONS.get(filing["status"], [])
-        if new_status not in allowed:
-            raise ValueError(f"Cannot transition from '{filing['status']}' to '{new_status}'")
-        _not_filed_by_a_transition(new_status)
-        if filing["status"] == "draft":
-            unreviewed = _pinned_snapshot_is_unreviewed(firm_id, filing)
-            if unreviewed:
-                raise ValueError(unreviewed)
-        filing["status"] = new_status
-        filing["updated_at"] = datetime.now(timezone.utc).isoformat()
-        if new_status == "review":
-            filing["reviewed_by"] = actor_id
-            filing["reviewed_at"] = datetime.now(timezone.utc).isoformat()
-        elif new_status == "partner_review":
-            filing["partner_reviewed_by"] = actor_id
-            filing["partner_reviewed_at"] = datetime.now(timezone.utc).isoformat()
-        return filing
 
     sb = _supabase()
     existing = sb.table("itr_filings").select(
@@ -519,18 +446,6 @@ def record_filing_acknowledgement(
             f"This return is '{current}'. An acknowledgement can only be recorded "
             f"once it is {' or '.join(sorted(_MAY_BECOME_FILED))} — the review and "
             f"partner review come first.")
-
-    if _USE_MOCK:
-        filing = _MOCK_FILINGS.get(filing_id)
-        if not filing:
-            raise ITRWorkflowError("Filing not found")
-        if filing.get("status") not in _MAY_BECOME_FILED:
-            _refuse(filing.get("status") or "", filing.get("acknowledgement_number"))
-        filing["acknowledgement_number"] = acknowledgement_number
-        filing["filing_date"] = filing_date
-        filing["status"] = "filed"
-        filing["updated_at"] = datetime.now(timezone.utc).isoformat()
-        return filing
 
     sb = _supabase()
     existing = sb.table("itr_filings").select(

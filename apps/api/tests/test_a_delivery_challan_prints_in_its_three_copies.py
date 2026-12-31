@@ -100,7 +100,6 @@ def test_goods_move_on_an_issued_challan_only(status):
 def test_the_route_asks_whose_client_and_whose_challan_it_is(monkeypatch):
     asked = []
     d = _db()
-    monkeypatch.setattr(sales_cycle, "_mock", lambda: False)
     monkeypatch.setattr(sales_cycle, "_db", lambda: d)
     monkeypatch.setattr(sales_cycle, "assert_client_access", lambda user, client: asked.append(client))
     out = sales_cycle.download_challan_pdf("D-1", client_id=CLIENT, current_user={"firm_id": FIRM})

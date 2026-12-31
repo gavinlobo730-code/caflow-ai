@@ -32,6 +32,9 @@ from domain.udin import (
     UDIN_LENGTH, describe_udin_format, is_valid_udin, membership_number,
     normalise_udin,
 )
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 VALID = "19304576AKTSBN1359"      # year 19, membership 304576, portal chars
 
@@ -171,7 +174,7 @@ def _app():
 
 def test_the_api_records_a_valid_udin():
     app, ye, client = _app()
-    ye._MOCK_ENGAGEMENTS["E1"] = {"id": "E1", "firm_id": "F1", "client_id": "C1",
+    stores.YEAR_END_ENGAGEMENTS["E1"] = {"id": "E1", "firm_id": "F1", "client_id": "C1",
                                   "financial_year": "2024-25", "status": "locked"}
     r = client.patch("/year-end/engagements/E1/udin", json={"udin": VALID})
     assert r.status_code == 200
@@ -183,7 +186,7 @@ def test_the_api_records_a_valid_udin():
 
 def test_the_api_refuses_a_number_that_cannot_be_a_udin():
     app, ye, client = _app()
-    ye._MOCK_ENGAGEMENTS["E2"] = {"id": "E2", "firm_id": "F1", "client_id": "C1",
+    stores.YEAR_END_ENGAGEMENTS["E2"] = {"id": "E2", "firm_id": "F1", "client_id": "C1",
                                   "financial_year": "2024-25", "status": "locked"}
     r = client.patch("/year-end/engagements/E2/udin", json={"udin": "12345"})
     assert r.status_code == 422
@@ -194,7 +197,7 @@ def test_a_udin_recorded_in_error_can_be_cleared():
     """A WRONG number on an issued document is worse than none, so removing
     one has to be possible."""
     app, ye, client = _app()
-    ye._MOCK_ENGAGEMENTS["E3"] = {"id": "E3", "firm_id": "F1", "client_id": "C1",
+    stores.YEAR_END_ENGAGEMENTS["E3"] = {"id": "E3", "firm_id": "F1", "client_id": "C1",
                                   "financial_year": "2024-25", "status": "locked"}
     client.patch("/year-end/engagements/E3/udin", json={"udin": VALID})
     r = client.patch("/year-end/engagements/E3/udin", json={"udin": None})
@@ -208,7 +211,7 @@ def test_a_locked_year_can_still_have_its_udin_recorded():
     year is locked. A lock that blocked it would make the field unreachable in
     the only state it is ever used in."""
     app, ye, client = _app()
-    ye._MOCK_ENGAGEMENTS["E4"] = {"id": "E4", "firm_id": "F1", "client_id": "C1",
+    stores.YEAR_END_ENGAGEMENTS["E4"] = {"id": "E4", "firm_id": "F1", "client_id": "C1",
                                   "financial_year": "2024-25", "status": "locked"}
     r = client.patch("/year-end/engagements/E4/udin", json={"udin": VALID})
     assert r.status_code == 200
@@ -216,7 +219,7 @@ def test_a_locked_year_can_still_have_its_udin_recorded():
 
 def test_another_firms_engagement_is_not_reachable():
     app, ye, client = _app()
-    ye._MOCK_ENGAGEMENTS["E5"] = {"id": "E5", "firm_id": "OTHER", "client_id": "C9",
+    stores.YEAR_END_ENGAGEMENTS["E5"] = {"id": "E5", "firm_id": "OTHER", "client_id": "C9",
                                   "financial_year": "2024-25", "status": "locked"}
     r = client.patch("/year-end/engagements/E5/udin", json={"udin": VALID})
     assert r.status_code == 404

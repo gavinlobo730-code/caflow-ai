@@ -28,8 +28,10 @@ from pydantic import ValidationError
 from domain.inventory import costing
 from routers import tds_workspace as tw
 from services import inventory_costing_policy_service as svc
+from tests import stores
 
 CLIENT = "client-1"
+ITS_CLIENTS = {"f1": [CLIENT]}
 
 
 # ── the cost formula ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -77,10 +79,9 @@ def test_a_certificate_that_is_not_quarterly_refuses_a_quarter(kind):
 
 
 def test_the_quarter_is_stored_on_the_register_row():
-    assert tw._USE_MOCK, "this test runs the route in mock mode"
     out = tw.create_certificate(_cert(quarter="Q3"), current_user={"firm_id": "f1", "role": "Partner", "id": "u"})
     assert out["success"] and out["data"]["quarter"] == "Q3" and out["data"]["certificate_type"] == "16A"
-    tw._MOCK_CERTIFICATES.pop(out["data"]["id"], None)
+    stores.TDS_CERTIFICATES.pop(out["data"]["id"], None)
 
 
 def test_the_note_on_form_131_says_quarterly_as_form_16a_was():

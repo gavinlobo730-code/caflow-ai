@@ -80,7 +80,7 @@ def tell_the_firm(proposal: dict, *, accepted: bool) -> int:
                 "firm_id": firm_id, "user_id": person["id"], "client_id": proposal.get("client_id"), "type": "status_changed",
                 "title": f"{number} was {'accepted' if accepted else 'declined'}", "body": body[:1000], "severity": "high" if accepted else "medium",
                 "action_url": "/pipeline", "metadata": {"proposal_id": str(proposal["id"])}, "is_read": False, "is_archived": False,
-            }, db=db_provider.service_db_or_none())
+            }, db=db_provider.service_db())
             told += 1
     except Exception as failed:                                   # noqa: BLE001
         capture_soft_failure(failed, operation="proposal_follow_on.tell_the_firm", firm_id=firm_id, proposal_id=proposal.get("id"))
@@ -97,7 +97,7 @@ def what_became_of(db: Any, firm_id: str, proposals: list[dict], *, with_billing
     """Each proposal with the letter written from it and, for a caller who may read the practice's billing, whether terms are kept and when the
     billing started. For rows the caller has already been let see."""
     ids = [str(p["id"]) for p in proposals]
-    if db is None or not ids:
+    if not ids:
         return [{**p, "letter": None, "billing": None} for p in proposals]
     letters = {str(e["proposal_id"]): {"id": e["id"], "number": e.get("engagement_number"), "status": e.get("status")} for e in (
         db.table("engagements").select("id, proposal_id, engagement_number, status").eq("firm_id", firm_id).eq("is_deleted", False).in_("proposal_id", ids).execute().data or [])}
@@ -159,9 +159,7 @@ def start_work(firm_id: str, letter: dict, *, engagement_recorded: bool = False)
     Never raises: the letter is signed whatever becomes of this, and what could not be done is said."""
     if letter.get("status") != "Signed" or not letter.get("proposal_id") or not letter.get("client_id"):
         return []
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return []
+    db = db_provider.service_db()
     said: list[str] = []
     try:
         rows = db.table("proposals").select("id, accepted_option").eq("id", letter["proposal_id"]).eq("firm_id", firm_id).limit(1).execute().data or []

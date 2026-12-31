@@ -155,7 +155,6 @@ def test_the_route_logs_the_basis_it_replaced(monkeypatch):
     x = FakeDB()
     x.seed("clients", {"id": CLIENT, "firm_id": FIRM, "landed_cost_basis": BASIS})
     seen: list[dict] = []
-    monkeypatch.setattr(pb, "_USE_MOCK", False)
     monkeypatch.setattr(pb, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(pb, "log_event", lambda *a, **k: seen.append({"args": a, **k}))
     import core.supabase_client as sc

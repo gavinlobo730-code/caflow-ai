@@ -35,7 +35,6 @@ from domain.ai.gateway import ProviderFailed
 router = APIRouter(prefix="/api/document-intelligence-v2", tags=["document_intelligence_v2"])
 _logger = logging.getLogger("caflow.doc_intel_v2")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _GROQ_KEY = os.environ.get("GROQ_API_KEY", "")
 # The model is decided in domain/ai/groq_text (`text_model()` and the fallback
 # list) and read at call time; this module no longer snapshots a name or imports
@@ -43,9 +42,6 @@ _GROQ_KEY = os.environ.get("GROQ_API_KEY", "")
 # names for a retired or renamed Groq model ("the next retirement is a config
 # change") would have moved invoice extraction and left notice extraction asking
 # for the old name.
-
-# ── Mock stores ───────────────────────────────────────────────────────────────
-_MOCK_NOTICES: dict[str, dict] = {}
 
 # ── AI prompt ─────────────────────────────────────────────────────────────────
 _NOTICE_EXTRACTION_PROMPT = """You are a government notice analyser for Indian CAs.
@@ -166,7 +162,7 @@ def _run_notice_extraction(
         return None, "AI extraction failed — please retry or enter the notice details manually", 502
 
 
-def _create_task_for_notice(firm_id: str, client_id: str, notice: dict, db=None) -> Optional[str]:
+def _create_task_for_notice(firm_id: str, client_id: str, notice: dict, db) -> Optional[str]:
     """Create a compliance task linked to an APPROVED notice. Returns task_id.
 
     Called from `approve_notice` and nowhere else (ai-16): a task is work somebody
@@ -174,8 +170,6 @@ def _create_task_for_notice(firm_id: str, client_id: str, notice: dict, db=None)
     had looked at it put a high-priority item with a model-chosen due date on
     people's lists. The due date is the notice's own `response_due_date`, which
     `extraction_schemas` has already refused if it could not be right."""
-    if _USE_MOCK or db is None:
-        return str(uuid.uuid4())  # mock — no DB write
     return government_notice_service.create_response_task(db, firm_id, client_id, notice)
 
 
@@ -185,12 +179,9 @@ def _assert_notice_scope(current_user: dict, notice_id: str) -> dict | None:
     caller renders one fixed "Notice not found" either way, so a wrong-client
     guess cannot be distinguished from a real 404."""
     firm_id = current_user["firm_id"]
-    if _USE_MOCK:
-        rec = _MOCK_NOTICES.get(notice_id)
-    else:
-        from core.supabase_client import get_supabase
-        rows = get_supabase().table("government_notices").select("*").eq("id", notice_id).eq("firm_id", firm_id).execute().data
-        rec = rows[0] if rows else None
+    from core.supabase_client import get_supabase
+    rows = get_supabase().table("government_notices").select("*").eq("id", notice_id).eq("firm_id", firm_id).execute().data
+    rec = rows[0] if rows else None
     if rec is None or not can_access_client(current_user, rec.get("client_id")):
         return None
     return rec
@@ -232,9 +223,8 @@ def extract_notice(
 
     try:
         db = None
-        if not _USE_MOCK:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
+        from core.supabase_client import get_supabase
+        db = get_supabase()
 
         record = {
             "id": str(uuid.uuid4()),
@@ -256,10 +246,7 @@ def extract_notice(
             "updated_at": _now(),
         }
 
-        if _USE_MOCK:
-            _MOCK_NOTICES[record["id"]] = record
-        else:
-            db_provider.privileged_for(db).table("government_notices").insert(record).execute()
+        db_provider.privileged_for(db).table("government_notices").insert(record).execute()
 
         # The EDIT LOG records that a row now exists (Companies (Accounts) Rules
         # 2014 Rule 3(1)); it tells nobody anything and is not a side effect in
@@ -295,17 +282,11 @@ def list_notices(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            rows = [n for n in _MOCK_NOTICES.values() if n["client_id"] == client_id]
-            if status:
-                rows = [n for n in rows if n.get("status") == status]
-            rows = rows[offset:offset + limit]
-        else:
-            from core.supabase_client import get_supabase
-            q = get_supabase().table("government_notices").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
-            if status:
-                q = q.eq("status", status)
-            rows = q.range(offset, offset + limit - 1).execute().data or []
+        from core.supabase_client import get_supabase
+        q = get_supabase().table("government_notices").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+        if status:
+            q = q.eq("status", status)
+        rows = q.range(offset, offset + limit - 1).execute().data or []
         return api_response(True, rows)
     except HTTPException:
         raise
@@ -336,18 +317,12 @@ def update_notice_status(
 
         updates = {"status": body.status, "updated_at": datetime.utcnow().isoformat()}
 
-        if _USE_MOCK:
-            if notice_id not in _MOCK_NOTICES:
-                raise HTTPException(status_code=404, detail="Notice not found")
-            _MOCK_NOTICES[notice_id].update(updates)
-            rec = _MOCK_NOTICES[notice_id]
-        else:
-            from core.supabase_client import get_supabase
-            rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
-                    .eq("id", notice_id).eq("firm_id", firm_id).execute().data)
-            if not rows:                # taken off since it was read above: nothing was changed, so nothing is said to have been
-                raise HTTPException(status_code=404, detail="Notice not found")
-            rec = rows[0]
+        from core.supabase_client import get_supabase
+        rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
+                .eq("id", notice_id).eq("firm_id", firm_id).execute().data)
+        if not rows:                # taken off since it was read above: nothing was changed, so nothing is said to have been
+            raise HTTPException(status_code=404, detail="Notice not found")
+        rec = rows[0]
 
         log_event(firm_id, "government_notice", notice_id, "status_change",
                   actor_id=current_user.get("auth_user_id"), new_data=updates)
@@ -396,19 +371,12 @@ def correct_notice_reading(
                                 {"at": stamp, "by": current_user.get("id"), "changes": changes}]
     updates = {**fields, "extracted_data": extracted, "updated_at": stamp}
 
-    if _USE_MOCK:
-        stored = _MOCK_NOTICES.get(notice_id)
-        if stored is None or stored.get("ca_approved"):
-            raise HTTPException(status_code=409, detail="This notice was approved while you were correcting it. Nothing was changed.")
-        stored.update(updates)
-        updated = stored
-    else:
-        from core.supabase_client import get_supabase
-        rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
-                .eq("id", notice_id).eq("firm_id", firm_id).eq("ca_approved", False).execute().data)
-        if not rows:
-            raise HTTPException(status_code=409, detail="This notice was approved while you were correcting it. Nothing was changed.")
-        updated = rows[0]
+    from core.supabase_client import get_supabase
+    rows = (db_provider.privileged_for(get_supabase()).table("government_notices").update(updates)
+            .eq("id", notice_id).eq("firm_id", firm_id).eq("ca_approved", False).execute().data)
+    if not rows:
+        raise HTTPException(status_code=409, detail="This notice was approved while you were correcting it. Nothing was changed.")
+    updated = rows[0]
 
     log_event(firm_id, "government_notice", notice_id, "reading_corrected",
               actor_id=current_user.get("auth_user_id"), new_data={"changes": changes})
@@ -448,23 +416,14 @@ def approve_notice(
             "updated_at": _now(),
         }
 
-        if _USE_MOCK:
-            if notice_id not in _MOCK_NOTICES:
-                raise HTTPException(status_code=404, detail="Notice not found")
-            won = not _MOCK_NOTICES[notice_id].get("ca_approved")
-            if won:
-                _MOCK_NOTICES[notice_id].update(updates)
-            rec = _MOCK_NOTICES[notice_id]
-            db = None
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            rows = (db_provider.privileged_for(db).table("government_notices").update(updates)
-                    .eq("id", notice_id).eq("firm_id", firm_id)
-                    .eq("ca_approved", False).execute().data)
-            won = bool(rows)
-            if won:
-                rec = rows[0]
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        rows = (db_provider.privileged_for(db).table("government_notices").update(updates)
+                .eq("id", notice_id).eq("firm_id", firm_id)
+                .eq("ca_approved", False).execute().data)
+        won = bool(rows)
+        if won:
+            rec = rows[0]
             # else: already approved by somebody else — `rec` is the row as read.
 
         task_id = rec.get("task_id")
@@ -473,12 +432,9 @@ def approve_notice(
             task_id = _create_task_for_notice(firm_id, rec.get("client_id", ""), rec, db)
             if task_id:
                 task_created = True
-                if _USE_MOCK:
-                    _MOCK_NOTICES[notice_id]["task_id"] = task_id
-                else:
-                    (db_provider.privileged_for(db).table("government_notices").update({"task_id": task_id})
-                     .eq("id", notice_id).eq("firm_id", firm_id).is_("task_id", "null")
-                     .execute())
+                (db_provider.privileged_for(db).table("government_notices").update({"task_id": task_id})
+                 .eq("id", notice_id).eq("firm_id", firm_id).is_("task_id", "null")
+                 .execute())
                 rec = {**rec, "task_id": task_id}
 
         if won:
@@ -498,8 +454,7 @@ def approve_notice(
                 actor_id=current_user.get("auth_user_id"),      # the timeline's actor is the sign-in id (POST-A-377)
                 actor_name=current_user.get("email"),
             )
-            if db is not None:
-                government_notice_service.tell_partners(db, firm_id, notice_id, rec)
+            government_notice_service.tell_partners(db, firm_id, notice_id, rec)
 
         if won:
             message = "Notice approved by CA. Now actionable."

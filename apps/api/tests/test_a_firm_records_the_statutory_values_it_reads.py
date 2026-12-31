@@ -49,6 +49,7 @@ import pytest
 
 from domain.payroll import firm_rates as fr
 from domain.payroll.professional_tax import MODELLED_STATES
+from tests import stores
 
 
 def _slab(frm, to, amount, **kw):
@@ -229,11 +230,10 @@ USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
 
 @pytest.fixture()
 def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "_db", lambda: None)
     monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
-    pr._MOCK_PT_SLABS.clear()
+    stores.FIRM_PT_SLABS.clear()
     yield
-    pr._MOCK_PT_SLABS.clear()
+    stores.FIRM_PT_SLABS.clear()
 
 
 def _set(state="GJ", effective_from="2026-04-01", bands=None):
@@ -274,7 +274,7 @@ def test_a_set_with_a_hole_is_refused_at_the_door(mock_mode):
             PTSlabBandIn(from_paise=600_000, to_paise=None, amount_paise=20_000)]), USER)
     assert e.value.status_code == 422
     assert "do not cover every wage" in e.value.detail
-    assert pr._MOCK_PT_SLABS == {}
+    assert stores.FIRM_PT_SLABS == {}
 
 
 def test_a_set_that_does_not_start_at_zero_is_refused(mock_mode):
@@ -334,11 +334,11 @@ def test_a_date_that_is_not_a_date_is_refused():
 def test_deleting_a_version_puts_the_state_back_into_the_gaps(mock_mode):
     from datetime import date as _date
     pr.put_pt_slabs(_set(), USER)
-    slabs = pr._read_firm_pt_slabs(None, "f1")
+    slabs = pr._read_firm_pt_slabs(stores.CURRENT, "f1")
     assert pr._states_the_firm_covers(slabs, _date(2026, 8, 31)) == {"GJ"}
 
     pr.delete_pt_slabs(state="gj", effective_from="2026-04-01", current_user=USER)
-    slabs = pr._read_firm_pt_slabs(None, "f1")
+    slabs = pr._read_firm_pt_slabs(stores.CURRENT, "f1")
     assert pr._states_the_firm_covers(slabs, _date(2026, 8, 31)) == set()
 
 
@@ -347,7 +347,7 @@ def test_a_modelled_state_is_never_reported_as_covered(mock_mode):
     conflict either."""
     from datetime import date as _date
     pr.put_pt_slabs(_set(state="MH"), USER)
-    slabs = pr._read_firm_pt_slabs(None, "f1")
+    slabs = pr._read_firm_pt_slabs(stores.CURRENT, "f1")
     assert pr._states_the_firm_covers(slabs, _date(2026, 8, 31)) == set()
     assert pr.get_statutory_values(current_user=USER)["data"]["pt_conflicts"]
 
@@ -451,7 +451,7 @@ def test_the_door_answers_a_band_with_impossible_bounds_in_the_bands_words(mock_
                   {"from_paise": 1_200_000, "to_paise": None, "amount_paise": -20_000}]})
     assert r.status_code == 422
     assert "Band 2: the tax cannot be negative." in r.text
-    assert pr._MOCK_PT_SLABS == {}
+    assert stores.FIRM_PT_SLABS == {}
 
 
 def test_the_settings_screen_says_the_servers_band_sentences_before_it_sends():

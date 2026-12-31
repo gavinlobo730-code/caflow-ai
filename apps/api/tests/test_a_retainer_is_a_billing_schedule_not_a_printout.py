@@ -33,14 +33,18 @@ which then bills the client twice.
 from __future__ import annotations
 
 import pytest
+from tests import stores
+
+ITS_ROWS = {"firms": [{"id": "F1", "internal_client_id": "INT"}],
+            "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True}, {"id": "C1", "firm_id": "F1", "client_name": "A client"}],
+            "service_catalogue": [{"id": "SVC1", "firm_id": "F1", "client_id": "INT", "name": "Bookkeeping"}]}
 
 
 @pytest.fixture(autouse=True)
 def _clean_schedules():
-    from services import billing_service
-    billing_service.MOCK_BILLING_SCHEDULES.clear()
+    stores.BILLING_SCHEDULES.clear()
     yield
-    billing_service.MOCK_BILLING_SCHEDULES.clear()
+    stores.BILLING_SCHEDULES.clear()
 
 
 def _make(firm="F1", client="C1", **over):

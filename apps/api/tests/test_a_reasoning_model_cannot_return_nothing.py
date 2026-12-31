@@ -42,6 +42,9 @@ from domain import financial_analysis_service as fa
 from domain.ai import extraction_schemas as X
 from domain.ai import groq_text
 from tests._route_answer import from_response
+from tests import stores
+
+ITS_CLIENTS = {"F-5": ["c-1"]}
 
 _RealAsyncClient = httpx.AsyncClient
 PARTNER = {"id": "u1", "auth_user_id": "u1", "firm_id": "F-5", "role": "Partner", "email": "p@f"}
@@ -250,7 +253,7 @@ def test_an_invoice_reading_that_violates_the_schema_is_a_clean_refusal(groq, mo
                                 data={"client_id": "c-1"})
     assert r.status_code == 502, r.text
     body = from_response(r)
-    assert body["success"] is False and body["data"] is None
+    assert body["success"] is False and list(body["data"]) == ["document_url"], "the file is kept; nothing was read off it"
     assert "Nothing was filled in" in body["error"] and field in body["error"]
 
 
@@ -277,13 +280,13 @@ def test_the_invoice_route_works_end_to_end_through_the_threadpool(groq, monkeyp
 
 def test_a_notice_reading_that_violates_the_schema_is_a_clean_refusal(groq, monkeypatch):
     monkeypatch.setattr(v2, "_GROQ_KEY", "k")
-    v2._MOCK_NOTICES.clear()
+    stores.GOVERNMENT_NOTICES.clear()
     groq.replies = [_answer(json.dumps(["not", "a", "notice"]))]
     r = _client(v2.router).post("/api/document-intelligence-v2/notices/extract",
                                 json={"client_id": "c-1", "document_text": "a notice"})
     assert r.status_code == 502, "the reply was unusable: that is the model's failure"
     assert from_response(r)["success"] is False and "Nothing was saved" in from_response(r)["error"]
-    assert v2._MOCK_NOTICES == {}
+    assert stores.GOVERNMENT_NOTICES == {}
 
 
 # ── the hint and the check cannot drift apart ────────────────────────────────

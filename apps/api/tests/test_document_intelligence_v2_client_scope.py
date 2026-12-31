@@ -16,6 +16,7 @@ from fastapi import HTTPException
 
 import routers.document_intelligence_v2 as di
 from tests._route_answer import answer
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -97,20 +98,21 @@ def test_listing_your_own_clients_notices_still_works(deny):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def test_notice_scope_refuses_another_clients_record(deny, monkeypatch):
-    monkeypatch.setattr(di, "_MOCK_NOTICES", {"N1": {"id": "N1", "client_id": THEIRS}})
+    stores.GOVERNMENT_NOTICES.hold({"N1": {"id": "N1", "firm_id": USER["firm_id"], "client_id": THEIRS}})
     assert di._assert_notice_scope(USER, "N1") is None
     assert deny == [THEIRS]
 
 
 def test_notice_scope_allows_your_own_record(deny, monkeypatch):
-    row = {"id": "N1", "client_id": MINE}
-    monkeypatch.setattr(di, "_MOCK_NOTICES", {"N1": row})
-    assert di._assert_notice_scope(USER, "N1") == row
+    row = {"id": "N1", "firm_id": USER["firm_id"], "client_id": MINE}
+    stores.GOVERNMENT_NOTICES.hold({"N1": row})
+    found = di._assert_notice_scope(USER, "N1")
+    assert {k: found[k] for k in row} == row
     assert deny == [MINE]
 
 
 def test_notice_scope_returns_none_for_a_missing_row(deny, monkeypatch):
-    monkeypatch.setattr(di, "_MOCK_NOTICES", {})
+    stores.GOVERNMENT_NOTICES.hold({})
     assert di._assert_notice_scope(USER, "nope") is None
     assert deny == []   # can_access_client never reached — nothing to check
 
@@ -120,7 +122,7 @@ def test_notice_scope_returns_none_for_a_missing_row(deny, monkeypatch):
 
 
 def test_updating_status_of_another_clients_notice_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(di, "_MOCK_NOTICES", {"N1": {"id": "N1", "client_id": THEIRS, "status": "open"}})
+    stores.GOVERNMENT_NOTICES.hold({"N1": {"id": "N1", "firm_id": USER["firm_id"], "client_id": THEIRS, "status": "open"}})
     body = di.UpdateNoticeStatusRequest(status="closed")
     out = answer(di.update_notice_status, "N1", body, current_user=USER)
     assert out["success"] is False and out["status_code"] == 404
@@ -128,20 +130,20 @@ def test_updating_status_of_another_clients_notice_is_refused(deny, monkeypatch)
 
 
 def test_updating_status_of_your_own_notice_still_works(deny, monkeypatch):
-    monkeypatch.setattr(di, "_MOCK_NOTICES", {"N1": {"id": "N1", "client_id": MINE, "status": "open"}})
+    stores.GOVERNMENT_NOTICES.hold({"N1": {"id": "N1", "firm_id": USER["firm_id"], "client_id": MINE, "status": "open"}})
     body = di.UpdateNoticeStatusRequest(status="closed")
     out = di.update_notice_status("N1", body, current_user=USER)
     assert out["data"]["status"] == "closed"
 
 
 def test_approving_another_clients_notice_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(di, "_MOCK_NOTICES", {"N1": {"id": "N1", "client_id": THEIRS}})
+    stores.GOVERNMENT_NOTICES.hold({"N1": {"id": "N1", "firm_id": USER["firm_id"], "client_id": THEIRS}})
     out = answer(di.approve_notice, "N1", current_user=USER)
     assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Notice not found"
 
 
 def test_approving_your_own_notice_still_works(deny, monkeypatch):
-    monkeypatch.setattr(di, "_MOCK_NOTICES", {"N1": {"id": "N1", "client_id": MINE}})
+    stores.GOVERNMENT_NOTICES.hold({"N1": {"id": "N1", "firm_id": USER["firm_id"], "client_id": MINE}})
     out = di.approve_notice("N1", current_user=USER)
     assert out["data"]["ca_approved"] is True

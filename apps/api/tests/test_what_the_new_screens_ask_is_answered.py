@@ -18,6 +18,7 @@ from domain.sales import order_cycle as oc
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "firm-1"
+ITS_CLIENTS = {FIRM: ["c-1"]}
 PARTNER = {"id": "p-1", "firm_id": FIRM, "role": "Partner", "email": "p@f1.test", "auth_user_id": "auth-p1"}
 
 
@@ -57,7 +58,7 @@ class _Ledger:
 
 def test_the_search_for_cash_payments_reads_the_year_asked_for_and_adds_each_payment_once(monkeypatch):
     listed: list[dict] = []
-    monkeypatch.setattr(cw, "_USE_MOCK", False)
+    pass
     monkeypatch.setattr(cw, "_supabase", _Ledger)
     monkeypatch.setattr(cw, "list_disallowances", lambda *_a: listed)
     monkeypatch.setattr(cw, "create_disallowance", lambda **k: listed.append(k) or k)

@@ -52,7 +52,6 @@ def _user(role="partner", uid="u1"):
 @pytest.fixture()
 def db(monkeypatch):
     fake = FakeDB()
-    monkeypatch.setattr(kb, "_USE_MOCK", False)
     monkeypatch.setattr(kb, "_db", lambda: fake)
     monkeypatch.setattr(kb, "is_internal_client", lambda cid, fid: False)
     monkeypatch.setattr(kb, "is_assigned", lambda firm_id, user_id, client_id: client_id == MINE)

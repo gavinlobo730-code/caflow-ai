@@ -45,6 +45,7 @@ class _DB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _reg(reg_id, client_id):
@@ -110,9 +111,9 @@ def wired(monkeypatch):
         raise AssertionError("a write used the per-request client, which "
                              "`authenticated` cannot write through")
 
-    monkeypatch.setattr(router, "_mock_enabled", lambda: False)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: service_db)
     monkeypatch.setattr(sc, "get_supabase", _refuse_request_client)
+    monkeypatch.setattr(router, "assert_client_access", lambda *a, **k: None)      # the ownership read is the caller's own; what is asked here is the write
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)
 
     def record(name):

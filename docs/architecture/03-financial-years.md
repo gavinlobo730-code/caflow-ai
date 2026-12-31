@@ -22,7 +22,6 @@ Postgres function `is_fy_locked(p_firm_id uuid, p_date date) -> boolean` derives
 ## Enforcement — `validate_posting_date`
 
 `period_validation_service.validate_posting_date(firm_id, date_str)`:
-- **Mock mode** (no `SUPABASE_URL`): always allows.
 - Calls the `is_fy_locked` RPC. A definitive **`True` blocks** (HTTP 422). `False`/`None` → allow (the function returns a real boolean; `None` means "no value" → treated as not-locked).
 - **Fail-closed on error**: if the RPC/DB call *raises*, the posting is **blocked** (422), never silently allowed — accounting integrity over availability.
 

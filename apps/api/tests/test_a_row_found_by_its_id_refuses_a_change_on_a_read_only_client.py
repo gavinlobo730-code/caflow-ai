@@ -28,10 +28,13 @@ import core.authz as authz
 import core.permissions as perms
 from core.auth import get_current_user
 from services.internal_client_service import require_client_access
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "firm-ro"
 CLIENT, OTHER = "00000000-0000-4000-8000-00000000c0a1", "00000000-0000-4000-8000-00000000c0a2"
+ITS_CLIENTS = {FIRM: [CLIENT, OTHER]}
+ITS_MEMBERS = {FIRM: ["exec-1"]}
 EXEC = {"id": "exec-1", "auth_user_id": "a-exec", "firm_id": FIRM, "role": "Executive", "email": "e@ro.in"}
 MANAGER = {**EXEC, "id": "mgr-1", "role": "Manager"}
 CHANGING = {**EXEC, perms.ACTING_TO_CHANGE: "accounting:write"}
@@ -90,9 +93,9 @@ def party_rows(monkeypatch):
     import routers.customers as C
     import routers.vendors as V
     row = {"firm_id": FIRM, "name": "Old Name", "is_active": True}
-    monkeypatch.setattr(C, "MOCK_CUSTOMERS", [{**row, "id": "r-ro", "client_id": CLIENT}, {**row, "id": "r-full", "client_id": OTHER}])
-    monkeypatch.setattr(V, "MOCK_VENDORS", [{**row, "id": "r-ro", "client_id": CLIENT}, {**row, "id": "r-full", "client_id": OTHER}])
-    return {"customers": (C, C.MOCK_CUSTOMERS), "vendors": (V, V.MOCK_VENDORS)}
+    stores.CUSTOMERS.hold([{**row, "id": "r-ro", "client_id": CLIENT}, {**row, "id": "r-full", "client_id": OTHER}])
+    stores.VENDORS.hold([{**row, "id": "r-ro", "client_id": CLIENT}, {**row, "id": "r-full", "client_id": OTHER}])
+    return {"customers": (C, stores.CUSTOMERS), "vendors": (V, stores.VENDORS)}
 
 
 @pytest.mark.parametrize("kind", ["customers", "vendors"])
@@ -110,12 +113,12 @@ def test_editing_a_customer_or_supplier_of_a_read_only_client_is_refused_and_cha
 @pytest.mark.parametrize("method, path, body", [("patch", "status", {"status": "closed"}), ("post", "approve", None)])
 def test_a_notice_of_a_read_only_client_is_refused_in_words_and_not_as_a_failure_to_process(method, path, body, read_only, monkeypatch):
     import routers.document_intelligence_v2 as D
-    monkeypatch.setattr(D, "_USE_MOCK", True)
-    monkeypatch.setattr(D, "_MOCK_NOTICES", {"n-1": {"id": "n-1", "firm_id": FIRM, "client_id": CLIENT, "status": "open"}})
+    stores.GOVERNMENT_NOTICES.hold({"n-1": {"id": "n-1", "firm_id": FIRM, "client_id": CLIENT, "status": "open"}})
     c = _app(EXEC, D.router)
     refused = getattr(c, method)(f"{D.router.prefix}/notices/n-1/{path}", **({"json": body} if body else {}))
     assert refused.status_code == 403 and refused.json()["detail"] == authz.READ_ONLY_REFUSAL
-    assert D._MOCK_NOTICES["n-1"] == {"id": "n-1", "firm_id": FIRM, "client_id": CLIENT, "status": "open"}
+    kept = stores.GOVERNMENT_NOTICES["n-1"]
+    assert kept["status"] == "open" and not kept.get("approved_at") and not kept.get("ca_approved")
 
 
 def test_a_clients_knowledge_article_found_by_its_id_is_read_and_not_edited(read_only, monkeypatch):

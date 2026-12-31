@@ -25,6 +25,7 @@ from services import report_pdf_service, report_xlsx_service
 from tests.e2e_harness import FakeDB
 
 FIRM, CLIENT, GSTIN = "F", "C", "27AAPFU0939F1ZV"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 L = 1_00_000_00
 
 

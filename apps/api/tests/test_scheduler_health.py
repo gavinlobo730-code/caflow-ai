@@ -11,6 +11,7 @@ import sys
 from datetime import date, datetime, timezone
 
 import pytest
+from tests import stores
 
 # ── Ensure no DB required (mock mode) ─────────────────────────────────────────
 os.environ.pop("SUPABASE_URL", None)
@@ -34,11 +35,10 @@ PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "p@firm.com"}
 def _mock_mode(monkeypatch):
     """Force the scheduler module into mock mode and start from a clean run log,
     regardless of import order / leaked env from other tests."""
-    monkeypatch.setattr(sched, "_USE_MOCK", True)
     monkeypatch.delenv("ENABLE_SCHEDULER", raising=False)
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     yield
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
 
 
 def _client(user):
@@ -124,7 +124,7 @@ def test_status_endpoint_tolerates_runs_without_started_at():
     # would leave this test asserting nothing. So the row is constructed
     # explicitly: rows written before #161, and any future writer that omits
     # started_at, still exist and must not break the view.
-    sched._MOCK_RUNS.append({
+    stores.SCHEDULER_RUNS.append({
         "job_name": "legacy_row", "run_date": date.today().isoformat(),
         "firm_id": "F1", "status": "success", "detail": {},
         "finished_at": datetime.now(timezone.utc).isoformat(),
@@ -137,10 +137,10 @@ def test_status_endpoint_tolerates_runs_without_started_at():
 # ── Task #161: started_at is the real start, not the INSERT time ─────────────
 
 def test_every_logged_run_carries_a_started_at():
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     sched.run_daily_jobs(firm_id="F1", force=True)
-    assert sched._MOCK_RUNS, "no runs recorded"
-    missing = [r["job_name"] for r in sched._MOCK_RUNS if not r.get("started_at")]
+    assert stores.SCHEDULER_RUNS, "no runs recorded"
+    missing = [r["job_name"] for r in stores.SCHEDULER_RUNS if not r.get("started_at")]
     assert not missing, f"jobs logged without started_at: {missing}"
 
 
@@ -148,9 +148,9 @@ def test_started_at_precedes_finished_at():
     """The defect this fixes. started_at was a NOT NULL DEFAULT now() evaluated
     at INSERT — after finished_at had been computed in Python — so every row
     claimed to start after it ended."""
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     sched.run_daily_jobs(firm_id="F1", force=True)
-    for r in sched._MOCK_RUNS:
+    for r in stores.SCHEDULER_RUNS:
         assert r["started_at"] <= r["finished_at"], (
             f"{r['job_name']}: started_at {r['started_at']} is after "
             f"finished_at {r['finished_at']}"
@@ -165,10 +165,10 @@ def test_a_failing_job_still_records_when_it_started(monkeypatch):
         raise RuntimeError("job exploded")
     monkeypatch.setattr("jobs.recurring_task_job.run_recurring_generation_job", _boom)
 
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     sched.run_daily_jobs(firm_id="F1", force=True)
 
-    failed = [r for r in sched._MOCK_RUNS
+    failed = [r for r in stores.SCHEDULER_RUNS
               if r["job_name"] == "recurring_generation" and r["status"] == "failed"]
     assert failed, "expected the forced failure to be recorded"
     assert failed[0].get("started_at"), "failure path lost started_at"
@@ -267,7 +267,7 @@ def _record_success(job_name, firm_id="F1"):
     where a run_date one day out matters most. A helper whose docstring says
     "as _log_run would write it" has to go through what _log_run goes through.
     """
-    sched._MOCK_RUNS.append({
+    stores.SCHEDULER_RUNS.append({
         "job_name": job_name,
         "run_date": sched.ist_today().isoformat(),
         "firm_id": firm_id,
@@ -345,16 +345,16 @@ def test_catchup_retries_a_job_that_failed_today(_catchup_ready, _spy_daily_jobs
     from datetime import date
     for job_name in sched.KNOWN_JOBS:
         _record_success(job_name)
-    sched._MOCK_RUNS.append({
+    stores.SCHEDULER_RUNS.append({
         "job_name": sched.KNOWN_JOBS[0], "run_date": date.today().isoformat(),
         "firm_id": "F1", "status": "failed", "detail": {"error": "boom"},
     })
     # KNOWN_JOBS[0] has BOTH a success and a failure — the success stands.
     assert sched.run_catchup_if_stale(background=False)["ran"] is False
 
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     sched._catchup_started = False
-    sched._MOCK_RUNS.append({
+    stores.SCHEDULER_RUNS.append({
         "job_name": sched.KNOWN_JOBS[0], "run_date": date.today().isoformat(),
         "firm_id": "F1", "status": "failed", "detail": {"error": "boom"},
     })

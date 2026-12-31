@@ -53,25 +53,17 @@ class DeclineBody(BaseModel):
     reason: Optional[str] = None
 
 
-def _mock_rows() -> list[dict]:
-    from routers.lifecycle import _MOCK_PROPOSALS
-    return _MOCK_PROPOSALS
-
-
 def _load(token: str) -> dict:
     stored = token_form.lookup_value(token) if token and len(token) >= 20 else None
     if stored is None:
         raise HTTPException(status_code=404, detail="This proposal link is invalid or no longer works.")
-    db = db_provider.service_db_or_none()
-    if db is None:
-        row = next((p for p in _mock_rows() if p.get("sign_token") == stored), None)
-    else:
-        try:
-            rows = db.table("proposals").select("*").eq("sign_token", stored).limit(1).execute().data or []
-        except Exception as exc:
-            _logger.error("proposal token lookup failed: %s", exc)
-            raise HTTPException(status_code=503, detail="Proposals cannot be opened just now. Please try again in a moment.") from exc
-        row = rows[0] if rows else None
+    db = db_provider.service_db()
+    try:
+        rows = db.table("proposals").select("*").eq("sign_token", stored).limit(1).execute().data or []
+    except Exception as exc:
+        _logger.error("proposal token lookup failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Proposals cannot be opened just now. Please try again in a moment.") from exc
+    row = rows[0] if rows else None
     if not row:
         raise HTTPException(status_code=404, detail="This proposal link is invalid or no longer works.")
     return row
@@ -90,8 +82,8 @@ def _expired(row: dict, today: Optional[date] = None) -> bool:
 
 
 def _firm_name(firm_id) -> str:
-    db = db_provider.service_db_or_none()
-    if db is None or not firm_id:
+    db = db_provider.service_db()
+    if not firm_id:
         return "Your Chartered Accountant"
     rows = db.table("firms").select("name").eq("id", firm_id).limit(1).execute().data or []
     return (rows[0] if rows else {}).get("name") or "Your Chartered Accountant"
@@ -124,20 +116,9 @@ def _answered_once(res) -> dict:
     return res.data[0]
 
 
-def _mock_answer(row: dict, values: dict) -> dict:
-    if row.get("status") not in _ACTIONABLE:
-        raise HTTPException(status_code=409, detail="This proposal has already been answered.")
-    row.update(values)
-    return row
-
-
 def _write_acceptance(row: dict, now: str, name: str, ip: Optional[str], user_agent: Optional[str], offer: dict) -> dict:
     """Record the acceptance and what was accepted, only while the proposal is still Sent."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return _mock_answer(row, {"status": "Accepted", "accepted_at": now, "accepted_by_name": name, "accepted_ip": ip,
-                                  "accepted_user_agent": user_agent, "updated_at": now, "accepted_option": offer, "fee_paise": offer["fee_paise"],
-                                  "total_value_paise": offer["fee_paise"]})
+    db = db_provider.service_db()
     return _answered_once(of_client(db.table("proposals").update({
         "status": "Accepted", "accepted_at": now, "accepted_by_name": name, "accepted_ip": ip,
         "accepted_user_agent": user_agent, "updated_at": now, "accepted_option": offer, "fee_paise": offer["fee_paise"],
@@ -147,9 +128,7 @@ def _write_acceptance(row: dict, now: str, name: str, ip: Optional[str], user_ag
 
 def _write_decline(row: dict, now: str, reason: Optional[str]) -> dict:
     """Record the decline, only while the proposal is still Sent."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return _mock_answer(row, {"status": "Rejected", "rejected_at": now, "rejected_reason": reason, "updated_at": now})
+    db = db_provider.service_db()
     return _answered_once(of_client(db.table("proposals").update({
         "status": "Rejected", "rejected_at": now, "rejected_reason": reason, "updated_at": now,
     }).eq("id", row["id"]).eq("firm_id", row["firm_id"]).eq("status", "Sent"), row.get("client_id")).execute())
@@ -196,12 +175,9 @@ def view_proposal(token: str):
     """Read the proposal. The first open is noted."""
     row = _load(token)
     if not row.get("viewed_at") and row.get("status") == "Sent":
-        db = db_provider.service_db_or_none()
+        db = db_provider.service_db()
         now = datetime.now(timezone.utc).isoformat()
-        if db is None:
-            row["viewed_at"] = now
-        else:
-            of_client(db.table("proposals").update({"viewed_at": now}).eq("id", row["id"]).eq("firm_id", row["firm_id"]), row.get("client_id")).execute()
+        of_client(db.table("proposals").update({"viewed_at": now}).eq("id", row["id"]).eq("firm_id", row["firm_id"]), row.get("client_id")).execute()
     return api_response(True, _view(row))
 
 

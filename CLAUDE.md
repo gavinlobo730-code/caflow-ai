@@ -222,7 +222,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CREDIT NOTE, A DEBIT NOTE AND A DELIVERY CHALLAN PRINT WITH THE PARTICULARS THEIR RULE LISTS, AND A DRAFT DOES NOT
 - A SUPPLIER'S BILL IS RECORDED WITH THE TAX AND THE TOTAL ON ITS OWN PAPER, AND A RUPEE APART IS NOT ROUNDING
 
-### `docs/design-record/engineering-and-ci.md` (30 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (31 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -254,6 +254,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE TWO SITES RUN ON NEXT 16, AND WHAT THE NEW BUILDER DOES DIFFERENTLY IS HELD IN FOUR PLACES
 - THE CRASH REPORTER NAMES WHAT IT MAY COLLECT, BECAUSE VERSION 11 COLLECTS EVERYTHING IT IS NOT TOLD NOT TO
 - NINE EMPTY TABLES NOTHING READ ARE DROPPED, AND A TEST THAT RUNS AN OLDER ROLLBACK PUTS THEM BACK FIRST
+- THE SERVER HAS ONE VERSION OF ITSELF, AND THE TESTS BRING THE DATABASE
 
 ### `docs/design-record/filing-and-compliance.md` (17 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
@@ -975,7 +976,7 @@ _Longer design records for this area were moved to `docs/design-record/ai.md`; s
   this and two had it wrong; both bank paths now go through
   `domain/banking/matcher.invoice_open_paise` / `bill_open_paise`, which read the
   column where the row came from Postgres and transcribe 278's expression where
-  it did not (mock mode, the in-memory doubles). A settlement candidate carries
+  it did not (the tests' in-memory doubles). A settlement candidate carries
   BOTH figures — `amount_paise` is the document's face value, `outstanding_paise`
   what is left — because `FindMatchModal` renders "· ₹X open" only when the two
   differ. **And every piece of MATCHING ARITHMETIC runs on the second**
@@ -1771,8 +1772,8 @@ every page is a cross-region round trip; the old cash-flow path made thirteen of
 them to produce a document about thirty rows long.
 
 **When a rule has to exist in SQL, MOVE it — do not copy it.** Two
-implementations drift. Where a Python one must survive for mock mode and local
-dev (there is no `DATABASE_URL`; the in-memory source has no SQL functions), the
+implementations drift. Where a Python one survives (as the answer when the
+function fails, and for the tests' in-memory source, which has none), the
 two are pinned by a parity test that runs every scenario through both and
 asserts they are identical — `tests/test_cash_flow_sql_parity_pg.py`. Adding the
 second implementation without the parity test is the thing not to do.
@@ -1780,7 +1781,7 @@ second implementation without the parity test is the thing not to do.
 Aged receivables and payables were next, and are now built BOTH ways, because
 they are two different answers. The **Schedule III ageing schedules** are
 twenty-four numbers, so they are a SQL function — `public.schedule_iii_ageing`
-(migration 303), with `domain/reporting/ageing.py` as its mock-mode twin and
+(migration 303), with `domain/reporting/ageing.py` as its Python twin and
 `tests/test_schedule_iii_ageing_parity_pg.py` holding the two identical. The
 **per-document AR/AP ageing** (`ar_aging`, `ap_aging`) lists one row per open
 document, so its answer genuinely is a row set; migration 278 made
@@ -1805,7 +1806,7 @@ finds a loop that decides its own offset and pages inside it. How the guard tell
 **Closing stock as at a date is the same shape, and it also carries a rule about
 WHICH COLUMN answers a dated question.** `public.stock_position_as_at`
 (migration 363) sums `inventory_stock_ledger`'s DELTAS to a date — one row per
-item — with `domain/reporting/stock_position.py` as its mock-mode twin and
+item — with `domain/reporting/stock_position.py` as its Python twin and
 `tests/test_stock_position_parity_pg.py` pinning them. It never reads the
 stored running totals, and that is not a style choice: those are chained in
 INSERTION order (`_last_ledger_row` explains why, and it is right), so the
@@ -1922,7 +1923,7 @@ _Longer design records for this area were moved to `docs/design-record/banking.m
 Backend, from `apps/api`:
 
 ```
-pytest tests/ -v                      # the mock-mode suite (no DB needed; no test pins a count, so none is stated)
+pytest tests/ -v                      # the in-memory suite (no DB needed: `tests/conftest.py` puts one behind the server; no test pins a count, so none is stated)
 pytest tests/test_foo.py -v           # one module
 ```
 

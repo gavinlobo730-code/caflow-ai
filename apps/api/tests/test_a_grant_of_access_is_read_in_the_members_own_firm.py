@@ -65,7 +65,6 @@ class _Recorder:
 def test_the_assigned_clients_of_a_member_are_read_in_their_firm(monkeypatch):
     import core.authz as authz
     rec = _Recorder([{"client_id": "c-1"}])
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: rec)
     assert authz.assigned_client_ids({"id": "u-1", "firm_id": FIRM}) == {"c-1"}
     assert ("user_id", "u-1") in rec.eqs and ("firm_id", FIRM) in rec.eqs, rec.eqs
@@ -74,7 +73,6 @@ def test_the_assigned_clients_of_a_member_are_read_in_their_firm(monkeypatch):
 def test_one_assignment_probe_is_read_in_the_members_firm(monkeypatch):
     import core.authz as authz
     rec = _Recorder([{"id": "a-1"}])
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: rec)
     assert authz.is_client_assigned("u-1", "c-1", FIRM) is True
     assert ("firm_id", FIRM) in rec.eqs and ("user_id", "u-1") in rec.eqs and ("client_id", "c-1") in rec.eqs, rec.eqs
@@ -142,7 +140,6 @@ def test_the_sign_in_lookup_hands_the_override_read_the_members_own_firm(monkeyp
 def test_creating_an_assignment_looks_for_the_pair_in_the_callers_firm_only(monkeypatch):
     import repositories.assignment_repository as repo
     rec = _Recorder([])
-    monkeypatch.setattr(repo, "_USE_MOCK", False)
     monkeypatch.setattr(repo, "_db", lambda: rec)
     monkeypatch.setattr(repo, "_server_db", lambda: rec)  # the existence check reads as the server since migration 811
     repo.assignment_repo.create(FIRM, "u-1", "c-1")
@@ -155,7 +152,6 @@ def test_creating_an_assignment_looks_for_the_pair_in_the_callers_firm_only(monk
 def test_a_member_with_no_firm_has_no_assigned_clients_and_no_query_is_run(monkeypatch):
     import core.authz as authz
     rec = _Recorder([{"client_id": "c-1"}])
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: rec)
     assert authz.assigned_client_ids({"id": "u-1"}) == set()
     assert authz.assigned_client_ids({"id": "u-1", "firm_id": ""}) == set()
@@ -168,7 +164,6 @@ def test_the_assignment_probe_has_no_default_firm_and_says_no_without_one(monkey
     import core.authz as authz
     assert inspect.signature(authz.is_client_assigned).parameters["firm_id"].default is inspect.Parameter.empty
     rec = _Recorder([{"id": "a-1"}])
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: rec)
     assert authz.is_client_assigned("u-1", "c-1", None) is False
     assert authz.is_client_assigned("u-1", "c-1", "") is False

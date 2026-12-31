@@ -6,14 +6,12 @@ This is what a client's health IS, everywhere a figure is shown: the client's ow
 roll-up built on it (`domain/health/client_scores.attach`). `clients.health_score` was not a second copy of it: it was an INTEGER
 DEFAULT 100 (migration 003) that no code path wrote, so reading it said every client was healthy; migration 556 dropped it.
 """
-import os
 from typing import Optional
 
 from core import db_provider
 from core.db_paging import fetch_all
 from repositories.base import BaseRepository
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 _get_db = db_provider.request_db
 
@@ -29,8 +27,6 @@ class HealthScoresRepository(BaseRepository[dict]):
         the tests hand the readers their scores through `tests/health_double.StoredScoresFrom`."""
         if not firm_id:
             raise ValueError("the stored health scores are read for a firm")
-        if _USE_MOCK:
-            return []
 
         def query():
             q = (_get_db().table("health_scores")

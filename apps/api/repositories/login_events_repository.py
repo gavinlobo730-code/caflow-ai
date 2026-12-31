@@ -1,13 +1,7 @@
 """M6 — login_events storage (mock + Supabase)."""
-import os
-import uuid
 from datetime import datetime, timezone
 from typing import Optional
 from core import db_provider
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-_MOCK_EVENTS: list[dict] = []
-
 
 _db = db_provider.service_db
 
@@ -27,10 +21,6 @@ class LoginEventsRepository:
                session_id: Optional[str] = None) -> dict:
         row = {"firm_id": firm_id, "user_id": user_id, "email": email,
                "event": event, "ip": ip, "user_agent": user_agent}
-        if _USE_MOCK:
-            row = {"id": f"le-{uuid.uuid4().hex[:8]}", "created_at": _now(), **row, "session_id": session_id}
-            _MOCK_EVENTS.append(row)
-            return row
         # `session_id` is migration 765's column (POST-A-486). The API can be live a few minutes before the migration job has run, and an
         # insert naming a column that is not there fails the whole row: so it is tried again without that column, once, rather than
         # losing the sign-in record for those minutes. ONLY for that one answer (an undefined column): any other failure, a timeout most
@@ -54,17 +44,11 @@ class LoginEventsRepository:
             return row  # never block auth flows on audit write
 
     def list_for_firm(self, firm_id: str, limit: int = 100) -> list[dict]:
-        if _USE_MOCK:
-            return sorted([e for e in _MOCK_EVENTS if e["firm_id"] == firm_id],
-                          key=lambda e: e["created_at"], reverse=True)[:limit]
         res = (_db().table("login_events").select("*").eq("firm_id", firm_id)
                .order("created_at", desc=True).limit(limit).execute())
         return res.data or []
 
     def list_for_user(self, firm_id: str, user_id: str, limit: int = 50) -> list[dict]:
-        if _USE_MOCK:
-            return sorted([e for e in _MOCK_EVENTS if e["firm_id"] == firm_id and e["user_id"] == user_id],
-                          key=lambda e: e["created_at"], reverse=True)[:limit]
         res = (_db().table("login_events").select("*").eq("firm_id", firm_id).eq("user_id", user_id)
                .order("created_at", desc=True).limit(limit).execute())
         return res.data or []

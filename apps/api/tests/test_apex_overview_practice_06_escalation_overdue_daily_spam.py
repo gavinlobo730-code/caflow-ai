@@ -20,7 +20,7 @@ import pytest
 
 import services.compliance_obligation_service as ob
 from repositories.compliance_records_repository import compliance_records_repo
-from mock_data import MOCK_COMPLIANCE_RECORDS
+from tests import stores
 
 FIRM = "FIRM-ESCALATION-SPAM-TEST"
 ACTOR = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firm.test"}
@@ -28,20 +28,21 @@ ACTOR = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firm.test"}
 
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr("services.timeline_service.timeline_service.log", lambda *a, **k: None)
     monkeypatch.setattr("services.audit_service.log_event", lambda *a, **k: None)
     # The preparer is a member of the firm who can open the client: the nightly run tells only such a person (POST-A-451).
     monkeypatch.setattr("repositories.user_repository.user_repo.find_by_id",
                         lambda uid, firm_id=None: {"id": uid, "firm_id": FIRM, "role": "Partner"} if uid == "p1" else None)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _overdue_record(due_date="2026-06-01"):
     return compliance_records_repo.create({
         "firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
         "obligation_type": "GSTR3B", "period_label": "GSTR-3B May 2026",
+        "period_start": "2026-05-01", "period_end": "2026-05-31",
         "due_date": due_date, "status": "Not Started", "preparer_id": "p1",
     })
 

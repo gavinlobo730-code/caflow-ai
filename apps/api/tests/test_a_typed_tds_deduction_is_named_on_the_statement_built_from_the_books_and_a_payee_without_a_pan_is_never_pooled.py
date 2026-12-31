@@ -38,6 +38,8 @@ from tests._route_answer import from_response
 
 FIRM = "F1"
 CLIENT = "C1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u2", "u1"]}
 EXEC = {"id": "u2", "firm_id": FIRM, "role": "Executive", "email": "e@f1.test", "auth_user_id": "auth-exec"}
 MANAGER = {"id": "u1", "firm_id": FIRM, "role": "Manager", "email": "m@f1.test", "auth_user_id": "auth-mgr"}
 PAN_COMPANY = "AAACA1234A"
@@ -91,11 +93,8 @@ def test_the_year_is_not_looked_up_for_a_payee_with_no_usable_pan(typed):
 def app_db(monkeypatch):
     import routers.tds_workspace as mod
     db = FakeDB()
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "log_event", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr("core.db_provider.service_db_or_none", lambda: None)   # the privileged reader is this same fake (POST-A-409's document read)
-    monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     app = FastAPI()
     app.include_router(mod.router)
     return app, db
@@ -478,7 +477,6 @@ def test_the_year_is_said_to_be_added_up_exactly_for_the_sections_that_have_a_ye
     never compared with anything however much was read. Derived from the registry for EVERY section it holds, so a section added later is judged too."""
     import routers.tds_workspace as mod
     from fastapi import HTTPException
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     judged = {"with": 0, "without": 0}
     for code, rule in _registry_sections():
         body = {"client_id": CLIENT, "deductee_name": "Acme Services", "deductee_pan": PAN_COMPANY, "section": code,
@@ -514,7 +512,6 @@ def test_a_year_nobody_has_confirmed_is_never_called_added_up_and_says_so(app_db
 def test_the_register_is_not_said_to_have_been_asked_when_it_could_not_be(monkeypatch):
     """`prior_manual_aggregate` returns at once, without a query, for a blank firm, client or section; a crafted call with a blank client used to be told the year was added up."""
     import routers.tds_workspace as mod
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     body = {"client_id": "", "deductee_name": "Acme Services", "deductee_pan": PAN_COMPANY, "section": "194H", "payment_amount_paise": 15_000_00, "transaction_date": CONFIRMED_DAY}
     assert mod._resolve_manual_deduction(FakeDB(), FIRM, "", body)["explain"]["aggregate_tested"] is False
     assert mod._resolve_manual_deduction(FakeDB(), "", CLIENT, body)["explain"]["aggregate_tested"] is False
@@ -557,14 +554,12 @@ def test_rent_is_said_to_have_had_its_month_added_up_and_never_its_year(app_db, 
 
 # ── the year was looked at only if the register was asked ────────────────────
 
-@pytest.mark.parametrize("mock_mode, has_db, expected", [(False, True, True), (True, True, False), (False, False, False), (True, False, False)])
-def test_the_year_is_said_to_be_looked_at_only_when_the_register_was_asked(monkeypatch, mock_mode, has_db, expected):
+def test_the_year_is_said_to_be_looked_at_when_the_register_was_asked():
     import routers.tds_workspace as mod
-    monkeypatch.setattr(mod, "_USE_MOCK", mock_mode)
     body = {"client_id": CLIENT, "deductee_name": "Acme Services", "deductee_pan": PAN_COMPANY, "section": "194H",
             "payment_amount_paise": 15_000_00, "transaction_date": CONFIRMED_DAY}
-    explain = mod._resolve_manual_deduction(FakeDB() if has_db else None, FIRM, CLIENT, body)["explain"]
-    assert explain["aggregate_tested"] is expected
+    explain = mod._resolve_manual_deduction(FakeDB(), FIRM, CLIENT, body)["explain"]
+    assert explain["aggregate_tested"] is True
     assert GAP_AGGREGATE_NOT_READ_WITHOUT_A_PAN not in explain["gaps"], "a payee WITH a PAN is never told it has none, whether or not the register was asked"
 
 

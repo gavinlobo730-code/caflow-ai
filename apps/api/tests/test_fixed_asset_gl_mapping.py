@@ -15,7 +15,6 @@ import os
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import services.phase2_journal_service as pjs
 from services.phase2_journal_service import Phase2JournalService
 from tests.e2e_harness import FakeDB as SharedDB
 
@@ -39,6 +38,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 ACCOUNTS = [
@@ -93,7 +93,6 @@ def _asset_account_line(db, je_id):
 
 
 def test_every_frontend_category_maps_to_its_own_gl_account(monkeypatch):
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
     svc = Phase2JournalService()
 
     for category, expected_account_id in CATEGORY_TO_EXPECTED_ACCOUNT.items():
@@ -114,7 +113,6 @@ def test_disposal_journal_uses_the_same_corrected_mapping(monkeypatch):
     """journal_for_asset_disposal resolves the ledger through the same
     domain/fixed_assets/asset_ledger table as the acquisition side, so the two
     cannot disagree about a category."""
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
     svc = Phase2JournalService()
 
     for category, expected_account_id in CATEGORY_TO_EXPECTED_ACCOUNT.items():

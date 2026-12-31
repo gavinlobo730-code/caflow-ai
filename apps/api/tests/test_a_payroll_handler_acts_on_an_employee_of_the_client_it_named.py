@@ -31,6 +31,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "11111111-1111-1111-1111-111111111111"
 CLIENT_A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+ITS_CLIENTS = {FIRM: [CLIENT_A]}
 CLIENT_B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 EMP_A = "a0000000-0000-0000-0000-00000000000a"
 EMP_B = "b0000000-0000-0000-0000-00000000000b"

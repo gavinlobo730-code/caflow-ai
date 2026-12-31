@@ -21,7 +21,7 @@ from services.reporting_engine import scoped_reporting_service
 
 router = APIRouter(prefix="/api/chart-groups", tags=["chart-groups"])
 
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 Kind = Literal["Asset", "Liability", "Equity", "Revenue", "Expense"]
 
 
@@ -69,8 +69,6 @@ def list_chart_groups(client_id: str, current_user: dict = Depends(rbac("account
     """The groups from the top down, and every account of the chart with the group it is in."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"groups": [], "accounts": [], "kinds": rule.KIND_WORDS, "from_headings": 0})
     return api_response(True, svc.for_the_screen(db, current_user["firm_id"], client_id))
 
 
@@ -78,8 +76,6 @@ def list_chart_groups(client_id: str, current_user: dict = Depends(rbac("account
 def add_chart_group(body: ChartGroupIn, current_user: dict = Depends(rbac("accounting", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"id": "mock"})
     made = _done(lambda: svc.add_a_group(db, firm_id=current_user["firm_id"], client_id=body.client_id, name=body.name, kind=body.kind, parent_id=body.parent_id, user_id=current_user.get("id")))
     _said(current_user, body.client_id, str(made["id"]), "create", new={"name": made["name"], "kind": body.kind, "parent_id": body.parent_id})
     return api_response(True, {"id": str(made["id"])})
@@ -90,8 +86,6 @@ def put_accounts_in_a_group(body: AccountsInGroupIn, current_user: dict = Depend
     """Put accounts in a group, or take them out of any."""
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"accounts": len(body.account_ids)})
     n = _done(lambda: svc.put_accounts_in(db, firm_id=current_user["firm_id"], client_id=body.client_id, account_ids=body.account_ids, group_id=body.group_id, user_id=current_user.get("id")))
     _said(current_user, body.client_id, body.group_id or "none", "place_accounts", new={"account_ids": body.account_ids, "group_id": body.group_id})
     return api_response(True, {"accounts": n})
@@ -102,8 +96,6 @@ def start_from_the_charts_headings(body: HeadingsIn, current_user: dict = Depend
     """A first set of groups from the headings the chart already carries. An account in a group is left there."""
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"groups": 0, "accounts": 0})
     made = _done(lambda: svc.start_from_the_headings(db, firm_id=current_user["firm_id"], client_id=body.client_id, user_id=current_user.get("id")))
     _said(current_user, body.client_id, "headings", "create", new=made)
     return api_response(True, made)
@@ -132,8 +124,6 @@ def _window(said: str) -> tuple[Optional[str], Optional[str]]:
 def rename_or_move_a_chart_group(group_id: str, body: ChartGroupChangeIn, current_user: dict = Depends(rbac("accounting", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"id": group_id})
     was, now = _done(lambda: svc.rename_or_move(db, firm_id=current_user["firm_id"], client_id=body.client_id, group_id=group_id, name=body.name, parent_id=body.parent_id, user_id=current_user.get("id")))
     _said(current_user, body.client_id, group_id, "update", old=was, new=now)
     return api_response(True, {"id": group_id})
@@ -144,8 +134,6 @@ def remove_a_chart_group(group_id: str, client_id: str, current_user: dict = Dep
     """Remove a group. What was in it goes to the group above it; no account and no entry is touched."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"id": group_id})
     was = _done(lambda: svc.take_away_a_group(db, firm_id=current_user["firm_id"], client_id=client_id, group_id=group_id, user_id=current_user.get("id")))
     _said(current_user, client_id, group_id, "delete", old=was)
     return api_response(True, {"id": group_id})

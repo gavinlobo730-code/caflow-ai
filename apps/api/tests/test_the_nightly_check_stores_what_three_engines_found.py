@@ -61,22 +61,20 @@ def test_the_ordinary_ledger_suggests_nothing_and_that_is_a_computed_zero(entrie
     assert (r.status, r.count) == (nr.COMPUTED, 0)
 
 
-def test_the_screens_function_and_the_nightly_one_share_one_rule(monkeypatch):
-    """`compute_journal_suggestions` calls `recurring_suggestions.suggest`; the nightly count equals the screen's."""
+def test_the_recommendation_counts_what_the_nightly_check_stored(monkeypatch):
+    """The advice on the screen and the nightly check are one count: the screen reads the row the check kept and applies no rule of its own."""
     import services.intelligence_service as intel
-    posted = [{"id": "1", "client_id": CLIENT, "narration": "Rent", "entry_date": "2026-09-05",
-               "status": "posted", "entry_type": "Journal", "lines": [{"account_id": "a"}, {"account_id": "b"}]},
-              {"id": "2", "client_id": CLIENT, "narration": "Rent", "entry_date": "2026-10-05",
-               "status": "posted", "entry_type": "Journal", "lines": [{"account_id": "a"}, {"account_id": "b"}]}]
-    import domain.accounting_service as acc
-    monkeypatch.setattr(acc.accounting_service, "list_journal_entries", lambda **kw: posted)
     monkeypatch.setattr(intel, "ist_today", lambda: TODAY)
-    screen = intel.compute_journal_suggestions(FIRM)
-    assert screen["month"] == "2026-11" and len(screen["suggestions"]) == 1
     nightly = svc.compute_recurring_journals(
         {"1": _e("1", "2026-09-05", "Rent"), "2": _e("2", "2026-10-05", "Rent")}, CLIENT, TODAY)
-    assert nightly.count == len(screen["suggestions"])
-    assert recurring_suggestions.MIN_PRIOR_MONTHS == 2
+    assert nightly.count == 1 and recurring_suggestions.MIN_PRIOR_MONTHS == 2
+    stored = {"firm_id": FIRM, "client_id": CLIENT, "engine": nr.RECURRING_JOURNALS, "status": nightly.status, "count": nightly.count,
+              "details": nightly.details, "computed_at": datetime.now(timezone.utc).isoformat()}
+    stores.CURRENT.seed("nightly_exception_results", stored)
+    assert intel.recurring_journals_due(FIRM) == {"count": 1, "clients": 1, "month": "2026-11"}
+    # A row an earlier month's check left says nothing about this month.
+    stores.CURRENT.rows("nightly_exception_results")[0]["details"] = {"month": "2026-10"}
+    assert intel.recurring_journals_due(FIRM)["count"] == 0
 
 
 # ── 1b. duplicate bills ──────────────────────────────────────────────────────
@@ -308,6 +306,7 @@ def _stored(allowed, engines=("gstr_2b", "duplicate_bills", "recurring_journals"
 
 
 from services import digest_service as svc_digest  # noqa: E402
+from tests import stores
 
 
 def test_the_digest_reads_only_the_callers_clients(world):

@@ -151,9 +151,6 @@ def employee_payslip_pdf(
 
     not_found = HTTPException(status_code=404, detail="Payslip not found.")
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503,
-                            detail="Payslip PDF unavailable in mock mode")
     try:
         own_released_slip(db, employee, slip_id)
     except PayslipNotFound as _cause:
@@ -200,8 +197,6 @@ def _employee_db():
     words where there is no database, because inventing an employee would make every guard vacuous."""
     from routers.payroll import _db
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="The employee portal is unavailable in mock mode")
     return db
 
 

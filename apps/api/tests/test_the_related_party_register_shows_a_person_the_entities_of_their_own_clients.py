@@ -26,6 +26,7 @@ from fastapi import HTTPException
 import routers.relationships as rel
 from tests.e2e_harness import FakeDB
 from tests.test_the_entity_register_and_the_lead_pipeline_read_windows_the_server_will_honour import _CappedDB
+from tests import stores
 
 FIRM = "FIRM-A"
 MINE, THEIRS = "CLIENT-MINE", "CLIENT-THEIRS"
@@ -75,11 +76,10 @@ def register(request, monkeypatch):
         monkeypatch.setattr(rel, "_db", lambda: db)
         monkeypatch.setattr(rel, "privileged_for", lambda d: d)
     else:
-        monkeypatch.setattr(rel, "_db", lambda: None)
-        monkeypatch.setattr(rel, "_MOCK_ENTITIES", [dict(r) for r in ENTITIES])
-        monkeypatch.setattr(rel, "_MOCK_ENTITY_ROLES", [dict(r) for r in ROLES])
-        monkeypatch.setattr(rel, "_MOCK_RELATIONSHIPS", [dict(r) for r in EDGES])
-        monkeypatch.setattr(rel, "_MOCK_ENTITY_TO_ENTITY_RELS", [dict(r) for r in EDGES])
+        stores.ENTITIES.hold([dict(r) for r in ENTITIES])
+        stores.ENTITY_ROLES.hold([dict(r) for r in ROLES])
+        stores.ENTITY_RELATIONSHIPS.hold([dict(r) for r in EDGES])
+        stores.ENTITY_TO_ENTITY_RELATIONSHIPS.hold([dict(r) for r in EDGES])
     return request.param
 
 

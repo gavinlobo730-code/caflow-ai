@@ -3,6 +3,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from tests._route_answer import from_response
+from tests import stores
 
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
@@ -19,15 +20,19 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_mock_stores():
-    from routers.gst_workspace import _MOCK_GSTR1, _MOCK_GSTR3B, _MOCK_GSTR2B
-    _MOCK_GSTR1.clear()
-    _MOCK_GSTR3B.clear()
-    _MOCK_GSTR2B.clear()
+    stores.GSTR1_RETURNS.clear()
+    stores.GSTR3B_RETURNS.clear()
+    stores.GSTR2B_RECONCILIATIONS.clear()
+    stores.held("clients", _CLIENT_ID)["gstin"] = "27AABCU9603R1ZN"
     yield
 
 
 _HEADERS = {"X-User-Email": "partner@test.com", "X-User-Role": "partner", "X-Firm-ID": "firm-1"}
 _CLIENT_ID = "client-123"
+ITS_CLIENTS = {"firm-1": [_CLIENT_ID]}
+ITS_MEMBERS = {"firm-1": ["dev-user"]}
+#: The two registrations the returns and the portal's files below are for.
+ITS_ROWS = {"client_gst_registrations": [{"id": "g-ka", "firm_id": "firm-1", "client_id": _CLIENT_ID, "gstin": "29AAACX1234C1ZP", "is_active": True}]}
 
 
 def test_save_gstr1(client):
@@ -265,8 +270,8 @@ def test_gstr2b_upload_reads_the_real_envelope(client):
 
 
 def test_gstr2b_upload_never_reports_a_clean_result_it_did_not_earn(client):
-    """Running without a purchase ledger, the answer is "parsed, not matched"
-    — never "Matched 0, Mismatched 0, Missing 0", which is what a CA saw."""
+    """A client with no purchase bill: the supplier's document is missing from the BOOKS, and the answer is
+    never "Matched 0, Mismatched 0, Missing 0", which is what a CA saw."""
     body = {
         "client_id": _CLIENT_ID, "period": "042025",
         "raw_data": {"data": {"gstin": "29AAACX1234C1ZP", "rtnprd": "042025",
@@ -277,9 +282,8 @@ def test_gstr2b_upload_never_reports_a_clean_result_it_did_not_earn(client):
     }
     data = client.post("/api/gst-workspace/gstr2b/upload", json=body,
                        headers=_HEADERS).json()["data"]
-    assert data["persisted"] is False
-    assert data["summary"] is None
-    assert any("NOT matched" in p for p in data["problems"])
+    assert data["persisted"] is True and data["portal_document_count"] == 1
+    assert data["summary"]["missing_in_books_count"] == 1 and data["summary"]["matched_count"] == 0, data["summary"]
 
 
 def test_a_file_that_is_not_a_gstr2b_says_so(client):
@@ -287,7 +291,7 @@ def test_a_file_that_is_not_a_gstr2b_says_so(client):
             "raw_data": {"invoices": [{"inum": "INV-001", "sgstin": "29AAA"}]}}
     data = client.post("/api/gst-workspace/gstr2b/upload", json=body,
                        headers=_HEADERS).json()["data"]
-    assert data["portal_document_count"] == 0
+    assert data["persisted"] is False and data["summary"] is None and data["sections_seen"] == {}
     assert any("docdata" in p for p in data["problems"]), (
         "the OLD shape must be rejected with an explanation, not silently "
         "reconciled to nothing")

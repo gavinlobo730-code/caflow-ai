@@ -34,6 +34,7 @@ from core.auth import get_current_user
 from domain.engagement import expiry
 from domain.payments import availability
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests import stores
 
 API = Path(__file__).resolve().parent.parent
 TODAY = date(2026, 6, 30)
@@ -89,6 +90,7 @@ def test_both_routers_ask_the_one_rule_and_carry_no_date_arithmetic_of_their_own
 
 # ── the staff list ────────────────────────────────────────────────────────────────────────────────────────────────────────
 FIRM = "11111111-1111-1111-1111-111111111111"
+ITS_ROWS = {"customers": [{"id": "CUST", "firm_id": FIRM, "client_id": "CLI"}]}
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
 
 
@@ -103,8 +105,7 @@ def staff(monkeypatch):
         {"id": "draft-late", "firm_id": FIRM, "status": "Draft", "expiry_date": long_ago, "client_id": None, "created_at": "2026-01-05"},
         {"id": "no-date", "firm_id": FIRM, "status": "Sent", "expiry_date": None, "client_id": None, "created_at": "2026-01-06"},
     ]
-    monkeypatch.setattr(letters, "_db", lambda: None)
-    monkeypatch.setattr(letters, "_MOCK_ENGAGEMENTS", rows)
+    stores.ENGAGEMENTS.hold(rows)
     app = FastAPI()
     app.include_router(letters.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER
@@ -195,7 +196,7 @@ def invoice_world(monkeypatch):
 
 def test_asked_again_a_live_link_is_reused_and_an_expired_one_is_not(invoice_world):
     db, invoice_id = invoice_world
-    actor = {"auth_user_id": "u1", "email": "ca@firma.test"}
+    actor = CALLER
     first = ps.create_link(db, FIRM, invoice_id, actor=actor)
     assert ps.create_link(db, FIRM, invoice_id, actor=actor)["id"] == first["id"], "a live link of the same amount is reused"
 

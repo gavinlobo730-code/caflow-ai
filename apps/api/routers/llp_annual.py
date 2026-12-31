@@ -16,7 +16,6 @@ The rules live in `services/llp_annual_service.py` and `domain/mca/llp_*.py`.
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here files.
 """
 import logging
-import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -31,15 +30,12 @@ from models.llp import LlpForm8AnswersIn, LlpForm11AnswersIn, LlpinIn, LlpPartne
 from services import llp_annual_service as llp
 from services.audit_service import log_event
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.llp_annual")
 
 router = APIRouter(prefix="/api/llp", tags=["llp"])
 
 
 def _answered(what: str, make):
-    if _USE_MOCK:
-        return api_response(True, None)
     try:
         return api_response(True, make())
     except HTTPException:

@@ -47,6 +47,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 _REAL_SEND = _the_service._send_invite_email
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["CLI"]}
 CALLER = {"firm_id": FIRM, "auth_user_id": "ca-1", "email": "ca@firma.test", "role": "Partner"}
 OTHER = {"firm_id": "FIRM-B", "auth_user_id": "ca-2", "email": "ca@firmb.test", "role": "Partner"}
 EMP = "EMP-1"
@@ -58,7 +59,6 @@ def _setup(monkeypatch):
     import services.employee_portal_service as eps
     db = FakeDB()
     wire_e2e(monkeypatch, db, [pr])
-    monkeypatch.setattr(eps, "_USE_MOCK", False)
     monkeypatch.setattr(eps, "_db", lambda: db)
     # No real email in tests. The mail is the ONLY place the token goes, so the stand-in keeps what it was handed.
     MAILED.clear()

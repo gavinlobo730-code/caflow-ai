@@ -31,7 +31,7 @@ _logger = logging.getLogger("caflow.customer_statements")
 router = APIRouter(prefix="/api/customer-statements", tags=["customer-statements"])
 
 
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 
 #: A customer is emailed a statement perhaps monthly, so a page of fifty is a few years; the screen can ask for more.
 DELIVERY_LIST_LIMIT = 50
@@ -60,9 +60,6 @@ def get_statement(
     start_date = query_day(start_date, "start_date", required=True)
     end_date = query_day(end_date, "end_date", required=True)
     db = _db()
-    if not db:
-        return api_response(True, {"customer": {"id": customer_id}, "transactions": [],
-                                   "opening_balance_paise": 0, "closing_balance_paise": 0})
     stmt = customer_statement_service.generate(
         db, current_user["firm_id"], client_id, customer_id, start_date, end_date)
     _audit(current_user, customer_id, "generate", client_id, start_date, end_date)
@@ -84,8 +81,6 @@ def get_statement_pdf(
     start_date = query_day(start_date, "start_date", required=True)
     end_date = query_day(end_date, "end_date", required=True)
     db = _db()
-    if not db:
-        return Response(content=b"", media_type="application/pdf")
     from services.statement_pdf_service import get_customer_statement_pdf
     pdf_bytes, filename = get_customer_statement_pdf(
         db, current_user["firm_id"], client_id, customer_id, start_date, end_date)
@@ -104,8 +99,6 @@ def email_statement(
     # bodies on POST); explicit so the check is visible before the send.
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"sent": True, "to": data.to_email})
     firm_id = current_user["firm_id"]
     actor_id = current_user.get("auth_user_id")
     actor_email = current_user.get("email")
@@ -189,8 +182,6 @@ def list_deliveries(
     # check is visible at the read, and AHEAD of the no-DB early return.
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return _delivery_window([], limit)
     return _delivery_window(customer_statement_service.deliveries(
         db, current_user["firm_id"], client_id, customer_id, limit), limit)
 

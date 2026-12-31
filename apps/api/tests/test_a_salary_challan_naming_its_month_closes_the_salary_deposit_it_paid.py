@@ -26,14 +26,16 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError as PydanticValidationError
 
 from core.auth import get_current_user
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_salary_deposit_closes_obligation as salary
 from services.tds_salary_deposit_closes_obligation import Decision, decide, month_problem
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM = "11111111-1111-4111-8111-111111111111"
 CLIENT = "22222222-2222-4222-8222-222222222222"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u1"]}
 OTHER_CLIENT = "33333333-3333-4333-8333-333333333333"
 FY = "2025-26"
 MANAGER = {"id": "u1", "firm_id": FIRM, "role": "Manager", "email": "manager@f1.test", "auth_user_id": "auth-manager"}
@@ -174,9 +176,8 @@ def world(monkeypatch):
     import core.supabase_client as sc
     import services.timeline_service as ts
     import services.audit_service as au
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     db = FakeDB()
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
     monkeypatch.setattr(tw.timeline_service, "log_timeline_event", lambda *a, **k: None)
@@ -190,7 +191,7 @@ def world(monkeypatch):
     app.include_router(tw.router)
     app.dependency_overrides[get_current_user] = lambda: state["user"]
     yield TestClient(app, raise_server_exceptions=False), db, state
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _run(db, *, status="finalized", tax=DEDUCTED, month=MONTH, client=CLIENT, slips=2):
@@ -369,7 +370,6 @@ def test_on_the_live_path_the_stamp_of_what_closed_the_month_names_the_firm_and_
                 data = [{"id": "ob-1"}]
             return R()
 
-    monkeypatch.setattr(crr, "_USE_MOCK", False)
     monkeypatch.setattr(crr, "_writer", lambda: _Chain())
     monkeypatch.setattr(crr, "_get_db", lambda: (_ for _ in ()).throw(AssertionError("a write used the caller's own client")))
     swallowed: list = []

@@ -26,6 +26,7 @@ from fastapi import HTTPException
 
 import routers.service_catalogue as sc
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -54,7 +55,7 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_store():
-    sc.MOCK_SERVICES.clear()
+    stores.SERVICE_CATALOGUE.clear()
 
 
 def _row(client_id, service_id, **extra):
@@ -80,7 +81,7 @@ def test_creating_a_service_for_a_hidden_client_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         sc.create_service(sc.ServiceCatalogueIn(client_id=THEIRS, name="Consulting"), current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert sc.MOCK_SERVICES == []
+    assert stores.SERVICE_CATALOGUE == []
 
 
 def test_creating_a_service_for_an_own_client_is_allowed(deny):
@@ -97,7 +98,7 @@ def test_bulk_creating_services_with_any_hidden_client_is_refused(deny):
     assert exc.value.status_code == 404
     # All-or-nothing: the scope check runs before any row is processed, so
     # not even the MINE row from this mixed batch was written.
-    assert sc.MOCK_SERVICES == []
+    assert stores.SERVICE_CATALOGUE == []
 
 
 def test_bulk_creating_services_for_own_clients_is_allowed(deny):
@@ -114,43 +115,43 @@ def test_bulk_creating_services_for_own_clients_is_allowed(deny):
 # ══════════════════════════════════════════════════════════════════════════
 
 def test_updating_a_hidden_clients_service_is_refused(deny):
-    sc.MOCK_SERVICES.append(_row(THEIRS, "SVC1"))
+    stores.SERVICE_CATALOGUE.append(_row(THEIRS, "SVC1"))
     with pytest.raises(HTTPException) as exc:
         sc.update_service("SVC1", sc.ServiceCatalogueUpdateIn(notes="x"), current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert sc.MOCK_SERVICES[0].get("notes") is None
+    assert stores.SERVICE_CATALOGUE[0].get("notes") is None
 
 
 def test_updating_an_own_clients_service_is_allowed(deny):
-    sc.MOCK_SERVICES.append(_row(MINE, "SVC1"))
+    stores.SERVICE_CATALOGUE.append(_row(MINE, "SVC1"))
     resp = sc.update_service("SVC1", sc.ServiceCatalogueUpdateIn(notes="x"), current_user=MANAGER_USER)
     assert resp["success"] is True
 
 
 def test_deleting_a_hidden_clients_service_is_refused(deny):
-    sc.MOCK_SERVICES.append(_row(THEIRS, "SVC1"))
+    stores.SERVICE_CATALOGUE.append(_row(THEIRS, "SVC1"))
     with pytest.raises(HTTPException) as exc:
         sc.delete_service("SVC1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert len(sc.MOCK_SERVICES) == 1
+    assert len(stores.SERVICE_CATALOGUE) == 1
 
 
 def test_deleting_an_own_clients_service_is_allowed(deny):
-    sc.MOCK_SERVICES.append(_row(MINE, "SVC1"))
+    stores.SERVICE_CATALOGUE.append(_row(MINE, "SVC1"))
     resp = sc.delete_service("SVC1", current_user=MANAGER_USER)
     assert resp["success"] is True
 
 
 def test_recording_usage_for_a_hidden_clients_service_is_refused(deny):
-    sc.MOCK_SERVICES.append(_row(THEIRS, "SVC1", use_count=0))
+    stores.SERVICE_CATALOGUE.append(_row(THEIRS, "SVC1", use_count=0))
     with pytest.raises(HTTPException) as exc:
         sc.record_service_used("SVC1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
-    assert sc.MOCK_SERVICES[0]["use_count"] == 0
+    assert stores.SERVICE_CATALOGUE[0]["use_count"] == 0
 
 
 def test_recording_usage_for_an_own_clients_service_is_allowed(deny):
-    sc.MOCK_SERVICES.append(_row(MINE, "SVC1", use_count=0))
+    stores.SERVICE_CATALOGUE.append(_row(MINE, "SVC1", use_count=0))
     resp = sc.record_service_used("SVC1", current_user=EXEC_USER)
     assert resp["success"] is True
 
@@ -161,7 +162,7 @@ def test_hidden_and_missing_service_errors_match(deny):
     # wording itself differs between the two branches.
     with pytest.raises(HTTPException) as exc_missing:
         sc.update_service("SVC1", sc.ServiceCatalogueUpdateIn(notes="x"), current_user=EXEC_USER)
-    sc.MOCK_SERVICES.append(_row(THEIRS, "SVC1"))
+    stores.SERVICE_CATALOGUE.append(_row(THEIRS, "SVC1"))
     with pytest.raises(HTTPException) as exc_hidden:
         sc.update_service("SVC1", sc.ServiceCatalogueUpdateIn(notes="x"), current_user=EXEC_USER)
     assert exc_missing.value.status_code == exc_hidden.value.status_code == 404

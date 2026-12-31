@@ -250,7 +250,6 @@ def test_one_unreadable_figure_is_enough(monkeypatch):
 
 def test_the_endpoint_reports_where_every_input_came_from(monkeypatch):
     monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(it, "_db", lambda: None)   # mock mode
     req = it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY,
                                     book_profit_paise=10_00_000)
     out = it.book_to_tax_bridge(req=req, current_user=USER)
@@ -263,7 +262,6 @@ def test_the_endpoint_reports_where_every_input_came_from(monkeypatch):
 
 def test_the_set_off_refusal_is_on_every_answer(monkeypatch):
     monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(it, "_db", lambda: None)
     req = it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY)
     out = it.book_to_tax_bridge(req=req, current_user=USER)
     assert b2t.BF_LOSS_IS_NOT_DERIVED in out["data"]["reasons"]
@@ -273,7 +271,6 @@ def test_the_endpoint_is_client_scoped(monkeypatch):
     seen = {}
     monkeypatch.setattr(it, "assert_client_access",
                         lambda user, cid: seen.setdefault("cid", cid))
-    monkeypatch.setattr(it, "_db", lambda: None)
     it.book_to_tax_bridge(
         req=it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY),
         current_user=USER)

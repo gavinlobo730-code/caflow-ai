@@ -13,7 +13,6 @@ Approved model:
 Owns no ledger/GST logic — reuses client_sales_invoices, the receipts engine,
 internal_client_service, and timeline_service.
 """
-import os
 import logging
 from datetime import date, datetime, timezone, timedelta
 from typing import Optional
@@ -28,7 +27,6 @@ from core import db_provider
 from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.collections")
 
 DEFAULT_CREDIT_DAYS = 30          # fallback when invoice.due_date is absent
@@ -135,21 +133,9 @@ def _open_invoices(firm_id: str, internal_id: Optional[str]) -> list[dict]:
     the sales screen's `isOverdueForUi` has always carried a due-date fallback
     for exactly that reason.
 
-    MOCK MODE IS DIFFERENT AND THE DIFFERENCE IS REAL, not a leak of the same
-    bug. `internal_client_service.get_internal_client_id` returns None
-    unconditionally when there is no `SUPABASE_URL`, so mock mode cannot express
-    an internal client at all and `MOCK_SALES_INVOICES` *is* the fee ledger.
     Two different facts wearing one `None`: "this firm has no fee ledger" and
     "this deployment has no such concept". They are told apart here, once.
     """
-    if _USE_MOCK:
-        from routers.sales_invoices import MOCK_SALES_INVOICES
-        return [i for i in MOCK_SALES_INVOICES
-                if i.get("firm_id") == firm_id
-                and (internal_id is None or i.get("client_id") == internal_id)
-                and i.get("status") in _OPEN_STATUSES
-                and (int(i.get("total_paise", 0)) + int(i.get("debit_note_paise", 0) or 0)
-                     - int(i.get("paid_paise", 0)) - int(i.get("credited_paise", 0) or 0)) > 0]
     if not internal_id:
         return []
     def make_q():
@@ -158,7 +144,7 @@ def _open_invoices(firm_id: str, internal_id: Optional[str]) -> list[dict]:
         # here keeps the fetch proportional to the number of invoices still owing
         # rather than to every issued/partially_paid invoice in the fee ledger
         # (CLAUDE.md, "Reporting performance"). The Python filter after the fetch is
-        # retained: it is what mock mode and older test doubles run on.
+        # retained: it is what the test doubles run on.
         # client_id unconditionally: the guard above has already answered [] for
         # a firm with no fee ledger, so there is no longer a branch in which
         # this predicate is dropped.
@@ -183,14 +169,10 @@ def sweep_overdue(firm_id: str, today: Optional[date] = None) -> dict:
     updated = 0
     for inv in _open_invoices(firm_id, internal_id):
         m = assess_invoice(inv, today)
-        if _USE_MOCK:
-            inv.update({"is_overdue": m["is_overdue"], "days_overdue": m["days_overdue"],
-                        "aging_bucket": m["aging_bucket"]})
-        else:
-            privileged_for(_db()).table("client_sales_invoices").update({
-                "is_overdue": m["is_overdue"], "days_overdue": m["days_overdue"],
-                "aging_bucket": m["aging_bucket"],
-            }).eq("id", inv["id"]).eq("firm_id", firm_id).eq("client_id", internal_id).execute()
+        privileged_for(_db()).table("client_sales_invoices").update({
+            "is_overdue": m["is_overdue"], "days_overdue": m["days_overdue"],
+            "aging_bucket": m["aging_bucket"],
+        }).eq("id", inv["id"]).eq("firm_id", firm_id).eq("client_id", internal_id).execute()
         updated += 1
     return {"swept": updated}
 
@@ -204,12 +186,6 @@ def _customer_names(firm_id: str, customer_ids: list[str]) -> Optional[dict[str,
     """{customer id: name} for the fee ledger's customers, or None when the read failed (the names are then unknown, never blank)."""
     if not customer_ids:
         return {}
-    if _USE_MOCK:
-        try:
-            from routers.customers import MOCK_CUSTOMERS
-        except ImportError:                                            # pragma: no cover
-            return None
-        return {c["id"]: c.get("name") for c in MOCK_CUSTOMERS if c.get("firm_id") == firm_id and c.get("id") in customer_ids}
     try:
         rows = fetch_all_in(lambda: _db().table("customers").select("id,name").eq("firm_id", firm_id),
                             "id", customer_ids, label="collections.ar_aging.customers")
@@ -283,26 +259,16 @@ def ar_aging(firm_id: str, today: Optional[date] = None, *, with_invoices: bool 
 def _collected_and_tds(firm_id: str, internal_id: Optional[str],
                        date_from: Optional[str], date_to: Optional[str]) -> tuple[int, int]:
     """(cash collected, TDS receivable captured) from receipts in the window."""
-    if _USE_MOCK:
-        from routers.receipts import MOCK_RECEIPTS
-        rows = [r for r in MOCK_RECEIPTS if r.get("firm_id") == firm_id
-                and (internal_id is None or r.get("client_id") == internal_id)]
-    else:
-        def make_q():
-            q = _db().table("receipts").select("id,amount_paise,tds_paise,receipt_date").eq("firm_id", firm_id)
-            if internal_id:
-                q = q.eq("client_id", internal_id)
-            if date_from:
-                q = q.gte("receipt_date", date_from)
-            if date_to:
-                q = q.lte("receipt_date", date_to)
-            return q
-        rows = fetch_all(make_q)
-    if _USE_MOCK:
+    def make_q():
+        q = _db().table("receipts").select("id,amount_paise,tds_paise,receipt_date").eq("firm_id", firm_id)
+        if internal_id:
+            q = q.eq("client_id", internal_id)
         if date_from:
-            rows = [r for r in rows if str(r.get("receipt_date", "")) >= date_from]
+            q = q.gte("receipt_date", date_from)
         if date_to:
-            rows = [r for r in rows if str(r.get("receipt_date", "")) <= date_to]
+            q = q.lte("receipt_date", date_to)
+        return q
+    rows = fetch_all(make_q)
     cash = sum(int(r.get("amount_paise", 0)) for r in rows)
     tds = sum(int(r.get("tds_paise", 0)) for r in rows)
     return cash, tds
@@ -339,12 +305,8 @@ def fee_ledger_provisioned(firm_id: str) -> bool:
     `firms.internal_client_id` is NULL for an unprovisioned firm (migration 074
     calls it a contemplated state), and `_open_invoices` answers `[]` for one.
     That is "there is no ledger", which a dashboard must not render as "nobody
-    owes the practice anything". Mock mode has no internal client at all and
-    `MOCK_SALES_INVOICES` IS the fee ledger there, so it counts as provisioned —
-    the same two-facts-one-None distinction `_open_invoices` records.
+    owes the practice anything".
     """
-    if _USE_MOCK:
-        return True
     return bool(get_internal_client_id(firm_id))
 
 
@@ -371,39 +333,29 @@ def average_days_to_collect(firm_id: str, today: Optional[date] = None,
     since = (today - timedelta(days=window_days)).isoformat()
     internal_id = get_internal_client_id(firm_id)
 
-    if _USE_MOCK:
-        from services.receipt_service import MOCK_RECEIPTS, MOCK_RECEIPT_ALLOCATIONS
-        from routers.sales_invoices import MOCK_SALES_INVOICES
-        receipts = {r["id"]: r for r in MOCK_RECEIPTS
-                    if r.get("firm_id") == firm_id
-                    and (internal_id is None or r.get("client_id") == internal_id)
-                    and str(r.get("receipt_date", ""))[:10] >= since}
-        invoices = {i["id"]: i for i in MOCK_SALES_INVOICES if i.get("firm_id") == firm_id}
-        allocs = [a for a in MOCK_RECEIPT_ALLOCATIONS if a.get("receipt_id") in receipts]
-    else:
-        if not internal_id:
-            # No fee ledger: nothing to measure. An unscoped receipts read here
-            # would average EVERY client's receipts into the practice's figure.
-            return {**rule([]).as_dict(), "window_days": window_days}
-        db = _db()
-        receipts = {r["id"]: r for r in fetch_all(
-            lambda: (db.table("receipts").select("id,receipt_date")
-                     .eq("firm_id", firm_id).eq("client_id", internal_id)
-                     .gte("receipt_date", since)),
-            label="collections.receipts")}
-        # receipt_allocations carries no firm_id of its own (migration 050): it
-        # is scoped through the receipts above, which are firm- AND client-
-        # filtered, so no allocation of another firm's can be named here.
-        allocs = fetch_all_in(
-            lambda: (db.table("receipt_allocations")
-                     .select("id,receipt_id,sales_invoice_id,allocated_paise,is_voided")),
-            "receipt_id", list(receipts), label="collections.allocations")
-        invoices = {i["id"]: i for i in fetch_all_in(
-            lambda: (db.table("client_sales_invoices").select("id,invoice_date")
-                     .eq("firm_id", firm_id)),
-            "id", sorted({a["sales_invoice_id"] for a in allocs
-                          if a.get("sales_invoice_id")}),
-            label="collections.invoices")}
+    if not internal_id:
+        # No fee ledger: nothing to measure. An unscoped receipts read here
+        # would average EVERY client's receipts into the practice's figure.
+        return {**rule([]).as_dict(), "window_days": window_days}
+    db = _db()
+    receipts = {r["id"]: r for r in fetch_all(
+        lambda: (db.table("receipts").select("id,receipt_date")
+                 .eq("firm_id", firm_id).eq("client_id", internal_id)
+                 .gte("receipt_date", since)),
+        label="collections.receipts")}
+    # receipt_allocations carries no firm_id of its own (migration 050): it
+    # is scoped through the receipts above, which are firm- AND client-
+    # filtered, so no allocation of another firm's can be named here.
+    allocs = fetch_all_in(
+        lambda: (db.table("receipt_allocations")
+                 .select("id,receipt_id,sales_invoice_id,allocated_paise,is_voided")),
+        "receipt_id", list(receipts), label="collections.allocations")
+    invoices = {i["id"]: i for i in fetch_all_in(
+        lambda: (db.table("client_sales_invoices").select("id,invoice_date")
+                 .eq("firm_id", firm_id)),
+        "id", sorted({a["sales_invoice_id"] for a in allocs
+                      if a.get("sales_invoice_id")}),
+        label="collections.invoices")}
 
     rows = [{
         "allocated_paise": a.get("allocated_paise"),
@@ -497,14 +449,10 @@ def flag_overdue_for_internal_followup(firm_id: str, today: Optional[date] = Non
                                      invoice_id=inv.get("id"))
         now_iso = datetime.now(timezone.utc).isoformat()
         count = int(inv.get("internal_followup_count", 0) or 0) + 1
-        if _USE_MOCK:
-            inv.update({"last_internal_followup_at": now_iso,
-                        "internal_followup_count": count})
-        else:
-            privileged_for(_db()).table("client_sales_invoices").update({
-                "last_internal_followup_at": now_iso,
-                "internal_followup_count": count,
-            }).eq("id", inv["id"]).eq("firm_id", firm_id).eq("client_id", inv.get("client_id")).execute()
+        privileged_for(_db()).table("client_sales_invoices").update({
+            "last_internal_followup_at": now_iso,
+            "internal_followup_count": count,
+        }).eq("id", inv["id"]).eq("firm_id", firm_id).eq("client_id", inv.get("client_id")).execute()
         try:
             timeline_service.log(
                 inv.get("client_id", ""), "ai", "Flagged for Collections Follow-up",
@@ -561,7 +509,7 @@ def _client_supplier(db, firm_id: str, client_id) -> dict:
     client, or a read that fails, is an empty dict: the mail then carries the
     neutral word and the default sender, never the practice's.
     """
-    if not db or not client_id:
+    if not client_id:
         return {}
     try:
         return (db.table("clients").select("legal_name, client_name, email")

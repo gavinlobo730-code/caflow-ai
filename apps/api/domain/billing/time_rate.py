@@ -182,41 +182,6 @@ def entry_worth(entry: Mapping) -> dict:
             "value_paise": value_paise(entry.get("duration_minutes"), rate) if entry.get("ended_at") else None}
 
 
-def entry_group(entry: Mapping) -> Optional[dict]:
-    """One raw time entry as a single-entry GROUPED row, or None when it is not
-    unbilled billable time at all (the rule `unbilled_time_summary` applies in
-    its WHERE clause)."""
-    if not entry.get("is_billable") or entry.get("billed_invoice_id"):
-        return None
-    minutes = int(entry.get("duration_minutes") or 0)
-    if minutes <= 0:
-        return None
-    value = value_paise(minutes, entry_rate(entry))
-    return {
-        "client_id": entry.get("client_id"),
-        "task_id": entry.get("task_id"),
-        "priced": value is not None,
-        "minutes": minutes,
-        "value_paise": value or 0,
-        "entries": 1,
-    }
-
-
-def group_unbilled_entries(entries: Iterable[Mapping]) -> list[dict]:
-    """Raw entries -> the grouped rows the SQL function returns."""
-    merged: dict[tuple, dict] = {}
-    for entry in entries:
-        g = entry_group(entry)
-        if g is None:
-            continue
-        key = (g["client_id"], g["task_id"], g["priced"])
-        slot = merged.setdefault(key, {**g, "minutes": 0, "value_paise": 0, "entries": 0})
-        slot["minutes"] += g["minutes"]
-        slot["value_paise"] += g["value_paise"]
-        slot["entries"] += 1
-    return list(merged.values())
-
-
 def fold_unbilled(groups: Iterable[Mapping]) -> dict:
     """Grouped rows -> the answer the unbilled-work screen renders.
 

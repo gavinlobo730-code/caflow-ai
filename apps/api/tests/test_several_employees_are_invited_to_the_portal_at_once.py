@@ -31,7 +31,6 @@ def world(monkeypatch):
     monkeypatch.setattr(doors.personal_data_access, "record", lambda *a, **k: None)
     for module in (service, employee_portal_service):
         monkeypatch.setattr(module, "privileged_for", lambda d: d)
-    monkeypatch.setattr(employee_portal_service, "_USE_MOCK", False)
     db.mailed = []
     monkeypatch.setattr(employee_portal_service, "_send_invite_email", lambda email, name, token: db.mailed.append((email, token)) or email != "h@x.test")
     return db

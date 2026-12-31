@@ -10,7 +10,6 @@ WHY `accounting.write` AND NOT `sales.write` / `purchase.write`
     Balances screen beside the master opening figures it breaks up, and the
     same role that may set those should be able to break them up.
 """
-import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -101,12 +100,6 @@ def list_documents(
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if not os.environ.get("SUPABASE_URL"):
-        return api_response(True, {"kind": kind, "documents": [],
-                                   "documents_paise": 0,
-                                   "opening_balance_paise": 0,
-                                   "reconciliation": [],
-                                   "unreconciled_parties": 0})
     from core.supabase_client import get_supabase
     return api_response(True, svc.listing(
         get_supabase(), current_user.get("firm_id"), client_id, kind))
@@ -125,9 +118,6 @@ def add_document(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     assert_client_access(current_user, data.client_id)
-    if not os.environ.get("SUPABASE_URL"):
-        return api_response(True, {"id": "mock-opening-document",
-                                   **data.model_dump()})
     from core.supabase_client import get_supabase
     from services.audit_service import log_event
     # `client_sales_invoices.created_by` holds the AUTH id on every invoice the product writes (5,664 of 5,664 on production,
@@ -168,14 +158,6 @@ def bulk_import(
     assert_client_access(current_user, data.client_id)
     from domain.accounting import opening_document_import as imp
     rows = [imp.ImportRow(**r.model_dump()) for r in data.rows]
-    if not os.environ.get("SUPABASE_URL"):
-        return api_response(True, {
-            "kind": data.kind, "dry_run": data.dry_run, "received": len(rows),
-            "created": 0 if data.dry_run else len(rows),
-            "would_create": len(rows) if data.dry_run else 0,
-            "already_recorded": 0, "rejected": 0, "created_paise": 0,
-            "would_create_paise": 0, "rows": [], "reconciliation": [],
-            "unreconciled_parties": 0})
     from core.supabase_client import get_supabase
     from services.audit_service import log_event
     db, firm_id = get_supabase(), str(current_user.get("firm_id") or "")
@@ -208,8 +190,6 @@ def remove_document(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     assert_client_access(current_user, client_id)
-    if not os.environ.get("SUPABASE_URL"):
-        return api_response(True, {"id": document_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services.audit_service import log_event
     out = svc.remove(get_supabase(), current_user.get("firm_id"), client_id,
@@ -230,8 +210,6 @@ def reconciliation(
     against the documents behind it. A difference means the ageing schedule
     does not foot to its own control account, which is why it is named."""
     assert_client_access(current_user, client_id)
-    if not os.environ.get("SUPABASE_URL"):
-        return api_response(True, {})
     from core.supabase_client import get_supabase
     return api_response(True, svc.reconciliation(
         get_supabase(), current_user.get("firm_id"), client_id))

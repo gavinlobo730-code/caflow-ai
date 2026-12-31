@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests._route_answer import from_response
+from tests import stores
 
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
@@ -19,15 +20,15 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_mock_stores():
-    from routers.mca_workspace import _MOCK_COMPANIES, _MOCK_DIRECTORS, _MOCK_FILINGS
-    _MOCK_COMPANIES.clear()
-    _MOCK_DIRECTORS.clear()
-    _MOCK_FILINGS.clear()
+    stores.MCA_COMPANIES.clear()
+    stores.MCA_DIRECTORS.clear()
+    stores.MCA_FILINGS.clear()
     yield
 
 
 _HEADERS = {"X-User-Email": "partner@test.com", "X-User-Role": "partner", "X-Firm-ID": "firm-1"}
 _CLIENT_ID = "client-123"
+ITS_CLIENTS = {"firm-1": [_CLIENT_ID]}
 
 
 def test_create_company(client):

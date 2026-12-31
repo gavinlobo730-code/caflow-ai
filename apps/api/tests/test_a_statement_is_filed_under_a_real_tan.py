@@ -44,6 +44,9 @@ from fastapi import HTTPException
 
 from domain.tds import deductor as dd
 from routers import tds as td
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 
 CLIENT = {
@@ -210,8 +213,8 @@ def _req(**over):
 @pytest.mark.parametrize("fn", ["compute_26q_from_books", "compute_27q_from_books",
                                 "compute_24q_from_books"])
 def test_the_deductor_block_is_no_longer_required_in_the_request(fn, routed, monkeypatch):
-    monkeypatch.setattr("core.supabase_client.get_supabase",
-                        lambda: _DB(IDENTITY, CLIENT))
+    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: stores.beside(_DB(IDENTITY, CLIENT)))
+    stores.CLIENTS["C1"].update(CLIENT)
     out = getattr(td, fn)(_req(), user=USER)
     assert out["success"] is True
     # …and what reached the service is what the books hold.
@@ -224,7 +227,7 @@ def test_the_deductor_block_is_no_longer_required_in_the_request(fn, routed, mon
 @pytest.mark.parametrize("fn", ["compute_26q_from_books", "compute_27q_from_books",
                                 "compute_24q_from_books"])
 def test_an_unrecorded_tan_refuses_before_the_books_are_read(fn, routed, monkeypatch):
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _DB({}, CLIENT))
+    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: stores.beside(_DB({}, CLIENT)))
     with pytest.raises(HTTPException) as e:
         getattr(td, fn)(_req(), user=USER)
     assert e.value.status_code == 422
@@ -233,7 +236,7 @@ def test_an_unrecorded_tan_refuses_before_the_books_are_read(fn, routed, monkeyp
 
 
 def test_a_supplied_block_still_works_because_the_compliance_tab_sends_one(routed, monkeypatch):
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _DB({}, {}))
+    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: stores.beside(_DB({}, {})))
     out = td.compute_26q_from_books(
         _req(tan="DELZ98765K", deductor_name="Other Ltd",
              deductor_pan="AABCT1332L", deductor_address="1 Road, Delhi 110001"),
@@ -245,7 +248,7 @@ def test_a_supplied_block_still_works_because_the_compliance_tab_sends_one(route
 def test_a_failed_read_reports_the_gap_rather_than_passing_the_identifiers(routed, monkeypatch):
     """The other direction — treating a failed read as 'the identifiers are
     fine' — is the one that files."""
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _DB(fail=True))
+    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: stores.beside(_DB(fail=True)))
     with pytest.raises(HTTPException) as e:
         td.compute_26q_from_books(_req(), user=USER)
     assert e.value.status_code == 422

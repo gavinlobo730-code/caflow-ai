@@ -27,6 +27,8 @@ from fastapi import HTTPException
 from middleware import rate_limit
 from middleware.rate_limit import BUCKETS, enforce, user_limit
 
+ITS_CLIENTS = {"F1": ["c-001"]}
+
 # ── the limiter ──────────────────────────────────────────────────────────────
 
 

@@ -8,7 +8,6 @@ these rows into a statement.
 """
 from __future__ import annotations
 
-import os
 
 from typing import Annotated, Optional
 
@@ -22,10 +21,6 @@ from models.fy import FYLabel
 from models.iso_date import OptionalIsoDate, a_day_that_has_happened
 
 router = APIRouter(prefix="/api/gstr9c", tags=["gstr9c"])
-
-
-def _mock_enabled() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 def _resolve(db, firm_id, client_id, gstin):
@@ -129,8 +124,6 @@ def get_reconciliation(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     db = get_supabase()
@@ -146,8 +139,6 @@ def save_reconciliation(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-gstr9c-reconciliation", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     from services.audit_service import log_event
@@ -172,8 +163,6 @@ def list_rate_wise_lines(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     db = get_supabase()
@@ -191,8 +180,6 @@ def add_rate_wise_line(
     if data.table_ref not in ("9", "11", "partv"):
         raise HTTPException(status_code=422, detail=(
             "table_ref must be one of '9', '11' or 'partv'."))
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-rate-wise-line", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     from services.audit_service import log_event
@@ -218,8 +205,6 @@ def delete_rate_wise_line(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": line_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     from services.audit_service import log_event
@@ -237,8 +222,6 @@ def list_expense_lines(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     db = get_supabase()
@@ -252,8 +235,6 @@ def add_expense_line(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-expense-line", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     from services.audit_service import log_event
@@ -278,8 +259,6 @@ def delete_expense_line(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": line_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import gstr9c_service as svc
     from services.audit_service import log_event

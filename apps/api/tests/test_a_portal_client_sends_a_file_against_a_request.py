@@ -39,6 +39,7 @@ XLSX = b"PK\x03\x04" + b"\x00" * 32
 def world(monkeypatch):
     db = FakeDB()
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(db_provider, "service_db", lambda: db)
     monkeypatch.setattr(db_provider, "privileged_for", lambda d: d)
     stored, removed, audited, told = {}, [], [], []
     monkeypatch.setattr(U, "_store", lambda firm, client, path, content, ctype: stored.update({path: (firm, client, content, ctype)}))
@@ -159,13 +160,6 @@ def test_the_audit_row_names_the_contact_and_the_request(monkeypatch):
     assert args == (FIRM, "client_document", "doc-1", "portal_upload")
     assert kw["actor_email"] == "owner@client.in" and kw["metadata"]["portal_contact_id"] == "pc-1"
     assert kw["new_data"] == {"file_name": "statement.pdf", "client_id": CLIENT, "document_request_id": "r-1"}
-
-
-def test_with_no_database_it_says_so_in_words(monkeypatch):
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: None)
-    with pytest.raises(HTTPException) as e:
-        _send("statement.pdf", PDF)
-    assert e.value.status_code == 503 and "database" in e.value.detail
 
 
 def test_the_list_carries_the_servers_limits_and_the_portal_no_longer_says_it_cannot_take_a_file(world, monkeypatch):

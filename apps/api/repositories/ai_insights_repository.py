@@ -1,13 +1,6 @@
-import os
-import uuid
 from typing import Optional
 from repositories.base import BaseRepository
 from core import db_provider
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-if _USE_MOCK:
-    from domain.ai_insight_service import MOCK_AI_INSIGHTS_V2, _insight_index
 
 
 _get_db = db_provider.request_db
@@ -32,15 +25,6 @@ class AIInsightsRepository(BaseRepository[dict]):
         status: Optional[str] = None,
         category: Optional[str] = None,
     ) -> list[dict]:
-        if _USE_MOCK:
-            items = list(MOCK_AI_INSIGHTS_V2)
-            if client_id:
-                items = [i for i in items if i.get("client_id") == client_id]
-            if status:
-                items = [i for i in items if i["status"] == status]
-            if category:
-                items = [i for i in items if i.get("category") == category]
-            return sorted(items, key=lambda i: i["created_at"], reverse=True)
 
         query = _get_db().table("ai_insights").select("*, clients(client_name)").is_("deleted_at", None)
         if firm_id:
@@ -55,8 +39,6 @@ class AIInsightsRepository(BaseRepository[dict]):
         return [_normalize(r) for r in (result.data or [])]
 
     def find_by_id(self, insight_id: str, firm_id: Optional[str] = None) -> Optional[dict]:
-        if _USE_MOCK:
-            return _insight_index.get(insight_id)
 
         query = _get_db().table("ai_insights").select("*, clients(client_name)").eq("id", insight_id).is_("deleted_at", None)
         if firm_id:
@@ -65,12 +47,6 @@ class AIInsightsRepository(BaseRepository[dict]):
         return _normalize(result.data) if result.data else None
 
     def create(self, data: dict) -> dict:
-        if _USE_MOCK:
-            iid = f"aiv2-gen-{str(uuid.uuid4())[:8]}"
-            insight = {"id": iid, "created_at": self.now_iso(), **data}
-            MOCK_AI_INSIGHTS_V2.append(insight)
-            _insight_index[iid] = insight
-            return insight
 
         payload = {k: v for k, v in data.items() if v is not None and k != "client_name"}
         # Map service fields to DB columns
@@ -90,11 +66,6 @@ class AIInsightsRepository(BaseRepository[dict]):
     def update_status(self, insight_id: str, status: str, firm_id: Optional[str]) -> Optional[dict]:
         """Change one insight's status. `firm_id` is REQUIRED: the write is made with the privileged client, and a row
         addressed by id alone could be any firm's (it was optional while row security was the second lock)."""
-        if _USE_MOCK:
-            insight = _insight_index.get(insight_id)
-            if insight:
-                insight["status"] = status
-            return insight
 
         if not firm_id:
             raise ValueError("an insight's status is changed for a firm: firm_id is required")

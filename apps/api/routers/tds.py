@@ -6,7 +6,6 @@ All monetary amounts in integer paise.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
 """
-import os
 
 from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel, Field
@@ -125,12 +124,8 @@ def deductor_block(client_id: str = Query(...),
     the moment they press Compute.
     """
     assert_client_access(user, client_id)
-    # Mock mode has no database: `_deductor_sources` answers None with the
-    # named gaps, which is what a client with nothing recorded looks like.
-    db = None
-    if os.environ.get("SUPABASE_URL"):
-        from core.supabase_client import get_supabase
-        db = get_supabase()
+    from core.supabase_client import get_supabase
+    db = get_supabase()
     identity, client = _deductor_sources(db, user["firm_id"], client_id)
     block, codes = tds_deductor.resolve(identity, client)
     if block is None:

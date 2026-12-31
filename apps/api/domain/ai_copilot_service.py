@@ -25,7 +25,6 @@ from typing import Optional
 from core.ist_clock import ist_now, ist_today
 from core.observability import capture_soft_failure
 from domain.ai import gateway, groq_text
-from domain.health import scoring
 from domain.law import quotation
 from domain.practice import compliance_overdue
 
@@ -36,7 +35,6 @@ _GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 # GROQ_TEXT_MODEL existed for exactly this, and it was also what every
 # summary recorded as `model_used` — including summaries whose text was
 # the canned mock below. groq_text.text_model() is the one answer.
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 # ── Repository accessors (lazy to avoid circular imports) ──────────────────────
 
@@ -518,14 +516,8 @@ class AICopilotService:
         messages.append({"role": "user", "content": user_message})
         return messages
 
-    async def _call_groq(self, messages: list[dict], *,
-                         canned_ok: bool = True) -> tuple[str, int]:
+    async def _call_groq(self, messages: list[dict]) -> tuple[str, int]:
         """Ask Groq. Returns (reply_text, tokens_used), or RAISES.
-
-        `canned_ok=False` makes the mock-mode canned paragraph a refusal too: a
-        caller that STORES the text under the model's name (the executive
-        summary) must never be handed the mock's words as though a model had
-        written them.
 
         ⚠️ THIS USED TO CATCH EVERY FAILURE AND RETURN `_mock_response` — a
         canned paragraph chosen by keyword — as though the model had said it.
@@ -541,20 +533,12 @@ class AICopilotService:
         So a failure is now said, not papered over — an HTTPException with
         domain/ai/groq_text's sentence (what is wrong, and whether retrying
         can help), which FastAPI answers as {"detail": ...} and lib/api
-        renders. The canned text survives for exactly one case: mock mode (no
-        SUPABASE_URL — local dev and the test suite) with no key, where there
-        is no model to ask and nobody mistakes the answer for a real one.
-        get_executive_dashboard catches this and keeps its own computed
+        renders. get_executive_dashboard catches this and keeps its own computed
         summary, which is the honest fallback there.
         """
         from fastapi import HTTPException
 
         if not _GROQ_API_KEY:
-            if _USE_MOCK and canned_ok:
-                last_user = next(
-                    (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
-                )
-                return self._mock_response(last_user), 0
             raise HTTPException(status_code=503, detail=(
                 "The AI copilot is not configured on this server: GROQ_API_KEY "
                 "is not set."))
@@ -569,43 +553,6 @@ class AICopilotService:
                 user_id=scope.user_id)
         except groq_text.ProviderFailed as exc:
             raise HTTPException(status_code=exc.http_status, detail=exc.sentence) from exc
-
-    def _mock_response(self, question: str) -> str:
-        q = question.lower()
-        if "risk" in q:
-            return (
-                "Based on current data, clients the health engine marks at risk or critical, or with overdue GSTR-3B/TDS "
-                "filings are at elevated risk. Review the compliance calendar and generate individual "
-                "client risk summaries. Interest accrues at 18% p.a. under Section 50 CGST Act."
-            )
-        if "gst" in q or "gstr" in q:
-            return (
-                "GSTR-3B is due on the 20th of each following month (Rule 61 CGST Rules). "
-                "GSTR-1 is due on the 11th (Section 37 CGST Act with Notification 83/2020-Central Tax). "
-                "For annual reconciliation, GSTR-9 is due December 31st (Section 44 CGST Act with Rule 80)."
-            )
-        if "tds" in q:
-            return (
-                "TDS returns are due on 31 July, 31 October, 31 January and, for the January to March quarter, 31 May "
-                "(Rule 31A of the 1962 Rules; Rule 219 of the 2026 Rules): Form 26Q for non-salary and 24Q for salary, "
-                "which are Forms 140 and 138 from FY 2026-27. Give Form 16A (131) within 15 days of the return's due "
-                "date and Form 16 (130), once a year, by 15 June after the year (Rule 31; Rule 215)."
-            )
-        if "health" in q or "score" in q:
-            return (
-                "Client health is scored across 7 dimensions: compliance, accounting, documents, "
-                "responsiveness, relationship risk, financial risk, and engagement. "
-                f"A client scoring {scoring.CRITICAL_BELOW} to {scoring.AT_RISK_BELOW - 1} is At Risk and under {scoring.CRITICAL_BELOW} is Critical."
-            )
-        if "onboarding" in q:
-            return (
-                "Current onboarding bottlenecks typically occur at KYC document collection and engagement "
-                "letter approval. Assign dedicated follow-up tasks and enable the onboarding workflow automation."
-            )
-        return (
-            f"I'm your {AI_NAME} Copilot. I can help you with client compliance status, GST/TDS filings, "
-            "health scores, workflow analysis, and more. What would you like to know?"
-        )
 
     def _generate_suggestions(
         self, context_type: str, question: str, answer: str
@@ -849,10 +796,7 @@ Firm data as of {ist_now().strftime('%d %B %Y')}:
                 {"role": "system", "content": _system_prompt()},
                 {"role": "user", "content": summary_prompt},
             ]
-            # canned_ok=False: with no key in mock mode `_call_groq` would hand
-            # back its canned paragraph, which is not a summary of this firm and
-            # must not be stored under the model's name.
-            text, _ = await self._call_groq(messages, canned_ok=False)
+            text, _ = await self._call_groq(messages)
             allowed = list(facts.values()) + [avg_score, today.day, today.year,
                                               fy[:4], fy[5:]]
             if text and text.strip() and narration.is_grounded(text, allowed):

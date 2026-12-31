@@ -320,7 +320,6 @@ def test_a_service_that_paged_privately_reads_every_row_through_the_one_pager(na
     call, table, expected = _cases()[name]
     db = PagingDB(8)
     if name.startswith("collections."):
-        monkeypatch.setattr(col, "_USE_MOCK", False)
         monkeypatch.setattr(col, "_db", lambda: db)
     out = call(db)
     if table is not None:

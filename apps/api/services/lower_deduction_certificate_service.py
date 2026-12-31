@@ -63,8 +63,8 @@ def problems(*, section: str, certificate_no: str, rate_bps: int, valid_from: da
 
 
 def record(db, *, firm_id: str, client_id: str, actor: dict, vendor_id: str, section: str, certificate_no: str, rate_bps: int,
-           valid_from: date, valid_to: date, ceiling_paise: int, notes: str | None = None, store: dict | None = None) -> dict:
-    """Record one certificate and return the row. `store` is the in-memory table of mock mode (no database to ask)."""
+           valid_from: date, valid_to: date, ceiling_paise: int, notes: str | None = None) -> dict:
+    """Record one certificate and return the row."""
     number = (certificate_no or "").strip()
     # Upper-cased, as the reader does (`lower_deduction.certificate_from_row`): the registry's keys are upper case ("194I(A)").
     section = (section or "").strip().upper()
@@ -78,12 +78,6 @@ def record(db, *, firm_id: str, client_id: str, actor: dict, vendor_id: str, sec
         "ceiling_paise": ceiling_paise, "notes": (notes or "").strip() or None, "created_by": actor.get("id"),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    if store is not None:
-        if any(r["firm_id"] == firm_id and r["vendor_id"] == vendor_id and r["section"] == section and r["certificate_no"] == number
-               for r in store.values()):
-            raise HTTPException(status_code=409, detail=DUPLICATE)
-        store[row["id"]] = row
-        return row
     vendor_is_the_clients(db, firm_id, client_id, vendor_id)
     taken = (db.table("tds_lower_deduction_certificates").select("id").eq("firm_id", firm_id).eq("vendor_id", vendor_id)
              .eq("section", section).eq("certificate_no", number).limit(1).execute().data or [])

@@ -107,7 +107,6 @@ def _wire(monkeypatch, module, *, privileged_sees_the_line: bool, privileged: bo
         server_rows["client_sales_invoice_lines"] = [dict(OTHER_CLIENTS_LINE)]
         server_rows["client_sales_invoices"] = [dict(OTHER_CLIENTS_INVOICE)]
     server = _Db(server_rows)
-    monkeypatch.setattr(module, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: caller)
     monkeypatch.setattr(module.db_provider, "service_db_or_none", lambda: server if privileged else None)

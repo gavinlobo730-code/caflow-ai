@@ -179,7 +179,7 @@ _PERIOD_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 # get_service_supabase()'s own docstring names; get_supabase() would be
 # silently downgraded to the RLS-enforced, grant-revoked `authenticated`
 # client under USE_USER_JWT and every write in this router would 500.
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 
 
 #: The three tiers a correction to an asset falls into. They are three
@@ -266,8 +266,6 @@ def list_assets(
     # scope check is visible at the read.
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     def _q():
         q = (db.table("fixed_assets").select("*").eq("firm_id", current_user["firm_id"])
              .eq("client_id", client_id).is_("deleted_at", "null"))
@@ -331,8 +329,6 @@ def create_asset(
         raise HTTPException(status_code=422, detail=no_basis)
 
     db = _db()
-    if not db:
-        return api_response(True, {"id": "mock-id", **data.model_dump()})
 
     # task #232 audit finding: this router never checked the FY lock at all —
     # an asset could be created (and its acquisition journal posted) inside a
@@ -585,13 +581,6 @@ def import_opening_register(
     """
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {
-            "as_at": data.as_at, "dry_run": data.dry_run, "received": len(data.rows),
-            "created": 0, "would_create": 0, "already_recorded": 0, "rejected": 0,
-            "cost_paise": 0, "accumulated_paise": 0, "net_paise": 0,
-            "by_category": [], "gaps": [], "next_depreciation_month": None,
-            "ledger_note": "", "rows": []})
     from domain.fixed_assets import opening_register as reg
     from services import opening_register_service
     out = opening_register_service.import_register(
@@ -897,8 +886,6 @@ def post_depreciation(
         raise HTTPException(status_code=422, detail="period must be in YYYY-MM format.")
 
     db = _db()
-    if not db:
-        return api_response(True, {"asset_id": asset_id, "period": period, "depreciation_paise": 0})
 
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     if not asset:
@@ -967,10 +954,6 @@ def run_depreciation(
 
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"client_id": data.client_id, "assets": [],
-                                   "months_posted": 0, "depreciation_paise": 0,
-                                   "remaining_months": 0})
 
     # FA-12, and this read is the one that mattered most: above a thousand
     # assets a "run the year" silently depreciated the first thousand and
@@ -1053,8 +1036,6 @@ def remaining_life(
     (POST-A-115): `project_remaining_life`, the postings' own arithmetic run forward. Asked for one asset when its row is opened,
     because a whole register's lives are thousands of rows a screen shows one asset at a time. It writes nothing."""
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="The fixed-asset register cannot be read here.")
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     # Row-addressed with no client_id in the request: one sentence for a missing asset and another client's, as the disposal
     # preview answers, so the response is not an oracle for which ids exist.
@@ -1160,8 +1141,6 @@ def preview_disposal(
     with the thing it previews.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"asset_id": asset_id, "section_18_6": None})
 
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     if not asset:
@@ -1239,14 +1218,12 @@ def dispose_asset(
     disposal — affects zero rows and 409s before ever touching the ledger,
     so a duplicate disposal journal can never be created. As of task #103,
     `journal_for_asset_disposal` re-raises unexpected errors instead of
-    swallowing them into a None return (a None return can now only mean
-    `_USE_MOCK`); either a raised exception or a None journal_id rolls the
+    swallowing them into a None return (a None return is not expected any
+    more); either a raised exception or a None journal_id rolls the
     claim back so the asset is never left "disposed" with no corresponding
     journal.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"asset_id": asset_id, "disposed": True})
 
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     if not asset:
@@ -1455,8 +1432,6 @@ def take_back_disposal(asset_id: str, current_user: dict = Depends(rbac("account
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     db = _db()
-    if not db:
-        return api_response(True, {"asset_id": asset_id, "disposed": False})
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     if not asset or not can_access_client(current_user, asset.get("client_id")):
         raise HTTPException(status_code=404, detail="Asset not found")
@@ -1805,8 +1780,6 @@ def correct_asset(
     edit, and exclude_none would drop it silently — PAY-12's mechanism.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"asset_id": asset_id, "corrected": []})
 
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     # Row-addressed by asset_id with no client_id in the request, so the
@@ -2026,8 +1999,6 @@ def delete_asset(
     acquisition lands on this one's entry.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"asset_id": asset_id, "deleted": True})
 
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     # Row-addressed by asset_id with no client_id in the request, so the
@@ -2552,8 +2523,6 @@ def reverse_depreciation(
         raise HTTPException(status_code=422, detail="period must be in YYYY-MM format.")
 
     db = _db()
-    if not db:
-        return api_response(True, {"asset_id": asset_id, "period": period, "reversed": True})
 
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     # Row-addressed by asset_id with no client_id in the request, so the
@@ -2687,8 +2656,6 @@ def depreciation_schedule(
     # another staff member's client register.
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
 
     # task #241 fix: this used to filter only by client_id, with no firm_id
     # check at all -- any authenticated user in ANY firm could read another
@@ -2806,14 +2773,6 @@ def fixed_asset_movement(
     assert_client_access(current_user, client_id)
     db = _db()
     fy_end = fa_movement.fy_end_for_label(financial_year)
-    if not db:
-        empty = fa_movement.movement_from_rows([], fy_end)
-        return api_response(True, {
-            "client_id": client_id, "financial_year": empty.financial_year,
-            "classes": [], "totals": empty.totals,
-            "posted_depreciation_paise": None,
-            "statutory_gaps": fa_movement.movement_gaps(empty, None),
-        })
 
     firm_id = current_user["firm_id"]
     # EVERY asset, disposed included: an asset sold during the year is a
@@ -2896,7 +2855,7 @@ def ledger_tie_out(client_id: str = Query(...), current_user: dict = Depends(rba
     """The register's cost and accumulated depreciation beside the ledger's (POST-B-227). It reports and posts nothing."""
     assert_client_access(current_user, client_id)
     db = _db()
-    return api_response(True, register_tie_out_service.tie_out(db, current_user["firm_id"], client_id) if db else None)
+    return api_response(True, register_tie_out_service.tie_out(db, current_user["firm_id"], client_id))
 
 
 _INTEGRITY_COLUMNS = fa_integrity.COLUMNS
@@ -2973,8 +2932,6 @@ def register_integrity(
     right depends on facts the ledger does not hold.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"checked": 0, "findings": [], "not_checked": []})
     firm_id = current_user["firm_id"]
     assert_client_access(current_user, client_id)
 
@@ -3027,9 +2984,6 @@ def amortisation_reclassification_summary(
     What the Depreciation tab asks on every open, so that it costs a few rows and not a full preparation."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"unmoved": 0, "moved": 0, "unfinished": 0, "excluded": 0, "moved_assets": [], "refusal": None,
-                                   "own_ledger": None})
     from services import amortisation_reclass_service as arcs
     return api_response(True, arcs.summary(db, current_user["firm_id"], client_id))
 
@@ -3046,13 +3000,6 @@ def amortisation_reclassification_preview(
     assert_client_access(current_user, client_id)
     db = _db()
     as_at = query_day(as_at, "as_at", required=True)
-    if not db:
-        return api_response(True, {"as_at": as_at, "ready": False, "refusals": ["No database is configured."], "assets": [],
-                                   "excluded": [], "reclassified": [], "own_ledger": None, "shared_ledger": None,
-                                   "carried_over_ledger": None, "carried_over_candidates": [], "entry_dates": [], "later_dates": [],
-                                   "carried_over_total_paise": 0, "journals_to_post": 0, "moves_count": 0, "pointed_only_count": 0,
-                                   "total_to_move_paise": 0,
-                                   "financial_years": []})
     from services import amortisation_reclass_service as arcs
     return api_response(True, arcs.preview(db, current_user["firm_id"], client_id, as_at, carried_over_from_account_id))
 
@@ -3066,8 +3013,6 @@ def amortisation_reclassification_post(
     fails. Partner only."""
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="No database is configured.")
     from services import amortisation_reclass_service as arcs
     out = arcs.post(db, current_user["firm_id"], data.client_id, data.as_at, data.asset_ids, data.expected_total_paise,
                     data.carried_over_from_account_id, current_user)
@@ -3086,8 +3031,6 @@ def amortisation_reclassification_undo(
 ):
     """Undo one asset's reclassification. Allowed only while nothing has been posted or reversed on the asset since. Partner only."""
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="No database is configured.")
     asset = _live_asset(db, asset_id, current_user["firm_id"])
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found")

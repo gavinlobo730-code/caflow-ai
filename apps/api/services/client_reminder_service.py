@@ -14,13 +14,11 @@ THE OWNER'S RULE (9-12-2026, IST): nothing goes to a client by itself until a fi
 Only an open request (`status = 'pending'`, the spelling the table's CHECK allows) is reminded; a fulfilled one never is. A
 request with no active portal contact is counted as reached nobody and is not forced through any other channel.
 
-Against a database every query is the service role's and names the firm: the daily run has no caller's token. Mock mode keeps the
-settings in process and reads the requests from `domain.portal_service`'s store.
+Against a database every query is the service role's and names the firm: the daily run has no caller's token.
 """
 from __future__ import annotations
 
 import logging
-import os
 from datetime import date
 from typing import Iterable, Optional
 
@@ -34,21 +32,12 @@ from domain.practice import document_chase as chase
 from services import client_deadline_reminder_service, portal_notice_service
 from services import practice_mail_service as mail
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.client_reminders")
 _db = db_provider.service_db
 
 EVENT = "document_request_chase"
 MAX_MESSAGE = 1000
 _IN_CHUNK = 150
-
-#: Mock mode's rules, by firm.
-MOCK_SETTINGS: dict[str, dict] = {}
-
-
-def reset_mock_stores() -> None:  # test helper
-    MOCK_SETTINGS.clear()
-
 
 def _rule_defaults(firm_id: str) -> dict:
     return {"firm_id": firm_id, "automatic_on": False, "chase_every_days": chase.DEFAULT_EVERY_DAYS,
@@ -58,13 +47,10 @@ def _rule_defaults(firm_id: str) -> dict:
 
 def reminder_rule(firm_id: str) -> dict:
     """The firm's rule, or the defaults (OFF) when it has written none."""
-    if _USE_MOCK:
-        row = MOCK_SETTINGS.get(firm_id)
-    else:
-        rows = (_db().table("client_reminder_settings")
-                .select("firm_id, automatic_on, chase_every_days, chase_at_most, message, deadline_kinds, deadline_days_before, deadline_message, updated_by, updated_at")
-                .eq("firm_id", firm_id).limit(1).execute().data or [])
-        row = rows[0] if rows else None
+    rows = (_db().table("client_reminder_settings")
+            .select("firm_id, automatic_on, chase_every_days, chase_at_most, message, deadline_kinds, deadline_days_before, deadline_message, updated_by, updated_at")
+            .eq("firm_id", firm_id).limit(1).execute().data or [])
+    row = rows[0] if rows else None
     return {**_rule_defaults(firm_id), **(row or {}), "saved": row is not None}
 
 
@@ -92,28 +78,20 @@ def save_reminder_rule(current_user: dict, *, automatic_on: bool, chase_every_da
     row = {"firm_id": firm_id, "automatic_on": bool(automatic_on), "chase_every_days": chase_every_days,
            "chase_at_most": chase_at_most, "message": words, "deadline_kinds": kinds, "deadline_days_before": days, "deadline_message": deadline_words,
            "updated_by": current_user.get("id"), "updated_at": ist_now().isoformat()}
-    if _USE_MOCK:
-        MOCK_SETTINGS[firm_id] = row
-    else:
-        _db().table("client_reminder_settings").upsert({
-            "firm_id": firm_id, "automatic_on": bool(automatic_on), "chase_every_days": chase_every_days,
-            "chase_at_most": chase_at_most, "message": words, "deadline_kinds": kinds, "deadline_days_before": days, "deadline_message": deadline_words,
-            "updated_by": current_user.get("id"), "updated_at": ist_now().isoformat(),
-        }, on_conflict="firm_id").execute()
+    _db().table("client_reminder_settings").upsert({
+        "firm_id": firm_id, "automatic_on": bool(automatic_on), "chase_every_days": chase_every_days,
+        "chase_at_most": chase_at_most, "message": words, "deadline_kinds": kinds, "deadline_days_before": days, "deadline_message": deadline_words,
+        "updated_by": current_user.get("id"), "updated_at": ist_now().isoformat(),
+    }, on_conflict="firm_id").execute()
     return {**row, "saved": True}
 
 
 def _open_document_requests(firm_id: str, client_ids: Optional[set[str]] = None) -> list[dict]:
     """Every open document request of the firm (or of these clients), with the Indian day it was asked for."""
-    if _USE_MOCK:
-        from domain import portal_service
-        rows = [dict(r) for r in portal_service._MOCK_DOC_REQUESTS
-                if r.get("firm_id") == firm_id and r.get("status") == "pending"]
-    else:
-        rows = fetch_all(
-            lambda: _db().table("document_requests").select("id, client_id, title, due_date, created_at")
-            .eq("firm_id", firm_id).eq("status", "pending"),
-            "id", label="document_requests.open")
+    rows = fetch_all(
+        lambda: _db().table("document_requests").select("id, client_id, title, due_date, created_at")
+        .eq("firm_id", firm_id).eq("status", "pending"),
+        "id", label="document_requests.open")
     out = []
     for r in rows:
         if client_ids is not None and str(r.get("client_id")) not in client_ids:
@@ -131,18 +109,14 @@ def _reminder_days(firm_id: str, request_ids: list[str]) -> dict[str, list[date]
     found: dict[str, list[date]] = {}
     if not request_ids:
         return found
-    if _USE_MOCK:
-        rows = [r for r in mail.MOCK_LOG if r.get("firm_id") == firm_id and r.get("event_type") == EVENT
-                and r.get("ref_type") == "document_request" and r.get("status") == "sent" and r.get("ref_id") in request_ids]
-    else:
-        rows = []
-        for start in range(0, len(request_ids), _IN_CHUNK):
-            chunk = request_ids[start:start + _IN_CHUNK]
-            rows.extend(fetch_all(
-                lambda c=chunk: _db().table("practice_email_log").select("id, ref_id, sent_for_date")
-                .eq("firm_id", firm_id).eq("event_type", EVENT).eq("ref_type", "document_request")
-                .eq("status", "sent").in_("ref_id", c),
-                "id", label="practice_email_log.chases"))
+    rows = []
+    for start in range(0, len(request_ids), _IN_CHUNK):
+        chunk = request_ids[start:start + _IN_CHUNK]
+        rows.extend(fetch_all(
+            lambda c=chunk: _db().table("practice_email_log").select("id, ref_id, sent_for_date")
+            .eq("firm_id", firm_id).eq("event_type", EVENT).eq("ref_type", "document_request")
+            .eq("status", "sent").in_("ref_id", c),
+            "id", label="practice_email_log.chases"))
     for r in rows:
         try:
             day = date.fromisoformat(str(r.get("sent_for_date"))[:10])
@@ -198,13 +172,10 @@ def run_reminders(firm_id: str, today: Optional[date] = None) -> dict:
 def reminder_log(firm_id: str, client_ids: Optional[set[str]] = None, limit: int = 200) -> list[dict]:
     """Every automatic reminder the firm's rule sent, newest first, with the request and the client it was about.
     `client_ids` narrows it to the caller's clients (None means every client)."""
-    if _USE_MOCK:
-        rows = [dict(r) for r in mail.MOCK_LOG if r.get("firm_id") == firm_id and r.get("event_type") == EVENT]
-    else:
-        rows = (_db().table("practice_email_log")
-                .select("id, ref_id, recipient_email, status, detail, sent_for_date, created_at")
-                .eq("firm_id", firm_id).eq("event_type", EVENT).order("created_at", desc=True).order("id", desc=True)
-                .limit(limit).execute().data or [])
+    rows = (_db().table("practice_email_log")
+            .select("id, ref_id, recipient_email, status, detail, sent_for_date, created_at")
+            .eq("firm_id", firm_id).eq("event_type", EVENT).order("created_at", desc=True).order("id", desc=True)
+            .limit(limit).execute().data or [])
     ids = sorted({str(r.get("ref_id")) for r in rows if r.get("ref_id")})
     requests = _document_requests_by_id(firm_id, ids)
     names = mail.client_names(firm_id, {str(q.get("client_id")) for q in requests.values() if q.get("client_id")})
@@ -226,9 +197,6 @@ def _document_requests_by_id(firm_id: str, ids: Iterable[str]) -> dict[str, dict
     ids = list(ids)
     if not ids:
         return {}
-    if _USE_MOCK:
-        from domain import portal_service
-        return {str(r["id"]): r for r in portal_service._MOCK_DOC_REQUESTS if r.get("firm_id") == firm_id and str(r["id"]) in ids}
     found: dict[str, dict] = {}
     for start in range(0, len(ids), _IN_CHUNK):
         chunk = ids[start:start + _IN_CHUNK]

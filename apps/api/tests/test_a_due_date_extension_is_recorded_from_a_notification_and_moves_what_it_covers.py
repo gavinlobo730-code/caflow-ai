@@ -275,7 +275,6 @@ def test_a_second_sync_changes_nothing_and_mock_mode_does_nothing(monkeypatch):
     monkeypatch.setattr(X, "apply", lambda *a, **k: pytest.fail("nothing to move"))
     monkeypatch.setattr(R, "EXTENSIONS", (e,))
     assert X.sync_from_repository("now") == {"recorded": 0, "withdrawn": 0, "moved": 0}
-    monkeypatch.setattr(X, "_db", lambda: None)
     assert X.sync_from_repository("now") == {"recorded": 0, "withdrawn": 0, "moved": 0}
 
 
@@ -320,7 +319,7 @@ def test_each_generator_applies_the_extensions_last_and_only_when_it_made_someth
             else True, f"{fn.__name__}: the extension gap is written before the list it joins and would be overwritten"
 
 
-def test_the_database_call_names_its_firm_and_client_and_mock_mode_moves_nothing(monkeypatch):
+def test_the_database_call_names_its_firm_and_client(monkeypatch):
     calls = []
 
     class _Db:
@@ -330,5 +329,3 @@ def test_the_database_call_names_its_firm_and_client_and_mock_mode_moves_nothing
     monkeypatch.setattr(X, "_db", lambda: _Db())
     assert X.apply_for_client("f-1", "c-1") == 5
     assert calls == [("apply_due_date_extensions", {"p_obligation_type": None, "p_firm_id": "f-1", "p_client_id": "c-1"})]
-    monkeypatch.setattr(X, "_db", lambda: None)
-    assert X.apply("GSTR3B") == 0 and X.listing(include_withdrawn=True) == []

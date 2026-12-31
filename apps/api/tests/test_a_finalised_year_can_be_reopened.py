@@ -43,6 +43,9 @@ from fastapi.testclient import TestClient
 from tests.e2e_harness import FakeDB
 from core.auth import get_current_user
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
+
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
            "email": "p@f1.test", "auth_user_id": "auth-partner"}
 MANAGER = {"id": "u2", "firm_id": "F1", "role": "Manager",
@@ -56,12 +59,9 @@ def _client_for(app: FastAPI, user: dict) -> TestClient:
 
 @pytest.fixture
 def app_db(monkeypatch):
-    import routers.year_end as ye
     import routers.year_end_reviews as rev
     import services.year_lock_service as yls
     db = FakeDB()
-    for mod in (rev, ye):  # the reviews router asks year_end.py whose engagement it is
-        monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(rev, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(yls, "log_event", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)

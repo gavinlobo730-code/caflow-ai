@@ -47,8 +47,6 @@ IDEMPOTENCY, AND WHY A FAILURE IS RECORDED RATHER THAN RETRIED
 from __future__ import annotations
 
 import logging
-import os
-import uuid
 from datetime import date, datetime, timezone
 from typing import Optional
 
@@ -63,14 +61,8 @@ from core.exceptions import refusal_sentence
 
 _logger = logging.getLogger("caflow.recurring_journal")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 _STATUSES = ("active", "paused", "archived")
-
-# Mock stores (mock mode only).
-MOCK_JOURNAL_TEMPLATES: list[dict] = []
-MOCK_JOURNAL_RUNS: list[dict] = []
-
 
 # Every caller reaches here through a rbac()-gated router. get_supabase()
 # is the RLS-enforced `authenticated` client under USE_USER_JWT, which has
@@ -159,10 +151,7 @@ def _assert_accounts_are_the_clients(firm_id: str, client_id: str, lines: list[d
     `journal_lines`), so a template naming one was accepted here and then failed every time it fell due, and the CA learnt
     of it only from the failed generation. The same question is asked at save, by the rule the trigger applies, in a
     sentence naming the line. An account that is not this firm's at all is the same refusal: it is not one to choose.
-    In mock mode there is no chart to ask and no trigger to refuse a line, so nothing is refused here either.
     """
-    if _USE_MOCK and db is None:
-        return
     from core.db_paging import fetch_all_in
     wanted = sorted({str(ln.get("account_id")).strip() for ln in lines if ln.get("account_id")})
     if not wanted:
@@ -223,22 +212,6 @@ def create_template(firm_id: str, data: dict, created_by: Optional[str] = None,
     # `next_occurrence(..., after=None)` answers. A caller may pin a later one.
     next_run = str(data.get("next_run_date") or start)[:10]
 
-    if _USE_MOCK and db is None:
-        row = {
-            "id": str(uuid.uuid4()), "firm_id": firm_id,
-            "client_id": data["client_id"], "name": data["name"].strip(),
-            "frequency": data["frequency"],
-            "day_of_month": int(data.get("day_of_month") or 1),
-            "narration": data.get("narration"),
-            "start_date": start, "end_date": data.get("end_date"),
-            "next_run_date": next_run,
-            "status": (data.get("status") or "active").lower(),
-            "created_by": created_by, "created_at": _now_iso(), "updated_at": _now_iso(),
-        }
-        row["lines"] = _line_rows(row["id"], lines)
-        MOCK_JOURNAL_TEMPLATES.append(row)
-        return row
-
     db = db or _db()
     created = privileged_for(db).table("recurring_journal_templates").insert({
         "firm_id": firm_id,
@@ -282,17 +255,6 @@ def update_template(firm_id: str, template_id: str, data: dict, db=None) -> Opti
     fields["name"] = str(fields.get("name") or "").strip()
     fields["day_of_month"] = int(fields.get("day_of_month") or 1)
 
-    if _USE_MOCK and db is None:
-        row = next((t for t in MOCK_JOURNAL_TEMPLATES
-                    if t["id"] == template_id and t["firm_id"] == firm_id), None)
-        if row is None:
-            return None
-        row.update(fields)
-        row["updated_at"] = _now_iso()
-        if data.get("lines") is not None:
-            row["lines"] = _line_rows(template_id, lines)
-        return row
-
     db = db or _db()
     fields["updated_at"] = _now_iso()
     res = (privileged_for(db).table("recurring_journal_templates").update(fields)
@@ -309,9 +271,6 @@ def update_template(firm_id: str, template_id: str, data: dict, db=None) -> Opti
 
 
 def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
-    if _USE_MOCK and db is None:
-        return next((t for t in MOCK_JOURNAL_TEMPLATES
-                     if t["id"] == template_id and t["firm_id"] == firm_id), None)
     db = db or _db()
     rows = (db.table("recurring_journal_templates").select("*")
             .eq("id", template_id).eq("firm_id", firm_id).limit(1).execute().data) or []
@@ -328,13 +287,6 @@ def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
 
 def list_templates(firm_id: str, client_id: Optional[str] = None,
                    status: Optional[str] = None, db=None) -> list[dict]:
-    if _USE_MOCK and db is None:
-        out = [t for t in MOCK_JOURNAL_TEMPLATES if t["firm_id"] == firm_id]
-        if client_id:
-            out = [t for t in out if t["client_id"] == client_id]
-        if status:
-            out = [t for t in out if t.get("status") == status]
-        return sorted(out, key=lambda t: (t.get("next_run_date") or "", t.get("name") or ""))
 
     db = db or _db()
     def _q():
@@ -373,12 +325,6 @@ def delete_template(firm_id: str, template_id: str, db=None) -> bool:
     """Remove a template. The journals it already generated are untouched:
     they are ordinary manual journals and deleting the template that suggested
     one has nothing to do with whether it was right."""
-    if _USE_MOCK and db is None:
-        before = len(MOCK_JOURNAL_TEMPLATES)
-        MOCK_JOURNAL_TEMPLATES[:] = [
-            t for t in MOCK_JOURNAL_TEMPLATES
-            if not (t["id"] == template_id and t["firm_id"] == firm_id)]
-        return len(MOCK_JOURNAL_TEMPLATES) < before
     db = db or _db()
     res = (privileged_for(db).table("recurring_journal_templates").delete()
            .eq("id", template_id).eq("firm_id", firm_id).execute())
@@ -422,10 +368,6 @@ def preview(template: dict, count: int = 5) -> list[str]:
 # ── generation ───────────────────────────────────────────────────────────────
 
 def _run_row(firm_id: str, template_id: str, occurrence: str, db=None) -> Optional[dict]:
-    if _USE_MOCK and db is None:
-        return next((r for r in MOCK_JOURNAL_RUNS
-                     if r["template_id"] == template_id
-                     and r["occurrence_date"] == occurrence), None)
     db = db or _db()
     rows = (db.table("recurring_journal_runs")
             .select("id, template_id, occurrence_date, journal_entry_id, status, detail")
@@ -436,16 +378,6 @@ def _run_row(firm_id: str, template_id: str, occurrence: str, db=None) -> Option
 
 def _record_run(firm_id: str, template_id: str, occurrence: str, status: str,
                 journal_entry_id: Optional[str], detail: Optional[dict], db=None) -> dict:
-    row = {
-        "firm_id": firm_id, "template_id": template_id,
-        "occurrence_date": occurrence, "journal_entry_id": journal_entry_id,
-        "status": status, "detail": detail,
-    }
-    if _USE_MOCK and db is None:
-        row["id"] = str(uuid.uuid4())
-        row["created_at"] = _now_iso()
-        MOCK_JOURNAL_RUNS.append(row)
-        return row
     db = db or _db()
     return privileged_for(db).table("recurring_journal_runs").insert({
         "firm_id": firm_id,
@@ -488,7 +420,7 @@ def generate_for_occurrence(firm_id: str, template: dict, occurrence: str,
     from services.manual_journal_service import manual_journal_service
     try:
         entry = manual_journal_service.create(
-            db if db is not None else (None if _USE_MOCK else _db()),
+            db or _db(),
             firm_id, payload, actor_id=actor_id)
     except HTTPException as e:
         # RECORDED, not retried. A template that cannot post needs a CA — and
@@ -516,7 +448,7 @@ def _stamp_entry(firm_id: str, entry_id: Optional[str], template_id: str,
     (migration 377) are read by nothing but the history screen, which is
     exactly why they are safe to set.
     """
-    if not entry_id or (_USE_MOCK and db is None):
+    if not entry_id:
         return
     (db or _db()).table("journal_entries").update({
         "recurring_template_id": template_id,
@@ -525,9 +457,6 @@ def _stamp_entry(firm_id: str, entry_id: Optional[str], template_id: str,
 
 
 def _advance(firm_id: str, template: dict, to_date_iso: str, db=None) -> None:
-    if _USE_MOCK and db is None:
-        template["next_run_date"] = to_date_iso
-        return
     (privileged_for(db or _db())).table("recurring_journal_templates").update({
         "next_run_date": to_date_iso, "updated_at": _now_iso(),
     }).eq("id", template["id"]).eq("firm_id", firm_id).execute()
@@ -574,9 +503,6 @@ def run_due(firm_id: str, client_id: Optional[str] = None, as_of=None,
 
 
 def _set_status(firm_id: str, template: dict, status: str, db=None) -> None:
-    if _USE_MOCK and db is None:
-        template["status"] = status
-        return
     (privileged_for(db or _db())).table("recurring_journal_templates").update({
         "status": status, "updated_at": _now_iso(),
     }).eq("id", template["id"]).eq("firm_id", firm_id).execute()
@@ -584,15 +510,11 @@ def _set_status(firm_id: str, template: dict, status: str, db=None) -> None:
 
 def history(firm_id: str, template_id: str, db=None) -> list[dict]:
     """Every occurrence this template has generated, newest first."""
-    if _USE_MOCK and db is None:
-        rows = [r for r in MOCK_JOURNAL_RUNS if r["template_id"] == template_id
-                and r["firm_id"] == firm_id]
-    else:
-        db = db or _db()
-        rows = fetch_all(
-            lambda: (db.table("recurring_journal_runs")
-                     .select("id, template_id, occurrence_date, journal_entry_id, "
-                             "status, detail, created_at")
-                     .eq("firm_id", firm_id).eq("template_id", template_id)),
-            label="recurring_journal_runs.history")
+    db = db or _db()
+    rows = fetch_all(
+        lambda: (db.table("recurring_journal_runs")
+                 .select("id, template_id, occurrence_date, journal_entry_id, "
+                         "status, detail, created_at")
+                 .eq("firm_id", firm_id).eq("template_id", template_id)),
+        label="recurring_journal_runs.history")
     return sorted(rows, key=lambda r: r.get("occurrence_date") or "", reverse=True)

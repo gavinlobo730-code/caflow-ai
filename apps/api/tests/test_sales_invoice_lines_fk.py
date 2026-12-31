@@ -156,7 +156,6 @@ def fake_db(monkeypatch):
         return _FakeDB(recorder, holder["controller"])
 
     # Router reads `_USE_MOCK` to branch; flip it off so the real DB path runs.
-    monkeypatch.setattr(sales_invoices, "_USE_MOCK", False)
     # get_supabase is imported inside the function from core.supabase_client.
     monkeypatch.setattr("core.supabase_client.get_supabase", _get_supabase)
     # Neutralise side-effects unrelated to the line insert.

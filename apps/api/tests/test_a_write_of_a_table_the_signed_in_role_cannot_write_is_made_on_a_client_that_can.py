@@ -50,7 +50,7 @@ ABOUT_TO_BE_CLOSED = ([ln.strip() for ln in IN_FLIGHT_FILE.read_text(encoding="u
 #: Names whose call hands back the privileged client, and the request's.
 PRIVILEGED = {"privileged_for", "service_db", "service_db_or_none", "service_db_or_503", "get_service_supabase", "_service_client",
               "fx_writer", "acting_as_request_person"}
-REQUEST = {"get_supabase", "request_db", "request_db_or_none"}
+REQUEST = {"get_supabase", "request_db"}
 DEPTH = 5
 
 #: (file, function): why the write is safe although the rule cannot trace its client. Shrink-only.
@@ -67,9 +67,6 @@ REVIEWED: dict[tuple[str, str], str] = {
         "one UPDATE per kind of record is held in a lambda at module level, a literal chain per table so the column and firm-scope readers can read each; "
         "every one of them starts at `privileged_for(db)` itself and names the record, the firm and the client (a task may have none), and the only caller, "
         "`_save`, is reached after the route's permission and `_record` have asked for that record.",
-    ("services/phase2_journal_service.py", "_create_journal"):
-        "the two inserts are the branch for a database double that has no `rpc()`; the real client always has one, so production posts "
-        "through the privileged ledger door (`ledger_rpc`, POST-A-317) a few lines above and never reaches them.",
 }
 
 

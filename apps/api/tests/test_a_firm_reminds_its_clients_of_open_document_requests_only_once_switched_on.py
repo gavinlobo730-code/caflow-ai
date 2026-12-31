@@ -23,11 +23,11 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from domain import portal_service
 from domain.practice import document_chase as chase
 from services import client_reminder_service as svc
 from services import email_service, portal_notice_service
 from services import practice_mail_service as mail
+from tests import stores
 
 FIRM, CLIENT, OTHER_CLIENT = "firm-322", "client-322-a", "client-322-b"
 PARTNER = {"firm_id": FIRM, "id": "u-322", "auth_user_id": "a-322", "role": "Partner", "email": "p@f.test"}
@@ -38,9 +38,7 @@ NO_DEADLINES = {"deadlines_due": 0, "clients_reminded": 0, "emailed": 0, "reache
 
 @pytest.fixture
 def world(monkeypatch):
-    svc.reset_mock_stores()
-    portal_service.reset_mock_stores()
-    mail.MOCK_LOG.clear()
+    stores.PRACTICE_EMAIL_LOG.clear()
     monkeypatch.setenv("PRACTICE_MAIL_ENABLED", "true")
     monkeypatch.setattr(portal_notice_service, "_active_contacts",
                         lambda firm, client: [{"email": f"{client}@client.test", "name": "Meera"}] if client != "no-contact" else [])
@@ -58,17 +56,15 @@ def world(monkeypatch):
     for mod in (svc, portal_notice_service, mail):
         monkeypatch.setattr(mod, "ist_today", lambda: today["d"])
     yield type("W", (), {"sent": sent, "set_today": staticmethod(set_today)})
-    svc.reset_mock_stores()
-    portal_service.reset_mock_stores()
-    mail.MOCK_LOG.clear()
+    stores.PRACTICE_EMAIL_LOG.clear()
 
 
 def _request(created_at: str, *, client: str = CLIENT, status: str = "pending", title: str = "Bank statement Apr-Sep",
              due_date: str | None = "2026-12-20") -> dict:
-    row = {"id": f"req-{len(portal_service._MOCK_DOC_REQUESTS) + 1}", "firm_id": FIRM, "client_id": client, "title": title,
+    row = {"id": f"req-{len(stores.DOCUMENT_REQUESTS) + 1}", "firm_id": FIRM, "client_id": client, "title": title,
            "description": None, "due_date": due_date, "is_urgent": False, "status": status, "fulfilled_at": None,
            "created_at": created_at}
-    portal_service._MOCK_DOC_REQUESTS.append(row)
+    stores.DOCUMENT_REQUESTS.append(row)
     return row
 
 
@@ -92,7 +88,7 @@ def test_a_firm_with_no_rule_or_its_rule_off_mails_nobody(world):
     assert svc.run_reminders(FIRM) == {"automatic_on": False, "due": 0, "reminded": 0, "emailed": 0, "reached_nobody": 0}
     svc.save_reminder_rule(PARTNER, automatic_on=False, chase_every_days=1, chase_at_most=10, message=None)
     assert svc.run_reminders(FIRM)["automatic_on"] is False
-    assert world.sent == [] and mail.MOCK_LOG == []
+    assert world.sent == [] and stores.PRACTICE_EMAIL_LOG == []
 
 
 def test_switched_on_an_open_request_is_reminded_once_a_day_and_at_most_the_rules_number(world):

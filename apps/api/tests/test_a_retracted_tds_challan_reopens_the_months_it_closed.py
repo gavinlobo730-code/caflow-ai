@@ -29,14 +29,16 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from core.exceptions import ValidationError
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_challan_retraction_service as retraction
 from services import tds_deposit_closes_obligation as closes
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, OTHER_FIRM = "11111111-1111-4111-8111-111111111111", "44444444-4444-4444-8444-444444444444"
 CLIENT = "22222222-2222-4222-8222-222222222222"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u1"]}
 FY = "2025-26"
 MANAGER = {"id": "u1", "firm_id": FIRM, "role": "Manager", "email": "manager@f1.test", "auth_user_id": "auth-manager"}
 
@@ -47,9 +49,8 @@ def world(monkeypatch):
     import routers.tds_workspace as tw
     import core.supabase_client as sc
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     db = FakeDB()
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
     monkeypatch.setattr(tw.timeline_service, "log_timeline_event", lambda *a, **k: None)
@@ -60,7 +61,7 @@ def world(monkeypatch):
     app.include_router(tw.router)
     app.dependency_overrides[get_current_user] = lambda: state["user"]
     yield TestClient(app, raise_server_exceptions=False), db, state, tw, monkeypatch
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def obligation(year, mon, *, status="Not Started", client=CLIENT, firm=FIRM):
@@ -146,13 +147,13 @@ def test_an_obligation_with_no_record_is_not_held_back_by_one(world):
 def test_the_record_is_written_for_a_filed_row_of_the_same_firm_only(world):
     ob = obligation(2025, 7, status="Filed")
     open_ob = obligation(2025, 8, status="Ready To File")
-    assert compliance_records_repo.stamp_closing_tds_challans(ob["id"], OTHER_FIRM, ["c1"]) is False
-    assert compliance_records_repo.stamp_closing_tds_challans(open_ob["id"], FIRM, ["c1"]) is False
+    assert compliance_records_repo.stamp_closing_tds_challans(ob["id"], OTHER_FIRM, ["c1"], client_id=ob["client_id"]) is False
+    assert compliance_records_repo.stamp_closing_tds_challans(open_ob["id"], FIRM, ["c1"], client_id=open_ob["client_id"]) is False
     assert now(ob).get("closing_tds_challan_ids") is None and now(open_ob).get("closing_tds_challan_ids") is None
-    assert compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, ["c2", "c1", "c1", ""]) is True
+    assert compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, ["c2", "c1", "c1", ""], client_id=ob["client_id"]) is True
     assert now(ob)["closing_tds_challan_ids"] == ["c1", "c2"]
     with pytest.raises(ValueError):
-        compliance_records_repo.stamp_closing_tds_challans(ob["id"], "", ["c1"])
+        compliance_records_repo.stamp_closing_tds_challans(ob["id"], "", ["c1"], client_id=ob["client_id"])
 
 
 def test_a_failure_to_write_the_record_never_fails_the_close(world, monkeypatch):
@@ -263,8 +264,8 @@ def test_a_challan_that_closed_two_months_reopens_both(world):
     july, august = obligation(2025, 7), obligation(2025, 8)
     c = challan(db, 10_000_00, paid_on="2025-08-05")                       # pays July, and the register carries it into August
     for ob in (july, august):
-        compliance_records_repo.update(ob["id"], {"status": "Filed"})
-        compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, [c["id"]])
+        compliance_records_repo.update(ob["id"], {"status": "Filed"}, firm_id=FIRM, client_id=ob["client_id"])
+        compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, [c["id"]], client_id=ob["client_id"])
     data = retract(client, c).json()["data"]
     assert sorted(data["reopened_obligation_ids"]) == sorted([july["id"], august["id"]])
     assert "July 2025 and August 2025" in data["calendar_note"]
@@ -275,7 +276,7 @@ def test_a_month_of_another_quarter_that_names_the_challan_is_reopened(world):
     client, db, _s, _tw, _mp = world
     c = challan(db, 10_000_00, quarter="Q2")
     elsewhere = obligation(2025, 11, status="Filed")                          # a Q3 month the register paired it to
-    compliance_records_repo.stamp_closing_tds_challans(elsewhere["id"], FIRM, [c["id"]])
+    compliance_records_repo.stamp_closing_tds_challans(elsewhere["id"], FIRM, [c["id"]], client_id=elsewhere["client_id"])
     data = retract(client, c).json()["data"]
     assert data["reopened_obligation_ids"] == [elsewhere["id"]] and now(elsewhere)["status"] == "Ready To File"
 
@@ -285,7 +286,7 @@ def test_a_filed_month_that_names_other_challans_is_not_mentioned_or_touched(wor
     c = challan(db, 10_000_00)
     other = challan(db, 5_000_00, no="0002")
     closed_on_other = obligation(2025, 7, status="Filed")
-    compliance_records_repo.stamp_closing_tds_challans(closed_on_other["id"], FIRM, [other["id"]])
+    compliance_records_repo.stamp_closing_tds_challans(closed_on_other["id"], FIRM, [other["id"]], client_id=closed_on_other["client_id"])
     data = retract(client, c).json()["data"]
     assert data["calendar_note"] is None and data["reopened_obligation_ids"] == []
     assert now(closed_on_other)["status"] == "Filed"
@@ -320,8 +321,8 @@ def test_a_month_that_cannot_be_reopened_is_named_and_does_not_fail_the_retracti
     july, august = obligation(2025, 7), obligation(2025, 8)
     c = challan(db, 10_000_00)
     for ob in (july, august):
-        compliance_records_repo.update(ob["id"], {"status": "Filed"})
-        compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, [c["id"]])
+        compliance_records_repo.update(ob["id"], {"status": "Filed"}, firm_id=FIRM, client_id=ob["client_id"])
+        compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, [c["id"]], client_id=ob["client_id"])
     from domain.compliance_record_service import compliance_record_service
     real = compliance_record_service.reopen_record
 
@@ -355,7 +356,7 @@ def test_a_salary_challan_reopens_and_names_nothing(world):
     client, db, _s, _tw, _mp = world
     c = challan(db, 10_000_00, section="192")
     ob = obligation(2025, 7, status="Filed")
-    compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, [c["id"]])
+    compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, [c["id"]], client_id=ob["client_id"])
     data = retract(client, c).json()["data"]
     assert data["calendar_note"] is None and data["reopened_obligation_ids"] == [] and now(ob)["status"] == "Filed"
 
@@ -364,7 +365,7 @@ def test_a_month_of_another_client_that_names_the_id_is_not_touched(world):
     client, db, _s, _tw, _mp = world
     c = challan(db, 10_000_00)
     theirs = obligation(2025, 7, status="Filed", client="33333333-3333-4333-8333-333333333333")
-    compliance_records_repo.stamp_closing_tds_challans(theirs["id"], FIRM, [c["id"]])
+    compliance_records_repo.stamp_closing_tds_challans(theirs["id"], FIRM, [c["id"]], client_id=theirs["client_id"])
     data = retract(client, c).json()["data"]
     assert data["reopened_obligation_ids"] == [] and now(theirs)["status"] == "Filed"
 
@@ -487,8 +488,8 @@ def test_the_reopen_door_does_not_forget_the_record_by_default(world):
 
 def test_update_clearing_may_clear_the_record_and_nothing_else_outside_its_lists(world):
     ob = obligation(2025, 7, status="Filed")
-    compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, ["x"])
+    compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, ["x"], client_id=ob["client_id"])
     with pytest.raises(ValueError):
-        compliance_records_repo.update_clearing(ob["id"], FIRM, {}, clear=("status",))
-    compliance_records_repo.update_clearing(ob["id"], FIRM, {}, clear=compliance_records_repo.CLEARABLE_RECORD)
+        compliance_records_repo.update_clearing(ob["id"], FIRM, {}, client_id=ob["client_id"], clear=("status",))
+    compliance_records_repo.update_clearing(ob["id"], FIRM, {}, client_id=ob["client_id"], clear=compliance_records_repo.CLEARABLE_RECORD)
     assert now(ob).get("closing_tds_challan_ids") is None

@@ -60,7 +60,6 @@ THE TOKEN EXISTS ONLY IN THE MAIL THE SERVER SENDS (POST-A-552, 22-11-2026)
 from __future__ import annotations
 
 import hashlib
-import os
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional, cast
@@ -78,19 +77,10 @@ from core.observability import capture_soft_failure
 # act on it, short enough that a forgotten invite does not stay live for months.
 _INVITE_TTL = timedelta(days=14)
 
-# Same test portal_access_service uses — mock mode is "no Supabase configured",
+# Same test portal_access_service uses — "no Supabase configured" is the question,
 # not a flag of its own. Inventing USE_MOCK_DB here would have added an
 # undeclared environment variable, which is exactly what
 # tests/test_render_manifest_matches_code.py exists to catch, and it did.
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# Mock store (mock/dev mode only) — mirrors portal_access_service's shape.
-MOCK_EMPLOYEES: list[dict] = []
-
-
-def reset_mock_stores() -> None:  # test helper
-    MOCK_EMPLOYEES.clear()
-
 
 # SERVICE ROLE, as in portal_access_service. There is no `core.database`
 # module, so the import this replaced raised on every production call and
@@ -159,13 +149,9 @@ def _employee(firm_id: str, employee_id: str, db, actor: Optional[dict] = None) 
     assigned only to Client A could issue portal access to Client B's employee.
     Caught by tests/test_router_client_scope.py, which is exactly what that
     ratchet is for."""
-    if _USE_MOCK:
-        row = next((e for e in MOCK_EMPLOYEES
-                    if e.get("id") == employee_id and e.get("firm_id") == firm_id), None)
-    else:
-        rows = (privileged_for(db).table("payroll_employees").select("*")
-                .eq("id", employee_id).eq("firm_id", firm_id).limit(1).execute().data or [])
-        row = rows[0] if rows else None
+    rows = (privileged_for(db).table("payroll_employees").select("*")
+            .eq("id", employee_id).eq("firm_id", firm_id).limit(1).execute().data or [])
+    row = rows[0] if rows else None
     if not row:
         raise HTTPException(status_code=404, detail="Employee not found.")
     if actor is not None:
@@ -176,12 +162,6 @@ def _employee(firm_id: str, employee_id: str, db, actor: Optional[dict] = None) 
 
 
 def _update(employee_id: str, fields: dict, db) -> dict:
-    if _USE_MOCK:
-        for e in MOCK_EMPLOYEES:
-            if e.get("id") == employee_id:
-                e.update(fields)
-                return dict(e)
-        raise HTTPException(status_code=404, detail="Employee not found.")
     rows = (privileged_for(db).table("payroll_employees").update(fields)
             .eq("id", employee_id).execute().data or [])
     if not rows:
@@ -222,7 +202,7 @@ def invite_employee(firm_id: str, employee_id: str, email: str,
     """
     if not email or "@" not in email:
         raise HTTPException(status_code=422, detail="A valid email is required.")
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     employee = _employee(firm_id, employee_id, db, actor)
 
     if employee.get("auth_user_id"):
@@ -279,9 +259,6 @@ def _find_pending_by_token(token: str, db):
     values = _lookup_values(token)
     if not values:
         return None
-    if _USE_MOCK:
-        return next((e for e in MOCK_EMPLOYEES
-                     if e.get("portal_invite_token_hash") in values and not e.get("auth_user_id")), None)
     rows = (privileged_for(db).table("payroll_employees").select("*")
             .in_("portal_invite_token_hash", values).is_("auth_user_id", "null")
             .limit(1).execute().data or [])
@@ -370,7 +347,7 @@ def mint_activation_session(token: str, db=None) -> dict:
     caller already holds a token proven valid, so there is no oracle risk in
     saying the problem is transient rather than folding it into "invalid".
     """
-    db = db or cast(Any, None if _USE_MOCK else _db())
+    db = db or cast(Any, _db())
     invite = _pending_unexpired_invite(token, db)
     if not invite:
         raise _INVALID_INVITE
@@ -383,14 +360,6 @@ def mint_activation_session(token: str, db=None) -> dict:
     email = (invite.get("email") or "").strip()
     if not email:
         raise _INVALID_INVITE
-
-    if _USE_MOCK:
-        # No Supabase Auth to call in mock/dev mode. The mock auth_user_id
-        # mirrors what accept_employee_invite's own mock caller supplies
-        # elsewhere in this test suite, so a test exercising the full
-        # mint -> verify -> accept sequence has something real to bind.
-        return {"token_hash": f"mock-token-hash-{token_hash(token)[:16]}",
-                "verification_type": "magiclink", "email": email}
 
     return sign_in_link.mint(
         db.auth.admin, email,
@@ -405,7 +374,7 @@ def accept_employee_invite(token: str, auth_user_id: str, email: str, db=None) -
     "no such token" from "expired" from "wrong email" would let someone probe
     which tokens exist.
     """
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     generic = _INVALID_INVITE
     invite = _pending_unexpired_invite(token, db)
     if not invite:
@@ -439,7 +408,7 @@ def revoke_employee_portal(firm_id: str, employee_id: str,
     — including an ex-employee's. Revoke then re-invite is the only way back,
     and that mints a fresh token for whoever is meant to have it now.
     """
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     _employee(firm_id, employee_id, db, actor)
     _update(employee_id, {
         "portal_enabled": False,
@@ -455,7 +424,7 @@ def portal_status(firm_id: str, employee_id: str, db=None, actor: Optional[dict]
     """What the payroll screen shows next to an employee. Never returns the
     hash — there is no caller that needs it, and it would be one more place a
     secret could leak from."""
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     e = _employee(firm_id, employee_id, db, actor)
     pending = bool(e.get("portal_invite_token_hash"))
     return {

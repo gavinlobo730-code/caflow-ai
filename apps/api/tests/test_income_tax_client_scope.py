@@ -122,13 +122,6 @@ def test_capital_gains_scope_allows_your_own_record(deny):
     assert deny == [MINE]
 
 
-def test_capital_gains_scope_is_a_noop_in_mock_mode(deny):
-    """Mock mode (db is None) has no persistent store to protect against —
-    matching every other handler in this module."""
-    it._assert_capital_gains_scope(USER, "whatever-id", None)
-    assert deny == []
-
-
 def test_missing_and_hidden_capital_gains_use_the_identical_message(deny):
     db_missing = _FakeDb([])
     db_hidden = _FakeDb([{"id": "CG-THEIRS", "client_id": THEIRS}])
@@ -154,8 +147,3 @@ def test_deleting_your_own_capital_gains_record_still_works(deny, monkeypatch):
     assert out["data"]["id"] == "CG-MINE"
 
 
-def test_deleting_in_mock_mode_still_works(deny, monkeypatch):
-    monkeypatch.setattr(it, "_db", lambda: None)
-    out = it.delete_capital_gains("whatever-id", current_user=USER)
-    assert out["data"]["id"] == "whatever-id"
-    assert deny == []

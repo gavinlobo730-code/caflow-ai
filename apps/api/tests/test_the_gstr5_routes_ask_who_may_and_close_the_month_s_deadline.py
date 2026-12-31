@@ -19,11 +19,11 @@ from fastapi.testclient import TestClient
 import routers.gstr5 as routes
 from core.auth import get_current_user
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import gst_filing_record_service as filings, period_lock_service
 from tests import _gstr5_books as b
 from tests._gstr5_books import CLIENT, FIRM, NRTP, SEPTEMBER
+from tests import stores
 
 USER = {"id": "U-1", "auth_user_id": "A-1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test"}
 MONTH = f"client_id={CLIENT}&gstin={NRTP}&period={SEPTEMBER}"
@@ -73,14 +73,14 @@ def test_a_body_that_cannot_be_right_records_nothing(db, wrong):
 def calendar(monkeypatch, db):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(crs, "_filing_db", lambda: db)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     row = compliance_records_repo.create({"firm_id": FIRM, "client_id": CLIENT, "obligation_type": "GSTR5", "compliance_type": "GST", "period_label": "GSTR-5 September 2026", "period_start": "2026-09-01",
                                           "period_end": "2026-09-30", "due_date": "2026-10-13", "status": "Not Started", "priority": "High"})
     yield row
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def test_recording_the_return_closes_its_deadline_and_taking_it_back_opens_the_month(db, calendar):

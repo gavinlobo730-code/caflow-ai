@@ -46,6 +46,8 @@ from domain.income_tax import additional_depreciation as ad
 from domain.income_tax.section_32 import Addition, Block, compute
 from tests._split_screens import read_screen
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 FY_END = date(2026, 3, 31)
 L = 1_00_000_00  # one lakh in paise
 

@@ -43,12 +43,14 @@ import routers.health as hl
 from domain.health import overrides as ov
 from domain.health import scoring
 from domain.health.overrides import apply_overrides
+from tests import stores
 
 _WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
 _FIRM_SCREEN = _WEB / "app" / "health" / "[client_id]" / "HealthDetailClient.tsx"
 _CLIENT_SCREEN = _WEB / "app" / "clients" / "[id]" / "health" / "page.tsx"
 
 FIRM, CLIENT = "firm-ov", "client-ov"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"}
 
 COMPUTED = {
@@ -72,13 +74,12 @@ def _row(**kw) -> dict:
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    hl._MOCK_SCORES.clear()
-    hl._MOCK_OVERRIDES.clear()
-    monkeypatch.setattr(hl, "_db", lambda: None)
+    stores.HEALTH_SCORES.clear()
+    stores.HEALTH_OVERRIDES.clear()
     monkeypatch.setattr(hl, "assert_client_access", lambda *a, **k: None)
     yield
-    hl._MOCK_SCORES.clear()
-    hl._MOCK_OVERRIDES.clear()
+    stores.HEALTH_SCORES.clear()
+    stores.HEALTH_OVERRIDES.clear()
 
 
 # ── The rule ─────────────────────────────────────────────────────────────────
@@ -179,10 +180,16 @@ def test_the_clock_is_an_argument_and_not_read_inside():
 
 # ── The router applies it, and the hard override still wins ──────────────────
 
-def test_the_mock_calculation_honours_an_override():
-    hl._MOCK_OVERRIDES.append(_row())
-    before = hl._calculate_scores_mock("other-client")["overall_score"]
-    after = hl._calculate_scores_mock(CLIENT)
+def _scores(client):
+    """The engine over a client with one return filed, and whatever overrides the test recorded."""
+    stores.CURRENT.seed("compliance_records", {"firm_id": FIRM, "client_id": client, "status": "Filed", "due_date": "2026-05-20"})
+    return hl._calculate_scores_db(stores.CURRENT, client, FIRM)
+
+
+def test_the_calculation_honours_an_override():
+    stores.HEALTH_OVERRIDES.append(_row())
+    before = _scores("other-client")["overall_score"]
+    after = _scores(CLIENT)
     assert after["client_responsiveness_score"] == 90
     assert after["overall_score"] > before
     assert [o["dimension"] for o in after["overridden_dimensions"]] == ["client_responsiveness"]
@@ -191,10 +198,9 @@ def test_the_mock_calculation_honours_an_override():
 
 def test_an_override_cannot_mask_a_hard_override(monkeypatch):
     """`create_override`'s own comment names this as the thing to prevent."""
-    monkeypatch.setattr(hl, "_detect_hard_override_mock",
-                        lambda cid: "notice_deadline_missed")
-    hl._MOCK_OVERRIDES.append(_row(override_score=100))
-    out = hl._calculate_scores_mock(CLIENT)
+    stores.HEALTH_OVERRIDES.append(_row(override_score=100))
+    monkeypatch.setattr(hl, "_detect_hard_override_with_reason_db", lambda *a: ("missed_notice_deadline", "A notice's date passed"))
+    out = _scores(CLIENT)
     assert out["grade"] == "Critical"
     assert out["overall_score"] <= 34
     assert out["is_critical"] is True
@@ -203,7 +209,7 @@ def test_an_override_cannot_mask_a_hard_override(monkeypatch):
 def test_both_payload_keys_are_always_present():
     """An absent key and an empty list read the same to a screen and are
     different bugs — `domain/accounting/journal_source`'s discipline."""
-    out = hl._calculate_scores_mock("nobody")
+    out = _scores("nobody")
     assert out["overridden_dimensions"] == []
     assert out["ignored_overrides"] == []
 
@@ -215,7 +221,7 @@ def test_the_override_working_is_not_a_column_and_is_stripped():
     dict is spread into an upsert at two call sites — so sending it raises
     PGRST204 against a real database and passes in mock mode, which is exactly
     what migration 291 had to repair on `form_26as_reconciliations`."""
-    scores = hl._calculate_scores_mock(CLIENT)
+    scores = _scores(CLIENT)
     assert set(hl._NOT_COLUMNS) <= set(scores)
     stripped = hl._columns_only(scores)
     for key in hl._NOT_COLUMNS:
@@ -240,9 +246,9 @@ def test_every_health_scores_write_goes_through_the_stripper():
 def test_the_mock_row_has_the_same_shape_as_the_stored_one():
     """A mock row that accepts what production refuses is how a slice comes to
     pass under test and fail against a database."""
-    hl._MOCK_OVERRIDES.append(_row())
+    stores.HEALTH_OVERRIDES.append(_row())
     hl.calculate_score(CLIENT, current_user=USER)
-    stored = hl._MOCK_SCORES[CLIENT]
+    stored = stores.HEALTH_SCORES[CLIENT]
     for key in hl._NOT_COLUMNS:
         assert key not in stored
 
@@ -250,8 +256,8 @@ def test_the_mock_row_has_the_same_shape_as_the_stored_one():
 # ── The endpoint answers which are in force ──────────────────────────────────
 
 def test_list_overrides_says_what_is_in_force_and_what_is_not():
-    hl._MOCK_SCORES[CLIENT] = {f"{k}_score": v for k, v in COMPUTED.items()}
-    hl._MOCK_OVERRIDES.extend([
+    stores.HEALTH_SCORES[CLIENT] = {"firm_id": FIRM, **{f"{k}_score": v for k, v in COMPUTED.items()}}
+    stores.HEALTH_OVERRIDES.extend([
         _row(id="live"),
         _row(id="lapsed", expires_at="2020-01-01"),
         _row(id="unknown", dimension="relationship_risk_score"),

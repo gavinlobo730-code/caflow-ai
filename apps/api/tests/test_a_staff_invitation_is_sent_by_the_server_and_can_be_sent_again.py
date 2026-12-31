@@ -34,6 +34,7 @@ from core.urls import frontend_base
 from domain.firm.invite_token import stored_form
 from middleware.public_rate_limit import reset as reset_public_limits
 from services import email_service, practice_mail_service, staff_invite_service
+from tests import stores
 
 PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "gita@gupta-co.in",
            "full_name": "Gita Gupta", "auth_user_id": "auth-p"}
@@ -47,7 +48,7 @@ def world(monkeypatch):
     issued: list[str] = []
     audit: list[tuple] = []
     mails: list[dict] = []
-    monkeypatch.setattr(user_repository, "MOCK_TEAM_MEMBERS", rows)
+    stores.USERS.hold(rows)
     monkeypatch.setattr(idmod, "log_event", lambda *a, **k: audit.append((a[3], k)))
     monkeypatch.setattr(practice_mail_service, "practice_sender", lambda firm_id: ("Gupta & Co", "office@gupta-co.in"))
 
@@ -332,7 +333,6 @@ class _AlreadyRegistered(Exception):
 
 
 def _live_supabase(monkeypatch, admin):
-    monkeypatch.setattr(staff_invite_service, "_USE_MOCK", False)
     monkeypatch.setattr(staff_invite_service.db_provider, "service_db",
                         lambda: SimpleNamespace(auth=SimpleNamespace(admin=admin)))
 
@@ -409,7 +409,8 @@ def test_asking_whose_invitation_it_is_opens_no_sign_in(world, monkeypatch):
     assert gone.status_code == 404, "the address of an invitation that cannot be used is not given out"
 
 
-def test_opening_the_sign_in_does_not_use_the_invitation_up(world):
+def test_opening_the_sign_in_does_not_use_the_invitation_up(world, monkeypatch):
+    _live_supabase(monkeypatch, _Admin())
     _invite()
     token = world.issued[0]
     assert _session(token).status_code == 200

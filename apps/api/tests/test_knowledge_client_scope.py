@@ -73,7 +73,6 @@ class _DB:
 
 @pytest.fixture
 def db(monkeypatch):
-    monkeypatch.setattr(kb, "_USE_MOCK", False)
     monkeypatch.setattr(kb, "_db", lambda: _DB(ARTICLES))
     monkeypatch.setattr(kb, "is_internal_client", lambda cid, fid: False)
     # This caller is assigned to MINE only.

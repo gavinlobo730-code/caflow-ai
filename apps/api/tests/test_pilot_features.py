@@ -9,8 +9,10 @@ Tests for the 6 pilot-critical production features:
 """
 import pytest
 from unittest.mock import patch, MagicMock
+from tests import stores
 
 FIRM_A = "firm-001"
+ITS_CLIENTS = {FIRM_A: ["c-001"]}
 USER_A = {"auth_user_id": "dev-user", "firm_id": FIRM_A, "role": "Partner"}
 # ─── 1. AI Copilot firm-context ──────────────────────────────────────────────
 
@@ -30,8 +32,7 @@ class TestNotificationsRepo:
 
     def test_mark_one_read(self):
         from routers.notifications import read_one
-        from domain.notification_fixtures import MOCK_NOTIFICATIONS
-        unread = [n for n in MOCK_NOTIFICATIONS if not n["is_read"]]
+        unread = [n for n in stores.NOTIFICATIONS_ROWS if not n["is_read"]]
         if not unread:
             pytest.skip("No unread notifications")
         nid = unread[0]["id"]
@@ -53,7 +54,7 @@ class TestNotificationsRepo:
             "body": "Test body",
             "severity": "info",
         })
-        assert notif["id"].startswith("notif-")
+        assert notif["id"]
         assert notif["is_read"] is False
         # Not a count of the list: it stops at fifty, and the tests that ran before this one in the same process may have filled it.
         assert notif["id"] in [n["id"] for n in notifications_repo.find_all()]

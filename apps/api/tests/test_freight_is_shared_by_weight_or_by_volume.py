@@ -72,7 +72,6 @@ def world(monkeypatch):
     db.seed("purchase_bill_landed_costs", {"id": "F1", "firm_id": FIRM, "client_id": CLIENT, "bill_id": BILL, "description": "Freight", "amount_paise": 6_100, "source": "manual",
                                            "applied_at": None, "bill_of_entry_id": None, "bill_of_entry_line_id": None, "expense_account_id": None})
     wire_e2e(monkeypatch, db, [route])
-    monkeypatch.setattr(route, "_USE_MOCK", False)
     for module in (svc, inventory_service):
         monkeypatch.setattr(module, "privileged_for", lambda d: d)
     monkeypatch.setattr(route, "log_event", lambda *a, **k: None)

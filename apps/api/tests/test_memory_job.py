@@ -10,6 +10,7 @@ import os
 import sys
 
 import pytest
+from tests import stores
 
 # ── Ensure no DB required (mock mode) ─────────────────────────────────────────
 os.environ.pop("SUPABASE_URL", None)
@@ -19,6 +20,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import jobs.memory_job as memory_job
 import jobs.scheduler as sched
+
+
+ITS_ROWS = {"firms": [{"id": "F1", "is_active": True}, {"id": "OFF", "is_active": False}]}
 
 
 class _StubPipeline:
@@ -38,12 +42,10 @@ class _StubPipeline:
 
 @pytest.fixture(autouse=True)
 def _mock_mode(monkeypatch):
-    monkeypatch.setattr(sched, "_USE_MOCK", True)
-    monkeypatch.setattr(memory_job, "_USE_MOCK", True)
     monkeypatch.delenv("ENABLE_SCHEDULER", raising=False)
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     yield
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
 
 
 # ── The thread is gone ────────────────────────────────────────────────────────
@@ -130,14 +132,13 @@ def test_pipeline_exception_propagates_to_the_scheduler(monkeypatch):
 
 # ── is_firm_active ────────────────────────────────────────────────────────────
 
-def test_is_firm_active_true_in_mock_mode():
-    assert memory_job.is_firm_active("F1") is True
+def test_a_firm_that_is_switched_off_is_not_active():
+    assert memory_job.is_firm_active("F1") is True and memory_job.is_firm_active("OFF") is False
 
 
 def test_is_firm_active_fails_open_when_the_read_fails(monkeypatch):
     """Skipping an active firm because one read failed is worse than the
     converse — and the run log records the outcome either way."""
-    monkeypatch.setattr(memory_job, "_USE_MOCK", False)
 
     def _boom():
         raise RuntimeError("db down")
@@ -168,7 +169,7 @@ def test_memory_pipeline_runs_last(monkeypatch):
     monkeypatch.setattr(memory_job, "_get_pipeline", lambda: _StubPipeline({}))
     sched.run_daily_jobs(firm_id="F1", force=True)
 
-    logged = [r["job_name"] for r in sched._MOCK_RUNS]
+    logged = [r["job_name"] for r in stores.SCHEDULER_RUNS]
     assert logged[-1] == "memory_pipeline"
 
 
@@ -194,7 +195,7 @@ def test_a_failing_pipeline_is_recorded_and_does_not_break_the_sweep(monkeypatch
 
     assert "error" in results["firms"]["F1"]["memory_pipeline"]
     failed = [
-        r for r in sched._MOCK_RUNS
+        r for r in stores.SCHEDULER_RUNS
         if r["job_name"] == "memory_pipeline" and r["status"] == "failed"
     ]
     assert len(failed) == 1

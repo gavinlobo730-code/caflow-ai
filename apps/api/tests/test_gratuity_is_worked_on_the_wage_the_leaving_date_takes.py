@@ -26,6 +26,8 @@ import routers.payroll as pr
 from domain.payroll import gratuity as G
 from tests.e2e_harness import FakeDB, wire_e2e
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+
 FIRM = "FIRM-132"
 CALLER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "auth-1", "email": "ca@f.test", "role": "Partner"}
 

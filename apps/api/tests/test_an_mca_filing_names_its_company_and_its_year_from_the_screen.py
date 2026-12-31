@@ -34,12 +34,13 @@ import inspect
 import pytest
 
 import routers.mca_workspace as mw
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT, "client-9"]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
 
 
@@ -48,14 +49,14 @@ def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
     d = FakeDB()
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     wire_e2e(monkeypatch, d, [mw])
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(mw, "can_access_client", lambda user, client_id: True)
     yield d
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 _N = {"n": 0}
@@ -256,40 +257,31 @@ def test_with_one_company_a_filing_that_names_none_still_closes_the_obligation(w
 
 @pytest.fixture
 def in_memory(world, monkeypatch):
-    monkeypatch.setattr(mw, "_USE_MOCK", True)
-    mw._MOCK_COMPANIES.clear()
-    mw._MOCK_FILINGS.clear()
+    stores.MCA_COMPANIES.clear()
+    stores.MCA_FILINGS.clear()
     yield
-    mw._MOCK_COMPANIES.clear()
-    mw._MOCK_FILINGS.clear()
+    stores.MCA_COMPANIES.clear()
+    stores.MCA_FILINGS.clear()
 
 
 def test_mock_mode_offers_the_active_companies_of_this_client_and_refuses_a_filing_naming_none_among_two(in_memory):
     for cid, name, client, active in (("m1", "Beta", CLIENT, True), ("m2", "Alpha", CLIENT, True),
                                       ("m3", "Gone", CLIENT, False), ("m4", "Theirs", "client-2", True)):
-        mw._MOCK_COMPANIES[cid] = {"id": cid, "firm_id": FIRM, "client_id": client, "company_name": name, "cin": f"C{cid}",
+        stores.MCA_COMPANIES[cid] = {"id": cid, "firm_id": FIRM, "client_id": client, "company_name": name, "cin": f"C{cid}",
                                    "is_active": active}
     assert [c["id"] for c in _choices()["companies"]] == ["m2", "m1"]
-    assert _create(company=None)["success"] is False and mw._MOCK_FILINGS == {}
+    assert _create(company=None)["success"] is False and stores.MCA_FILINGS == {}
     made = _create(company="m1")["data"]
-    assert made["company_cin"] == "CM1" and mw._MOCK_FILINGS[made["id"]]["company_id"] == "m1"
+    assert made["company_cin"] == "CM1" and stores.MCA_FILINGS[made["id"]]["company_id"] == "m1"
     refused = _create(company="m4")                          # another client's company: mock mode asks the same question
     assert refused["status_code"] == 404 and refused["error"] == "That company was not found."
     assert _create(company="m3")["success"] is False           # an inactive one
 
 
-def test_mock_mode_reads_only_this_firms_companies_and_reads_a_missing_flag_as_active(in_memory):
-    mw._MOCK_COMPANIES["n1"] = {"id": "n1", "client_id": CLIENT, "company_name": "No firm on the row"}
-    mw._MOCK_COMPANIES["n2"] = {"id": "n2", "firm_id": FIRM, "client_id": CLIENT, "company_name": "No flag"}
-    mw._MOCK_COMPANIES["n3"] = {"id": "n3", "firm_id": FIRM, "client_id": CLIENT, "company_name": "Flag none", "is_active": None}
+def test_the_list_reads_only_this_firms_companies_and_reads_a_missing_flag_as_active(in_memory):
+    stores.MCA_COMPANIES["n1"] = {"id": "n1", "client_id": CLIENT, "company_name": "No firm on the row"}
+    stores.MCA_COMPANIES["n2"] = {"id": "n2", "firm_id": FIRM, "client_id": CLIENT, "company_name": "No flag"}
+    stores.MCA_COMPANIES["n3"] = {"id": "n3", "firm_id": FIRM, "client_id": CLIENT, "company_name": "Flag none", "is_active": None}
     assert [c["id"] for c in _choices()["companies"]] == ["n2"]
 
 
-def test_a_company_id_is_matched_without_case_as_postgres_matches_a_uuid(in_memory):
-    """The database's ownership check compares a uuid without case, so this one must too (the in-memory double's `.eq` does not,
-    which is why this is asked in mock mode, where only this check runs)."""
-    uid = "5c1d2e3f-0000-4000-8000-00000000abcd"
-    mw._MOCK_COMPANIES[uid] = {"id": uid, "firm_id": FIRM, "client_id": CLIENT, "company_name": "Alpha", "cin": "c1"}
-    mw._MOCK_COMPANIES["b"] = {"id": "b", "firm_id": FIRM, "client_id": CLIENT, "company_name": "Beta", "cin": "c2"}
-    out = _create(company=uid.upper())
-    assert out["success"] is True and out["data"]["company_cin"] == "C1" and out["data"]["company_id"] == uid

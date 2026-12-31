@@ -55,6 +55,7 @@ import pytest
 
 from services import compliance_obligation_service as ob
 from core.migration_files import in_order
+from tests import stores
 
 API_ROOT = Path(__file__).resolve().parents[1]
 FY = "2025-26"
@@ -324,6 +325,7 @@ def test_itr_obligation_refuses_a_positional_boolean():
 # ── End to end, through the API ──────────────────────────────────────────────
 
 FIRM = "F-ITR-1"
+ITS_CLIENTS = {FIRM: ["b7a2a41c-8714-4bb7-8d98-6b197241b241"]}
 PARTNER = {"id": "u1", "firm_id": FIRM, "role": "Partner",
            "email": "ca@f", "auth_user_id": "au1"}
 
@@ -352,8 +354,7 @@ def api(monkeypatch):
 def a_client():
     """One client of a chosen entity type, in the mock store, cleaned up after."""
     from repositories.client_repository import client_repo
-    from mock_data import MOCK_CLIENTS, CLIENT_INDEX
-    snapshot = list(MOCK_CLIENTS)
+    snapshot = list(stores.CLIENTS_ROWS)
     made: list[str] = []
 
     def make(entity_type: str) -> str:
@@ -363,17 +364,16 @@ def a_client():
         return row["id"]
 
     yield make
-    MOCK_CLIENTS[:] = snapshot
-    CLIENT_INDEX.clear()
-    CLIENT_INDEX.update({c["id"]: c for c in MOCK_CLIENTS})
+    stores.CLIENTS_ROWS[:] = snapshot
+    stores.CLIENTS.clear()
+    stores.CLIENTS.update({c["id"]: c for c in stores.CLIENTS_ROWS})
 
 
 @pytest.fixture(autouse=True)
 def _no_seeded_tasks_leak():
-    from mock_data import MOCK_COMPLIANCE_TASKS
-    snapshot = list(MOCK_COMPLIANCE_TASKS)
+    snapshot = list(stores.COMPLIANCE_TASKS)
     yield
-    MOCK_COMPLIANCE_TASKS[:] = snapshot
+    stores.COMPLIANCE_TASKS[:] = snapshot
 
 
 def test_the_endpoint_answers_for_a_named_client(api, a_client):
@@ -419,21 +419,16 @@ def test_the_endpoint_reports_the_gap_rather_than_a_confident_date(api, a_client
 
 
 def test_the_client_read_is_firm_scoped(api, a_client):
-    """The endpoint guards with assert_client_access (which is a no-op in mock
-    mode, so it cannot be exercised here), and itr_profile_for reads the client
-    FIRM-SCOPED underneath it. So even with the guard stubbed out, another
-    firm's entity type does not leak into the answer: the read misses and the
-    date comes back undecided rather than as that firm's 31 October."""
+    """The endpoint asks assert_client_access, and itr_profile_for reads the client FIRM-SCOPED underneath it: another firm's
+    client is not found at the door, and its entity type is not read by the function either."""
     from repositories.client_repository import client_repo
     other = client_repo.create({"firm_id": "SOME-OTHER-FIRM",
                                 "client_name": "Not mine",
                                 "entity_type": "Private Limited"})
     assert ob.itr_profile_for(other["id"], FIRM) == (None, False)
 
-    body = api.get("/api/compliance/itr-due-date",
-                   params={"client_id": other["id"], "financial_year": FY}).json()["data"]
-    assert body["entity_type"] is None
-    assert body["decided"] is False
+    answer = api.get("/api/compliance/itr-due-date", params={"client_id": other["id"], "financial_year": FY})
+    assert answer.status_code == 404 and "Limited" not in answer.text
 
     import inspect
     from routers import compliance as compliance_router_module
@@ -459,13 +454,12 @@ def test_generate_for_engagement_reports_an_assumed_itr_date(monkeypatch):
     """The daily scheduler runs this. A gap that only reaches a log is the
     failure this shape was invented to fix."""
     from repositories.client_repository import client_repo
-    from mock_data import MOCK_COMPLIANCE_RECORDS
     import services.audit_service as au
     import services.timeline_service as ts
 
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
     firm = "F-ITR-GEN"
     company = client_repo.create({"firm_id": firm, "client_name": "Co",
@@ -477,17 +471,17 @@ def test_generate_for_engagement_reports_an_assumed_itr_date(monkeypatch):
         firm, {"id": "e1", "client_id": company["id"],
                "service_type": "Income Tax Return"}, FY)
     assert "statutory_gaps" not in res
-    rec = [r for r in MOCK_COMPLIANCE_RECORDS if r["obligation_type"] == "ITR"][0]
+    rec = [r for r in stores.COMPLIANCE_RECORDS_ROWS if r["obligation_type"] == "ITR"][0]
     assert rec["due_date"] == "2026-10-31"
 
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     res2 = ob.generate_for_engagement(
         firm, {"id": "e2", "client_id": firm_client["id"],
                "service_type": "Income Tax Return"}, FY)
     assert res2["statutory_gaps"], "an assumed date must be reported"
-    rec2 = [r for r in MOCK_COMPLIANCE_RECORDS if r["obligation_type"] == "ITR"][0]
+    rec2 = [r for r in stores.COMPLIANCE_RECORDS_ROWS if r["obligation_type"] == "ITR"][0]
     assert rec2["due_date"] == "2026-07-31"
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def test_the_gap_is_still_reported_on_the_second_run(monkeypatch):
@@ -495,13 +489,12 @@ def test_the_gap_is_still_reported_on_the_second_run(monkeypatch):
     on that row is still assumed, so the gap must still be reported — a warning
     that disappears once the row exists is a warning nobody ever sees."""
     from repositories.client_repository import client_repo
-    from mock_data import MOCK_COMPLIANCE_RECORDS
     import services.audit_service as au
     import services.timeline_service as ts
 
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
     firm = "F-ITR-IDEM"
     c = client_repo.create({"firm_id": firm, "client_name": "Firm",
@@ -511,7 +504,7 @@ def test_the_gap_is_still_reported_on_the_second_run(monkeypatch):
     second = ob.generate_for_engagement(firm, eng, FY)
     assert second["generated"] == 0 and second["skipped"] == first["generated"]
     assert second["statutory_gaps"] == first["statutory_gaps"]
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 # ── The s.44AB specified date is not the return's date ──────────────────────

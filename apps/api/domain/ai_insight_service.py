@@ -10,151 +10,15 @@ that reason, and they do not carry the AI label. If a model is ever asked to wor
 an insight, it goes through `domain/ai/narration` so it can add no figure of its
 own.
 
-Note: Uses MOCK_AI_INSIGHTS_V2 — separate from MOCK_AI_INSIGHTS in mock_data.py.
 Serves from /api/ai-insights (new router) — does not conflict with /api/insights.
 """
-from datetime import timedelta, datetime
+from datetime import datetime
 from typing import Optional
 from core.ist_clock import ist_today
 from domain.practice.compliance_overdue import is_overdue, is_settled
 from core.observability import capture_soft_failure
 
-# THE DAY THE FIXTURES BELOW WERE BUILT, AND NOTHING ELSE. A module-level
-# `today = ist_today()` is evaluated ONCE, when the module is imported — so on
-# `apps/api`, which runs as a long-lived uvicorn process on Render kept awake
-# across the scheduler window by `.github/workflows/wake-before-scheduler.yml`,
-# it is the DEPLOY date for as long as the process lives. Reading it inside a
-# function is therefore reading a date that stops advancing, and
-# `generate_insights_for_client` did exactly that on a figure it WRITES: see
-# the two `ist_today()` calls below. The name says what it is so the next
-# reader cannot mistake it for the current day; the fixture list underneath is
-# built at import, which is the one moment the two agree.
-_FIXTURES_BUILT_ON = ist_today()
-
-MOCK_AI_INSIGHTS_V2: list[dict] = [
-    {
-        "id": "aiv2-001",
-        "client_id": "c-003",
-        "client_name": "Mehta Consulting",
-        "category": "compliance",
-        "severity": "critical",
-        "title": "GSTR-3B Overdue — Immediate Action Required",
-        "description": "GSTR-3B for previous period is 10 days overdue. Late fee ₹50/day accruing under CGST Act Section 47.",
-        "recommendation": "File GSTR-3B immediately to stop late fee accumulation. Estimated late fee ₹500 so far.",
-        "status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=10)).isoformat(),
-    },
-    {
-        "id": "aiv2-002",
-        "client_id": "c-005",
-        "client_name": "Joshi Textiles",
-        "category": "document",
-        "severity": "critical",
-        "title": "TDS Mismatch — ITR Filing Blocked",
-        "description": "Form 16 TDS ₹1.8L vs 26AS TDS ₹1.4L. ITR filing should be blocked until reconciled.",
-        "recommendation": "Contact employer to rectify Form 16 or file revised TDS return before ITR due date.",
-        "status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=10)).isoformat(),
-    },
-    {
-        "id": "aiv2-003",
-        "client_id": "c-001",
-        "client_name": "Sharma Enterprises",
-        "category": "compliance",
-        "severity": "high",
-        "title": "GSTR-1 Due in 3 Days",
-        "description": "GSTR-1 due " + (_FIXTURES_BUILT_ON + timedelta(days=3)).strftime("%d %b %Y") + ". Filing not yet initiated. Sales data collection pending.",
-        "recommendation": "Begin GSTR-1 preparation today. Collect all B2B and B2C sales invoices.",
-        "status": "open",
-        "created_at": _FIXTURES_BUILT_ON.isoformat(),
-    },
-    {
-        "id": "aiv2-004",
-        "client_id": "c-002",
-        "client_name": "Patel & Sons",
-        "category": "document",
-        "severity": "high",
-        "title": "Bank Statement Extraction Failed",
-        "description": "Bank statement for Apr 2025 could not be extracted (confidence 41%). Manual data entry required.",
-        "recommendation": "Obtain clearer PDF from bank and re-upload, or enter data manually for reconciliation.",
-        "status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=3)).isoformat(),
-    },
-    {
-        "id": "aiv2-005",
-        "client_id": "c-003",
-        "client_name": "Mehta Consulting",
-        "category": "risk",
-        "severity": "high",
-        "title": "AIS Income Discrepancy — Scrutiny Risk",
-        "description": "AIS shows income ₹8.5L vs books ₹7.3L. Unexplained gap may attract IT scrutiny under Section 143(3).",
-        "recommendation": "Identify source of additional income in AIS. Reconcile before ITR filing.",
-        "status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=7)).isoformat(),
-    },
-    {
-        "id": "aiv2-006",
-        "client_id": "c-004",
-        "client_name": "Desai Traders",
-        "category": "compliance",
-        "severity": "high",
-        "title": "Advance Tax Instalment Due",
-        "description": "15% advance tax instalment due 15 Jun 2025. Interest under Section 234C if missed.",
-        "recommendation": "Calculate advance tax liability and pay by 15 Jun 2025 via Challan 280.",
-        "status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=2)).isoformat(),
-    },
-    {
-        "id": "aiv2-007",
-        "client_id": "c-005",
-        "client_name": "Joshi Textiles",
-        "category": "compliance",
-        "severity": "medium",
-        "title": "Tax Audit Threshold — Monitor Turnover",
-        "description": "Projected annual turnover ₹98L. Tax audit mandatory above ₹1Cr under Section 44AB of IT Act 1961.",
-        "recommendation": "Monitor Q4 sales. Begin audit preparation if turnover crosses ₹1Cr.",
-        "status": "acknowledged",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=15)).isoformat(),
-    },
-    {
-        "id": "aiv2-008",
-        "client_id": "c-001",
-        "client_name": "Sharma Enterprises",
-        "category": "document",
-        "severity": "medium",
-        "title": "Missing GST Input Invoices — ITC at Risk",
-        "description": "4 supplier invoices in GSTR-2B but only 2 in purchase register. ITC ₹45,000 unmatched.",
-        "recommendation": "Obtain invoices from suppliers and update purchase register before GSTR-3B filing.",
-        "status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=5)).isoformat(),
-    },
-    {
-        "id": "aiv2-009",
-        "client_id": "c-004",
-        "client_name": "Desai Traders",
-        "category": "performance",
-        "severity": "info",
-        "title": "GSTR-3B Filed Successfully",
-        "description": "GSTR-3B for previous period filed on time. Good compliance track record maintained.",
-        "recommendation": "Continue timely filing. Consider quarterly filing if eligible to reduce compliance burden.",
-        "status": "acknowledged",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=11)).isoformat(),
-    },
-    {
-        "id": "aiv2-010",
-        "client_id": "c-002",
-        "client_name": "Patel & Sons",
-        "category": "accounting",
-        "severity": "medium",
-        "title": "ITC Mismatch Detected in GSTR-2B",
-        "description": "GSTR-2B ITC ₹45,000 vs purchase register ₹38,000. Gap ₹7,000 needs reconciliation before GSTR-3B.",
-        "recommendation": "Reconcile purchase register with GSTR-2B. Identify missing supplier invoices.",
-        "status": "open",
-        "created_at": (_FIXTURES_BUILT_ON - timedelta(days=4)).isoformat(),
-    },
-]
-
-_insight_index = {i["id"]: i for i in MOCK_AI_INSIGHTS_V2}
+# The day is asked inside each function and never kept at module level: a module-level `today` is the day the server STARTED, for as long as it runs.
 
 
 def generate_insights_for_client(client_id: str, firm_id: Optional[str] = None) -> list[dict]:

@@ -9,10 +9,10 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-import repositories.ai_copilot_repository as repo_mod
 import routers.ai_copilot_v2 as r
 from models.ai_copilot import ConversationRenameIn
-from repositories.ai_copilot_repository import MOCK_CONVERSATIONS, MOCK_MESSAGES, ai_copilot_repo
+from repositories.ai_copilot_repository import ai_copilot_repo
+from tests import stores
 
 OWNER = {"id": "u-int-1", "auth_user_id": "auth-1", "firm_id": "F", "role": "Executive", "email": "a@x.test"}
 OTHER = {**OWNER, "id": "u-int-2", "auth_user_id": "auth-2", "email": "b@x.test"}
@@ -20,16 +20,15 @@ OTHER = {**OWNER, "id": "u-int-2", "auth_user_id": "auth-2", "email": "b@x.test"
 
 @pytest.fixture
 def chats(monkeypatch):
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", True)
-    convs, msgs = list(MOCK_CONVERSATIONS), list(MOCK_MESSAGES)
-    MOCK_CONVERSATIONS.clear()
-    MOCK_MESSAGES.clear()
+    convs, msgs = list(stores.AI_CONVERSATIONS), list(stores.AI_MESSAGES)
+    stores.AI_CONVERSATIONS.clear()
+    stores.AI_MESSAGES.clear()
     mine = ai_copilot_repo.create_conversation("F", "auth-1", {"context_type": "global"})
     theirs = ai_copilot_repo.create_conversation("F", "auth-2", {"context_type": "global"})
     ai_copilot_repo.add_message("F", mine["id"], "user", "What is due this week?")
     yield mine, theirs
-    MOCK_CONVERSATIONS[:] = convs
-    MOCK_MESSAGES[:] = msgs
+    stores.AI_CONVERSATIONS[:] = convs
+    stores.AI_MESSAGES[:] = msgs
 
 
 def test_the_owner_renames_their_chat_and_the_name_is_one_trimmed_line(chats):

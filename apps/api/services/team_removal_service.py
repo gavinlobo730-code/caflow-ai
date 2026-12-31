@@ -46,9 +46,7 @@ def still_with(firm_id: str, member: Mapping[str, Any]) -> dict:
     """{"work": the words for what is open and names them, "clients": how many clients they are assigned to}. Raises when it cannot be read:
     a failed read is not "nothing". No database (local development) holds nothing."""
     clients = len(assignment_repo.list_for_user(firm_id, member["id"]))
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return {"work": [], "clients": clients}
+    db = db_provider.service_db()
     who, auth_id = str(member["id"]), member.get("auth_user_id")
 
     counts = {
@@ -77,7 +75,7 @@ def _take_away_grants(firm_id: str, member: Mapping[str, Any]) -> None:
     try:
         assignment_repo.remove_all_for_user(firm_id, member["id"])
         staff_team_service.leave_every_team(firm_id, member["id"])
-        user_permission_service.clear_all(db_provider.service_db_or_none(), firm_id, member)
+        user_permission_service.clear_all(db_provider.service_db(), firm_id, member)
     except Exception as exc:                                            # noqa: BLE001
         capture_soft_failure(exc, operation="team_removal.grants", firm_id=firm_id)
 

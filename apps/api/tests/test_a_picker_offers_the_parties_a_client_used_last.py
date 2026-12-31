@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 from domain import party_recent
 from domain.party_recent import recent_party_ids, read_recent
 
+ITS_CLIENTS = {"firm-1": ["client-123"]}
+
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 

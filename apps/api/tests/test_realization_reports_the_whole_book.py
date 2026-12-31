@@ -48,7 +48,6 @@ def three_clients(monkeypatch):
     import core.authz as authz
 
     monkeypatch.setattr(authz, "effective_client_ids", lambda user: None)
-    monkeypatch.setattr(an, "_get_db", lambda: None)
     monkeypatch.setattr(
         cr.client_repo, "find_all",
         lambda **kw: [{"id": c, "client_name": c.upper()} for c in (A, B, C)],

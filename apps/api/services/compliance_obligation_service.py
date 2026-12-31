@@ -18,7 +18,6 @@ from domain.practice.compliance_overdue import SETTLED, is_overdue, is_settled
 from domain.tds import vocabulary
 from domain.gst import registrations as _gst_types
 from domain.income_tax import act_2025
-import os
 import logging
 import re
 from calendar import month_name
@@ -39,7 +38,6 @@ from repositories.compliance_records_repository import compliance_records_repo
 from repositories.client_repository import client_repo
 from repositories.engagement_repository import engagement_repo
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.compliance_ops")
 
 # Engagement statuses whose obligations are actively generated/tracked.
@@ -209,7 +207,7 @@ def _day_or_none(value) -> Optional[date]:
 
 def other_gst_registrations(client_id: str, firm_id: Optional[str]) -> list[_gst_types.Registration]:
     """The client's additional GST registrations that file GSTR-5, 6, 7 or 8. A failed read generates as before, and is reported."""
-    if _USE_MOCK or not firm_id:
+    if not firm_id:
         return []
     try:
         from core.supabase_client import get_supabase
@@ -390,7 +388,7 @@ def gst_return_profile(client_id: str, firm_id: Optional[str], financial_year: s
     if kind == _gst_types.CASUAL:
         note = CASUAL_OWES_NO_ANNUAL_RETURN.format(fy=financial_year)
         return kind, None, note if c.get("gst_registration_date") else f"{note} {SHORT_LIVED_WITH_NO_DATE}"
-    if kind == "composition" or _USE_MOCK or not firm_id:
+    if kind == "composition" or not firm_id:
         return kind, None, None
     try:
         from core.supabase_client import get_supabase
@@ -446,8 +444,6 @@ def client_began_on(client_id: str, firm_id: Optional[str] = None) -> Optional[d
     Nothing is owed for a period that ended before a company existed (POST-A-663): no TDS statement or deposit, no payroll
     deposit, no advance-tax instalment, no GST return. None (no MCA record, no date on it, a failed read, or a client that is
     not a company) generates the whole year, as before: an unreadable date must not drop a deadline the client may owe."""
-    if _USE_MOCK:
-        return None
     try:
         from core.supabase_client import get_supabase
         q = get_supabase().table("mca_companies").select("incorp_date").eq("client_id", client_id)
@@ -483,10 +479,8 @@ def agm_date_for(client_id: str, firm_id: Optional[str], financial_year: str) ->
     """The AGM recorded on the client's MCA company record that adopts `financial_year`'s accounts, or None (POST-A-664).
 
     mca_companies.last_agm_date has held the day since migration 038 and the generator was never given it, so every AOC-4 and
-    MGT-7 was dated from an assumed 30 September. None (no record, no date, another year's AGM, mock mode, a failed read)
+    MGT-7 was dated from an assumed 30 September. None (no record, no date, another year's AGM, no database, a failed read)
     keeps that fallback, which _roc_obligations names."""
-    if _USE_MOCK:
-        return None
     try:
         from core.supabase_client import get_supabase
         q = get_supabase().table("mca_companies").select("last_agm_date").eq("client_id", client_id)
@@ -504,9 +498,7 @@ def agm_date_for(client_id: str, firm_id: Optional[str], financial_year: str) ->
 
 def company_kinds_for(client_id: str, firm_id: Optional[str]) -> tuple[bool, bool]:
     """(whether a company of the client is a One Person Company, whether one is any other kind), from the Company Master's category
-    (POST-A-734). (False, False) in mock mode and on a failed read: the AGM's date is then kept, and the failure is logged."""
-    if _USE_MOCK:
-        return False, False
+    (POST-A-734). (False, False) with no database and on a failed read: the AGM's date is then kept, and the failure is logged."""
     try:
         from core.supabase_client import get_supabase
         q = get_supabase().table("mca_companies").select("company_category, is_active").eq("client_id", client_id)
@@ -577,7 +569,7 @@ def _salary_paid_on_for(service_type: str, client_id: str, firm_id: Optional[str
     for an engagement that generates the salary deposit. Empty on any failure, and logged: the wage month's own date is then
     generated, the earliest the law can set, and `redate_salary_deposit_obligation` moves it when the payment is recorded."""
     s = (service_type or "").lower()
-    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+    if not firm_id or not ("payroll" in s or "salary" in s):
         return {}
     try:
         from services.salary_paid_on import salary_paid_on_by_month
@@ -609,7 +601,7 @@ def professional_tax_states_for(service_type: str, client_id: str, firm_id: Opti
     active employee is marked for it. Read once per engagement, on the server's own client naming the firm and the client (a
     signed-in session holds nothing on either table). None when they could not be read, which the caller says."""
     s = (service_type or "").lower()
-    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+    if not firm_id or not ("payroll" in s or "salary" in s):
         return []
     try:
         from core import db_provider
@@ -653,7 +645,7 @@ def in_esi_for(service_type: str, client_id: str, firm_id: Optional[str]) -> Opt
     """Whether a payroll engagement's client is an employer in ESI on what is recorded: it has an ESIC employer code, or an active employee
     marked for ESI. Read once per engagement, on the server's own client naming the firm and the client. None when it could not be read."""
     s = (service_type or "").lower()
-    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+    if not firm_id or not ("payroll" in s or "salary" in s):
         return False
     try:
         from core import db_provider
@@ -701,7 +693,7 @@ def labour_annual_return_for(service_type: str, client_id: str, firm_id: Optiona
     Social Security, 2020 makes, for an ordinary business, one "having departments or branches in more than one State"; the Ministry's FAQ of
     16-03-2026 says the State's rules apply to the rest, and no State's rules are held here."""
     s = (service_type or "").lower()
-    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+    if not firm_id or not ("payroll" in s or "salary" in s):
         return 0, ""
     try:
         from core import db_provider
@@ -741,7 +733,7 @@ def lwf_answers_for(service_type: str, client_id: str, firm_id: Optional[str]) -
     """(what is recorded of the client for each State's Labour Welfare Fund, the States its active staff work in), for a payroll engagement; ({}, set()) for
     any other, and None when it could not be read."""
     s = (service_type or "").lower()
-    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+    if not firm_id or not ("payroll" in s or "salary" in s):
         return {}, set()
     try:
         from core import db_provider
@@ -1009,14 +1001,6 @@ def has_non_resident_vendors(client_id: str, firm_id: Optional[str] = None) -> b
     vendor master predates migration 308, which is all of them.
     """
     try:
-        if _USE_MOCK:
-            from routers.vendors import MOCK_VENDORS
-            return any(
-                v.get("client_id") == client_id
-                and (firm_id is None or v.get("firm_id") == firm_id)
-                and v.get("residential_status") == "non_resident"
-                for v in MOCK_VENDORS
-            )
         from core.supabase_client import get_supabase
         q = (get_supabase().table("vendors").select("id")
              .eq("client_id", client_id)
@@ -1041,7 +1025,7 @@ def collects_tax_at_source(client_id: str, firm_id: Optional[str], financial_yea
 
     False on a failed read, reported: the safe direction is `has_non_resident_vendors`' own."""
     try:
-        if _USE_MOCK or not firm_id:
+        if not firm_id:
             return False
         from core.db_provider import privileged_for
         from core.supabase_client import get_supabase
@@ -2253,7 +2237,7 @@ def _the_practice_with_staff_on_its_payroll(firm_id: str) -> Optional[str]:
 
     The practice is not a client with an engagement to read a service from, so the fact that says "this practice owes
     payroll deposits" is the roster itself. Read on the server's own client, naming the firm and the practice: a signed-in
-    session holds nothing on the payroll tables. No practice (or mock mode, where there is none): None."""
+    session holds nothing on the payroll tables. No practice: None."""
     from services.internal_client_service import get_internal_client_id
     practice = get_internal_client_id(firm_id)
     if not practice:
@@ -2749,21 +2733,16 @@ def _dashboard_names(firm_id: str, client_ids: set, user_ids: set) -> tuple[dict
     staff: dict = {}
     if client_ids:
         try:
-            if _USE_MOCK:
-                rows = [c for c in client_repo.find_all(firm_id=firm_id, include_internal=True,
-                                                        include_archived=True)
-                        if str(c.get("id")) in client_ids]
-            else:
-                from core.db_paging import fetch_all_in
-                from core.supabase_client import get_supabase
+            from core.db_paging import fetch_all_in
+            from core.supabase_client import get_supabase
 
-                def one_page():
-                    return (get_supabase().table("clients")
-                            .select("id, client_name, legal_name")
-                            .eq("firm_id", firm_id))
+            def one_page():
+                return (get_supabase().table("clients")
+                        .select("id, client_name, legal_name")
+                        .eq("firm_id", firm_id))
 
-                rows = fetch_all_in(one_page, "id", client_ids,
-                                    label="compliance.dashboard.clients")
+            rows = fetch_all_in(one_page, "id", client_ids,
+                                label="compliance.dashboard.clients")
             clients = {str(c["id"]): (c.get("client_name") or c.get("legal_name") or None)
                        for c in rows}
         except Exception:

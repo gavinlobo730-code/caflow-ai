@@ -21,6 +21,7 @@ from tests.test_784_a_supplier_payment_is_recorded_in_one_transaction_pg import 
 from tests.test_955_a_foreign_advance_is_put_against_a_later_bill_or_invoice_pg import (
     ACTOR, AR_ACC, CUSTOMER, INVOICE, INVOICE_2, Refused, _apply, _owed, _pay, _receive, live)  # noqa: F401  (live is the bench)
 
+ITS_CLIENTS = {book.FIRM: [book.CLIENT]}
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 MIGRATION = next(p for p in MIGRATIONS.glob("1009_*.sql") if not p.name.endswith("_rollback.sql"))
 ROLLBACK = next(MIGRATIONS.glob("1009_*_rollback.sql"))

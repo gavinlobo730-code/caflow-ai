@@ -1,7 +1,5 @@
 """Repository for Phase 11 AI Copilot Platform.
 
-Dual-path: uses Supabase when SUPABASE_URL is set, otherwise falls back to
-in-memory mock data so the dev server still works without credentials.
 
 Tables used:
     ai_conversations, ai_messages, ai_summaries,
@@ -9,9 +7,8 @@ Tables used:
 """
 from __future__ import annotations
 
-import os
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from typing import Optional
 
 from repositories.base import BaseRepository
@@ -29,8 +26,6 @@ def _configured_text_model() -> str:
     depend on at import."""
     from domain.ai import groq_text
     return groq_text.answered_by()
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 _get_db = db_provider.request_db
@@ -95,19 +90,6 @@ class AICopilotRepository(BaseRepository):
         context_id: Optional[str] = None,
     ) -> list[dict]:
         """The person's own conversations, newest first; with `context_id`, only those about that client (POST-A-677)."""
-        if _USE_MOCK:
-            convs = [
-                c for c in MOCK_CONVERSATIONS
-                if c["firm_id"] == firm_id
-                and c["user_id"] == user_id
-                and c["is_archived"] == is_archived
-                and (context_id is None or c.get("context_id") == context_id)
-            ]
-            convs.sort(
-                key=lambda c: c.get("last_message_at") or c["created_at"],
-                reverse=True,
-            )
-            return convs[:limit]
 
         q = (
             _get_db()
@@ -130,17 +112,6 @@ class AICopilotRepository(BaseRepository):
         `user_id`, when given, is the conversation's OWNER: a conversation is one member's own chat, and its stored turns
         are replayed into that member's next prompt, so another member of the firm who knows the id is told it is not
         found (POST-A-250). Left out only by a caller that is not a person (none today)."""
-        if _USE_MOCK:
-            conv = next(
-                (c for c in MOCK_CONVERSATIONS
-                 if c["id"] == conversation_id and c["firm_id"] == firm_id
-                 and (user_id is None or c["user_id"] == user_id)),
-                None,
-            )
-            if conv:
-                conv = dict(conv)
-                conv["messages"] = self.list_messages(conversation_id, firm_id=firm_id)
-            return conv
 
         query = (
             _get_db()
@@ -171,9 +142,6 @@ class AICopilotRepository(BaseRepository):
             "created_at": _now(),
             "updated_at": _now(),
         }
-        if _USE_MOCK:
-            MOCK_CONVERSATIONS.append(record)
-            return record
 
         result = _write_db().table("ai_conversations").insert(record).execute()
         return result.data[0]
@@ -184,14 +152,6 @@ class AICopilotRepository(BaseRepository):
         A conversation is its owner's (the AI tables' rule in the tenancy record), so the owner is part of the condition:
         another member's conversation is not found, the same answer as one that does not exist. The messages go by the
         foreign key's ON DELETE CASCADE (migration 069); the answer counts them first, for the audit row."""
-        if _USE_MOCK:
-            for i, c in enumerate(MOCK_CONVERSATIONS):
-                if c["id"] == conversation_id and c["firm_id"] == firm_id and c["user_id"] == user_id:
-                    gone = MOCK_CONVERSATIONS.pop(i)
-                    before = len(MOCK_MESSAGES)
-                    MOCK_MESSAGES[:] = [m for m in MOCK_MESSAGES if m["conversation_id"] != conversation_id]
-                    return {**gone, "messages_deleted": before - len(MOCK_MESSAGES)}
-            return None
         # The count is a read, on the caller's own session like every other read here; the delete is the API's write.
         messages = (_get_db().table("ai_messages").select("id").eq("conversation_id", conversation_id)
                     .eq("firm_id", firm_id).execute().data) or []
@@ -206,13 +166,6 @@ class AICopilotRepository(BaseRepository):
     ) -> Optional[dict]:
         """Rename a conversation. With `user_id` (a person renaming their own chat, POST-A-677) only that person's row
         is touched, so a conversation id known to someone else renames nothing."""
-        if _USE_MOCK:
-            for c in MOCK_CONVERSATIONS:
-                if c["id"] == conversation_id and c["firm_id"] == firm_id and (user_id is None or c.get("user_id") == user_id):
-                    c["title"] = title
-                    c["updated_at"] = _now()
-                    return c
-            return None
 
         q = (
             _write_db()
@@ -229,10 +182,6 @@ class AICopilotRepository(BaseRepository):
     # ── Messages ──────────────────────────────────────────────────────────────
 
     def list_messages(self, conversation_id: str, limit: int = 100, *, firm_id: str) -> list[dict]:
-        if _USE_MOCK:
-            msgs = [m for m in MOCK_MESSAGES if m["conversation_id"] == conversation_id and m["firm_id"] == firm_id]
-            msgs.sort(key=lambda m: m["created_at"])
-            return msgs[-limit:]
 
         result = (
             _get_db()
@@ -277,18 +226,6 @@ class AICopilotRepository(BaseRepository):
             "created_at": now,
         }
 
-        if _USE_MOCK:
-            MOCK_MESSAGES.append(msg)
-            for c in MOCK_CONVERSATIONS:
-                if c["id"] == conversation_id:
-                    c["message_count"] = c.get("message_count", 0) + 1
-                    c["last_message_at"] = now
-                    c["updated_at"] = now
-                    if role == "user" and c["message_count"] == 1:
-                        c["title"] = content[:60] + ("..." if len(content) > 60 else "")
-                    break
-            return msg
-
         result = _write_db().table("ai_messages").insert(msg).execute()
         saved = result.data[0]
         # Conversation stats: the RPC atomically increments message_count and
@@ -314,12 +251,6 @@ class AICopilotRepository(BaseRepository):
         return saved
 
     def get_message(self, firm_id: str, message_id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            return next(
-                (m for m in MOCK_MESSAGES
-                 if m["id"] == message_id and m["firm_id"] == firm_id),
-                None,
-            )
 
         result = (
             _get_db()
@@ -335,12 +266,6 @@ class AICopilotRepository(BaseRepository):
     def rate_message(
         self, firm_id: str, message_id: str, rating: int
     ) -> Optional[dict]:
-        if _USE_MOCK:
-            for m in MOCK_MESSAGES:
-                if m["id"] == message_id and m["firm_id"] == firm_id:
-                    m["feedback_rating"] = rating
-                    return m
-            return None
 
         result = (
             _write_db()
@@ -360,19 +285,6 @@ class AICopilotRepository(BaseRepository):
         summary_type: str,
         entity_id: Optional[str] = None,
     ) -> Optional[dict]:
-        if _USE_MOCK:
-            for s in MOCK_SUMMARIES:
-                if (
-                    s["firm_id"] == firm_id
-                    and s["summary_type"] == summary_type
-                    and s.get("entity_id") == entity_id
-                    and not s["is_stale"]
-                ):
-                    if s.get("expires_at") and s["expires_at"] < _now():
-                        s["is_stale"] = True
-                        continue
-                    return s
-            return None
 
         query = (
             _summary_read_db()
@@ -397,25 +309,6 @@ class AICopilotRepository(BaseRepository):
         entity_id: Optional[str],
         data: dict,
     ) -> dict:
-        if _USE_MOCK:
-            for s in MOCK_SUMMARIES:
-                if (
-                    s["firm_id"] == firm_id
-                    and s["summary_type"] == summary_type
-                    and s.get("entity_id") == entity_id
-                ):
-                    s["is_stale"] = True
-            summary = {
-                "id": _uid(),
-                "firm_id": firm_id,
-                "summary_type": summary_type,
-                "entity_id": entity_id,
-                "is_stale": False,
-                "generated_at": _now(),
-                **data,
-            }
-            MOCK_SUMMARIES.append(summary)
-            return summary
 
         # Mark old summaries stale
         stale_query = (
@@ -445,11 +338,6 @@ class AICopilotRepository(BaseRepository):
 
     def expire_summaries(self, firm_id: str, summary_type: str) -> None:
         """Mark this firm's cached summaries of this kind stale, whatever scope they were cached under, so the next read recomputes."""
-        if _USE_MOCK:
-            for s in MOCK_SUMMARIES:
-                if s["firm_id"] == firm_id and s["summary_type"] == summary_type:
-                    s["is_stale"] = True
-            return
         (_write_db().table("ai_summaries").update({"is_stale": True})
          .eq("firm_id", firm_id).eq("summary_type", summary_type).eq("is_stale", False).execute())
 
@@ -464,21 +352,6 @@ class AICopilotRepository(BaseRepository):
         priority: Optional[str] = None,
         limit: int = 50,
     ) -> list[dict]:
-        if _USE_MOCK:
-            recs = [r for r in MOCK_RECOMMENDATIONS if r["firm_id"] == firm_id]
-            if client_id:
-                recs = [r for r in recs if r.get("client_id") == client_id]
-            if status:
-                recs = [r for r in recs if r["status"] == status]
-            if rec_type:
-                recs = [r for r in recs if r["recommendation_type"] == rec_type]
-            if priority:
-                recs = [r for r in recs if r["priority"] == priority]
-            priority_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-            recs.sort(
-                key=lambda r: (priority_order.get(r["priority"], 9), r["created_at"])
-            )
-            return recs[:limit]
 
         query = (
             _get_db()
@@ -500,12 +373,6 @@ class AICopilotRepository(BaseRepository):
         return result.data or []
 
     def get_recommendation(self, firm_id: str, rec_id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            return next(
-                (r for r in MOCK_RECOMMENDATIONS
-                 if r["id"] == rec_id and r["firm_id"] == firm_id),
-                None,
-            )
 
         result = (
             _get_db()
@@ -532,9 +399,6 @@ class AICopilotRepository(BaseRepository):
             "updated_at": _now(),
             **data,
         }
-        if _USE_MOCK:
-            MOCK_RECOMMENDATIONS.append(record)
-            return record
 
         result = _write_db().table("ai_recommendations").insert(record).execute()
         return result.data[0]
@@ -555,13 +419,6 @@ class AICopilotRepository(BaseRepository):
         }
         if snooze_until:
             updates["snoozed_until"] = snooze_until
-
-        if _USE_MOCK:
-            for r in MOCK_RECOMMENDATIONS:
-                if r["id"] == rec_id and r["firm_id"] == firm_id:
-                    r.update(updates)
-                    return r
-            return None
 
         result = (
             _write_db()
@@ -601,10 +458,6 @@ class AICopilotRepository(BaseRepository):
             "tags": tags or [],
             "created_at": _now(),
         }
-        if _USE_MOCK:
-            MOCK_FEEDBACK.append(record)
-            self.rate_message(firm_id, message_id, rating)
-            return record
 
         result = _write_db().table("ai_feedback").insert(record).execute()
         self.rate_message(firm_id, message_id, rating)
@@ -612,138 +465,3 @@ class AICopilotRepository(BaseRepository):
 
 
 ai_copilot_repo = AICopilotRepository()
-
-
-# ── Mock data ─────────────────────────────────────────────────────────────────
-# Aware UTC like everything else here: mock rows are compared against `_now()`
-# by the same string comparison the live rows are, so a different shape would
-# make mock mode disagree with production about what has expired.
-def _d(days: int) -> str:
-    return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
-
-MOCK_CONVERSATIONS: list[dict] = [
-    {
-        "id": "aicv-001",
-        "firm_id": "firm-001",
-        "user_id": "user-001",
-        "title": "GST filing status for Q1 FY27",
-        "context_type": "compliance",
-        "context_id": None,
-        "message_count": 4,
-        "last_message_at": _d(1),
-        "is_archived": False,
-        "created_at": _d(3),
-        "updated_at": _d(1),
-    },
-    {
-        "id": "aicv-002",
-        "firm_id": "firm-001",
-        "user_id": "user-001",
-        "title": "Risk clients this month",
-        "context_type": "global",
-        "context_id": None,
-        "message_count": 2,
-        "last_message_at": _d(2),
-        "is_archived": False,
-        "created_at": _d(2),
-        "updated_at": _d(2),
-    },
-]
-
-MOCK_MESSAGES: list[dict] = []
-
-MOCK_SUMMARIES: list[dict] = []
-
-MOCK_RECOMMENDATIONS: list[dict] = [
-    {
-        "id": "airec-001",
-        "firm_id": "firm-001",
-        "client_id": "c-003",
-        "recommendation_type": "risk",
-        "priority": "critical",
-        "title": "GSTR-3B Overdue — Immediate Action Required",
-        "description": (
-            "Client Mehta Textiles has not filed GSTR-3B for 2 consecutive months. "
-            "Interest and penalty will accrue."
-        ),
-        "rationale": (
-            "2 missed filings detected in compliance records. "
-            "Interest @ 18% p.a. under Section 50 CGST Act."
-        ),
-        "action_label": "Create Filing Task",
-        "action_data": {
-            "action_type": "create_task",
-            "client_id": "c-003",
-            "title": "File GSTR-3B immediately",
-        },
-        "status": "pending",
-        "snoozed_until": None,
-        "acted_by": None,
-        "acted_at": None,
-        "model_used": "llama-3.3-70b-versatile",
-        "source_context": {"filing_type": "GSTR-3B", "months_overdue": 2},
-        "created_at": _d(1),
-        "updated_at": _d(1),
-    },
-    {
-        "id": "airec-002",
-        "firm_id": "firm-001",
-        "client_id": "c-005",
-        "recommendation_type": "opportunity",
-        "priority": "medium",
-        "title": "Tax Saving Opportunity — Capital Gain Harvesting",
-        "description": (
-            "Client Sharma Family has unrealized losses in equity portfolio. "
-            "Harvesting before March 31 can offset capital gains."
-        ),
-        "rationale": (
-            "Portfolio data shows unrealized losses of ₹2.4L. "
-            "Section 74 CGST Act allows set-off."
-        ),
-        "action_label": "Schedule Advisory Call",
-        "action_data": {
-            "action_type": "create_task",
-            "client_id": "c-005",
-            "title": "Tax Planning Call — Capital Gain Harvesting",
-        },
-        "status": "pending",
-        "snoozed_until": None,
-        "acted_by": None,
-        "acted_at": None,
-        "model_used": "llama-3.3-70b-versatile",
-        "source_context": {
-            "opportunity_type": "capital_gain_harvest",
-            "estimated_saving_paise": 72000,
-        },
-        "created_at": _d(2),
-        "updated_at": _d(2),
-    },
-    {
-        "id": "airec-003",
-        "firm_id": "firm-001",
-        "client_id": None,
-        "recommendation_type": "workflow",
-        "priority": "high",
-        "title": "3 Workflows have repeated failures",
-        "description": (
-            "GST Filing Reminder workflow has failed 2 times due to missing client assignments. "
-            "Review template configuration."
-        ),
-        "rationale": "Workflow failure analysis across last 30 days.",
-        "action_label": "Review Workflow",
-        "action_data": {
-            "action_type": "trigger_workflow",
-            "template_id": "wft-001",
-        },
-        "status": "pending",
-        "snoozed_until": None,
-        "acted_by": None,
-        "acted_at": None,
-        "model_used": "llama-3.3-70b-versatile",
-        "source_context": {"template_id": "wft-001", "failure_count": 2},
-        "created_at": _d(3),
-        "updated_at": _d(3),
-    },
-]
-
-MOCK_FEEDBACK: list[dict] = []

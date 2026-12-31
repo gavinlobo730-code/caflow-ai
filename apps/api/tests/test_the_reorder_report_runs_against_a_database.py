@@ -132,10 +132,3 @@ def test_another_firms_stock_is_not_in_the_answer(db):
     assert out["to_reorder"] == 2
 
 
-def test_no_database_is_an_empty_answer_and_not_a_fabricated_one(db):
-    """The mock-mode branch, asserted so its existence stays deliberate — it is
-    what hid the defect, and it is still the right behaviour."""
-    out = reorder_service.assess(None, FIRM, CLIENT)
-    assert out["to_reorder"] == 0
-    assert out["items_considered"] == 0
-    assert out["groups"] == []

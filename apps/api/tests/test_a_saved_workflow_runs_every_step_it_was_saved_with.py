@@ -48,6 +48,7 @@ from hypothesis import strategies as st
 
 from domain.workflow import step_links
 from tests._property import kernel
+from tests import stores as tables
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
@@ -78,7 +79,7 @@ def _client_belongs_to_firm(monkeypatch):
     from repositories import client_repository
     monkeypatch.setattr(
         client_repository.client_repo, "find_by_id",
-        lambda cid, fid=None: {"id": cid, "firm_id": FIRM},
+        lambda cid, firm_id=None: {"id": cid, "firm_id": FIRM},
     )
 
 
@@ -91,22 +92,20 @@ def _no_sleeping_between_retries(monkeypatch):
 def isolated_stores():
     """Each test starts from empty mock stores and puts the import-time seeds back
     afterwards (they are module globals shared by the whole session)."""
-    from repositories import workflow_repository as wr
-    from repositories.task_repository import MOCK_TASKS, TASK_INDEX
-    stores = (wr.MOCK_TEMPLATES, wr.MOCK_STEPS, wr.MOCK_INSTANCES,
-              wr.MOCK_ACTION_LOGS, wr.MOCK_EXECUTIONS, wr.MOCK_FAILURES,
-              wr.MOCK_APPROVALS, wr.MOCK_SCHEDULES, MOCK_TASKS)
+    stores = (tables.WORKFLOW_TEMPLATES, tables.WORKFLOW_STEPS, tables.WORKFLOW_INSTANCES,
+              tables.WORKFLOW_ACTION_LOGS, tables.WORKFLOW_EXECUTIONS, tables.WORKFLOW_FAILURES,
+              tables.WORKFLOW_APPROVALS, tables.WORKFLOW_SCHEDULES, tables.TASKS_ROWS)
     snapshots = [list(s) for s in stores]
-    index_snapshot = dict(TASK_INDEX)
+    index_snapshot = dict(tables.TASKS)
     for s in stores:
         s.clear()
-    TASK_INDEX.clear()
+    tables.TASKS.clear()
     yield
     for s, snap in zip(stores, snapshots, strict=True):
         s.clear()
         s.extend(snap)
-    TASK_INDEX.clear()
-    TASK_INDEX.update(index_snapshot)
+    tables.TASKS.clear()
+    tables.TASKS.update(index_snapshot)
 
 
 @pytest.fixture
@@ -165,8 +164,7 @@ def approve(client, approval_id: str, decision: str = "approved"):
 
 
 def task_titles() -> list[str]:
-    from repositories.task_repository import MOCK_TASKS
-    return [t["title"] for t in MOCK_TASKS]
+    return [t["title"] for t in tables.TASKS_ROWS]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -445,6 +443,7 @@ def test_a_start_for_a_template_that_does_not_exist_is_a_404_not_an_empty_succes
     ("failed", False), ("cancelled", False),
 ])
 def test_only_a_run_that_did_its_work_or_is_still_at_it_holds_its_key(repo, status, holds_the_key):
+    tables.WORKFLOW_TEMPLATES.append({"id": "t-1", "firm_id": FIRM})
     inst = repo.create_instance(FIRM, "t-1", "client_created", {}, idempotency_key="k-1")
     repo.update_instance_status(FIRM, inst["id"], status)
     found = repo.check_idempotency(FIRM, "t-1", "client_created", "k-1")
@@ -452,16 +451,21 @@ def test_only_a_run_that_did_its_work_or_is_still_at_it_holds_its_key(repo, stat
 
 
 def test_a_failed_run_can_be_started_again_with_the_same_data(client, repo, monkeypatch):
-    from repositories import client_repository
+    from domain import workflow_engine_v2 as engine_module
     tpl = make_template(client, [task_step("needs a real client")])
 
-    monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, fid=None: None)
+    engine_class = next(c for c in vars(engine_module).values() if isinstance(c, type) and "_client_for" in vars(c))
+    looks_the_client_up = engine_class._client_for
+
+    def cannot(*_a, **_k):
+        raise engine_module.WorkflowStepValidationError("the client went between the press and the step")
+
+    monkeypatch.setattr(engine_class, "_client_for", cannot)
     first = press(client, tpl)
     assert first["instances"][0]["status"] == "failed"
     assert task_titles() == []
 
-    monkeypatch.setattr(client_repository.client_repo, "find_by_id",
-                        lambda cid, fid=None: {"id": cid, "firm_id": FIRM})
+    monkeypatch.setattr(engine_class, "_client_for", looks_the_client_up)
     again = press(client, tpl)
     assert again["instances_started"] == 1, "the failed run blocked its own retry"
     assert again["instances"][0]["status"] == "completed"
@@ -559,8 +563,7 @@ def test_the_steps_after_an_approval_are_logged_and_the_run_remembers_what_came_
     waiting = repo.get_instance(FIRM, iid)
     assert waiting["status"] == "waiting_approval"
     assert waiting["current_step_id"] == approval_step_id, "a waiting run is AT its approval step"
-    from repositories.task_repository import MOCK_TASKS
-    before_id = next(t["id"] for t in MOCK_TASKS if t["title"] == "before")
+    before_id = next(t["id"] for t in tables.TASKS_ROWS if t["title"] == "before")
     assert waiting["context_data"]["task_id"] == before_id, \
         "what the steps before the approval made was not kept"
 
@@ -608,9 +611,9 @@ def test_a_run_may_not_come_back_to_a_step_it_ran_before_the_approval(client, re
     tpl = repo.create_template(FIRM, {"name": "Loop", "category": "general",
                                        "trigger_type": "client_created", "trigger_config": {},
                                        "is_active": True})
-    start = repo._create_step(tpl["id"], dict(task_step("start"), step_order=0))
-    gate = repo._create_step(tpl["id"], dict(approval_step(), step_order=1, next_step_id=start["id"]))
-    repo._update_step(start["id"], {"next_step_id": gate["id"]})
+    start = repo._create_step(tpl["id"], dict(task_step("start"), step_order=0), firm_id=FIRM)
+    gate = repo._create_step(tpl["id"], dict(approval_step(), step_order=1, next_step_id=start["id"]), firm_id=FIRM)
+    repo._update_step(start["id"], {"next_step_id": gate["id"]}, firm_id=FIRM)
 
     instance = repo.create_instance(FIRM, tpl["id"], "client_created", {}, client_id="c-1")
     engine._execute_steps(tpl, instance, {"client_id": "c-1"}, FIRM)
@@ -843,7 +846,6 @@ def database(monkeypatch):
     from repositories import workflow_repository as wr
 
     def use(db):
-        monkeypatch.setattr(wr, "_USE_MOCK", False)
         monkeypatch.setattr(wr, "_get_db", lambda: db)
         monkeypatch.setattr(wr, "_write_db", lambda: db)       # every write goes through the privileged client
         return db

@@ -44,6 +44,7 @@ from tests.e2e_harness import FakeDB
 
 
 FIRM_A = "FIRM-A"
+ITS_CLIENTS = {FIRM_A: ["SHARED"]}
 FIRM_B = "FIRM-B"
 PARTNER_A = {"firm_id": FIRM_A, "id": "ptr-a", "auth_user_id": "ptr-a", "role": "Partner"}
 EXEC_A = {"firm_id": FIRM_A, "id": "exec-a", "auth_user_id": "exec-a", "role": "Executive"}

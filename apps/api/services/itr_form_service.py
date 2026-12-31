@@ -18,9 +18,7 @@ NO_ENTITY_TYPE = "Which form this client may use depends on what the client is, 
 
 
 def _entity_type(firm_id: str, client_id: str) -> Optional[str]:
-    db = db_provider.request_db_or_none()
-    if db is None:
-        return None
+    db = db_provider.request_db()
     rows = db.table("clients").select("entity_type").eq("firm_id", firm_id).eq("id", client_id).limit(1).execute().data or []
     return (rows[0].get("entity_type") if rows else None) or None
 

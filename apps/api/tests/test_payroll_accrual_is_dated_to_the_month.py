@@ -134,8 +134,6 @@ def posted(monkeypatch):
     """journal_for_payroll returns early under _USE_MOCK (no SUPABASE_URL), so
     the real branch is reached by turning that off and standing in for the
     things it needs: the client, the slip read and the account lookups."""
-    import services.phase2_journal_service as mod
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _Slips(), raising=False)
     svc = Phase2JournalService()
     rec = _Recorder()

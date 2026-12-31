@@ -26,9 +26,6 @@ def _setup(monkeypatch):
     import services.compliance_obligation_service as cos
     db = FakeDB()
     wire_e2e(monkeypatch, db, [])                     # patch get_supabase/get_service_supabase
-    monkeypatch.setattr(engrepo, "_USE_MOCK", False)
-    monkeypatch.setattr(crepo, "_USE_MOCK", False)
-    monkeypatch.setattr(cos, "_USE_MOCK", False)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM})
     return engrepo.engagement_repo, cos, crepo.compliance_records_repo, db
 

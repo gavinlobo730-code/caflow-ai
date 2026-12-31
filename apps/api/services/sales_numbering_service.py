@@ -37,7 +37,7 @@ with its own previous April on the second of two consecutive years.
 """
 from __future__ import annotations
 
-from typing import Iterable, Optional
+from typing import Optional
 
 from core.ist_clock import ist_fy_label
 from domain.accounting import opening_documents as _opening
@@ -63,8 +63,6 @@ def settings_for(db, firm_id: str) -> SeriesSettings:
     error and must not become one: the defaults ARE the column defaults, so an
     un-configured firm gets INV/2026-27/001 rather than a blank box.
     """
-    if db is None:
-        return SeriesSettings.from_row(None)
     try:
         resp = (db.table("invoice_settings").select(
             "prefix, include_financial_year, sequence_length, starting_number, "
@@ -93,7 +91,7 @@ def numbers_in_series(db, firm_id: str, client_id: str, head: str) -> list[str]:
     the service-role key bypasses RLS — the `.eq("firm_id", …)` here is the
     primary isolation control, not a convenience.
     """
-    if db is None or not head:
+    if not head:
         return []
     try:
         resp = (db.table("client_sales_invoices").select("invoice_no, is_opening")
@@ -113,14 +111,8 @@ def numbers_in_series(db, firm_id: str, client_id: str, head: str) -> list[str]:
             if not _opening.carried_over(r)]
 
 
-def suggest(db, firm_id: str, client_id: str, invoice_date=None,
-            existing: Optional[Iterable[str]] = None) -> dict:
-    """What to pre-fill the invoice number box with, and why it might be empty.
-
-    `existing` is for mock mode and for the tests: the router holds
-    MOCK_SALES_INVOICES and there is no database to read. Passing it skips the
-    query entirely rather than having this module learn about the mock store.
-    """
+def suggest(db, firm_id: str, client_id: str, invoice_date=None) -> dict:
+    """What to pre-fill the invoice number box with, and why it might be empty."""
     fy = ist_fy_label(invoice_date)
     settings = settings_for(db, firm_id)
     gap = settings_gap(settings, fy)
@@ -132,17 +124,14 @@ def suggest(db, firm_id: str, client_id: str, invoice_date=None,
         return {"suggested_number": None, "series_head": head, "fy_label": fy,
                 "next_sequence": None, "manual_override_allowed":
                 settings.manual_override_allowed, "gap": gap}
-    used = list(existing) if existing is not None else numbers_in_series(
-        db, firm_id, client_id, head)
-    seq = next_sequence(used, settings, fy)
+    seq = next_sequence(numbers_in_series(db, firm_id, client_id, head), settings, fy)
     return {"suggested_number": format_number(settings, fy, seq),
             "series_head": head, "fy_label": fy, "next_sequence": seq,
             "manual_override_allowed": settings.manual_override_allowed,
             "gap": None}
 
 
-def gap_notice(db, firm_id: str, client_id: str, invoice_no: str, invoice_date=None,
-               existing: Optional[Iterable[str]] = None) -> Optional[str]:
+def gap_notice(db, firm_id: str, client_id: str, invoice_no: str, invoice_date=None) -> Optional[str]:
     """Why the number the CA chose is not the next one in its series, or None.
 
     A WARNING, never a refusal — `domain/gst/invoice_series.sequence_break` says
@@ -160,6 +149,5 @@ def gap_notice(db, firm_id: str, client_id: str, invoice_no: str, invoice_date=N
         # of. Complaining about the CA's number here would blame them for a
         # settings problem `suggest` has already reported.
         return None
-    used = list(existing) if existing is not None else numbers_in_series(
-        db, firm_id, client_id, series_head(settings, fy))
+    used = numbers_in_series(db, firm_id, client_id, series_head(settings, fy))
     return sequence_break(invoice_no, used, settings, fy)

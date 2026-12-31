@@ -10,6 +10,7 @@ import os
 import sys
 import uuid
 import pytest
+from tests import stores
 
 # ── Ensure no DB required ─────────────────────────────────────────────────────
 os.environ.pop("SUPABASE_URL", None)
@@ -20,6 +21,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from fastapi.testclient import TestClient
 from main import app
 
+
+
 client = TestClient(app)
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -29,6 +32,7 @@ AUTH_HEADERS = {"Authorization": "Bearer test-token"}
 FIRM_ID = str(uuid.uuid4())
 CLIENT_A = str(uuid.uuid4())
 CLIENT_B = str(uuid.uuid4())
+ITS_CLIENTS = {FIRM_ID: [CLIENT_A, CLIENT_B]}
 
 
 def _mock_user():
@@ -50,15 +54,14 @@ def _mock_user():
 @pytest.fixture(autouse=True)
 def clear_mock_stores():
     """Reset all in-memory stores between tests."""
-    import routers.relationships as rel  # type: ignore
     yield
-    rel._MOCK_ENTITIES.clear()
-    rel._MOCK_ENTITY_ROLES.clear()
-    rel._MOCK_RELATIONSHIPS.clear()
-    rel._MOCK_CROSS_MATCHES.clear()
-    rel._MOCK_ENTITY_TO_ENTITY_RELS.clear()
-    rel._MOCK_LOANS.clear()
-    rel._MOCK_PROPERTIES.clear()
+    stores.ENTITIES.clear()
+    stores.ENTITY_ROLES.clear()
+    stores.ENTITY_RELATIONSHIPS.clear()
+    stores.CROSS_CLIENT_MATCHES.clear()
+    stores.ENTITY_TO_ENTITY_RELATIONSHIPS.clear()
+    stores.RELATED_PARTY_LOANS.clear()
+    stores.PROPERTIES.clear()
 
 
 # ─── Test helpers that operate directly on router logic ──────────────────────
@@ -133,22 +136,20 @@ class TestEntityCreation:
 
     def test_create_person_entity(self):
         """Test 1: Create an Individual entity with PAN."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
         entity = _make_entity("Amit Sharma", "Individual", "ABCDE1234F")
-        rel._MOCK_ENTITIES.append(entity)
+        stores.ENTITIES.append(entity)
 
-        result = [e for e in rel._MOCK_ENTITIES if e["full_name"] == "Amit Sharma"]
+        result = [e for e in stores.ENTITIES if e["full_name"] == "Amit Sharma"]
         assert len(result) == 1
         assert result[0]["entity_type"] == "Individual"
         assert result[0]["pan"] == "ABCDE1234F"
 
     def test_create_company_entity(self):
         """Test 2: Create a Company entity."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
         entity = _make_entity("ABC Pvt Ltd", "Company", "ZZZZZ9999Z")
-        rel._MOCK_ENTITIES.append(entity)
+        stores.ENTITIES.append(entity)
 
-        result = [e for e in rel._MOCK_ENTITIES if e["entity_type"] == "Company"]
+        result = [e for e in stores.ENTITIES if e["entity_type"] == "Company"]
         assert len(result) == 1
         assert result[0]["full_name"] == "ABC Pvt Ltd"
 
@@ -158,14 +159,13 @@ class TestDirectorRelationship:
 
     def test_create_director_relationship(self):
         """Test 3: Assign an Individual as Director of a client."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
         entity = _make_entity("Priya Nair", "Individual", "PQRST5678U")
-        rel._MOCK_ENTITIES.append(entity)
+        stores.ENTITIES.append(entity)
 
         role = _make_role(entity["id"], CLIENT_A, "Director")
-        rel._MOCK_ENTITY_ROLES.append(role)
+        stores.ENTITY_ROLES.append(role)
 
-        director_roles = [r for r in rel._MOCK_ENTITY_ROLES if r["role"] == "Director"]
+        director_roles = [r for r in stores.ENTITY_ROLES if r["role"] == "Director"]
         assert len(director_roles) == 1
         assert director_roles[0]["client_id"] == CLIENT_A
 
@@ -175,21 +175,20 @@ class TestCrossClientDetection:
 
     def test_cross_client_detection_same_pan(self):
         """Test 4: Entity with same PAN linked to two clients → cross-client match detected."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
 
         shared_pan = "CROSS1234P"
         entity = _make_entity("Cross Person", "Individual", shared_pan)
-        rel._MOCK_ENTITIES.append(entity)
+        stores.ENTITIES.append(entity)
 
         # Same entity appears in both CLIENT_A and CLIENT_B
         role_a = _make_role(entity["id"], CLIENT_A, "Director")
         role_b = _make_role(entity["id"], CLIENT_B, "Shareholder")
-        rel._MOCK_ENTITY_ROLES.extend([role_a, role_b])
+        stores.ENTITY_ROLES.extend([role_a, role_b])
 
         # Run detection logic (mirrors router detect_cross_client_matches)
         pan_map: dict = {}
-        for role in rel._MOCK_ENTITY_ROLES:
-            ent = next((e for e in rel._MOCK_ENTITIES if e["id"] == role["entity_id"]), None)
+        for role in stores.ENTITY_ROLES:
+            ent = next((e for e in stores.ENTITIES if e["id"] == role["entity_id"]), None)
             if ent and ent.get("pan"):
                 pan = ent["pan"].upper()
                 if pan not in pan_map:
@@ -207,7 +206,7 @@ class TestCrossClientDetection:
                     a, b = entries[i], entries[j]
                     if a["role"]["client_id"] == b["role"]["client_id"]:
                         continue
-                    rel._MOCK_CROSS_MATCHES.append({
+                    stores.CROSS_CLIENT_MATCHES.append({
                         "id": str(uuid.uuid4()),
                         "firm_id": FIRM_ID,
                         "match_value": pan,
@@ -222,9 +221,9 @@ class TestCrossClientDetection:
                     new_count += 1
 
         assert new_count == 1
-        assert len(rel._MOCK_CROSS_MATCHES) == 1
-        assert rel._MOCK_CROSS_MATCHES[0]["match_value"] == shared_pan
-        assert rel._MOCK_CROSS_MATCHES[0]["client_id_a"] != rel._MOCK_CROSS_MATCHES[0]["client_id_b"]
+        assert len(stores.CROSS_CLIENT_MATCHES) == 1
+        assert stores.CROSS_CLIENT_MATCHES[0]["match_value"] == shared_pan
+        assert stores.CROSS_CLIENT_MATCHES[0]["client_id_a"] != stores.CROSS_CLIENT_MATCHES[0]["client_id_b"]
 
 
 class TestCrossClientMatchesFilter:
@@ -243,13 +242,13 @@ class TestCrossClientMatchesFilter:
         unreviewed_match = {"id": str(uuid.uuid4()), "firm_id": FIRM_ID, "entity_id": entity_id,
                              "client_id_a": CLIENT_A, "client_id_b": CLIENT_B, "match_type": "pan",
                              "reviewed": False, "created_at": "2026-06-13T00:00:00+00:00"}
-        rel._MOCK_CROSS_MATCHES.extend([reviewed_match, unreviewed_match])
+        stores.CROSS_CLIENT_MATCHES.extend([reviewed_match, unreviewed_match])
         return rel, entity_id, reviewed_match, unreviewed_match
 
     def test_default_shows_unreviewed_only(self):
         rel, _, _, unreviewed = self._seed()
         result = rel.list_cross_client_matches(entity_id=None, reviewed=None,
-                                                current_user={"firm_id": FIRM_ID})
+                                                current_user={"firm_id": FIRM_ID, "role": "Partner"})
         assert [m["id"] for m in result["data"]] == [unreviewed["id"]]
 
     def test_explicit_reviewed_false_shows_unreviewed_only(self):
@@ -257,13 +256,13 @@ class TestCrossClientMatchesFilter:
         like "no filter"."""
         rel, _, _, unreviewed = self._seed()
         result = rel.list_cross_client_matches(entity_id=None, reviewed=False,
-                                                current_user={"firm_id": FIRM_ID})
+                                                current_user={"firm_id": FIRM_ID, "role": "Partner"})
         assert [m["id"] for m in result["data"]] == [unreviewed["id"]]
 
     def test_explicit_reviewed_true_shows_reviewed_only(self):
         rel, _, reviewed, _ = self._seed()
         result = rel.list_cross_client_matches(entity_id=None, reviewed=True,
-                                                current_user={"firm_id": FIRM_ID})
+                                                current_user={"firm_id": FIRM_ID, "role": "Partner"})
         assert [m["id"] for m in result["data"]] == [reviewed["id"]]
 
     def test_entity_id_bypasses_reviewed_filter(self):
@@ -273,7 +272,7 @@ class TestCrossClientMatchesFilter:
         reviewed default."""
         rel, entity_id, reviewed, unreviewed = self._seed()
         result = rel.list_cross_client_matches(entity_id=entity_id, reviewed=None,
-                                                current_user={"firm_id": FIRM_ID})
+                                                current_user={"firm_id": FIRM_ID, "role": "Partner"})
         assert {m["id"] for m in result["data"]} == {reviewed["id"], unreviewed["id"]}
 
 
@@ -282,31 +281,29 @@ class TestSection185Loan:
 
     def test_section_185_flag_on_director_loan(self):
         """Test 5: Loan of type 'to_director' must set section_185_flagged = True."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
 
         entity = _make_entity("Director Person", "Individual", "DIREC5678D")
-        rel._MOCK_ENTITIES.append(entity)
+        stores.ENTITIES.append(entity)
 
         # ₹5,00,000 loan = 5_00_000 * 100 paise = 5_00_00_000 paise? No:
         # ₹5,00,000 = 50_000_000 paise? Let's be precise:
         # 1 rupee = 100 paise. ₹5,00,000 = 500000 rupees = 50_000_000 paise
         loan = _make_loan(CLIENT_A, entity["id"], "to_director", 50_000_000)
-        rel._MOCK_LOANS.append(loan)
+        stores.RELATED_PARTY_LOANS.append(loan)
 
-        flagged = [l for l in rel._MOCK_LOANS if l.get("section_185_flagged")]
+        flagged = [l for l in stores.RELATED_PARTY_LOANS if l.get("section_185_flagged")]
         assert len(flagged) == 1
         assert flagged[0]["loan_type"] == "to_director"
         assert flagged[0]["section_185_flagged"] is True
 
     def test_non_director_loan_not_flagged(self):
         """Test 6: Loan of type 'other' must NOT set section_185_flagged."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
 
         entity = _make_entity("Vendor Entity", "Company", "VNDOR9999V")
-        rel._MOCK_ENTITIES.append(entity)
+        stores.ENTITIES.append(entity)
 
         loan = _make_loan(CLIENT_A, entity["id"], "other", 10_000_000)
-        rel._MOCK_LOANS.append(loan)
+        stores.RELATED_PARTY_LOANS.append(loan)
 
         assert loan["section_185_flagged"] is False
 
@@ -335,7 +332,6 @@ class TestPropertyCreation:
 
     def test_create_property_with_paise(self):
         """Test 9: Property cost and rent stored in integer paise (IT Act Sec 48, Sec 23)."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
 
         # ₹50,00,000 cost = 50_00_000 * 100 = 5_00_00_00_000? No:
         # ₹50,00,000 = 5_000_000 rupees = 5_000_000 * 100 paise? No:
@@ -364,20 +360,19 @@ class TestPropertyCreation:
             "created_at": now,
             "updated_at": now,
         }
-        rel._MOCK_PROPERTIES.append(prop)
+        stores.PROPERTIES.append(prop)
 
-        stored = [p for p in rel._MOCK_PROPERTIES if p["client_id"] == CLIENT_A]
+        stored = [p for p in stores.PROPERTIES if p["client_id"] == CLIENT_A]
         assert len(stored) == 1
         assert stored[0]["cost_paise"] == cost_paise
         assert stored[0]["annual_rent_paise"] == rent_paise
 
     def test_retrieve_property_by_client(self):
         """Test 10: Filter properties by client_id."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
 
         now = "2026-06-13T00:00:00+00:00"
         for i, cid in enumerate([CLIENT_A, CLIENT_B, CLIENT_A]):
-            rel._MOCK_PROPERTIES.append({
+            stores.PROPERTIES.append({
                 "id": str(uuid.uuid4()),
                 "firm_id": FIRM_ID,
                 "client_id": cid,
@@ -392,7 +387,7 @@ class TestPropertyCreation:
                 "updated_at": now,
             })
 
-        client_a_props = [p for p in rel._MOCK_PROPERTIES if p["client_id"] == CLIENT_A]
+        client_a_props = [p for p in stores.PROPERTIES if p["client_id"] == CLIENT_A]
         assert len(client_a_props) == 2
 
 
@@ -401,20 +396,19 @@ class TestRelatedPartyReport:
 
     def test_related_party_report_includes_directors(self):
         """Test 11: Report for a client must include all Director and Shareholder roles."""
-        import routers.relationships as rel  # type: ignore  # noqa: F811
 
         entity1 = _make_entity("Director One", "Individual", "DIR001111D")
         entity2 = _make_entity("Shareholder Co", "Company", "SHR002222S")
-        rel._MOCK_ENTITIES.extend([entity1, entity2])
+        stores.ENTITIES.extend([entity1, entity2])
 
         role1 = _make_role(entity1["id"], CLIENT_A, "Director")
         role2 = _make_role(entity2["id"], CLIENT_A, "Shareholder")
         # This one belongs to a different client — should NOT appear
         role3 = _make_role(entity1["id"], CLIENT_B, "Director")
-        rel._MOCK_ENTITY_ROLES.extend([role1, role2, role3])
+        stores.ENTITY_ROLES.extend([role1, role2, role3])
 
         # Simulate report logic (mirrors router related_party_report)
-        client_roles = [r for r in rel._MOCK_ENTITY_ROLES if r.get("client_id") == CLIENT_A]
+        client_roles = [r for r in stores.ENTITY_ROLES if r.get("client_id") == CLIENT_A]
         related_party_roles = {"Director", "Shareholder", "Partner", "Trustee", "Guarantor", "related_party"}
         related_parties = [r for r in client_roles if r.get("role") in related_party_roles]
 

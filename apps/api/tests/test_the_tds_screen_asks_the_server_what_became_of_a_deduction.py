@@ -34,9 +34,11 @@ from domain.tds.deposit_state import (DEPOSITED, NIL, NOT_DEPOSITED, NOT_RECORDE
 from domain.tds.undeposited import position
 from services import tds_deposit_state_service as service
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM = "11111111-1111-4111-8111-111111111111"
 CLIENT = "22222222-2222-4222-8222-222222222222"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 OTHER_CLIENT = "33333333-3333-4333-8333-333333333333"
 OTHER_FIRM = "44444444-4444-4444-8444-444444444444"
 
@@ -591,7 +593,6 @@ def test_the_live_branch_hands_the_reader_the_firm_then_the_client(monkeypatch):
     """Every other route test runs in mock mode, which reads neither. Swapping the two ids reads nothing and answers a clean
     zero: the false 'nothing is waiting' this change exists to prevent."""
     import routers.tds_workspace as tw
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", _world)
     monkeypatch.setattr(tw, "assert_client_access", lambda user, client_id: None)
     mine = tw.deposit_state(client_id=CLIENT, current_user={"id": "u", "firm_id": FIRM, "role": "Partner"})
@@ -658,12 +659,11 @@ HEADERS = {"X-User-Email": "partner@test.com", "X-User-Role": "partner", "X-Firm
 
 @pytest.mark.usefixtures("dev_header_auth")
 def test_the_route_answers_in_mock_mode_from_the_in_memory_register(monkeypatch):
-    import routers.tds_workspace as tw
     from main import app
-    monkeypatch.setattr(tw, "_MOCK_DEDUCTIONS", {
+    stores.TDS_DEDUCTIONS.hold({
         **{r["id"]: {**r, "client_id": CLIENT, "firm_id": FIRM} for r in FIXTURE_ROWS},
         "other": {**ded("other", "2025-05-10", 99_999_00), "client_id": OTHER_CLIENT, "firm_id": FIRM}})
-    monkeypatch.setattr(tw, "_MOCK_CHALLANS", {c["id"]: {**c, "client_id": CLIENT, "firm_id": FIRM} for c in FIXTURE_CHALLANS})
+    stores.TDS_CHALLANS.hold({c["id"]: {**c, "client_id": CLIENT, "firm_id": FIRM} for c in FIXTURE_CHALLANS})
     resp = TestClient(app).get(f"/api/tds-workspace/deposit-state?client_id={CLIENT}", headers=HEADERS)
     assert resp.status_code == 200, resp.text
     body = resp.json()

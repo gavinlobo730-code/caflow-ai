@@ -16,10 +16,10 @@ import pytest
 
 from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as cos
 from services import tds_salary_deposit_closes_obligation as closer
+from tests import stores
 
 FY = "2026-27"
 
@@ -75,9 +75,9 @@ def test_an_engagement_reads_the_payment_days_only_for_payroll():
 
 @pytest.fixture
 def calendar():
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _record(start="2026-11-01", due="2026-12-07", status="Not Started", **extra):
@@ -108,7 +108,8 @@ def test_an_extended_obligation_has_its_rule_date_moved_and_the_extensions_appli
     rec = _record(due="2026-12-20", statutory_due_date="2026-12-07", due_date_extension_id="EXT1")
     cos.redate_salary_deposit_obligation("F1", "C1", "2026-11", date(2026, 12, 1))
     row = compliance_records_repo.find_by_id(rec["id"])
-    assert row["statutory_due_date"] == "2027-01-07"     # the database then drops an extension that does not reach it (838)
+    # The extension reached the old date and not the new one, so it is dropped (838) and the rule's date is the one owed.
+    assert row["due_date"] == "2027-01-07" and row["statutory_due_date"] is None
 
 
 def test_another_clients_obligation_is_not_moved(calendar):

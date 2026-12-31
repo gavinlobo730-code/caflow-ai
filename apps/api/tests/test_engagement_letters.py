@@ -16,9 +16,10 @@ Covers:
 """
 import pytest
 from fastapi import HTTPException
-from unittest.mock import patch
+from tests import stores
 
 FIRM_A = "firm-aaaa-0001"
+ITS_ROWS = {"leads": [{"id": "lead-xyz-0001", "firm_id": FIRM_A, "client_id": None}]}
 FIRM_B = "firm-bbbb-0002"
 
 USER_MANAGER_A = {
@@ -101,11 +102,15 @@ FIRM_B_TEMPLATE = {
 
 # ─── Helper: clear mock stores before each test ───────────────────────────────
 
+@pytest.fixture(autouse=True)
+def _the_mail_service_takes_every_letter(monkeypatch):
+    monkeypatch.setattr("services.email_service.send_engagement_letter", lambda **_k: (True, "mail-1"))
+
+
 def _clear_mocks():
-    from routers.engagement_letters import _MOCK_TEMPLATES, _MOCK_ENGAGEMENTS, _MOCK_EVENTS
-    _MOCK_TEMPLATES.clear()
-    _MOCK_ENGAGEMENTS.clear()
-    _MOCK_EVENTS.clear()
+    stores.ENGAGEMENT_TEMPLATES.clear()
+    stores.ENGAGEMENTS.clear()
+    stores.ENGAGEMENT_EVENTS.clear()
 
 
 # ─── Task 1: Default Template Seeding ────────────────────────────────────────
@@ -118,8 +123,7 @@ class TestDefaultTemplateSeedingMock:
 
     def test_empty_firm_gets_six_default_templates(self):
         from routers.engagement_letters import list_templates
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = list_templates(current_user=USER_MANAGER_A)
+        result = list_templates(current_user=USER_MANAGER_A)
         assert result["success"] is True
         templates = result["data"]["templates"]
         assert len(templates) == 6
@@ -131,31 +135,27 @@ class TestDefaultTemplateSeedingMock:
             "GST Compliance", "Income Tax Return", "Tax Audit",
             "ROC Compliance", "Bookkeeping", "Virtual CFO",
         }
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = list_templates(current_user=USER_MANAGER_A)
+        result = list_templates(current_user=USER_MANAGER_A)
         service_types = {t["service_type"] for t in result["data"]["templates"]}
         assert service_types == expected_types
 
     def test_seeded_templates_are_firm_scoped(self):
         from routers.engagement_letters import list_templates
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = list_templates(current_user=USER_MANAGER_A)
+        result = list_templates(current_user=USER_MANAGER_A)
         for tmpl in result["data"]["templates"]:
             assert tmpl["firm_id"] == FIRM_A
 
     def test_second_call_does_not_re_seed(self):
         from routers.engagement_letters import list_templates
-        with patch("routers.engagement_letters._db", return_value=None):
-            list_templates(current_user=USER_MANAGER_A)
-            result2 = list_templates(current_user=USER_MANAGER_A)
+        list_templates(current_user=USER_MANAGER_A)
+        result2 = list_templates(current_user=USER_MANAGER_A)
         # Should still be 6, not 12
         assert result2["data"]["total"] == 6
 
     def test_different_firm_gets_separate_seed(self):
         from routers.engagement_letters import list_templates
-        with patch("routers.engagement_letters._db", return_value=None):
-            result_a = list_templates(current_user=USER_MANAGER_A)
-            result_b = list_templates(current_user=USER_MANAGER_B)
+        result_a = list_templates(current_user=USER_MANAGER_A)
+        result_b = list_templates(current_user=USER_MANAGER_B)
         # Both firms should have 6 templates each
         assert result_a["data"]["total"] == 6
         assert result_b["data"]["total"] == 6
@@ -166,8 +166,7 @@ class TestDefaultTemplateSeedingMock:
 
     def test_seeded_templates_have_merge_fields_in_content(self):
         from routers.engagement_letters import list_templates
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = list_templates(current_user=USER_MANAGER_A)
+        result = list_templates(current_user=USER_MANAGER_A)
         for tmpl in result["data"]["templates"]:
             assert "{{client_name}}" in tmpl["content"], \
                 f"Template '{tmpl['name']}' missing {{client_name}} merge field"
@@ -186,8 +185,7 @@ class TestTemplateCRUDMock:
         from routers.engagement_letters import TemplateIn
         body = TemplateIn(name="Custom Template", service_type="Bookkeeping",
                           content="<p>Dear {{client_name}}</p>")
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = create_template(body=body, current_user=USER_MANAGER_A)
+        result = create_template(body=body, current_user=USER_MANAGER_A)
         assert result["success"] is True
         tmpl = result["data"]["template"]
         assert tmpl["name"] == "Custom Template"
@@ -200,18 +198,16 @@ class TestTemplateCRUDMock:
         from routers.engagement_letters import TemplateIn
         body = TemplateIn(name="My Template", service_type="GST Compliance",
                           content="<p>Content</p>")
-        with patch("routers.engagement_letters._db", return_value=None):
-            created = create_template(body=body, current_user=USER_MANAGER_A)
-            tmpl_id = created["data"]["template"]["id"]
-            result = get_template(template_id=tmpl_id, current_user=USER_MANAGER_A)
+        created = create_template(body=body, current_user=USER_MANAGER_A)
+        tmpl_id = created["data"]["template"]["id"]
+        result = get_template(template_id=tmpl_id, current_user=USER_MANAGER_A)
         assert result["data"]["template"]["id"] == tmpl_id
         assert result["data"]["template"]["name"] == "My Template"
 
     def test_get_nonexistent_template_returns_404(self):
         from routers.engagement_letters import get_template
-        with patch("routers.engagement_letters._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                get_template(template_id="no-such-id", current_user=USER_MANAGER_A)
+        with pytest.raises(HTTPException) as exc_info:
+            get_template(template_id="no-such-id", current_user=USER_MANAGER_A)
         assert exc_info.value.status_code == 404
 
     def test_update_template_increments_version(self):
@@ -219,27 +215,25 @@ class TestTemplateCRUDMock:
         from routers.engagement_letters import TemplateIn, TemplateUpdate
         body = TemplateIn(name="Old Name", service_type="GST Compliance",
                           content="<p>Old</p>")
-        with patch("routers.engagement_letters._db", return_value=None):
-            created = create_template(body=body, current_user=USER_MANAGER_A)
-            tmpl_id = created["data"]["template"]["id"]
-            updated = update_template(
-                template_id=tmpl_id,
-                body=TemplateUpdate(name="New Name"),
-                current_user=USER_MANAGER_A,
-            )
+        created = create_template(body=body, current_user=USER_MANAGER_A)
+        tmpl_id = created["data"]["template"]["id"]
+        updated = update_template(
+            template_id=tmpl_id,
+            body=TemplateUpdate(name="New Name"),
+            current_user=USER_MANAGER_A,
+        )
         assert updated["data"]["template"]["name"] == "New Name"
         assert updated["data"]["template"]["version"] == 2
 
     def test_update_template_not_found_returns_404(self):
         from routers.engagement_letters import update_template
         from routers.engagement_letters import TemplateUpdate
-        with patch("routers.engagement_letters._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                update_template(
-                    template_id="no-such-id",
-                    body=TemplateUpdate(name="X"),
-                    current_user=USER_MANAGER_A,
-                )
+        with pytest.raises(HTTPException) as exc_info:
+            update_template(
+                template_id="no-such-id",
+                body=TemplateUpdate(name="X"),
+                current_user=USER_MANAGER_A,
+            )
         assert exc_info.value.status_code == 404
 
     def test_soft_delete_template_hides_from_list(self):
@@ -247,20 +241,18 @@ class TestTemplateCRUDMock:
         from routers.engagement_letters import TemplateIn
         body = TemplateIn(name="To Delete", service_type="Bookkeeping",
                           content="<p>del</p>")
-        with patch("routers.engagement_letters._db", return_value=None):
-            created = create_template(body=body, current_user=USER_MANAGER_A)
-            tmpl_id = created["data"]["template"]["id"]
-            delete_result = delete_template(template_id=tmpl_id, current_user=USER_MANAGER_A)
-            list_result = list_templates(current_user=USER_MANAGER_A)
+        created = create_template(body=body, current_user=USER_MANAGER_A)
+        tmpl_id = created["data"]["template"]["id"]
+        delete_result = delete_template(template_id=tmpl_id, current_user=USER_MANAGER_A)
+        list_result = list_templates(current_user=USER_MANAGER_A)
         assert delete_result["success"] is True
         ids_in_list = [t["id"] for t in list_result["data"]["templates"]]
         assert tmpl_id not in ids_in_list
 
     def test_delete_nonexistent_template_returns_404(self):
         from routers.engagement_letters import delete_template
-        with patch("routers.engagement_letters._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                delete_template(template_id="ghost-id", current_user=USER_MANAGER_A)
+        with pytest.raises(HTTPException) as exc_info:
+            delete_template(template_id="ghost-id", current_user=USER_MANAGER_A)
         assert exc_info.value.status_code == 404
 
 
@@ -275,9 +267,8 @@ class TestEngagementCreationMock:
     def test_create_engagement_returns_draft_status(self):
         from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
-        body = EngagementIn(title="GST Filing 2026", fee_amount_paise=500000)
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = create_engagement(body=body, current_user=USER_MANAGER_A)
+        body = EngagementIn(title="GST Filing 2026", fee_amount_paise=500000, recipient_email="client@example.com")
+        result = create_engagement(body=body, current_user=USER_MANAGER_A)
         assert result["success"] is True
         eng = result["data"]["engagement"]
         assert eng["status"] == "Draft"
@@ -286,9 +277,8 @@ class TestEngagementCreationMock:
     def test_engagement_number_has_correct_format(self):
         from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
-        body = EngagementIn(title="Test Letter", fee_amount_paise=100000)
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = create_engagement(body=body, current_user=USER_MANAGER_A)
+        body = EngagementIn(title="Test Letter", fee_amount_paise=100000, recipient_email="client@example.com")
+        result = create_engagement(body=body, current_user=USER_MANAGER_A)
         eng_no = result["data"]["engagement"]["engagement_number"]
         # Format: EL-YYYY-NNNN
         parts = eng_no.split("-")
@@ -301,9 +291,8 @@ class TestEngagementCreationMock:
         """All monetary values in paise — CGST Act compliance, never float."""
         from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
-        body = EngagementIn(title="Fee Test", fee_amount_paise=1234567)
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = create_engagement(body=body, current_user=USER_MANAGER_A)
+        body = EngagementIn(title="Fee Test", fee_amount_paise=1234567, recipient_email="client@example.com")
+        result = create_engagement(body=body, current_user=USER_MANAGER_A)
         stored = result["data"]["engagement"]["fee_amount_paise"]
         assert stored == 1234567
         assert isinstance(stored, int), "fee_amount_paise must be an integer (paise), never float"
@@ -315,41 +304,37 @@ class TestEngagementCreationMock:
         tmpl_content = "<p>Dear {{client_name}}, Fee: {{engagement_fee}}</p>"
         tmpl_body = TemplateIn(name="T", service_type="GST Compliance",
                                content=tmpl_content)
-        with patch("routers.engagement_letters._db", return_value=None):
-            tmpl_result = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
-            tmpl_id = tmpl_result["data"]["template"]["id"]
-            eng_body = EngagementIn(title="Letter with Template",
-                                    fee_amount_paise=300000,
-                                    template_id=tmpl_id)
-            result = create_engagement(body=eng_body, current_user=USER_MANAGER_A)
+        tmpl_result = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
+        tmpl_id = tmpl_result["data"]["template"]["id"]
+        eng_body = EngagementIn(title="Letter with Template",
+                                fee_amount_paise=300000,
+                                template_id=tmpl_id, recipient_email="client@example.com")
+        result = create_engagement(body=eng_body, current_user=USER_MANAGER_A)
         assert result["data"]["engagement"]["content"] == tmpl_content
 
     def test_create_without_template_has_empty_content(self):
         from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
-        body = EngagementIn(title="No Template", fee_amount_paise=0)
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = create_engagement(body=body, current_user=USER_MANAGER_A)
+        body = EngagementIn(title="No Template", fee_amount_paise=0, recipient_email="client@example.com")
+        result = create_engagement(body=body, current_user=USER_MANAGER_A)
         assert result["data"]["engagement"]["content"] == ""
 
     def test_negative_fee_raises_422(self):
         from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
-        body = EngagementIn(title="Bad Fee", fee_amount_paise=-1)
-        with patch("routers.engagement_letters._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_engagement(body=body, current_user=USER_MANAGER_A)
+        body = EngagementIn(title="Bad Fee", fee_amount_paise=-1, recipient_email="client@example.com")
+        with pytest.raises(HTTPException) as exc_info:
+            create_engagement(body=body, current_user=USER_MANAGER_A)
         assert exc_info.value.status_code == 422
 
     def test_created_event_logged(self):
         """Engagement creation inserts a 'created' event into _MOCK_EVENTS."""
-        from routers.engagement_letters import create_engagement, _MOCK_EVENTS
+        from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
-        body = EngagementIn(title="Audit Trail Test", fee_amount_paise=100000)
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = create_engagement(body=body, current_user=USER_MANAGER_A)
+        body = EngagementIn(title="Audit Trail Test", fee_amount_paise=100000, recipient_email="client@example.com")
+        result = create_engagement(body=body, current_user=USER_MANAGER_A)
         eng_id = result["data"]["engagement"]["id"]
-        events = [e for e in _MOCK_EVENTS if e["engagement_id"] == eng_id]
+        events = [e for e in stores.ENGAGEMENT_EVENTS if e["engagement_id"] == eng_id]
         assert len(events) >= 1
         assert events[0]["event_type"] == "created"
 
@@ -366,7 +351,7 @@ class TestStatusTransitionsMock:
         from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
         body = EngagementIn(title="Transition Test", fee_amount_paise=250000,
-                            recipient_name="Acme Corp")
+                            recipient_name="Acme Corp", recipient_email="client@example.com")
         # If content needed, add a template first
         if content:
             from routers.engagement_letters import create_template
@@ -375,55 +360,49 @@ class TestStatusTransitionsMock:
                                    content=content)
             tmpl_result = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
             body.template_id = tmpl_result["data"]["template"]["id"]
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = create_engagement(body=body, current_user=USER_MANAGER_A)
+        result = create_engagement(body=body, current_user=USER_MANAGER_A)
         return result["data"]["engagement"]["id"]
 
     def test_generate_transitions_draft_to_generated(self):
         from routers.engagement_letters import generate_engagement
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         assert result["success"] is True
         assert result["data"]["engagement"]["status"] == "Generated"
 
     def test_generate_non_draft_raises_409(self):
         from routers.engagement_letters import generate_engagement, send_engagement
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
+        generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        with pytest.raises(HTTPException) as exc_info:
             generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            with pytest.raises(HTTPException) as exc_info:
-                generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         assert exc_info.value.status_code == 409
 
     def test_send_transitions_draft_to_sent(self):
         from routers.engagement_letters import send_engagement
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            result = send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        result = send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         assert result["data"]["engagement"]["status"] == "Sent"
         assert result["data"]["engagement"]["sent_at"] is not None
 
     def test_send_generated_to_sent_also_valid(self):
         from routers.engagement_letters import generate_engagement, send_engagement
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            result = send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        result = send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         assert result["data"]["engagement"]["status"] == "Sent"
 
     def test_sign_transitions_sent_to_signed(self):
         from routers.engagement_letters import send_engagement, sign_engagement
         from routers.engagement_letters import SignIn
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            result = sign_engagement(
-                engagement_id=eng_id,
-                body=SignIn(signed_pdf_url="https://storage.example.com/signed.pdf"),
-                current_user=USER_MANAGER_A,
-            )
+        send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        result = sign_engagement(
+            engagement_id=eng_id,
+            body=SignIn(signed_pdf_url="https://storage.example.com/signed.pdf"),
+            current_user=USER_MANAGER_A,
+        )
         eng = result["data"]["engagement"]
         assert eng["status"] == "Signed"
         assert eng["signed_at"] is not None
@@ -434,26 +413,24 @@ class TestStatusTransitionsMock:
         from routers.engagement_letters import sign_engagement
         from routers.engagement_letters import SignIn
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                sign_engagement(
-                    engagement_id=eng_id,
-                    body=SignIn(),
-                    current_user=USER_MANAGER_A,
-                )
+        with pytest.raises(HTTPException) as exc_info:
+            sign_engagement(
+                engagement_id=eng_id,
+                body=SignIn(),
+                current_user=USER_MANAGER_A,
+            )
         assert exc_info.value.status_code == 409
 
     def test_reject_transitions_sent_to_rejected(self):
         from routers.engagement_letters import send_engagement, reject_engagement
         from routers.engagement_letters import RejectIn
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            result = reject_engagement(
-                engagement_id=eng_id,
-                body=RejectIn(rejection_notes="Fee too high"),
-                current_user=USER_MANAGER_A,
-            )
+        send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        result = reject_engagement(
+            engagement_id=eng_id,
+            body=RejectIn(rejection_notes="Fee too high"),
+            current_user=USER_MANAGER_A,
+        )
         eng = result["data"]["engagement"]
         assert eng["status"] == "Rejected"
         assert eng["rejected_at"] is not None
@@ -464,13 +441,12 @@ class TestStatusTransitionsMock:
         from routers.engagement_letters import reject_engagement
         from routers.engagement_letters import RejectIn
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                reject_engagement(
-                    engagement_id=eng_id,
-                    body=RejectIn(),
-                    current_user=USER_MANAGER_A,
-                )
+        with pytest.raises(HTTPException) as exc_info:
+            reject_engagement(
+                engagement_id=eng_id,
+                body=RejectIn(),
+                current_user=USER_MANAGER_A,
+            )
         assert exc_info.value.status_code == 409
 
     def test_reject_generated_raises_409(self):
@@ -478,28 +454,26 @@ class TestStatusTransitionsMock:
         from routers.engagement_letters import generate_engagement, reject_engagement
         from routers.engagement_letters import RejectIn
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            with pytest.raises(HTTPException) as exc_info:
-                reject_engagement(
-                    engagement_id=eng_id,
-                    body=RejectIn(),
-                    current_user=USER_MANAGER_A,
-                )
+        generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        with pytest.raises(HTTPException) as exc_info:
+            reject_engagement(
+                engagement_id=eng_id,
+                body=RejectIn(),
+                current_user=USER_MANAGER_A,
+            )
         assert exc_info.value.status_code == 409
 
     def test_update_only_allowed_in_draft(self):
         from routers.engagement_letters import send_engagement, update_engagement
         from routers.engagement_letters import EngagementUpdate
         eng_id = self._create_draft()
-        with patch("routers.engagement_letters._db", return_value=None):
-            send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            with pytest.raises(HTTPException) as exc_info:
-                update_engagement(
-                    engagement_id=eng_id,
-                    body=EngagementUpdate(title="New Title"),
-                    current_user=USER_MANAGER_A,
-                )
+        send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        with pytest.raises(HTTPException) as exc_info:
+            update_engagement(
+                engagement_id=eng_id,
+                body=EngagementUpdate(title="New Title"),
+                current_user=USER_MANAGER_A,
+            )
         assert exc_info.value.status_code == 409
 
 
@@ -518,16 +492,15 @@ class TestMergeFieldRenderingMock:
             name="T", service_type="GST Compliance",
             content="<p>Dear {{client_name}},</p>",
         )
-        with patch("routers.engagement_letters._db", return_value=None):
-            tmpl = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
-            tmpl_id = tmpl["data"]["template"]["id"]
-            eng = create_engagement(
-                body=EngagementIn(title="Test", fee_amount_paise=0,
-                                  template_id=tmpl_id, recipient_name="Ravi Kumar"),
-                current_user=USER_MANAGER_A,
-            )
-            eng_id = eng["data"]["engagement"]["id"]
-            result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        tmpl = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
+        tmpl_id = tmpl["data"]["template"]["id"]
+        eng = create_engagement(
+            body=EngagementIn(title="Test", fee_amount_paise=0,
+                              template_id=tmpl_id, recipient_name="Ravi Kumar", recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        eng_id = eng["data"]["engagement"]["id"]
+        result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         content = result["data"]["rendered_content"]
         assert "Ravi Kumar" in content
         assert "{{client_name}}" not in content
@@ -543,16 +516,15 @@ class TestMergeFieldRenderingMock:
             name="T", service_type="GST Compliance",
             content="<p>Fee: {{engagement_fee}}</p>",
         )
-        with patch("routers.engagement_letters._db", return_value=None):
-            tmpl = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
-            tmpl_id = tmpl["data"]["template"]["id"]
-            eng = create_engagement(
-                body=EngagementIn(title="Fee test", fee_amount_paise=500000,
-                                  template_id=tmpl_id),
-                current_user=USER_MANAGER_A,
-            )
-            eng_id = eng["data"]["engagement"]["id"]
-            result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        tmpl = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
+        tmpl_id = tmpl["data"]["template"]["id"]
+        eng = create_engagement(
+            body=EngagementIn(title="Fee test", fee_amount_paise=500000,
+                              template_id=tmpl_id, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        eng_id = eng["data"]["engagement"]["id"]
+        result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         content = result["data"]["rendered_content"]
         assert "₹5,000" in content
         assert "{{engagement_fee}}" not in content
@@ -566,19 +538,18 @@ class TestMergeFieldRenderingMock:
             create_engagement, generate_engagement, _seed_default_templates,
         )
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            templates = _seed_default_templates(None, USER_MANAGER_A["firm_id"], None)
-            for tmpl in templates:
-                eng = create_engagement(
-                    body=EngagementIn(title="Fee test", fee_amount_paise=1_800_000,
-                                      template_id=tmpl["id"]),
-                    current_user=USER_MANAGER_A,
-                )
-                eng_id = eng["data"]["engagement"]["id"]
-                result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-                content = result["data"]["rendered_content"]
-                assert "₹₹" not in content, f"doubled rupee sign in {tmpl['name']!r}: {content}"
-                assert "₹18,000" in content, f"expected a grouped ₹18,000 in {tmpl['name']!r}: {content}"
+        templates = _seed_default_templates(stores.CURRENT, USER_MANAGER_A["firm_id"], None)
+        for tmpl in templates:
+            eng = create_engagement(
+                body=EngagementIn(title="Fee test", fee_amount_paise=1_800_000,
+                                  template_id=tmpl["id"], recipient_email="client@example.com"),
+                current_user=USER_MANAGER_A,
+            )
+            eng_id = eng["data"]["engagement"]["id"]
+            result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+            content = result["data"]["rendered_content"]
+            assert "₹₹" not in content, f"doubled rupee sign in {tmpl['name']!r}: {content}"
+            assert "₹18,000" in content, f"expected a grouped ₹18,000 in {tmpl['name']!r}: {content}"
 
     def test_generate_renders_a_human_readable_date_not_raw_iso(self):
         """{{engagement_date}} is a date a CLIENT reads in a signed document —
@@ -590,16 +561,15 @@ class TestMergeFieldRenderingMock:
             name="T", service_type="GST Compliance",
             content="<p>Date: {{engagement_date}}</p><p>Start: {{start_date}}</p>",
         )
-        with patch("routers.engagement_letters._db", return_value=None):
-            tmpl = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
-            tmpl_id = tmpl["data"]["template"]["id"]
-            eng = create_engagement(
-                body=EngagementIn(title="Date test", fee_amount_paise=0,
-                                  template_id=tmpl_id, start_date="2026-04-01"),
-                current_user=USER_MANAGER_A,
-            )
-            eng_id = eng["data"]["engagement"]["id"]
-            result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        tmpl = create_template(body=tmpl_body, current_user=USER_MANAGER_A)
+        tmpl_id = tmpl["data"]["template"]["id"]
+        eng = create_engagement(
+            body=EngagementIn(title="Date test", fee_amount_paise=0,
+                              template_id=tmpl_id, start_date="2026-04-01", recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        eng_id = eng["data"]["engagement"]["id"]
+        result = generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         content = result["data"]["rendered_content"]
         # Neither date is left as a raw YYYY-MM-DD string.
         assert not re.search(r"\d{4}-\d{2}-\d{2}", content), \
@@ -618,16 +588,15 @@ class TestMergeFieldRenderingMock:
         # "name" — a mock user with only "name" is what let this bug pass
         # review the first time.
         user = {**USER_MANAGER_A, "full_name": "CA Priya Sharma"}
-        with patch("routers.engagement_letters._db", return_value=None):
-            tmpl = create_template(body=tmpl_body, current_user=user)
-            tmpl_id = tmpl["data"]["template"]["id"]
-            eng = create_engagement(
-                body=EngagementIn(title="Partner test", fee_amount_paise=0,
-                                  template_id=tmpl_id),
-                current_user=user,
-            )
-            eng_id = eng["data"]["engagement"]["id"]
-            result = generate_engagement(engagement_id=eng_id, current_user=user)
+        tmpl = create_template(body=tmpl_body, current_user=user)
+        tmpl_id = tmpl["data"]["template"]["id"]
+        eng = create_engagement(
+            body=EngagementIn(title="Partner test", fee_amount_paise=0,
+                              template_id=tmpl_id, recipient_email="client@example.com"),
+            current_user=user,
+        )
+        eng_id = eng["data"]["engagement"]["id"]
+        result = generate_engagement(engagement_id=eng_id, current_user=user)
         content = result["data"]["rendered_content"]
         assert "CA Priya Sharma" in content
         # The client's own sign-off must never read as the staff member's
@@ -676,40 +645,37 @@ class TestFirmIsolationMock:
     def test_firm_b_cannot_get_firm_a_template(self):
         from routers.engagement_letters import create_template, get_template
         from routers.engagement_letters import TemplateIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            created = create_template(
-                body=TemplateIn(name="A's Template", service_type="GST Compliance",
-                                content="<p>A</p>"),
-                current_user=USER_MANAGER_A,
-            )
-            tmpl_id = created["data"]["template"]["id"]
-            with pytest.raises(HTTPException) as exc_info:
-                get_template(template_id=tmpl_id, current_user=USER_MANAGER_B)
+        created = create_template(
+            body=TemplateIn(name="A's Template", service_type="GST Compliance",
+                            content="<p>A</p>"),
+            current_user=USER_MANAGER_A,
+        )
+        tmpl_id = created["data"]["template"]["id"]
+        with pytest.raises(HTTPException) as exc_info:
+            get_template(template_id=tmpl_id, current_user=USER_MANAGER_B)
         assert exc_info.value.status_code == 404
 
     def test_firm_b_cannot_see_firm_a_engagement(self):
         from routers.engagement_letters import create_engagement, list_engagements
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            create_engagement(
-                body=EngagementIn(title="Firm A Letter", fee_amount_paise=100000),
-                current_user=USER_MANAGER_A,
-            )
-            result_b = list_engagements(current_user=USER_MANAGER_B)
+        create_engagement(
+            body=EngagementIn(title="Firm A Letter", fee_amount_paise=100000, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        result_b = list_engagements(status=None, client_id=None, lead_id=None, current_user=USER_MANAGER_B)
         assert result_b["data"]["total"] == 0
         assert result_b["data"]["engagements"] == []
 
     def test_firm_b_cannot_get_firm_a_engagement_by_id(self):
         from routers.engagement_letters import create_engagement, get_engagement
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            created = create_engagement(
-                body=EngagementIn(title="Firm A Only", fee_amount_paise=0),
-                current_user=USER_MANAGER_A,
-            )
-            eng_id = created["data"]["engagement"]["id"]
-            with pytest.raises(HTTPException) as exc_info:
-                get_engagement(engagement_id=eng_id, current_user=USER_MANAGER_B)
+        created = create_engagement(
+            body=EngagementIn(title="Firm A Only", fee_amount_paise=0, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        eng_id = created["data"]["engagement"]["id"]
+        with pytest.raises(HTTPException) as exc_info:
+            get_engagement(engagement_id=eng_id, current_user=USER_MANAGER_B)
         assert exc_info.value.status_code == 404
 
 
@@ -724,70 +690,64 @@ class TestAuditEventsMock:
     def _create_sent_engagement(self):
         from routers.engagement_letters import create_engagement, send_engagement
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            created = create_engagement(
-                body=EngagementIn(title="Audit Test", fee_amount_paise=100000),
-                current_user=USER_MANAGER_A,
-            )
-            eng_id = created["data"]["engagement"]["id"]
-            send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        created = create_engagement(
+            body=EngagementIn(title="Audit Test", fee_amount_paise=100000, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        eng_id = created["data"]["engagement"]["id"]
+        send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         return eng_id
 
     def test_generate_event_logged(self):
-        from routers.engagement_letters import create_engagement, generate_engagement, _MOCK_EVENTS
+        from routers.engagement_letters import create_engagement, generate_engagement
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            eng = create_engagement(
-                body=EngagementIn(title="Gen Test", fee_amount_paise=0),
-                current_user=USER_MANAGER_A,
-            )
-            eng_id = eng["data"]["engagement"]["id"]
-            generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-        events = [e for e in _MOCK_EVENTS
+        eng = create_engagement(
+            body=EngagementIn(title="Gen Test", fee_amount_paise=0, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        eng_id = eng["data"]["engagement"]["id"]
+        generate_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        events = [e for e in stores.ENGAGEMENT_EVENTS
                   if e["engagement_id"] == eng_id and e["event_type"] == "generated"]
         assert len(events) == 1
 
     def test_send_event_logged(self):
-        from routers.engagement_letters import _MOCK_EVENTS
         eng_id = self._create_sent_engagement()
-        events = [e for e in _MOCK_EVENTS
+        events = [e for e in stores.ENGAGEMENT_EVENTS
                   if e["engagement_id"] == eng_id and e["event_type"] == "sent"]
         assert len(events) == 1
 
     def test_sign_event_logged(self):
-        from routers.engagement_letters import sign_engagement, _MOCK_EVENTS
+        from routers.engagement_letters import sign_engagement
         from routers.engagement_letters import SignIn
         eng_id = self._create_sent_engagement()
-        with patch("routers.engagement_letters._db", return_value=None):
-            sign_engagement(engagement_id=eng_id, body=SignIn(),
-                            current_user=USER_MANAGER_A)
-        events = [e for e in _MOCK_EVENTS
+        sign_engagement(engagement_id=eng_id, body=SignIn(),
+                        current_user=USER_MANAGER_A)
+        events = [e for e in stores.ENGAGEMENT_EVENTS
                   if e["engagement_id"] == eng_id and e["event_type"] == "signed"]
         assert len(events) == 1
 
     def test_reject_event_logged(self):
-        from routers.engagement_letters import reject_engagement, _MOCK_EVENTS
+        from routers.engagement_letters import reject_engagement
         from routers.engagement_letters import RejectIn
         eng_id = self._create_sent_engagement()
-        with patch("routers.engagement_letters._db", return_value=None):
-            reject_engagement(engagement_id=eng_id,
-                              body=RejectIn(rejection_notes="Too expensive"),
-                              current_user=USER_MANAGER_A)
-        events = [e for e in _MOCK_EVENTS
+        reject_engagement(engagement_id=eng_id,
+                          body=RejectIn(rejection_notes="Too expensive"),
+                          current_user=USER_MANAGER_A)
+        events = [e for e in stores.ENGAGEMENT_EVENTS
                   if e["engagement_id"] == eng_id and e["event_type"] == "rejected"]
         assert len(events) == 1
 
     def test_get_engagement_returns_events(self):
         from routers.engagement_letters import create_engagement, send_engagement, get_engagement
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            created = create_engagement(
-                body=EngagementIn(title="Events test", fee_amount_paise=0),
-                current_user=USER_MANAGER_A,
-            )
-            eng_id = created["data"]["engagement"]["id"]
-            send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            result = get_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        created = create_engagement(
+            body=EngagementIn(title="Events test", fee_amount_paise=0, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        eng_id = created["data"]["engagement"]["id"]
+        send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        result = get_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
         events = result["data"]["events"]
         assert len(events) >= 2   # at minimum: created + sent
         event_types = {e["event_type"] for e in events}
@@ -806,11 +766,10 @@ class TestEngagementNumberSequenceMock:
     def test_sequential_engagement_numbers(self):
         from routers.engagement_letters import create_engagement
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            r1 = create_engagement(body=EngagementIn(title="First", fee_amount_paise=0),
-                                   current_user=USER_MANAGER_A)
-            r2 = create_engagement(body=EngagementIn(title="Second", fee_amount_paise=0),
-                                   current_user=USER_MANAGER_A)
+        r1 = create_engagement(body=EngagementIn(title="First", fee_amount_paise=0, recipient_email="client@example.com"),
+                               current_user=USER_MANAGER_A)
+        r2 = create_engagement(body=EngagementIn(title="Second", fee_amount_paise=0, recipient_email="client@example.com"),
+                               current_user=USER_MANAGER_A)
         no1 = r1["data"]["engagement"]["engagement_number"]
         no2 = r2["data"]["engagement"]["engagement_number"]
         seq1 = int(no1.split("-")[2])
@@ -829,17 +788,16 @@ class TestListEngagementsFilterMock:
     def test_filter_by_status(self):
         from routers.engagement_letters import create_engagement, send_engagement, list_engagements
         from routers.engagement_letters import EngagementIn
-        with patch("routers.engagement_letters._db", return_value=None):
-            r = create_engagement(body=EngagementIn(title="To Send", fee_amount_paise=0),
-                                  current_user=USER_MANAGER_A)
-            eng_id = r["data"]["engagement"]["id"]
-            send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
-            create_engagement(body=EngagementIn(title="Stays Draft", fee_amount_paise=0),
+        r = create_engagement(body=EngagementIn(title="To Send", fee_amount_paise=0, recipient_email="client@example.com"),
                               current_user=USER_MANAGER_A)
-            drafts = list_engagements(status="Draft", lead_id=None, client_id=None,
-                                      current_user=USER_MANAGER_A)
-            sents = list_engagements(status="Sent", lead_id=None, client_id=None,
-                                     current_user=USER_MANAGER_A)
+        eng_id = r["data"]["engagement"]["id"]
+        send_engagement(engagement_id=eng_id, current_user=USER_MANAGER_A)
+        create_engagement(body=EngagementIn(title="Stays Draft", fee_amount_paise=0, recipient_email="client@example.com"),
+                          current_user=USER_MANAGER_A)
+        drafts = list_engagements(status="Draft", lead_id=None, client_id=None,
+                                  current_user=USER_MANAGER_A)
+        sents = list_engagements(status="Sent", lead_id=None, client_id=None,
+                                 current_user=USER_MANAGER_A)
         assert drafts["data"]["total"] == 1
         assert sents["data"]["total"] == 1
         assert sents["data"]["engagements"][0]["id"] == eng_id
@@ -848,16 +806,16 @@ class TestListEngagementsFilterMock:
         from routers.engagement_letters import create_engagement, list_engagements
         from routers.engagement_letters import EngagementIn
         lead_id = "lead-xyz-0001"
-        with patch("routers.engagement_letters._db", return_value=None):
-            create_engagement(
-                body=EngagementIn(title="With Lead", fee_amount_paise=0, lead_id=lead_id),
-                current_user=USER_MANAGER_A,
-            )
-            create_engagement(
-                body=EngagementIn(title="No Lead", fee_amount_paise=0),
-                current_user=USER_MANAGER_A,
-            )
-            result = list_engagements(status=None, lead_id=lead_id, client_id=None,
-                                      current_user=USER_MANAGER_A)
+        stores.CURRENT.seed("leads", {"id": lead_id, "firm_id": USER_MANAGER_A["firm_id"], "assigned_to": USER_MANAGER_A.get("auth_user_id")})
+        create_engagement(
+            body=EngagementIn(title="With Lead", fee_amount_paise=0, lead_id=lead_id, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        create_engagement(
+            body=EngagementIn(title="No Lead", fee_amount_paise=0, recipient_email="client@example.com"),
+            current_user=USER_MANAGER_A,
+        )
+        result = list_engagements(status=None, lead_id=lead_id, client_id=None,
+                                  current_user=USER_MANAGER_A)
         assert result["data"]["total"] == 1
         assert result["data"]["engagements"][0]["lead_id"] == lead_id

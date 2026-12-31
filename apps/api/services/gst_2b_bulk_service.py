@@ -206,33 +206,6 @@ def process(db, *, firm_id: str, files: Sequence[dict],
     }
 
 
-def without_a_database(files: Sequence[dict]) -> dict:
-    """The answer in mock mode, where there is no client table to route against.
-
-    Every file is READ — a file that is not a 2B is still said to be one that is
-    not — and none is routed, matched or kept, and the row says so. It is never
-    rendered as a reconciliation: the single upload's mock branch makes the same
-    refusal for the same reason (a clean result from comparing nothing against
-    nothing is the defect the 2B reconciliation exists to end).
-    """
-    results = []
-    for f in files:
-        parsed = parse_gstr2b(f.get("raw"))
-        name = f.get("name") or ""
-        if not parsed.docdata_seen:
-            results.append(_result(name, UNREADABLE, gstin=parsed.gstin,
-                                   reason=" ".join(parsed.problems)))
-        else:
-            results.append(_result(
-                name, FAILED, gstin=parsed.gstin,
-                reason=("Running without a database: the file was read and NOT "
-                        "routed to a client or matched against any bill.")))
-    totals = {s: 0 for s in STATUSES}
-    for r in results:
-        totals[r["status"]] += 1
-    return {"results": results, "totals": totals, "needs_attention": 0}
-
-
 def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
          change_refused, created_by, timeline, done) -> dict:
     routing = gstr2b_routing.route(parsed, holders, visible)

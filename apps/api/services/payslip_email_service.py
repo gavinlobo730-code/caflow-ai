@@ -15,7 +15,6 @@ guard.
 from __future__ import annotations
 
 import logging
-import os
 import threading
 from functools import partial
 from typing import Optional
@@ -31,7 +30,6 @@ from domain.payroll.run_status import PAYROLL_RELEASED
 from services import email_outbox_service, email_service, practice_mail_service as mail
 
 _logger = logging.getLogger("caflow.payslip_email")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _db = db_provider.service_db
 
 _RUNNING: set[str] = set()
@@ -102,8 +100,6 @@ def _view(loaded: dict, run_id: str) -> dict:
 
 def standing(firm_id: str, run_id: str) -> Optional[dict]:
     """How the emails of a run's current release stand, employee by employee. None for a run that is not the firm's."""
-    if _USE_MOCK:
-        return _view({}, run_id)
     loaded = _load(firm_id, run_id)
     return None if loaded is None else _view(loaded, run_id)
 
@@ -122,8 +118,6 @@ def _tell(employee: dict, employer: str, label: str, url: str, reply_to: Optiona
 def send(firm_id: str, run_id: str) -> Optional[dict]:
     """Email every employee of the run's current release who is to be told and has not been, then answer how it stands. Sends nobody a
     second email for one release, so it is the first send and the retry alike. None for a run that is not the firm's."""
-    if _USE_MOCK:
-        return _view({}, run_id)
     loaded = _load(firm_id, run_id)
     if loaded is None:
         return None
@@ -167,8 +161,6 @@ def announce_release(firm_id: str, run_id: str) -> None:
 def still_wanted(firm_id: str, address: str) -> bool:
     """Asked again as a queued mail is about to go, because it may have waited hours: does any employee of the firm with this address
     still use the portal and still want the email? One person may work for two of the firm's clients under one address."""
-    if _USE_MOCK:
-        return True
     rows = (_db().table("payroll_employees").select("id, email, portal_enabled, auth_user_id, payslip_email_enabled")
             .eq("firm_id", firm_id).ilike("email", address.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))
             .execute().data) or []

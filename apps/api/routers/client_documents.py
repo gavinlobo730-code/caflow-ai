@@ -40,7 +40,6 @@ Partner-only delete) are asked of the file as well as the checks above.
 from __future__ import annotations
 
 import logging
-import os
 import uuid
 from datetime import date
 from typing import Annotated, Optional
@@ -51,7 +50,6 @@ from pydantic import BaseModel
 from core import db_provider
 from core.authz import assert_client_access, can_access_client, effective_client_ids
 from core.db_paging import fetch_all
-from core.ist_clock import ist_now
 from core.observability import capture_soft_failure
 from core.permissions import rbac
 from core.storage_door import storage_folder
@@ -70,7 +68,6 @@ from services import personal_data_access
 router = APIRouter(prefix="/api/client-documents", tags=["documents"])
 _logger = logging.getLogger("caflow.client_documents")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 BUCKET = "Documents"
 
@@ -102,11 +99,8 @@ def _references(db, firm_id: str, doc_id: str):
          .eq("firm_id", firm_id).eq("evidence_document_id", doc_id).limit(1)),
     )
 
-_MOCK_ROWS: list[dict] = store_reads.MOCK_ROWS
-
-
 def _db():
-    return None if _USE_MOCK else db_provider.request_db()
+    return db_provider.request_db()
 
 
 def _storage(firm_id: str, client_id: str):
@@ -142,17 +136,14 @@ def _own_row(current_user: dict, doc_id: str) -> dict:
     One fixed 404 covers a missing id, another firm's and an unassigned client's, so the answer is not an existence
     oracle (`routers/documents._assert_document_scope` says the same)."""
     db = _db()
-    if db is None:
-        row = next((r for r in _MOCK_ROWS if r["id"] == doc_id and not r.get("deleted_at")), None)
-    else:
-        # The columns a screen is given, plus the firm to check. They are spelled out in each query and not held in a
-        # constant, so the column-existence guard can read every one of them against the real schema. A deleted document
-        # (POST-B-017) is not found here: it is not opened, versioned or deleted again, only restored.
-        res = (privileged_for(db).table("client_documents").select(
-            "id, client_id, firm_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
-            "financial_year, uploaded_by, version, parent_document_id, folder, created_at")
-            .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).is_("deleted_at", "null").execute())
-        row = (res.data or [None])[0]
+    # The columns a screen is given, plus the firm to check. They are spelled out in each query and not held in a
+    # constant, so the column-existence guard can read every one of them against the real schema. A deleted document
+    # (POST-B-017) is not found here: it is not opened, versioned or deleted again, only restored.
+    res = (privileged_for(db).table("client_documents").select(
+        "id, client_id, firm_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
+        "financial_year, uploaded_by, version, parent_document_id, folder, created_at")
+        .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).is_("deleted_at", "null").execute())
+    row = (res.data or [None])[0]
     if not row or row.get("firm_id") != current_user["firm_id"] or not can_access_client(current_user, row.get("client_id")):
         raise HTTPException(status_code=404, detail="Document not found")
     return row
@@ -165,7 +156,7 @@ SIGN_BATCH = 200
 
 def _sign_many(firm_id: str, client_id: str, paths: list[str], seconds: int) -> dict[str, str]:
     """path -> signed link, in batches. A path that could not be signed is simply absent."""
-    if not paths or _USE_MOCK:
+    if not paths:
         return {}
     store = _storage(firm_id, client_id)
     links: dict[str, str] = {}
@@ -214,17 +205,13 @@ def list_client_documents(
     the answer says how many, so a page of dead buttons is not shown as a page of working ones."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        rows = [dict(r) for r in _MOCK_ROWS if r["client_id"] == client_id and r["firm_id"] == current_user["firm_id"]
-                and not r.get("deleted_at")]
-    else:
-        firm_id = current_user["firm_id"]
-        rows = fetch_all(
-            lambda: privileged_for(db).table("client_documents").select(
-                "id, client_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
-                "financial_year, uploaded_by, version, parent_document_id, folder, created_at")
-            .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),
-            "id", label="client_documents")
+    firm_id = current_user["firm_id"]
+    rows = fetch_all(
+        lambda: privileged_for(db).table("client_documents").select(
+            "id, client_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
+            "financial_year, uploaded_by, version, parent_document_id, folder, created_at")
+        .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),
+        "id", label="client_documents")
     rows = [_public(r) for r in rows]
     rows.sort(key=lambda r: str(r.get("id") or ""))
     rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
@@ -257,7 +244,7 @@ def list_firm_documents(current_user: dict = Depends(rbac("document", "read"))):
     """Every document of every client the caller reaches, newest first: the practice's Documents page (POST-B-303). Narrowed in the statement to the
     caller's own clients, and the practice's own documents are not in it. A link is asked for when somebody opens one."""
     db, firm_id = _db(), current_user["firm_id"]
-    rows = store_reads.for_clients(db, firm_id, effective_client_ids(current_user), without=get_internal_client_id(firm_id), mock_rows=_MOCK_ROWS)
+    rows = store_reads.for_clients(db, firm_id, effective_client_ids(current_user), without=get_internal_client_id(firm_id))
     return api_response(True, {"documents": [_public(r) for r in rows], "returned": len(rows),
                                "categories": doc_types.vocabulary(db, firm_id), "max_upload_bytes": MAX_BYTES})
 
@@ -307,25 +294,6 @@ def upload_client_document(
                     f"{uuid.uuid4()}_{accepted.storage_name}")
     digest = store_reads.fingerprint(accepted.content)
     db = _db()
-    if db is None:
-        # The mock branch's row, and the shape the live INSERT below writes. They are deliberately two literals, as in
-        # routers/shared_reports.py: `tests/test_backend_columns_exist_pg.py` reads the source for the columns it names, an
-        # insert whose payload is a NAME is invisible to it, and `test_the_two_payload_literals_do_not_drift` holds them
-        # in step.
-        row = {
-            "id": str(uuid.uuid4()), "created_at": ist_now().isoformat(),
-            "firm_id": firm_id, "client_id": client_id, "file_name": accepted.display_name, "description": label,
-            "doc_type": doc_type, "file_path": storage_path, "file_size": len(accepted.content),
-            "mime_type": accepted.content_type, "expiry_date": expiry, "version": version,
-            "parent_document_id": parent_id, "uploaded_by": current_user.get("id"),
-            "financial_year": financial_year or None,
-            "folder": filed_in,
-            "content_sha256": digest,
-        }
-        _MOCK_ROWS.append(row)
-        # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
-        workflow_events.document_uploaded(firm_id, client_id, row, doc_type)
-        return api_response(True, {"document": _public(row), "same_file_as": _same_file(None, firm_id, client_id, digest, row["id"])})
 
     store = _storage(firm_id, client_id)
     stored = store.upload(
@@ -373,8 +341,6 @@ def client_document_link(
 ):
     """A signed link to one document, minted now. Stored links expire, so nothing keeps one."""
     row = _own_row(current_user, doc_id)
-    if _USE_MOCK:
-        return api_response(True, {"download_url": None})
     if not _owns_path(current_user["firm_id"], row["client_id"], row.get("file_path")):
         raise HTTPException(status_code=502, detail="The link to this document could not be made. Please try again.")
     links = _sign_many(current_user["firm_id"], row["client_id"], [row["file_path"]], LINK_SECONDS)
@@ -399,11 +365,6 @@ def delete_client_document(
     of a deleted document goes only after the keeping window, which waits on the owner's list (S3)."""
     row = _own_row(current_user, doc_id)
     db = _db()
-    if db is None:
-        for r in _MOCK_ROWS:
-            if r["id"] == doc_id:
-                r["deleted_at"], r["deleted_by"] = _now_instant(), current_user.get("id")
-        return api_response(True, {"deleted": True, "restorable": True})
 
     for what, query in _references(db, current_user["firm_id"], doc_id):
         try:
@@ -474,14 +435,9 @@ def update_client_document(
         raise HTTPException(status_code=422, detail="Nothing to change was sent.")
     ids = _versions_of(current_user, row)
     db = _db()
-    if db is None:
-        for r in _MOCK_ROWS:
-            if str(r["id"]) in ids and r["firm_id"] == current_user["firm_id"]:
-                r.update(changes)
-    else:
-        (privileged_for(db).table("client_documents").update(changes)
-         .in_("id", ids).eq("firm_id", current_user["firm_id"]).eq("client_id", row["client_id"])
-         .is_("deleted_at", "null").execute())
+    (privileged_for(db).table("client_documents").update(changes)
+     .in_("id", ids).eq("firm_id", current_user["firm_id"]).eq("client_id", row["client_id"])
+     .is_("deleted_at", "null").execute())
     _audit(current_user, doc_id, "update",
            old={k: row.get(k) for k in changes}, new={**changes, "versions_changed": len(ids)})
     return api_response(True, {"document": _public({**row, **changes}), "versions_changed": len(ids)})
@@ -509,7 +465,7 @@ def add_document_type(body: DocumentTypeIn, current_user: dict = Depends(rbac("d
 @router.delete("/types/{type_id}")
 def remove_document_type(type_id: str, current_user: dict = Depends(rbac("document", "write"))):
     """Remove one of the firm's own types; a type documents are filed under is refused with how many."""
-    gone = doc_types.remove(_db(), current_user, type_id, _MOCK_ROWS)
+    gone = doc_types.remove(_db(), current_user, type_id)
     log_event(current_user["firm_id"], "client_document_type", type_id, "delete",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"), old_data={"name": gone.get("name")})
     return api_response(True, {"removed": gone})
@@ -524,17 +480,13 @@ def list_deleted_client_documents(
     Asks the permission a delete asks (`document:delete`), because restoring undoes one."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        rows = [dict(r) for r in _MOCK_ROWS if r["client_id"] == client_id and r["firm_id"] == current_user["firm_id"]
-                and r.get("deleted_at")]
-    else:
-        firm_id = current_user["firm_id"]
-        rows = fetch_all(
-            lambda: privileged_for(db).table("client_documents").select(
-                "id, client_id, file_name, description, doc_type, file_size, mime_type, financial_year, version, created_at, "
-                "deleted_at, deleted_by")
-            .eq("firm_id", firm_id).eq("client_id", client_id).not_.is_("deleted_at", "null"),
-            "id", label="client_documents.deleted")
+    firm_id = current_user["firm_id"]
+    rows = fetch_all(
+        lambda: privileged_for(db).table("client_documents").select(
+            "id, client_id, file_name, description, doc_type, file_size, mime_type, financial_year, version, created_at, "
+            "deleted_at, deleted_by")
+        .eq("firm_id", firm_id).eq("client_id", client_id).not_.is_("deleted_at", "null"),
+        "id", label="client_documents.deleted")
     names = _member_names(db, current_user["firm_id"], {r.get("deleted_by") for r in rows})
     out = []
     for r in rows:
@@ -554,13 +506,6 @@ def restore_client_document(
     """Restore a deleted document: it is live again, in every list and (where it was shared) in the client's portal. Partner only,
     the permission a delete asks. One fixed 404 covers a missing id, a live document, another firm's and an unassigned client's."""
     db = _db()
-    if db is None:
-        row = next((r for r in _MOCK_ROWS if r["id"] == doc_id and r["firm_id"] == current_user["firm_id"] and r.get("deleted_at")),
-                   None)
-        if not row or not can_access_client(current_user, row.get("client_id")):
-            raise HTTPException(status_code=404, detail="Deleted document not found")
-        row["deleted_at"], row["deleted_by"] = None, None
-        return api_response(True, {"restored": True})
     found = (privileged_for(db).table("client_documents").select("id, client_id, file_name")
              .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).not_.is_("deleted_at", "null").limit(1).execute().data) or []
     if not found or not can_access_client(current_user, found[0].get("client_id")):
@@ -578,7 +523,7 @@ def _member_names(db, firm_id: str, ids: set) -> dict:
     """{users.id: full name} for the members who deleted the documents listed, in one query. A member no longer on the books is
     absent, and the screen says the name is not recorded."""
     wanted = sorted(i for i in ids if i)
-    if db is None or not wanted:
+    if not wanted:
         return {}
     rows = (db.table("users").select("id, full_name").eq("firm_id", firm_id).in_("id", wanted).execute().data) or []
     return {r["id"]: r.get("full_name") for r in rows}
@@ -605,13 +550,10 @@ def _versions_of(current_user: dict, row: dict) -> list[str]:
     within its own client. A rename, a move or a new type applies to all of them, so the history stays one document."""
     db = _db()
     firm_id, client_id = current_user["firm_id"], row["client_id"]
-    if db is None:
-        rows = [r for r in _MOCK_ROWS if r["firm_id"] == firm_id and r["client_id"] == client_id and not r.get("deleted_at")]
-    else:
-        rows = fetch_all(
-            lambda: privileged_for(db).table("client_documents").select("id, parent_document_id")
-            .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),
-            "id", label="client_documents.versions")
+    rows = fetch_all(
+        lambda: privileged_for(db).table("client_documents").select("id, parent_document_id")
+        .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),
+        "id", label="client_documents.versions")
     linked: dict[str, set[str]] = {}
     for r in rows:
         rid, parent = str(r.get("id")), r.get("parent_document_id")
@@ -647,7 +589,7 @@ def _same_file(db, firm_id: str, client_id: str, digest: str, doc_id) -> list[di
     """The client's other live documents holding this very file (POST-B-329). The upload has succeeded by now, so a read that fails is reported and
     answers with none."""
     try:
-        return store_reads.same_content(db, firm_id, client_id, digest, but_not=doc_id, mock_rows=_MOCK_ROWS)
+        return store_reads.same_content(db, firm_id, client_id, digest, but_not=doc_id)
     except Exception as exc:  # noqa: BLE001 - a warning that could not be worked out must not look like a failed upload
         capture_soft_failure(exc, operation="client_documents.same_file")
         return []

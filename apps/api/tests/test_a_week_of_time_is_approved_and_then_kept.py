@@ -38,8 +38,8 @@ def world(monkeypatch, dev_header_auth):
               _entry("e-old", "2026-12-15"), _entry("e-ravi", user=RAVI, client_id=UNREACHED), _entry("e-other", firm_id="firm-002")):
         db.seed("time_entries", e)
     monkeypatch.setattr(svc.db_provider, "request_db_or_503", lambda _why: db)
-    monkeypatch.setattr(svc.db_provider, "request_db_or_none", lambda: db)
-    monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: None)
+    monkeypatch.setattr(svc.db_provider, "request_db", lambda: db)
+    monkeypatch.setattr(svc.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(svc.db_provider, "privileged_for", lambda d: d)
     import repositories.time_tracking_repository as repo
     monkeypatch.setattr(repo, "_get_db", lambda: db)

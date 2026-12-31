@@ -10,7 +10,6 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
-import domain.portal_service as portal_store
 from core import db_provider
 from core.ist_clock import ist_today
 from domain import compliance_names
@@ -29,13 +28,10 @@ def request_document(firm_id: str, client_id: str, params: dict, run: dict) -> d
     days = params.get("due_in_days")
     due = run["due_day"] or ((ist_today() + timedelta(days=int(days))).isoformat() if days is not None else None)
     title, description = str(params["title"]).strip(), str(params.get("description") or "").strip() or None
-    db = db_provider.service_db_or_none()
-    if db is None:
-        row = portal_store.create_document_request(firm_id=firm_id, client_id=client_id, title=title, description=description, due_date=due)
-    else:
-        row = {"id": str(uuid.uuid4()), "firm_id": firm_id, "client_id": client_id, "requested_by": None, "title": title, "description": description, "due_date": due,
-               "is_urgent": False, "status": "pending", "fulfilled_at": None, "created_at": datetime.now(timezone.utc).isoformat()}
-        row = (db.table("document_requests").insert(row).execute().data or [row])[0]
+    db = db_provider.service_db()
+    row = {"id": str(uuid.uuid4()), "firm_id": firm_id, "client_id": client_id, "requested_by": None, "title": title, "description": description, "due_date": due,
+           "is_urgent": False, "status": "pending", "fulfilled_at": None, "created_at": datetime.now(timezone.utc).isoformat()}
+    row = (db.table("document_requests").insert(row).execute().data or [row])[0]
     told = portal_notice_service.document_requested(firm_id, client_id, row)
     return {"document_request_id": row["id"], "document_request_ids": [*(run["context"].get("document_request_ids") or []), row["id"]],
             "asked_for": title, "contacts_told": told["emailed"], "not_told_because": told["reason"]}
@@ -68,8 +64,8 @@ def email_client(firm_id: str, client_id: str, params: dict, run: dict) -> dict:
 def _deadline_is_open(firm_id: str, _client_id: Optional[str], run: dict) -> bool:
     """Whether the obligation that started the run is still to be filed. One no longer on the calendar is not: there is nothing left to chase."""
     obligation = (run["instance"].get("trigger_data") or {}).get("obligation_id")
-    db = db_provider.service_db_or_none()
-    if db is None or not obligation:
+    db = db_provider.service_db()
+    if not obligation:
         return False
     rows = (db.table("compliance_records").select("status").eq("id", obligation).eq("firm_id", firm_id).is_("deleted_at", "null").limit(1).execute().data) or []
     return bool(rows) and rows[0].get("status") not in SETTLED
@@ -79,9 +75,7 @@ def _document_is_awaited(firm_id: str, _client_id: Optional[str], run: dict) -> 
     asked = list(run["context"].get("document_request_ids") or [])
     if not asked:
         return False
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return any((portal_store.get_document_request(i) or {}).get("status") == "pending" for i in asked)
+    db = db_provider.service_db()
     return bool(db.table("document_requests").select("id").eq("firm_id", firm_id).in_("id", asked).eq("status", "pending").limit(1).execute().data)
 
 

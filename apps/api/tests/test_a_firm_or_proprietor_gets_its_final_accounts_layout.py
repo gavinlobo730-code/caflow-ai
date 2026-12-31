@@ -13,6 +13,8 @@ import pytest
 from domain.reporting import non_corporate as nc
 from domain.reporting.year_end_lines import PL_EXCEPTIONAL_LINES, PL_EXPENSE_LINES, PL_INCOME_LINES, PL_TAX_LINES
 
+ITS_CLIENTS = {"f-1": ["c-1"], "firm-1": ["client-1"]}
+
 
 def acct(aid, line, paise, *, opening=0, dr=0, cr=0):
     return {"account_id": aid, "schedule_line": line, "balance_paise": paise, "opening_paise": opening,
@@ -173,14 +175,6 @@ def partner():
     app.dependency_overrides.pop(get_current_user, None)
 
 
-def test_the_route_serves_the_layout_in_mock_mode(partner):
-    r = partner.get("/api/accounting/final-accounts", params={"fy": "2026-27", "client_id": "c-1"})
-    assert r.status_code == 200, r.text
-    data = r.json()["data"]
-    assert (data["kind"], data["financial_year"], data["from"], data["to"]) == ("partnership", "2026-27", "2026-04-01", "2027-03-31")
-    assert data["appropriation"]["balance_paise"] == data["profit_for_the_year_paise"]
-
-
 def test_the_route_refuses_what_is_not_a_year_or_names_no_client(partner):
     assert partner.get("/api/accounting/final-accounts", params={"fy": "2026-28", "client_id": "c-1"}).status_code == 422
     assert partner.get("/api/accounting/final-accounts", params={"client_id": "c-1"}).status_code == 422
@@ -206,6 +200,7 @@ def test_a_company_is_refused_in_words(monkeypatch):
             return _Q()
 
     monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: _DB())
+    monkeypatch.setattr(svc.db_provider, "service_db", lambda: _DB())
     with pytest.raises(HTTPException) as e:
         svc.layout("firm-1", "client-1", "2026-27")
     assert e.value.status_code == 422 and "Schedule III" in e.value.detail

@@ -27,10 +27,10 @@ from datetime import date, timedelta
 
 import pytest
 
-import mock_data
 import services.compliance_obligation_service as cos
 import services.internal_client_service as ics
 from repositories.compliance_records_repository import compliance_records_repo
+from tests import stores
 
 API = pathlib.Path(__file__).resolve().parents[1]
 FIRM = "firm-own-payroll"
@@ -42,12 +42,12 @@ FY = "2026-27"
 @pytest.fixture
 def practice(monkeypatch):
     """A firm whose practice is PRACTICE and has staff on its own payroll, with the compliance store put back afterwards."""
-    kept = list(mock_data.MOCK_COMPLIANCE_RECORDS)
+    kept = list(stores.COMPLIANCE_RECORDS_ROWS)
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(cos, "_the_practice_with_staff_on_its_payroll", lambda firm_id: PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(cos, "_audit_timeline_generate", lambda *a, **k: None)
     yield
-    mock_data.MOCK_COMPLIANCE_RECORDS[:] = kept
+    stores.COMPLIANCE_RECORDS_ROWS[:] = kept
 
 
 def _row(client_id, due, status="Not Started", **more):

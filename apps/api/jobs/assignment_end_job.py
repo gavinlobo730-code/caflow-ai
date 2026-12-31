@@ -40,9 +40,7 @@ LOOK_BACK_DAYS = 7
 def run_for_firm(firm_id: str, *, today: Optional[date] = None) -> dict:
     """Tell whoever is due to be told tonight. Answers what was read and said."""
     out = {"with_a_last_day_near": 0, "members_told": 0, "partners_told": 0}
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return out
+    db = db_provider.service_db()
     day = today or ist_today()
     rows = _ending(db, firm_id, day)
     out["with_a_last_day_near"] = len(rows)

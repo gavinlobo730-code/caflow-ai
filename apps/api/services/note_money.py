@@ -122,8 +122,8 @@ def _reverse_charge(kind: NoteKind, document: Optional[Mapping[str, Any]], said:
 
 
 def _document(db: Any, kind: NoteKind, document_id: Any, firm_id: str, client_id: str) -> tuple[Optional[dict], DocumentCurrency]:
-    """The document and its frozen currency. `db` is None in mock mode, where there is nothing to read one from."""
-    found = document_of(db, kind, str(document_id), firm_id=firm_id, client_id=client_id) if db is not None and document_id else None
+    """The document and its frozen currency. `db` is None with no database, where there is nothing to read one from."""
+    found = document_of(db, kind, str(document_id), firm_id=firm_id, client_id=client_id) if document_id else None
     return found, document_currency_from_row(db, found) if found is not None else identity_currency()
 
 

@@ -37,6 +37,7 @@ from fastapi import HTTPException
 import routers.tds_workspace as tw
 import routers.tds as td
 from tests._route_answer import answer
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -116,7 +117,7 @@ def test_creating_a_challan_in_another_clients_books_is_refused(deny):
             client_id=THEIRS, bsr_code="0510308", challan_date="2026-01-05",
             amount_paise=100000, challan_no="12345", section="194A",
             financial_year="2025-26", quarter="Q3"), current_user=USER)
-    assert THEIRS not in tw._MOCK_CHALLANS
+    assert THEIRS not in stores.TDS_CHALLANS
 
 
 def test_creating_a_return_in_another_clients_books_is_refused(deny):
@@ -142,7 +143,7 @@ def test_recording_a_section_197_certificate_for_another_clients_supplier_is_ref
         tw.record_lower_deduction_certificate(tw.LowerDeductionCertificateRequest(
             client_id=THEIRS, vendor_id="V-1", section="194C", certificate_no="N-1", rate_bps=50,
             valid_from=date(2026, 4, 1), valid_to=date(2027, 3, 31), ceiling_paise=100000), current_user=USER)
-    assert not tw._MOCK_LOWER_DEDUCTION
+    assert not stores.TDS_LOWER_DEDUCTION_CERTIFICATES
 
 
 def test_uploading_form26as_against_another_client_is_refused(deny):
@@ -157,16 +158,15 @@ def test_uploading_form26as_against_another_client_is_refused(deny):
 
 @pytest.fixture
 def rows(monkeypatch):
-    """Seeded mock stores. These handlers read the module-level dicts when
-    SUPABASE_URL is unset, which is the path the test suite runs on."""
-    monkeypatch.setitem(tw._MOCK_CHALLANS, "CH-MINE",
-                        {"id": "CH-MINE", "client_id": MINE, "total_paise": 100})
-    monkeypatch.setitem(tw._MOCK_CHALLANS, "CH-THEIRS",
-                        {"id": "CH-THEIRS", "client_id": THEIRS, "total_paise": 999})
-    monkeypatch.setitem(tw._MOCK_RETURNS, "R-MINE",
-                        {"id": "R-MINE", "client_id": MINE, "status": "ca_approved"})
-    monkeypatch.setitem(tw._MOCK_RETURNS, "R-THEIRS",
-                        {"id": "R-THEIRS", "client_id": THEIRS, "status": "ca_approved"})
+    """A challan and a return of each client."""
+    monkeypatch.setitem(stores.TDS_CHALLANS, "CH-MINE",
+                        {"id": "CH-MINE", "firm_id": FIRM, "client_id": MINE, "total_paise": 100})
+    monkeypatch.setitem(stores.TDS_CHALLANS, "CH-THEIRS",
+                        {"id": "CH-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "total_paise": 999})
+    monkeypatch.setitem(stores.TDS_RETURNS, "R-MINE",
+                        {"id": "R-MINE", "firm_id": FIRM, "client_id": MINE, "status": "ca_approved"})
+    monkeypatch.setitem(stores.TDS_RETURNS, "R-THEIRS",
+                        {"id": "R-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "status": "ca_approved"})
 
 
 # ── Marking a return FILED is the write that matters most ────────────────────
@@ -188,15 +188,15 @@ def test_another_clients_return_cannot_be_marked_filed(rows, deny, monkeypatch):
     out = answer(tw.update_return_status, "R-THEIRS", _file_it("R-THEIRS"), current_user=USER)
     assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Not found"
-    assert tw._MOCK_RETURNS["R-THEIRS"].get("prn") is None, "the PRN was written anyway"
-    assert tw._MOCK_RETURNS["R-THEIRS"]["status"] == "ca_approved"
+    assert stores.TDS_RETURNS["R-THEIRS"].get("prn") is None, "the PRN was written anyway"
+    assert stores.TDS_RETURNS["R-THEIRS"]["status"] == "ca_approved"
 
 
 def test_your_own_return_can_still_be_marked_filed(rows, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
     out = answer(tw.update_return_status, "R-MINE", _file_it("R-MINE"), current_user=USER)
     assert out["success"] is True
-    assert tw._MOCK_RETURNS["R-MINE"]["prn"] == "PRN-999"
+    assert stores.TDS_RETURNS["R-MINE"]["prn"] == "PRN-999"
 
 
 def test_a_return_that_does_not_exist_looks_the_same_as_a_forbidden_one(rows, deny,
@@ -262,7 +262,6 @@ def live_db(monkeypatch):
         {"id": "R-MINE", "firm_id": FIRM, "client_id": MINE, "status": "ca_approved"},
         {"id": "R-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "status": "ca_approved"},
     ])
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     return db
 

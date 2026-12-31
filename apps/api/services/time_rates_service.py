@@ -14,24 +14,12 @@ and is never a price.
 """
 from __future__ import annotations
 
-import os
 from typing import Optional
 
 from fastapi import HTTPException
 
 from domain.billing import time_rate as rule
 from core import db_provider
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# Mock stores (mock/dev mode only).
-MOCK_USER_RATES: dict[str, Optional[int]] = {}
-MOCK_ENGAGEMENTS: list[dict] = []
-
-
-def reset_mock_stores() -> None:  # test helper
-    MOCK_USER_RATES.clear()
-    MOCK_ENGAGEMENTS.clear()
 
 
 _db = db_provider.service_db
@@ -55,9 +43,6 @@ def check_rate(rate: object) -> Optional[int]:
 # ── engagements ──────────────────────────────────────────────────────────────
 
 def engagements_for_client(firm_id: str, client_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return [e for e in MOCK_ENGAGEMENTS
-                if e.get("firm_id") == firm_id and e.get("client_id") == client_id]
     return ((_db().table("fee_engagements")
              .select("id, client_id, service_type, status, billable_rate_paise")
              .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -77,9 +62,6 @@ def engagement_choices(firm_id: str, client_id: str) -> dict:
 
 
 def _engagement(firm_id: str, engagement_id: str) -> Optional[dict]:
-    if _USE_MOCK:
-        return next((e for e in MOCK_ENGAGEMENTS
-                     if str(e.get("id")) == str(engagement_id) and e.get("firm_id") == firm_id), None)
     rows = (_db().table("fee_engagements")
             .select("id, client_id, service_type, status, billable_rate_paise")
             .eq("firm_id", firm_id).eq("id", engagement_id).limit(1).execute().data) or []
@@ -89,8 +71,6 @@ def _engagement(firm_id: str, engagement_id: str) -> Optional[dict]:
 def user_rate(firm_id: str, user_id: str) -> Optional[int]:
     if not user_id:
         return None
-    if _USE_MOCK:
-        return MOCK_USER_RATES.get(str(user_id))
     rows = (_db().table("users").select("default_billable_rate_paise")
             .eq("firm_id", firm_id).eq("id", user_id).limit(1).execute().data) or []
     return rule.clean_rate(rows[0].get("default_billable_rate_paise")) if rows else None
@@ -149,9 +129,6 @@ def resolve_for_entry(firm_id: str, user_id: str, client_id: Optional[str],
 # ── setting the two rates ────────────────────────────────────────────────────
 
 def list_staff_rates(firm_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return [{"user_id": u, "default_billable_rate_paise": r}
-                for u, r in MOCK_USER_RATES.items()]
     rows = (_db().table("users")
             .select("id, full_name, email, role, is_active, default_billable_rate_paise")
             .eq("firm_id", firm_id).is_("deleted_at", None).order("full_name").execute().data) or []
@@ -164,9 +141,6 @@ def list_staff_rates(firm_id: str) -> list[dict]:
 def set_staff_rate(firm_id: str, user_id: str, rate: object) -> dict:
     """Set (or, with None, clear) a person's default billing rate."""
     cleaned = check_rate(rate)
-    if _USE_MOCK:
-        MOCK_USER_RATES[str(user_id)] = cleaned
-        return {"user_id": user_id, "default_billable_rate_paise": cleaned}
     res = (_db().table("users").update({"default_billable_rate_paise": cleaned})
            .eq("firm_id", firm_id).eq("id", user_id).execute())
     if not res.data:
@@ -178,12 +152,6 @@ def set_staff_rate(firm_id: str, user_id: str, rate: object) -> dict:
 def set_engagement_rate(firm_id: str, engagement_id: str, rate: object) -> dict:
     """Set (or clear) the billing-rate OVERRIDE of one fee engagement."""
     cleaned = check_rate(rate)
-    if _USE_MOCK:
-        e = _engagement(firm_id, engagement_id)
-        if not e:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        e["billable_rate_paise"] = cleaned
-        return {"engagement_id": engagement_id, "billable_rate_paise": cleaned}
     res = (_db().table("fee_engagements").update({"billable_rate_paise": cleaned})
            .eq("firm_id", firm_id).eq("id", engagement_id).execute())
     if not res.data:

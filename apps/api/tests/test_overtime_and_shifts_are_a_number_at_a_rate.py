@@ -18,6 +18,7 @@ from tests.e2e_harness import FakeDB
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "labour-codes"
 FIRM, CLIENT, MONTH = "F1", "C1", "2026-11"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@f1.test"}
 
 

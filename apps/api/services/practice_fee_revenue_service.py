@@ -52,9 +52,9 @@ def fee_revenue(firm_id: str, date_from: str, date_to: str) -> FeeRevenue:
     """Both places, for `date_from`..`date_to` inclusive. A failed read raises: half a revenue figure is not a figure."""
     earlier = fee_sources.tagged(invoice_repo.fee_revenue_rows(firm_id, date_from, date_to), fee_sources.SOURCE_EARLIER)
 
-    db = db_provider.service_db_or_none()
-    practice = get_internal_client_id(firm_id) if db is not None else None
-    if db is None or not practice:
+    db = db_provider.service_db()
+    practice = get_internal_client_id(firm_id)
+    if not practice:
         return FeeRevenue(rows=earlier, books_state=fee_sources.BOOKS_NOT_SET_UP, unlinked_paise=0, unlinked_customers=0)
 
     totals = report_transactions_service.party_totals(

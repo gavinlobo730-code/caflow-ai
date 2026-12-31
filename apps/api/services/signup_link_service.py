@@ -34,9 +34,7 @@ type; each says it is safe to ignore.
 """
 from __future__ import annotations
 
-import hashlib
 import logging
-import os
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -54,7 +52,6 @@ from services import email_service, sign_in_link
 from services.staff_invite_service import valid_until_words
 
 _logger = logging.getLogger("caflow.signup_link")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 #: Why the sign-up page says the mail did not go. The link was not kept either: asking again is the way.
 MAIL_NOT_SENT = ("The email could not be sent just now, so no link was created. Please try again in a moment; if it keeps "
@@ -193,10 +190,6 @@ def open_sign_in(token: Any) -> dict:
         raise HTTPException(status_code=404, detail=NOT_ACTIVE)
     email = str(row["email"]).strip()
     names = {"email": email, "firm_name": row["firm_name"], "full_name": row["full_name"]}
-    if _USE_MOCK:
-        # No sign-in service to ask in mock mode; a recognisable stand-in, as the staff invitation's mint gives.
-        digest = hashlib.sha256(str(token).encode()).hexdigest()[:16]
-        return {"token_hash": f"mock-signup-link-{digest}", "verification_type": "magiclink", **names}
     minted = sign_in_link.mint(db_provider.service_db().auth.admin, email, refusal=SIGN_IN_REFUSAL)
     return {**minted, **names}
 

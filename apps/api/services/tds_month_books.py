@@ -24,7 +24,7 @@ THE ANSWER HAS THREE STATES AND THE DOOR ACCEPTS ONE
     NO_TAX  the books hold no tax deducted in the month, with a sentence naming which books said so (a run or register rows with
             none, or nothing recorded at all, which is the CA's to vouch for);
     TAX     the books hold tax deducted in the month, which is owed by its due date: the door refuses and says so;
-    WAIT    the month is not over, its payroll run is still a draft, or the books could not be read: refused for now.
+    WAIT    the month is not over, or its payroll run is still a draft: refused for now.
 
     "No tax deducted" says what the books hold. It does not say whether tax should have been deducted, and the screen says that.
 
@@ -164,8 +164,6 @@ def _statement(db, *, firm_id: str, record: dict, today: date) -> MonthBooks:
     label = f"the quarter {_name(y0, m0)} to {_name(y2, m2)}"
     if today <= _month_end(y2, m2):
         return MonthBooks(WAIT, f"{label[0].upper()}{label[1:]} is not over yet: tax may still be deducted in it.")
-    if db is None:
-        return MonthBooks(WAIT, f"The books for {label} could not be read here, so nothing can be recorded about it yet.")
     client_id = str(record["client_id"])
     if otype == "TDS24Q":
         wage_months = [f"{y:04d}-{m:02d}" for y, m in months]
@@ -209,8 +207,6 @@ def read(db, *, firm_id: str, record: dict, today: Optional[date] = None) -> Mon
     name = _name(year, mon)
     if (today or ist_today()) <= _month_end(year, mon):
         return _not_over(name)
-    if db is None:
-        return MonthBooks(WAIT, f"The books for {name} could not be read here, so nothing can be recorded about it yet.")
     client_id = str(record["client_id"])
     if otype == SALARY:
         wage_month = f"{year:04d}-{mon:02d}"
@@ -231,7 +227,7 @@ def hints(db, *, firm_id: str, client_id: str, records: Iterable[dict], today: O
     today = today or ist_today()
     wanted = [r for r in records if str(r.get("obligation_type") or "") in TYPES and not is_settled(r.get("status"))
               and r.get("period_start") and today > _month_end(*_month(r["period_start"]))]
-    if not wanted or db is None:
+    if not wanted:
         return {}
     salary = [r for r in wanted if r["obligation_type"] == SALARY]
     others = [r for r in wanted if r["obligation_type"] == NON_SALARY]

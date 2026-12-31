@@ -203,7 +203,6 @@ def _wire(monkeypatch, name):
         import services.tds_deposit_worksheet_service as worksheet_service
         monkeypatch.setattr(worksheet_service.deposit_due_rules, "build", _boom)
     else:
-        monkeypatch.setattr(tw, "_USE_MOCK", False)
         monkeypatch.setattr(supabase_client, "get_supabase", _boom)
 
 
@@ -349,7 +348,6 @@ class _FakeDb:
 
 
 def _save(db, monkeypatch, **over):
-    monkeypatch.setattr(cw, "_USE_MOCK", False)
     monkeypatch.setattr(cw, "_supabase", lambda: db)
     args = dict(firm_id="F1", client_id="C1", financial_year="2025-26",
                 assessment_year="2026-27", regime="new", income={},

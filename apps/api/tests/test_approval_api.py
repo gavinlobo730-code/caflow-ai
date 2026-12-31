@@ -8,9 +8,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import services.approval_service as svc
-import repositories.approval_repository as arepo
 from routers.approvals import router as approvals_router
 from core.auth import get_current_user
+from tests import stores
 
 PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "p@f"}
 MANAGER = {"id": "m", "firm_id": "F1", "role": "Manager", "email": "m@f"}
@@ -26,7 +26,7 @@ DONE: list = []
 
 @pytest.fixture(autouse=True)
 def _reset(monkeypatch):
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
     DONE.clear()
     audit = []
     monkeypatch.setattr(svc, "log_event", lambda *a, **k: audit.append(a[3]))
@@ -36,7 +36,7 @@ def _reset(monkeypatch):
         "handler": lambda firm, p: (DONE.append((firm, p)), {"granted": True})[1],
     })
     yield audit
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
     DONE.clear()
 
 

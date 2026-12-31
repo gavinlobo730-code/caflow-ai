@@ -33,10 +33,10 @@ def run_for_firm(firm_id: str, *, today: Optional[date] = None) -> dict:
     from services.notification_service import NotificationService
     from repositories.user_repository import user_repo
     out = {"obligations": 0, "made": 0, "no_preparer": 0, "already_worked": 0, "preparer_cannot_open_the_client": 0}
-    db = db_provider.service_db_or_none()
+    db = db_provider.service_db()
     own = obligation_stage_lists_service.read(firm_id)
     widest = max((r["make_task_days_before"] or 0 for r in own.values()), default=0)
-    if db is None or not widest:
+    if not widest:
         return out
     start = today or ist_today()
     due = [r for r in fetch_all(

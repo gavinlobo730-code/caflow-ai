@@ -42,6 +42,7 @@ import core.auth as core_auth
 from core import auth_admin
 from core.auth import get_current_user
 from routers.approvals import router as approvals_router
+from tests import stores
 
 FIRM = "F1"
 
@@ -91,7 +92,7 @@ class _SignInService:
 
 @pytest.fixture
 def world(monkeypatch):
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
     audit = []
     for mod in (svc, mfa):
         monkeypatch.setattr(mod, "log_event", lambda *a, **k: audit.append({"a": a, "k": k}))
@@ -103,7 +104,7 @@ def world(monkeypatch):
     monkeypatch.setattr(mfa, "user_repo", users)
     monkeypatch.setattr(mfa.auth_admin, "remove_all_authenticators", service)
     yield users, service, audit
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
 
 
 def _who(users, uid):
@@ -337,10 +338,10 @@ def test_a_stored_request_that_names_nobody_is_refused_in_words_and_asks_the_dat
 def test_a_stale_request_is_refused_and_a_fresh_one_is_not(world):
     users, service, _ = world
     stale = _ask(users, "m1", **{"self": True})
-    stale["created_at"] = (datetime.now(timezone.utc) - mfa.VALID_FOR - timedelta(minutes=1)).isoformat()
+    stores.held("approval_requests", stale["id"])["created_at"] = (datetime.now(timezone.utc) - mfa.VALID_FOR - timedelta(minutes=1)).isoformat()
     _refused(lambda: svc.approve(FIRM, stale["id"], _who(users, "p2")), 409, "more than seven days")
     assert service.calls == []
-    stale["created_at"] = (datetime.now(timezone.utc) - mfa.VALID_FOR + timedelta(hours=1)).isoformat()
+    stores.held("approval_requests", stale["id"])["created_at"] = (datetime.now(timezone.utc) - mfa.VALID_FOR + timedelta(hours=1)).isoformat()
     assert svc.approve(FIRM, stale["id"], _who(users, "p2"))["status"] == "approved"
 
 
@@ -348,7 +349,7 @@ def test_a_naive_or_unreadable_creation_stamp_does_not_block_a_decision(world):
     """The stamp comes from the database; an odd one must not lock a Partner out of an approval."""
     users, _, _ = world
     row = _ask(users, "m1", **{"self": True})
-    row["created_at"] = "not a date"
+    stores.held("approval_requests", row["id"])["created_at"] = "not a date"
     assert svc.approve(FIRM, row["id"], _who(users, "p2"))["status"] == "approved"
 
 
@@ -470,7 +471,7 @@ def test_a_self_request_survives_the_asker_being_demoted_because_it_is_the_perso
 def test_a_request_older_than_its_seven_days_does_not_block_a_new_one(world):
     users, _, _ = world
     old = _ask(users, "m1", **{"self": True})
-    old["created_at"] = (datetime.now(timezone.utc) - mfa.VALID_FOR - timedelta(hours=1)).isoformat()
+    stores.held("approval_requests", old["id"])["created_at"] = (datetime.now(timezone.utc) - mfa.VALID_FOR - timedelta(hours=1)).isoformat()
     again = _ask(users, "m1", **{"self": True})
     assert again["status"] == "pending" and again["id"] != old["id"]
     _refused(lambda: _ask(users, "m1", **{"self": True}), 409, "already waiting")

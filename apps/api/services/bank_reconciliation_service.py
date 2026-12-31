@@ -630,7 +630,7 @@ class BankReconciliationService:
         """One call for the whole statement, or None when there is nothing to ask.
 
         None means FALL BACK to the Python twin, and it is returned for exactly
-        two reasons: the client has no `.rpc` (mock mode, local dev, a test
+        two reasons: the client has no `.rpc` (a test
         double), or the call failed. A failure is LOGGED at error rather than
         swallowed — the fallback is correct but reads every book line and every
         statement line across the wire, and a fallback nobody can see is how a
@@ -654,7 +654,7 @@ class BankReconciliationService:
     def _brs_rows(self, db, firm_id, client_id, bank_account_id, gl_account, as_of):
         """The two row sets the twin needs, scoped exactly as the SQL is.
 
-        Only reached in mock mode and local dev. It reads every book line on the
+        Only reached in the tests' in-memory databases. It reads every book line on the
         account and every statement line up to the date, which is the cost the
         SQL function exists to avoid — see the module docstring in
         domain/banking/brs.py and CLAUDE.md's reporting rule.

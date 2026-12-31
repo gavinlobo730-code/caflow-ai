@@ -23,6 +23,10 @@ from domain.banking import account_kind
 from models.banking import BankAccountIn, BankAccountUpdateIn
 from tests.test_bank_account_setup_does_not_rewrite_other_legs import _setup, _add_bank, CLIENT, FIRM, CALLER
 
+ITS_MEMBERS = {FIRM: ["u-int-1"]}
+ITS_CLIENTS = {FIRM: [CLIENT]}
+
+
 
 def _own(db, name, typ, sub, client=CLIENT):
     return db.seed("chart_of_accounts", {"firm_id": FIRM, "client_id": client, "account_code": f"9{len(db.rows('chart_of_accounts')):03d}",

@@ -184,6 +184,7 @@ def test_a_members_total_leaves_out_and_counts_what_has_no_figure(monkeypatch):
     _gstr1(db)
     db.late = [JUNE_1, {**_row("EPF_DEPOSIT", "2026-06-01", "2026-06-30", "2026-07-15", "2026-07-20"), "members": [ASHA, RAVI]}]
     monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(T.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(T, "effective_client_ids", lambda user: {"c1"})
     out = T.team_late_filings(financial_year="2026-27", current_user={"firm_id": FIRM})["data"]
     assert db.asked["p_client_ids"] == ["c1"] and (db.asked["p_from"], db.asked["p_to"]) == ("2026-04-01", "2027-03-31")

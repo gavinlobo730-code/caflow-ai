@@ -229,7 +229,7 @@ def grouped_statement(engine: ReportingService, db: Any, *, firm_id: str, client
             row["figures"].update({k: int(ln.get(k) or 0) for k in _TB_FIGURES} if what == TRIAL_BALANCE else {str(n): int(ln.get("amount_paise", ln.get("balance_paise")) or 0)})
         totals.append(_totals(answer, what))
     lines = [rule.StatementLine(a, r["code"], r["name"], r["kind"], r["figures"]) for a, r in merged.items()]
-    groups = chart_groups_of(db, firm_id, client_id) if db is not None else {}
+    groups = chart_groups_of(db, firm_id, client_id)
     return {"statement": what, "basis": basis, "has_groups": bool(groups), "kinds": rule.KIND_WORDS, "totals": totals,
             "rows": rule.by_group(lines, groups, group_of_each_account(db, firm_id, client_id) if groups else {})}
 

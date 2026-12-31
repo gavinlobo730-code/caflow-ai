@@ -64,11 +64,8 @@ def test_gstr9c_follows_the_recorded_turnover_and_never_a_guess():
 
 
 def test_the_profile_names_an_unrecorded_turnover_only_for_a_year_that_has_ended(monkeypatch):
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc.client_repo, "find_by_id", lambda cid, firm_id=None: {"gst_registration_type": "regular"})
-    import core.supabase_client as sc
     import services.client_gst_turnover_service as t
-    monkeypatch.setattr(sc, "get_supabase", lambda: object())
     monkeypatch.setattr(t, "turnover_for_fy", lambda db, f, c, fy: None)
     monkeypatch.setattr(svc, "ist_today", lambda: date(2026, 12, 18))
     kind, owed, gap = svc.gst_return_profile("c-1", "f-1", "2025-26")

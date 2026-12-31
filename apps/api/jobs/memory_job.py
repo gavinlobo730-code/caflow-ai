@@ -21,12 +21,9 @@ WHY THIS IS NO LONGER ITS OWN THREAD (task #158)
     missed 06:00 IST trigger (task #155).
 """
 import logging
-import os
 from core import db_provider
 
 logger = logging.getLogger("caflow.memory_job")
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 _get_db = db_provider.service_db
@@ -46,8 +43,6 @@ def is_firm_active(firm_id: str) -> bool:
     pipeline to deactivated firms — it writes profiles and raises triggers, and
     a firm someone deactivated should not be accumulating either.
     """
-    if _USE_MOCK:
-        return True
     try:
         result = (
             _get_db().table("firms").select("is_active")

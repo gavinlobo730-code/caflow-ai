@@ -20,12 +20,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import repositories.compliance_effort_repository as repo_mod
 from core.auth import get_current_user
 from domain.practice import obligation_estimate as rule
 from repositories.compliance_effort_repository import compliance_effort_repo
 from services import capacity_risk_service as svc
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM = "66666666-6666-4666-8666-666666666666"
 CLIENT = "77777777-7777-4777-8777-777777777777"
@@ -35,9 +35,9 @@ PARTNER = {"firm_id": FIRM, "id": "u1", "role": "Partner", "email": "p@f.test", 
 
 @pytest.fixture(autouse=True)
 def _clean():
-    repo_mod._MOCK_ROWS.clear()
+    stores.COMPLIANCE_EFFORT_ESTIMATES.clear()
     yield
-    repo_mod._MOCK_ROWS.clear()
+    stores.COMPLIANCE_EFFORT_ESTIMATES.clear()
 
 
 def _db():

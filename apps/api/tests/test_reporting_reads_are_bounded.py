@@ -451,7 +451,6 @@ def test_firm_fee_aging_does_not_read_settled_invoices(monkeypatch):
                  [fee_invoice(i, 0) for i in range(OPEN_DOCS)]
                  + [fee_invoice(OPEN_DOCS + i, 10000) for i in range(settled)]}
         monkeypatch.setattr(CS, "get_internal_client_id", lambda _firm: CLIENT)
-        monkeypatch.setattr(CS, "_USE_MOCK", False)
 
         def report(db):
             monkeypatch.setattr(CS, "_db", lambda: db)

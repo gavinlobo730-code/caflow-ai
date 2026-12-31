@@ -162,14 +162,8 @@ def test_an_employee_with_no_settlement_is_unchanged():
 
 @pytest.fixture(autouse=True)
 def _no_db(monkeypatch):
-    monkeypatch.setattr(pr, "_db", lambda: None)
     monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(pr, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
-
-
-def test_record_settlement_is_callable():
-    body = pr.SettlementRecordIn(client_id=CLIENT, leaving_date="2026-09-30")
-    assert pr.record_settlement(EMPLOYEE, body, USER)["success"]
 
 
 def test_record_settlement_refuses_a_status_that_is_not_a_departure():

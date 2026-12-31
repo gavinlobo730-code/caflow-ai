@@ -16,8 +16,7 @@ and nothing more. `core.authz` makes only the **Partner** firm-wide
 the guards actually refuse — and that they refuse in the right ORDER, which is
 the part that decides whether a rejected request still wrote something.
 
-`assert_client_access` is permissive in mock mode (no SUPABASE_URL, so no
-assignments table), so a denying substitute is installed where the refusal
+A denying substitute stands in for `assert_client_access` where the refusal
 itself is the subject.
 """
 import pytest
@@ -25,6 +24,7 @@ from fastapi import HTTPException
 
 import routers.sales_invoices as si
 import routers.purchase_bills as pb
+from tests import stores
 
 FIRM, MINE, THEIRS = "firm-1", "client-mine", "client-theirs"
 USER = {"id": "u1", "firm_id": FIRM, "role": "manager"}
@@ -156,10 +156,8 @@ def test_a_bulk_bill_batch_is_refused_whole_too(deny, monkeypatch):
 @pytest.fixture
 def seeded(monkeypatch):
     """One invoice and one bill belonging to a client the caller is not on."""
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES",
-                        [{"id": "INV-9", "client_id": THEIRS, "status": "issued"}])
-    monkeypatch.setattr(pb, "MOCK_PURCHASE_BILLS",
-                        [{"id": "PB-9", "client_id": THEIRS, "status": "draft"}])
+    stores.CLIENT_SALES_INVOICES.hold([{"id": "INV-9", "firm_id": FIRM, "client_id": THEIRS, "status": "issued"}])
+    stores.PURCHASE_BILLS.hold([{"id": "PB-9", "firm_id": FIRM, "client_id": THEIRS, "status": "draft"}])
 
 
 def test_an_invoice_belonging_to_another_client_is_refused(deny, seeded):
@@ -190,8 +188,7 @@ def test_the_pdf_of_another_clients_invoice_is_refused(deny, seeded):
 
 
 def test_an_invoice_on_your_own_client_still_resolves(deny, monkeypatch):
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES",
-                        [{"id": "INV-1", "client_id": MINE}])
+    stores.CLIENT_SALES_INVOICES.hold([{"id": "INV-1", "firm_id": FIRM, "client_id": MINE}])
     assert si._assert_invoice_scope(USER, "INV-1") == MINE
     assert deny == [MINE]
 
@@ -203,32 +200,30 @@ def test_an_invoice_on_your_own_client_still_resolves(deny, monkeypatch):
 def test_a_row_that_exists_without_a_client_id_is_not_reported_as_missing():
     """"No such invoice" and "a projection that didn't select client_id" are
     different answers. Collapsing them turned a live fake-DB test into a 404."""
-    found, client_id = si._invoice_owner(USER, "INV-1")
-    assert (found, client_id) == (False, None)
+    assert si._invoice_owner(USER, "INV-1") == (False, None)
 
-    si.MOCK_SALES_INVOICES.append({"id": "INV-1", "invoice_no": "X"})
+    stores.CLIENT_SALES_INVOICES.append({"id": "INV-1", "firm_id": FIRM, "invoice_no": "X"})
     try:
         assert si._invoice_owner(USER, "INV-1") == (True, None)
     finally:
-        si.MOCK_SALES_INVOICES.clear()
+        stores.CLIENT_SALES_INVOICES.clear()
 
 
 def test_the_owner_lookup_ignores_soft_deletion():
     """Who owns a soft-deleted invoice is still the right answer to "may this
     caller act on it" — whether the row is actionable is the handler's call, and
     filtering here would hand a deleted row's endpoints an unscoped pass."""
-    si.MOCK_SALES_INVOICES.append(
-        {"id": "INV-D", "client_id": MINE, "deleted_at": "2026-01-01"})
+    stores.CLIENT_SALES_INVOICES.append(
+        {"id": "INV-D", "firm_id": FIRM, "client_id": MINE, "deleted_at": "2026-01-01"})
     try:
         assert si._invoice_owner(USER, "INV-D") == (True, MINE)
     finally:
-        si.MOCK_SALES_INVOICES.clear()
+        stores.CLIENT_SALES_INVOICES.clear()
 
 
 def test_the_owner_lookup_is_still_firm_scoped(monkeypatch):
-    """Assignment scope is an ADDITION to tenant scope, not a replacement. Mock
-    mode never touches Supabase, so this drives the real query path and inspects
-    the filters it built."""
+    """Assignment scope is an ADDITION to tenant scope, not a replacement. This
+    inspects the filters the query was built with."""
     filters = {}
 
     class _Q:
@@ -240,7 +235,6 @@ def test_the_owner_lookup_is_still_firm_scoped(monkeypatch):
     class _DB:
         def table(self, _n): return _Q()
 
-    monkeypatch.setattr(si, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _DB())
     assert si._invoice_owner(USER, "INV-1") == (True, MINE)
     assert filters == {"id": "INV-1", "firm_id": FIRM}
@@ -253,9 +247,9 @@ def test_the_firm_wide_unposted_view_is_narrowed_to_your_own_book(monkeypatch):
     calls = []
     monkeypatch.setattr(si, "filter_by_client",
                         lambda user, rows: calls.append(len(rows)) or [])
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES", [
-        {"id": "A", "client_id": MINE, "status": "issued", "journal_entry_id": None},
-        {"id": "B", "client_id": THEIRS, "status": "issued", "journal_entry_id": None},
+    stores.CLIENT_SALES_INVOICES.hold([
+        {"id": "A", "firm_id": FIRM, "client_id": MINE, "status": "issued", "journal_entry_id": None},
+        {"id": "B", "firm_id": FIRM, "client_id": THEIRS, "status": "issued", "journal_entry_id": None},
     ])
     out = si.list_unposted(client_id=None, current_user=USER)
     assert calls == [2], "the firm-wide view was not narrowed"
@@ -267,15 +261,16 @@ def test_asking_for_one_client_checks_it_instead_of_narrowing(deny, monkeypatch)
     rather than saying no, which reads as "this client has nothing"."""
     monkeypatch.setattr(si, "filter_by_client",
                         lambda *_a: pytest.fail("should not narrow a named request"))
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES", [])
+    stores.CLIENT_SALES_INVOICES.hold([])
     with pytest.raises(HTTPException):
         si.list_unposted(client_id=THEIRS, current_user=USER)
     assert deny == [THEIRS]
 
 
 def test_an_unknown_id_never_reaches_the_client_check(deny):
-    """Nothing to scope, so nothing is asserted — and in mock mode each handler
-    still raises its own 404."""
-    assert si._assert_invoice_scope(USER, "nope") is None
-    assert pb._assert_bill_scope(USER, "nope") is None
+    """Nothing to scope, so the client check is never asked: an id that is not there is a 404 of its own."""
+    for ask in (si._assert_invoice_scope, pb._assert_bill_scope):
+        with pytest.raises(HTTPException) as missing:
+            ask(USER, "nope")
+        assert missing.value.status_code == 404
     assert deny == []

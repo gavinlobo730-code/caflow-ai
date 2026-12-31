@@ -24,9 +24,12 @@ from fastapi import HTTPException
 
 from services import idempotency as I
 from tests._schema_checked_db import SchemaCheckedDB
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "00000000-0000-4000-8000-0000000000f1"
+ITS_CLIENTS = {FIRM: ["00000000-0000-4000-8000-0000000000c1"]}
+ITS_MEMBERS = {FIRM: ["00000000-0000-4000-8000-0000000000a1"]}
 ME = {"id": "00000000-0000-4000-8000-0000000000a1", "firm_id": FIRM, "role": "Executive"}
 YOU = {**ME, "id": "00000000-0000-4000-8000-0000000000a2"}
 KEY = "save-0001-abcdef"
@@ -34,9 +37,9 @@ KEY = "save-0001-abcdef"
 
 @pytest.fixture(autouse=True)
 def _fresh():
-    I._MOCK.clear()
+    stores.IDEMPOTENT_REQUESTS.clear()
     yield
-    I._MOCK.clear()
+    stores.IDEMPOTENT_REQUESTS.clear()
 
 
 class _Maker:
@@ -53,7 +56,7 @@ def _run(db, maker, *, key=KEY, body=None, who=ME, op="receipt.create"):
     return I.run_once(db, key=key, current_user=who, operation=op, body=body or {"amount_paise": 100}, make=maker)
 
 
-@pytest.mark.parametrize("db", [None, "schema"], ids=["mock", "table"])
+@pytest.mark.parametrize("db", ["schema"], ids=["table"])
 def test_a_second_press_with_the_same_key_returns_the_first_answer_and_creates_nothing(db):
     db = SchemaCheckedDB({"idempotent_requests": []}) if db == "schema" else None
     make = _Maker()
@@ -68,16 +71,16 @@ def test_a_second_press_with_the_same_key_returns_the_first_answer_and_creates_n
 
 def test_without_a_key_a_create_runs_as_before():
     make = _Maker()
-    _run(None, make, key=None)
-    _run(None, make, key=None)
+    _run(stores.CURRENT, make, key=None)
+    _run(stores.CURRENT, make, key=None)
     assert make.runs == 2
 
 
 def test_the_same_key_with_another_body_is_refused():
     make = _Maker()
-    _run(None, make)
+    _run(stores.CURRENT, make)
     with pytest.raises(HTTPException) as e:
-        _run(None, make, body={"amount_paise": 999})
+        _run(stores.CURRENT, make, body={"amount_paise": 999})
     assert e.value.status_code == 422 and e.value.detail == I.ANOTHER_REQUEST and make.runs == 1
 
 
@@ -85,10 +88,10 @@ def test_a_save_still_in_progress_or_stopped_part_way_is_never_run_again():
     def crashes():
         raise RuntimeError("the connection to the database dropped after the insert")
     with pytest.raises(RuntimeError):
-        _run(None, crashes)
+        _run(stores.CURRENT, crashes)
     make = _Maker()
     with pytest.raises(HTTPException) as e:
-        _run(None, make)
+        _run(stores.CURRENT, make)
     assert e.value.status_code == 409 and e.value.detail == I.NOT_KNOWN and make.runs == 0
 
 
@@ -96,29 +99,29 @@ def test_a_refused_save_gives_its_key_back_so_the_corrected_one_runs():
     def refused():
         raise HTTPException(status_code=422, detail="Amount must be positive")
     with pytest.raises(HTTPException):
-        _run(None, refused, body={"amount_paise": 0})
+        _run(stores.CURRENT, refused, body={"amount_paise": 0})
     make = _Maker()
-    _run(None, make, body={"amount_paise": 100})
+    _run(stores.CURRENT, make, body={"amount_paise": 100})
     assert make.runs == 1
 
 
 def test_a_key_of_the_wrong_shape_is_refused_in_words():
     for bad in ("short", "has a space in it", "x" * 101, "semi;colon-key"):
         with pytest.raises(HTTPException) as e:
-            _run(None, _Maker(), key=bad)
+            _run(stores.CURRENT, _Maker(), key=bad)
         assert e.value.status_code == 422 and e.value.detail == I.BAD_KEY
 
 
 def test_keys_are_the_members_own_and_old_ones_are_cleared():
     make = _Maker()
-    _run(None, make)
-    _run(None, make, who=YOU)
+    _run(stores.CURRENT, make)
+    _run(stores.CURRENT, make, who=YOU)
     assert make.runs == 2, "another member's same key is another save"
     old = datetime.now(timezone.utc) - timedelta(hours=49)
-    I._MOCK[(FIRM, ME["id"], "older-key-0001")] = {"id": "x", "operation": "receipt.create", "fingerprint": "f", "state": "done",
-                                                   "status_code": 200, "response": {}, "created_at": old}
-    I.claim(None, firm_id=FIRM, user_id=ME["id"], key="newer-key-0001", operation="receipt.create", body={})
-    assert (FIRM, ME["id"], "older-key-0001") not in I._MOCK
+    stores.IDEMPOTENT_REQUESTS.append({"firm_id": FIRM, "user_id": ME["id"], "key": "older-key-0001", "id": "x", "operation": "receipt.create", "fingerprint": "f", "state": "done",
+                                                   "status_code": 200, "response": {}, "created_at": old.isoformat()})
+    I.claim(stores.CURRENT, firm_id=FIRM, user_id=ME["id"], key="newer-key-0001", operation="receipt.create", body={})
+    assert "x" not in [r["id"] for r in stores.IDEMPOTENT_REQUESTS]
 
 
 def test_a_replay_says_it_is_one_and_an_answer_with_no_object_is_returned_as_kept():

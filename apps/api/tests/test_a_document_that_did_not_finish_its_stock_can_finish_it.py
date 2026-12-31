@@ -505,9 +505,7 @@ def test_the_retry_asks_for_the_write_tier_and_the_list_for_the_read_tier():
 
 def test_a_missing_document_is_404_and_a_refusal_is_409_with_the_sentence(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(inv_router, "_USE_MOCK", False)
     monkeypatch.setattr(inv_router, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     DOC_ID = str(uuid.uuid4())
     body = StockEffectRetryIn(client_id=CLIENT, kind="sales_invoice", document_id=DOC_ID)
 
@@ -529,9 +527,7 @@ def test_a_missing_document_is_404_and_a_refusal_is_409_with_the_sentence(monkey
 
 
 def test_an_answer_is_returned_and_the_retry_is_audited(monkeypatch):
-    monkeypatch.setattr(inv_router, "_USE_MOCK", False)
     monkeypatch.setattr(inv_router, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(svc, "retry", lambda *a, **k: {"recorded": True, "message": "ok", "stock_effect": None})
     events = []
     monkeypatch.setattr(inv_router, "log_event", lambda *a, **k: events.append((a, k)))
@@ -542,9 +538,7 @@ def test_an_answer_is_returned_and_the_retry_is_audited(monkeypatch):
 
 
 def test_a_list_that_could_not_be_read_is_a_failure_and_never_an_empty_list(monkeypatch):
-    monkeypatch.setattr(inv_router, "_USE_MOCK", False)
     monkeypatch.setattr(inv_router, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(svc, "unrecorded_documents", lambda *a, **k: None)
     res = answer(inv_router.documents_with_unrecorded_stock, CLIENT, CALLER)
     assert res["success"] is False and res["status_code"] == 500 and res["data"] is None and "not the same as there being none" in res["error"]
@@ -657,8 +651,6 @@ def test_the_lines_are_read_in_one_order_so_a_second_line_of_the_same_item_is_ma
 def real_kernel(monkeypatch):
     """The posting kernel out of its mock mode, as `wire_e2e` puts it: only then does it look for an entry already live under the number
     and date and compare the figures when asked to."""
-    import services.phase2_journal_service as pjs
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
 
 
 def test_a_retry_hands_the_journal_a_document_to_match_and_a_first_run_does_not(monkeypatch, real_kernel):

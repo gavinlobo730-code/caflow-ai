@@ -111,6 +111,10 @@ def test_postgrest_still_defaults_to_http2_so_this_fix_is_still_needed():
 # create_client does no I/O — it only assembles objects — so this needs no
 # network and no real project.
 
+#: The real maker: the suite puts an in-memory database behind the module's own name for the length of each test.
+REAL_SERVICE_CLIENT = sc.get_service_supabase
+
+
 @pytest.fixture
 def _fake_supabase_env(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
@@ -128,7 +132,7 @@ def _http2_enabled(client) -> bool:
 def test_the_shared_service_client_is_built_without_http2(_fake_supabase_env):
     """The one that mattered: cached in a module global and shared by every
     threadpool worker, which is precisely what HTTP/2 could not survive."""
-    assert _http2_enabled(sc.get_service_supabase()) is False
+    assert _http2_enabled(REAL_SERVICE_CLIENT()) is False
 
 
 def test_the_per_user_client_is_built_without_http2(_fake_supabase_env):
@@ -150,7 +154,7 @@ def test_the_per_user_client_still_carries_the_callers_token(_fake_supabase_env)
 # or removes goes through the shared service-role client since `core/storage_door`, so the situation above applies to Storage too.
 
 def test_the_shared_service_clients_storage_session_is_built_without_http2(_fake_supabase_env):
-    storage = sc.get_service_supabase().storage
+    storage = REAL_SERVICE_CLIENT().storage
     assert storage.session._transport._pool._http2 is False, "Storage is on one shared HTTP/2 connection again"
     assert storage.session._transport._pool._http1 is True
 
@@ -158,13 +162,13 @@ def test_the_shared_service_clients_storage_session_is_built_without_http2(_fake
 def test_a_bucket_proxy_uses_the_rebuilt_session_and_keeps_the_connection_settings(_fake_supabase_env):
     """The library keeps the session twice (`session`, and `_client`, which `from_` hands to each bucket): replacing only the
     first would leave every upload and every signed link on the old HTTP/2 session."""
-    storage = sc.get_service_supabase().storage
+    storage = REAL_SERVICE_CLIENT().storage
     assert storage._client is storage.session
     bucket = storage.from_("Documents")
     assert bucket._client is storage.session and bucket._client._transport._pool._http2 is False
     assert str(storage.session.base_url).startswith("https://example.supabase.co/storage/v1")
     assert storage.session.headers.get("apikey") == "eyJfake.service.key"
-    assert sc.get_service_supabase().storage is storage, "the Storage client was rebuilt on every read"
+    assert REAL_SERVICE_CLIENT().storage is storage, "the Storage client was rebuilt on every read"
 
 
 def test_a_client_without_a_storage_client_is_left_alone():

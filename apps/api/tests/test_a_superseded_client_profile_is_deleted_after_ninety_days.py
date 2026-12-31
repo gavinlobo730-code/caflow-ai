@@ -47,7 +47,6 @@ class _DB:
 @pytest.fixture()
 def use(monkeypatch):
     def _use(db):
-        monkeypatch.setattr(R, "_USE_MOCK", False)
         monkeypatch.setattr(R, "_get_db", lambda: db)
         monkeypatch.setattr(R, "ist_now", lambda: NOW)
         return db

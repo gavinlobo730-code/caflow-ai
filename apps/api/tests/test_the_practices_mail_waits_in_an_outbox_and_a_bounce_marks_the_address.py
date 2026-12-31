@@ -46,6 +46,7 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests import stores
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -56,6 +57,7 @@ import services.practice_mail_service as mail  # noqa: E402
 from domain import email_events  # noqa: E402
 from repositories.user_repository import user_repo  # noqa: E402
 from routers import email_webhooks  # noqa: E402
+from tests._memory_outbox import MemoryOutboxStore
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "firm-outbox-1"
@@ -110,18 +112,16 @@ def provider(monkeypatch):
 def box(monkeypatch):
     """A memory outbox on a clock the test moves, queueing switched on, nobody kicked."""
     clock = _Clock()
-    store = outbox.MemoryOutboxStore(clock=clock)
+    store = MemoryOutboxStore(clock=clock)
     outbox.set_store(store)
     outbox.set_queueing(True)
     outbox.set_kick(False)
-    mail.reset_mock_stores()
     monkeypatch.setattr(user_repo, "find_by_id",
                         lambda uid, *, firm_id: PERSON if str(uid) == PERSON["id"] else None)
     yield store, clock
     outbox.set_store(None)
     outbox.set_queueing(None)
     outbox.set_kick(None)
-    mail.reset_mock_stores()
 
 
 def _assign(person=PERSON, task="t-1", title="File TDS return"):
@@ -166,7 +166,7 @@ def test_against_a_database_deliver_queues_and_posts_nothing_from_the_callers_th
 def test_a_queued_mail_is_recorded_as_sent_with_the_detail_that_says_it_is_only_queued(box, provider):
     store, _ = box
     assert _sweep() == "queued"
-    log = [r for r in mail.MOCK_LOG if r["event_type"] == "compliance_deadline"]
+    log = [r for r in stores.PRACTICE_EMAIL_LOG if r["event_type"] == "compliance_deadline"]
     assert len(log) == 1 and log[0]["status"] == "sent"
     assert log[0]["detail"] == outbox.QUEUED_DETAIL and log[0]["dedupe_key"]
     assert _only_row(store)["log_ids"] == [log[0]["id"]], "the outbox row must point at its own log row"
@@ -174,16 +174,14 @@ def test_a_queued_mail_is_recorded_as_sent_with_the_detail_that_says_it_is_only_
     assert len(store.rows) == 1
 
 
-def test_in_mock_mode_the_mail_is_still_posted_directly_as_before(provider, monkeypatch):
+def test_the_mail_is_posted_directly_where_a_test_asked_for_that_and_queued_otherwise(provider, monkeypatch):
     calls, _ = provider
-    mail.reset_mock_stores()
-    outbox.set_queueing(None)
-    assert outbox.queueing_enabled() is False, "mock mode (no database) must not queue"
+    outbox.set_queueing(False)
     monkeypatch.setattr(user_repo, "find_by_id", lambda uid, *, firm_id: PERSON)
     assert _assign() == "sent"
     assert len(calls) == 1
-    monkeypatch.setattr(outbox, "_USE_MOCK", False)
-    assert outbox.queueing_enabled() is True, "against a database it must queue"
+    outbox.set_queueing(None)
+    assert outbox.queueing_enabled() is True, "the server queues"
 
 
 def test_a_callback_that_never_reaches_the_transport_is_not_reported_queued(box, provider):
@@ -286,7 +284,7 @@ def test_a_4xx_is_final_at_once_and_flips_its_log_row_so_the_sweep_can_try_again
     row = _only_row(store)
     assert row["status"] == "failed" and row["attempts"] == 1
     assert row["final_reason"] == "validation_error" and row["subject"] == "" and row["html"] == ""
-    log = [r for r in mail.MOCK_LOG if r["event_type"] == "compliance_deadline"][0]
+    log = [r for r in stores.PRACTICE_EMAIL_LOG if r["event_type"] == "compliance_deadline"][0]
     assert log["status"] == "failed" and log["dedupe_key"] is None
     assert "validation_error" in log["detail"]
     # The sweep that was blocked by `sent` is no longer blocked:
@@ -359,7 +357,7 @@ def test_a_mail_queued_before_the_switch_was_turned_off_is_cancelled_not_sent(bo
     row = _only_row(store)
     assert row["status"] == "cancelled" and row["final_reason"] == "switched_off"
     assert row["subject"] == "" and row["html"] == ""
-    log = [r for r in mail.MOCK_LOG if r["event_type"] == "compliance_deadline"][0]
+    log = [r for r in stores.PRACTICE_EMAIL_LOG if r["event_type"] == "compliance_deadline"][0]
     assert log["status"] == "failed" and log["dedupe_key"] is None
 
 
@@ -377,7 +375,7 @@ def test_deliver_queues_nothing_while_the_switch_is_off(box, provider, monkeypat
     store, _ = box
     monkeypatch.delenv("PRACTICE_MAIL_ENABLED", raising=False)
     assert _assign() == "skipped_switched_off"
-    assert store.rows == {} and mail.MOCK_LOG == []
+    assert store.rows == {} and stores.PRACTICE_EMAIL_LOG == []
 
 
 def test_the_switch_turned_off_between_deliver_and_the_sink_sends_nothing(box, provider, monkeypatch):
@@ -598,7 +596,6 @@ class _NoOutbox:
 def test_a_database_without_migration_472_posts_the_mail_directly_and_says_so_once(
         provider, monkeypatch, caplog):
     calls, _ = provider
-    mail.reset_mock_stores()
     outbox._unavailable_warned = False
     outbox.set_store(_NoOutbox())
     outbox.set_queueing(True)
@@ -628,7 +625,6 @@ def test_any_other_queueing_failure_is_a_failed_mail_not_a_silent_one(provider, 
         def is_suppressed(self, address):
             return False
 
-    mail.reset_mock_stores()
     outbox.set_store(_Down())
     outbox.set_queueing(True)
     monkeypatch.setattr(user_repo, "find_by_id", lambda uid, *, firm_id: PERSON)
@@ -818,7 +814,7 @@ class _Rows:
 @pytest.fixture
 def hook(monkeypatch):
     monkeypatch.setenv("RESEND_WEBHOOK_SECRET", SECRET)
-    store = outbox.MemoryOutboxStore()
+    store = MemoryOutboxStore()
     outbox.set_store(store)
     events_service._reset_unsigned_state()
     db = _Rows()
@@ -988,7 +984,7 @@ def test_a_message_queued_before_the_bounce_is_suppressed_at_drain_not_sent(box,
     assert calls == []
     row = _only_row(store)
     assert row["status"] == "suppressed" and row["final_reason"] == "suppressed"
-    log = [r for r in mail.MOCK_LOG if r["event_type"] == "compliance_deadline"][0]
+    log = [r for r in stores.PRACTICE_EMAIL_LOG if r["event_type"] == "compliance_deadline"][0]
     assert log["status"] == "failed" and log["dedupe_key"] is None
 
 

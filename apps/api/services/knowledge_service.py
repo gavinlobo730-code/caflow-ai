@@ -16,7 +16,6 @@ Validated model:
 - Articles authored by Manager+; client instructions by Executive+ (Executive only
   for assigned clients). Reviewer read-only. No acknowledgement/completion.
 """
-import os
 import logging
 from datetime import datetime, timezone
 from typing import Optional
@@ -29,7 +28,6 @@ from core import db_provider
 from core.db_paging import fetch_all, fetch_all_in
 from core.observability import capture_soft_failure
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.knowledge")
 
 _FIRMWIDE_ROLES = {"partner", "owner"}   # see client-scoped content firm-wide (core.authz's rule, POST-B-029)
@@ -121,8 +119,6 @@ def create_article(current_user: dict, scope: str, title: str, content: str,
         _assert_client_access(current_user, client_id, write=False)  # must be visible to author
         if is_internal_client(client_id, firm_id) and _role(current_user) not in _PARTNER_ROLES:
             raise HTTPException(status_code=404, detail="Not found")  # G1
-    if _USE_MOCK:
-        return {"id": "mock", "scope": scope, "title": title, "current_version": 1}
     db = _db()
     art = db.table("knowledge_articles").insert({
         "firm_id": firm_id, "scope": scope, "department": department, "client_id": client_id,
@@ -151,8 +147,6 @@ def edit_article(current_user: dict, article_id: str, content: str) -> dict:
     with the number re-read, which has moved by then. The loser's text is saved as the version AFTER the winner's, so nothing
     either person typed is dropped; five collisions in a row is not a race and is raised.
     """
-    if _USE_MOCK:
-        return {"id": article_id, "current_version": 2}
     db = _db()
     art = _load_article_or_404(db, current_user, article_id, write=True)
     v = 0
@@ -177,8 +171,6 @@ def edit_article(current_user: dict, article_id: str, content: str) -> dict:
 
 def restore_version(current_user: dict, article_id: str, version: int) -> dict:
     """Rollback = write the chosen version's content as a NEW version (non-destructive)."""
-    if _USE_MOCK:
-        return {"id": article_id, "restored_from": version}
     db = _db()
     _load_article_or_404(db, current_user, article_id, write=True)
     old = (db.table("knowledge_article_versions").select("content")
@@ -189,8 +181,6 @@ def restore_version(current_user: dict, article_id: str, version: int) -> dict:
 
 
 def archive_article(current_user: dict, article_id: str) -> dict:
-    if _USE_MOCK:
-        return {"id": article_id, "is_archived": True}
     db = _db()
     _load_article_or_404(db, current_user, article_id, write=True)
     upd = db.table("knowledge_articles").update({"is_archived": True, "updated_at": _now()}).eq("id", article_id).execute().data[0]
@@ -226,8 +216,6 @@ def _load_article_or_404(db, current_user: dict, article_id: str,
 
 
 def get_article(current_user: dict, article_id: str) -> dict:
-    if _USE_MOCK:
-        return {"id": article_id}
     db = _db()
     art = _load_article_or_404(db, current_user, article_id)
     cur = (db.table("knowledge_article_versions").select("content")
@@ -237,8 +225,6 @@ def get_article(current_user: dict, article_id: str) -> dict:
 
 
 def list_versions(current_user: dict, article_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return []
     db = _db()
     _load_article_or_404(db, current_user, article_id)  # enforces visibility
     return (db.table("knowledge_article_versions").select("version, changed_by, changed_at")
@@ -346,8 +332,6 @@ def search_articles(current_user: dict, query: Optional[str] = None, scope: Opti
     where the words were found, in `matched_in` ("title", "text" or both), because an article found by its text alone has
     nothing in its title to show why it is in the list.
     """
-    if _USE_MOCK:
-        return []
     db = _db()
     firm_id = current_user.get("firm_id")
     if client_id:
@@ -401,8 +385,6 @@ def search_articles(current_user: dict, query: Optional[str] = None, scope: Opti
 
 def list_client_instructions(current_user: dict, client_id: str) -> list[dict]:
     _assert_client_access(current_user, client_id, write=False)
-    if _USE_MOCK:
-        return []
     # Live instructions only. An archived one is kept (migration 430 added the
     # column the archive endpoint had been writing without it existing) and is
     # hidden here, or archiving would change nothing anybody can see.
@@ -415,8 +397,6 @@ def list_client_instructions(current_user: dict, client_id: str) -> list[dict]:
 def create_instruction(current_user: dict, client_id: str, title: str, body: str,
                        is_pinned: bool = False) -> dict:
     _assert_client_access(current_user, client_id, write=True)
-    if _USE_MOCK:
-        return {"id": "mock", "client_id": client_id, "title": title}
     row = _db().table("client_instructions").insert({
         "firm_id": current_user.get("firm_id"), "client_id": client_id,
         "title": title, "body": body or "", "is_pinned": is_pinned,
@@ -429,8 +409,6 @@ def create_instruction(current_user: dict, client_id: str, title: str, body: str
 def update_instruction(current_user: dict, client_id: str, instruction_id: str, fields: dict) -> dict:
     _assert_client_access(current_user, client_id, write=True)
     allowed = {k: v for k, v in fields.items() if k in ("title", "body", "is_pinned", "is_archived")}
-    if _USE_MOCK:
-        return {"id": instruction_id, **allowed}
     allowed["updated_at"] = _now()
     row = (_db().table("client_instructions").update(allowed)
            .eq("id", instruction_id).eq("firm_id", current_user.get("firm_id"))

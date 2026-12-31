@@ -19,7 +19,6 @@ import pytest
 
 import core.db_paging as db_paging
 import core.supabase_client as sc
-import repositories.compliance_records_repository as repo_mod
 from repositories.compliance_records_repository import compliance_records_repo
 from tests.e2e_harness import FakeDB
 
@@ -31,7 +30,6 @@ CLIENT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 def db(monkeypatch):
     d = FakeDB()
     monkeypatch.setattr(sc, "get_supabase", lambda: d)
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", False)
     return d
 
 

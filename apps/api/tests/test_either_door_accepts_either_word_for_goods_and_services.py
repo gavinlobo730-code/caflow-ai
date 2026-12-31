@@ -25,6 +25,7 @@ from pydantic import ValidationError
 from domain.gst.goods_or_services import catalogue_kind, kind_word
 from models.firm_hsn_library import FirmHsnLibraryIn
 from models.service_catalogue import ServiceCatalogueIn
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 
@@ -92,8 +93,7 @@ def test_the_library_filter_applies_a_filter_for_the_singular_word(monkeypatch):
     import routers.firm_hsn_library as mod
     rows = [{"firm_id": "F1", "hsn_code": "1001", "description": "Wheat", "hsn_type": "goods", "is_active": True},
             {"firm_id": "F1", "hsn_code": "9983", "description": "Advice", "hsn_type": "services", "is_active": True}]
-    monkeypatch.setattr(mod, "_USE_MOCK", True)
-    monkeypatch.setattr(mod, "MOCK_LIBRARY", rows)
+    stores.FIRM_HSN_LIBRARY.hold(rows)
     caller = {"firm_id": "F1", "role": "Partner", "id": "u1"}
     for word, expected in (("good", ["1001"]), ("goods", ["1001"]), ("Service", ["9983"]), ("services", ["9983"])):
         out = mod.list_library(q="", hsn_type=word, include_archived=False, archived_only=False, limit=50, current_user=caller)

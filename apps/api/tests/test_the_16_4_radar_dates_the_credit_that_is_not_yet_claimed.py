@@ -27,6 +27,8 @@ from datetime import date
 
 import pytest
 
+from tests import _gstr2b_replaced
+
 import routers.gst_workspace as gw
 from domain.gst import correction_window as cw
 from domain.gst import itc_time_bar as bar
@@ -121,6 +123,9 @@ class _DB:
 
     def table(self, name):
         return _Q(self, name)
+
+    def rpc(self, fn, params=None):
+        return _gstr2b_replaced.rpc(self, fn, params)
 
 
 def _bill(bid, number, bill_date, *, cgst=9_000, sgst=9_000, status="received",
@@ -559,7 +564,6 @@ def test_the_route_answers_for_the_indian_date_and_the_callers_firm(monkeypatch)
     import core.supabase_client as sc
     store = _standard()
     db = _DB(store)
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
     monkeypatch.setattr(gw, "ist_today", lambda: AS_OF)
@@ -575,14 +579,6 @@ def test_another_firms_data_is_never_read(monkeypatch):
         b["firm_id"] = "firm-2"
     out, _db = _radar(store)
     assert out["items"] == []
-
-
-def test_mock_mode_says_nothing_was_read(monkeypatch):
-    monkeypatch.setattr(gw, "_USE_MOCK", True)
-    monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
-    out = gw.itc_time_bar(client_id=CLIENT, current_user={"firm_id": FIRM, "role": "Partner"})
-    assert out["data"]["items"] == []
-    assert "without a database" in out["data"]["notes"][0]
 
 
 # ═════════════════════════════════════════════════════════════════════════════

@@ -18,21 +18,23 @@ from domain.compliance_record_service import VALID_TRANSITIONS, compliance_recor
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.engagement_repository import engagement_repo
 from repositories.client_repository import client_repo
-from mock_data import MOCK_COMPLIANCE_RECORDS, MOCK_ENGAGEMENTS, ENGAGEMENT_INDEX, MOCK_CLIENTS, CLIENT_INDEX
-from routers.sales_invoices import MOCK_SALES_INVOICES
+from tests import stores
 
 FIRM = "F1"
+ITS_CLIENTS = {FIRM: ["CL-A"]}
+ITS_MEMBERS = {FIRM: ["p9"]}
+ITS_ROWS = {"users": [{"id": "p9", "firm_id": FIRM}]}
 ACTOR = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f"}
 FY = "2025-26"
 
 
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    MOCK_SALES_INVOICES.clear()
-    clients_snapshot = list(MOCK_CLIENTS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
+    clients_snapshot = list(stores.CLIENTS_ROWS)
     # Capture audit; silence timeline (both imported lazily inside the service).
     audit: list = []
     import services.audit_service as au
@@ -40,13 +42,13 @@ def _isolate(monkeypatch):
     monkeypatch.setattr(au, "log_event", lambda *a, **k: audit.append((a, k)))
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield {"audit": audit}
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    MOCK_SALES_INVOICES.clear()
-    MOCK_CLIENTS[:] = clients_snapshot
-    CLIENT_INDEX.clear()
-    CLIENT_INDEX.update({c["id"]: c for c in MOCK_CLIENTS})
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
+    stores.CLIENTS_ROWS[:] = clients_snapshot
+    stores.CLIENTS.clear()
+    stores.CLIENTS.update({c["id"]: c for c in stores.CLIENTS_ROWS})
 
 
 def _client(client_id, firm=FIRM, gstin="27AAPFU0939F1ZV"):
@@ -57,7 +59,7 @@ def _client(client_id, firm=FIRM, gstin="27AAPFU0939F1ZV"):
     # and test_an_active_gst_engagement_generates_nothing_for_a_client_with_no_gstin
     # for the unregistered case this default exists to keep apart from it.
     return client_repo.create({"id": client_id, "firm_id": firm, "client_name": f"Client {client_id}",
-                               "gstin": gstin})
+                               "gstin": gstin, "entity_type": "Private Limited"})
 
 
 def _engagement(service_type, firm=FIRM, client="CL-1", assigned_to="prep-1",
@@ -252,7 +254,7 @@ def test_generate_due_only_active_engagements():
 def test_generation_has_no_accounting_side_effects():
     eng = _engagement("Income Tax Return")
     ob.generate_for_engagement(FIRM, eng, FY, actor=ACTOR)
-    assert MOCK_SALES_INVOICES == []                                  # no invoices/journals created
+    assert stores.CLIENT_SALES_INVOICES == []                                  # no invoices/journals created
 
 
 # ── No-engagement fallback ────────────────────────────────────────────────────
@@ -343,7 +345,7 @@ def test_recording_the_gstin_later_makes_the_fallback_generate_on_the_next_run()
     res = ob.generate_default_for_client(FIRM, "CL-LATE-GSTIN", FY, actor=ACTOR)
     assert res["generated"] == 0
 
-    CLIENT_INDEX["CL-LATE-GSTIN"]["gstin"] = "27AAPFU0939F1ZV"
+    stores.CLIENTS["CL-LATE-GSTIN"]["gstin"] = "27AAPFU0939F1ZV"
     res2 = ob.generate_default_for_client(FIRM, "CL-LATE-GSTIN", FY, actor=ACTOR)
     assert res2["generated"] == 25
     assert len(compliance_records_repo.find_all(firm_id=FIRM, client_id="CL-LATE-GSTIN")) == 25
@@ -389,7 +391,7 @@ def test_a_failed_client_read_generates_gst_rather_than_dropping_it(monkeypatch)
 def test_assign_sets_chain_and_audits(_isolate):
     rec = compliance_records_repo.create({
         "firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST", "obligation_type": "GSTR3B",
-        "period_start": "2025-05-01", "due_date": "2026-06-20", "status": "Not Started"})
+        "period_start": "2025-05-01", "due_date": "2026-06-20", "status": "Not Started", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = ob.assign(FIRM, rec["id"], {"preparer_id": "p9", "reviewer_id": "r9", "approver_id": "a9"}, actor=ACTOR)
     assert out["preparer_id"] == "p9" and out["reviewer_id"] == "r9" and out["approver_id"] == "a9"
     assert out.get("assigned_at")
@@ -402,7 +404,7 @@ def test_assign_sets_chain_and_audits(_isolate):
 
 def test_assign_404_other_firm():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Not Started"})
+                                          "due_date": "2026-06-20", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     with pytest.raises(HTTPException) as ei:
         ob.assign("F2", rec["id"], {"preparer_id": "x"})
     assert ei.value.status_code == 404
@@ -412,7 +414,7 @@ def test_assign_404_other_firm():
 
 def test_transition_valid_and_audited(_isolate):
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Not Started"})
+                                          "due_date": "2026-06-20", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = ob.transition(FIRM, rec["id"], "In Progress", actor=ACTOR)
     assert out["status"] == "In Progress"
     assert "status_change" in [a[0][3] for a in _isolate["audit"]]
@@ -421,14 +423,14 @@ def test_transition_valid_and_audited(_isolate):
 def test_transition_rejects_invalid():
     from core.exceptions import ValidationError
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Not Started"})
+                                          "due_date": "2026-06-20", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     with pytest.raises(ValidationError):
         ob.transition(FIRM, rec["id"], "Filed", actor=ACTOR)        # Not Started -/-> Filed
 
 
 def test_transition_filed_to_completed_sets_completed_at():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Filed"})
+                                          "due_date": "2026-06-20", "status": "Filed", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = ob.transition(FIRM, rec["id"], "Completed", actor=ACTOR)
     assert out["status"] == "Completed" and out.get("completed_at")
 
@@ -437,7 +439,7 @@ def test_transition_filed_to_completed_sets_completed_at():
 
 def test_mark_filed_walks_the_full_workflow_from_not_started():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Not Started"})
+                                          "due_date": "2026-06-20", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = compliance_record_service.mark_filed(rec["id"], firm_id=FIRM, actor=ACTOR)
     assert out["status"] == "Filed"
     assert out.get("filed_date")
@@ -445,49 +447,49 @@ def test_mark_filed_walks_the_full_workflow_from_not_started():
 
 def test_mark_filed_from_awaiting_documents():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Awaiting Documents"})
+                                          "due_date": "2026-06-20", "status": "Awaiting Documents", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = compliance_record_service.mark_filed(rec["id"], firm_id=FIRM, actor=ACTOR)
     assert out["status"] == "Filed"
 
 
 def test_mark_filed_from_overdue():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Overdue"})
+                                          "due_date": "2026-06-20", "status": "Overdue", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = compliance_record_service.mark_filed(rec["id"], firm_id=FIRM, actor=ACTOR)
     assert out["status"] == "Filed"
 
 
 def test_mark_filed_from_ready_to_file_takes_the_last_step_only():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Ready To File"})
+                                          "due_date": "2026-06-20", "status": "Ready To File", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = compliance_record_service.mark_filed(rec["id"], firm_id=FIRM, actor=ACTOR)
     assert out["status"] == "Filed"
 
 
 def test_mark_filed_records_acknowledgement_number():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Not Started"})
+                                          "due_date": "2026-06-20", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = compliance_record_service.mark_filed(rec["id"], firm_id=FIRM, actor=ACTOR, acknowledgement_no="ARN12345")
     assert out["status"] == "Filed" and out["acknowledgement_no"] == "ARN12345"
 
 
 def test_mark_filed_is_a_noop_when_already_filed():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Filed", "filed_date": "2026-06-15"})
+                                          "due_date": "2026-06-20", "status": "Filed", "filed_date": "2026-06-15", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = compliance_record_service.mark_filed(rec["id"], firm_id=FIRM, actor=ACTOR)
     assert out["status"] == "Filed" and out["filed_date"] == "2026-06-15"
 
 
 def test_mark_filed_already_completed_stays_completed():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Completed"})
+                                          "due_date": "2026-06-20", "status": "Completed", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     out = compliance_record_service.mark_filed(rec["id"], firm_id=FIRM, actor=ACTOR)
     assert out["status"] == "Completed"
 
 
 def test_mark_filed_each_intermediate_step_is_audited():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
-                                          "due_date": "2026-06-20", "status": "Not Started"})
+                                          "due_date": "2026-06-20", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     import services.audit_service as au
     audit_calls = []
     import unittest.mock
@@ -502,7 +504,7 @@ def test_mark_filed_each_intermediate_step_is_audited():
 def _obl(due, status="Not Started", **extra):
     return compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
                                            "obligation_type": "GSTR3B", "due_date": due, "status": status,
-                                           "preparer_id": "p1", **extra})
+                                           "period_start": "2026-05-01", "period_end": "2026-05-31", "period_label": "May 2026", "preparer_id": "p1", **extra})
 
 
 def test_escalate_tiers_and_idempotent():
@@ -529,6 +531,7 @@ def test_escalate_tiers_and_idempotent():
 # the scheduler's nightly firm-wide calls are unaffected.
 
 def test_generate_due_confines_firm_wide_run_via_allowed_client_ids():
+    stores.held("clients", "CL-A").update({"gstin": "27AABCU9603R1ZN", "gst_registration_type": "regular"})
     _engagement("GST Compliance", client="CL-A")
     _engagement("TDS Compliance", client="CL-B")
     ob.generate_due(FIRM, financial_year=FY, actor=ACTOR, allowed_client_ids={"CL-A"})
@@ -549,7 +552,7 @@ def test_escalate_confines_via_allowed_client_ids():
     rec_a = _obl("2026-06-09")   # CL-1, overdue
     rec_b = compliance_records_repo.create({
         "firm_id": FIRM, "client_id": "CL-OTHER", "compliance_type": "GST",
-        "obligation_type": "GSTR3B", "due_date": "2026-06-09", "status": "Not Started"})
+        "obligation_type": "GSTR3B", "due_date": "2026-06-09", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     res = ob.escalate(FIRM, today=today, actor=ACTOR, allowed_client_ids={"CL-1"})
     assert res["escalated"] == 1
     assert compliance_records_repo.find_by_id(rec_a["id"])["last_escalated_tier"] == "overdue"
@@ -615,7 +618,7 @@ def _seed_obl(client_id, obligation_type="GSTR3B", due="2026-06-20", status="Not
     return compliance_records_repo.create({
         "firm_id": FIRM, "client_id": client_id, "compliance_type": "GST",
         "obligation_type": obligation_type, "period_start": "2025-05-01",
-        "due_date": due, "status": status})
+        "due_date": due, "status": status, "period_end": "2026-04-30", "period_label": "Apr 2026"})
 
 
 def _scope_exec_to_client_a(monkeypatch):
@@ -670,7 +673,7 @@ def test_mark_filed_endpoint_404_other_firm():
     from routers.compliance_ops import mark_filed_obligation, MarkFiledBody
     rec = compliance_records_repo.create({"firm_id": "OTHER-FIRM", "client_id": "CL-X",
                                           "compliance_type": "GST", "due_date": "2026-06-20",
-                                          "status": "Not Started"})
+                                          "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     with pytest.raises(HTTPException) as ei:
         mark_filed_obligation(rec["id"], MarkFiledBody(), current_user=PARTNER)
     assert ei.value.status_code == 404

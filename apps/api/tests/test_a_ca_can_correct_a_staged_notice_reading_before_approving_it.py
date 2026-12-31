@@ -33,6 +33,9 @@ from core.auth import get_current_user
 from domain.ai import extraction_schemas as X
 from tests.test_a_notice_reading_stages_and_a_ca_approves import CLIENT, PARTNER, READING, FakeDB
 from tests._route_answer import from_response
+from tests import stores
+
+ITS_CLIENTS = {"firm-notice": ["client-notice"]}
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
@@ -111,8 +114,7 @@ def test_the_extraction_wording_is_unchanged():
 @pytest.fixture
 def env(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(v2, "_USE_MOCK", False)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
+    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: stores.beside(db))
     monkeypatch.setattr(v2, "_GROQ_KEY", "k")
     monkeypatch.setattr(v2.ist_clock, "ist_today", lambda: TODAY)
     audit, timeline = [], []

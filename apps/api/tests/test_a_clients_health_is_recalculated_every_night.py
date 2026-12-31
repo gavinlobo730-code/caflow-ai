@@ -26,6 +26,7 @@ import jobs.scheduler as sched
 import routers.health as hl
 from tests.e2e_harness import FakeDB
 from tests.health_double import CappedAtMaxRows
+from tests import stores
 
 FIRM = "f1"
 
@@ -38,7 +39,6 @@ def _clients(db, *rows):
 def _world(monkeypatch, *, score=70, fails=()):
     """A database, the job pointed at it, and the engine's arithmetic replaced by a fixed answer (it is tested on its own)."""
     db = FakeDB()
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     monkeypatch.setattr(job, "_get_db", lambda: db)
     monkeypatch.setattr("jobs.memory_job.is_firm_active", lambda firm_id: True)
     expired: list = []
@@ -206,12 +206,6 @@ def test_the_job_reads_and_writes_as_the_service_because_no_one_is_calling():
     assert "request_db" not in inspect.getsource(job).replace("service_db", "")
 
 
-def test_without_a_database_it_does_nothing_and_says_so(monkeypatch):
-    monkeypatch.setattr(job, "_USE_MOCK", True)
-    monkeypatch.setattr(job, "_get_db", lambda: pytest.fail("the database was asked"))
-    assert job.run_health_scores_for_firm(FIRM) == {"skipped": "no database"}
-
-
 # ── the sweep ────────────────────────────────────────────────────────────────
 
 def test_it_is_a_known_job_before_the_memory_pipeline_which_profiles_the_scores():
@@ -223,12 +217,12 @@ def test_it_is_a_known_job_before_the_memory_pipeline_which_profiles_the_scores(
 def test_the_sweep_runs_it_once_a_day_and_logs_the_run(monkeypatch):
     calls: list = []
     monkeypatch.setattr(job, "run_health_scores_for_firm", lambda fid: calls.append(fid) or {"clients": 0, "updated": 0, "failed": 0})
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     first = sched.run_daily_jobs(firm_id="F1", force=True)
     assert first["firms"]["F1"]["health_scores"] == {"clients": 0, "updated": 0, "failed": 0} and calls == ["F1"]
     second = sched.run_daily_jobs(firm_id="F1")
     assert second["firms"]["F1"]["health_scores"] == {"skipped": "already ran today"} and calls == ["F1"]
-    ran = [r["job_name"] for r in sched._MOCK_RUNS]
+    ran = [r["job_name"] for r in stores.SCHEDULER_RUNS]
     assert ran.index("health_scores") < ran.index("memory_pipeline")
 
 
@@ -237,11 +231,11 @@ def test_a_failing_health_job_is_recorded_failed_and_does_not_stop_the_memory_pi
         raise RuntimeError("no client could be scored")
 
     monkeypatch.setattr(job, "run_health_scores_for_firm", boom)
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     results = sched.run_daily_jobs(firm_id="F1", force=True)
     assert results["firms"]["F1"]["health_scores"] == {"error": "no client could be scored"}
-    assert [r["status"] for r in sched._MOCK_RUNS if r["job_name"] == "health_scores"] == ["failed"]
-    assert any(r["job_name"] == "memory_pipeline" for r in sched._MOCK_RUNS)
+    assert [r["status"] for r in stores.SCHEDULER_RUNS if r["job_name"] == "health_scores"] == ["failed"]
+    assert any(r["job_name"] == "memory_pipeline" for r in stores.SCHEDULER_RUNS)
 
 
 # ── the button uses the same loop and the same population ────────────────────
@@ -346,7 +340,6 @@ def test_the_real_engine_over_a_database_whose_compliance_read_fails_does_not_ov
             return super().table(name)
 
     db = _Flaky()
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     monkeypatch.setattr(job, "_get_db", lambda: db)
     monkeypatch.setattr("jobs.memory_job.is_firm_active", lambda firm_id: True)
     monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, operation, **kw: None)
@@ -405,17 +398,17 @@ def test_any_error_in_the_job_is_recorded_not_only_a_runtime_one(monkeypatch):
         raise ValueError("a database error from the paged read")
 
     monkeypatch.setattr(job, "run_health_scores_for_firm", boom)
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     results = sched.run_daily_jobs(firm_id="F1", force=True)
     assert results["firms"]["F1"]["health_scores"] == {"error": "a database error from the paged read"}
-    assert any(r["job_name"] == "memory_pipeline" for r in sched._MOCK_RUNS), "the sweep went on"
+    assert any(r["job_name"] == "memory_pipeline" for r in stores.SCHEDULER_RUNS), "the sweep went on"
 
 
 def test_the_run_row_records_the_outcome_the_firm_and_when_it_started(monkeypatch):
     monkeypatch.setattr(job, "run_health_scores_for_firm", lambda fid: {"clients": 3, "updated": 2, "failed": 1})
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     sched.run_daily_jobs(firm_id="F1", force=True)
-    row, = [r for r in sched._MOCK_RUNS if r["job_name"] == "health_scores"]
+    row, = [r for r in stores.SCHEDULER_RUNS if r["job_name"] == "health_scores"]
     assert (row["status"], row["firm_id"], row["detail"]) == ("success", "F1", {"clients": 3, "updated": 2, "failed": 1})
     assert row["started_at"] and row["finished_at"] and row["started_at"] <= row["finished_at"]
 

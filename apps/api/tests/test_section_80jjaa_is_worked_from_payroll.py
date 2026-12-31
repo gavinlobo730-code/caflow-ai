@@ -14,6 +14,8 @@ from main import app
 from services import section_80jjaa_service as svc
 from tests.test_bank_matching import FakeDB, FIRM, CLIENT
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 client = TestClient(app)
 MONTH = 20_000_00

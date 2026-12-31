@@ -14,6 +14,10 @@ from core.auth import get_current_user
 from tests.test_a_typed_deduction_that_names_its_supplier_shares_the_suppliers_year import (  # noqa: F401  (app_db is the fixture)
     CLIENT, DAY, EXEC, FIRM, FY, OTHER, OTHER_CLIENT, PAN, PARTNER, SECOND, SUPPLIER, _bill, _engine, _post, _supplier, _threshold, app_db)
 
+ITS_CLIENTS = {"F1": ["C1"]}
+ITS_MEMBERS = {"F1": ["u2"]}
+
+
 EARLIER = "/api/tds-workspace/earlier-in-the-year"
 UP_TO = "2026-05-31"
 

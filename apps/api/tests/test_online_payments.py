@@ -19,9 +19,13 @@ import pytest
 
 import services.payment_service as ps
 from services.payments.mock import MockProvider
-from tests.e2e_harness import FakeDB as SharedDB
+from services.phase2_journal_service import phase2_journal_service
+from tests.e2e_harness import FakeDB as SharedDB, seed_standard_coa
 
 FIRM = "F1"
+REAL_LINES = phase2_journal_service.receipt_journal_lines
+ITS_CLIENTS = {FIRM: ["CL-1"]}
+BY = {"auth_user_id": "u1", "email": "ca@f.test", "firm_id": FIRM, "role": "Partner"}
 OTHER_FIRM = "F2"
 CLIENT = "CL-1"
 CUSTOMER = "CUST-1"
@@ -36,6 +40,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.data).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.data).rpc(fn, params)
 
     def seed(self, table, row):
         self.data.setdefault(table, []).append(dict(row))
@@ -48,6 +53,8 @@ def _seed_invoice(db, *, firm=FIRM, client=CLIENT, customer=CUSTOMER, iid=INVOIC
         "id": iid, "firm_id": firm, "client_id": client, "customer_id": customer,
         "invoice_no": f"SINV-{iid}", "total_paise": total, "paid_paise": paid,
         "status": status, "deleted_at": None})
+    if not db.data.get("chart_of_accounts"):
+        seed_standard_coa(SharedDB.over(db.data), firm, client)
     # task #227: create_receipt_core now rejects a customer_id that isn't found
     # in THIS firm+client's books (previously failed open on no match) — the
     # seeded row must carry client_id for that lookup to match.
@@ -65,8 +72,6 @@ def _quiet(monkeypatch):
     monkeypatch.setattr("services.payment_service.log_event", lambda *a, **k: None)
     import services.timeline_service as ts
     monkeypatch.setattr(ts.timeline_service, "log_timeline_event", lambda *a, **k: None)
-    import services.phase2_journal_service as js
-    monkeypatch.setattr(js.phase2_journal_service, "journal_for_receipt", lambda *a, **k: "JE-mock")
     import services.period_validation_service as pv
     monkeypatch.setattr(pv.period_validation_service, "validate_posting_date", lambda *a, **k: None)
 
@@ -113,38 +118,38 @@ def test_get_provider_pins_to_configured(monkeypatch):
 
 def test_create_link_uses_exact_outstanding():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=30000)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "ca@f.test"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     assert link["amount_paise"] == 70000 and link["status"] == "active"
     assert link["short_url"] and link["provider"] == "mock"
 
 
 def test_create_link_is_idempotent_for_same_outstanding():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    a = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
-    b = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    a = ps.create_link(db, FIRM, INVOICE, actor=BY)
+    b = ps.create_link(db, FIRM, INVOICE, actor=BY)
     assert a["id"] == b["id"]
     assert len(db.data["customer_payment_links"]) == 1
 
 
 def test_create_link_new_when_outstanding_changes():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    a = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    a = ps.create_link(db, FIRM, INVOICE, actor=BY)
     db.data["client_sales_invoices"][0]["paid_paise"] = 40000   # outstanding now 60000
-    b = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    b = ps.create_link(db, FIRM, INVOICE, actor=BY)
     assert a["id"] != b["id"] and b["amount_paise"] == 60000
 
 
 def test_create_link_rejects_when_no_outstanding():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=100000, status="paid")
     with pytest.raises(Exception) as ei:
-        ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+        ps.create_link(db, FIRM, INVOICE, actor=BY)
     assert getattr(ei.value, "status_code", None) == 422
 
 
 def test_create_link_firm_isolation():
     db = FakeDB(); _seed_invoice(db, firm=OTHER_FIRM)
     with pytest.raises(Exception) as ei:
-        ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+        ps.create_link(db, FIRM, INVOICE, actor=BY)
     assert getattr(ei.value, "status_code", None) == 404
 
 
@@ -170,7 +175,7 @@ def _event(db, link, *, event_type, event_id, payment_id):
 
 def test_webhook_capture_creates_receipt_once_and_reduces_ar():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     headers, body = _captured(db, link, event_id="evt-1", payment_id="pay-1")
 
     out = ps.process_webhook(db, "mock", headers, body)
@@ -192,7 +197,7 @@ def test_webhook_capture_creates_receipt_once_and_reduces_ar():
 
 def test_webhook_duplicate_event_is_ignored():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     headers, body = _captured(db, link, event_id="evt-1", payment_id="pay-1")
     ps.process_webhook(db, "mock", headers, body)
     second = ps.process_webhook(db, "mock", headers, body)   # same event id
@@ -202,7 +207,7 @@ def test_webhook_duplicate_event_is_ignored():
 
 def test_webhook_second_capture_same_payment_no_second_receipt():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     h1, b1 = _captured(db, link, event_id="evt-1", payment_id="pay-1")
     h2, b2 = _captured(db, link, event_id="evt-2", payment_id="pay-1")  # different event, same payment
     ps.process_webhook(db, "mock", h1, b1)
@@ -226,7 +231,7 @@ def test_concurrent_capture_double_delivery_settles_once():
     # only one settle.
     from services.payments.base import VerifiedEvent
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     db.seed("customer_payments", {
         "id": "P1", "firm_id": FIRM, "client_id": CLIENT, "customer_id": CUSTOMER,
         "invoice_id": INVOICE, "payment_link_id": link["id"], "amount_paise": 100000,
@@ -242,15 +247,14 @@ def test_concurrent_capture_double_delivery_settles_once():
 
 
 def test_journal_failure_reverts_capturing_claim_not_stranded(monkeypatch):
-    """F7 follow-up: journal_for_receipt now re-raises instead of swallowing
-    posting failures (F7). A failure here must NOT strand the payment in the
+    """F7: a posting failure is raised and not swallowed. A failure here must NOT strand the payment in the
     'capturing' sentinel forever — the claim must revert so a retry can settle."""
     import services.phase2_journal_service as js
-    monkeypatch.setattr(js.phase2_journal_service, "journal_for_receipt",
+    monkeypatch.setattr(js.phase2_journal_service, "receipt_journal_lines",
                          lambda *a, **k: (_ for _ in ()).throw(ValueError("Required account not found: Bank")))
 
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     headers, body = _captured(db, link, event_id="evt-1", payment_id="pay-1")
 
     with pytest.raises(ValueError):
@@ -263,7 +267,7 @@ def test_journal_failure_reverts_capturing_claim_not_stranded(monkeypatch):
     assert db.data["client_sales_invoices"][0]["paid_paise"] == 0   # AR untouched
 
     # A retry (e.g. webhook redelivery) can now re-attempt settlement.
-    monkeypatch.setattr(js.phase2_journal_service, "journal_for_receipt", lambda *a, **k: "JE-mock")
+    monkeypatch.setattr(js.phase2_journal_service, "receipt_journal_lines", REAL_LINES)
     from services.payments.base import VerifiedEvent
     ev = VerifiedEvent(provider="mock", event_id="evt-2", event_type="payment.captured",
                        status="captured", signature_verified=True,
@@ -275,7 +279,7 @@ def test_journal_failure_reverts_capturing_claim_not_stranded(monkeypatch):
 
 def test_webhook_invalid_signature_rejected_no_accounting():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     headers, body = _captured(db, link, event_id="evt-1", payment_id="pay-1")
     out = ps.process_webhook(db, "mock", headers, body + b"tamper")
     assert out["ok"] is False and out["reason"] == "invalid_signature"
@@ -287,7 +291,7 @@ def test_webhook_invalid_signature_rejected_no_accounting():
 
 def test_webhook_failed_status_no_accounting():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     headers, body = _event(db, link, event_type="payment.failed", event_id="evt-f", payment_id="pay-f")
     out = ps.process_webhook(db, "mock", headers, body)
     assert out["ok"] and out["status"] == "failed"
@@ -298,7 +302,7 @@ def test_webhook_failed_status_no_accounting():
 
 def test_webhook_pending_status_no_accounting():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     headers, body = _event(db, link, event_type="payment.authorized", event_id="evt-a", payment_id="pay-a")
     out = ps.process_webhook(db, "mock", headers, body)
     assert out["ok"] and out["status"] == "authorized"
@@ -308,7 +312,7 @@ def test_webhook_pending_status_no_accounting():
 
 def test_webhook_partial_settlement_allocates_capped_to_outstanding():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=90000)   # only 10000 outstanding
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     assert link["amount_paise"] == 10000
     headers, body = _captured(db, link, event_id="evt-1", payment_id="pay-1")
     ps.process_webhook(db, "mock", headers, body)
@@ -320,7 +324,7 @@ def test_webhook_partial_settlement_allocates_capped_to_outstanding():
 
 def test_settlement_calls_existing_receipt_engine(monkeypatch):
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     captured_calls = []
 
     def _spy(firm_id, data, actor, db):  # same signature as receipt_service.create_receipt_core
@@ -344,12 +348,12 @@ def test_settlement_calls_existing_receipt_engine(monkeypatch):
 
 def test_history_is_firm_scoped():
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
-    ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    ps.create_link(db, FIRM, INVOICE, actor=BY)
     # Another firm's link on (coincidentally) same invoice id must not leak.
     db.seed("customer_payment_links", {"id": "LX", "firm_id": OTHER_FIRM, "invoice_id": INVOICE,
                                        "client_id": "CLX", "customer_id": "CX", "amount_paise": 1,
                                        "provider": "mock", "status": "active"})
-    hist = ps.history(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    hist = ps.history(db, FIRM, INVOICE, actor=BY)
     assert all(l["firm_id"] == FIRM for l in hist["links"])
     assert hist["outstanding_paise"] == 100000
 
@@ -364,7 +368,6 @@ def client(monkeypatch):
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
     # Drive the real router+service against the FakeDB.
     monkeypatch.setattr(pr, "_db", lambda: db)
-    monkeypatch.setattr(pr, "_USE_MOCK", False)
     from core.portal_auth import get_current_portal_client
     app.dependency_overrides[get_current_portal_client] = lambda: {
         "portal": True, "client_id": CLIENT, "firm_id": FIRM, "email": "a@acme.test", "name": "Acme"}
@@ -376,7 +379,7 @@ def client(monkeypatch):
 
 def test_webhook_route_valid_and_invalid_signature(client):
     db = client._fake  # type: ignore[attr-defined]
-    link = ps.create_link(db, FIRM, INVOICE, actor={"auth_user_id": "u1", "email": "x"})
+    link = ps.create_link(db, FIRM, INVOICE, actor=BY)
     headers, body = _captured(db, link, event_id="evt-1", payment_id="pay-1")
 
     ok = client.post("/api/payments/webhook/mock", content=body, headers=headers)

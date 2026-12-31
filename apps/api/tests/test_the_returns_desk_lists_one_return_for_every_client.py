@@ -263,7 +263,6 @@ def test_only_the_callers_clients_and_never_the_practice_an_archived_client_or_a
     calendar(db, theirs, "MCA_AOC4", "2025-04-01", "2026-03-31", due="2026-10-30")
     for page in (svc.gst(db, PARTNER, "gstr1", JUNE), svc.tds(db, PARTNER, "2026-27", "Q1"), svc.mca_forms(db, PARTNER, "2025-26")):
         assert "A colleague's" in rows_of(page) and not {"Archived", "Our own practice", "Another firm's"} & set(rows_of(page))
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {mine})
     member = {**PARTNER, "role": "Executive"}
     got = svc.gst(db, member, "gstr1", JUNE)

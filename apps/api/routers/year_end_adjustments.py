@@ -9,7 +9,6 @@ Status flow: draft → pending_review → approved → posted
 All monetary values: integer paise (BIGINT). Never float.
 """
 import logging
-import os
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -25,7 +24,6 @@ from services.audit_service import log_event
 from services.internal_client_service import require_client_access
 from services.period_validation_service import period_validation_service
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.year_end_adjustments")
 
 router = APIRouter(prefix="/year-end", tags=["year-end-adjustments"])
@@ -59,43 +57,6 @@ def _journal_reference(adjustment_id: str) -> str:
     is unique; reference_no on the adjustment row is free text a CA types and
     two adjustments dated the same day may share it."""
     return f"YEA-{str(adjustment_id)[:8].upper()}"
-
-# ── Mock store ────────────────────────────────────────────────────────────────
-# engagement_id → list of adjustment dicts
-_MOCK_ADJUSTMENTS: dict[str, list[dict]] = {}
-
-
-def _get_mock_engagement(engagement_id: str) -> dict:
-    """Return the mock engagement row, or {} if not found. Mock mode has no
-    engagement store worth enforcing tenancy against — real enforcement runs
-    against the live DB (core/authz.py's ENFORCEMENT NOTE)."""
-    # Import here to avoid circular imports; mock only
-    try:
-        from routers.year_end import _MOCK_ENGAGEMENTS
-        return _MOCK_ENGAGEMENTS.get(engagement_id, {})
-    except Exception:
-        return {}
-
-
-def _assert_engagement_client_mock(current_user: dict, engagement_id: str) -> None:
-    """M2 audit finding: every endpoint on this router resolved the
-    engagement (for the locked-status check below) but never checked its
-    client against the caller's assignment. Permissive when the mock
-    engagement is missing, matching this codebase's established mock-mode
-    convention (nothing to scope against)."""
-    eng = _get_mock_engagement(engagement_id)
-    if eng.get("client_id") and not can_access_client(current_user, eng["client_id"]):
-        raise HTTPException(status_code=404, detail="Engagement not found")
-
-
-def _guard_locked_mock(current_user: dict, engagement_id: str) -> None:
-    _assert_engagement_client_mock(current_user, engagement_id)
-    if _get_mock_engagement(engagement_id).get("status") == "locked":
-        raise HTTPException(
-            status_code=403,
-            detail="Engagement is locked — no write operations permitted",
-        )
-
 
 # ── Request models ────────────────────────────────────────────────────────────
 
@@ -228,12 +189,6 @@ def create_adjustment(
         "updated_at":       now,
     }
 
-    if _USE_MOCK:
-        _guard_locked_mock(current_user, engagement_id)
-        record["client_id"] = "client-001"
-        _MOCK_ADJUSTMENTS.setdefault(engagement_id, []).append(record)
-        return api_response(True, record)
-
     from core.supabase_client import get_supabase
     db = get_supabase()
     # F9 fix: client_id is NOT NULL on year_end_adjustments; derive it from the
@@ -261,9 +216,6 @@ def list_adjustments(
     # the engagement via _assert_engagement_scope), this read never checked
     # the engagement at all — not even that it belonged to the caller's
     # firm, let alone their assignment.
-    if _USE_MOCK:
-        _assert_engagement_client_mock(current_user, engagement_id)
-        return api_response(True, _MOCK_ADJUSTMENTS.get(engagement_id, []))
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -296,16 +248,6 @@ def adjustment_engagement(
     all answer the same 404, so the answer says nothing about a client the caller cannot reach."""
     not_found = HTTPException(status_code=404, detail="Adjustment not found")
     if not can_access_client(current_user, client_id):
-        raise not_found
-    if _USE_MOCK:
-        for eng_id, rows in _MOCK_ADJUSTMENTS.items():
-            for row in rows:
-                if row.get("id") == adjustment_id and row.get("client_id") == client_id:
-                    eng = _get_mock_engagement(eng_id)
-                    if eng.get("client_id") and not can_access_client(current_user, eng["client_id"]):
-                        raise not_found
-                    return api_response(True, {"adjustment_id": adjustment_id, "engagement_id": eng_id,
-                                               "status": row.get("status")})
         raise not_found
 
     from core.supabase_client import get_supabase
@@ -341,18 +283,6 @@ def update_adjustment(
         _require_positive_paise(data.amount_paise)
 
     now = datetime.now(timezone.utc).isoformat()
-
-    if _USE_MOCK:
-        _guard_locked_mock(current_user, engagement_id)
-        items = _MOCK_ADJUSTMENTS.get(engagement_id, [])
-        adj = next((a for a in items if a["id"] == adjustment_id), None)
-        if not adj:
-            raise HTTPException(status_code=404, detail="Adjustment not found")
-        if adj["status"] != "draft":
-            raise HTTPException(status_code=422, detail="Only draft adjustments can be updated")
-        adj.update(data.model_dump(exclude_none=True))
-        adj["updated_at"] = now
-        return api_response(True, adj)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -400,20 +330,6 @@ def submit_adjustment(
     current_user: dict = Depends(rbac("year_end", "write")),
 ):
     now = datetime.now(timezone.utc).isoformat()
-
-    if _USE_MOCK:
-        _guard_locked_mock(current_user, engagement_id)
-        items = _MOCK_ADJUSTMENTS.get(engagement_id, [])
-        adj = next((a for a in items if a["id"] == adjustment_id), None)
-        if not adj:
-            raise HTTPException(status_code=404, detail="Adjustment not found")
-        if adj["status"] != "draft":
-            raise HTTPException(status_code=422, detail="Only draft adjustments can be submitted")
-        adj["status"] = "pending_review"
-        adj["submitted_by"] = current_user.get("auth_user_id")
-        adj["submitted_at"] = now
-        adj["updated_at"] = now
-        return api_response(True, adj)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -463,22 +379,6 @@ def approve_adjustment(
 ):
     """Approve a pending_review adjustment. Requires Manager or Partner."""
     now = datetime.now(timezone.utc).isoformat()
-
-    if _USE_MOCK:
-        _guard_locked_mock(current_user, engagement_id)
-        items = _MOCK_ADJUSTMENTS.get(engagement_id, [])
-        adj = next((a for a in items if a["id"] == adjustment_id), None)
-        if not adj:
-            raise HTTPException(status_code=404, detail="Adjustment not found")
-        if adj["status"] != "pending_review":
-            raise HTTPException(status_code=422, detail="Only pending_review adjustments can be approved")
-        adj["status"] = "approved"
-        adj["approved_by"] = current_user.get("auth_user_id")
-        adj["approved_at"] = now
-        adj["updated_at"] = now
-        if data.comment:
-            adj["review_comment"] = data.comment
-        return api_response(True, adj)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -541,28 +441,6 @@ def post_adjustment(
     source_type='year_end_adjustment' tags the journal entry for traceability.
     """
     now = datetime.now(timezone.utc).isoformat()
-
-    if _USE_MOCK:
-        _guard_locked_mock(current_user, engagement_id)
-        items = _MOCK_ADJUSTMENTS.get(engagement_id, [])
-        adj = next((a for a in items if a["id"] == adjustment_id), None)
-        if not adj:
-            raise HTTPException(status_code=404, detail="Adjustment not found")
-        if adj["status"] != "approved":
-            raise HTTPException(status_code=422, detail="Only approved adjustments can be posted")
-        # task #240 fix: posting was the only GL-affecting action on this
-        # router with no locked-financial-year check — every other posting
-        # endpoint (fixed_assets.py, purchase_bills.py, ...) blocks postings
-        # dated into an already-locked FY; this let a year-end adjustment
-        # slip a journal entry into a locked period.
-        period_validation_service.validate_posting_date(current_user["firm_id"], adj["adjustment_date"])
-        mock_journal_id = str(uuid.uuid4())
-        adj["status"] = "posted"
-        adj["posted_by"] = current_user.get("auth_user_id")
-        adj["posted_at"] = now
-        adj["journal_entry_id"] = mock_journal_id
-        adj["updated_at"] = now
-        return api_response(True, adj)
 
     from core.supabase_client import get_supabase
     from services.phase2_journal_service import phase2_journal_service
@@ -746,21 +624,6 @@ def reject_adjustment(
         raise HTTPException(status_code=422, detail="A reason is required to reject an adjustment")
 
     now = datetime.now(timezone.utc).isoformat()
-
-    if _USE_MOCK:
-        _guard_locked_mock(current_user, engagement_id)
-        items = _MOCK_ADJUSTMENTS.get(engagement_id, [])
-        adj = next((a for a in items if a["id"] == adjustment_id), None)
-        if not adj:
-            raise HTTPException(status_code=404, detail="Adjustment not found")
-        if adj["status"] != "pending_review":
-            raise HTTPException(status_code=422, detail="Only pending_review adjustments can be rejected")
-        adj["status"] = "rejected"
-        adj["rejected_by"] = current_user.get("auth_user_id")
-        adj["rejected_at"] = now
-        adj["rejection_reason"] = data.reason
-        adj["updated_at"] = now
-        return api_response(True, adj)
 
     from core.supabase_client import get_supabase
     db = get_supabase()

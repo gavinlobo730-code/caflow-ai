@@ -229,7 +229,6 @@ class _NoRead:
                                                    (nro.note_bill_is_its_suppliers, "vendor_id", "purchase_bill_id")])
 def test_nothing_is_asked_where_there_is_nothing_to_ask(fn, party_key, link_key):
     stored_draft = {"status": "draft", party_key: "P-A", link_key: "DOC-A"}
-    fn(None, FIRM, "CLI", {party_key: "P-A", link_key: "DOC-B"})                                   # no database (mock mode)
     fn(_NoRead(), FIRM, "CLI", {party_key: "P-A"})                                                # a create that names nothing
     fn(_NoRead(), FIRM, "CLI", {"notes": "n"}, stored_draft)                                      # an edit of neither
     fn(_NoRead(), FIRM, "CLI", {party_key: "P-A"}, stored_draft)                                  # the party sent is the party stored

@@ -16,33 +16,24 @@ router = APIRouter(prefix="/api/scheduler", tags=["scheduler"])
 def scheduler_status(current_user: dict = Depends(rbac("team", "read"))):
     """Return scheduler health (enabled/running/stale/warnings/last_runs) plus the
     last 10 run records for the caller's firm (recent_runs, kept for backward-compat)."""
-    from jobs.scheduler import _USE_MOCK, _MOCK_RUNS, scheduler_health
+    from jobs.scheduler import scheduler_health
     from core.supabase_client import get_supabase
 
     health = scheduler_health()
 
     recent_runs = []
-    if _USE_MOCK:
-        # Mock entries may lack started_at — sort with a safe key so this never crashes.
-        runs = sorted(
-            _MOCK_RUNS,
-            key=lambda r: r.get("started_at") or r.get("finished_at") or "",
-            reverse=True,
+    try:
+        result = (
+            get_supabase().table("scheduler_runs")
+            .select("*")
+            .eq("firm_id", current_user["firm_id"])
+            .order("started_at", desc=True)
+            .limit(10)
+            .execute()
         )
-        recent_runs = runs[:10]
-    else:
-        try:
-            result = (
-                get_supabase().table("scheduler_runs")
-                .select("*")
-                .eq("firm_id", current_user["firm_id"])
-                .order("started_at", desc=True)
-                .limit(10)
-                .execute()
-            )
-            recent_runs = result.data or []
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="scheduler_status.recent_runs", firm_id=current_user.get("firm_id"))
+        recent_runs = result.data or []
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="scheduler_status.recent_runs", firm_id=current_user.get("firm_id"))
 
     from routers.scheduler_trigger import token_configured
 

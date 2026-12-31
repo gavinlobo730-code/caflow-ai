@@ -40,6 +40,7 @@ from domain.income_tax.itr_engine import ITRComputeRequest, itr_engine
 from models.income_tax_worksheets import HousePropertyPayload
 from routers import income_tax_worksheets as wsr
 from services import income_tax_worksheet_service as svc
+from tests import stores
 
 FY = "2025-26"
 FIRM = "f1"
@@ -63,10 +64,8 @@ def rupees(paise: int) -> int:
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    svc._reset_mock_state()
     monkeypatch.setattr(wsr, "assert_client_access", lambda u, c: None)
     yield
-    svc._reset_mock_state()
 
 
 # ══ a let-out house ══════════════════════════════════════════════════════════
@@ -462,7 +461,7 @@ def test_nothing_derived_is_stored_so_a_regime_flip_recomputes():
     new = _read(new=True)["result"]["head_income_paise"]
     assert old == rs(180_000) - rs(200_000)
     assert new == rs(180_000), "under §115BAC(2) the self-occupied interest is not allowed"
-    stored = svc._MOCK_ROWS[(FIRM, CLIENT, FY, "house_property")]["payload_json"]
+    stored = stores.INCOME_TAX_WORKSHEETS[(FIRM, CLIENT, FY, "house_property")]["payload_json"]
     assert "head_income_paise" not in str(stored) and "income_paise" not in str(stored)
 
 
@@ -477,7 +476,7 @@ def test_a_worksheet_the_domain_refuses_is_not_kept():
     with pytest.raises(HTTPException) as e:
         _save(bad)
     assert e.value.status_code == 422 and "§23(4)(b)" in e.value.detail
-    assert (FIRM, CLIENT, FY, "house_property") not in svc._MOCK_ROWS
+    assert (FIRM, CLIENT, FY, "house_property") not in stores.INCOME_TAX_WORKSHEETS
 
 
 def test_a_malformed_payload_is_a_422_that_names_the_field():

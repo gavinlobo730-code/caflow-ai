@@ -23,8 +23,8 @@ import pytest
 
 import routers.itr_workspace as itr
 from domain.income_tax import loss_utilisation as lu
-from domain.income_tax.computation_workspace import _MOCK_LOSSES
 from services import bf_loss_service as svc
+from tests import stores
 
 L = 1_00_000_00
 FIRM = "F1"
@@ -177,7 +177,7 @@ def test_an_entry_that_is_not_there_is_refused():
 
 @pytest.fixture
 def world(monkeypatch):
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     log = []
 
     def audit(**kw):
@@ -192,13 +192,13 @@ def world(monkeypatch):
 
     monkeypatch.setattr(svc.workspace, "store_bf_loss_use", store)
     yield log
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 def stored(loss_id="L1", firm=FIRM, entries=None, **kw):
-    _MOCK_LOSSES[loss_id] = {"id": loss_id, "firm_id": firm, "client_id": MINE, "loss_type": "business", "assessment_year": "2023-24",
+    stores.BROUGHT_FORWARD_LOSSES[loss_id] = {"id": loss_id, "firm_id": firm, "client_id": MINE, "loss_type": "business", "assessment_year": "2023-24",
                              "expiry_assessment_year": "2031-32", **row(entries, **kw)}
-    return _MOCK_LOSSES[loss_id]
+    return stores.BROUGHT_FORWARD_LOSSES[loss_id]
 
 
 def test_recording_a_year_writes_the_record_and_the_audit_entry_goes_first(world):
@@ -206,8 +206,8 @@ def test_recording_a_year_writes_the_record_and_the_audit_entry_goes_first(world
     out = svc.record_year_use(USER, "L1", "2024-25", 3 * L, "Return filed on the portal before we took the client")
     assert out["state"] == "written" and out["recorded_paise"] == 3 * L and "FY 2024-25" in out["message"]
     assert [k for k, _ in world] == ["audit", "store"]
-    assert _MOCK_LOSSES["L1"]["utilisations"]["manual:2024-25"]["amount_paise"] == 3 * L
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 3 * L and _MOCK_LOSSES["L1"]["remaining_amount_paise"] == 7 * L
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"]["manual:2024-25"]["amount_paise"] == 3 * L
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 3 * L and stores.BROUGHT_FORWARD_LOSSES["L1"]["remaining_amount_paise"] == 7 * L
     audit = world[0][1]
     assert audit["change"] == "year_use_recorded_by_hand" and audit["reason"].startswith("Return filed")
     assert audit["requested"] == {"financial_year": "2024-25", "amount_paise": 3 * L} and audit["row"]["id"] == "L1"
@@ -227,7 +227,7 @@ def test_a_reason_is_required_and_nothing_is_written_without_one(world, reason):
     with pytest.raises(svc.UseRefused) as e:
         svc.record_year_use(USER, "L1", "2024-25", 3 * L, reason)
     assert e.value.status == 422 and "Say why" in e.value.sentence
-    assert world == [] and _MOCK_LOSSES["L1"]["utilisations"] == {}
+    assert world == [] and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {}
 
 
 def test_a_reason_past_its_limit_is_refused(world):
@@ -251,7 +251,7 @@ def test_an_amount_past_the_room_is_refused_with_the_figure_it_could_take(world)
     with pytest.raises(svc.UseRefused) as e:
         svc.record_year_use(USER, "L1", "2024-25", 3 * L, "why")
     assert e.value.status == 422 and "₹2,00,000" in e.value.sentence and "₹10,00,000" in e.value.sentence
-    assert world == [] and "manual:2024-25" not in _MOCK_LOSSES["L1"]["utilisations"]
+    assert world == [] and "manual:2024-25" not in stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"]
 
 
 def test_a_label_that_is_not_a_year_is_a_sentence_and_not_a_traceback(world):
@@ -269,7 +269,7 @@ def test_a_loss_that_is_not_the_firms_is_not_found_and_nothing_is_written(world)
         with pytest.raises(svc.UseRefused) as e:
             call()
         assert e.value.status == 404
-    assert world == [] and _MOCK_LOSSES["L-ALIEN"]["utilisations"] == {}
+    assert world == [] and stores.BROUGHT_FORWARD_LOSSES["L-ALIEN"]["utilisations"] == {}
 
 
 def test_a_failure_to_write_the_audit_entry_refuses_the_change_and_leaves_the_record(world, monkeypatch):
@@ -282,7 +282,7 @@ def test_a_failure_to_write_the_audit_entry_refuses_the_change_and_leaves_the_re
     with pytest.raises(svc.UseRefused) as e:
         svc.record_year_use(USER, "L1", "2024-25", L, "why")
     assert e.value.status == 503
-    assert world == [] and _MOCK_LOSSES["L1"]["utilisations"] == {} and _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    assert world == [] and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {} and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0
 
 
 def test_a_record_that_changed_under_the_write_is_refused_and_not_overwritten(world, monkeypatch):
@@ -291,15 +291,15 @@ def test_a_record_that_changed_under_the_write_is_refused_and_not_overwritten(wo
     original_store = svc.workspace.store_bf_loss_use
 
     def racing(firm_id, loss_id, before, columns):
-        _MOCK_LOSSES[loss_id]["utilized_amount_paise"] = 1 * L
-        _MOCK_LOSSES[loss_id]["remaining_amount_paise"] = 9 * L
+        stores.BROUGHT_FORWARD_LOSSES[loss_id]["utilized_amount_paise"] = 1 * L
+        stores.BROUGHT_FORWARD_LOSSES[loss_id]["remaining_amount_paise"] = 9 * L
         return original_store(firm_id, loss_id, before, columns)
 
     monkeypatch.setattr(svc.workspace, "store_bf_loss_use", racing)
     with pytest.raises(svc.UseRefused) as e:
         svc.record_year_use(USER, "L1", "2024-25", 3 * L, "why")
     assert e.value.status == 409 and "changed while this was being saved" in e.value.sentence
-    assert _MOCK_LOSSES["L1"]["utilisations"] == {}
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {}
 
 
 def test_taking_back_a_hand_entry_removes_it_and_keeps_the_reason_first(world):
@@ -311,14 +311,14 @@ def test_taking_back_a_hand_entry_removes_it_and_keeps_the_reason_first(world):
     assert [k for k, _ in world] == ["audit", "store"]
     assert world[0][1]["change"] == "use_taken_back" and world[0][1]["reason"] == "Typed against the wrong loss"
     assert world[0][1]["requested"] == {"entry_id": "manual:2024-25", "financial_year": "2024-25", "amount_paise": 3 * L, "kind": "manual"}
-    assert _MOCK_LOSSES["L1"]["utilisations"] == {} and _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {} and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0
 
 
 def test_taking_back_a_filings_entry_says_it_comes_back_when_that_returns_records_are_written_again(world):
     stored(entries={"F-25": entry("2024-25", 2 * L)})
     out = svc.take_back_use(USER, "L1", "F-25", "The return was filed against the wrong loss")
     assert "comes back the next time that return's loss records are written" in out["message"]
-    assert _MOCK_LOSSES["L1"]["utilisations"] == {}
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {}
 
 
 def test_an_entry_already_taken_back_is_not_found_and_no_audit_entry_is_written(world):
@@ -332,7 +332,7 @@ def test_a_take_back_needs_a_reason_too(world):
     stored(entries={"F-25": entry("2024-25", 2 * L)})
     with pytest.raises(svc.UseRefused) as e:
         svc.take_back_use(USER, "L1", "F-25", " ")
-    assert e.value.status == 422 and world == [] and "F-25" in _MOCK_LOSSES["L1"]["utilisations"]
+    assert e.value.status == 422 and world == [] and "F-25" in stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"]
 
 
 # ── the audit entry itself ──────────────────────────────────────────────────────────────────────────────────────────
@@ -404,14 +404,14 @@ def test_the_old_route_that_typed_a_total_in_with_no_year_is_gone():
 
 def test_a_refusal_reaches_the_caller_as_its_own_status_and_sentence(monkeypatch):
     from fastapi import HTTPException
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     stored(entries={"F-25": entry("2024-25", 2 * L)})
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: None)
     monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
     with pytest.raises(HTTPException) as e:
         itr.record_year_use("L1", itr.YearUseRequest(financial_year="2024-25", amount_paise=L, reason="why"), current_user=USER)
     assert e.value.status_code == 409 and "Tax Filing" in e.value.detail
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 @pytest.mark.parametrize("bad", [{"financial_year": "2026-28"}, {"financial_year": "last year"}, {"amount_paise": -1}, {"reason": "x" * 2001}])
@@ -461,7 +461,7 @@ def test_a_return_that_names_the_loss_replaces_the_hand_entry_and_says_so():
     out = svc._write_one(FIRM, FILING, r, 4 * L)
     assert out["state"] == "written" and out["used_paise"] == 4 * L and out["replaced_by_hand_paise"] == 3 * L
     assert "₹3,00,000.00 recorded by hand for FY 2024-25 was replaced" in out["message"]
-    assert list(_MOCK_LOSSES["L1"]["utilisations"]) == ["F-25"]
+    assert list(stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"]) == ["F-25"]
 
 
 def test_a_write_that_replaced_nothing_by_hand_says_nothing_about_it():

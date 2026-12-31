@@ -67,12 +67,12 @@ def delete_team(team_id: str, current_user: dict = Depends(rbac("assignment", "w
 @router.post("/{team_id}/clients")
 def give_team_a_client(team_id: str, body: GiveBody, current_user: dict = Depends(rbac("assignment", "delegate"))):
     assert_client_access(current_user, body.client_id, detail="Client not found")
-    named_row_ownership.member_is_the_firms(db_provider.service_db_or_none(), current_user["firm_id"], body.user_id)
+    named_row_ownership.member_is_the_firms(db_provider.service_db(), current_user["firm_id"], body.user_id)
     return api_response(True, staff_team_service.give_client(current_user["firm_id"], team_id, body.client_id, body.access, body.ends_on, body.user_id, current_user))
 
 
 @router.delete("/{team_id}/clients/{client_id}")
 def take_a_client_back(team_id: str, client_id: str, user_id: Optional[str] = Query(None), current_user: dict = Depends(rbac("assignment", "delegate"))):
     assert_client_access(current_user, client_id, detail="Client not found")
-    named_row_ownership.member_is_the_firms(db_provider.service_db_or_none(), current_user["firm_id"], user_id)
+    named_row_ownership.member_is_the_firms(db_provider.service_db(), current_user["firm_id"], user_id)
     return api_response(True, staff_team_service.take_client_back(current_user["firm_id"], team_id, client_id, user_id, current_user))

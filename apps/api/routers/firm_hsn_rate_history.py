@@ -14,8 +14,6 @@ determination engine:
     the CA's judgement call (recorded via `notes`); this router does not
     try to compute which one applies to a given transaction.
 """
-import os
-import uuid
 import logging
 from datetime import date, datetime, timezone
 
@@ -26,14 +24,9 @@ from core.permissions import rbac
 from services.audit_service import audited
 from core.db_provider import privileged_for
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.firm_hsn_rate_history")
 
 router = APIRouter(prefix="/api/firm-hsn-rate-history", tags=["firm_hsn_rate_history"])
-
-# Mock store (used when SUPABASE_URL is not configured).
-MOCK_RATE_HISTORY: list[dict] = []
-
 
 def rates_on(rows: list[dict], as_of: date) -> list[dict]:
     """The versions in force on `as_of`: those that cover the day, and of them the ones that began most recently. Usually one. Two recorded from the
@@ -44,12 +37,6 @@ def rates_on(rows: list[dict], as_of: date) -> list[dict]:
     return sorted((r for r in covering if str(r["effective_from"]) == latest), key=lambda r: float(r.get("gst_rate_pct") or 0))
 
 
-def _mock_library(firm_id: str) -> list[dict]:
-    """The firm's codes in mock mode, which the library's own router holds."""
-    from routers.firm_hsn_library import MOCK_LIBRARY
-    return [r for r in MOCK_LIBRARY if r.get("firm_id") == firm_id]
-
-
 @router.get("/")
 def list_history(
     firm_hsn_library_id: str = Query(...),
@@ -58,11 +45,6 @@ def list_history(
     """All recorded rate versions for one library code, newest first."""
     try:
         firm_id = current_user.get("firm_id")
-        if _USE_MOCK:
-            rows = [r for r in MOCK_RATE_HISTORY
-                    if r.get("firm_id") == firm_id and r.get("firm_hsn_library_id") == firm_hsn_library_id]
-            rows = sorted(rows, key=lambda r: r.get("effective_from") or "", reverse=True)
-            return api_response(True, rows)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -97,15 +79,11 @@ def resolve(
     if not wanted:
         return api_response(True, {"codes": []})
     try:
-        if _USE_MOCK:
-            library = [r for r in _mock_library(firm_id) if r.get("hsn_code") in wanted]
-            rows = [r for r in MOCK_RATE_HISTORY if r.get("firm_id") == firm_id]
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            library = (db.table("firm_hsn_library").select("id, hsn_code").eq("firm_id", firm_id).in_("hsn_code", wanted).execute().data or [])
-            rows = (db.table("firm_hsn_rate_history").select("*").eq("firm_id", firm_id)
-                    .in_("firm_hsn_library_id", [r["id"] for r in library]).execute().data or []) if library else []
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        library = (db.table("firm_hsn_library").select("id, hsn_code").eq("firm_id", firm_id).in_("hsn_code", wanted).execute().data or [])
+        rows = (db.table("firm_hsn_rate_history").select("*").eq("firm_id", firm_id)
+                .in_("firm_hsn_library_id", [r["id"] for r in library]).execute().data or []) if library else []
     except HTTPException:
         raise
     except Exception as e:
@@ -127,15 +105,6 @@ def add_rate_version(
         payload = data.model_dump(mode="json")
         payload["firm_id"] = firm_id
         now = datetime.now(timezone.utc).isoformat()
-
-        if _USE_MOCK:
-            owned_code = any(r for r in _mock_library(firm_id) if r.get("id") == payload["firm_hsn_library_id"])
-            if not owned_code:
-                raise HTTPException(status_code=404, detail="That code is not in your library.")
-            payload["id"] = str(uuid.uuid4())
-            payload["created_at"] = now
-            MOCK_RATE_HISTORY.append(payload)
-            return api_response(True, payload)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -167,15 +136,6 @@ def delete_rate_version(
     their own gst_rate_bps and never join this table)."""
     try:
         firm_id = current_user.get("firm_id")
-        if _USE_MOCK:
-            before = len(MOCK_RATE_HISTORY)
-            MOCK_RATE_HISTORY[:] = [
-                r for r in MOCK_RATE_HISTORY
-                if not (r.get("id") == rate_history_id and r.get("firm_id") == firm_id)
-            ]
-            if len(MOCK_RATE_HISTORY) == before:
-                raise HTTPException(status_code=404, detail="Rate version not found.")
-            return api_response(True, {"id": rate_history_id})
 
         from core.supabase_client import get_supabase
         db = get_supabase()

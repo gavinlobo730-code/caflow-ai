@@ -29,6 +29,7 @@ import routers.income_tax as income_tax_router
 from repositories.compliance_records_repository import compliance_records_repo
 
 CLIENT = "CLIENT-COMPLIANCE-TEST"
+ITS_CLIENTS = {"FIRM-GST-TEST": [CLIENT], "FIRM-MCA-TEST": [CLIENT]}
 
 
 def _freeze_utc(monkeypatch, utc_iso: str) -> datetime:
@@ -81,9 +82,9 @@ def test_calendar_buckets_use_ist_today(monkeypatch):
     _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
     firm = "FIRM-CALENDAR-TEST"
     compliance_records_repo.create({"firm_id": firm, "client_id": CLIENT, "compliance_type": "GST",
-                                    "obligation_type": "GSTR3B", "due_date": "2026-03-31", "status": "Not Started"})
+                                    "obligation_type": "GSTR3B", "due_date": "2026-03-31", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     compliance_records_repo.create({"firm_id": firm, "client_id": CLIENT, "compliance_type": "MCA",
-                                    "obligation_type": "MCA_AOC4", "due_date": "2026-04-10", "status": "Not Started"})
+                                    "obligation_type": "MCA_AOC4", "due_date": "2026-04-10", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     result = cos.calendar(firm)
     assert [r["due_date"] for r in result["overdue"]] == ["2026-03-31"]
     assert [r["due_date"] for r in result["upcoming"]] == ["2026-04-10"]
@@ -95,7 +96,7 @@ def test_escalate_tier_uses_ist_today(monkeypatch):
     monkeypatch.setattr("services.audit_service.log_event", lambda *a, **k: None)
     firm = "FIRM-ESCALATE-TEST"
     rec = compliance_records_repo.create({"firm_id": firm, "client_id": CLIENT, "compliance_type": "GST",
-                                          "obligation_type": "GSTR1", "due_date": "2026-03-31", "status": "Not Started"})
+                                          "obligation_type": "GSTR1", "due_date": "2026-03-31", "status": "Not Started", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     result = cos.escalate(firm)
     assert result["overdue"] == 1
     updated = compliance_records_repo.find_by_id(rec["id"])
@@ -125,7 +126,7 @@ def test_update_record_filed_date_uses_ist(monkeypatch):
     # Indian calendar date, and a GSTR-1/3B has no default — it closes a period
     # and its date is required (test_marking_an_obligation_filed_closes_its_period).
     rec = compliance_records_repo.create({"firm_id": firm, "client_id": CLIENT, "compliance_type": "GST",
-                                          "obligation_type": "PMT06", "due_date": "2026-04-05", "status": "Ready To File"})
+                                          "obligation_type": "PMT06", "due_date": "2026-04-05", "status": "Ready To File", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
     updated = crs.compliance_record_service.update_record(rec["id"], {"status": "Filed"})
     assert updated["filed_date"] == "2026-04-01"
 
@@ -134,7 +135,7 @@ def test_update_record_filed_date_uses_ist(monkeypatch):
 
 def test_gst_dashboard_current_period_uses_ist_today(monkeypatch):
     _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
-    resp = gst_workspace.gst_dashboard(client_id=CLIENT, current_user={"firm_id": "FIRM-GST-TEST"})
+    resp = gst_workspace.gst_dashboard(client_id=CLIENT, current_user={"role": "Partner", "firm_id": "FIRM-GST-TEST"})
     assert resp["success"] is True
     assert resp["data"]["upcoming_due_dates"]["current_period"] == "042026"
 
@@ -144,7 +145,7 @@ def test_gst_dashboard_current_period_uses_ist_today(monkeypatch):
 def test_mca_calendar_status_uses_ist_today(monkeypatch):
     _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
     resp = mca_workspace.mca_calendar(client_id=CLIENT, agm_date="2025-09-30",
-                                      current_user={"firm_id": "FIRM-MCA-TEST"})
+                                      current_user={"role": "Partner", "firm_id": "FIRM-MCA-TEST"})
     aoc4 = next(e for e in resp["data"]["calendar"] if e["form_type"] == "AOC-4")
     assert aoc4["status"] == "overdue"   # AGM +30 days = 2025-10-30, long past by 1 Apr 2026
 

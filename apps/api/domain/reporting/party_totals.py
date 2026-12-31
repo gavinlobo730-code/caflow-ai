@@ -3,7 +3,7 @@ The firm Reports page's P&L Statement: taxable value by party, and the two total
 
 Two paths, one rule. public.report_party_totals (migration 745) is what production runs: the answer is one line per
 party and the input is every counted document in the window, so CLAUDE.md's reporting rule puts the sum in the
-database. This module is the identical rule for everything with no SQL functions (mock mode, local dev, the
+database. This module is the identical rule for everything with no SQL functions (the
 in-memory suite, and the minutes the API is deployed before the migration has run), and
 tests/test_report_party_totals_parity_pg.py holds the two identical.
 

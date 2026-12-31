@@ -7,7 +7,6 @@ is the only reader that turns these rows into a statement.
 """
 from __future__ import annotations
 
-import os
 
 from typing import Annotated, Optional
 
@@ -21,10 +20,6 @@ from models.common import api_response
 from models.fy import FYLabel
 
 router = APIRouter(prefix="/api/gstr4-annual", tags=["gstr4_annual"])
-
-
-def _mock_enabled() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 def _check_state(place_of_supply: str) -> None:
@@ -99,8 +94,6 @@ def list_b2b_supplies(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     db = get_supabase()
@@ -121,8 +114,6 @@ def record_b2b_supply(
     if err:
         raise HTTPException(status_code=422, detail=err)
     _check_state(data.place_of_supply)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-b2b-supply", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event
@@ -150,8 +141,6 @@ def delete_b2b_supply(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": supply_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event
@@ -171,8 +160,6 @@ def list_b2b_rc_supplies(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     db = get_supabase()
@@ -193,8 +180,6 @@ def record_b2b_rc_supply(
     if err:
         raise HTTPException(status_code=422, detail=err)
     _check_state(data.place_of_supply)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-b2b-rc-supply", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event
@@ -222,8 +207,6 @@ def delete_b2b_rc_supply(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": supply_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event
@@ -243,8 +226,6 @@ def list_urp_supplies(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     db = get_supabase()
@@ -276,8 +257,6 @@ def record_urp_supply(
         raise HTTPException(status_code=422, detail=(
             "A rate is recorded only for a reverse-charge row — the "
             "supplier's own supply carries no self-assessed rate here."))
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-urp-supply", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event
@@ -306,8 +285,6 @@ def delete_urp_supply(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": supply_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event
@@ -327,8 +304,6 @@ def list_import_of_services(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     db = get_supabase()
@@ -345,8 +320,6 @@ def record_import_of_service(
 ):
     assert_client_access(current_user, data.client_id)
     _check_state(data.place_of_supply)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-imps", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event
@@ -372,8 +345,6 @@ def delete_import_of_service(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": supply_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service as svc
     from services.audit_service import log_event

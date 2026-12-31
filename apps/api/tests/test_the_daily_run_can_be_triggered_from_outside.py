@@ -232,10 +232,8 @@ def test_it_is_mounted_on_the_real_app_with_no_mount_guard_that_would_ask_for_a_
 # ── what the status screen can say ───────────────────────────────────────────
 
 def test_the_status_endpoint_says_whether_the_trigger_is_configured_and_never_the_value(monkeypatch):
-    import jobs.scheduler as sched
     from core.auth import get_current_user
     from routers.scheduler_status import router as status_router
-    monkeypatch.setattr(sched, "_USE_MOCK", True)
     app = FastAPI()
     app.include_router(status_router)
     app.dependency_overrides[get_current_user] = lambda: {

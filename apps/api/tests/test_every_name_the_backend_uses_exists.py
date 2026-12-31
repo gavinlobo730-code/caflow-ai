@@ -280,7 +280,7 @@ def test_the_import_rule_catches_a_module_that_never_existed():
 def test_the_import_rule_catches_a_name_imported_from_the_wrong_module():
     assert import_problem("domain.reporting.sources", "mock_ledger_source") == (
         "'domain.reporting.sources' has no 'mock_ledger_source'")
-    assert import_problem("domain.reporting.service", "mock_ledger_source") is None
+    assert import_problem("domain.reporting.service", "ReportingService") is None
 
 
 def test_the_import_rule_resolves_relative_imports_and_submodules():

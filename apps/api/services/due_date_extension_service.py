@@ -15,7 +15,7 @@ WHO
 WHERE THE DATE IS MOVED
     In the database, by `public.apply_due_date_extensions`: after an entry is recorded or withdrawn (every firm, that obligation
     type), and after a client's obligations are generated (that client), so a new obligation for a covered period is born with the
-    extended date. Mock mode has no list, so nothing is moved.
+    extended date. With no database nothing is moved.
 """
 from __future__ import annotations
 
@@ -72,14 +72,12 @@ def problem_with(*, obligation_type: str, covers_from: date, covers_to: date, st
 
 
 def _db():
-    return db_provider.service_db_or_none()
+    return db_provider.service_db()
 
 
 def listing(*, include_withdrawn: bool) -> list[dict]:
-    """The list, newest recorded first. Mock mode has none."""
+    """The list, newest recorded first. None with no database."""
     db = _db()
-    if db is None:
-        return []
     q = db.table("due_date_extensions").select(
         "id, obligation_type, covers_from, covers_to, state_codes, extended_due_date, notification, notification_date, "
         "read_from, recorded_by_email, recorded_at, withdrawn_at, withdrawn_by_email, withdrawn_reason, extends_from")
@@ -91,8 +89,6 @@ def listing(*, include_withdrawn: bool) -> list[dict]:
 def apply(obligation_type: Optional[str] = None, *, firm_id: Optional[str] = None, client_id: Optional[str] = None) -> int:
     """Move the obligations the live extensions cover (and put back the ones none covers any more); how many changed."""
     db = _db()
-    if db is None:
-        return 0
     moved = db.rpc("apply_due_date_extensions", {"p_obligation_type": obligation_type, "p_firm_id": firm_id,
                                                  "p_client_id": client_id}).execute().data
     return int(moved or 0)
@@ -113,11 +109,9 @@ def sync_from_repository(when: str) -> dict:
     """Make the database's list the repository's (POST-A-653): record each entry `domain.compliance.due_date_extensions` holds
     that the list lacks, withdraw each live row the repository no longer holds (kept, with when and why), and move the
     obligations of every type touched, in every firm. Run when the API starts, so a deploy applies a new entry. Returns the counts;
-    mock mode does nothing."""
+    with no database it does nothing."""
     from domain.compliance.due_date_extensions import EXTENSIONS, RECORDED_BY
     db = _db()
-    if db is None:
-        return {"recorded": 0, "withdrawn": 0, "moved": 0}
     wanted = {_key(e.obligation_type, e.covers_from.isoformat(), e.covers_to.isoformat(), e.state_codes,
                    e.extended_due_date.isoformat(), e.notification,
                    e.extends_from.isoformat() if e.extends_from else None): e for e in EXTENSIONS}

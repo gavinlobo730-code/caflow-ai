@@ -23,7 +23,6 @@ PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u
 def enforced(monkeypatch):
     """Force the real (non-mock) client-ownership enforcement path. C1
     belongs to F1 (every fixture user's firm); C-OTHER belongs to F2."""
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
 
     def fake_belongs(client_id, firm_id):
         if client_id == "C-OTHER":
@@ -106,7 +105,6 @@ def test_scope_rows_filters_by_assignment_when_no_client_id(monkeypatch):
     """Firm-wide view (no client_id) must narrow to the caller's assigned
     clients, not silently return every client in the firm's banking data."""
     monkeypatch.setattr(authz, "is_firmwide", lambda user: False)
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {"C1"})
     rows = [{"client_id": "C1", "id": "a"}, {"client_id": "C-OTHER", "id": "b"}]
     scoped = banking_router._scope_rows(PARTNER_F1, None, rows)

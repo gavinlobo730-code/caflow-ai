@@ -32,11 +32,11 @@ import pytest
 import routers.gst_workspace as gw
 from domain import compliance_record_service as crs
 from domain.gst import gstin as gstin_rules
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import gst_return_closes_obligation as closes
 from services import obligation_closure
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -50,10 +50,9 @@ STATED, ARN = "2026-07-11", "AA270626123456A"
 def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     wire_e2e(monkeypatch, d, [gw])
     monkeypatch.setattr(crs, "_filing_db", lambda: d)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
@@ -64,7 +63,7 @@ def world(monkeypatch):
         "gst_registration_type": None, "composition_category": None})
     d.seed("firms", {"id": FIRM, "name": "F", "locked_financial_years": []})
     yield d
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _obligation(otype="GSTR3B", start="2026-06-01", end="2026-06-30", status="Not Started", client=CLIENT, **extra):
@@ -201,12 +200,6 @@ def test_reopening_a_return_does_not_reopen_its_obligation(world):
     reopened = _submit("gstr3b", saved["id"], status="draft")
     assert reopened["success"] is True
     assert _now(obligation)["status"] == "Filed"
-
-
-def test_mock_mode_has_no_calendar_to_close(world, monkeypatch):
-    monkeypatch.setattr(gw, "_USE_MOCK", True)
-    answer = gw._close_the_obligation(USER, "GSTR3B", {"client_id": CLIENT, "period": JUNE}, STATED, ARN)
-    assert answer["closed"] is False and "no compliance calendar" in answer["message"]
 
 
 # ── a client with two registrations ─────────────────────────────────────────
@@ -362,10 +355,10 @@ def test_a_failure_part_way_says_where_the_obligation_really_is(world, monkeypat
     reported = []
     monkeypatch.setattr(obs, "capture_soft_failure", lambda exc, **kw: reported.append(kw["operation"]))
     monkeypatch.setattr(obligation_closure, "capture_soft_failure", lambda exc, **kw: reported.append(kw["operation"]))
-    monkeypatch.setattr(crs, "_close_the_period",
-                        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("filings write failed")))
     obligation = _obligation("GSTR3B")
-    out = _submit("gstr3b", _save("gstr3b")["id"])
+    with monkeypatch.context() as failing:
+        failing.setattr(crs, "_close_the_period", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("filings write failed")))
+        out = _submit("gstr3b", _save("gstr3b")["id"])
     assert out["success"] is True
     answer = out["data"]["compliance_obligation"]
     assert answer["state"] == "not_closed" and answer["closed"] is False
@@ -374,7 +367,6 @@ def test_a_failure_part_way_says_where_the_obligation_really_is(world, monkeypat
     assert _now(obligation)["status"] == "Ready To File"
     assert "gst_return_closes_obligation.mark_filed" in reported
     # ...and the walk resumes from there: marking it filed again finishes the job.
-    monkeypatch.undo()
     crs.compliance_record_service.mark_filed(obligation["id"], firm_id=FIRM, actor=USER, filed_date=STATED)
     assert _now(obligation)["status"] == "Filed"
 
@@ -383,7 +375,7 @@ def test_an_obligation_filed_by_someone_else_a_moment_ago_is_reported_as_filed(w
     _obligation("GSTR3B")
 
     def lose_the_race(record_id, **kw):
-        compliance_records_repo.update(record_id, {"status": "Filed", "filed_date": "2026-07-09"})
+        compliance_records_repo.update(record_id, {"status": "Filed", "filed_date": "2026-07-09"}, firm_id=FIRM, client_id=CLIENT)
         from core.exceptions import ValidationError
         raise ValidationError("status", "Cannot transition from 'Filed' to 'In Progress'.")
     monkeypatch.setattr(crs.compliance_record_service, "mark_filed", lose_the_race)

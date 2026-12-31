@@ -22,14 +22,12 @@ blank the rest of the card or turn into a confident "you have not done this".
 from __future__ import annotations
 
 import logging
-import os
 from typing import Callable, Optional
 
 from domain.onboarding import first_run as rule
 from core import db_provider
 from core.db_provider import privileged_for
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _log = logging.getLogger("caflow.onboarding")
 
 # A team is a handful of people; this bounds the read, it is not a limit on the firm.
@@ -163,10 +161,6 @@ def first_run(firm_id: str, user_id: Optional[str] = None, *, for_partner: bool 
 
     `for_partner` is the CALLER's to say (the route knows the role): the firm's own practice is the Partner's alone, so
     its steps are read and sent for a Partner and for nobody else."""
-    if _USE_MOCK:
-        # No database to ask: every step is unreadable, which hides the card rather
-        # than showing a firm four steps it may already have done.
-        return rule.build({}, firm_created_at=None, practice_facts={} if for_partner else None)
     db = _db()
     # Which record is the practice's own. A read that fails leaves the practice list unreadable and, for the two client
     # steps that must leave the practice out, unreadable too: counting the firm's own fee bill as a client's invoice

@@ -38,6 +38,8 @@ import time
 from pathlib import Path
 
 import pytest
+from tests import stores
+from tests._memory_claims import MemoryClaimStore
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -53,7 +55,7 @@ API = Path(__file__).resolve().parents[1]
 class _MemoryAdapter:
     def __init__(self):
         self.now = 1_000_000.0
-        self.store = claims.MemoryClaimStore(clock=lambda: self.now, persist_finished=True)
+        self.store = MemoryClaimStore(clock=lambda: self.now, persist_finished=True)
 
     def claim(self, job, date, firm, key, owner, force, retry_after):
         return self.store.claim(job, date, firm, key, owner=owner, lease_seconds=600,
@@ -86,7 +88,7 @@ def test_a_lease_that_has_not_run_out_is_not_taken_however_late_it_is_asked_for(
 
 
 def test_the_memory_store_refuses_a_lease_the_sql_would_refuse():
-    s = claims.MemoryClaimStore()
+    s = MemoryClaimStore()
     for bad in (0, 29, 86401):
         with pytest.raises(ValueError):
             s.claim(JOB, D1, FIRM_A, "", owner="x", lease_seconds=bad, force=False,
@@ -165,14 +167,13 @@ def test_the_functions_are_callable_by_the_service_role_and_nobody_else():
 
 @pytest.fixture
 def mock_sched(monkeypatch):
-    monkeypatch.setattr(sched, "_USE_MOCK", True)
     monkeypatch.delenv("ENABLE_SCHEDULER", raising=False)
-    sched._MOCK_RUNS.clear()
-    store = claims.MemoryClaimStore(persist_finished=True)
+    stores.SCHEDULER_RUNS.clear()
+    store = MemoryClaimStore(persist_finished=True)
     claims.set_store(store)
     yield store
     claims.set_store(None)
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
 
 
 @pytest.fixture
@@ -192,7 +193,7 @@ def one_job(monkeypatch):
 
 
 def _recurring_runs():
-    return [r for r in sched._MOCK_RUNS if r["job_name"] == "recurring_generation"]
+    return [r for r in stores.SCHEDULER_RUNS if r["job_name"] == "recurring_generation"]
 
 
 def test_four_threads_running_the_same_sweep_run_each_job_once(mock_sched, one_job, monkeypatch):
@@ -297,20 +298,26 @@ def test_the_claim_is_ended_after_the_run_row_is_written(mock_sched, one_job, mo
             order.append("row")
             super().append(item)
 
-    monkeypatch.setattr(sched, "_MOCK_RUNS", _Log())
+    stores.SCHEDULER_RUNS.hold(_Log())
     sched.run_daily_jobs(firm_id="F1")
     assert order[:2] == ["row", "end"], f"the claim ended before its run row was written: {order[:6]}"
 
 
 def test_a_failing_run_row_insert_cannot_leave_the_claim_held(mock_sched, monkeypatch):
-    class _Boom(list):
-        def append(self, item):
-            raise RuntimeError("insert failed")
+    held = stores.CURRENT
 
-    monkeypatch.setattr(sched, "_MOCK_RUNS", _Boom())
+    class _Boom:
+        def table(self, name):
+            if name == "scheduler_runs":
+                raise RuntimeError("insert failed")
+            return held.table(name)
+
+        def rpc(self, *a, **k):
+            return held.rpc(*a, **k)
+
     assert sched._begin("memory_pipeline", "F9", False) is True
-    with pytest.raises(RuntimeError):
-        sched._log_run("memory_pipeline", "F9", "success", {})
+    stores.serve(_Boom(), monkeypatch)
+    sched._log_run("memory_pipeline", "F9", "success", {})
     after = claims.claim("memory_pipeline", "F9", run_date=sched.ist_today(), store=mock_sched,
                          owner="someone-else")
     assert after.reason == claims.ALREADY_SUCCEEDED, (
@@ -325,7 +332,7 @@ def test_the_run_row_is_still_what_a_finished_job_is_judged_by_before_the_claim_
     asked: list[str] = []
     real_claim = claims.claim
     monkeypatch.setattr(claims, "claim", lambda *a, **k: (asked.append(a[0]), real_claim(*a, **k))[1])
-    sched._MOCK_RUNS.append({"job_name": "recurring_generation", "run_date": sched.ist_today().isoformat(),
+    stores.SCHEDULER_RUNS.append({"job_name": "recurring_generation", "run_date": sched.ist_today().isoformat(),
                              "firm_id": "F1", "status": "success", "detail": {}})
     sched.run_daily_jobs(firm_id="F1")
     assert calls == []
@@ -376,7 +383,7 @@ def test_any_other_store_failure_refuses_the_claim_rather_than_opening_the_lock(
 
 def test_a_live_holder_renews_its_lease_while_the_job_is_still_running():
     now = {"t": 1_000.0}
-    store = claims.MemoryClaimStore(clock=lambda: now["t"], persist_finished=True)
+    store = MemoryClaimStore(clock=lambda: now["t"], persist_finished=True)
     decision = claims.claim(JOB, FIRM_A, run_date=D1, store=store, heartbeat=False, owner="me")
     held = decision.claim
     held.start_heartbeat(interval=0.05)
@@ -391,7 +398,7 @@ def test_a_live_holder_renews_its_lease_while_the_job_is_still_running():
 
 def test_a_holder_whose_lease_went_is_told_when_it_finishes(caplog):
     now = {"t": 1_000.0}
-    store = claims.MemoryClaimStore(clock=lambda: now["t"], persist_finished=True)
+    store = MemoryClaimStore(clock=lambda: now["t"], persist_finished=True)
     mine = claims.claim(JOB, FIRM_A, run_date=D1, store=store, owner="me").claim
     now["t"] += 700
     theirs = claims.claim(JOB, FIRM_A, run_date=D1, store=store, owner="them")
@@ -405,7 +412,7 @@ def test_a_holder_whose_lease_went_is_told_when_it_finishes(caplog):
 
 def test_a_heartbeat_that_loses_the_claim_says_so_and_stops(caplog):
     now = {"t": 1_000.0}
-    store = claims.MemoryClaimStore(clock=lambda: now["t"], persist_finished=True)
+    store = MemoryClaimStore(clock=lambda: now["t"], persist_finished=True)
     mine = claims.claim(JOB, FIRM_A, run_date=D1, store=store, owner="me").claim
     now["t"] += 700
     assert claims.claim(JOB, FIRM_A, run_date=D1, store=store, owner="them").claimed

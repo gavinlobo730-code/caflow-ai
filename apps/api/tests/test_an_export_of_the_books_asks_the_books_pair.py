@@ -23,6 +23,7 @@ import routers.report_exports as report_exports
 import routers.shared_reports as sr
 import routers.year_end_exports as year_end_exports
 from core.permissions import can_user
+from tests import stores
 
 FIRM = "firm-001"
 CLIENT = "11111111-2222-3333-4444-555555555555"
@@ -69,9 +70,8 @@ class _Store:
 def world(monkeypatch):
     db, store = _Reads(), _Store()
     import core.supabase_client as sc
-    monkeypatch.setattr(sc, "get_supabase", lambda: type("S", (), {"table": db.table, "storage": store})())
-    monkeypatch.setattr(sc, "get_service_supabase", lambda: type("S", (), {"storage": store})())
-    monkeypatch.setattr(sr, "_USE_MOCK", False)
+    monkeypatch.setattr(sc, "get_supabase", lambda: type("S", (), {"table": stores.beside(db).table, "storage": store})())
+    monkeypatch.setattr(sc, "get_service_supabase", lambda: type("S", (), {"table": stores.beside(db).table, "storage": store})())
     monkeypatch.setattr(sr, "can_access_client", lambda *_a: True)
     return db, store
 

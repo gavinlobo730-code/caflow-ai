@@ -83,11 +83,10 @@ EXPECTED_SQL_WRITERS = {
 }
 
 # Python code that writes a ledger table directly, or calls one of those functions, and
-# why. The kernel's own non-RPC fallback and the draft-journal line rewrite are the only
-# direct table writes.
+# why. The draft-journal line rewrite is the only direct table write: the kernel had a
+# fallback for a client that could not run the function, which only a test was, and it is
+# gone (POST-A-043).
 EXPECTED_PYTHON_TABLE_WRITERS = {
-    ("services/phase2_journal_service.py", "journal_entries"),
-    ("services/phase2_journal_service.py", "journal_lines"),
     ("services/manual_journal_service.py", "journal_lines"),
 }
 EXPECTED_PYTHON_RPC_CALLERS = {

@@ -35,6 +35,9 @@ from core.auth import get_current_user
 from core.ist_clock import ist_today
 from routers.mca_workspace import CreateCompanyRequest, CreateFilingRequest, UpdateDirectorRequest, router as mca_router
 from routers.tds_workspace import CreateChallanRequest, router as tds_router
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test", "auth_user_id": "auth-partner"}
 def _tomorrow() -> str:
@@ -166,8 +169,7 @@ def test_a_challans_identifying_text_is_stored_trimmed_and_no_format_is_assumed(
 def _own_company_store(monkeypatch):
     """The companies this file registers for client C1 stay in this file: since POST-A-291 a filing that names no company is refused when the
     client has several active ones, so a company left in the shared mock store changes another file's answer."""
-    import routers.mca_workspace as mw
-    monkeypatch.setattr(mw, "_MOCK_COMPANIES", {})
+    stores.MCA_COMPANIES.hold({})
 
 
 @pytest.fixture

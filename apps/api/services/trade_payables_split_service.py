@@ -19,14 +19,9 @@ from domain.reporting.schedule_iii import round_to_unit
 
 _logger = logging.getLogger("caflow.reporting.trade_payables_split")
 
-#: No service database (mock mode, local development): the statement keeps its one figure and claims nothing about its parts.
-_NO_DATABASE = object()
-
 
 def _owed(firm_id: str, client_id: str, days: list[str]) -> Any:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return _NO_DATABASE
+    db = db_provider.service_db()
     try:
         out = getattr(db.rpc("trade_payables_by_supplier_class", {"p_firm": firm_id, "p_client": client_id, "p_dates": days}).execute(),
                       "data", None)
@@ -66,8 +61,6 @@ def on_schedule_iii(doc: dict, firm_id: str, client_id: Optional[str]) -> dict:
     comp = doc.get("comparatives") or {}
     prior_end = str((comp.get("period") or {}).get("fy_end") or "")[:10] if comp.get("present") else None
     owed = _owed(firm_id, client_id, [end] + ([prior_end] if prior_end else []))
-    if owed is _NO_DATABASE:
-        return doc
     now, before, notes = _both_years(owed, end, int(line["paise"]), prior_end or None, line.get("prior_paise"))
     line["parts"] = [{"label": label, "paise": now[i], "prior_paise": before[i] if before else None}
                      for i, label in enumerate((split.LABEL_MSME, split.LABEL_OTHERS))]
@@ -98,8 +91,6 @@ def on_year_end(statements: dict, firm_id: str, client_id: str) -> dict:
         return statements
     prior_end = str(comp.get("fy_end") or "")[:10] if comp else None
     owed = _owed(firm_id, client_id, [end] + ([prior_end] if prior_end else []))
-    if owed is _NO_DATABASE:
-        return statements
     was = caption(comp)
     now, before, notes = _both_years(owed, end, held, prior_end or None, was)
     unit = (statements.get("rounding") or {}).get("unit")

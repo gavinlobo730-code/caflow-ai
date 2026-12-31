@@ -50,6 +50,7 @@ from services import compliance_obligation_service as ob
 API = Path(__file__).resolve().parents[1]
 FIRM = "firm-001"
 CLIENT = "c-001"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 FEE_COLUMNS = ("fee_paise", "billing_cycle", "notes", "start_date", "assigned_to", "deadline")
 
 
@@ -87,7 +88,6 @@ class _Recorder:
 
 def test_the_scope_read_asks_for_the_scope_columns_and_no_fee_column(monkeypatch):
     rec = _Recorder([{"id": "e1", "firm_id": FIRM, "client_id": CLIENT, "service_type": "Audit", "status": "Active"}])
-    monkeypatch.setattr(er, "_USE_MOCK", False)
     monkeypatch.setattr(er.db_provider, "service_db", lambda: rec)
     out = er.engagement_repo.find_scope(FIRM, CLIENT)
     assert out and out[0]["service_type"] == "Audit"
@@ -101,7 +101,6 @@ def test_the_scope_read_asks_for_the_scope_columns_and_no_fee_column(monkeypatch
 
 def test_the_scope_read_by_id_is_confined_to_the_firm(monkeypatch):
     rec = _Recorder([])
-    monkeypatch.setattr(er, "_USE_MOCK", False)
     monkeypatch.setattr(er.db_provider, "service_db", lambda: rec)
     assert er.engagement_repo.find_scope_by_id("e1", FIRM) is None
     assert ("eq", "id", "e1") in rec.calls and ("eq", "firm_id", FIRM) in rec.calls

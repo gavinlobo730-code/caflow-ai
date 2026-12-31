@@ -7,7 +7,6 @@ Prefix: /api/note-currency
 Reads and computes; writes nothing. The note's own doors store the answer (`models/note_rate.py`).
 """
 import logging
-import os
 from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -23,7 +22,6 @@ from models.note_answers import NoteCurrencyQuestion
 from services import note_question_service
 from services.note_kinds import KINDS
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.note_currency")
 
 router = APIRouter(prefix="/api/note-currency", tags=["note-currency"])
@@ -36,8 +34,6 @@ def read_note_currency(kind: Kind, client_id: Annotated[str, Query()], document_
                        current_user: dict = Depends(rbac("accounting", "read"))):
     """The currency a note against this invoice or bill is in, and the one question it asks; null where the document is in rupees."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     try:
         found, question = note_question_service.note_question(get_supabase(), KINDS[kind], current_user["firm_id"], client_id, document_id, str(note_date or ist_today())[:10])

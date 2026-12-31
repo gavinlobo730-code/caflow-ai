@@ -66,9 +66,7 @@ def policy() -> dict:
 
 
 def _db():
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="Sending a file needs the database, which is not connected here.")
+    db = db_provider.service_db()
     return db
 
 

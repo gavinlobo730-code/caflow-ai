@@ -156,18 +156,6 @@ def blockers_for_sales_invoice(db, firm_id: str, invoice: dict, *, first_only: b
     return found
 
 
-def blockers_without_database(invoice: dict) -> list[ir.Blocker]:
-    """The checks that need no database, for the in-memory mode that has none: the status, the number's two rules and the place of
-    supply. It says so by name; a mock-mode pre-flight is not a claim about locks or accounts it did not look at."""
-    found: list[ir.Blocker] = []
-    _status(found, invoice)
-    if found:
-        return found
-    _number(found, invoice)
-    _place(found, invoice)
-    return found
-
-
 def refuse(blocker: ir.Blocker):
     """The refusal the issue route answers with for its first blocker.
 

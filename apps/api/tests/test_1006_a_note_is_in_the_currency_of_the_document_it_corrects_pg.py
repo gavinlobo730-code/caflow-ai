@@ -38,8 +38,6 @@ AGAINST = {"credit_note": (INVOICE, 82, "receipt", -1), "sales_debit_note": (INV
 @pytest.fixture
 def notes(live, monkeypatch):  # noqa: F811
     from core import supabase_client
-    from services import phase2_journal_service as kernel
-    monkeypatch.setattr(kernel, "_USE_MOCK", False)
     monkeypatch.setattr(supabase_client, "get_supabase", lambda: live.twin)
     done = book._run(live.dsn, f"""
       INSERT INTO chart_of_accounts (id, firm_id, client_id, account_code, account_name, account_type, system_account_key) VALUES

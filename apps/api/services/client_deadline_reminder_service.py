@@ -22,7 +22,7 @@ from domain.compliance_names import name_of
 from domain.practice import deadline_reminder as rule_of
 from services import portal_notice_service
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 
 EVENT = "deadline_reminder"
 #: How far ahead the screen lists, so a CA sees what the rule is about to say.
@@ -59,7 +59,7 @@ def deadline_standing(firm_id: str, rule: dict, today: Optional[date] = None, cl
     """Every coming deadline the rule names, with the reminders sent and the next one. The run sends the ones due today; the screen shows them all."""
     kinds, days = list(rule.get("deadline_kinds") or []), list(rule.get("deadline_days_before") or rule_of.DEFAULT_DAYS_BEFORE)
     db = _db()
-    if not kinds or db is None:
+    if not kinds:
         return []
     today = today or ist_today()
     rows = [r for r in _coming(db, firm_id, kinds, today, today + timedelta(days=ahead_days)) if client_ids is None or str(r["client_id"]) in client_ids]
@@ -93,8 +93,6 @@ def run_deadline_reminders(firm_id: str, rule: dict, today: Optional[date] = Non
 def deadline_reminder_log(firm_id: str, client_ids: Optional[set[str]] = None, limit: int = 200) -> list[dict]:
     """What was sent about deadlines, newest first, in the shape the documents' log has."""
     db = _db()
-    if db is None:
-        return []
     rows = (db.table("practice_email_log").select("id, ref_id, recipient_email, status, detail, sent_for_date, created_at").eq("firm_id", firm_id)
             .eq("event_type", EVENT).order("created_at", desc=True).order("id", desc=True).limit(limit).execute().data or [])
     ids = sorted({str(r["ref_id"]) for r in rows if r.get("ref_id")})

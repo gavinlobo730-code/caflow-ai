@@ -28,6 +28,10 @@ import routers.client_documents as cd
 from tests.test_a_clients_documents_are_listed_stored_and_deleted_by_the_server import (  # noqa: F401 - fixtures by name
     CLIENT, FIRM, OTHER_FIRM, USER, _refused, _row, app_world, world, _h)
 
+ITS_MEMBERS = {"firm-001": ["Partner-1", "Manager-1", "Executive-1", "Reviewer-1"]}
+
+ITS_CLIENTS = {"firm-001": ["11111111-2222-3333-4444-555555555555"]}
+
 API = Path(__file__).resolve().parents[1]
 DELETED = {"deleted_at": "2026-12-04T03:00:00+00:00", "deleted_by": "internal-user-id"}
 

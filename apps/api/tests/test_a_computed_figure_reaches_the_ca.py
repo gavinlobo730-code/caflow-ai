@@ -197,6 +197,8 @@ def test_the_bridge_no_longer_says_section_32_is_unimplemented():
 from models.payroll import EmployeeIn, EmployeeUpdateIn                  # noqa: E402
 from domain.payroll import employee_import                              # noqa: E402
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 
 @pytest.mark.parametrize("field", ["eps_eligible", "gratuity_act_covered"])
 def test_the_field_is_on_both_models(field):

@@ -11,7 +11,6 @@ create_receipt_core; a payment gateway never performs any accounting itself.
 
 All monetary values are integer paise.
 """
-import os
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -22,10 +21,8 @@ from fastapi import HTTPException
 
 from domain.accounting.payment_account import resolve_payment_account
 from domain.currency.open_in_currency import as_expected, rupees_that_go_with, what_is_open
-from core.db_provider import privileged_for
 from domain.day_text import day_text
 from services.audit_service import log_event
-from services.document_header_writer import update_header
 from services.ledger_door import ledger_rpc, stored_answer
 from services.settlement_door import RECEIPT, through_the_door
 from services.period_validation_service import period_validation_service
@@ -33,20 +30,12 @@ from services import named_row_ownership
 from services import document_registration
 from services import period_lock_service
 from services.timeline_service import timeline_service
-from services.numbering import sequence_after
-from core.ist_clock import fy_code, ist_fy_label, ist_today
+from core.ist_clock import fy_code, ist_fy_label
 from core.observability import capture_soft_failure
 from domain.money_text import minor_units_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.receipt_service")
-
-# In-memory mock stores (re-exported by routers.receipts for backward compat;
-# also read by collections_service). Same list objects everywhere they appear.
-MOCK_RECEIPTS: list[dict] = []
-MOCK_RECEIPT_ALLOCATIONS: list[dict] = []
-
 
 def _is_unique_violation(err: Exception) -> bool:
     """True when a Postgres/PostgREST error is a unique-constraint violation
@@ -68,10 +57,6 @@ def _is_missing_rpc_function(err: Exception) -> bool:
     handle correctly."""
     s = str(err).lower()
     return "pgrst202" in s or ("function" in s and ("does not exist" in s or "could not find the function" in s))
-
-
-
-
 
 
 def _advance_treatment(db, firm_id: str, client_id: str, data: dict) -> tuple:
@@ -163,8 +148,6 @@ def _assert_open_where_a_receipt_feeds_a_return(db, firm_id: str, client_id: str
     list; when it grows past the two GST returns, this decision has to be taken
     a third time.
     """
-    if db is None:
-        return
     # THE CLOSURES COME FIRST AND ARE ASKED OF EVERY CLIENT (POST-A-316). The firm's locked year is the validator's, asked by
     # the door above; this is the CLIENT's finalised year-end, which a plain rupee receipt never reached because it posts
     # through `settle_receipt_atomic` and not through the kernel that asks `closure_reason` for every other posting. Nothing
@@ -601,79 +584,6 @@ def _invoice_changed_under_the_receipt(err: Exception) -> bool:
     return _sqlstate(err) == INVOICE_MOVED_STATE or "changed while this receipt was being prepared" in str(err)
 
 
-def _compensate_failed_settlement(
-    db, firm_id: str, client_id: str, receipt_id: str, journal_id, actor: dict,
-    attempted_invoice_ids: list,
-) -> None:
-    """F7 hardening: undo a receipt whose AR settlement failed AFTER the journal
-    and receipt row were already committed.
-
-    Reachable only via a genuine CONCURRENT settlement race on one of the
-    allocated invoices (CAS exhaustion) — a same-request over-allocation is now
-    rejected by upfront validation before anything posts, so it can no longer
-    reach this point. Reverses the journal (append-only — the kernel's standard
-    reversal path) and deletes the now-orphaned receipt row, so the failed
-    operation leaves no phantom cash/AR entry for a receipt the caller was told
-    failed. Best-effort: if compensation itself fails, log loudly rather than
-    mask the original error — a human must reconcile.
-
-    Residual gap (tracked under roadmap R2.12 — full receipt/AR/journal
-    atomicity): if this receipt allocated to MULTIPLE invoices and an EARLIER
-    invoice's compare-and-set already succeeded before a LATER one failed, that
-    earlier invoice's paid_paise/status is not rolled back here (safely reverting
-    a concurrent CAS write requires its own transaction). `attempted_invoice_ids`
-    is logged so that residual case is visible for manual review.
-
-    R2.9 adversarial review finding (CONFIRMED): phase2_journal_service._create_journal
-    has an idempotency fast-path (_find_existing) keyed only on
-    (firm_id, client_id, reference_no, entry_date) — no receipt id involved. When two
-    receipts race to the same auto-generated receipt_no (the exact scenario migration
-    159's UNIQUE constraint now catches), the LOSING request's journal_for_receipt call
-    can match the WINNING request's already-committed journal via that fast-path and
-    receive ITS journal_entry_id back — not a journal of its own. Blindly reversing
-    that journal here would corrupt the winning receipt's already-settled, successful
-    books. So before reversing, confirm no OTHER receipt already claims this exact
-    journal_id — if one does, the journal belongs to that other, successful receipt and
-    must be left alone; only this (failed) attempt's own artifacts are cleaned up.
-    """
-    try:
-        if journal_id:
-            owned_by_another = (
-                db.table("receipts").select("id")
-                .eq("journal_entry_id", journal_id).neq("id", receipt_id)
-                .limit(1).execute().data
-            )
-            if owned_by_another:
-                _logger.warning(
-                    "R2.9: skipping journal reversal for journal=%s (firm=%s client=%s) — "
-                    "it belongs to another already-committed receipt (%s), not this failed "
-                    "attempt (receipt=%s); reversing it would corrupt that other receipt's "
-                    "books. Only this attempt's own artifacts are being cleaned up.",
-                    journal_id, firm_id, client_id, owned_by_another[0].get("id"), receipt_id,
-                )
-            else:
-                from services.phase2_journal_service import phase2_journal_service
-                phase2_journal_service.reverse_entry(
-                    db, firm_id, journal_id, str(ist_today()),
-                    narration=f"Compensating reversal — receipt {receipt_id} settlement failed",
-                    created_by=(actor or {}).get("id"),
-                )
-        privileged_for(db).table("receipts").delete().eq("id", receipt_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
-        _logger.warning(
-            "F7 compensation applied: reversed journal=%s and deleted receipt=%s "
-            "(firm=%s client=%s) after a settlement failure. Invoices touched this "
-            "request: %s — verify none were left partially settled without this receipt.",
-            journal_id, receipt_id, firm_id, client_id, attempted_invoice_ids,
-        )
-    except Exception as e:
-        from core.observability import capture_posting_failure
-        capture_posting_failure(
-            e, operation="receipt_service._compensate_failed_settlement",
-            firm_id=firm_id, client_id=client_id, receipt_id=receipt_id, journal_id=journal_id,
-            attempted_invoice_ids=attempted_invoice_ids,
-        )
-
-
 def _with_allocated_total(receipt: dict, allocations: list) -> dict:
     """The receipt as the database now holds it: `allocated_paise` is the sum of the allocation rows written for it (migration 571 keeps that
     figure with a trigger on those rows). Every path inserts the receipt FIRST, with the column at its default of 0, and the allocations after
@@ -687,8 +597,7 @@ def _settle_receipt_via_atomic_rpc(
 ) -> dict:
     """R2.12: post the journal, the receipt row, and every allocation's invoice
     row-locked update in ONE database transaction via settle_receipt_atomic
-    (migration 160) — see that migration's docstring for why this supersedes
-    the journal-first + compensate pattern for the plain-INR receipt path. Any
+    (migration 160), the one way a plain-INR receipt is recorded. Any
     failure (bad account, receipt_no collision, over-allocation) rolls back
     the WHOLE transaction; nothing partial is ever left to compensate.
     """
@@ -763,8 +672,7 @@ def _settle_receipt_via_atomic_rpc(
     alloc_results = out.get("allocations") or []
     # R2.12 fix phase: log the ACTUAL DB row (migration 162 returns it) rather
     # than reconstructing one from the Python-side payload, which silently
-    # omitted DB-default columns (allocated_paise, updated_at) the
-    # pre-atomicity path's equivalent audit entries always included.
+    # omitted DB-default columns (allocated_paise, updated_at).
     db_receipt_row = out.get("receipt")
 
     receipt = {**receipt_payload, **(db_receipt_row or {}), "id": receipt_id, "journal_entry_id": journal_id}
@@ -849,38 +757,6 @@ def _assert_invoices_can_take_a_rupee_receipt(db, firm_id: str, client_id: str, 
                     chk.data[0].get("invoice_no") or _inv, _billed_in))
 
 
-def _receipt_in_mock_mode(
-        *, firm_id: str, data: dict, actor: dict, allocations: Any, amount_paise: Any, client_id: Any, fy: str, tds_paise: int,
-        unallocated_paise: int, writeoff_kind: Any | None, writeoff_paise: int) -> dict:
-    """The receipt as mock mode keeps it: a dict in a list."""
-    seq = sequence_after(
-        (r.get("receipt_no") for r in MOCK_RECEIPTS
-         if r["client_id"] == client_id), f"RCPT-{fy}-")
-    receipt_no = f"RCPT-{fy}-{seq:04d}"
-    receipt_id = str(uuid.uuid4())
-    receipt = {
-        "id":                receipt_id,
-        "firm_id":           firm_id,
-        "client_id":         client_id,
-        "customer_id":       data["customer_id"],
-        "receipt_no":        receipt_no,
-        "receipt_date":      data["receipt_date"],
-        "amount_paise":      amount_paise,
-        "tds_paise":         tds_paise,
-        "writeoff_paise":    writeoff_paise,
-        "writeoff_kind":     writeoff_kind,
-        "unallocated_paise": unallocated_paise,
-        "payment_mode":      data.get("payment_mode", ""),
-        "reference_no":      data.get("reference_no", ""),
-        "notes":             data.get("notes", ""),
-        "created_at":        datetime.now(timezone.utc).isoformat(),
-    }
-    MOCK_RECEIPTS.append(receipt)
-    from services.phase2_journal_service import phase2_journal_service
-    phase2_journal_service.journal_for_receipt(receipt, firm_id or "", client_id, created_by=(actor or {}).get("id"))
-    return {**receipt, "allocations": allocations}
-
-
 def _no_invoice_is_given_more_than_it_owes(*, firm_id: str, db: Any, allocations: Any, client_id: Any) -> None:
     """Every allocation against what the invoice still has open, asked before anything is written; several rows for one invoice count together."""
     # F7 hardening: validate EVERY allocation against LIVE invoice outstanding
@@ -937,15 +813,14 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     # firm+client (customers.client_id is NOT NULL — every customer belongs to
     # exactly one client) and rejects when the customer can't be found in
     # THIS client's books at all, not just when found-but-inactive.
-    if db is not None:
-        _assert_the_customer_and_the_account_are_the_clients(db, firm_id, client_id, data)
+    _assert_the_customer_and_the_account_are_the_clients(db, firm_id, client_id, data)
 
     # ── Multi-Currency (Phase 4): a foreign receipt runs a dedicated realized-FX
     # path — each invoice is settled at ITS frozen booking rate, the cash is taken
     # at the receipt's rate, and the difference posts to Realized FX Gain/Loss. The
     # INR path below is byte-for-byte unchanged.
     _ccy_cols: dict = {}
-    if db is not None and (data.get("currency") or "INR").strip().upper() != "INR":
+    if (data.get("currency") or "INR").strip().upper() != "INR":
         return create_foreign_receipt(firm_id, data, actor, db, row_id=row_id)
     amount_paise = data["amount_paise"]
     tds_paise    = int(data.get("tds_paise", 0) or 0)   # TDS deducted by client (§194J)
@@ -983,11 +858,6 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from today
     # (SALES-24) — see core.ist_clock.fy_code.
     fy = fy_code(data["receipt_date"])
-
-    if db is None:
-        return _receipt_in_mock_mode(
-            firm_id=firm_id, data=data, actor=actor, allocations=allocations, amount_paise=amount_paise, client_id=client_id, fy=fy,
-            tds_paise=tds_paise, unallocated_paise=unallocated_paise, writeoff_kind=writeoff_kind, writeoff_paise=writeoff_paise)
 
     _assert_invoices_can_take_a_rupee_receipt(db, firm_id, client_id, allocations, data.get("customer_id"))
 
@@ -1035,144 +905,9 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
         **_ccy_cols,
     }
 
-    # R2.12: the real Supabase client always exposes .rpc, so production always
-    # takes this atomic path — settle_receipt_atomic (migration 160) posts the
-    # journal, the receipt row, and every allocation's invoice update in ONE
-    # database transaction, so no partial state can ever be observed and no
-    # app-level compensation is needed (there is nothing to compensate). Test
-    # doubles without .rpc fall through to the pre-atomicity journal-first +
-    # insert + CAS-retry path below, preserved byte-for-byte — the same
-    # established fallback pattern as phase2_journal_service._create_journal's
-    # own hasattr(db, "rpc") branch.
-    if hasattr(db, "rpc"):
-        return _settle_receipt_via_atomic_rpc(db, firm_id, client_id, receipt_payload, allocations, actor)
-
-    # F7: post the GL journal FIRST — resolve the CoA accounts and post before any
-    # AR mutation, so a missing-account / posting failure aborts here (the journal
-    # helper now re-raises instead of swallowing) rather than leaving settled AR
-    # with no GL entry. In mock mode the helper returns None (no GL) which is fine;
-    # in real mode a failure propagates and nothing below runs.
-    from services.phase2_journal_service import phase2_journal_service
-    journal_id = phase2_journal_service.journal_for_receipt(
-        receipt=receipt_payload,
-        firm_id=firm_id or "",
-        client_id=client_id,
-        created_by=(actor or {}).get("id"),
-    )
-    if journal_id:
-        receipt_payload["journal_entry_id"] = journal_id
-
-    # F7/R2.9 hardening: the journal above is already committed, so from HERE ON
-    # (starting with the receipt insert itself) a failure must be compensated
-    # (journal reversed, receipt deleted) rather than left as a phantom GL
-    # entry. This now also covers a receipt_no unique-constraint collision
-    # (migration 159, R2.9) — previously impossible to hit since no constraint
-    # existed, so the insert itself was never in this try block. With
-    # allocations pre-validated above, the loop's own 422 is no longer
-    # reachable on a single request; it now only fires under a genuine
-    # concurrent settlement race (CAS exhaustion, 409), which the same
-    # compensation below also covers.
-    alloc_payloads = []
-    _attempted_invoice_ids = [a.get("sales_invoice_id") for a in allocations if a.get("sales_invoice_id")]
-    try:
-        rcpt_resp  = privileged_for(db).table("receipts").insert(receipt_payload).execute()
-        receipt    = rcpt_resp.data[0] if rcpt_resp.data else receipt_payload
-        receipt_id = receipt.get("id", receipt_id)
-
-        for alloc in allocations:
-            inv_id    = alloc.get("sales_invoice_id")
-            alloc_amt = int(alloc.get("allocated_paise", 0))
-            if not inv_id or alloc_amt <= 0:
-                continue
-            alloc_payloads.append({
-                "receipt_id":       receipt_id,
-                "sales_invoice_id": inv_id,
-                "allocated_paise":  alloc_amt,
-            })
-
-            # H1 — lost-update prevention: read-modify-write on paid_paise is guarded by an
-            # optimistic compare-and-set (UPDATE ... WHERE paid_paise = <value we read>). If
-            # a concurrent receipt changed paid_paise between our read and write, the CAS
-            # matches 0 rows and we re-read and retry, so concurrent settlements can never
-            # lose an update or overshoot the invoice total.
-            for _attempt in range(6):
-                inv_resp = (
-                    db.table("client_sales_invoices")
-                    .select("total_paise,paid_paise,credited_paise,debit_note_paise,status")
-                    .eq("id", inv_id).eq("firm_id", firm_id).eq("client_id", client_id)
-                    .limit(1)
-                    .execute()
-                )
-                if not inv_resp.data:
-                    break
-                inv = inv_resp.data[0]
-                # (total + debit notes) is the true ceiling (CGST Act §34(3)).
-                total    = int(inv.get("total_paise", 0)) + int(inv.get("debit_note_paise", 0) or 0)
-                credited = int(inv.get("credited_paise", 0) or 0)   # credit notes already applied
-                old_paid = int(inv.get("paid_paise", 0) or 0)
-                new_paid = old_paid + alloc_amt
-                # Fully settled when cash paid + credit notes reach the total; the allocation
-                # may not push settlement past the total. (Defense-in-depth: pre-validated
-                # above already, so this is now only reachable via a concurrent race.)
-                if new_paid + credited > total:
-                    raise HTTPException(status_code=422, detail=f"Invoice {inv_id}: allocation would exceed invoice outstanding")
-                new_status = "paid" if (new_paid + credited) >= total else "partially_paid"
-                upd = update_header(
-                    db, "client_sales_invoices", inv_id, {"paid_paise": new_paid, "status": new_status},
-                    firm_id=firm_id, client_id=client_id, actor=actor,
-                    expect={"paid_paise": old_paid},   # compare-and-set guard
-                    before={"paid_paise": old_paid, "status": inv.get("status")})
-                if upd.data:
-                    break                        # CAS won
-            else:
-                raise HTTPException(status_code=409,
-                    detail=f"Invoice {inv_id} is being updated concurrently — please retry.")
-
-        if alloc_payloads:
-            privileged_for(db).table("receipt_allocations").insert(alloc_payloads).execute()
-    except HTTPException:
-        _compensate_failed_settlement(
-            db, firm_id, client_id, receipt_id, journal_id, actor, _attempted_invoice_ids,
-        )
-        raise
-    except Exception as e:
-        _compensate_failed_settlement(
-            db, firm_id, client_id, receipt_id, journal_id, actor, _attempted_invoice_ids,
-        )
-        if _is_unique_violation(e):
-            raise HTTPException(
-                status_code=409,
-                detail="A receipt numbering collision was detected; please retry.",
-            ) from e
-        raise
-
-    # (The GL journal was already posted above, BEFORE settling AR — see F7.)
-
-    log_event(
-        firm_id or "", "receipt", receipt_id,
-        "create", actor_id=actor.get("auth_user_id"),
-        actor_email=actor.get("email"), new_data=_with_allocated_total(receipt, alloc_payloads),
-    )
-
-    timeline_service.log_timeline_event(
-        client_id=client_id,
-        firm_id=firm_id or "",
-        financial_year=ist_fy_label(receipt.get("receipt_date")),
-        category="accounting",
-        event_type="receipt_recorded",
-        title=f"Receipt {receipt.get('receipt_no', '')} recorded",
-        description=f"Payment of {rupee_whole_text(amount_paise)} received from customer.",
-        severity="success",
-        entity_type="receipt",
-        entity_id=receipt_id,
-        amount_paise=amount_paise,
-        actor_id=actor.get("auth_user_id"),
-        actor_name=actor.get("email"),
-    )
-
-    receipt["journal_entry_id"] = journal_id
-    receipt["allocations"]      = alloc_payloads
-    return _with_allocated_total(receipt, alloc_payloads)
+    # One database transaction (settle_receipt_atomic, migration 160) posts the journal, the receipt row and every allocation's invoice
+    # update, so no partial state can ever be observed and there is nothing to compensate. It is the only way a receipt is recorded.
+    return _settle_receipt_via_atomic_rpc(db, firm_id, client_id, receipt_payload, allocations, actor)
 
 
 # ── moving a receipt to other invoices ──────────────────────────────────────

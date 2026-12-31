@@ -322,7 +322,7 @@ def _upgrade_stored_hash(db, firm_id: str, old_hash: str, pin: str) -> None:
 
 def _lock_table_db(request_db):
     """The client `client_year_locks` is read and written with: the privileged one where there is one, the caller's own where
-    there is no other (mock mode, a test double), and None staying None. The caller is a route that has already checked that
+    there is no other (a test double), and None staying None. The caller is a route that has already checked that
     the person is a Partner and that the engagement is in their firm; every query below carries that firm."""
     if not request_db:
         return request_db

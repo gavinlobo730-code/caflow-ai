@@ -237,8 +237,3 @@ def test_a_malformed_id_is_a_422_before_anything_is_read():
         tw.LinkChallanPaymentRequest(journal_entry_id="not-a-uuid")
 
 
-def test_mock_mode_keeps_no_ledger_and_says_so(monkeypatch):
-    monkeypatch.setattr(tw, "_USE_MOCK", True)
-    with pytest.raises(HTTPException) as refused:
-        tw.link_challan_payment(uuid.UUID(CH_194C), tw.LinkChallanPaymentRequest(journal_entry_id=uuid.UUID(JE_TDS)), USER, USER)
-    assert refused.value.status_code == 409 and "Mock mode keeps no ledger" in refused.value.detail

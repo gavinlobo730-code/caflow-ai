@@ -227,6 +227,7 @@ class _Src:
 
     def table(self, name):
         return SharedDB.over(self._t).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self._t).rpc(fn, params)
 
 
 def _python_source(locked_fys, client_locks, filings) -> _Src:

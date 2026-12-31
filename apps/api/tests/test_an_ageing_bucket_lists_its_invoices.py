@@ -16,10 +16,9 @@ from datetime import date
 import pytest
 
 import routers.billing as billing
-import routers.customers as customers
 import services.collections_service as coll
 import services.internal_client_service as ics
-from routers.sales_invoices import MOCK_SALES_INVOICES
+from tests import stores
 
 FIRM = "F1"
 INT = "INT"
@@ -38,8 +37,8 @@ def _setup(monkeypatch):
     # client's invoice below is what proves the filter runs.
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: INT)
     monkeypatch.setattr(coll, "get_internal_client_id", lambda firm_id: INT)
-    MOCK_SALES_INVOICES.clear()
-    MOCK_SALES_INVOICES.extend([
+    stores.CLIENT_SALES_INVOICES.clear()
+    stores.CLIENT_SALES_INVOICES.extend([
         _inv("A", "issued", 118000, 0, "2026-06-20"),                         # 10 days -> 0-30
         _inv("A2", "issued", 20000, 0, "2026-06-25", customer="K2"),          # 5 days  -> 0-30
         _inv("B", "issued", 100000, 0, "2026-04-15"),                         # 76 days -> 61-90
@@ -50,13 +49,13 @@ def _setup(monkeypatch):
         {**_inv("G", "issued", 30000, 0, None, invoice_date="2026-06-01"), "credit_days": 10},  # ages from 11 June -> 0-30
         {**_inv("X", "issued", 999999, 0, "2026-06-01"), "client_id": "SOME-CLIENT"},       # a client's own customer invoice: not the fee ledger
     ])
-    customers.MOCK_CUSTOMERS.clear()
-    customers.MOCK_CUSTOMERS.extend([{"id": "K1", "firm_id": FIRM, "name": "Mehta Traders"},
+    stores.CUSTOMERS.clear()
+    stores.CUSTOMERS.extend([{"id": "K1", "firm_id": FIRM, "name": "Mehta Traders"},
                                      {"id": "K2", "firm_id": FIRM, "name": "Rao & Sons"},
                                      {"id": "K1", "firm_id": "F2", "name": "Another firm's customer"}])
     yield
-    MOCK_SALES_INVOICES.clear()
-    customers.MOCK_CUSTOMERS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
+    stores.CUSTOMERS.clear()
 
 
 def test_each_bucket_lists_its_invoices_and_adds_up_to_its_total():

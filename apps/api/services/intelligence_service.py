@@ -9,22 +9,24 @@ Engines:
   - Predictive compliance: per-client filing risk scores + missed-deadline
     prediction from overdue history and upcoming due dates
   - Relationship intelligence: client relationship / engagement health scoring
-  - Auto journal suggestions: pattern recognition over posted journal entries
-    (recurring monthly entries missing in the current month), surfaced as
-    draft suggestions requiring explicit user approval
+  - Recurring journals: how many monthly entries are missing in the current
+    month, from what the nightly books check stored for each client
   - Proactive recommendations: rule-based compliance / client / operational
     recommendations
 
 All monetary figures are integer paise.
 """
 import logging
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
+from core import db_provider
+from core.db_paging import fetch_all
 from core.ist_clock import ist_now, ist_today
 from core.observability import capture_soft_failure
-from domain.accounting import recurring_suggestions
 from domain.money_sentence import rupee_whole_text
+from domain.practice import nightly_results
 from domain.practice.compliance_overdue import is_overdue, is_settled
+from domain.practice.month_summary import month_words
 
 logger = logging.getLogger("caflow.services")
 
@@ -253,41 +255,31 @@ def compute_relationship_health(
     }
 
 
-# ── Auto journal suggestions ─────────────────────────────────────────────────
+# ── Recurring journals not yet posted ────────────────────────────────────────
 
-def compute_journal_suggestions(
-    firm_id: str,
-    client_id: Optional[str] = None,
-    allowed_client_ids: Optional[set[str]] = None,
-) -> dict:
-    """
-    Pattern recognition over posted journal entries.
+#: A stored result older than this is not told as today's: the nightly check has not looked since.
+_NIGHTLY_RESULT_DAYS = 3
 
-    An entry pattern (same client + narration + account set) that appeared in
-    at least 2 of the last 3 months, but is missing in the current month, is
-    suggested for this month. Suggestions are drafts only — they are created
-    as journal entries solely through the explicit approval endpoint, which
-    writes a 'draft' status entry for normal posting review (Partner approval
-    per accounting.approve RBAC).
-    """
-    from domain.accounting_service import accounting_service
 
-    today = ist_today()
-    current_month = today.strftime("%Y-%m")
-    lookback_start = recurring_suggestions.lookback_start(today).isoformat()
+def recurring_journals_due(firm_id: str, allowed_client_ids: Optional[set[str]] = None) -> dict:
+    """How many monthly journals of the firm's clients are not on the books yet this month, from what the nightly check stored.
 
-    entries = accounting_service.list_journal_entries(
-        firm_id=firm_id, client_id=client_id, start_date=lookback_start,
-    )
-    posted = [e for e in entries if e.get("status") == "posted"]
-    # M2: with no client_id the read spans the whole firm and every suggestion
-    # carries the client_id it was derived from, so narrow before patterning.
-    if allowed_client_ids is not None:
-        posted = [e for e in posted if str(e.get("client_id")) in allowed_client_ids]
+    The nightly books check reads each client's posted ledger and keeps one row per client (`services/nightly_exception_results_service`,
+    the rule itself is `domain/accounting/recurring_suggestions`), so this reads a row per client and never the ledger. Until POST-A-043 it
+    asked an in-memory list of ten made-up entries, whose firm is no firm, so the recommendation below could never appear for anybody.
+    `allowed_client_ids` None is the whole firm; an empty set is no client. A row of an earlier month says nothing about this one."""
+    month = ist_today().strftime("%Y-%m")
+    since = (datetime.now(timezone.utc) - timedelta(days=_NIGHTLY_RESULT_DAYS)).isoformat()
 
-    suggestions = recurring_suggestions.suggest(posted, today=today)
+    def page():
+        return (db_provider.service_db().table("nightly_exception_results").select("id, client_id, count, details")
+                .eq("firm_id", firm_id).eq("engine", nightly_results.RECURRING_JOURNALS).eq("status", nightly_results.COMPUTED)
+                .gte("computed_at", since))
 
-    return {"suggestions": suggestions, "month": current_month}
+    rows = [r for r in fetch_all(page, label="intelligence.recurring_journals")
+            if (r.get("details") or {}).get("month") == month
+            and (allowed_client_ids is None or str(r.get("client_id")) in allowed_client_ids)]
+    return {"count": sum(int(r.get("count") or 0) for r in rows), "clients": sum(1 for r in rows if r.get("count")), "month": month}
 
 
 # ── Proactive recommendations ────────────────────────────────────────────────
@@ -358,13 +350,15 @@ def compute_recommendations(
 
     # Operational recommendations from journal patterns
     try:
-        journal = compute_journal_suggestions(firm_id, allowed_client_ids=allowed_client_ids)
-        if journal["suggestions"]:
+        due = recurring_journals_due(firm_id, allowed_client_ids)
+        if due["count"]:
+            entries = "1 monthly journal is" if due["count"] == 1 else f"{due['count']} monthly journals are"
             recommendations.append({
                 "category": "operational",
                 "priority": "low",
-                "title": f"{len(journal['suggestions'])} recurring journal entries pending for {journal['month']}",
-                "detail": "Recurring entry patterns detected from prior months are not yet recorded this month.",
+                "title": f"{entries} not posted yet for {month_words(ist_today())}",
+                "detail": (f"Last night's check of the books found them in {due['clients']} client(s): each was posted in at least two of the last three "
+                           "months and is not posted this month."),
                 "action": "open_journal_suggestions",
             })
     except Exception as e:

@@ -29,6 +29,7 @@ from tests.e2e_harness import FakeDB
 
 TODAY = date(2026, 12, 29)
 FIRM = "f-1"
+ITS_MEMBERS = {FIRM: ["m"]}
 PARTNER = {"id": "p", "firm_id": FIRM, "auth_user_id": "auth-p", "email": "p@x.in", "role": "Partner"}
 LEAD = {"id": "m", "firm_id": FIRM, "auth_user_id": "auth-m", "email": "m@x.in", "role": "Manager"}
 OTHER_MANAGER = {"id": "m2", "firm_id": FIRM, "auth_user_id": "auth-m2", "email": "m2@x.in", "role": "Manager"}
@@ -108,10 +109,10 @@ def firm(monkeypatch):
         db._tables.setdefault(table, [])
     monkeypatch.setattr(svc.db_provider, "service_db_or_503", lambda sentence: db)
     monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(svc.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(svc.user_repo, "find_all", lambda firm_id=None, **k: [p for p in PEOPLE if p["firm_id"] == firm_id])
     monkeypatch.setattr(svc, "ist_today", lambda: TODAY)
     monkeypatch.setattr(svc, "log_event", lambda *a, **k: logged.append({"what": a[3], "by": k["actor_id"], "old": k["old_data"], "new": k["new_data"]}))
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: db)
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: client_id != "z")
 

@@ -26,6 +26,8 @@ from postgrest.exceptions import APIError
 
 from core.exceptions import is_absent_single_row, unhandled_failure
 
+ITS_CLIENTS = {"firm-1": ["c-1"]}
+
 ZERO_ROWS = {"code": "PGRST116", "details": "The result contains 0 rows", "hint": None,
              "message": "JSON object requested, multiple (or no) rows returned"}
 TWO_ROWS = dict(ZERO_ROWS, details="The result contains 2 rows")
@@ -145,7 +147,6 @@ def test_year_end_notes_that_are_not_there_are_a_404(absent, monkeypatch):
     import core.supabase_client as supabase_client
     from routers import year_end_notes
 
-    monkeypatch.setattr(year_end_notes, "_USE_MOCK", False)
     monkeypatch.setattr(year_end_notes, "_assert_engagement_scope", lambda user, engagement_id: {"status": "open"})
     monkeypatch.setattr(supabase_client, "get_supabase", lambda: absent)
     _expect_404(lambda: year_end_notes.get_note("eng-1", "n-1", PARTNER), absent)
@@ -188,7 +189,6 @@ def _domain_cases():
 def test_a_domain_lookup_that_finds_nothing_says_so_in_its_own_words(label, absent, monkeypatch):
     for name, module, sentence, call in _domain_cases():
         if name == label:
-            monkeypatch.setattr(module, "_USE_MOCK", False)
             monkeypatch.setattr(module, "_supabase", lambda: absent)
             with pytest.raises(ValueError, match=sentence):
                 call()
@@ -200,7 +200,6 @@ def test_a_domain_lookup_that_finds_nothing_says_so_in_its_own_words(label, abse
 def test_a_tally_job_that_is_not_there_is_none(absent, monkeypatch):
     from domain.tally import migration_service
 
-    monkeypatch.setattr(migration_service, "_USE_MOCK", False)
     monkeypatch.setattr(migration_service, "_supabase", lambda: absent)
     assert migration_service.get_migration_job("firm-1", "job-1") is None
     assert absent.object_requests

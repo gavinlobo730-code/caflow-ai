@@ -116,8 +116,6 @@ def test_the_period_route_reads_e_and_f_from_the_books(monkeypatch):
     from models.gst_rule_42 import Rule42PeriodIn
     from services import gst_return_service
     monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr("services.gst_exempt_turnover_service.recorded", lambda *_a: {})
     monkeypatch.setattr(gst_return_service, "outward_turnover", lambda *a, **k: {"exempt_paise": 1, "total_paise": 2})
     out = gw.rule42_inputs(Rule42PeriodIn(client_id="C1", period="062026", declared=_declared(), non_business_common=False), CALLER)
@@ -133,8 +131,6 @@ def test_how_the_books_measured_f_is_said_on_the_answer(monkeypatch):
     from models.gst_rule_42 import Rule42PeriodIn
     from services import gst_return_service
     monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr("services.gst_exempt_turnover_service.recorded", lambda *_a: {})
     monkeypatch.setattr(gst_return_service, "outward_turnover", lambda *a, **k: {
         "exempt_paise": 1, "total_paise": 2, "caveats": ["the turnover sentence"]})

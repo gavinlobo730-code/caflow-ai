@@ -468,11 +468,9 @@ EXEMPT: dict[tuple[str, str], tuple[str, str]] = {
     ("service_catalogue", "record_service_used"): ("derived", "Counts a use of a catalogue item; nobody states the count."),
     # ── the wider walk of 28-11-2026 (repositories, and calls on an object built from a class): 42 more, each read ──
     ("ai_insights", "generate_insights"): ("derived", "The insights are computed by the product from the client's records; a person acknowledging or dismissing one is recorded by its own route."),
-    ("banking", "create_bank_account"): ("lines", "journal_lines are the lines of the opening-balance entry, whose header carries the trigger and the edit log; the bank account's own row carries the trigger."),
     ("banking", "create_reconciliation"): ("own_log", "The only table without a trigger it writes is the client's activity timeline, a line the product adds about the act; the record the act changed carries the trigger, which records who wrote."),
     ("banking", "reconcile_items"): ("own_log", "The only table without a trigger it writes is the client's activity timeline, a line the product adds about the act; the record the act changed carries the trigger, which records who wrote."),
     ("banking", "unreconcile_items"): ("own_log", "The only table without a trigger it writes is the client's activity timeline, a line the product adds about the act; the record the act changed carries the trigger, which records who wrote."),
-    ("banking", "update_bank_account"): ("lines", "journal_lines are the lines of the opening-balance entry, whose header carries the trigger and the edit log; the bank account's own row carries the trigger."),
     ("billing", "flag_overdue_for_followup"): ("derived", "The follow-up lines are written by the product for every fee invoice that is overdue; the person chose only to run it, and nothing is sent."),
     ("fixed_assets", "create_asset"): ("lines", "journal_lines are the lines of a ledger entry whose header carries the trigger and the edit log; the other table without a trigger is the client's activity timeline, the product's own line about the act."),
     ("fixed_assets", "dispose_asset"): ("lines", "journal_lines are the lines of a ledger entry whose header carries the trigger and the edit log; the other table without a trigger is the client's activity timeline, the product's own line about the act."),

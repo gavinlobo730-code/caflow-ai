@@ -26,6 +26,8 @@ from __future__ import annotations
 import uuid
 
 import pytest
+
+from tests import _gstr2b_replaced
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
@@ -129,6 +131,9 @@ class _DB:
     def table(self, name):
         return _Q(self, name)
 
+    def rpc(self, fn, params=None):
+        return _gstr2b_replaced.rpc(self, fn, params)
+
     def written_tables(self):
         return {t for _op, t in self.writes}
 
@@ -183,8 +188,6 @@ def live(monkeypatch):
 
     def build(store):
         db = _DB(store)
-        monkeypatch.setattr(gw, "_USE_MOCK", False)
-        monkeypatch.setattr(pb, "_USE_MOCK", False)
         monkeypatch.setattr(sc, "get_supabase", lambda: db)
         monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
         monkeypatch.setattr(pb, "assert_client_access", lambda *_a, **_k: None)

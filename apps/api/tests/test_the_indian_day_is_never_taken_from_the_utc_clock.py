@@ -30,6 +30,7 @@ from pathlib import Path
 import pytest
 
 import core.ist_clock as ist_clock
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 SKIP_TOP = {"tests", "migrations", "scripts", "venv", ".venv", "node_modules"}
@@ -414,8 +415,7 @@ def test_a_task_that_fell_due_on_the_day_before_is_overdue_on_the_indian_morning
         {"id": "t2", "firm_id": "f1", "due_date": "2026-04-01", "status": "pending"},
         {"id": "t3", "firm_id": "f1", "due_date": "2026-03-30", "status": "completed"},
     ]
-    monkeypatch.setattr(tasks, "_USE_MOCK", True)
-    monkeypatch.setattr(tasks, "MOCK_TASKS", rows, raising=False)
+    stores.TASKS_ROWS.hold(rows)
     assert [t["id"] for t in tasks.TaskRepository().find_overdue(firm_id="f1")] == ["t1"]
 
 
@@ -490,7 +490,6 @@ def test_the_overdue_read_pages_past_the_thousand_row_cap_and_uses_the_indian_da
              {"id": "z-deleted", "firm_id": "f1", "due_date": "2026-03-30", "status": "pending",
               "deleted_at": "2026-03-31T00:00:00+00:00"}]
     double = _CappedTasks(rows)
-    monkeypatch.setattr(tasks, "_USE_MOCK", False)
     monkeypatch.setattr(tasks, "_get_db", lambda: double)
 
     got = tasks.TaskRepository().find_overdue(firm_id="f1")
@@ -506,12 +505,11 @@ def test_the_timeline_files_an_event_under_the_indian_month(monkeypatch):
     _freeze(monkeypatch)
     import services.timeline_service as timeline
 
-    monkeypatch.setattr(timeline, "_USE_MOCK", True)
-    timeline.MOCK_TIMELINE_EVENTS.clear()
+    stores.CLIENT_TIMELINE_EVENTS.clear()
     timeline.TimelineService().log_timeline_event(
         client_id="c1", firm_id="f1", financial_year="2026-27", category="work", event_type="x", title="t")
-    assert timeline.MOCK_TIMELINE_EVENTS[-1]["period"] == "2026-04"
-    assert timeline.MOCK_TIMELINE_EVENTS[-1]["created_at"].endswith("+00:00"), "the stored instant stays UTC"
+    assert stores.CLIENT_TIMELINE_EVENTS[-1]["period"] == "2026-04"
+    assert stores.CLIENT_TIMELINE_EVENTS[-1]["created_at"].endswith("+00:00"), "the stored instant stays UTC"
 
 
 def test_a_stamp_at_the_edge_of_the_calendar_has_no_indian_day_and_a_date_passes_through():
@@ -553,8 +551,8 @@ def test_a_proposal_or_engagement_numbered_after_midnight_in_india_carries_the_n
     import routers.engagement_letters as letters
     import routers.lifecycle as lifecycle
 
-    assert letters._next_engagement_no(None, "f1").startswith("EL-2027-")
-    assert lifecycle._next_proposal_no(None, "f1").startswith("PROP-2027-")
+    assert letters._next_engagement_no(stores.CURRENT, "f1").startswith("EL-2027-")
+    assert lifecycle._next_proposal_no(stores.CURRENT, "f1").startswith("PROP-2027-")
 
 
 def test_an_allocation_made_after_midnight_in_india_is_a_july_allocation(monkeypatch):

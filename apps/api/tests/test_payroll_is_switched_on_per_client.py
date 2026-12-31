@@ -211,7 +211,3 @@ def test_a_failed_read_is_not_a_decision(db, monkeypatch):
     assert "nothing was written" in str(e.value.detail)
 
 
-def test_mock_mode_is_not_gated():
-    """No database means no settings and no decision to read. The guard is a
-    no-op there, the same way assert_practice_payroll_is_the_partners's lookup is."""
-    payroll_mod.assert_payroll_enabled(None, FIRM, "CLI")

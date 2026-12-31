@@ -54,6 +54,7 @@ from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 GSTIN = "27ABCDE1234F1Z5"
 PERIOD = "042026"
 

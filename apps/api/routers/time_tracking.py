@@ -61,7 +61,7 @@ def _the_task_is_the_callers(current_user: dict, firm_id: str, client_id: Option
         return
     from core import db_provider
     from services import named_row_ownership
-    db = db_provider.request_db_or_none()
+    db = db_provider.request_db()
     if client_id:
         named_row_ownership.task_is_the_clients(db, firm_id, client_id, task_id)
         return

@@ -15,6 +15,7 @@ import pytest
 from fastapi import HTTPException
 
 import core.authz as authz
+from tests import stores
 
 os.environ.pop("SUPABASE_URL", None)  # keep relationships.py on its mock-store path
 
@@ -30,18 +31,18 @@ import routers.relationships as rel
 @pytest.fixture(autouse=True)
 def _clear_relationships_mock_stores():
     yield
-    rel._MOCK_ENTITIES.clear()
-    rel._MOCK_ENTITY_ROLES.clear()
-    rel._MOCK_RELATIONSHIPS.clear()
-    rel._MOCK_CROSS_MATCHES.clear()
-    rel._MOCK_ENTITY_TO_ENTITY_RELS.clear()
-    rel._MOCK_LOANS.clear()
-    rel._MOCK_PROPERTIES.clear()
+    stores.ENTITIES.clear()
+    stores.ENTITY_ROLES.clear()
+    stores.ENTITY_RELATIONSHIPS.clear()
+    stores.CROSS_CLIENT_MATCHES.clear()
+    stores.ENTITY_TO_ENTITY_RELATIONSHIPS.clear()
+    stores.RELATED_PARTY_LOANS.clear()
+    stores.PROPERTIES.clear()
 
 
 def test_list_entities_excludes_another_firms_entities():
-    rel._MOCK_ENTITIES.append({"id": "e-a", "firm_id": FIRM_A, "full_name": "Firm A Entity", "entity_type": "Individual", "pan": None, "email": None})
-    rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity", "entity_type": "Individual", "pan": None, "email": None})
+    stores.ENTITIES.append({"id": "e-a", "firm_id": FIRM_A, "full_name": "Firm A Entity", "entity_type": "Individual", "pan": None, "email": None})
+    stores.ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity", "entity_type": "Individual", "pan": None, "email": None})
 
     resp = rel.list_entities(entity_type=None, search=None, limit=50, offset=0, current_user=USER_A)
     names = [e["full_name"] for e in resp["data"]["entities"]]
@@ -49,7 +50,7 @@ def test_list_entities_excludes_another_firms_entities():
 
 
 def test_get_entity_404s_on_another_firms_entity():
-    rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity", "notes": "confidential"})
+    stores.ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity", "notes": "confidential"})
 
     with pytest.raises(HTTPException) as ei:
         rel.get_entity("e-b", current_user=USER_A)
@@ -57,60 +58,60 @@ def test_get_entity_404s_on_another_firms_entity():
 
 
 def test_get_entity_scopes_roles_and_relationships_to_the_caller_firm():
-    rel._MOCK_ENTITIES.append({"id": "e-a", "firm_id": FIRM_A, "full_name": "Firm A Entity", "notes": None})
-    rel._MOCK_ENTITY_ROLES.append({"id": "r-a", "firm_id": FIRM_A, "entity_id": "e-a", "role": "Director"})
-    rel._MOCK_ENTITY_ROLES.append({"id": "r-b", "firm_id": FIRM_B, "entity_id": "e-a", "role": "Director"})
+    stores.ENTITIES.append({"id": "e-a", "firm_id": FIRM_A, "full_name": "Firm A Entity", "notes": None})
+    stores.ENTITY_ROLES.append({"id": "r-a", "firm_id": FIRM_A, "entity_id": "e-a", "role": "Director"})
+    stores.ENTITY_ROLES.append({"id": "r-b", "firm_id": FIRM_B, "entity_id": "e-a", "role": "Director"})
 
     resp = rel.get_entity("e-a", current_user=USER_A)
     assert [r["id"] for r in resp["data"]["roles"]] == ["r-a"]
 
 
 def test_update_entity_404s_on_another_firms_entity():
-    rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
+    stores.ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
 
     with pytest.raises(HTTPException) as ei:
         rel.update_entity("e-b", rel.EntityUpdateIn(full_name="Hijacked"), current_user=USER_A)
     assert ei.value.status_code == 404
-    assert rel._MOCK_ENTITIES[0]["full_name"] == "Firm B Entity"  # unchanged
+    assert stores.ENTITIES[0]["full_name"] == "Firm B Entity"  # unchanged
 
 
 def test_remove_entity_role_404s_on_another_firms_role():
-    rel._MOCK_ENTITY_ROLES.append({"id": "role-b", "firm_id": FIRM_B, "entity_id": "e-b"})
+    stores.ENTITY_ROLES.append({"id": "role-b", "firm_id": FIRM_B, "entity_id": "e-b"})
 
     with pytest.raises(HTTPException) as ei:
         rel.remove_entity_role("role-b", current_user=USER_A)
     assert ei.value.status_code == 404
-    assert len(rel._MOCK_ENTITY_ROLES) == 1  # not deleted
+    assert len(stores.ENTITY_ROLES) == 1  # not deleted
 
 
 def test_list_cross_client_matches_excludes_another_firm():
-    rel._MOCK_CROSS_MATCHES.append({"id": "m-a", "firm_id": FIRM_A, "reviewed": False})
-    rel._MOCK_CROSS_MATCHES.append({"id": "m-b", "firm_id": FIRM_B, "reviewed": False})
+    stores.CROSS_CLIENT_MATCHES.append({"id": "m-a", "firm_id": FIRM_A, "reviewed": False})
+    stores.CROSS_CLIENT_MATCHES.append({"id": "m-b", "firm_id": FIRM_B, "reviewed": False})
 
     resp = rel.list_cross_client_matches(entity_id=None, reviewed=None, current_user=USER_A)
     assert [m["id"] for m in resp["data"]] == ["m-a"]
 
 
 def test_review_cross_client_match_404s_on_another_firms_match():
-    rel._MOCK_CROSS_MATCHES.append({"id": "m-b", "firm_id": FIRM_B, "reviewed": False, "confirmed": None})
+    stores.CROSS_CLIENT_MATCHES.append({"id": "m-b", "firm_id": FIRM_B, "reviewed": False, "confirmed": None})
 
     with pytest.raises(HTTPException) as ei:
         rel.review_cross_client_match("m-b", rel.CrossMatchReviewIn(is_confirmed=True), current_user=USER_A)
     assert ei.value.status_code == 404
-    assert rel._MOCK_CROSS_MATCHES[0]["reviewed"] is False  # not mutated
+    assert stores.CROSS_CLIENT_MATCHES[0]["reviewed"] is False  # not mutated
 
 
 def test_list_loans_excludes_another_firm():
-    rel._MOCK_LOANS.append({"id": "loan-a", "firm_id": FIRM_A, "client_id": "c1", "principal_paise": 100, "section_185_flagged": False, "section_186_flagged": False})
-    rel._MOCK_LOANS.append({"id": "loan-b", "firm_id": FIRM_B, "client_id": "c1", "principal_paise": 999999900, "section_185_flagged": False, "section_186_flagged": False})
+    stores.RELATED_PARTY_LOANS.append({"id": "loan-a", "firm_id": FIRM_A, "client_id": "c1", "principal_paise": 100, "section_185_flagged": False, "section_186_flagged": False})
+    stores.RELATED_PARTY_LOANS.append({"id": "loan-b", "firm_id": FIRM_B, "client_id": "c1", "principal_paise": 999999900, "section_185_flagged": False, "section_186_flagged": False})
 
     resp = rel.list_loans(client_id=None, flagged_only=False, current_user=USER_A)
     assert [l["id"] for l in resp["data"]] == ["loan-a"]
 
 
 def test_section_185_report_excludes_another_firms_flagged_loans():
-    rel._MOCK_LOANS.append({"id": "loan-a", "firm_id": FIRM_A, "client_id": "c1", "principal_paise": 100, "section_185_flagged": True})
-    rel._MOCK_LOANS.append({"id": "loan-b", "firm_id": FIRM_B, "client_id": "c1", "principal_paise": 999999900, "section_185_flagged": True})
+    stores.RELATED_PARTY_LOANS.append({"id": "loan-a", "firm_id": FIRM_A, "client_id": "c1", "principal_paise": 100, "section_185_flagged": True})
+    stores.RELATED_PARTY_LOANS.append({"id": "loan-b", "firm_id": FIRM_B, "client_id": "c1", "principal_paise": 999999900, "section_185_flagged": True})
 
     resp = rel.section_185_report(client_id=None, current_user=USER_A)
     assert resp["data"]["count"] == 1
@@ -118,16 +119,16 @@ def test_section_185_report_excludes_another_firms_flagged_loans():
 
 
 def test_list_properties_excludes_another_firm():
-    rel._MOCK_PROPERTIES.append({"id": "prop-a", "firm_id": FIRM_A, "client_id": "c1", "entity_id": None})
-    rel._MOCK_PROPERTIES.append({"id": "prop-b", "firm_id": FIRM_B, "client_id": "c1", "entity_id": None})
+    stores.PROPERTIES.append({"id": "prop-a", "firm_id": FIRM_A, "client_id": "c1", "entity_id": None})
+    stores.PROPERTIES.append({"id": "prop-b", "firm_id": FIRM_B, "client_id": "c1", "entity_id": None})
 
     resp = rel.list_properties(client_id=None, entity_id=None, current_user=USER_A)
     assert [p["id"] for p in resp["data"]] == ["prop-a"]
 
 
 def test_related_party_report_excludes_another_firms_data_for_the_same_client_id():
-    rel._MOCK_ENTITY_ROLES.append({"id": "r-a", "firm_id": FIRM_A, "client_id": "shared-client", "entity_id": "e-a", "role": "Director"})
-    rel._MOCK_ENTITY_ROLES.append({"id": "r-b", "firm_id": FIRM_B, "client_id": "shared-client", "entity_id": "e-b", "role": "Director"})
+    stores.ENTITY_ROLES.append({"id": "r-a", "firm_id": FIRM_A, "client_id": "shared-client", "entity_id": "e-a", "role": "Director"})
+    stores.ENTITY_ROLES.append({"id": "r-b", "firm_id": FIRM_B, "client_id": "shared-client", "entity_id": "e-b", "role": "Director"})
 
     resp = rel.related_party_report(client_id="shared-client", current_user=USER_A)
     # `included_count` was `related_party_count` before the AS 18 rewrite. The
@@ -138,45 +139,45 @@ def test_related_party_report_excludes_another_firms_data_for_the_same_client_id
 
 
 def test_create_relationship_rejects_entity_owned_by_another_firm():
-    rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
+    stores.ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
     body = rel.RelationshipIn(from_entity_id="e-b", to_entity_id="e-b", relationship_type="Business partner")
 
     with pytest.raises(HTTPException) as ei:
         rel.create_relationship(body, current_user=USER_A)
     assert ei.value.status_code == 404
-    assert rel._MOCK_RELATIONSHIPS == []  # nothing planted
+    assert stores.ENTITY_RELATIONSHIPS == []  # nothing planted
 
 
 def test_create_entity_to_entity_relationship_rejects_entity_owned_by_another_firm():
-    rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
+    stores.ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
     body = rel.EntityToEntityRelIn(from_entity_id="e-b", to_entity_id="e-b", relationship_type="subsidiary")
 
     with pytest.raises(HTTPException) as ei:
         rel.create_entity_to_entity_relationship(body, current_user=USER_A)
     assert ei.value.status_code == 404
-    assert rel._MOCK_ENTITY_TO_ENTITY_RELS == []
+    assert stores.ENTITY_TO_ENTITY_RELATIONSHIPS == []
 
 
 def test_create_loan_rejects_entity_owned_by_another_firm(monkeypatch):
-    monkeypatch.setattr(authz, "_USE_MOCK", True)  # assert_client_access permissive; entity check is what's under test
-    rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
+    pass  # assert_client_access permissive; entity check is what's under test
+    stores.ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
     body = rel.LoanIn(client_id="c1", entity_id="e-b", loan_type="to_director", principal_paise=1000, interest_rate=10.0)
 
     with pytest.raises(HTTPException) as ei:
         rel.create_loan(body, current_user=USER_A)
     assert ei.value.status_code == 404
-    assert rel._MOCK_LOANS == []
+    assert stores.RELATED_PARTY_LOANS == []
 
 
 def test_create_property_rejects_entity_owned_by_another_firm(monkeypatch):
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
-    rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
+    pass
+    stores.ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
     body = rel.PropertyIn(client_id="c1", entity_id="e-b", address="1 Sneaky St", property_type="residential", cost_paise=1000)
 
     with pytest.raises(HTTPException) as ei:
         rel.create_property(body, current_user=USER_A)
     assert ei.value.status_code == 404
-    assert rel._MOCK_PROPERTIES == []
+    assert stores.PROPERTIES == []
 
 
 # ── Same-firm assignment-scoping on the loan/property/related-party reads ──
@@ -236,7 +237,7 @@ from tests.e2e_harness import FakeDB
 def enforced(monkeypatch):
     """Real (non-mock) client-ownership enforcement, same fixture pattern as
     test_gst_saves_party_creation_and_relationships_refuse_another_firms_client and test_banking_scoping_settle_on_post_and_reconcile_races: c1 belongs to Firm A, c-other belongs to Firm B."""
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
+    pass
 
     def fake_belongs(client_id, firm_id):
         if client_id == "c-other":
@@ -341,6 +342,9 @@ def test_update_recurring_does_not_update_another_firms_config(monkeypatch):
 
 import routers.task_templates as tpl_router
 from routers.task_templates import TemplateUpdate, InstantiateRequest
+
+ITS_CLIENTS = {FIRM_A: ["shared-client"]}
+
 
 
 def test_get_template_404s_on_another_firms_private_template(monkeypatch):

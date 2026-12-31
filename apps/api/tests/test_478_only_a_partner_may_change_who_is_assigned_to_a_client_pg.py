@@ -192,7 +192,6 @@ def repo_as(db, monkeypatch):
     functions, the production code path (`_USE_MOCK` off, the request client)."""
     import repositories.assignment_repository as repo_mod
 
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", False)
 
     # Since migration 811 the repository READS as the server (`_server_db`) and WRITES as the member (`_db`).
     monkeypatch.setattr(repo_mod, "_server_db", lambda: _AuthDb(db, None))

@@ -17,8 +17,11 @@ from models.invoices import ReceiptIn
 from routers import receipts as R
 from services import receipt_service
 from services.phase2_journal_service import phase2_journal_service as K
+from tests import stores
+from tests.e2e_harness import seed_standard_coa
 
 FIRM, CLIENT = "firm-wo", "client-wo"
+ITS_ROWS = {"customers": [{"id": "cust", "firm_id": FIRM, "client_id": CLIENT}]}
 
 
 @pytest.fixture()
@@ -65,6 +68,12 @@ def test_a_write_off_needs_its_kind_and_a_kind_needs_its_write_off():
     assert ReceiptIn(**base, writeoff_paise=5, writeoff_kind="bad_debt").writeoff_paise == 5
 
 
+def _the_chart():
+    seed_standard_coa(stores._current(), FIRM, CLIENT)
+    for name, kind in (("Discount Allowed", "Expense"), ("Discount Received", "Income")):
+        stores.CHART_OF_ACCOUNTS_ROWS.append({"id": name, "firm_id": FIRM, "client_id": CLIENT, "account_name": name, "account_type": kind, "is_active": True})
+
+
 def _data(**kw):
     return {"client_id": CLIENT, "customer_id": "cust", "receipt_date": "2026-04-05", "amount_paise": 90_000, **kw}
 
@@ -74,19 +83,21 @@ def test_the_whole_settlement_must_be_applied_when_something_is_written_off(monk
     monkeypatch.setattr(receipt_service, "_assert_open_where_a_receipt_feeds_a_return", lambda *a, **k: None)
     with pytest.raises(HTTPException) as e:
         receipt_service.create_receipt_core(FIRM, _data(writeoff_paise=10_000, writeoff_kind="bad_debt",
-                                                        allocations=[{"sales_invoice_id": "inv", "allocated_paise": 95_000}]), {}, None)
+                                                        allocations=[{"sales_invoice_id": "inv", "allocated_paise": 95_000}]), {}, stores.CURRENT)
     assert e.value.status_code == 422 and "must be applied to invoices" in e.value.detail
     with pytest.raises(HTTPException) as e:
         receipt_service.create_receipt_core(FIRM, _data(writeoff_paise=10_000, writeoff_kind="bad_debt",
-                                                        allocations=[{"sales_invoice_id": "inv", "allocated_paise": 100_001}]), {}, None)
+                                                        allocations=[{"sales_invoice_id": "inv", "allocated_paise": 100_001}]), {}, stores.CURRENT)
     assert "written off" in e.value.detail
 
 
 def test_a_write_off_applied_in_full_is_recorded_with_its_kind(monkeypatch):
+    _the_chart()
+    stores.CLIENT_SALES_INVOICES.append({"id": "inv", "firm_id": FIRM, "client_id": CLIENT, "customer_id": "cust", "status": "issued", "total_paise": 100_000})
     monkeypatch.setattr(receipt_service.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     monkeypatch.setattr(receipt_service, "_assert_open_where_a_receipt_feeds_a_return", lambda *a, **k: None)
     out = receipt_service.create_receipt_core(FIRM, _data(writeoff_paise=10_000, writeoff_kind="discount",
-                                                          allocations=[{"sales_invoice_id": "inv", "allocated_paise": 100_000}]), {}, None)
+                                                          allocations=[{"sales_invoice_id": "inv", "allocated_paise": 100_000}]), {}, stores.CURRENT)
     assert out["writeoff_paise"] == 10_000 and out["writeoff_kind"] == "discount" and out["unallocated_paise"] == 0
 
 
@@ -144,16 +155,19 @@ def test_a_payment_with_no_discount_is_posted_as_before(ledgers):
 
 
 def test_a_discount_must_be_applied_to_the_bills_in_full(monkeypatch):
+    _the_chart()
+    stores.VENDORS.append({"id": "v", "firm_id": FIRM, "client_id": CLIENT, "name": "Shree Steels"})
+    stores.PURCHASE_BILLS.append({"id": "b", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": "v", "status": "issued", "total_paise": 100_000, "net_payable_paise": 100_000})
     from services import purchase_payment_service as P
     monkeypatch.setattr(P.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     base = {"client_id": CLIENT, "vendor_id": "v", "payment_date": "2026-04-05", "amount_paise": 97_000, "discount_paise": 3_000}
     with pytest.raises(HTTPException) as e:
-        P.create_payment_core(FIRM, {**base, "allocations": [{"purchase_bill_id": "b", "allocated_paise": 99_000}]}, {}, None)
+        P.create_payment_core(FIRM, {**base, "allocations": [{"purchase_bill_id": "b", "allocated_paise": 99_000}]}, {}, stores.CURRENT)
     assert "must be applied to bills" in e.value.detail
     with pytest.raises(HTTPException) as e:
-        P.create_payment_core(FIRM, {**base, "allocations": [{"purchase_bill_id": "b", "allocated_paise": 100_001}]}, {}, None)
+        P.create_payment_core(FIRM, {**base, "allocations": [{"purchase_bill_id": "b", "allocated_paise": 100_001}]}, {}, stores.CURRENT)
     assert "discount received" in e.value.detail
-    out = P.create_payment_core(FIRM, {**base, "allocations": [{"purchase_bill_id": "b", "allocated_paise": 100_000}]}, {}, None)
+    out = P.create_payment_core(FIRM, {**base, "allocations": [{"purchase_bill_id": "b", "allocated_paise": 100_000}]}, {}, stores.CURRENT)
     assert out["discount_paise"] == 3_000 and out["unallocated_paise"] == 0
 
 

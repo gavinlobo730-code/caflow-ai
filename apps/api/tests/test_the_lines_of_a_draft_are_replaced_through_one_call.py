@@ -192,7 +192,6 @@ def test_a_patch_that_finds_the_invoice_issued_meanwhile_answers_409_and_writes_
             return _Resp(data=[{"id": "INV-1", "status": "draft", "is_interstate": True}])
         return _Resp(data=[])
 
-    monkeypatch.setattr(sales_invoices, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _FakeDB(events, controller))
     monkeypatch.setattr(sales_invoices.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     monkeypatch.setattr(sales_invoices, "log_event", lambda *a, **k: None)

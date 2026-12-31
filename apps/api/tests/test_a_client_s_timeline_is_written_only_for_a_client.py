@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from services import timeline_service as ts
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 #: What a call may not send as the client: the id of a lead, a related party, or the record just made.
@@ -46,7 +47,7 @@ def test_the_scan_sees_what_it_is_for(sent):
 
 def test_an_event_with_no_client_is_not_written_and_one_with_a_client_is(monkeypatch):
     kept: list[dict] = []
-    monkeypatch.setattr(ts, "MOCK_TIMELINE_EVENTS", kept)
+    stores.CLIENT_TIMELINE_EVENTS.hold(kept)
     ts.timeline_service.log("", "lifecycle", "Proposal Created", firm_id="f1")
     assert kept == []
     ts.timeline_service.log("c1", "lifecycle", "Proposal Created", firm_id="f1")
@@ -56,7 +57,7 @@ def test_an_event_with_no_client_is_not_written_and_one_with_a_client_is(monkeyp
 def test_a_proposal_to_a_client_that_came_from_a_lead_is_on_the_clients_timeline(monkeypatch):
     from routers import proposal_public
     kept: list[dict] = []
-    monkeypatch.setattr(ts, "MOCK_TIMELINE_EVENTS", kept)
+    stores.CLIENT_TIMELINE_EVENTS.hold(kept)
     proposal_public._timeline({"id": "p1", "firm_id": "f1", "client_id": "c1", "lead_id": "l1"}, "Proposal Accepted", "Accepted on its link", "success")
     proposal_public._timeline({"id": "p2", "firm_id": "f1", "client_id": None, "lead_id": "l1"}, "Proposal Accepted", "Accepted on its link", "success")
     assert [(e["client_id"], e["entity_id"]) for e in kept] == [("c1", "p1")]

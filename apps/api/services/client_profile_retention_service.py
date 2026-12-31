@@ -11,7 +11,6 @@ table can hold the half of a pair. The rows are the product's own working, compu
 from __future__ import annotations
 
 import logging
-import os
 from datetime import timedelta
 
 from core import db_provider
@@ -20,15 +19,12 @@ from core.ist_clock import ist_now
 _logger = logging.getLogger("caflow.client_profile_retention")
 
 KEEP_DAYS = 90
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _get_db = db_provider.service_db
 
 
 def forget_old_versions(firm_id: str) -> dict:
     """Delete one firm's superseded profiles computed more than `KEEP_DAYS` ago and say how many went. The rows are not sent back: a firm that has never
     been cleaned holds one per client per day. Raises when the database cannot answer, and the sweep records the step as failed."""
-    if _USE_MOCK:
-        return {"skipped": "no database"}
     before = (ist_now() - timedelta(days=KEEP_DAYS)).isoformat()
     gone = (_get_db().table("client_profiles").delete(count="exact", returning="minimal")
             .eq("firm_id", firm_id).eq("is_current", False).lt("created_at", before).execute())

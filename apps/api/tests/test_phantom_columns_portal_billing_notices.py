@@ -47,6 +47,7 @@ from core.auth import get_current_user  # noqa: E402
 
 FIRM = "firm-1"
 CLIENT = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "auth_user_id": "auth-u1", "firm_id": FIRM,
         "role": "Partner", "email": "p@f.in"}
 

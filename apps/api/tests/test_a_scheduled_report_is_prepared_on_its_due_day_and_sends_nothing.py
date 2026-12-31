@@ -278,11 +278,8 @@ def test_the_run_statuses_are_the_migrations_and_the_daily_run_knows_the_job():
     assert "scheduled_reports" in scheduler.KNOWN_JOBS
 
 
-def test_the_job_skips_without_a_database_and_for_an_inactive_firm(monkeypatch):
+def test_the_job_skips_for_an_inactive_firm(monkeypatch):
     import jobs.memory_job as memory
     import jobs.scheduled_reports_job as job
-    monkeypatch.setattr(job, "_USE_MOCK", True)
-    assert job.run_scheduled_reports_for_firm(FIRM) == {"skipped": "no database"}
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     monkeypatch.setattr(memory, "is_firm_active", lambda f: False)
     assert job.run_scheduled_reports_for_firm(FIRM) == {"skipped": "firm inactive"}

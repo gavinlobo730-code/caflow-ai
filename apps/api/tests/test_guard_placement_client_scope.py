@@ -31,6 +31,7 @@ from fastapi import HTTPException
 import routers.timeline as tl
 import routers.receipts as rcp
 import routers.purchase_payments as pp
+from tests import stores
 
 FIRM, OTHER = "firm-1", "firm-2"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -53,12 +54,10 @@ def only_mine(monkeypatch):
 def test_timeline_denies_unassigned_client_in_mock_mode(monkeypatch, only_mine):
     """MOCK MODE specifically: the check used to sit below this branch's
     `return`, so the whole in-memory test run exercised the unguarded path."""
-    monkeypatch.setattr(tl, "_USE_MOCK", True)
-    import services.timeline_service as ts
-    monkeypatch.setattr(ts, "MOCK_TIMELINE_EVENTS", [
+    stores.CLIENT_TIMELINE_EVENTS.hold([
         {"id": "e1", "client_id": THEIRS, "firm_id": FIRM, "created_at": "2026-01-01",
          "category": "tax", "severity": "info"},
-    ], raising=False)
+    ])
 
     with pytest.raises(HTTPException) as exc:
         tl.list_timeline_events(client_id=THEIRS, current_user=USER)
@@ -66,12 +65,10 @@ def test_timeline_denies_unassigned_client_in_mock_mode(monkeypatch, only_mine):
 
 
 def test_timeline_allows_assigned_client_in_mock_mode(monkeypatch, only_mine):
-    monkeypatch.setattr(tl, "_USE_MOCK", True)
-    import services.timeline_service as ts
-    monkeypatch.setattr(ts, "MOCK_TIMELINE_EVENTS", [
+    stores.CLIENT_TIMELINE_EVENTS.hold([
         {"id": "e1", "client_id": MINE, "firm_id": FIRM, "created_at": "2026-01-01",
          "category": "tax", "severity": "info"},
-    ], raising=False)
+    ])
 
     # Every optional arg passed explicitly: calling the handler directly leaves
     # FastAPI's Query defaults as Query OBJECTS, which are truthy — so the
@@ -90,9 +87,7 @@ def test_timeline_allows_assigned_client_in_mock_mode(monkeypatch, only_mine):
 def test_receipts_mock_branch_enforces_assignment(monkeypatch, only_mine):
     """The mock branch checked neither firm nor assignment — it diverged from
     the real branch on the one thing the resolver exists to do."""
-    monkeypatch.setattr(rcp, "_USE_MOCK", True)
-    monkeypatch.setattr(rcp, "MOCK_RECEIPTS",
-                        [{"id": "r1", "firm_id": FIRM, "client_id": THEIRS}], raising=False)
+    stores.RECEIPTS.hold([{"id": "r1", "firm_id": FIRM, "client_id": THEIRS}])
 
     with pytest.raises(HTTPException) as exc:
         rcp._assert_receipt_scope(USER, "r1")
@@ -100,9 +95,7 @@ def test_receipts_mock_branch_enforces_assignment(monkeypatch, only_mine):
 
 
 def test_receipts_mock_branch_enforces_firm(monkeypatch, only_mine):
-    monkeypatch.setattr(rcp, "_USE_MOCK", True)
-    monkeypatch.setattr(rcp, "MOCK_RECEIPTS",
-                        [{"id": "r1", "firm_id": OTHER, "client_id": MINE}], raising=False)
+    stores.RECEIPTS.hold([{"id": "r1", "firm_id": OTHER, "client_id": MINE}])
 
     with pytest.raises(HTTPException) as exc:
         rcp._assert_receipt_scope(USER, "r1")
@@ -110,9 +103,7 @@ def test_receipts_mock_branch_enforces_firm(monkeypatch, only_mine):
 
 
 def test_receipts_mock_branch_allows_own_assigned_row(monkeypatch, only_mine):
-    monkeypatch.setattr(rcp, "_USE_MOCK", True)
-    monkeypatch.setattr(rcp, "MOCK_RECEIPTS",
-                        [{"id": "r1", "firm_id": FIRM, "client_id": MINE}], raising=False)
+    stores.RECEIPTS.hold([{"id": "r1", "firm_id": FIRM, "client_id": MINE}])
 
     assert rcp._assert_receipt_scope(USER, "r1")["id"] == "r1"
 
@@ -120,9 +111,7 @@ def test_receipts_mock_branch_allows_own_assigned_row(monkeypatch, only_mine):
 def test_purchase_payments_mock_branch_enforces_assignment(monkeypatch, only_mine):
     """This one DID check the firm — but not the assignment, so it still
     diverged from the real branch below it."""
-    monkeypatch.setattr(pp, "_USE_MOCK", True)
-    monkeypatch.setattr(pp, "MOCK_PURCHASE_PAYMENTS",
-                        [{"id": "p1", "firm_id": FIRM, "client_id": THEIRS}], raising=False)
+    stores.PURCHASE_PAYMENTS.hold([{"id": "p1", "firm_id": FIRM, "client_id": THEIRS}])
 
     with pytest.raises(HTTPException) as exc:
         pp._assert_payment_scope(USER, "p1")
@@ -130,9 +119,7 @@ def test_purchase_payments_mock_branch_enforces_assignment(monkeypatch, only_min
 
 
 def test_purchase_payments_mock_branch_allows_own_assigned_row(monkeypatch, only_mine):
-    monkeypatch.setattr(pp, "_USE_MOCK", True)
-    monkeypatch.setattr(pp, "MOCK_PURCHASE_PAYMENTS",
-                        [{"id": "p1", "firm_id": FIRM, "client_id": MINE}], raising=False)
+    stores.PURCHASE_PAYMENTS.hold([{"id": "p1", "firm_id": FIRM, "client_id": MINE}])
 
     assert pp._assert_payment_scope(USER, "p1")["id"] == "p1"
 

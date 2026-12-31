@@ -13,28 +13,28 @@ Covers:
 from contextlib import contextmanager
 from unittest.mock import patch
 
-import routers.lifecycle as lc
-import routers.engagement_letters as el
+import pytest
+from fastapi import HTTPException
+
 from routers.lifecycle import convert_lead, LeadConvertIn, _pick_signed_engagement
 from routers.engagement_letters import (
     create_engagement, send_engagement, sign_engagement, reject_engagement,
     EngagementIn, SignIn, RejectIn,
 )
+from tests import stores
 
 FIRM = "firm-aaa"
-USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
+USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Partner", "email": "mgr@firm.in"}
 
 
 @contextmanager
 def mock_world(leads, engagements):
     """Patch both routers into mock mode with the given in-memory stores.
     Yields the lifecycle.log_event mock so audit assertions are possible."""
-    with patch.object(lc, "_MOCK_LEADS", leads), \
-         patch.object(el, "_MOCK_ENGAGEMENTS", engagements), \
-         patch.object(el, "_MOCK_EVENTS", []), \
-         patch.object(el, "_MOCK_TEMPLATES", []), \
-         patch("routers.engagement_letters._db", return_value=None), \
-         patch("routers.lifecycle._db", return_value=None), \
+    with stores.LEADS.holding(leads), \
+         stores.ENGAGEMENTS.holding(engagements), \
+         stores.ENGAGEMENT_EVENTS.holding([]), \
+         stores.ENGAGEMENT_TEMPLATES.holding([]), \
          patch("routers.lifecycle.timeline_service"), \
          patch("routers.engagement_letters.log_event"), \
          patch("routers.lifecycle.log_event") as mock_log:
@@ -66,8 +66,8 @@ class TestEngagementAdvancesLead:
 
     def test_send_advances_to_engagement_sent(self):
         lead = _lead("Engagement Drafted")
-        eng = _eng("Draft")
-        with mock_world([lead], [eng]):
+        eng = _eng("Draft", signatory_email="ravi@sharma.in")
+        with mock_world([lead], [eng]), patch("routers.engagement_letters._deliver_engagement_email", return_value={"success": True, "to": "ravi@sharma.in"}):
             res = send_engagement("E1", current_user=USER)
         assert res["success"] is True
         assert eng["status"] == "Sent"
@@ -113,11 +113,10 @@ class TestAdvanceSafety:
             create_engagement(EngagementIn(title="X", lead_id="L1"), current_user=USER)
         assert lead["stage"] == "Active"
 
-    def test_missing_lead_does_not_crash(self):
-        # lead_id points at a lead that does not exist — must not raise.
-        with mock_world([], []):
-            res = create_engagement(EngagementIn(title="X", lead_id="ghost"), current_user=USER)
-        assert res["success"] is True
+    def test_a_letter_naming_a_lead_that_is_not_there_is_refused(self):
+        with mock_world([], []), pytest.raises(HTTPException) as refused:
+            create_engagement(EngagementIn(title="X", lead_id="ghost"), current_user=USER)
+        assert refused.value.status_code == 404
 
     def test_no_lead_id_is_noop(self):
         with mock_world([_lead()], []):
@@ -301,8 +300,6 @@ class TestConvertLeadIntegrity:
         assert any("signed engagement letters exist" in w for w in warnings)
 
     def test_no_signed_engagement_blocks_conversion(self):
-        import pytest
-        from fastapi import HTTPException
         db = self._base_db()
         db.selects["engagements"] = []
         with pytest.raises(HTTPException) as exc:

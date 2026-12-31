@@ -163,16 +163,6 @@ def test_nothing_named_asks_nothing(world, call):
     call(world)
 
 
-@pytest.mark.parametrize("call", [
-    lambda: own.mca_company_is_the_clients(None, FIRM, A, "x"), lambda: own.task_is_the_clients(None, FIRM, A, "x"),
-    lambda: own.lead_is_the_firms(None, FIRM, "x"), lambda: own.year_end_engagement_is_the_clients(None, FIRM, A, "x"),
-    lambda: own.payroll_run_is_the_clients(None, FIRM, A, "x"), lambda: own.itr_filing_is_the_clients(None, FIRM, A, "x"),
-    lambda: own.service_is_the_practices(None, FIRM, "x"),
-])
-def test_no_database_asks_nothing(call):
-    call()
-
-
 # ── the doors ────────────────────────────────────────────────────────────────────────────────────────
 
 def test_a_director_names_a_company_of_its_own_client_only(world):

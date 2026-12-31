@@ -15,6 +15,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 class FakeDB:
     def __init__(self): self.data = {}
     def table(self, n): return SharedDB.over(self.data).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.data).rpc(fn, params)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 
@@ -23,7 +24,6 @@ CALLER = {"firm_id": "F", "auth_user_id": "u", "email": "e@x.test"}
 
 def _wire(monkeypatch, router_mod, db):
     import core.supabase_client as sc
-    monkeypatch.setattr(router_mod, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
 
 

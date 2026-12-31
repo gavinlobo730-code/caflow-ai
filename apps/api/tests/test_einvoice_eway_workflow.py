@@ -1,7 +1,7 @@
 """Batch 7 — e-invoice (IRN) and e-way bill compliance workflows.
 
 Exercises the full record lifecycle (draft → generated → cancelled) through the
-existing routers in mock mode, plus the new GST-treatment capture on the IRN
+existing routers, plus the new GST-treatment capture on the IRN
 record. These record-keeping flows never auto-submit to a government portal:
 the CA generates the IRN/EWB on the portal and records the result here.
 """
@@ -12,6 +12,9 @@ import pytest
 from routers.einvoice import router as einvoice_router
 from routers.eway_bill import router as eway_router
 from core.auth import get_current_user
+from tests import stores
+
+ITS_CLIENTS = {"firm-c1": ["cl-1"]}
 
 USER = {"id": "u-c1", "firm_id": "firm-c1", "role": "Partner"}
 
@@ -27,14 +30,9 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_stores():
-    from domain.income_tax import einvoice_service, eway_service
-    einvoice_service._MOCK_RECORDS.clear()
-    # eway service keeps its own mock store; clear if present.
-    for attr in ("_MOCK_RECORDS", "_MOCK_EWAY_RECORDS"):
-        store = getattr(eway_service, attr, None)
-        if isinstance(store, dict):
-            store.clear()
-    yield
+    for i in ("si-1", "si-2"):
+        stores.CURRENT.seed("client_sales_invoices", {"id": i, "firm_id": USER["firm_id"], "client_id": "cl-1", "invoice_no": i.upper(), "status": "issued",
+                                                              **({"supply_type": "zero_rated", "invoice_type": "export_wop"} if i == "si-1" else {})})
 
 
 # ── IRN workflow ──────────────────────────────────────────────────────────────

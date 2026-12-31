@@ -7,7 +7,6 @@ only where the rule is in force and something is due; the count and what went ar
 from __future__ import annotations
 
 import logging
-import os
 
 from core import db_provider
 from domain.dpdp import log_erasure
@@ -15,7 +14,6 @@ from domain.dpdp import log_erasure
 _logger = logging.getLogger("caflow.access_log_erasure")
 
 AT_MOST = 5000
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _get_db = db_provider.service_db
 
 
@@ -29,8 +27,6 @@ def _call(db, firm_id: str, *, apply: bool) -> dict:
 def erase_for_firm(firm_id: str) -> dict:
     """Count one firm's expired log rows and erase them. Raises when the database cannot answer: the sweep records the step as failed,
     because a log kept past its year is the breach this exists to prevent and a silent miss would look like nothing was due."""
-    if _USE_MOCK:
-        return {"skipped": "no database"}
     db = _get_db()
     counted = _call(db, firm_id, apply=False)
     due = {t: int(n or 0) for t, n in counted["due"].items()}

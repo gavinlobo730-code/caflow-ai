@@ -26,6 +26,7 @@ from tests._route_answer import answer
 
 FIRM = "11111111-1111-1111-1111-111111111111"
 CLIENT = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web"
 

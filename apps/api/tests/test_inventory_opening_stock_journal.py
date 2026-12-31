@@ -11,14 +11,14 @@ import uuid
 
 from domain.inventory_service import seed_opening_balance, seed_opening_balances_batch, record_stock_out
 from tests.e2e_harness import FakeDB, account_balance, trial_balance
+from tests import stores
 
 FIRM = "firm-inv-1"
 CLIENT = "client-inv-1"
 
 
 def _wire(monkeypatch, db):
-    import core.supabase_client as sc
-    monkeypatch.setattr(sc, "get_supabase", lambda: db)
+    stores.serve(db, monkeypatch)
 
 
 def _seed_coa(db, firm_id=FIRM, client_id=CLIENT):

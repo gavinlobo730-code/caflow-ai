@@ -28,6 +28,7 @@ from jobs import data_export_job as runner
 from services import data_export_job_service as jobs
 
 FIRM = "firm-205"
+ITS_ROWS = {"users": [{"id": "Partner-1", "firm_id": FIRM, "client_id": None}]}
 USER = {"firm_id": FIRM, "id": "u-205", "auth_user_id": "a-205", "role": "Partner", "email": "p@f.test"}
 
 
@@ -209,11 +210,11 @@ def test_the_tick_fails_an_abandoned_job_and_removes_an_expired_file(world):
     assert j2["status"] == "expired" and j2["file_path"] is None and world.store.removed == [f"{FIRM}/exports/job-2.zip"]
 
 
-@pytest.mark.parametrize("role, status", [("Partner", 503), ("Manager", 403), ("Executive", 403)])
+@pytest.mark.parametrize("role, status", [("Partner", 200), ("Manager", 403), ("Executive", 403)])
 def test_only_a_partner_asks_for_an_export(dev_header_auth, role, status):
     from fastapi.testclient import TestClient
     from main import app
     client = TestClient(app, raise_server_exceptions=False)
     h = {"X-User-Role": role, "X-Firm-Id": FIRM, "X-User-Id": f"{role}-1"}
     r = client.post("/api/data-export/jobs", json={}, headers=h)
-    assert r.status_code == status, r.text      # a Partner reaches the route and is told the database is needed
+    assert r.status_code == status, r.text

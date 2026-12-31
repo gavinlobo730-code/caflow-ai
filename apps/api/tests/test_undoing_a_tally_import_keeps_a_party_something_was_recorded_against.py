@@ -86,7 +86,6 @@ def _world(monkeypatch, wrap=lambda db: db):
                                           "created_record_id": f"p{n}", "created_record_type": kind})
     seen = wrap(db)
     wire_e2e(monkeypatch, db, [])
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: seen)
     monkeypatch.setattr(db_provider, "privileged_for", lambda _db: seen)
     import services.party_dependencies as pd

@@ -407,10 +407,6 @@ def test_invoice_pdf_ownership_gate_blocks_unowned(client):
     assert client.get("/api/portal/self/invoices/any-id/pdf").status_code == 404
 
 
-def test_statement_pdf_unavailable_in_mock_mode(client):
-    assert client.get("/api/portal/self/statement/pdf").status_code == 501
-
-
 def test_compliance_route_strips_internal_fields(client, monkeypatch):
     import domain.compliance_record_service as crs
     monkeypatch.setattr(crs.compliance_record_service, "list_records",

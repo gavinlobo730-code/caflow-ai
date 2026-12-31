@@ -40,15 +40,16 @@ import pytest
 from domain.income_tax import itr_workflow as wf
 from domain.income_tax.itr_json import FIELD_MAPPINGS, ITR_FORMS
 from domain.income_tax.itr_schema import SCHEMA_FILES
+from tests import stores
 
 FIRM = "FIRM-IT23"
 
 
 @pytest.fixture(autouse=True)
 def _clean():
-    wf._MOCK_FILINGS.clear()
+    stores.ITR_FILINGS.clear()
     yield
-    wf._MOCK_FILINGS.clear()
+    stores.ITR_FILINGS.clear()
 
 
 def _filing(form="ITR-1", **over):
@@ -141,8 +142,8 @@ def test_a_return_that_has_not_reached_ready_for_filing_is_refused(reach):
             firm_id=FIRM, filing_id=f["id"], acknowledgement_number="1",
             filing_date="2026-07-20", actor_id="u1")
     assert "ready_for_filing" in str(e.value)
-    assert wf._MOCK_FILINGS[f["id"]]["status"] != "filed"
-    assert not wf._MOCK_FILINGS[f["id"]].get("acknowledgement_number")
+    assert stores.ITR_FILINGS[f["id"]]["status"] != "filed"
+    assert not stores.ITR_FILINGS[f["id"]].get("acknowledgement_number")
 
 
 def test_an_already_filed_return_is_not_silently_re_acknowledged():
@@ -159,7 +160,7 @@ def test_an_already_filed_return_is_not_silently_re_acknowledged():
             firm_id=FIRM, filing_id=f["id"], acknowledgement_number="BBB",
             filing_date="2026-08-01", actor_id="u1")
     assert "AAA" in str(e.value)
-    assert wf._MOCK_FILINGS[f["id"]]["acknowledgement_number"] == "AAA"
+    assert stores.ITR_FILINGS[f["id"]]["acknowledgement_number"] == "AAA"
 
 
 def test_the_permitted_states_are_derived_from_the_transition_table():

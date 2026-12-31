@@ -3,8 +3,8 @@ PostgreSQL (ACC-16).
 
 WHY THIS NEEDS A REAL DATABASE. The whole mechanism is `WITH ORDINALITY`: the
 order comes out of the jsonb array's own position, so not one posting function
-has to remember to send an index. There is no way to observe that in mock mode
-— the in-memory doubles have no `rpc` and take the Python fallback — and it is
+has to remember to send an index. There is no way to observe that without a
+real database — the tests' in-memory one writes the lines in Python — and it is
 also the half that CREATE OR REPLACE can silently break, because a function
 that compiles is a function that deploys.
 

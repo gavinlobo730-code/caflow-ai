@@ -369,14 +369,6 @@ def test_the_problems_the_build_found_travel_in_a_header(door, monkeypatch):
     assert response.headers["x-export-problems"] == "1 problem(s) found; see manifest.json inside the file"
 
 
-def test_without_a_database_it_is_a_503_and_writes_no_audit_row(door, monkeypatch):
-    audit, logged = door
-    monkeypatch.setattr(route, "_prod_db", lambda: None)
-    with pytest.raises(HTTPException) as e:
-        route.export_client_books(client_id=CLIENT, current_user=PARTNER)
-    assert e.value.status_code == 503 and audit.rows("audit_log") == [] and logged == []
-
-
 def test_a_client_the_caller_may_not_reach_is_refused_before_anything_is_written(door, monkeypatch):
     audit, logged = door
 

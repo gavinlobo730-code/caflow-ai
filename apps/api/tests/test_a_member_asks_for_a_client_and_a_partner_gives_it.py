@@ -14,14 +14,16 @@ from datetime import date, timedelta
 import pytest
 from fastapi import HTTPException
 
-import repositories.approval_repository as approvals_repo
 import repositories.assignment_repository as assignments
 import routers.approvals as route
 import services.approval_service as engine
 import services.client_access_request_service as svc
+from tests import stores
 
 TODAY = date(2026, 12, 29)
 FIRM = "f-1"
+ITS_CLIENTS = {FIRM: ["c-acme", "c-x"]}
+ITS_MEMBERS = {FIRM: ["ravi", "meera"]}
 RAVI = {"id": "ravi", "firm_id": FIRM, "auth_user_id": "a-ravi", "email": "ravi@x.in", "full_name": "Ravi", "role": "Executive", "is_active": True}
 REENA = {**RAVI, "id": "reena", "auth_user_id": "a-reena", "email": "reena@x.in", "full_name": "Reena", "role": "Reviewer"}
 MEERA = {**RAVI, "id": "meera", "auth_user_id": "a-meera", "email": "meera@x.in", "full_name": "Meera", "role": "Manager"}
@@ -37,8 +39,8 @@ def day(n: int) -> str:
 def world(monkeypatch):
     people = {p["id"]: dict(p) for p in (RAVI, REENA, MEERA, PARTNER)}
     bells, logged, rows = [], [], []
-    monkeypatch.setattr(approvals_repo, "_MOCK_REQUESTS", [])
-    monkeypatch.setattr(assignments, "_MOCK_ASSIGNMENTS", rows)
+    stores.APPROVAL_REQUESTS.hold([])
+    stores.USER_CLIENT_ASSIGNMENTS.hold(rows)
     for module in (svc, assignments):
         monkeypatch.setattr(module, "ist_today", lambda: TODAY)
     monkeypatch.setattr(svc.user_repo, "find_all", lambda **k: list(people.values()))
@@ -114,6 +116,7 @@ def test_a_client_they_already_have_is_said_and_only_their_own_are_looked_at(wor
                 return SimpleNamespace(data=[{"id": "c-acme", "client_name": "ACME traders"}] if "c-acme" in seen.get("ids", []) else []) if name == "execute" else self
             return call
     monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: Db())
+    monkeypatch.setattr(svc.db_provider, "service_db", lambda: Db())
     monkeypatch.setattr(svc, "effective_client_ids", lambda user: {"c-acme", "c-x"})
     view_only = set()
     monkeypatch.setattr(svc, "read_only_client_ids", lambda user: view_only)
@@ -167,7 +170,10 @@ def test_it_cannot_be_approved_without_choosing(world):
 
 def test_only_a_partner_decides_whoever_may_approve(world):
     request = world.ask()
-    assert refused(lambda: world.give(request["id"], who=MEERA)).status_code == 403 and world.rows == []
+    held = {"id": "a-m", "firm_id": FIRM, "user_id": "meera", "client_id": "c-acme", "access": "full"}     # she has the client herself
+    stores.CURRENT.seed("user_client_assignments", held)
+    assert refused(lambda: world.give(request["id"], who=MEERA)).status_code == 403
+    assert [r["user_id"] for r in stores.CURRENT.rows("user_client_assignments")] == ["meera"], "nobody was given anything"
 
 
 @pytest.mark.parametrize("change", [{"is_active": False}, {"role": "Partner"}])

@@ -190,7 +190,6 @@ def test_reimporting_a_statement_with_a_balance_marker_leaves_no_stray_header():
 # ---------------------------------------------------------------------------
 def test_the_ledger_span_answers_an_empty_span_in_mock_mode(monkeypatch):
     import routers.accounting as acc
-    monkeypatch.setattr(acc, "_prod_db", lambda: None)
     resp = acc.get_ledger_span(None, {"firm_id": "F", "role": "Partner", "id": "u"})
     assert resp["success"] is True
     assert resp["data"] == {"first_entry_date": None, "last_entry_date": None}
@@ -202,6 +201,7 @@ def test_the_ledger_span_answers_an_empty_span_in_mock_mode(monkeypatch):
 from tests.e2e_harness import FakeDB as E2EFakeDB, wire_e2e   # noqa: E402
 
 _FIRM = "FIRM-R"
+ITS_MEMBERS = {_FIRM: ["u1"]}
 
 
 def _rule_setup(monkeypatch, *, posted: int = 0, role: str = "Executive"):
@@ -210,6 +210,8 @@ def _rule_setup(monkeypatch, *, posted: int = 0, role: str = "Executive"):
     wire_e2e(monkeypatch, db, [bk])
     monkeypatch.setattr(bk, "_db", lambda: db)
     db.seed("clients", {"id": "CLI", "firm_id": _FIRM})
+    db.seed("users", {"id": "u1", "firm_id": _FIRM, "role": role, "is_active": True})
+    db.seed("user_client_assignments", {"firm_id": _FIRM, "user_id": "u1", "client_id": "CLI"})
     db.seed("bank_matching_rules", {
         "id": "RULE-1", "firm_id": _FIRM, "client_id": "CLI",
         "description_pattern": "netflix", "suggested_account_id": "ACC-1",

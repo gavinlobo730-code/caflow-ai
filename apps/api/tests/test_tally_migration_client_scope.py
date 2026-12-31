@@ -24,6 +24,7 @@ from fastapi import BackgroundTasks, HTTPException
 
 import routers.tally_migration as tm
 import domain.tally.migration_service as svc
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -56,8 +57,8 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_store():
-    svc._MOCK_JOBS.clear()
-    svc._MOCK_ITEMS.clear()
+    stores.TALLY_MIGRATION_JOBS.clear()
+    stores.TALLY_MIGRATION_ITEMS.clear()
 
 
 def _job(client_id, job_id, **extra):
@@ -65,8 +66,8 @@ def _job(client_id, job_id, **extra):
         "id": job_id, "firm_id": FIRM, "client_id": client_id,
         "import_types": ["ledgers"], "status": "uploaded", **extra,
     }
-    svc._MOCK_JOBS[job_id] = row
-    svc._MOCK_ITEMS[job_id] = []
+    stores.TALLY_MIGRATION_JOBS[job_id] = row
+    stores.TALLY_MIGRATION_ITEMS[job_id] = []
     return row
 
 
@@ -87,7 +88,7 @@ def test_creating_a_job_for_a_hidden_client_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         tm.create_job(_create_req(client_id=THEIRS), current_user=EXEC_USER)
     assert exc.value.status_code == 404
-    assert svc._MOCK_JOBS == {}
+    assert stores.TALLY_MIGRATION_JOBS == {}
 
 
 def test_creating_a_job_for_an_own_client_is_allowed(deny):
@@ -144,7 +145,7 @@ def test_parsing_xml_for_a_hidden_clients_job_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         tm.parse_xml("J1", tm.ParseXMLRequest(xml_content="<ENVELOPE></ENVELOPE>"), current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert svc._MOCK_ITEMS["J1"] == []
+    assert "J1" not in stores.TALLY_MIGRATION_ITEMS
 
 
 def test_parsing_xml_for_an_own_clients_job_is_allowed(deny):
@@ -174,7 +175,7 @@ def test_importing_a_hidden_clients_job_is_refused(deny):
                           current_user=MANAGER_USER)
     assert exc.value.status_code == 404
     # Refused before the domain layer ever ran — status untouched.
-    assert svc._MOCK_JOBS["J1"]["status"] == "uploaded"
+    assert stores.TALLY_MIGRATION_JOBS["J1"]["status"] == "uploaded"
     # And nothing was queued: a scope failure must not leave an import to run
     # after the 404 has already gone back to the caller.
     assert bg.tasks == []
@@ -192,14 +193,14 @@ def test_rolling_back_a_hidden_clients_job_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         tm.rollback_import("J1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert svc._MOCK_JOBS["J1"]["status"] == "uploaded"
+    assert stores.TALLY_MIGRATION_JOBS["J1"]["status"] == "uploaded"
 
 
 def test_rolling_back_an_own_clients_job_is_allowed(deny):
     _job(MINE, "J1")
     resp = tm.rollback_import("J1", current_user=MANAGER_USER)
     assert resp["success"] is True
-    assert svc._MOCK_JOBS["J1"]["status"] == "rolled_back"
+    assert stores.TALLY_MIGRATION_JOBS["J1"]["status"] == "rolled_back"
 
 
 def test_hidden_and_missing_job_errors_match(deny):

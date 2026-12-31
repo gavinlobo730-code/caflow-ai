@@ -19,11 +19,12 @@ from fastapi import HTTPException
 
 import routers.payroll as payroll
 import routers.year_end_adjustments as yea
-from routers.year_end import _MOCK_ENGAGEMENTS
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_CLIENTS = {FIRM: [MINE]}
 PARTNER = {"id": "u-int-1", "firm_id": FIRM, "auth_user_id": "auth-1", "role": "Partner", "email": "p@f.test"}
 
 
@@ -117,7 +118,6 @@ def test_the_caller_must_reach_the_client_before_anything_is_read(monkeypatch):
 
 
 def test_mock_mode_records_no_settlement_so_there_is_none_to_open(monkeypatch):
-    monkeypatch.setattr(payroll, "_db", lambda: None)
     with pytest.raises(HTTPException) as e:
         payroll.get_settlement("S1", client_id=MINE, current_user=PARTNER)
     assert (e.value.status_code, e.value.detail) == (404, "Settlement not found")
@@ -127,11 +127,11 @@ def test_mock_mode_records_no_settlement_so_there_is_none_to_open(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    yea._MOCK_ADJUSTMENTS.clear()
-    _MOCK_ENGAGEMENTS.clear()
+    stores.YEAR_END_ADJUSTMENTS.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
     yield
-    yea._MOCK_ADJUSTMENTS.clear()
-    _MOCK_ENGAGEMENTS.clear()
+    stores.YEAR_END_ADJUSTMENTS.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
 
 
 @pytest.fixture
@@ -184,7 +184,7 @@ def test_the_client_the_caller_named_is_asked_before_the_row_is_read(live, monke
 
 def test_mock_mode_asks_the_client_before_the_store(deny):
     """A row of THEIRS in an engagement the mock store does not hold (so the engagement check has nothing to refuse): the up-front check alone."""
-    yea._MOCK_ADJUSTMENTS["ENG-NOWHERE"] = [{"id": "A9", "client_id": THEIRS, "status": "draft"}]
+    stores.YEAR_END_ADJUSTMENTS["ENG-NOWHERE"] = [{"id": "A9", "client_id": THEIRS, "status": "draft"}]
     with pytest.raises(HTTPException) as e:
         yea.adjustment_engagement("A9", client_id=THEIRS, current_user=PARTNER)
     assert (e.value.status_code, e.value.detail) == (404, "Adjustment not found")
@@ -198,9 +198,9 @@ def test_the_year_end_lookup_asks_the_practice_guard_the_router_does_not():
     assert any(getattr(d, "dependency", None) is require_client_access for d in route.dependencies)
 
 
-def test_mock_mode_answers_from_the_mock_store_and_asks_the_client_first(deny):
-    _MOCK_ENGAGEMENTS["ENG-MINE"] = {"id": "ENG-MINE", "firm_id": FIRM, "client_id": MINE, "status": "draft"}
-    yea._MOCK_ADJUSTMENTS["ENG-MINE"] = [{"id": "A1", "client_id": MINE, "status": "draft"}]
+def test_the_year_end_lookup_answers_from_the_stored_rows_and_asks_the_client_first(deny):
+    stores.YEAR_END_ENGAGEMENTS["ENG-MINE"] = {"id": "ENG-MINE", "firm_id": FIRM, "client_id": MINE, "status": "draft"}
+    stores.YEAR_END_ADJUSTMENTS["ENG-MINE"] = [{"id": "A1", "firm_id": FIRM, "client_id": MINE, "engagement_id": "ENG-MINE", "status": "draft"}]
     assert yea.adjustment_engagement("A1", client_id=MINE, current_user=PARTNER)["data"]["engagement_id"] == "ENG-MINE"
     for adjustment_id, client_id in (("A1", THEIRS), ("A404", MINE)):
         with pytest.raises(HTTPException) as e:

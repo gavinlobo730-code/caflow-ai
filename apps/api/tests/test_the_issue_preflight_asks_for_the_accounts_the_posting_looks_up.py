@@ -34,7 +34,6 @@ def _record_the_postings_lookups(monkeypatch, invoice: dict) -> list[tuple[str, 
         seen.append((name_pattern, system_key))
         return f"acct-{len(seen)}"
 
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: SchemaCheckedDB({}))     # no lines on record: the whole value moves Sales
     monkeypatch.setattr(pjs.Phase2JournalService, "_find_account", find)
     monkeypatch.setattr(pjs.Phase2JournalService, "_currency_kwargs", lambda self, *a, **k: {})
@@ -64,13 +63,9 @@ def test_the_missing_accounts_method_asks_each_required_account_through_the_post
             raise ValueError("Required account not found")
         return "acct"
 
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
     monkeypatch.setattr(pjs.Phase2JournalService, "_find_account", find)
     missing = pjs.Phase2JournalService().missing_accounts_for_sales_invoice(object(), "FIRM", "CLI", invoice)
     assert missing == ["Sales", "GST Output (SGST)"]
     assert asked == [(a.pattern, a.system_key) for a in required_accounts(invoice)]
 
 
-def test_the_in_memory_mode_has_no_chart_to_ask(monkeypatch):
-    monkeypatch.setattr(pjs, "_USE_MOCK", True)
-    assert pjs.Phase2JournalService().missing_accounts_for_sales_invoice(None, "FIRM", "CLI", {"cgst_paise": 9}) == []

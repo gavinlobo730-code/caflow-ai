@@ -64,7 +64,6 @@ def db_with_null_rate_row(monkeypatch):
         "ended_at": "2026-06-15T12:00:00Z",
     }
     _Db, _no_network, SyncQueryRequestBuilder = _rows_fixture(row)
-    monkeypatch.setattr(tta, "_USE_MOCK", False)
     monkeypatch.setattr(tta, "_get_db", lambda: _Db())
     monkeypatch.setattr(SyncQueryRequestBuilder, "execute", _no_network)
     return row
@@ -118,7 +117,6 @@ def db_with_null_duration_row(monkeypatch):
         "ended_at": "2026-06-15T12:00:00Z",
     }
     _Db, _no_network, SyncQueryRequestBuilder = _rows_fixture(row)
-    monkeypatch.setattr(tta, "_USE_MOCK", False)
     monkeypatch.setattr(tta, "_get_db", lambda: _Db())
     monkeypatch.setattr(SyncQueryRequestBuilder, "execute", _no_network)
     return row

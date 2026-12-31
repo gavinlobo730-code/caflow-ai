@@ -11,6 +11,7 @@ from fastapi import HTTPException
 
 import services.approval_service as svc
 import repositories.approval_repository as arepo
+from tests import stores
 
 PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "p@f"}
 EXEC = {"id": "e", "firm_id": "F1", "role": "Executive", "email": "e@f"}
@@ -28,7 +29,7 @@ def _invalid(_firm, _payload):
 
 @pytest.fixture(autouse=True)
 def _reset(monkeypatch):
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
     DONE.clear()
     audit = []
     monkeypatch.setattr(svc, "log_event", lambda *a, **k: audit.append({"a": a, "k": k}))
@@ -41,7 +42,7 @@ def _reset(monkeypatch):
         "required": [], "summary": lambda p: "A grant the action refuses", "handler": _invalid,
     })
     yield audit
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
     DONE.clear()
 
 
@@ -152,7 +153,7 @@ def test_a_retired_staff_or_assignment_type_cannot_be_raised_and_the_refusal_say
                                            "from_user_id": "a", "to_user_id": "b"}, EXEC)
     assert ei.value.status_code == 400
     assert "no longer accepted" in ei.value.detail and "Unknown" not in ei.value.detail
-    assert arepo._MOCK_REQUESTS == [], "a refused request must not be stored"
+    assert stores.APPROVAL_REQUESTS == [], "a refused request must not be stored"
 
 
 def test_an_unknown_type_is_still_called_unknown_and_not_retired():

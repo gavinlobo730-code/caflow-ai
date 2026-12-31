@@ -42,7 +42,7 @@ _logger = logging.getLogger("caflow.vendor_tds")
 
 # NO MOCK-MODE FLAG HERE, DELIBERATELY. The routers carry one because they
 # decide whether to touch a database at all; by the time this module is called
-# the decision is already made and arrives as `db`, which is None in mock mode
+# the decision is already made and arrives as `db`, which is None with no database
 # (routers/purchase_bills._resolve_vendor_and_interstate sets it that way). A
 # second flag would be a second answer to the same question, and the test
 # harness flips the routers' flag one module at a time — so a copy here would
@@ -203,7 +203,7 @@ def aggregate_so_far(
     narrowed in Python: PostgREST has no "starts with this section" that would
     not also match §194IA.
     """
-    if db is None or not vendor_id or not section:
+    if not vendor_id or not section:
         return Aggregate()
 
     from domain.tds.section_rates import aggregate_counts
@@ -438,7 +438,7 @@ def _same_payee(db, *, firm_id: str, client_id: Optional[str], vendor_id: str, v
     recorded as non-resident is withheld under s.195 and groups with nothing. Read only where a client and a PAN are known, so a call
     with neither reads nothing more than before. The second answer is `sole_holder`'s over all the holders, the rule `_typed_rows_for`
     gives such rows by."""
-    if db is None or not client_id:
+    if not client_id:
         return [], False
     from core.db_paging import fetch_all
     from domain.tds import manual_register
@@ -471,7 +471,7 @@ def _institution_of_the_person(vendor: dict, db, *, firm_id: str, client_id: Opt
     A record that says "none" has said so and keeps it; records that disagree decide nothing, and the bill says so. Read only for a
     record that states nothing, has a usable PAN and a client, so every other call reads nothing more than before."""
     own = vendor.get("interest_payee_institution") or None
-    if own is not None or db is None or not client_id:
+    if own is not None or not client_id:
         return own, ""
     from core.db_paging import fetch_all
     from domain.tds import manual_register
@@ -497,7 +497,7 @@ def _typed_for_the_payee(db, *, firm_id: str, client_id: Optional[str], vendor_p
                          exclude_deduction_id: Optional[str]) -> list:
     """The typed rows of the year that name NO supplier and carry this payee's PAN: the person's, counted once for the person where two or
     more of its records hold the PAN (and given to no single record by `_typed_rows_for`)."""
-    if db is None or not client_id:
+    if not client_id:
         return []
     from core.db_paging import fetch_all
     from domain.tds import manual_register
@@ -556,7 +556,7 @@ def _typed_rows_for(db, *, firm_id: str, vendor_id: str, client_id: Optional[str
     ONE READ: the client's typed rows of the financial year, paged, naming the firm and the client, narrowed here; the supplier list is
     asked only when a row with no supplier carries this supplier's PAN, so a bulk import of bills to one supplier does not read it per
     bill (tests/test_purchase_bill_bulk_create.py). A supplier with no client (none is written without one) reads the rows that name it."""
-    if db is None or not vendor_id:
+    if not vendor_id:
         return []
     from core.db_paging import fetch_all
     from domain.tds import manual_register
@@ -697,7 +697,7 @@ def rent_by_month(
     from domain.tds.section_rates import aggregate_counts, month_bounds
 
     out = {k: MonthRent() for k in months}
-    if db is None or not vendor_id or not months:
+    if not vendor_id or not months:
         return out
     first_day, last_day = month_bounds(months[0])[0], month_bounds(months[-1])[1]
     w_from, w_to = (window or (None, None))
@@ -812,7 +812,7 @@ def certificates_for(db, *, firm_id: str, client_id: Optional[str],
     preview that does not carry one — the firm filter still holds, and a vendor
     belongs to exactly one client.
     """
-    if db is None or not vendor_id:
+    if not vendor_id:
         return []
     q = (db.table("tds_lower_deduction_certificates").select("*")
          .eq("firm_id", firm_id).eq("vendor_id", vendor_id))
@@ -919,7 +919,7 @@ def _old_books_sentence(db, firm_id: str, client_id: Optional[str], vendor: dict
     tested on. Asked only where the section adds the year up."""
     from services import carried_over_voucher_service
     from services.vendor_tds_carried_in_service import section_problem
-    if db is None or not client_id or not vendor.get("id") or fy is None or section_problem(section, fy) is not None:
+    if not client_id or not vendor.get("id") or fy is None or section_problem(section, fy) is not None:
         return ""
     first = str(_fy_bounds_from_label(fy)[0])
     if agg.carried_in_up_to:
@@ -1601,7 +1601,7 @@ def _paid_in_advance_abroad(db, *, firm_id: str, vendor_id: Optional[str], curre
     rupees. One paid in another currency than the bill's is not shown to be part of it: it is named and left to the CA.
 
     Every year's, for the reason `aggregate_so_far` gives, and with no limit to test there is no year to keep apart here."""
-    if db is None or not vendor_id:
+    if not vendor_id:
         return _PaidInAdvance()
     _start, fy_end = fy_bounds(on_date)
     paid = (db.table("purchase_payments").select("id, txn_currency, tds_base_paise, tds_base_txn, tds_section, is_reversed")
@@ -1776,11 +1776,11 @@ def open_payable_paise(db, *, firm_id: str, client_id: str, vendor_id: str) -> i
 
     Computed from the parts rather than read from purchase_bills.outstanding_-
     paise, which is a GENERATED column (migration 278) and therefore exists only
-    in Postgres — the in-memory source every mock-mode test runs against has the
+    in Postgres — the in-memory source every in-memory test runs against has the
     parts and not the total. The formula is migration 278's own, character for
     character: net payable + credit notes − paid − debited (CGST Act §34).
     """
-    if db is None or not vendor_id:
+    if not vendor_id:
         return 0
     rows = (db.table("purchase_bills")
             .select("status, net_payable_paise, credit_note_paise, "

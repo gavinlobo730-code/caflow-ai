@@ -31,13 +31,14 @@ from datetime import date
 import pytest
 
 import routers.tds_workspace as tw
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_deposit_closes_obligation as closes
 from services import compliance_obligation_service as generator
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, CLIENT = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 OTHER_CLIENT, OTHER_FIRM = "33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444"
 FY = "2025-26"
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@f.test", "role": "Partner"}
@@ -45,13 +46,13 @@ PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@f.tes
 
 @pytest.fixture(autouse=True)
 def world(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     import services.audit_service as au
     import services.timeline_service as ts
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def obligation(year, mon, *, status="Not Started", client=CLIENT, firm=FIRM, kind=closes.OBLIGATION_TYPE, ctype="TDS"):
@@ -170,6 +171,7 @@ def test_first_in_first_out_a_short_challan_closes_the_earliest_month_and_report
 def test_a_deposit_made_on_the_due_date_itself_closes_the_month_and_one_a_day_later_does_not():
     for paid_on, expected in (("2025-08-07", "closed"), ("2025-08-08", "not_closed")):
         db = FakeDB()
+        stores.COMPLIANCE_RECORDS_ROWS.clear()      # one obligation a month: the database's own key (migration 108) allows no second
         deduction(db, "2025-07-10")
         ob = obligation(2025, 7)
         out = close(db, challan(db, "Q2", 10_000_00, paid_on=paid_on))
@@ -212,6 +214,7 @@ def test_a_deposit_made_in_the_month_itself_is_not_refused_as_filed_before_the_p
 def test_the_last_day_of_the_month_is_not_yet_over_and_the_next_day_is(monkeypatch):
     for today, expected in ((date(2025, 7, 31), "not_closed"), (date(2025, 8, 1), "closed")):
         db = FakeDB()
+        stores.COMPLIANCE_RECORDS_ROWS.clear()      # one obligation a month: the database's own key (migration 108) allows no second
         deduction(db, "2025-07-10")
         ob = obligation(2025, 7)
         monkeypatch.setattr(closes, "ist_today", lambda today=today: today)
@@ -456,7 +459,7 @@ def test_an_obligation_already_filed_keeps_its_own_date_and_is_not_answered():
     db = FakeDB()
     deduction(db, "2025-07-10")
     ob = obligation(2025, 7, status="Filed", )
-    compliance_records_repo.update(ob["id"], {"filed_date": "2025-08-01", "acknowledgement_no": "MINE"})
+    compliance_records_repo.update(ob["id"], {"filed_date": "2025-08-01", "acknowledgement_no": "MINE"}, firm_id=ob["firm_id"], client_id=ob["client_id"])
     assert close(db, challan(db, "Q2", 10_000_00)) == []
     rec = now(ob)
     assert str(rec["filed_date"])[:10] == "2025-08-01" and rec["acknowledgement_no"] == "MINE"
@@ -566,7 +569,6 @@ def test_a_challan_with_no_client_is_said_not_matched():
 
 def test_the_helper_the_door_calls_passes_the_challan_and_the_persons_compliance_access(monkeypatch):
     seen = {}
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: "DB")
     monkeypatch.setattr(closes, "close_for_recorded_challan", lambda **kw: seen.update(kw) or [{"state": "closed"}])
@@ -581,7 +583,6 @@ def test_the_helper_the_door_calls_passes_the_challan_and_the_persons_compliance
 
 
 def test_a_failure_closing_an_obligation_never_fails_the_recording_and_is_reported(monkeypatch):
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     import core.observability as obs
     import core.supabase_client as sc
     reported = []
@@ -594,10 +595,6 @@ def test_a_failure_closing_an_obligation_never_fails_the_recording_and_is_report
     out = tw._close_the_deposit_obligations(PARTNER, {"id": "c1", "client_id": CLIENT})
     assert [a["state"] for a in out] == ["not_closed"] and "recorded" in out[0]["message"]
     assert reported == [("the calendar is down", "tds_workspace.close_the_deposit_obligations")]
-
-
-def test_in_memory_mock_mode_has_no_calendar_and_answers_nothing():
-    assert tw._USE_MOCK and tw._close_the_deposit_obligations(PARTNER, {"id": "c1", "client_id": CLIENT}) == []
 
 
 def test_the_challan_door_returns_the_challan_and_what_became_of_the_obligations(monkeypatch):
@@ -650,7 +647,7 @@ def test_a_completed_obligation_keeps_its_own_acknowledgement():
     db = FakeDB()
     deduction(db, "2025-07-10")
     ob = obligation(2025, 7, status="Completed")
-    compliance_records_repo.update(ob["id"], {"acknowledgement_no": "MINE"})
+    compliance_records_repo.update(ob["id"], {"acknowledgement_no": "MINE"}, firm_id=ob["firm_id"], client_id=ob["client_id"])
     assert close(db, challan(db, "Q2", 10_000_00, paid_on="2025-08-05")) == []
     assert now(ob)["acknowledgement_no"] == "MINE"
 

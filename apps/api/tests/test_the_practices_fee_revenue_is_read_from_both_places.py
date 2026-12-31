@@ -98,7 +98,7 @@ def books(monkeypatch):
         asked.update(db=db_, firm=firm_id, client_ids=client_ids, window=(date_from, date_to))
         return {"revenue": [_line("cust-a", 500_000), _line("cust-b", -20_000), _line("cust-x", 70_000)], "expenses": []}
 
-    monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(svc.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(svc, "get_internal_client_id", lambda firm_id: PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(svc.report_transactions_service, "party_totals", party_totals)
     monkeypatch.setattr(svc.invoice_repo, "fee_revenue_rows", lambda firm, a, b: [
@@ -115,13 +115,11 @@ def test_the_service_reads_the_practices_own_client_and_nothing_else_of_the_firm
     assert (out.books_state, out.unlinked_paise, out.unlinked_customers) == (rule.BOOKS_READ, 70_000, 1)
 
 
-def test_a_firm_with_no_practice_or_no_database_still_answers_from_the_earlier_bills(books, monkeypatch):
+def test_a_firm_with_no_practice_still_answers_from_the_earlier_bills(books, monkeypatch):
     monkeypatch.setattr(svc, "get_internal_client_id", lambda firm_id: None)
     out = svc.fee_revenue(FIRM, "2026-11-01", "2026-11-30")
     assert out.books_state == rule.BOOKS_NOT_SET_UP and [r["source"] for r in out.rows] == [rule.SOURCE_EARLIER]
     assert "client_ids" not in books, "the practice's books were read for a firm that has none"
-    monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: None)
-    assert svc.fee_revenue(FIRM, "2026-11-01", "2026-11-30").books_state == rule.BOOKS_NOT_SET_UP
 
 
 def test_a_failed_read_of_the_books_is_a_failure_and_not_half_a_figure(books, monkeypatch):

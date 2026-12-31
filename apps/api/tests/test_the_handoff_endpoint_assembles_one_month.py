@@ -193,16 +193,6 @@ def test_a_run_of_another_firm_is_not_found(monkeypatch):
     assert e.value.status_code == 404
 
 
-def test_mock_mode_answers_the_shape_rather_than_failing(monkeypatch):
-    """No SUPABASE_URL means no database, which is how local dev and the demo
-    deployment run. The screen must render an honest empty month rather than a
-    500 — see routers/payroll._db."""
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    data = pay.run_handoff("RUN-1", CALLER)["data"]
-    assert data["obligations"] == []
-    assert data["month"] is None
-
-
 # ── the rule that does not bend ──────────────────────────────────────────────
 
 CREDENTIAL_WORDS = ("password", "passcode", "otp", "pin", "captcha",

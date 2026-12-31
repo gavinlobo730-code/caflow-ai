@@ -13,12 +13,12 @@ from .model import (
 from .resolver import AccountResolver
 from .projector import CashBasisProjector
 from .sources import InMemoryLedgerSource, LedgerSource, SupabaseLedgerSource
-from .service import ReportingService, mock_ledger_source
+from .service import ReportingService
 
 __all__ = [
     "Account", "JournalEntry", "JournalLine", "Invoice", "Receipt",
     "ReceiptAllocation", "CreditNote", "Bill", "Payment", "ProjectedLine",
     "apportion", "AccountResolver", "CashBasisProjector",
     "LedgerSource", "InMemoryLedgerSource", "SupabaseLedgerSource",
-    "ReportingService", "mock_ledger_source",
+    "ReportingService",
 ]

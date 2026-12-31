@@ -25,10 +25,12 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import period_lock_service
 from tests.e2e_harness import FakeDB
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
            "email": "p@f1.test", "auth_user_id": "auth-partner"}
@@ -39,12 +41,11 @@ def app_db(monkeypatch):
     import routers.compliance as mod
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     db = FakeDB()
     db.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
     # The obligation store runs in its mock mode; the filing row and the workspace's returns are in the one in-memory database.
     monkeypatch.setattr(crs, "_filing_db", lambda: db)
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "_tracker_db", lambda: db)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
@@ -52,7 +53,7 @@ def app_db(monkeypatch):
     app.include_router(mod.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER
     yield app, db
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _obligation(otype="GSTR3B", start="2026-06-01", end="2026-06-30", firm="F1", client="C1", status="Not Started"):

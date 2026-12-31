@@ -14,6 +14,7 @@ from services import clause_40_service, return_heads_service
 from tests.e2e_harness import FakeDB
 
 FIRM, CLIENT, OTHER = "firm-1", "client-1", "client-2"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 YEAR = (date(2025, 4, 1), date(2026, 3, 31))
 
 
@@ -144,6 +145,7 @@ def test_the_door_asks_the_permission_that_edits_the_chart_and_the_filing_says_w
     client = TestClient(app, raise_server_exceptions=False)
     monkeypatch.setattr(itr_workflow, "get_filing", lambda firm, fid: {"id": "f1", "firm_id": firm, "client_id": CLIENT, "itr_form": "ITR-6", "financial_year": "2025-26"} if fid == "f1" else None)
     monkeypatch.setattr(iw.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(iw.db_provider, "service_db", lambda: db)
     monkeypatch.setattr("core.authz.assert_client_access", lambda *_a, **_k: None)
 
     def put(role, filing="f1", **body):

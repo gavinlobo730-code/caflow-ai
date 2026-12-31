@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
 
 from core import db_provider
@@ -24,9 +24,7 @@ class AnswersIn(BaseModel):
 
 
 def _db():
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(503, "The questions need the database, which is not connected here.")
+    db = db_provider.service_db()
     return db
 
 

@@ -64,6 +64,47 @@ def pytest_ignore_collect(collection_path, config):
 
 
 @pytest.fixture(autouse=True)
+def the_database_behind_the_server(monkeypatch, request):
+    """The database every test runs over: a fresh in-memory one behind both of the server's clients (POST-A-043). It holds one practice's
+    clients and members (`tests/demo_data.py`), and the ones the test's own file names:
+
+        ITS_CLIENTS = {"F1": ["C1", "C2"]}      # clients of a firm of this file's
+        ITS_MEMBERS = {"F1": ["u1"]}            # members of it who are not Partners, each assigned those clients
+        ITS_ROWS = {"customers": [{...}]}       # rows its requests name and it does not ask about
+
+    A test puts its own rows in through `tests/stores.py`, or brings a double of its own and puts it over this one."""
+    import copy
+    import core.supabase_client as sc
+    from tests import demo_data, e2e_harness, stores
+    its_clients = getattr(request.module, "ITS_CLIENTS", {})
+    held = {"clients": [{"id": client, "firm_id": firm, "client_name": f"Client {client}", "is_active": True, "is_internal": False, "deleted_at": None}
+                        for firm, ids in its_clients.items() for client in ids],
+            "client_payroll_settings": [{"firm_id": firm, "client_id": client, "payroll_enabled": True} for firm, ids in its_clients.items() for client in ids],
+            "user_client_assignments": [{"user_id": member, "client_id": client, "firm_id": firm, "access": "full", "ends_on": None}
+                                        for firm, members in getattr(request.module, "ITS_MEMBERS", {}).items() for client in its_clients.get(firm, [])
+                                        for member in members],
+            "users": [{"id": member, "auth_user_id": member, "firm_id": firm, "role": "Executive", "full_name": f"Member {member}", "email": f"{member}@{firm}.test",
+                       "is_active": True, "deleted_at": None}
+                      for firm, members in getattr(request.module, "ITS_MEMBERS", {}).items() for member in members
+                      if member not in {row["id"] for row in getattr(request.module, "ITS_ROWS", {}).get("users", [])}]}
+    for table, rows in getattr(request.module, "ITS_ROWS", {}).items():
+        held.setdefault(table, []).extend({"is_active": True, "deleted_at": None, **row} for row in rows)
+    # Every double the test makes for itself starts from the same clients and members, or a firm the file names would exist in one and not the other.
+    monkeypatch.setattr(e2e_harness.FakeDB, "holds_from_the_start", {t: rows for t, rows in held.items() if rows})
+    db = e2e_harness.FakeDB()
+    for table, demo in (("clients", demo_data.CLIENTS), ("users", demo_data.TEAM_MEMBERS)):
+        mine = {(r.get("firm_id"), r["id"]) for r in demo}
+        rows = [r for r in db.rows(table) if (r.get("firm_id"), r.get("id")) not in mine]         # the demo practice's own row says more about it
+        named = {r.get("id") for r in rows}
+        db.rows(table)[:] = [r for r in copy.deepcopy(demo) if r["id"] not in named] + rows
+    stores.OF_THE_TEST = db   # left in place at the end of the test: what a test puts back, it puts back into this one
+    monkeypatch.setattr(sc, "get_supabase", lambda: db)
+    # The privileged client is the same database as the caller's. A test that puts its own double behind one has put it behind both.
+    monkeypatch.setattr(sc, "get_service_supabase", lambda: sc.get_supabase())
+    return db
+
+
+@pytest.fixture(autouse=True)
 def _passbook_off_by_default(monkeypatch):
     monkeypatch.setenv("REPORTING_PASSBOOK_MODE", "off")
 
@@ -74,6 +115,16 @@ def _practice_mail_is_on_for_the_suite(monkeypatch):
     exercise the mail itself, so they run with it on; the tests of the switch
     delete the variable inside the test body, which runs after this fixture."""
     monkeypatch.setenv("PRACTICE_MAIL_ENABLED", "true")
+
+
+@pytest.fixture(autouse=True)
+def _the_practices_mail_is_sent_at_once():
+    """The server puts the practice's mail on the outbox and a job posts it. A test of WHAT is mailed reads the wire in the same breath, so here it goes
+    straight out; the tests of the outbox itself ask for the queue (`email_outbox_service.set_queueing(True)`)."""
+    from services import email_outbox_service
+    email_outbox_service.set_queueing(False)
+    yield
+    email_outbox_service.set_queueing(None)
 
 
 @pytest.fixture(autouse=True)
@@ -95,45 +146,6 @@ def _the_year_lock_pin_attempt_windows_are_fresh_for_every_test():
     year_lock_service.reset_pin_attempts()
     yield
     year_lock_service.reset_pin_attempts()
-
-
-# ── a module first imported while a test had the database URL set does not stay out of mock mode (POST-A-578) ──────────
-#
-# About ninety modules decide mock mode ONCE, at import: `_USE_MOCK = not os.environ.get("SUPABASE_URL")`. A test that sets
-# SUPABASE_URL for its own purposes (header auth, the schema guard) and is the FIRST in its worker to import one of them
-# leaves that module out of mock mode for every later test of the worker, which then reaches for a database that is not
-# there ("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set"). Which test imports a module first depends on which
-# files share a worker, so the whole suite passed in its usual order while a run of a subset failed: on 27-11-2026 two
-# subset runs left `test_form_3cd_clause_register` and `test_tax_workspace_writes_check_the_client_belongs_to_the_firm`
-# failing after some other file, eight tests in all, each passing alone.
-#
-# So before every test, a module that appeared since the last look and holds a `_USE_MOCK` that disagrees with what the
-# SESSION started with is put back to it. Only newly seen modules are looked at (a test that patches the flag on a module
-# already seen is undone by its own monkeypatch), so the cost is nothing once the worker has imported what it needs.
-import os as _os
-import sys as _sys
-
-_MOCK_MODE_AT_SESSION_START = not _os.environ.get("SUPABASE_URL")
-_modules_already_looked_at: set = set()
-
-
-def _put_newly_imported_modules_back_in_the_sessions_mock_mode() -> list:
-    """The names of the modules it corrected (for the test of this mechanism)."""
-    corrected = []
-    for name in [n for n in list(_sys.modules) if n not in _modules_already_looked_at]:
-        _modules_already_looked_at.add(name)
-        module = _sys.modules.get(name)
-        flag = getattr(module, "__dict__", {}).get("_USE_MOCK")
-        if isinstance(flag, bool) and flag != _MOCK_MODE_AT_SESSION_START:
-            module._USE_MOCK = _MOCK_MODE_AT_SESSION_START
-            corrected.append(name)
-    return corrected
-
-
-@pytest.fixture(autouse=True)
-def _a_module_imported_under_another_tests_database_url_is_back_in_mock_mode():
-    _put_newly_imported_modules_back_in_the_sessions_mock_mode()
-    yield
 
 
 @pytest.fixture(autouse=True)

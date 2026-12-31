@@ -4,7 +4,6 @@ The receipt-creation engine lives in services.receipt_service (create_receipt_co
 this router is a thin wrapper over it so that online payments (Phase 4.6) reuse the
 identical engine — no duplicated receipt math, no parallel AR.
 """
-import os
 import logging
 from typing import Annotated, Optional
 
@@ -22,11 +21,9 @@ from services.audit_service import log_event
 from services import foreign_advance_service, receipt_service
 from services import cheque_return_service, reversal_service
 # Re-exported for backward compat — collections_service and tests import these here.
-from services.receipt_service import MOCK_RECEIPTS, MOCK_RECEIPT_ALLOCATIONS
 from domain.accounting.payment_account import stamp as _stamp_posting_account, stamp_all as _stamp_posting_accounts
 from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.receipts")
 
 router = APIRouter(prefix="/api/receipts", tags=["receipts"])
@@ -36,17 +33,6 @@ def _assert_receipt_scope(current_user: dict, receipt_id: str) -> dict:
     scope. One fixed 404 covers both a missing row and one outside the
     caller's assigned book (message-oracle), matching the pre-existing
     "Receipt {id} not found" text every handler here already used."""
-    if _USE_MOCK:
-        rcpt = next((r for r in MOCK_RECEIPTS if r["id"] == receipt_id), None)
-        # The mock branch used to check neither the firm NOR the assignment, so
-        # it diverged from the real branch below on the very thing this helper
-        # exists to enforce — and _USE_MOCK is exactly the mode the in-memory
-        # test run uses, so no test could catch it.
-        if not rcpt or rcpt.get("firm_id") not in (None, current_user.get("firm_id")):
-            raise HTTPException(status_code=404, detail=f"Receipt {receipt_id} not found")
-        if not can_access_client(current_user, rcpt.get("client_id")):
-            raise HTTPException(status_code=404, detail=f"Receipt {receipt_id} not found")
-        return rcpt
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -78,16 +64,6 @@ def list_receipts(
     from_date = query_day(from_date, "from_date")
     to_date = query_day(to_date, "to_date")
     try:
-        if _USE_MOCK:
-            result = [r for r in MOCK_RECEIPTS if r["client_id"] == client_id]
-            if customer_id:
-                result = [r for r in result if r.get("customer_id") == customer_id]
-            if from_date:
-                result = [r for r in result if r.get("receipt_date", "") >= from_date]
-            if to_date:
-                result = [r for r in result if r.get("receipt_date", "") <= to_date]
-            result = result[offset:offset + limit]
-            return api_response(True, _stamp_posting_accounts(result))
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -120,11 +96,9 @@ def list_exchange_differences(
     (POST-A-957, document type receipt_allocation). So the receipt's Allocated plus Unallocated is not its
     Amount, and the Receipts tab shows this figure beside them. The browser reads no FX record table (POST-A-299), so the figure is
     served here, under the caller's own client scope. A foreign receipt with no row had no difference: the function writes none for a
-    nil. Mock mode records no FX row at all, so it answers with none."""
+    nil."""
     assert_client_access(current_user, client_id)
     try:
-        if _USE_MOCK:
-            return api_response(True, {"differences": []})
         from core.supabase_client import get_supabase
         from core.db_paging import fetch_all
         db = get_supabase()
@@ -169,9 +143,8 @@ def _create_receipt(data: ReceiptIn, current_user: dict):
     assert_client_access(current_user, data.client_id)
     try:
         db = None
-        if not _USE_MOCK:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
+        from core.supabase_client import get_supabase
+        db = get_supabase()
         result = receipt_service.create_receipt_core(
             firm_id=current_user.get("firm_id"),
             data=data.model_dump(),
@@ -208,19 +181,6 @@ def update_allocations(
         # client's receipt.
         rcpt = _assert_receipt_scope(current_user, receipt_id)
 
-        if _USE_MOCK:
-            total_allocated = sum(int(a.get("allocated_paise", 0)) for a in allocations)
-            if total_allocated > rcpt["amount_paise"]:
-                raise HTTPException(status_code=422, detail="Allocated amount exceeds receipt amount")
-            # Update mock allocations
-            MOCK_RECEIPT_ALLOCATIONS[:] = [
-                a for a in MOCK_RECEIPT_ALLOCATIONS if a.get("receipt_id") != receipt_id
-            ]
-            for alloc in allocations:
-                alloc["receipt_id"] = receipt_id
-                MOCK_RECEIPT_ALLOCATIONS.append(alloc)
-            return api_response(True, {"receipt_id": receipt_id, "allocations": allocations})
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         return api_response(True, receipt_service.update_allocations_core(current_user["firm_id"], rcpt["id"], allocations, current_user, db))
@@ -239,8 +199,6 @@ def receipt_cheque_returned(
 ):
     """The bank returned this receipt's cheque unpaid (POST-B-234): the receipt is undone on that day and says why, and its invoices are
     owed again. The same permission a reversal asks, because it is one."""
-    if _USE_MOCK:
-        return api_response(True, {"id": receipt_id, "reversed": True, "cheque_returned_on": data.returned_on, "mock": True})
     try:
         _assert_receipt_scope(current_user, receipt_id)
         from core.supabase_client import get_supabase
@@ -270,8 +228,6 @@ def reverse_receipt(
     allocated invoice's paid_paise back down, reverses the posted GL journal
     (append-only), and marks the receipt reversed. This is the missing step
     cancel_invoice's "receipts applied" guard has always pointed callers to."""
-    if _USE_MOCK:
-        return api_response(True, {"id": receipt_id, "reversed": True, "mock": True})
     try:
         _assert_receipt_scope(current_user, receipt_id)
         from core.supabase_client import get_supabase

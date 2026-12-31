@@ -19,9 +19,7 @@ OFF = "Your firm has turned off the AI's reading of client books, so no figure f
 
 
 def may_read(firm_id: Optional[str]) -> bool:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return True                       # mock mode: the books are made up
+    db = db_provider.service_db()
     try:
         rows = db.table("ai_firm_budgets").select("firm_id, books_off_at").eq("firm_id", firm_id).limit(1).execute().data or []
     except Exception:                     # noqa: BLE001 - a switch nobody could read is taken as off (the header)

@@ -28,9 +28,10 @@ from routers.engagement_letters import (
     ResendIn, RecipientIn, RegenerateLinkIn,
 )
 from tests._route_answer import answer
+from tests import stores
 
 FIRM = "firm-aaa"
-USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
+USER = {"id": "u-mgr", "auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
 ORIG_TOKEN = "ORIGtoken_abcdefghijklmnopqrstuvwxyz0123456789AB"   # 43+ chars, the link emailed before
 ORIG_STORED = sign_token_form.stored_form(ORIG_TOKEN)                 # what the row holds for it since migration 790
 
@@ -54,6 +55,7 @@ class _Q:
         self._op = "update"; self._payload = p
         self.db.updates.setdefault(self.t, []).append(p); return self
     def eq(self, *a, **k): return self
+    def in_(self, *a, **k): return self
     def order(self, *a, **k): return self
     def is_(self, *a, **k): return self
     def limit(self, *a, **k): return self
@@ -79,7 +81,7 @@ class _Q:
 
 class FakeDB:
     def __init__(self):
-        self.selects = {}; self.inserts = {}; self.updates = {}
+        self.selects = {"leads": [{"id": "L1", "firm_id": FIRM, "assigned_to": USER["id"]}]}; self.inserts = {}; self.updates = {}
     def table(self, name): return _Q(self, name)
 
 
@@ -106,7 +108,7 @@ def _eng(**over):
 def world(db, email_result=(True, "resend-msg-1"), pdf=(b"%PDF-1.4 fake", "el.pdf")):
     email_mock = MagicMock(return_value=email_result)
     pdf_mock = MagicMock(return_value=pdf)
-    with patch.object(el, "_db", return_value=db), \
+    with patch.object(el, "_db", return_value=stores.beside(db)), \
          patch.object(el, "_advance_lead"), \
          patch.object(el, "log_event"), \
          patch("services.email_service.send_engagement_letter", email_mock), \

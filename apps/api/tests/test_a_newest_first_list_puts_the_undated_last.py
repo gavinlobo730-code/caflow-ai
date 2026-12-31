@@ -46,7 +46,7 @@ def test_the_products_picked_most_recently_come_before_the_ones_never_picked():
     for name, used, count in (("Never picked A", None, 0), ("Picked last week", "2025-12-01T10:00:00+00:00", 4), ("Never picked B", None, 0),
                               ("Picked today", "2025-12-08T10:00:00+00:00", 1)):
         db.seed("service_catalogue", {"firm_id": "f1", "client_id": "c1", "name": name, "is_active": True, "last_used_at": used, "use_count": count})
-    with patch.object(service_catalogue, "_USE_MOCK", False), patch("core.supabase_client.get_supabase", lambda: db), \
+    with patch("core.supabase_client.get_supabase", lambda: db), \
             patch.object(service_catalogue, "assert_client_access", lambda *a, **k: None):
         answer = service_catalogue.list_services(client_id="c1", q=None, include_archived=False, limit=8, current_user={"firm_id": "f1", "role": "Partner"})
     assert [r["name"] for r in answer["data"]] == ["Picked today", "Picked last week", "Never picked A", "Never picked B"]

@@ -36,6 +36,7 @@ import pytest
 import domain.inventory_service as inventory_service
 from domain.inventory_service import record_stock_in, seed_opening_balances_batch
 from tests.e2e_harness import FakeDB, account_balance
+from tests import stores
 
 FIRM = "firm-inv-321"
 CLIENT = "client-inv-321"
@@ -97,8 +98,7 @@ class _Proxy:
 @pytest.fixture()
 def db(monkeypatch):
     fake = FakeDB()
-    import core.supabase_client as sc
-    monkeypatch.setattr(sc, "get_supabase", lambda: fake)
+    stores.serve(fake, monkeypatch)
     return fake
 
 

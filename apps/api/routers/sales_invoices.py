@@ -3,13 +3,12 @@ CGST Act Section 31: Tax invoice requirements.
 IGST Act Sections 7 and 8: Intra-state → CGST+SGST, Inter-state → IGST.
 CGST Rule 46: Mandatory fields on tax invoice.
 """
-import os
 import re
 import uuid
 import logging
 from datetime import datetime, timezone, date, timedelta
 from decimal import Decimal
-from typing import Annotated, Any, Literal, Optional, cast
+from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ValidationError as PydanticValidationError
@@ -22,7 +21,6 @@ from domain.gst import discount as gst_discount
 from domain.gst.uqc import recorded as unit_recorded
 from domain.sales.line_tax import compute_line_gst
 from domain.sales import inclusive_price
-from domain.sales import credit_limit
 from domain.accounting import journal_figures, journal_source as JS, opening_documents
 from domain.currency.document_currency import DocumentCurrency
 from domain.inventory import stock_effect as stock_effects
@@ -58,17 +56,9 @@ from domain.day_text import day_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.sales_invoices")
 
 router = APIRouter(prefix="/api/sales-invoices", tags=["sales_invoices"])
-
-# ---------------------------------------------------------------------------
-# Mock stores
-# ---------------------------------------------------------------------------
-MOCK_SALES_INVOICES: list[dict] = []
-MOCK_SALES_INVOICE_LINES: list[dict] = []
-
 
 # ---------------------------------------------------------------------------
 # Client-assignment scope (M2)
@@ -102,9 +92,6 @@ def _invoice_owner(current_user: dict, invoice_id: str) -> tuple[bool, Optional[
     soft-deleted invoice is still the right answer to "may this caller act on
     it"; whether the row is actionable stays each handler's own decision.
     """
-    if _USE_MOCK:
-        inv = next((i for i in MOCK_SALES_INVOICES if i.get("id") == invoice_id), None)
-        return (inv is not None, inv.get("client_id") if inv else None)
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("client_sales_invoices").select("client_id")
             .eq("id", invoice_id).eq("firm_id", current_user.get("firm_id"))
@@ -120,13 +107,8 @@ def _assert_invoice_scope(current_user: dict, invoice_id: str) -> Optional[str]:
     """
     found, client_id = _invoice_owner(current_user, invoice_id)
     if not found:
-        # Mock mode has no invoice store worth speaking of — several handlers
-        # answer from a stub without touching MOCK_SALES_INVOICES at all — so a
-        # missing row means "nothing to scope", not "denied". Each handler still
-        # raises its own 404. Real enforcement runs when SUPABASE_URL is set,
-        # which is the only mode with clients to be assigned to.
-        if _USE_MOCK:
-            return None
+        # A missing row means "nothing to scope", not "denied": each handler still
+        # raises its own 404.
         raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
     assert_client_access(current_user, client_id, detail=f"Invoice {invoice_id} not found")
     return client_id
@@ -148,7 +130,6 @@ def _assert_batch_scope(current_user: dict, client_ids) -> None:
 # ---------------------------------------------------------------------------
 
 
-
 def _assert_invoice_no_legal(invoice_no: str) -> None:
     """Refuse a number CGST Rule 46(b) does not permit — over sixteen
     characters, or carrying a character outside letters, digits, hyphen and
@@ -161,19 +142,6 @@ def _assert_invoice_no_legal(invoice_no: str) -> None:
     outright. Refusing here costs an edit; not refusing costs a return.
     """
     problem = invoice_series.format_violation(invoice_no)
-    if problem:
-        raise HTTPException(status_code=422, detail=problem)
-
-
-def _assert_invoice_no_is_not_a_placeholder(invoice_no: str) -> None:
-    """Refuse to ISSUE a number an unattended process made up (POST-A-216).
-
-    Billing, recurring invoices and late-interest drafts carry `DRAFT-XXXXXXXXXX` "the CA must replace". That string is a legal
-    Rule 46(b) number (sixteen characters of letters, digits and a hyphen), so `_assert_invoice_no_legal` cannot refuse it, and
-    until now replacing it was a convention: issue it and it is a tax invoice number in the books, the GSTR-1 and the
-    customer's copy, correctable only by a §34 credit note. A draft may hold it; an invoice may not.
-    """
-    problem = issue_readiness_service.placeholder_number_problem(invoice_no)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
 
@@ -209,13 +177,6 @@ def _assert_invoice_no_available(
     # number the app shows nowhere as taken. The DB-level UNIQUE constraint is
     # a partial index with the same WHERE clause (migration 209) so this stays
     # true even on a concurrent-race fallback.
-    if _USE_MOCK:
-        for inv in MOCK_SALES_INVOICES:
-            if (inv.get("firm_id") == firm_id and inv.get("client_id") == client_id
-                    and inv.get("invoice_no") == invoice_no and inv.get("id") != exclude_id
-                    and not inv.get("deleted_at")):
-                raise HTTPException(status_code=409, detail=f"Invoice number '{invoice_no}' already exists for this client.")
-        return
     q = (
         db.table("client_sales_invoices").select("id")
         .eq("firm_id", firm_id).eq("client_id", client_id).eq("invoice_no", invoice_no)
@@ -379,10 +340,6 @@ def credit_position(
     a customer list would ask.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, credit_limit.assess(
-            limit_paise=None, outstanding_paise=0,
-            invoice_paise=invoice_paise).as_dict())
     from core.supabase_client import get_supabase
     from services import customer_credit_service as _credit
     db = get_supabase()
@@ -427,18 +384,11 @@ def next_invoice_number(
     assert_client_access(current_user, client_id)
     invoice_date = query_day(invoice_date, "invoice_date")
     firm_id = current_user.get("firm_id") or ""
-    if _USE_MOCK:
-        db = None
-        existing = [inv.get("invoice_no") or "" for inv in MOCK_SALES_INVOICES
-                    if inv.get("firm_id") == firm_id and inv.get("client_id") == client_id
-                    and not inv.get("deleted_at")]
-    else:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        existing = None
+    from core.supabase_client import get_supabase
+    db = get_supabase()
     try:
         answer = sales_numbering_service.suggest(
-            db, firm_id, client_id, invoice_date=invoice_date, existing=existing)
+            db, firm_id, client_id, invoice_date=invoice_date)
     except ValueError as e:
         # An unparseable invoice_date. The FY cannot be decided, so neither can
         # the series — say so rather than silently answering for today, which is
@@ -448,7 +398,7 @@ def next_invoice_number(
     answer["format_problem"] = invoice_series.format_violation(typed) if typed else None
     answer["sequence_warning"] = (
         sales_numbering_service.gap_notice(
-            db, firm_id, client_id, typed, invoice_date=invoice_date, existing=existing)
+            db, firm_id, client_id, typed, invoice_date=invoice_date)
         if typed and not answer["format_problem"] else None)
     return api_response(True, answer)
 
@@ -477,25 +427,6 @@ def list_invoices(
         # Support both date_from/date_to and from_date/to_date aliases
         effective_from = date_from or from_date
         effective_to = date_to or to_date
-
-        if _USE_MOCK:
-            result = [inv for inv in MOCK_SALES_INVOICES
-                      if inv["client_id"] == client_id and not inv.get("deleted_at")]
-            if customer_id:
-                result = [inv for inv in result if inv.get("customer_id") == customer_id]
-            if status:
-                result = [inv for inv in result if inv.get("status") == status]
-            if effective_from:
-                result = [inv for inv in result if inv.get("invoice_date", "") >= effective_from]
-            if effective_to:
-                result = [inv for inv in result if inv.get("invoice_date", "") <= effective_to]
-            if search:
-                result = [inv for inv in result if search.lower() in inv.get("invoice_no", "").lower()]
-            result = result[offset:offset + limit]
-            # Each with its lines, as the read below gives it, and without what the create said of itself.
-            return api_response(True, [
-                {**{k: v for k, v in inv.items() if k not in ("numbering_warning", "credit_limit")},
-                 "lines": [ln for ln in MOCK_SALES_INVOICE_LINES if ln["sales_invoice_id"] == inv["id"]]} for inv in result])
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -620,7 +551,7 @@ def _create_invoice(data: SalesInvoiceIn, current_user: dict):
     """
     assert_client_access(current_user, data.client_id)
     try:
-        if data.attachments and not _USE_MOCK:
+        if data.attachments:
             from core.supabase_client import get_supabase
             named_row_ownership.attachments_are_the_clients(get_supabase(), current_user.get("firm_id") or "", data.client_id, data.attachments)
         invoice = _create_invoice_core(data.model_dump(), current_user)
@@ -833,7 +764,7 @@ def _invoices_totals_in_rupees(
 
     # The revenue ledger each line moves: its own, else its item's, else Sales (POST-B-177). A bulk import keeps what it has read.
     income_ledger.put_on(
-        None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,
+        db, firm_id or "", client_id, computed_lines, lines_data,
         cache=None if bulk_cache is None else bulk_cache.setdefault("income_ledgers", {}).setdefault(client_id, {}))
 
     # The line totals above are in the document (txn) currency's minor units.
@@ -893,82 +824,6 @@ def _invoices_totals_in_rupees(
         "rate_overridden":  dc.rate_overridden,
     }
     return _ccy_cols, round_off_enabled, round_off_paise, total_cess_paise, total_cgst_paise, total_discount_paise, total_igst_paise, total_paise, total_sgst_paise, total_taxable_paise
-
-
-def _invoice_in_mock_mode(
-        *, data: dict, current_user: dict, _ccy_cols: dict[str, object], client_id: Any, computed_lines: list[dict], eff_credit_days: int | None,
-        eff_due_date: str | None, effective_supply_state: str, firm_id: Any, invoice_no: Any, is_interstate: bool, numbering_warning: str | None,
-        round_off_enabled: bool, round_off_paise: int, tax_as_printed: bool, total_cess_paise: int, total_cgst_paise: int, total_discount_paise: Any,
-        total_igst_paise: int, total_paise: int, total_sgst_paise: int, total_taxable_paise: int) -> dict:
-    """The invoice as mock mode keeps it: a dict in a list."""
-    invoice_id = str(uuid.uuid4())
-    invoice = {
-        "id":                    invoice_id,
-        "firm_id":               firm_id,
-        "client_id":             client_id,
-        "customer_id":           data["customer_id"],
-        "invoice_no":            invoice_no,
-        "invoice_date":          data["invoice_date"],
-        "due_date":              eff_due_date,
-        "credit_days":           eff_credit_days,
-        "supply_state_code":     effective_supply_state,
-        "is_interstate":         is_interstate,
-        # GSTR-1 classification (migration 268). Omitted means an
-        # ordinary domestic taxable sale — the column defaults say so,
-        # and that is what every invoice was treated as before.
-        "supply_type":           data.get("supply_type") or "taxable",
-        "invoice_type":          data.get("invoice_type") or "Regular",
-        "is_reverse_charge":     bool(data.get("is_reverse_charge") or False),
-        "ecommerce_supply":      data.get("ecommerce_supply"),
-        "ecommerce_gstin":       data.get("ecommerce_gstin"),
-        "delivery_address":      data.get("delivery_address"),
-        "destination_country":   data.get("destination_country"),
-    # Table 6A's shipping bill (migration 349). Written for every invoice,
-    # not only an export: reclassifying a domestic sale to an export later
-    # must not have to remember to bring these with it, and NULL is the
-    # accurate value on a sale that has none.
-    "shipping_bill_no":      data.get("shipping_bill_no") or None,
-    "shipping_bill_date":    data.get("shipping_bill_date") or None,
-    "port_code":             data.get("port_code") or None,
-        "reference_no":          data.get("reference_no"),
-        # The footer line the customer was shown (§15(3)(a)). Summed from
-        # the lines rather than taken from the request, so the header can
-        # never disagree with the figures the tax was charged on.
-        "discount_paise":        total_discount_paise,
-        "discount_percent_bps":  data.get("discount_percent_bps"),
-        "taxable_amount_paise":  total_taxable_paise,
-        "cgst_paise":            total_cgst_paise,
-        "sgst_paise":            total_sgst_paise,
-        "igst_paise":            total_igst_paise,
-        "cess_paise":            total_cess_paise,
-        "total_paise":           total_paise,
-        "total_gst_paise":       total_cgst_paise + total_sgst_paise + total_igst_paise,
-        "round_off_paise":       round_off_paise, "tax_as_printed": tax_as_printed,
-        "round_off_enabled":     round_off_enabled,
-        "paid_paise":            0,
-        "status":                "draft",
-        "notes":                 data.get("notes", ""),
-        "attachments":           data.get("attachments") or [],
-        "created_by":            current_user.get("auth_user_id"),
-        "created_at":            datetime.now(timezone.utc).isoformat(),
-        **_ccy_cols,
-        "lines":                 computed_lines,
-    }
-    MOCK_SALES_INVOICES.append(invoice)
-    for ln in computed_lines:
-        ln["id"] = str(uuid.uuid4())
-        ln["sales_invoice_id"] = invoice_id
-        MOCK_SALES_INVOICE_LINES.append(ln)
-    # Advisory only, and never stored: there is no column for it and there
-    # should not be. It describes the moment the number was chosen.
-    invoice["numbering_warning"] = numbering_warning
-    # Mock mode has no customers table, so there is no limit to read and
-    # the answer is `not_set` — the SAME SHAPE the real branch returns, so
-    # a screen written against one works against the other.
-    invoice["credit_limit"] = credit_limit.assess(
-        limit_paise=None, outstanding_paise=0,
-        invoice_paise=total_paise).as_dict()
-    return invoice
 
 
 def _invoice_row(
@@ -1116,27 +971,23 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
                          or data.get("place_of_supply") or "")
 
     customer: dict = {}
-    if _USE_MOCK:
-        # Mock mode has no clients table; the fixture firm sits in Maharashtra.
-        registration, client_state_code, db = document_registration.MAIN, "27", cast(Any, None)
-    else:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
+    from core.supabase_client import get_supabase
+    db = get_supabase()
 
-        client_rec, customer = _invoices_customer(data=data, bulk_cache=bulk_cache, client_id=client_id, db=db, firm_id=firm_id)
-        # THE CLIENT'S OWN STATE HAS TWO SOURCES AND THIS READ ONLY ONE.
-        # `_get_state_code_from_gstin` alone answers "" for an UNREGISTERED
-        # client — who has no GSTIN by definition and may well have
-        # `clients.state_code` recorded — and an empty supplier state makes
-        # every sale intra-State whatever the customer's state is.
-        # `place_of_supply.supplier_state_code` is the authority and has
-        # carried the chain since it was written: the GSTIN first, because
-        # CGST §25 makes its first two characters the registration's state,
-        # then the recorded column.
-        # WHICH OF THE CLIENT'S REGISTRATIONS ISSUES IT (POST-B-091): an invoice under an additional registration is supplied from
-        # that registration's state, so the supplier's state, and with it IGST against CGST and SGST, is the registration's. None
-        # chosen is the main registration and reads nothing.
-        registration, client_state_code = _supplier_registration(db, firm_id, client_id, data, client_rec)
+    client_rec, customer = _invoices_customer(data=data, bulk_cache=bulk_cache, client_id=client_id, db=db, firm_id=firm_id)
+    # THE CLIENT'S OWN STATE HAS TWO SOURCES AND THIS READ ONLY ONE.
+    # `_get_state_code_from_gstin` alone answers "" for an UNREGISTERED
+    # client — who has no GSTIN by definition and may well have
+    # `clients.state_code` recorded — and an empty supplier state makes
+    # every sale intra-State whatever the customer's state is.
+    # `place_of_supply.supplier_state_code` is the authority and has
+    # carried the chain since it was written: the GSTIN first, because
+    # CGST §25 makes its first two characters the registration's state,
+    # then the recorded column.
+    # WHICH OF THE CLIENT'S REGISTRATIONS ISSUES IT (POST-B-091): an invoice under an additional registration is supplied from
+    # that registration's state, so the supplier's state, and with it IGST against CGST and SGST, is the registration's. None
+    # chosen is the main registration and reads nothing.
+    registration, client_state_code = _supplier_registration(db, firm_id, client_id, data, client_rec)
 
     if bulk_cache is not None:
         # Rule 46(b) applies to an imported number exactly as it does to a typed
@@ -1153,14 +1004,14 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             raise HTTPException(status_code=409, detail=f"Invoice number '{invoice_no}' already exists for this client.")
         bulk_cache["existing_invoice_nos"].add(invoice_no)
     else:
-        _assert_invoice_no_available(None if _USE_MOCK else db, firm_id, client_id, invoice_no)
+        _assert_invoice_no_available(db, firm_id, client_id, invoice_no)
 
     # EVERY LINE NAMES AN ITEM OF THIS CLIENT (POST-A-246). The posting paths look an item up under the firm AND the client, so
     # a line naming a sibling's item would otherwise issue, post revenue and GST, and move no stock. In a bulk import the
     # batch keeps the set it has already found, so it costs one read per distinct item and not one per invoice.
     # And a line that bills an order line bills one of this client's, with that much left unbilled (POST-A-104): asked by the same call.
     assert_items_are_the_clients(
-        None if _USE_MOCK else db, firm_id or "", client_id, lines_data,
+        db, firm_id or "", client_id, lines_data,
         known=None if bulk_cache is None else bulk_cache.setdefault("owned_items", {}).setdefault(client_id, set()),
         customer_id=data.get("customer_id"))
 
@@ -1181,11 +1032,8 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     numbering_warning = None
     if bulk_cache is None:
         numbering_warning = sales_numbering_service.gap_notice(
-            None if _USE_MOCK else db, firm_id or "", client_id, invoice_no,
+            db, firm_id or "", client_id, invoice_no,
             invoice_date=data.get("invoice_date"),
-            existing=[inv.get("invoice_no") or "" for inv in MOCK_SALES_INVOICES
-                      if inv.get("firm_id") == firm_id and inv.get("client_id") == client_id
-                      and not inv.get("deleted_at")] if _USE_MOCK else None,
         )
 
     # Effective place of supply. THE CUSTOMER'S GSTIN IS A THIRD SOURCE, and it
@@ -1243,7 +1091,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     # line rate_paise below are then that currency's minor units.
     from domain.currency.document_currency import resolve_document_currency, identity_currency
     req_ccy = (data.get("currency") or "INR").strip().upper()
-    if _USE_MOCK or req_ccy == "INR":
+    if req_ccy == "INR":
         dc = identity_currency(data["invoice_date"])
     else:
         _firm_row = (db.table("firms").select("multi_currency_entitled").eq("id", firm_id).limit(1).execute().data or [None])[0]
@@ -1280,11 +1128,10 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     # Memoized per (client, date) within a bulk batch, which is a DIFFERENT
     # cache from the FY one above: that key is the firm's year, and a filed
     # return is a fact about one client and one month.
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        period_lock_service.assert_open(
-            get_supabase(), firm_id or "", data.get("client_id"), data.get("invoice_date"),
-            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, outward=True)
+    from core.supabase_client import get_supabase
+    period_lock_service.assert_open(
+        get_supabase(), firm_id or "", data.get("client_id"), data.get("invoice_date"),
+        bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, outward=True)
 
     # WHAT THE INVOICE DECLARES HAS TO MATCH THE TAX IT CARRIES (SALES-16).
     # `supply_type` and `is_reverse_charge` were stored and never consulted, so
@@ -1294,15 +1141,6 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     # domain/gst/supply_classification for the two statutes and why zero-rated
     # is deliberately not among them.
     _refuse_a_contradiction({**data, "cgst_paise": total_cgst_paise, "sgst_paise": total_sgst_paise, "igst_paise": total_igst_paise})
-
-    if _USE_MOCK:
-        return _invoice_in_mock_mode(
-            data=data, current_user=current_user, _ccy_cols=_ccy_cols, client_id=client_id, computed_lines=computed_lines,
-            eff_credit_days=eff_credit_days, eff_due_date=eff_due_date, effective_supply_state=effective_supply_state, firm_id=firm_id,
-            invoice_no=invoice_no, is_interstate=is_interstate, numbering_warning=numbering_warning, round_off_enabled=round_off_enabled,
-            round_off_paise=round_off_paise, tax_as_printed=tax_as_printed, total_cess_paise=total_cess_paise, total_cgst_paise=total_cgst_paise,
-            total_discount_paise=total_discount_paise, total_igst_paise=total_igst_paise, total_paise=total_paise, total_sgst_paise=total_sgst_paise,
-            total_taxable_paise=total_taxable_paise)
 
     # ── The customer's credit position (SALES-25 b, migration 414) ──────────
     #
@@ -1474,7 +1312,7 @@ def bulk_create_invoices(
     # (two rows with the same invoice_no the CSV mapper somehow let through)
     # is caught the same way a pre-existing one is.
     existing_invoice_nos_by_client: dict = {}
-    if parsed and not _USE_MOCK:
+    if parsed:
         from core.supabase_client import get_supabase
         db = get_supabase()
         client_ids = list({p[2].client_id for p in parsed})
@@ -1509,12 +1347,6 @@ def bulk_create_invoices(
             resp = (db.table("client_sales_invoices").select("invoice_no")
                     .eq("firm_id", firm_id).eq("client_id", cid).is_("deleted_at", "null").execute())
             existing_invoice_nos_by_client[cid] = {r["invoice_no"] for r in (resp.data or [])}
-    elif parsed and _USE_MOCK:
-        for cid in {p[2].client_id for p in parsed}:
-            existing_invoice_nos_by_client[cid] = {
-                inv.get("invoice_no") for inv in MOCK_SALES_INVOICES
-                if inv.get("firm_id") == firm_id and inv.get("client_id") == cid and not inv.get("deleted_at")
-            }
 
     # Locked-FY status is firm-wide and cannot change mid-request — shared and
     # mutated across the whole loop (see validate_posting_date_cached) so a
@@ -1575,7 +1407,6 @@ def bulk_create_invoices(
                 actor_id=current_user.get("auth_user_id"),
             )
     return api_response(True, {"created": created, "errors": errors, "notes": notes})
-
 
 
 def _eway_assessment(lines: list) -> dict:
@@ -1646,7 +1477,7 @@ def _irn_assessment(inv: dict, treatment: str, db=None,
 
     highest = None
     client_id = inv.get("client_id")
-    if db is not None and firm_id and client_id:
+    if firm_id and client_id:
         from services.client_gst_turnover_service import (
             highest_turnover_within_rule_48_4,
         )
@@ -1773,12 +1604,12 @@ def _as_its_own_page_shows_it(invoice: dict, lines: list, *, db=None, firm_id: O
         "cess_notice": cess_in_force.for_document(shown.get("invoice_date"), lines),
         "classification_notice": supply_classification.classification_notice_for(shown),
         "operator_notice": ecommerce_operator.notice_for(shown),
-        "document_notice": supply_document_service.question_for(db, str(firm_id), shown) if db is not None else None,
+        "document_notice": supply_document_service.question_for(db, str(firm_id), shown),
         "irn_assessment": _irn_assessment(shown, treatment, db, firm_id),
         # Resolve a human "Created By" for the detail view (UX only). Prefer the
         # users table; fall back to the create event in the audit trail (covers
         # invoices created before created_by was captured). Never fatal.
-        "created_by_name": _resolve_creator_name(db, str(shown["id"]), shown.get("created_by")) if db is not None else None,
+        "created_by_name": _resolve_creator_name(db, str(shown["id"]), shown.get("created_by")),
     }
 
 
@@ -1790,15 +1621,6 @@ def get_invoice(
     """Get a single invoice with its line items."""
     _assert_invoice_scope(current_user, invoice_id)
     try:
-        if _USE_MOCK:
-            inv = next((i for i in MOCK_SALES_INVOICES if i["id"] == invoice_id), None)
-            if not inv:
-                raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
-            # No `db` in mock mode, so no recorded turnover: the answer is the
-            # strict reading with the gap naming it, which is honest about a
-            # fixture rather than asserting a figure nobody holds.
-            return api_response(True, _as_its_own_page_shows_it(
-                inv, [ln for ln in MOCK_SALES_INVOICE_LINES if ln["sales_invoice_id"] == invoice_id]))
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -2121,29 +1943,6 @@ def update_invoice(
     try:
         data, draft_clears, line_units = _what_the_edit_sent(data)
 
-        if _USE_MOCK:
-            for i, inv in enumerate(MOCK_SALES_INVOICES):
-                if inv["id"] == invoice_id:
-                    status = inv.get("status")
-                    if status == "cancelled":
-                        raise HTTPException(status_code=422, detail="Cancelled invoices cannot be updated")
-                    put_back_on_a_draft(data, draft_clears, status)
-                    _reject_an_edit_the_invoice_cannot_take(status, data)
-                    if "invoice_no" in data:
-                        _assert_invoice_no_available(
-                            None, current_user.get("firm_id"), inv.get("client_id"),
-                            data["invoice_no"], exclude_id=invoice_id,
-                        )
-                    _apply_credit_days_due_date(data, data.get("invoice_date") or inv.get("invoice_date"))
-                    _apply_due_date_credit_days(data, data.get("invoice_date") or inv.get("invoice_date"))
-                    if line_units:
-                        for ln in MOCK_SALES_INVOICE_LINES:
-                            if ln.get("id") in line_units and ln.get("sales_invoice_id") == invoice_id:
-                                ln["unit"] = unit_recorded(line_units[ln["id"]])
-                    MOCK_SALES_INVOICES[i] = {**inv, **data, "updated_at": datetime.now(timezone.utc).isoformat()}
-                    return api_response(True, MOCK_SALES_INVOICES[i])
-            raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         firm_id = current_user.get("firm_id") or ""
@@ -2281,18 +2080,12 @@ def issue_preflight(
     second later still refuses the issue. In the in-memory mode, which has no database, only the checks that need none are made."""
     _assert_invoice_scope(current_user, invoice_id)
     firm_id = current_user.get("firm_id") or ""
-    if _USE_MOCK:
-        mock = next((i for i in MOCK_SALES_INVOICES if i["id"] == invoice_id), None)
-        if mock is None:
-            raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
-        blockers = issue_readiness_service.blockers_without_database(mock)
-    else:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        found = db.table("client_sales_invoices").select("*").eq("id", invoice_id).eq("firm_id", firm_id).limit(1).execute().data
-        if not found:
-            raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
-        blockers = issue_readiness_service.blockers_for_sales_invoice(db, firm_id, found[0])
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+    found = db.table("client_sales_invoices").select("*").eq("id", invoice_id).eq("firm_id", firm_id).limit(1).execute().data
+    if not found:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
+    blockers = issue_readiness_service.blockers_for_sales_invoice(db, firm_id, found[0])
     return api_response(True, {"ready": not blockers, "blockers": [b.as_dict() for b in blockers]})
 
 
@@ -2374,27 +2167,6 @@ def issue_invoice(
     """
     _assert_invoice_scope(current_user, invoice_id)
     try:
-        from services.phase2_journal_service import phase2_journal_service
-
-        if _USE_MOCK:
-            for i, inv in enumerate(MOCK_SALES_INVOICES):
-                if inv["id"] == invoice_id:
-                    if inv.get("status") != "draft":
-                        raise HTTPException(status_code=422, detail="Only draft invoices can be issued")
-                    _assert_invoice_no_legal(inv.get("invoice_no") or "")
-                    _assert_invoice_no_is_not_a_placeholder(inv.get("invoice_no") or "")
-                    # Post journal FIRST — failure keeps the invoice a draft.
-                    try:
-                        jid = phase2_journal_service.journal_for_sales_invoice(
-                            inv, current_user.get("firm_id", ""), inv["client_id"], created_by=current_user.get("id"))
-                    except ValueError as ve:
-                        raise HTTPException(status_code=422,
-                                            detail=f"Cannot issue — {ve} Invoice remains a draft; retry after setup.") from ve
-                    MOCK_SALES_INVOICES[i]["status"] = "issued"
-                    MOCK_SALES_INVOICES[i]["issued_at"] = datetime.now(timezone.utc).isoformat()
-                    MOCK_SALES_INVOICES[i]["journal_entry_id"] = jid or "mock-journal"
-                    return api_response(True, MOCK_SALES_INVOICES[i])
-            raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -2492,15 +2264,6 @@ def cancel_invoice(
     """Cancel a sales invoice. Requires accounting.approve (Partner only)."""
     _assert_invoice_scope(current_user, invoice_id)
     try:
-        if _USE_MOCK:
-            for i, inv in enumerate(MOCK_SALES_INVOICES):
-                if inv["id"] == invoice_id:
-                    if inv.get("status") == "cancelled":
-                        raise HTTPException(status_code=422, detail="Invoice already cancelled")
-                    MOCK_SALES_INVOICES[i]["status"] = "cancelled"
-                    MOCK_SALES_INVOICES[i]["cancelled_at"] = datetime.now(timezone.utc).isoformat()
-                    return api_response(True, MOCK_SALES_INVOICES[i])
-            raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
 
         from core.supabase_client import get_supabase
         from services.phase2_journal_service import phase2_journal_service
@@ -2637,18 +2400,6 @@ def delete_invoice(
     """
     _assert_invoice_scope(current_user, invoice_id)
     try:
-        if _USE_MOCK:
-            for i, inv in enumerate(MOCK_SALES_INVOICES):
-                if inv["id"] == invoice_id:
-                    st = inv.get("status")
-                    if st != "draft":
-                        raise HTTPException(
-                            status_code=422,
-                            detail=f"Cannot delete {_DELETE_BLOCKED.get(st, st)} invoice — only drafts can be deleted",
-                        )
-                    MOCK_SALES_INVOICES.pop(i)
-                    return api_response(True, {"id": invoice_id, "deleted": True})
-            raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -2728,18 +2479,13 @@ def list_unposted(
     try:
         firm_id = current_user.get("firm_id", "")
         partner = is_partner(current_user)
-        if _USE_MOCK:
-            rows = [i for i in MOCK_SALES_INVOICES
-                    if i.get("status") == "issued" and not i.get("journal_entry_id")
-                    and (client_id is None or i.get("client_id") == client_id)]
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            q = (db.table("client_sales_invoices").select("*")
-                 .eq("firm_id", firm_id).eq("status", "issued").is_("journal_entry_id", None))
-            if client_id:
-                q = q.eq("client_id", client_id)
-            rows = q.execute().data or []
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        q = (db.table("client_sales_invoices").select("*")
+             .eq("firm_id", firm_id).eq("status", "issued").is_("journal_entry_id", None))
+        if client_id:
+            q = q.eq("client_id", client_id)
+        rows = q.execute().data or []
         # A carried-over opening document posts no journal BY DESIGN (its receivable is in the opening balance), so it is not "issued
         # without an entry": listing it would put a permanent warning on every migrated client and offer a repost that cannot work
         # (POST-A-092; `domain/accounting/opening_documents` is the one rule).
@@ -2785,8 +2531,6 @@ def list_posted_drafts(
         assert_client_access(current_user, client_id)
     firm_id = current_user.get("firm_id", "")
     try:
-        if _USE_MOCK:
-            return api_response(True, {"drafts": [], "count": 0, "checked": 0, "not_checked": 0})
         from core.db_paging import fetch_all, fetch_all_in
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -2863,19 +2607,6 @@ def repost_journal(
         from services.phase2_journal_service import phase2_journal_service
         firm_id = current_user.get("firm_id", "")
 
-        if _USE_MOCK:
-            inv = next((i for i in MOCK_SALES_INVOICES if i["id"] == invoice_id), None)
-            if not inv:
-                raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
-            assert_partner_for_internal_id(inv.get("client_id"), current_user)
-            _assert_repostable(inv)
-            if inv.get("journal_entry_id"):
-                return api_response(True, {"invoice_id": invoice_id, "journal_entry_id": inv["journal_entry_id"], "already_posted": True})
-            jid = phase2_journal_service.journal_for_sales_invoice(
-                inv, firm_id, inv["client_id"], created_by=current_user.get("id")) or "mock-journal"
-            inv["journal_entry_id"] = jid
-            return api_response(True, {"invoice_id": invoice_id, "journal_entry_id": jid, "already_posted": False})
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         resp = db.table("client_sales_invoices").select("*").eq("id", invoice_id).eq("firm_id", firm_id).limit(1).execute()
@@ -2934,8 +2665,6 @@ def download_sales_invoice_pdf(
     _assert_invoice_scope(current_user, invoice_id)
     from fastapi.responses import Response
     from services.invoice_pdf_service import get_sales_invoice_pdf
-    if _USE_MOCK:
-        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
     firm_id = current_user.get("firm_id", "")
     try:
         pdf_bytes, filename = get_sales_invoice_pdf(invoice_id, firm_id)
@@ -3120,8 +2849,6 @@ def send_invoice(
 ):
     """Send an issued sales invoice PDF to the customer by email. Creates a delivery record."""
     _assert_invoice_scope(current_user, invoice_id)
-    if _USE_MOCK:
-        return api_response(True, {"status": "sent", "sent_to": body.to_email or "customer@example.com"})
     try:
         return _do_send_invoice(invoice_id, body, current_user)
     except HTTPException:
@@ -3139,8 +2866,6 @@ def resend_invoice(
 ):
     """Re-send an invoice PDF — identical to /send but semantically a resend. Always appends a new delivery record."""
     _assert_invoice_scope(current_user, invoice_id)
-    if _USE_MOCK:
-        return api_response(True, {"status": "sent", "sent_to": body.to_email or "customer@example.com"})
     try:
         return _do_send_invoice(invoice_id, body, current_user)
     except HTTPException:
@@ -3157,8 +2882,6 @@ def list_invoice_deliveries(
 ):
     """List all delivery attempts for an invoice, newest first."""
     _assert_invoice_scope(current_user, invoice_id)
-    if _USE_MOCK:
-        return api_response(True, [])
     try:
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -3203,8 +2926,6 @@ def remind_invoice(
     customer. Allowed for any overdue invoice; bypasses the automatic cadence but
     never sends before the invoice is due. Records the send in invoice_deliveries."""
     _assert_invoice_scope(current_user, invoice_id)
-    if _USE_MOCK:
-        return api_response(True, {"sent": True, "to": "customer@example.com", "reminder_number": 1})
     from services import collections_service
     try:
         result = collections_service.send_invoice_reminder(
@@ -3225,8 +2946,6 @@ def list_invoice_reminders(
 ):
     """List all reminder sends for an invoice, newest first (kind='reminder')."""
     _assert_invoice_scope(current_user, invoice_id)
-    if _USE_MOCK:
-        return api_response(True, [])
     from services import collections_service
     try:
         rows = collections_service.invoice_reminder_history(current_user.get("firm_id", ""), invoice_id)

@@ -16,6 +16,7 @@ from unittest.mock import patch
 # ── Shared fixtures ───────────────────────────────────────────────────────────
 
 FIRM_A = "firm-aaa"
+ITS_CLIENTS = {FIRM_A: ["c-001", "c-legacy"]}
 FIRM_B = "firm-bbb"
 
 USER_FIRM_A = {"auth_user_id": "u1", "firm_id": FIRM_A, "role": "Partner"}

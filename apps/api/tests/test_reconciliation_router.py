@@ -37,8 +37,6 @@ def _setup(monkeypatch):
     # pre-existing test-session-only fragility (real prod sets the env var
     # once at process start, before any import, so this can't happen there).
     # Patch both explicitly so this test's outcome never depends on file order.
-    monkeypatch.setattr("core.authz._USE_MOCK", False)
-    monkeypatch.setattr("repositories.client_repository._USE_MOCK", False)
     db.seed("clients", {"id": CLIENT, "firm_id": FIRM})
     db.seed("clients", {"id": OTHER_CLIENT, "firm_id": "FIRM-OTHER"})
     monkeypatch.setattr(

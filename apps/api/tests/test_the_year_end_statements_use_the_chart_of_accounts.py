@@ -125,13 +125,11 @@ def _statements(books: _Books) -> dict:
     and the mock branch returns a fixed document without reading anything — so
     a test that did not turn it off would assert against a constant and pass
     whatever the real code did."""
-    import unittest.mock as m
     import services.year_end_financial_service as mod
 
-    with m.patch.object(mod, "_USE_MOCK", False):
-        return mod.generate_financial_statements(
-            books, client_id="C1", firm_id="F1",
-            fy_start="2026-04-01", fy_end="2027-03-31")
+    return mod.generate_financial_statements(
+        books, client_id="C1", firm_id="F1",
+        fy_start="2026-04-01", fy_end="2027-03-31")
 
 
 def _bs(doc: dict) -> dict:
@@ -258,12 +256,10 @@ def test_the_accounts_read_is_bounded_by_accounts_not_by_transactions():
 # ── POST-B-173: the per-account balances a layout rearranges ─────────────────
 
 def _statements_with_accounts(books: _Books) -> dict:
-    import unittest.mock as m
     import services.year_end_financial_service as mod
 
-    with m.patch.object(mod, "_USE_MOCK", False):
-        return mod.generate_financial_statements(
-            books, client_id="C1", firm_id="F1", fy_start="2026-04-01", fy_end="2027-03-31", with_accounts=True)
+    return mod.generate_financial_statements(
+        books, client_id="C1", firm_id="F1", fy_start="2026-04-01", fy_end="2027-03-31", with_accounts=True)
 
 
 def test_the_accounts_asked_for_add_up_to_every_line_the_statements_show():

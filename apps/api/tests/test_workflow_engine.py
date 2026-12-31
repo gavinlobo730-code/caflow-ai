@@ -3,6 +3,14 @@ Tests for Phase 10 Workflow Automation Engine.
 """
 import pytest
 from domain.workflow_engine_v2 import WorkflowEngineV2
+from tests import stores
+
+ITS_CLIENTS = {"firm-001": ["c-001"]}
+#: Two runs of the firm's to hang a step, an approval or a failure on, and a template every firm sees.
+ITS_ROWS = {
+    "workflow_instances": [{"id": "wfi-001", "firm_id": "firm-001"}, {"id": "i-1", "firm_id": "firm-001"}],
+    "workflow_templates": [{"id": "t-system", "firm_id": None, "is_system": True, "name": "GSTR-3B reminder", "is_active": True}],
+}
 
 
 @pytest.fixture
@@ -204,8 +212,7 @@ class TestActionExecution:
         assert "task_id" in result
         assert result["title"] == "File GSTR-3B"
         assert next_id is None
-        from repositories.task_repository import TASK_INDEX
-        created = TASK_INDEX.get(result["task_id"])
+        created = stores.TASKS.get(result["task_id"])
         assert created is not None, "task must actually exist in the task store"
         assert created["client_id"] == "c-001"
         assert created["firm_id"] == "firm-001"

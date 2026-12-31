@@ -43,6 +43,8 @@ from tests._route_answer import answer, from_response
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["m-1"]}
 
 
 # ── Rule 1: writes nothing ──────────────────────────────────────────────────
@@ -332,7 +334,6 @@ def test_the_per_person_grid_decides_who_is_offered_and_built_a_walk_through(mon
         monkeypatch.setitem(fd.FLOWS, name,
                             (lambda *a, _n=name, **k: built.append(_n) or {"stages": [], "flow": _n}, resource))
     monkeypatch.setattr(fd_router, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.delenv("ENABLE_FILING_SIMULATION", raising=False)
     client = TestClient(app)
 

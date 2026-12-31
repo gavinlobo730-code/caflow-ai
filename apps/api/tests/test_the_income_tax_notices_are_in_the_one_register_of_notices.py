@@ -26,6 +26,8 @@ API = Path(__file__).resolve().parents[1]
 WEB = API.parents[1] / "apps" / "web"
 FIRM, OTHER = "firm-001", "firm-002"
 CLIENT, UNREACHED = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
+ITS_CLIENTS = {FIRM: [CLIENT, "22222222-2222-3333-4444-555555555555"]}
+ITS_MEMBERS = {FIRM: ["Reviewer-1", "Executive-1", "Manager-1"]}
 TODAY = ist_today()
 URL = "/api/income-tax/notices"
 

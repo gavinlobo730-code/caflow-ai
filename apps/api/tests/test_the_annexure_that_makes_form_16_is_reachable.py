@@ -35,6 +35,8 @@ from domain.payroll.annexure2 import (
 )
 import routers.payroll as pay
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 
 def _rows(blob: bytes) -> list[list[str]]:
     return list(csv.reader(io.StringIO(blob.decode("utf-8-sig"))))

@@ -17,7 +17,6 @@ its own, `reallocate_settlement_atomic` (migration 1009, POST-A-971).
 
 All monetary values are integer paise.
 """
-import os
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -44,12 +43,7 @@ from core.ist_clock import _as_ist_date, fy_code, ist_fy_label, ist_today
 from domain.money_text import minor_units_text
 from domain.money_sentence import rupee_text, rupee_whole_text
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.purchase_payment_service")
-
-
-
-
 
 
 def _next_payment_seq(db, firm_id: str, fy: str) -> int:
@@ -332,23 +326,22 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     # exactly one client) and rejects when the vendor can't be found in THIS
     # client's books at all, not just when found-but-inactive.
     vendor: dict = {}
-    if db is not None:
-        # select("*") rather than is_active alone: the unallocated remainder of
-        # a payment is an ADVANCE, and §194/§195 charge at credit or payment
-        # whichever is earlier — so the section, the PAN, the residency and the
-        # §195 paperwork all decide what this payment withholds. The bill path
-        # resolves its vendor the same way.
-        _v = (db.table("vendors").select("*")
-              .eq("id", data["vendor_id"]).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)
-        if not _v:
-            raise HTTPException(status_code=422, detail="This vendor is not part of this client's books.")
-        if _v[0].get("is_active") is False:
-            raise HTTPException(status_code=422, detail="This vendor is inactive. Reactivate the vendor before recording a payment.")
-        vendor = _v[0]
+    # select("*") rather than is_active alone: the unallocated remainder of
+    # a payment is an ADVANCE, and §194/§195 charge at credit or payment
+    # whichever is earlier — so the section, the PAN, the residency and the
+    # §195 paperwork all decide what this payment withholds. The bill path
+    # resolves its vendor the same way.
+    _v = (db.table("vendors").select("*")
+          .eq("id", data["vendor_id"]).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)
+    if not _v:
+        raise HTTPException(status_code=422, detail="This vendor is not part of this client's books.")
+    if _v[0].get("is_active") is False:
+        raise HTTPException(status_code=422, detail="This vendor is inactive. Reactivate the vendor before recording a payment.")
+    vendor = _v[0]
 
     # A DISCOUNT RECEIVED AT SETTLEMENT (POST-B-172): books-only, to Discount Received, part of what the payment settles.
     discount_paise = int(data.get("discount_paise", 0) or 0)
-    if db is not None and (data.get("currency") or "INR").strip().upper() != "INR":
+    if (data.get("currency") or "INR").strip().upper() != "INR":
         if discount_paise:
             # A foreign payment relieves each bill at its booked rate with an exchange difference; a discount in that currency is not
             # built, so it is refused rather than posted at a guessed rate.
@@ -378,25 +371,6 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
 
     period_validation_service.validate_posting_date(firm_id or "", data["payment_date"])
 
-    # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from today
-    # (SALES-24) — see core.ist_clock.fy_code.
-    fy = fy_code(data["payment_date"])
-
-    if db is None:
-        payment_id = str(uuid.uuid4())
-        payment = {
-            "id": payment_id, "firm_id": firm_id, "client_id": client_id,
-            "vendor_id": data["vendor_id"], "purchase_bill_id": None,
-            "payment_no": f"VPMT-{fy}-0001", "payment_date": data["payment_date"],
-            "amount_paise": amount_paise, "unallocated_paise": unallocated_paise, "discount_paise": discount_paise,
-            "payment_mode": data.get("payment_mode", "bank"),
-            "bank_account_id": data.get("bank_account_id"),
-            "reference_no": data.get("reference_no"), "notes": data.get("notes"),
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        from services.phase2_journal_service import phase2_journal_service
-        phase2_journal_service.journal_for_purchase_payment(payment, firm_id or "", client_id, created_by=(actor or {}).get("id"))
-        return {**payment, "allocations": allocations}
 
     # One row per BILL (rows for one bill are one settlement, and the allocations table holds one row per payment and bill), then
     # every bill asked, of a read, what the function will ask of the locked row: whose it is, that it can be paid, and that it has

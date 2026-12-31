@@ -30,6 +30,7 @@ from domain.tds.section_labels import SECTION_LABELS, challan_sections, label_of
 from domain.tds.section_rates import TDS_RATES_BY_FY, parent_of
 from services import tds_register_lists_service as lists
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, CLIENT = "FIRM-A", "CLIENT-1"
 CALLER = {"firm_id": FIRM, "id": "u", "auth_user_id": "auth", "email": "ca@f.test", "role": "Partner"}
@@ -166,8 +167,6 @@ def test_two_rows_of_one_day_are_ordered_by_id_whatever_order_they_were_stored_i
     first = lists.deductions(db, FIRM, CLIENT, quarter=None, limit=2, offset=0)
     rest = lists.deductions(db, FIRM, CLIENT, quarter=None, limit=2, offset=2)
     assert [r["id"] for r in first["deductions"]] + [r["id"] for r in rest["deductions"]] == ["a", "m", "z"]
-    mem = lists.deductions_in_memory(list(reversed(db.rows("tds_deductions"))), quarter=None, limit=5, offset=0)
-    assert [r["id"] for r in mem["deductions"]] == ["a", "m", "z"], "the in-memory store orders the same way"
 
 
 def test_the_totals_are_over_all_of_the_clients_deductions_and_not_the_window():
@@ -226,13 +225,6 @@ def test_a_year_and_a_quarter_narrow_together_and_a_year_is_cut_by_the_ceiling_l
         "a year longer than the window says so, and the totals are still the whole year's"
 
 
-def test_the_in_memory_store_narrows_by_year_the_same_way():
-    rows = [r for r in _two_years_db().rows("tds_deductions") if r["client_id"] == CLIENT]
-    mem = lists.deductions_in_memory(rows, quarter=None, limit=50, offset=0, financial_year="2024-25")
-    assert len(mem["deductions"]) == 5 and mem["totals"]["count"] == 5
-    assert lists.deductions_in_memory(rows, quarter=None, limit=50, offset=0)["totals"]["count"] == 10
-
-
 def test_the_route_takes_the_year_as_a_validated_label_with_a_real_default_of_none(monkeypatch):
     import typing
     hints = typing.get_type_hints(tw.list_deductions, include_extras=True)
@@ -241,7 +233,6 @@ def test_the_route_takes_the_year_as_a_validated_label_with_a_real_default_of_no
     assert inspect.signature(tw.list_deductions).parameters["financial_year"].default is None
     db = _two_years_db()
     import core.supabase_client as sc
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(tw, "assert_client_access", lambda *a, **k: None)
     out = tw.list_deductions(client_id=CLIENT, quarter=None, limit=50, offset=0, current_user=CALLER)["data"]
@@ -282,10 +273,8 @@ def test_the_day_overdue_is_judged_on_is_the_one_ist_today_gives(monkeypatch):
     db.seed("tds_returns", {"id": "r", "firm_id": FIRM, "client_id": CLIENT, "status": "pending", "due_date": "2026-07-31"})
     monkeypatch.setattr(lists, "ist_today", lambda: date(2026, 7, 31))
     assert lists.returns(db, FIRM, CLIENT, limit=5, offset=0)["counts"]["overdue"] == 0
-    assert lists.returns_in_memory([db.rows("tds_returns")[0]], limit=5, offset=0)["counts"]["overdue"] == 0
     monkeypatch.setattr(lists, "ist_today", lambda: date(2026, 8, 1))
     assert lists.returns(db, FIRM, CLIENT, limit=5, offset=0)["counts"]["overdue"] == 1
-    assert lists.returns_in_memory([db.rows("tds_returns")[0]], limit=5, offset=0)["counts"]["overdue"] == 1
 
 
 def test_the_certificates_pending_count_is_over_all_rows():
@@ -302,25 +291,22 @@ def test_the_certificates_pending_count_is_over_all_rows():
     assert out["counts"] == {"pending": 3, "total": 4}
 
 
-# ── the same answers in the in-memory path, through the routes ──────────────
+# ── the same answers through the routes ──────────────
 
 @pytest.fixture
-def mock_stores(monkeypatch):
-    monkeypatch.setattr(tw, "_USE_MOCK", True)
-    for name in ("_MOCK_DEDUCTIONS", "_MOCK_CHALLANS", "_MOCK_RETURNS", "_MOCK_CERTIFICATES"):
-        monkeypatch.setattr(tw, name, {})
+def on_this_day(monkeypatch):
     monkeypatch.setattr(lists, "ist_today", lambda: TODAY)
     monkeypatch.setattr(tw, "assert_client_access", lambda *a, **k: None)
 
 
-def test_the_routes_answer_windows_with_the_figures_in_the_in_memory_path(mock_stores):
+def test_the_routes_answer_windows_with_the_figures(on_this_day):
     for i in range(4):
-        tw._MOCK_DEDUCTIONS[f"d{i}"] = {"id": f"d{i}", "client_id": CLIENT, "transaction_date": f"2026-06-0{i + 1}",
+        stores.TDS_DEDUCTIONS[f"d{i}"] = {"id": f"d{i}", "firm_id": FIRM, "client_id": CLIENT, "transaction_date": f"2026-06-0{i + 1}",
                                        "payment_amount_paise": 100, "tds_paise": 10, "quarter": "Q1"}
-    tw._MOCK_DEDUCTIONS["z"] = {"id": "z", "client_id": "CLIENT-2", "transaction_date": "2026-06-09", "payment_amount_paise": 1, "tds_paise": 1}
-    tw._MOCK_RETURNS["r"] = {"id": "r", "client_id": CLIENT, "status": "pending", "due_date": "2026-07-31",
+    stores.TDS_DEDUCTIONS["z"] = {"id": "z", "firm_id": FIRM, "client_id": "CLIENT-2", "transaction_date": "2026-06-09", "payment_amount_paise": 1, "tds_paise": 1}
+    stores.TDS_RETURNS["r"] = {"id": "r", "firm_id": FIRM, "client_id": CLIENT, "status": "pending", "due_date": "2026-07-31",
                              "return_type": "26Q", "financial_year": "2025-26"}
-    tw._MOCK_CERTIFICATES["k"] = {"id": "k", "client_id": CLIENT, "status": "pending", "created_at": "2026-10-01",
+    stores.TDS_CERTIFICATES["k"] = {"id": "k", "firm_id": FIRM, "client_id": CLIENT, "status": "pending", "created_at": "2026-10-01",
                                   "certificate_type": "16A", "financial_year": "2025-26"}
     ded = tw.list_deductions(client_id=CLIENT, quarter=None, limit=2, offset=0, current_user=CALLER)["data"]
     assert [d["id"] for d in ded["deductions"]] == ["d3", "d2"] and ded["has_more"] is True
@@ -339,7 +325,6 @@ def test_the_database_path_of_the_routes_passes_the_caller_s_filters_on(monkeypa
     for n, day in enumerate(("2026-05-07", "2026-07-07", "2026-06-07")):
         db.seed("tds_challans", {"id": f"c-{n}", "firm_id": FIRM, "client_id": CLIENT, "payment_date": day, "total_paise": 100})
     import core.supabase_client as sc
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(tw, "assert_client_access", lambda *a, **k: None)
     q1 = tw.list_deductions(client_id=CLIENT, quarter="Q1", limit=50, offset=0, current_user=CALLER)["data"]

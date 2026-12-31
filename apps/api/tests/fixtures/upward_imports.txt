@@ -5,52 +5,25 @@
 #   contract | importer | imported module | statements
 #
 # Sorted.
-a router must not import another router | routers.clients | routers.engagement_letters | 1
-a router must not import another router | routers.credit_notes | routers.sales_invoices | 1
 a router must not import another router | routers.document_acceptance | routers.client_documents | 1
-a router must not import another router | routers.einvoice | routers.sales_invoices | 2
 a router must not import another router | routers.engagement_letters | routers.lifecycle | 2
 a router must not import another router | routers.engagement_sign_public | routers.engagement_letters | 1
-a router must not import another router | routers.eway_bill | routers.sales_invoices | 1
 a router must not import another router | routers.filing_demo | routers.gst_workspace | 1
 a router must not import another router | routers.filing_demo | routers.itr_workspace | 1
-a router must not import another router | routers.firm_hsn_library | routers.credit_notes | 1
-a router must not import another router | routers.firm_hsn_library | routers.debit_notes | 1
-a router must not import another router | routers.firm_hsn_library | routers.purchase_bills | 1
-a router must not import another router | routers.firm_hsn_library | routers.purchase_credit_notes | 1
-a router must not import another router | routers.firm_hsn_library | routers.sales_debit_notes | 1
-a router must not import another router | routers.firm_hsn_library | routers.sales_invoices | 1
-a router must not import another router | routers.firm_hsn_library | routers.service_catalogue | 1
-a router must not import another router | routers.firm_hsn_rate_history | routers.firm_hsn_library | 1
 a router must not import another router | routers.gst_workspace | routers.gst | 1
-a router must not import another router | routers.lifecycle | routers.engagement_letters | 3
+a router must not import another router | routers.lifecycle | routers.engagement_letters | 1
 a router must not import another router | routers.portal_employee | routers.payroll | 3
 a router must not import another router | routers.proposal_public | routers.engagement_letters | 1
-a router must not import another router | routers.proposal_public | routers.lifecycle | 1
-a router must not import another router | routers.purchase_bills | routers.vendors | 4
 a router must not import another router | routers.report_exports | routers.accounting | 1
 a router must not import another router | routers.scheduler_status | routers.scheduler_trigger | 1
-a router must not import another router | routers.search | routers.engagement_letters | 1
-a router must not import another router | routers.search | routers.lifecycle | 1
-a router must not import another router | routers.service_catalogue | routers.credit_notes | 1
-a router must not import another router | routers.service_catalogue | routers.debit_notes | 1
-a router must not import another router | routers.service_catalogue | routers.firm_hsn_library | 2
-a router must not import another router | routers.service_catalogue | routers.purchase_bills | 1
-a router must not import another router | routers.service_catalogue | routers.purchase_credit_notes | 1
-a router must not import another router | routers.service_catalogue | routers.sales_debit_notes | 1
-a router must not import another router | routers.service_catalogue | routers.sales_invoices | 1
 a router must not import another router | routers.tally_migration | routers.purchase_bills | 1
 a router must not import another router | routers.tally_migration | routers.sales_invoices | 1
-a router must not import another router | routers.tds_workspace | routers.vendors | 1
-a router must not import another router | routers.year_end_adjustments | routers.year_end | 1
 a router must not import another router | routers.year_end_checklist | routers.year_end | 1
 a router must not import another router | routers.year_end_exports | routers.year_end | 1
-a router must not import another router | routers.year_end_exports | routers.year_end_adjustments | 1
-a router must not import another router | routers.year_end_exports | routers.year_end_notes | 2
 a router must not import another router | routers.year_end_gratuity | routers.payroll | 1
 a router must not import another router | routers.year_end_gratuity | routers.year_end | 1
 a router must not import another router | routers.year_end_notes | routers.year_end | 1
-a router must not import another router | routers.year_end_reviews | routers.year_end | 3
+a router must not import another router | routers.year_end_reviews | routers.year_end | 2
 a router must not import another router | routers.year_end_statements | routers.year_end | 1
 domain must not import services | domain.ai_copilot_service | services.collections_service | 1
 domain must not import services | domain.compliance_record_service | services.audit_service | 3
@@ -69,20 +42,14 @@ domain must not import services | domain.reporting.fixed_asset_movement | servic
 domain must not import services | domain.reporting.service | services.ledger_span_service | 1
 services must not import routers | services.bill_upload_service | routers.document_intelligence_v1 | 2
 services must not import routers | services.bill_upload_service | routers.purchase_bills | 1
-services must not import routers | services.billing_service | routers.sales_invoices | 2
+services must not import routers | services.billing_service | routers.sales_invoices | 1
 services must not import routers | services.book_to_tax_service | routers.accounting | 1
 services must not import routers | services.clause_40_service | routers.accounting | 1
-services must not import routers | services.collections_service | routers.customers | 1
-services must not import routers | services.collections_service | routers.receipts | 1
-services must not import routers | services.collections_service | routers.sales_invoices | 2
-services must not import routers | services.compliance_obligation_service | routers.vendors | 1
-services must not import routers | services.document_acceptance_service | routers.client_documents | 1
 services must not import routers | services.filing_season_service | routers.income_tax | 1
 services must not import routers | services.late_interest_service | routers.sales_debit_notes | 1
 services must not import routers | services.late_interest_service | routers.sales_invoices | 1
-services must not import routers | services.no_deduction_declaration_service | routers.vendors | 1
-services must not import routers | services.recurring_invoice_service | routers.sales_invoices | 3
-services must not import routers | services.recurring_purchase_bill_service | routers.purchase_bills | 3
+services must not import routers | services.recurring_invoice_service | routers.sales_invoices | 1
+services must not import routers | services.recurring_purchase_bill_service | routers.purchase_bills | 1
 services must not import routers | services.stock_transfer_supply_service | routers.customers | 1
 services must not import routers | services.stock_transfer_supply_service | routers.sales_invoices | 1
 services must not import routers | services.time_billing_service | routers.sales_invoices | 1

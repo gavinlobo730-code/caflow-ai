@@ -35,6 +35,9 @@ import pytest
 from fastapi import HTTPException
 
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u1", "email": "p1@f1.test"}
 
@@ -157,14 +160,6 @@ def test_compute_fixed_assets_note_data_empty_register_is_zero_not_fabricated():
     assert result["net_block_paise"] == 0
 
 
-def test_compute_fixed_assets_note_data_mock_mode_is_honest_placeholder():
-    import routers.year_end_notes as m
-
-    result = m._compute_fixed_assets_note_data(None, "F1", "C1", "2026-03-31")
-    assert result["gross_block_paise"] == 0
-    assert result["requires_ca_review"] is True
-
-
 def test_compute_gl_schedule_balances_extracts_relevant_lines(monkeypatch):
     import routers.year_end_notes as m
     import services.year_end_financial_service as yefs
@@ -265,9 +260,8 @@ def test_gst_tds_moved_out_of_auto_note_types():
 
 def test_generate_notes_mock_mode_produces_no_fabricated_figures():
     import routers.year_end_notes as m
-    import routers.year_end as ye
 
-    ye._MOCK_ENGAGEMENTS["eng-r240-1"] = {
+    stores.YEAR_END_ENGAGEMENTS["eng-r240-1"] = {
         "id": "eng-r240-1", "firm_id": "F1", "client_id": "C1",
         "financial_year": "2025-26", "status": "draft",
     }
@@ -353,20 +347,3 @@ def test_post_adjustment_succeeds_when_period_open(monkeypatch):
     assert len(db.rows("journal_entries")) == 1
 
 
-def test_post_adjustment_mock_mode_calls_period_validation(monkeypatch):
-    import routers.year_end_adjustments as m
-
-    monkeypatch.setattr(m, "_USE_MOCK", True)
-    calls = []
-    monkeypatch.setattr(m.period_validation_service, "validate_posting_date",
-                         lambda firm_id, date_str: calls.append((firm_id, date_str)))
-
-    eng_id, adj_id = "eng-mock-post-1", "adj-mock-post-1"
-    m._MOCK_ADJUSTMENTS[eng_id] = [{
-        "id": adj_id, "engagement_id": eng_id, "firm_id": "F1", "status": "approved",
-        "adjustment_date": "2025-08-01", "amount_paise": 500,
-        "debit_account_id": "A1", "credit_account_id": "A2", "description": "test",
-    }]
-
-    m.post_adjustment(eng_id, adj_id, PARTNER_F1)
-    assert calls == [("F1", "2025-08-01")]

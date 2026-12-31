@@ -229,7 +229,6 @@ def test_a_client_whose_evidence_probe_was_lost_is_a_failure_and_not_an_unscored
 # ── the nightly job ──────────────────────────────────────────────────────────
 
 def _job_world(monkeypatch, db):
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     monkeypatch.setattr(job, "_get_db", lambda: db)
     monkeypatch.setattr("jobs.memory_job.is_firm_active", lambda firm_id: True)
 

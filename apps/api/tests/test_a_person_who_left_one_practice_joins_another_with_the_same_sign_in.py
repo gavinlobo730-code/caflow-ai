@@ -10,9 +10,6 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import repositories.assignment_repository as ar
-import repositories.login_events_repository as le
-import repositories.user_repository as ur
 import routers.identity as idmod
 from core.auth import get_current_user, get_jwt_user
 from domain.firm.invite_token import stored_form
@@ -20,6 +17,8 @@ from routers.identity import invite_router
 from routers.identity import router as identity_router
 from routers.team import router as team_router
 from services import email_service, user_permission_service
+from tests import stores
+from tests.e2e_harness import _DatabaseRefusal
 
 PARTNER_A = {"id": "pa", "firm_id": "A", "role": "Partner", "email": "pa@a", "auth_user_id": "auth-pa"}
 TOKEN = "t" * 43
@@ -35,18 +34,15 @@ def world(monkeypatch):
     rows = [_member("pa", "A", "Partner"),
             _member("joy", "A", email="joy@x", is_active=False, deleted_at="2026-12-01T00:00:00+00:00", sessions_revoked_at="2026-12-01T00:00:00+00:00"),
             _member("inv", "B", "Manager", email="Joy@x", auth_user_id=None, status="invited", invite_token=stored_form(TOKEN), invite_expires_at="2099-01-01T00:00:00+00:00")]
-    monkeypatch.setattr(ur, "_USE_MOCK", True)
-    monkeypatch.setattr(ur, "MOCK_TEAM_MEMBERS", rows, raising=False)
-    monkeypatch.setattr(ur, "_mock_in_firm", lambda u, firm_id: u.get("firm_id") == firm_id)
-    monkeypatch.setattr(ar, "_USE_MOCK", True)
-    monkeypatch.setattr(ar, "_MOCK_ASSIGNMENTS", [])
+    stores.USERS.hold(rows)
+    stores.USER_CLIENT_ASSIGNMENTS.hold([])
     monkeypatch.setattr(idmod, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(user_permission_service, "clear_all", lambda *a: None)
     monkeypatch.setattr(email_service, "send_firm_invite", lambda to, **k: True)
     monkeypatch.setattr(idmod, "_user_lookup_cache", {"auth-joy": "Account disabled, a moment ago"})
-    le._MOCK_EVENTS.clear()
+    stores.LOGIN_EVENTS.clear()
     yield {u["id"]: u for u in rows}
-    le._MOCK_EVENTS.clear()
+    stores.LOGIN_EVENTS.clear()
 
 
 def _app(jwt=None, member=None):
@@ -88,7 +84,7 @@ def test_another_persons_address_is_refused_before_anything_moves(world):
 @pytest.mark.parametrize("code, status", [("SI001", 409), ("SI002", 404)])
 def test_what_the_database_refuses_is_answered_in_the_two_sentences_there_already_are(world, monkeypatch, code, status):
     def _refuses(*a, **k):
-        raise ur.SignInNotMoved(code)
+        raise _DatabaseRefusal(code, "refused by the database")
     monkeypatch.setattr(idmod.user_repo, "move_a_removed_members_sign_in", _refuses)
     r = _accept()
     assert (r.status_code, r.json()["detail"]) == (status, idmod.ALREADY_A_MEMBER if status == 409 else idmod._INVALID_INVITE)

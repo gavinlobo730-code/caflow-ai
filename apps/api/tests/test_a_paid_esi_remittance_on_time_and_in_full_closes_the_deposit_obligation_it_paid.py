@@ -30,12 +30,12 @@ from datetime import date
 import pytest
 
 import routers.payroll as payroll
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import esi_deposit_closes_obligation as closes
 from services.esi_deposit_closes_obligation import Decision, decide
 from tests._capped_postgrest import CappedDB
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -52,12 +52,12 @@ OWED = EMPLOYEES + EMPLOYER
 def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(closes, "ist_today", lambda: AFTER)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _db(*, status="finalized", employees=EMPLOYEES, employer=EMPLOYER, month=MONTH, client=CLIENT, slips=2) -> FakeDB:
@@ -234,7 +234,7 @@ def test_only_the_wage_months_own_esi_obligation_moves(world):
 
 def test_an_obligation_already_filed_keeps_its_own_date_and_is_not_answered(world):
     rec = _obligation()
-    compliance_records_repo.update(rec["id"], {"status": "Filed", "filed_date": "2026-07-12", "acknowledgement_no": "MINE"})
+    compliance_records_repo.update(rec["id"], {"status": "Filed", "filed_date": "2026-07-12", "acknowledgement_no": "MINE"}, firm_id=FIRM, client_id=CLIENT)
     assert _close(_remittance()) == []
     assert _now(rec)["filed_date"] == "2026-07-12" and _now(rec)["acknowledgement_no"] == "MINE"
 

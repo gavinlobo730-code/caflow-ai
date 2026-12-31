@@ -42,6 +42,10 @@ from domain.banking.normalizer import (
 from main import app
 from services import bank_column_mapping_service as svc
 
+ITS_CLIENTS = {"firm-001": ["client-001"]}
+ITS_ROWS = {"bank_accounts": [{"id": "ba-1", "firm_id": "firm-001", "client_id": "client-001"}]}
+
+
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
 client = TestClient(app)

@@ -77,7 +77,6 @@ def db(monkeypatch):
         _fx("r-other-firm", 4_000, firm=OTHER_FIRM),            # another firm
     ], "receipt_allocations": [{"id": "ra-later", "receipt_id": "r-gain"}, {"id": "ra-settled-at-once", "receipt_id": "r-loss"}]}
     fake = _DB(rows)
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: fake)
     monkeypatch.setattr(rc, "assert_client_access",
@@ -109,7 +108,6 @@ def test_a_client_with_no_difference_recorded_is_answered_with_none(db):
 
 
 def test_mock_mode_records_no_fx_row_and_answers_with_none(monkeypatch):
-    monkeypatch.setattr(rc, "_USE_MOCK", True)
     monkeypatch.setattr(rc, "assert_client_access", lambda user, client_id: None)
     assert rc.list_exchange_differences(client_id=MINE, current_user=USER)["data"] == {"differences": []}
 

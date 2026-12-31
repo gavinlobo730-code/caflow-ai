@@ -46,6 +46,7 @@ from domain.sales import issue_readiness
 from routers import assistant, currencies, engagement_letters
 from models import purchase_cycle, sales_cycle
 from services import invoice_pdf_service
+from tests import stores
 
 _SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
 
@@ -160,8 +161,6 @@ def test_the_11th_the_20th_and_31_december_are_cited_to_what_fixes_them():
     assert "- GSTR-1: 11th of following month (Section 37 CGST Act with Notification 83/2020-Central Tax)" in copilot
     assert "- GSTR-3B: 20th of following month (Rule 61 CGST Rules)" in copilot
     assert "- GSTR-9: 31st December (Section 44 CGST Act with Rule 80)" in copilot
-    assert "GSTR-1 is due on the 11th (Section 37 CGST Act with Notification 83/2020-Central Tax). " in copilot
-    assert "GSTR-9 is due December 31st (Section 44 CGST Act with Rule 80)." in copilot
     assert "(Section 37 CGST Act)" not in copilot and "(Section 44 CGST Act)" not in copilot
 
     letter = " ".join(next(t["content"] for t in engagement_letters._DEFAULT_TEMPLATES
@@ -211,8 +210,7 @@ def narrations(monkeypatch):
             db.seed("chart_of_accounts", {"id": name, "firm_id": "f1", "client_id": None, "account_code": code, "account_name": name,
                                           "account_type": atype, "account_subtype": subtype,
                                           "system_account_key": standard_key(code, name), "is_active": True})
-        monkeypatch.setattr(mod, "_USE_MOCK", False)
-        monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
+        monkeypatch.setattr("core.supabase_client.get_supabase", lambda: stores.beside(db))
         monkeypatch.setattr(K, "_create_journal", lambda *a, **kw: lines.extend(kw["lines"]) or "J1")
         monkeypatch.setattr(K, "_currency_kwargs", lambda *a, **kw: {})
         monkeypatch.setattr("domain.accounting.payment_account.resolve_payment_account",

@@ -178,9 +178,7 @@ def _post_bill(bill: dict, line_rows: list[dict]) -> list[dict]:
         def eq(self, *a, **k): return self
         def execute(self): return type("R", (), {"data": line_rows})()
 
-    orig_find, orig_create, orig_mock = (
-        svc._find_account, svc._create_journal, mod._USE_MOCK)
-    mod._USE_MOCK = False
+    orig_find, orig_create = svc._find_account, svc._create_journal
     svc._find_account = lambda db, f, c, pattern, system_key=None: {
         "%Trade Payable%": "ap",
         "%TDS Payable%": "tds", "%Purchase%": "purchases",
@@ -193,7 +191,6 @@ def _post_bill(bill: dict, line_rows: list[dict]) -> list[dict]:
             svc.journal_for_purchase_bill(bill, "f1", "c1")
     finally:
         svc._find_account, svc._create_journal = orig_find, orig_create
-        mod._USE_MOCK = orig_mock
     return captured["lines"]
 
 

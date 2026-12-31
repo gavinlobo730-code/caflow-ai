@@ -48,11 +48,11 @@ ReportName = Literal["ledger", "trial-balance", "cash-flow", "ar-ageing", "ap-ag
                      "schedule-iii-trend", "budget-vs-actuals", "schedule-iii"]
 
 
-# The privileged client, or None with no database (mock/dev).
+# The privileged client, or None with no database.
 #
 # Every route here is rbac()-gated and reads only; this is the same choice
 # `routers/accounting._prod_db` makes for the reports it serves.
-_prod_db = db_provider.service_db_or_none
+_prod_db = db_provider.service_db
 
 
 @router.get("/{report}")
@@ -84,11 +84,6 @@ def export_report(
         if problem:
             raise HTTPException(status_code=422, detail=problem)
     db = _prod_db()
-    if db is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Exports are built from the live books and are unavailable "
-                   "without the database.")
     from routers.accounting import _reporting_service
     try:
         out = exports.export_report(

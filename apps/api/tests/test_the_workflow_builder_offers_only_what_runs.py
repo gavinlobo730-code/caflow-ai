@@ -18,8 +18,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from services import workflow_starters as starters
+from tests import stores as tables
 
 API = pathlib.Path(__file__).resolve().parents[1]
+ITS_CLIENTS = {"firm-1": ["c-1"]}
 _USER = {"auth_user_id": "u-partner", "id": "u-partner", "firm_id": "firm-1", "email": "partner@test.example",
          "role": "Partner"}
 
@@ -135,11 +137,10 @@ def client():
 
 @pytest.fixture(autouse=True)
 def _clean_workflow_state(monkeypatch):
-    from repositories import workflow_repository as wr
     from repositories import client_repository
     monkeypatch.setattr(client_repository.client_repo, "find_by_id",
-                        lambda cid, fid=None: {"id": cid, "firm_id": _USER["firm_id"]})
-    stores = (wr.MOCK_TEMPLATES, wr.MOCK_STEPS, wr.MOCK_INSTANCES)
+                        lambda cid, firm_id=None, **_k: {"id": cid, "firm_id": _USER["firm_id"]})
+    stores = (tables.WORKFLOW_TEMPLATES, tables.WORKFLOW_STEPS, tables.WORKFLOW_INSTANCES)
     snapshots = [list(s) for s in stores]
     for s in stores:
         s.clear()
@@ -155,7 +156,9 @@ def _options(client) -> dict:
     return r.json()["data"]
 
 
-def test_the_options_are_the_live_triggers_the_steps_and_the_six_starters(client):
+def test_the_options_are_the_live_triggers_the_steps_and_the_six_starters(client, monkeypatch):
+    from services import workflow_ai_steps
+    monkeypatch.setattr(workflow_ai_steps, "may_read_clients", lambda firm_id: True)      # a firm whose AI reads its clients is offered every step
     data = _options(client)
     assert [t["key"] for t in data["triggers"]] == list(starters.LIVE_TRIGGERS)
     assert [k["key"] for k in data["step_kinds"]] == [k for k, _ in starters.STEP_KINDS]
@@ -189,7 +192,9 @@ def test_an_archived_workflow_is_hidden_paused_and_never_started_and_comes_back_
     assert tid not in {t["id"] for t in client.get("/api/workflows/templates").json()["data"]["templates"]}
     assert tid in {t["id"] for t in client.get("/api/workflows/templates?include_archived=true").json()["data"]["templates"]}
     assert client.post(f"/api/workflows/templates/{tid}/toggle").status_code == 409
-    run = client.post(f"/api/workflows/templates/{tid}/trigger", json={"client_id": "c-1"}).json()["data"]
+    answered = client.post(f"/api/workflows/templates/{tid}/trigger", json={"client_id": "c-1"})
+    assert answered.status_code == 200, answered.text
+    run = answered.json()["data"]
     assert run["instances_started"] == 0 and run["instances"][0]["reason"] == "archived"
 
     restored = client.post(f"/api/workflows/templates/{tid}/restore")
@@ -249,8 +254,7 @@ def test_a_new_firm_starts_with_the_starters_paused_and_a_failure_does_not_stop_
     create = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "create_firm")
     guarded = [t for t in ast.walk(create) if isinstance(t, ast.Try) and "workflow_starters.install" in ast.unparse(t)]
     assert len(guarded) == 1 and guarded[0].handlers, "the starters are not installed at sign-up, or a failure there would stop it"
-    from repositories import workflow_repository as wr
-    monkeypatch.setattr(wr, "MOCK_TEMPLATES", [])
-    monkeypatch.setattr(wr, "MOCK_STEPS", [])
+    tables.WORKFLOW_TEMPLATES.hold([])
+    tables.WORKFLOW_STEPS.hold([])
     installed = starters.install("firm-new", "u-1")
     assert len(installed) == 6 and not any(t["is_active"] for t in installed) and starters.install("firm-new", "u-1") == []

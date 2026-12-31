@@ -29,6 +29,7 @@ import routers.memory_intelligence as mem
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_CLIENTS = {FIRM: [MINE]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "role": "executive"}
 PARTNER = {"id": "p1", "firm_id": FIRM, "auth_user_id": "ap", "role": "partner"}
 

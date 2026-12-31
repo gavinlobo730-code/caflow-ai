@@ -42,9 +42,7 @@ CALLER = {"firm_id": FIRM, "id": "u", "auth_user_id": "auth-1", "email": "p@f.te
 def world(monkeypatch):
     db = FakeDB()
     monkeypatch.setattr(practice, "_db", lambda: db)
-    monkeypatch.setattr(practice, "_USE_MOCK", False)
     monkeypatch.setattr(ics, "_db", lambda: db)
-    monkeypatch.setattr(ics, "_USE_MOCK", False)
     db.seed("firms", {"id": FIRM, "pan": "AAAPL1234C", "internal_client_id": PRACTICE})
     db.seed("firms", {"id": OTHER_FIRM, "pan": "BBBPL1234C", "internal_client_id": "PRACTICE-B"})
     base = {"pan": "AAAPL1234C", "gstin": None, "state": "Maharashtra", "state_code": "27"}

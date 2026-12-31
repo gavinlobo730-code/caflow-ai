@@ -147,7 +147,6 @@ def world(monkeypatch):
                       "status": "active", "created_at": BORN, "deleted_at": None})
     db.seed("users", {"id": "u-x1", "firm_id": OTHER, "email": "x1@r.in", "is_active": True,
                       "status": "active", "created_at": BORN, "deleted_at": None})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_db", lambda: db)
     return db
 
@@ -323,8 +322,8 @@ def test_a_table_that_cannot_be_read_leaves_one_step_unknown_and_the_rest_intact
     assert out["unreadable"] == ["first_statement"] and out["visible"] is True
 
 
-def test_without_a_database_every_step_is_unknown_and_the_card_is_hidden(monkeypatch):
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
+def test_with_no_answer_from_the_database_every_step_is_unknown_and_the_card_is_hidden(monkeypatch):
+    monkeypatch.setattr(svc, "_db", lambda: None)
     out = svc.first_run(FIRM)
     assert out["unreadable"] == list(rule.STEP_IDS) and out["visible"] is False
 

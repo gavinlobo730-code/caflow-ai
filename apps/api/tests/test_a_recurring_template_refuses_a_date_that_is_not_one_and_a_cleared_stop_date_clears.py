@@ -18,6 +18,9 @@ import pytest
 from pydantic import ValidationError
 
 from routers.recurring_purchase_bills import RecurringBillLineIn, RecurringBillTemplateIn, RecurringBillTemplateUpdateIn
+from tests import stores
+
+ITS_ROWS = {"chart_of_accounts": [{"id": "ACC-CR", "firm_id": "F1", "client_id": None}, {"id": "ACC-DR", "firm_id": "F1", "client_id": None}]}
 
 
 def _template(**over):
@@ -72,9 +75,9 @@ def test_an_update_models_stop_date_is_judged_as_the_create_models_is():
 @pytest.fixture
 def _journals():
     from services import recurring_journal_service as svc
-    svc.MOCK_JOURNAL_TEMPLATES.clear()
+    stores.RECURRING_JOURNAL_TEMPLATES.clear()
     yield svc
-    svc.MOCK_JOURNAL_TEMPLATES.clear()
+    stores.RECURRING_JOURNAL_TEMPLATES.clear()
 
 
 def _journal(svc, **over):

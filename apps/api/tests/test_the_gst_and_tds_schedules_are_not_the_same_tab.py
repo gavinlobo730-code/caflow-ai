@@ -54,6 +54,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "firm-apex"
 CLIENT = "client-apex"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 PARTNER = {"id": "u1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test"}
 
 

@@ -27,6 +27,8 @@ from services import email_outbox_service as outbox
 from services import email_service
 from services import practice_mail_service as mail
 from tests._schema_checked_db import SchemaCheckedDB
+from tests import stores
+from tests._memory_outbox import MemoryOutboxStore
 
 P = "00000000-0000-4000-8000-0000000158"
 FIRM, CLIENT, RUN, DRAFT = f"{P}f1", f"{P}c1", f"{P}a1", f"{P}a2"
@@ -55,8 +57,7 @@ class _World:
                                   _employee(ESHA, "Esha", None)],
             "clients": [{"id": CLIENT, "firm_id": FIRM, "client_name": "Acme Traders", "legal_name": "Acme Traders LLP", "email": "hr@acme.in"}],
         })
-        monkeypatch.setattr(svc, "_USE_MOCK", False)
-        monkeypatch.setattr(svc, "_db", lambda: self.db)
+        stores.serve(self.db, monkeypatch)
         monkeypatch.setattr(svc, "ist_today", lambda: self.today)
         monkeypatch.setattr(mail, "mail_enabled", lambda: self.on)
         monkeypatch.setattr(outbox, "queueing_enabled", lambda: False)
@@ -67,25 +68,14 @@ class _World:
             return to not in self.fail
         monkeypatch.setattr(email_service, "_send", _send)
 
-        # The mail log is read by this service from the database and written by the mail door in mock mode: one list, seen by both.
-        real = self.db.table
-
-        def table(name):
-            if name == "practice_email_log":
-                self.db.rows[name] = [dict(r) for r in mail.MOCK_LOG]
-            return real(name)
-        self.db.table = table
-
     def states(self):
         return {r["name"]: r["state"] for r in svc.standing(FIRM, RUN)["rows"]}
 
 
 @pytest.fixture()
 def world(monkeypatch):
-    mail.reset_mock_stores()
-    outbox.set_store(outbox.MemoryOutboxStore())
+    outbox.set_store(MemoryOutboxStore())
     yield _World(monkeypatch)
-    mail.reset_mock_stores()
     outbox.set_store(None)
 
 
@@ -147,7 +137,7 @@ def test_the_switch_the_window_and_an_unreleased_run_send_nothing_and_say_why(wo
     draft = svc.send(FIRM, DRAFT)
     assert draft["why_not"] == svc.NOT_RELEASED and draft["rows"] == []
     assert svc.standing("another-firm", RUN) is None and svc.send("another-firm", RUN) is None
-    assert world.sent == [] and mail.MOCK_LOG == []
+    assert world.sent == [] and stores.PRACTICE_EMAIL_LOG == []
 
 
 def test_a_second_press_while_the_first_is_sending_sends_nothing(world):
@@ -186,7 +176,7 @@ def test_a_queued_mail_is_asked_about_again_before_it_goes(world):
 
 def test_the_routes_answer_for_a_run_in_reach_and_record_who_looked(world, monkeypatch):
     seen = []
-    monkeypatch.setattr(payroll, "_db", lambda: world.db)
+    stores.serve(world.db, monkeypatch)
     monkeypatch.setattr(payroll, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(payroll.personal_data_access, "record", lambda user, **k: seen.append(k["route"]))
     assert payroll.payslip_emails(RUN, current_user=WRITER)["data"]["to_send"] == 2

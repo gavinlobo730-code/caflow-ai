@@ -37,6 +37,12 @@ import routers.recurring_invoices
 import routers.sales_invoices
 import routers.vendors
 from routers.recurring_invoices import RecurringLineIn, RecurringTemplateIn, RecurringTemplateUpdateIn
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["c1"]}
+ITS_ROWS = {"customers": [{"id": "cu1", "firm_id": "F1", "client_id": "c1"}], "service_catalogue": [{"id": "sc1", "firm_id": "F1", "client_id": "c1"}]}
+
+
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test", "auth_user_id": "auth-partner"}
 INDIA_TODAY = date(2026, 10, 9)
@@ -211,7 +217,6 @@ def test_an_edit_that_clears_the_stop_date_clears_it_through_the_door_and_one_th
     """The route dumps the body with `exclude_unset`, so a stop date the screen cleared (it sends null) arrives as an explicit None and one the edit does not mention is not in the dump at all.
     The model and the service are tested apart above; this holds the link between them, which was a comment until the independent read of the server half found the route could be changed to
     `exclude_none` with every test still green."""
-    import services.recurring_invoice_service as rec
     line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18}
     body = dict(client_id="c1", customer_id="cu1", title="t", frequency="monthly", start_date="2026-11-01", end_date="2027-10-31", lines=[line])
     created = client.post("/api/recurring-invoices", json=body)
@@ -230,13 +235,12 @@ def test_an_edit_that_clears_the_stop_date_clears_it_through_the_door_and_one_th
         r = put({"start_date": ""})
         assert r.status_code == 422 and "start_date must be a date written YYYY-MM-DD." in r.text, "a blank first day is refused on an edit, not dropped"
     finally:
-        rec.MOCK_RECURRING_TEMPLATES[:] = [t for t in rec.MOCK_RECURRING_TEMPLATES if t.get("id") != template_id]
+        stores.RECURRING_INVOICE_TEMPLATES[:] = [t for t in stores.RECURRING_INVOICE_TEMPLATES if t.get("id") != template_id]
 
 
 def test_a_manual_run_for_a_day_that_is_not_one_is_a_422_naming_the_field_and_a_blank_is_today(client):
     """`as_of` was a bare query string handed to the date parser: a 500 for a script (the screen never sends one). The caller's access is asked FIRST (a template that is not theirs is a 404
     before the day is judged: `tests/test_recurring_client_scope.py` holds that order for every template route, and a first version of the fix judged the day before it and broke it)."""
-    import services.recurring_invoice_service as rec
     line = {"service_catalogue_id": "sc1", "description": "Bookkeeping", "quantity": 1, "rate_paise": 500_000, "gst_rate_percent": 18}
     # The template starts in 2099, so the blank-day run below (which is for the REAL today) has nothing due and generates nothing, whatever day the suite runs on: a first version started it on
     # 1 November 2026, and run on or after that day it left a draft invoice and a run row in the mock stores (found by the independent read of the eighteenth slice's last edits).
@@ -256,4 +260,4 @@ def test_a_manual_run_for_a_day_that_is_not_one_is_a_422_naming_the_field_and_a_
         r = client.post("/api/recurring-invoices/no-such-template/run", params={"as_of": "soon"})
         assert r.status_code == 404, f"the day was judged before the caller's access ({r.status_code}: {r.text})"
     finally:
-        rec.MOCK_RECURRING_TEMPLATES[:] = [t for t in rec.MOCK_RECURRING_TEMPLATES if t.get("id") != template_id]
+        stores.RECURRING_INVOICE_TEMPLATES[:] = [t for t in stores.RECURRING_INVOICE_TEMPLATES if t.get("id") != template_id]

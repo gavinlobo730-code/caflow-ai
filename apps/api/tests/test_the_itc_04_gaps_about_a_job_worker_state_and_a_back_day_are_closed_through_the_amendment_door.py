@@ -227,7 +227,6 @@ def test_a_job_workers_state_is_audited_with_what_it_was_and_what_it_is(db, monk
     ch = _challan(db, "JW/036", place="27")
     _line(db, ch)
     events = []
-    monkeypatch.setattr(route, "_mock", lambda: False)
     monkeypatch.setattr(route, "_db", lambda: db)
     monkeypatch.setattr(route, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: events.append((a, k)))
@@ -246,7 +245,6 @@ def test_a_back_day_given_to_a_challan_that_had_none_is_audited_with_what_it_was
     ch = _challan(db, "JW/037", status="received_back", goods_kind=TOOLS)
     _line(db, ch)
     events = []
-    monkeypatch.setattr(route, "_mock", lambda: False)
     monkeypatch.setattr(route, "_db", lambda: db)
     monkeypatch.setattr(route, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: events.append((a, k)))

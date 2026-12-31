@@ -73,7 +73,6 @@ def test_a_share_is_the_bills_own_credit_and_the_rest_is_at_a_rate():
 def db(monkeypatch):
     d = FakeDB()
     wire_e2e(monkeypatch, d, [route])
-    monkeypatch.setattr(route, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "privileged_for", lambda x: x)
     monkeypatch.setattr(route, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(route.period_validation_service, "validate_posting_date", lambda *a, **k: None)

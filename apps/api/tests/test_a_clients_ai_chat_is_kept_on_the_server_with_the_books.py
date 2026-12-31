@@ -14,12 +14,12 @@ from __future__ import annotations
 import httpx
 import pytest
 
-import repositories.ai_copilot_repository as repo_mod
 import routers.ai_copilot_v2 as convs_router
 from domain.ai.client_brief import build_books_brief
-from repositories.ai_copilot_repository import MOCK_CONVERSATIONS, MOCK_MESSAGES, ai_copilot_repo
+from repositories.ai_copilot_repository import ai_copilot_repo
 from routers import assistant as assistant_router
 import tests.test_an_ai_answer_comes_from_the_configured_model_or_says_why_not as model_test
+from tests import stores
 
 # The stand-in Groq and the test app are the model test's own fixtures, taken by name so pytest finds them here.
 PARTNER = model_test.PARTNER
@@ -27,21 +27,21 @@ groq = model_test.groq
 client = model_test.client
 
 CLIENT = "client-1"
+ITS_CLIENTS = {"firm-1": [CLIENT]}
 
 
 @pytest.fixture(autouse=True)
 def store(monkeypatch):
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", True)
-    convs, msgs = list(MOCK_CONVERSATIONS), list(MOCK_MESSAGES)
-    MOCK_CONVERSATIONS.clear()
-    MOCK_MESSAGES.clear()
+    convs, msgs = list(stores.AI_CONVERSATIONS), list(stores.AI_MESSAGES)
+    stores.AI_CONVERSATIONS.clear()
+    stores.AI_MESSAGES.clear()
     import core.authz as authz
     monkeypatch.setattr(authz, "assert_client_access", lambda user, cid: None)
     monkeypatch.setattr(assistant_router, "_client_brief", lambda cid, user: None)
     monkeypatch.setattr(assistant_router, "_books_brief", lambda cid, user: "BOOKS: net profit Rs 13,67,200.00")
     yield
-    MOCK_CONVERSATIONS[:] = convs
-    MOCK_MESSAGES[:] = msgs
+    stores.AI_CONVERSATIONS[:] = convs
+    stores.AI_MESSAGES[:] = msgs
 
 
 def _ask(client, question, conversation_id=None, history=None):
@@ -86,7 +86,7 @@ def test_another_members_chat_or_another_clients_is_not_found(groq, client):
 def test_a_model_failure_leaves_no_empty_chat(groq, client):
     groq.respond = lambda req: httpx.Response(401, json={"error": {"message": "bad key"}})
     assert _ask(client, "What is the profit?").status_code != 200
-    assert MOCK_CONVERSATIONS == [] and MOCK_MESSAGES == []
+    assert stores.AI_CONVERSATIONS == [] and stores.AI_MESSAGES == []
 
 
 def test_a_general_question_keeps_no_chat_and_returns_the_answer_alone(groq, client):
@@ -95,7 +95,7 @@ def test_a_general_question_keeps_no_chat_and_returns_the_answer_alone(groq, cli
     assert data["answer"] == "GSTR-1 is due on the 11th." and set(data) == {"answer", "law"}
     # The model named no passage it was shown, so none is put under its answer and the answer says so (POST-C-025).
     assert data["law"]["quotations"] == [] and "nothing is quoted" in data["law"]["note"]
-    assert MOCK_CONVERSATIONS == []
+    assert stores.AI_CONVERSATIONS == []
 
 
 def test_the_chat_list_can_be_read_for_one_client():

@@ -51,7 +51,6 @@ class _Db:
 
 @pytest.fixture(autouse=True)
 def _enforced(monkeypatch):
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda _u: {"c-mine"})
 
 

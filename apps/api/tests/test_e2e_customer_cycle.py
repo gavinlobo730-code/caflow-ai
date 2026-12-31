@@ -34,7 +34,6 @@ def _setup(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [cu, si, rc, cs, rs, col])
     monkeypatch.setattr(cs, "_db", lambda: db)
-    monkeypatch.setattr(col, "_USE_MOCK", False)
     monkeypatch.setattr(col, "_dispatch_invoice_reminder", lambda *a, **k: True)  # stub email transport
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "gstin": "27ABCDE1234F1Z5"})
     seed_standard_coa(db, FIRM, "CLI")
@@ -112,10 +111,8 @@ def test_f7_journal_failure_does_not_settle_ar(monkeypatch):
     # Simulate a GL posting failure (e.g. a missing Chart-of-Accounts account).
     # R2.12: create_receipt_core's atomic path (services.receipt_service.
     # _settle_receipt_via_atomic_rpc) resolves accounts via
-    # phase2_journal_service.receipt_journal_lines -> _find_account directly,
-    # not via journal_for_receipt (which the pre-atomicity fallback path still
-    # uses) — mocking _find_account itself simulates the failure identically
-    # for either code path.
+    # phase2_journal_service.receipt_journal_lines -> _find_account, so
+    # breaking _find_account is a missing account as the receipt meets it.
     import services.phase2_journal_service as pjs
 
     def _boom(*_a, **_k):

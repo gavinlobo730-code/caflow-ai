@@ -8,7 +8,6 @@ that moves an obligation, if the person may move obligations and the lifecycle a
 from __future__ import annotations
 
 import logging
-import os
 import uuid
 from typing import Optional
 
@@ -16,7 +15,6 @@ from domain.practice import obligation_stages as stages
 from services import obligation_stage_lists_service as lists
 
 _logger = logging.getLogger("caflow.obligation_work")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 #: The task source a compliance family maps to (migration 003's CHECK); any other family is 'Manual'.
 _SOURCE = {"GST": "GST", "TDS": "TDS", "Income Tax": "Income Tax", "MCA": "MCA"}
@@ -26,10 +24,6 @@ _CLOSED = ("completed", "cancelled")
 
 def linked_open_task(firm_id: str, record_id: str) -> Optional[dict]:
     """The open task that works this obligation, if there is one."""
-    if _USE_MOCK:
-        from repositories.task_repository import MOCK_TASKS
-        return next((t for t in MOCK_TASKS if t.get("firm_id") == firm_id and t.get("compliance_record_id") == record_id
-                     and not t.get("deleted_at") and t.get("status") not in _CLOSED), None)
     from core import db_provider
     rows = (db_provider.service_db().table("tasks")
             .select("id, title, status, assignee_id, due_date, client_id, compliance_record_id")
@@ -43,10 +37,6 @@ def linked_open_tasks(firm_id: str, record_ids: list[str]) -> dict[str, dict]:
     ids = [str(r) for r in record_ids if r]
     if not ids:
         return {}
-    if _USE_MOCK:
-        from repositories.task_repository import MOCK_TASKS
-        return {t["compliance_record_id"]: t for t in MOCK_TASKS if t.get("firm_id") == firm_id
-                and t.get("compliance_record_id") in ids and not t.get("deleted_at") and t.get("status") not in _CLOSED}
     from core import db_provider
     from core.db_paging import fetch_all
     db = db_provider.service_db()

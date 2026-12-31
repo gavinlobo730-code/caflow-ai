@@ -11,6 +11,7 @@ import pytest
 from unittest.mock import patch
 
 FIRM_A = "firm-001"
+ITS_CLIENTS = {FIRM_A: ["c-001"]}
 FIRM_B = "firm-999"
 USER_A = {"auth_user_id": "dev-user", "firm_id": FIRM_A, "role": "Partner"}
 USER_B = {"auth_user_id": "dev-user2", "firm_id": FIRM_B, "role": "Partner"}

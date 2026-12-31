@@ -59,7 +59,7 @@ EVERY READ HERE IS PAGED, AND A LIST OF RUNS IS SENT IN PIECES (POST-A-535)
     sums as one JSON document each, so what crosses the wire is the size of the
     ANSWER and not of the payroll. The route still narrows the runs to the
     caller's clients first and hands the database the run ids it may answer for.
-    THE PYTHON PATH BELOW IS KEPT, not replaced: mock mode and local dev have no
+    THE PYTHON PATH BELOW IS KEPT, not replaced: the tests' in-memory databases have no
     such function, and a database that has not applied 779 yet (or answers it
     wrongly) must still answer, so a missing or failing function is reported
     (`capture_soft_failure`) and the same figures are added up here from the
@@ -82,7 +82,7 @@ _EMPLOYEE_SUM_KEYS = ("gross_paise", "net_paise", "tds_paise", "pt_paise", "pf_e
 
 
 def _from_the_database(db, label: str, firm_id: str, call: Callable) -> Optional[list]:
-    """The database function's answer, or None when there is none to ask (mock mode, a database without migration 779) or it failed.
+    """The database function's answer, or None when there is none to ask (a test double, a database without migration 779) or it failed.
 
     `call` takes the privileged client and returns the builder of the function call, so the function's NAME is a literal at its call site
     (the schema checks read the quoted name in each such call, and a name passed through a variable is one nothing checks).

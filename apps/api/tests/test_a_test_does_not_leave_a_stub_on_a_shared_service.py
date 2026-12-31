@@ -75,7 +75,7 @@ def _offenders() -> tuple[int, list[str]]:
 
 def test_the_rule_reads_the_methods_off_the_class_and_the_tests_off_the_directory():
     seen, _ = _offenders()
-    assert {"journal_for_depreciation", "journal_for_asset_disposal", "journal_for_receipt", "_create_journal"} <= METHODS
+    assert {"journal_for_depreciation", "journal_for_asset_disposal", "receipt_journal_lines", "_create_journal"} <= METHODS
     assert seen > 500, "the scan is not reading the tests"
 
 

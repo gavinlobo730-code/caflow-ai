@@ -35,7 +35,6 @@ def world(monkeypatch):
     import services.portal_access_service as pas
     db = FakeDB()
     wire_e2e(monkeypatch, db, [pa])
-    monkeypatch.setattr(pas, "_USE_MOCK", False)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "portal_enabled": False})
     sent: list[tuple[str, str]] = []
     monkeypatch.setattr(pas, "_send_invite_email", lambda email, client_id, firm_id, token: sent.append((email, token)))

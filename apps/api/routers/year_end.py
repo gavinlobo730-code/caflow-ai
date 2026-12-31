@@ -2,7 +2,6 @@
 Year End Engagements router — CRUD for year-end engagements with status transitions.
 Status flow: draft → in_review → approved → locked
 """
-import os
 import uuid
 from datetime import datetime, timezone
 from typing import Annotated, Any, Optional
@@ -15,7 +14,6 @@ from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client, filter_by_client
 from models.fy import FYLabel, OptionalFYLabel
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 router = APIRouter(prefix="/year-end", tags=["year-end"])
 
@@ -55,11 +53,6 @@ def _assert_engagement_scope(current_user: dict, engagement_id: str) -> dict:
     # fix already applied across this sweep.
     """
     firm_id = current_user["firm_id"]
-    if _USE_MOCK:
-        eng = _MOCK_ENGAGEMENTS.get(engagement_id)
-        if not eng or eng["firm_id"] != firm_id or not can_access_client(current_user, eng.get("client_id")):
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        return eng
 
     from core.supabase_client import get_supabase
     db: Any = get_supabase()
@@ -85,8 +78,6 @@ def _assert_engagement_scope(current_user: dict, engagement_id: str) -> dict:
 
 
 # ── Mock store (in-memory, for dev/test) ─────────────────────────────────────
-
-_MOCK_ENGAGEMENTS: dict[str, dict] = {}
 
 # Going from "locked" back to "approved" reverses a Partner's finalisation and reopens the client's financial year for posting, so
 # `year_end_reviews.reopen` is Partner-only and must be told why.
@@ -117,24 +108,6 @@ def create_engagement(
     firm_id = current_user["firm_id"]
     fy_start, fy_end = _parse_financial_year(data.financial_year)
     now = datetime.now(timezone.utc).isoformat()
-
-    if _USE_MOCK:
-        eid = str(uuid.uuid4())
-        engagement = {
-            "id": eid,
-            "firm_id": firm_id,
-            "client_id": data.client_id,
-            "financial_year": data.financial_year,
-            "fy_start": fy_start,
-            "fy_end": fy_end,
-            "engagement_name": data.engagement_name or f"Year End {data.financial_year}",
-            "status": "draft",
-            "created_at": now,
-            "updated_at": now,
-            "created_by": current_user.get("auth_user_id"),
-        }
-        _MOCK_ENGAGEMENTS[eid] = engagement
-        return api_response(True, engagement)
 
     from core.supabase_client import get_supabase
     db: Any = get_supabase()
@@ -167,16 +140,6 @@ def list_engagements(
         assert_client_access(current_user, client_id)
     firm_id = current_user["firm_id"]
 
-    if _USE_MOCK:
-        results = [
-            e for e in _MOCK_ENGAGEMENTS.values()
-            if e["firm_id"] == firm_id
-            and (not client_id or e["client_id"] == client_id)
-            and (not financial_year or e["financial_year"] == financial_year)
-        ]
-        results = filter_by_client(current_user, results)
-        return api_response(True, results)
-
     from core.supabase_client import get_supabase
     db: Any = get_supabase()
     q = db.table("year_end_engagements").select("*").eq("firm_id", firm_id)
@@ -197,14 +160,6 @@ def get_engagement(
     # M2 audit finding: row-addressed by engagement_id, resolved by firm_id
     # alone with no check that the caller is assigned to its client.
     row = _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        detail = {
-            **row,
-            "checklist_completion_pct": 0,
-            "adjustment_count": 0,
-        }
-        return api_response(True, detail)
 
     from core.supabase_client import get_supabase
     db: Any = get_supabase()
@@ -285,11 +240,6 @@ def record_engagement_udin(
         "udin_recorded_at": recorded_at,
         "udin_recorded_by": recorded_by,
     }
-
-    if _USE_MOCK:
-        eng.update(patch)
-        eng["updated_at"] = now
-        return api_response(True, eng)
 
     from core.supabase_client import get_supabase
     db: Any = get_supabase()

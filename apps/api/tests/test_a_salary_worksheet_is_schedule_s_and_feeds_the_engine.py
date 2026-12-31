@@ -46,6 +46,7 @@ from domain.income_tax import schedule_s as ss
 from domain.income_tax.itr_engine import HRADetails, ITRComputeRequest, itr_engine
 from routers import income_tax_worksheets as wsr
 from services import income_tax_worksheet_service as svc
+from tests import stores
 
 FY = "2025-26"
 FIRM = "f1"
@@ -82,10 +83,8 @@ def run(employers=EMPLOYERS, *, new=False, hra=HRA):
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    svc._reset_mock_state()
     monkeypatch.setattr(wsr, "assert_client_access", lambda u, c: None)
     yield
-    svc._reset_mock_state()
 
 
 # ══ the blocks ═══════════════════════════════════════════════════════════════
@@ -338,7 +337,7 @@ def test_the_regime_is_recomputed_on_every_read_and_never_stored():
     _save(new=False)
     assert _read(new=False)["result"]["income_chargeable_paise"] == rs(1_427_600)
     assert _read(new=True)["result"]["income_chargeable_paise"] == rs(1_605_000)
-    stored = str(svc._MOCK_ROWS[(FIRM, CLIENT, FY, "salary")]["payload_json"])
+    stored = str(stores.INCOME_TAX_WORKSHEETS[(FIRM, CLIENT, FY, "salary")]["payload_json"])
     assert "income_chargeable" not in stored and "standard_deduction" not in stored
 
 
@@ -352,7 +351,7 @@ def test_a_malformed_tan_or_kind_is_a_422_naming_the_field():
     with pytest.raises(HTTPException) as e:
         _save(bad)
     assert e.value.status_code == 422 and "kind" in e.value.detail
-    assert (FIRM, CLIENT, FY, "salary") not in svc._MOCK_ROWS
+    assert (FIRM, CLIENT, FY, "salary") not in stores.INCOME_TAX_WORKSHEETS
 
 
 def test_a_negative_amount_or_an_unknown_field_is_refused_at_the_door():

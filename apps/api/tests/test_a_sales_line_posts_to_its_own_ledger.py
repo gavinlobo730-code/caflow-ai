@@ -123,7 +123,6 @@ def test_the_bulk_route_hands_every_invoice_the_same_memory(monkeypatch):
     seen = []
     monkeypatch.setattr(si, "_create_invoice_core", lambda data, user, bulk_cache=None: seen.append(bulk_cache["income_ledgers"]) or {"id": data["invoice_no"], "lines": []})
     rows = [{"client_id": CLIENT, "customer_id": "cu1", "invoice_no": f"INV-{n}", "invoice_date": "2026-06-01", "lines": [{"description": "x", "rate_paise": 1, "service_catalogue_id": "i"}]} for n in (1, 2)]
-    monkeypatch.setattr(si, "_USE_MOCK", True)
     monkeypatch.setattr(si, "_assert_batch_scope", lambda user, clients: None)
     si.bulk_create_invoices(si._BulkInvoicesIn(invoices=rows), current_user={"id": "u", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a", "email": "p@firm.test"})
     assert len(seen) == 2 and seen[0] is seen[1]
@@ -187,7 +186,6 @@ def _posted(monkeypatch, kind: str, rows: list, **header) -> list:
     db = SchemaCheckedDB({table: [{fk: "d1", **r} for r in rows]})
     captured: dict = {}
     keys = {"revenue": SALES, "ar": "a-ar", "gst_cgst": "a-cgst", "gst_sgst": "a-sgst", "gst_igst": "a-igst"}
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(pjs.Phase2JournalService, "_find_account", lambda self, db, f, c, pattern, system_key=None: keys[system_key])
     monkeypatch.setattr(pjs.Phase2JournalService, "_party_name", lambda self, *a, **k: "Acme")
@@ -267,7 +265,6 @@ def test_an_edit_asks_only_about_a_ledger_it_changes():
 
 def test_an_items_ledger_is_asked_about_and_none_is_not():
     income_ledger.assert_usable(_db(), FIRM, CLIENT, EXPORT)
-    income_ledger.assert_usable(None, FIRM, CLIENT, "anything")
     income_ledger.assert_usable(_db(), FIRM, CLIENT, None)
     with pytest.raises(HTTPException) as e:
         income_ledger.assert_usable(_db(), FIRM, CLIENT, RENT)

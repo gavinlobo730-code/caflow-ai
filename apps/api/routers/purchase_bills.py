@@ -4,7 +4,6 @@ IT Act Section 194I: TDS on rent.
 IT Act Section 194J: TDS on professional/technical fees.
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
-import os
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -68,7 +67,6 @@ from services import personal_data_access
 # per-payee-type rates, thresholds, aggregate limbs and a verified flag per FY.
 # A flat map cannot express any of those.
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.purchase_bills")
 
 
@@ -97,9 +95,6 @@ def _bill_owner(current_user: dict, bill_id: str) -> tuple[bool, Optional[str]]:
     still the right answer to "may this caller act on it"; whether the row is
     actionable stays each handler's own decision.
     """
-    if _USE_MOCK:
-        bill = next((b for b in MOCK_PURCHASE_BILLS if b.get("id") == bill_id), None)
-        return (bill is not None, bill.get("client_id") if bill else None)
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("purchase_bills").select("client_id")
             .eq("id", bill_id).eq("firm_id", current_user.get("firm_id"))
@@ -115,12 +110,8 @@ def _assert_bill_scope(current_user: dict, bill_id: str) -> Optional[str]:
     """
     found, client_id = _bill_owner(current_user, bill_id)
     if not found:
-        # Mock mode: several handlers answer from a stub without touching
-        # MOCK_PURCHASE_BILLS, so a missing row means "nothing to scope", not
-        # "denied" — each handler still raises its own 404. Real enforcement
-        # runs when SUPABASE_URL is set, the only mode with assignments.
-        if _USE_MOCK:
-            return None
+        # A missing row means "nothing to scope", not "denied": each handler
+        # still raises its own 404.
         raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
     assert_client_access(current_user, client_id, detail=f"Purchase bill {bill_id} not found")
     return client_id
@@ -130,8 +121,8 @@ def _assert_body_client_is_the_bills(bill_client: Optional[str], body_client: Op
     """404, in the missing-bill words, when the client the BODY names is not the client the bill belongs to (POST-A-338).
 
     `_assert_bill_scope` proves the caller may act on the bill's client and `assert_client_access` proves they may act on the body's,
-    and a caller who reaches both could record a charge under one client against the other's bill. `bill_client` is None in mock
-    mode, where there is no bill to compare."""
+    and a caller who reaches both could record a charge under one client against the other's bill. `bill_client` is None where the
+    bill was not found, and there is nothing to compare."""
     if bill_client is not None and body_client is not None and str(bill_client).lower() != str(body_client).lower():
         raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
 
@@ -147,16 +138,7 @@ def _assert_batch_scope(current_user: dict, client_ids) -> None:
         assert_client_access(current_user, client_id)
 
 
-
-
 router = APIRouter(prefix="/api/purchase-bills", tags=["purchase_bills"])
-
-# ---------------------------------------------------------------------------
-# Mock stores
-# ---------------------------------------------------------------------------
-MOCK_PURCHASE_BILLS: list[dict] = []
-MOCK_PURCHASE_BILL_LINES: list[dict] = []
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -217,18 +199,6 @@ def list_purchase_bills(
     from_date = query_day(from_date, "from_date")
     to_date = query_day(to_date, "to_date")
     try:
-        if _USE_MOCK:
-            result = [b for b in MOCK_PURCHASE_BILLS if b["client_id"] == client_id and not b.get("deleted_at")]
-            if vendor_id:
-                result = [b for b in result if b.get("vendor_id") == vendor_id]
-            if status:
-                result = [b for b in result if b.get("status") == status]
-            if from_date:
-                result = [b for b in result if b.get("bill_date", "") >= from_date]
-            if to_date:
-                result = [b for b in result if b.get("bill_date", "") <= to_date]
-            result = result[offset:offset + limit]
-            return api_response(True, result)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -349,10 +319,6 @@ def probe_near_duplicates(
     `/tds-preview` a POST.
     """
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        # Nothing to compare against. An empty list would read as "checked and
-        # clean", which is a stronger claim than mock mode can make.
-        return api_response(True, {"checked": False, "near_duplicates": []})
     try:
         from core.supabase_client import get_supabase
         found = _near_duplicates(
@@ -390,10 +356,6 @@ def vendor_history(
     identifier — unlike `/near-duplicates`, which takes an invoice number.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        # Nothing to learn from. An empty answer would read as "checked, and
-        # there is no history", which is a stronger claim than mock mode can make.
-        return api_response(True, {"checked": False})
     try:
         from core.supabase_client import get_supabase
         from services import purchase_history_service
@@ -454,7 +416,7 @@ def preview_purchase_bill_tds(
             # aggregate — the same reason update_purchase_bill passes it.
             exclude_bill_id=exclude_bill_id,
             is_reverse_charge=bool(body.get("is_reverse_charge", False)),
-            owner=ItemOwner(None if _USE_MOCK else db, firm_id, body["client_id"]),
+            owner=ItemOwner(db, firm_id, body["client_id"]),
             **_own_month_of_a_late_rent_bill(body, vendor, {k: body.get(k) for k in ("rent_month_from", "rent_month_count")}),
             tds_exchange_rate=body.get("tds_exchange_rate"), tds_exchange_rate_date=body.get("tds_exchange_rate_date"),
             printed=body.get("printed"),
@@ -531,7 +493,7 @@ def _duplicate_bill_id(db, client_id: str, vendor_id: str,
     return. tests/test_no_duplicate_purchase_bill.py holds them together.
     """
     key = (bill_no or "").strip().lower()
-    if db is None or not key or not client_id or not vendor_id:
+    if not key or not client_id or not vendor_id:
         return None
     try:
         rows = (db.table("purchase_bills")
@@ -558,7 +520,7 @@ def _near_duplicates(db, client_id: str, vendor_id: str, *, bill_no,
     bills on one day are lawful and common. A failed lookup returns nothing:
     a warning that could not be computed must never block a legitimate bill.
     """
-    if db is None or not client_id or not vendor_id:
+    if not client_id or not vendor_id:
         return []
     try:
         rows = (db.table("purchase_bills")
@@ -804,8 +766,8 @@ def _compute_bill_lines_and_totals(
     # unbounded this produced net_payable_paise = -₹3,100, and the kernel
     # credits Trade Payables with exactly that figure — against
     # `journal_lines CHECK (credit_paise >= 0)` (migration 003). The entry
-    # still BALANCES, so _create_journal's own assertion passed and mock mode
-    # wrote it happily; production answered 23514, receive_purchase_bill rolled
+    # still BALANCES, so _create_journal's own assertion passed and a database double
+    # without the constraint wrote it happily; production answered 23514, receive_purchase_bill rolled
     # the status back, and the bill was stuck as a draft for ever. Migration
     # 278's generated outstanding_paise went negative with it.
     #
@@ -954,7 +916,7 @@ def _resolve_bill_currency(db, firm_id: str, data: dict, current_user: dict):
     from domain.currency.document_currency import resolve_document_currency, identity_currency
     client_id = data["client_id"]
     req_ccy = (data.get("currency") or "INR").strip().upper()
-    if _USE_MOCK or req_ccy == "INR":
+    if req_ccy == "INR":
         return identity_currency(data["bill_date"])
     _firm_row = (db.table("firms").select("multi_currency_entitled").eq("id", firm_id).limit(1).execute().data or [None])[0]
     _client_mc = (db.table("clients").select("functional_currency, multi_currency_enabled").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
@@ -979,61 +941,53 @@ def _resolve_vendor_and_interstate(
     TDS-14.
     """
     db = None
-    if _USE_MOCK:
-        # Look up vendor from in-memory store; fall back to safe defaults
-        from routers.vendors import MOCK_VENDORS
-        vendor = next((v for v in MOCK_VENDORS if v.get("id") == vendor_id), None)
-        if vendor is None:
-            vendor = {"tds_applicable": False, "tds_section": None, "tds_rate_bps": 0, "state_code": "27"}
-        is_interstate = False
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+
+    if bulk_cache is not None:
+        vendor = bulk_cache["vendor"]
+        if not vendor:
+            raise HTTPException(status_code=404, detail=f"Vendor {vendor_id} not found")
     else:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
+        # Fetch vendor for TDS info and state code (firm- AND client-scoped
+        # — never resolve a vendor belonging to a DIFFERENT client of the
+        # same firm, which would book this client's bill using another
+        # client's vendor's TDS section/PAN/state_code).
+        v_resp = (db.table("vendors").select("*")
+                  .eq("id", vendor_id).eq("firm_id", firm_id).eq("client_id", client_id)
+                  .limit(1).execute())
+        if not v_resp.data:
+            raise HTTPException(status_code=404, detail=f"Vendor {vendor_id} not found")
+        vendor = v_resp.data[0]
+    # Business guard: never book a bill against a deactivated vendor.
+    if vendor.get("is_active") is False:
+        raise HTTPException(status_code=422, detail="This vendor is inactive. Reactivate the vendor before booking a bill.")
 
-        if bulk_cache is not None:
-            vendor = bulk_cache["vendor"]
-            if not vendor:
-                raise HTTPException(status_code=404, detail=f"Vendor {vendor_id} not found")
-        else:
-            # Fetch vendor for TDS info and state code (firm- AND client-scoped
-            # — never resolve a vendor belonging to a DIFFERENT client of the
-            # same firm, which would book this client's bill using another
-            # client's vendor's TDS section/PAN/state_code).
-            v_resp = (db.table("vendors").select("*")
-                      .eq("id", vendor_id).eq("firm_id", firm_id).eq("client_id", client_id)
-                      .limit(1).execute())
-            if not v_resp.data:
-                raise HTTPException(status_code=404, detail=f"Vendor {vendor_id} not found")
-            vendor = v_resp.data[0]
-        # Business guard: never book a bill against a deactivated vendor.
-        if vendor.get("is_active") is False:
-            raise HTTPException(status_code=422, detail="This vendor is inactive. Reactivate the vendor before booking a bill.")
-
-        # Determine is_interstate
-        vendor_state = vendor.get("state_code") or _get_state_code_from_gstin(vendor.get("gstin")) or ""
-        # THE CLIENT'S OWN STATE HAS TWO SOURCES AND THIS READ ONLY ONE, while
-        # the VENDOR line above reads both — so the two sides of one comparison
-        # were resolved by different rules. For an UNREGISTERED client the
-        # GSTIN-only read answers "", and `vendor_state and client_state`
-        # short-circuits to False, so every bill booked central and State tax
-        # however far away the vendor was. The browser's own preview
-        # (`lib/purchases/editorContext.ts`) reads both columns, so the CA was
-        # shown IGST and the bill saved CGST + SGST.
-        # `place_of_supply.supplier_state_code` is the authority for this and
-        # takes the GSTIN FIRST — CGST §25 makes its first two characters the
-        # registration's state — then the recorded column.
-        if registration_state:
-            client_state = registration_state
-        elif bulk_cache is not None:
-            client_state = _pos.supplier_state_code(
-                {"gstin": bulk_cache.get("client_gstin"),
-                 "state_code": bulk_cache.get("client_state_code")}) or ""
-        else:
-            client_resp  = db.table("clients").select("gstin, state_code").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute()
-            client_state = ""
-            if client_resp.data:
-                client_state = _pos.supplier_state_code(client_resp.data[0]) or ""
-        is_interstate = bool(vendor_state and client_state and vendor_state != client_state)
+    # Determine is_interstate
+    vendor_state = vendor.get("state_code") or _get_state_code_from_gstin(vendor.get("gstin")) or ""
+    # THE CLIENT'S OWN STATE HAS TWO SOURCES AND THIS READ ONLY ONE, while
+    # the VENDOR line above reads both — so the two sides of one comparison
+    # were resolved by different rules. For an UNREGISTERED client the
+    # GSTIN-only read answers "", and `vendor_state and client_state`
+    # short-circuits to False, so every bill booked central and State tax
+    # however far away the vendor was. The browser's own preview
+    # (`lib/purchases/editorContext.ts`) reads both columns, so the CA was
+    # shown IGST and the bill saved CGST + SGST.
+    # `place_of_supply.supplier_state_code` is the authority for this and
+    # takes the GSTIN FIRST — CGST §25 makes its first two characters the
+    # registration's state — then the recorded column.
+    if registration_state:
+        client_state = registration_state
+    elif bulk_cache is not None:
+        client_state = _pos.supplier_state_code(
+            {"gstin": bulk_cache.get("client_gstin"),
+             "state_code": bulk_cache.get("client_state_code")}) or ""
+    else:
+        client_resp  = db.table("clients").select("gstin, state_code").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute()
+        client_state = ""
+        if client_resp.data:
+            client_state = _pos.supplier_state_code(client_resp.data[0]) or ""
+    is_interstate = bool(vendor_state and client_state and vendor_state != client_state)
     return vendor, is_interstate, db
 
 
@@ -1102,7 +1056,7 @@ def _late_credit_window(db, firm_id: str, client_id: str, supplier_day: Optional
     if not supplier_day:
         return None
     from services.gst_amendment_service import annual_returns_filed_safely
-    window = supplier_date.credit_window(supplier_day, books_day, annual_returns_filed={} if _USE_MOCK else annual_returns_filed_safely(db, firm_id, client_id))
+    window = supplier_date.credit_window(supplier_day, books_day, annual_returns_filed=annual_returns_filed_safely(db, firm_id, client_id))
     refusal = supplier_date.credit_problem(window, credit_paise=credit_paise)
     if refusal:
         raise HTTPException(status_code=422, detail=refusal)
@@ -1112,7 +1066,7 @@ def _late_credit_window(db, firm_id: str, client_id: str, supplier_day: Optional
 def _dated_for_the_books(firm_id: str, client_id: str, document_day: str) -> dict:
     """The dates a draft made from a document takes: the document's own day, or, where that day's GSTR-3B is filed or its year closed, today with the document's day
     beside it (POST-A-964). A check that could not run is left to the create door, which refuses in its own words."""
-    if not document_day or _USE_MOCK:
+    if not document_day:
         return {"bill_date": document_day}
     from core.supabase_client import get_supabase
     reason = period_lock_service.lock_reason(get_supabase(), firm_id, client_id, document_day, only_in_gstr3b=True)
@@ -1124,7 +1078,7 @@ def _dated_for_the_books(firm_id: str, client_id: str, document_day: str) -> dic
 def _bill_registration(firm_id: str, client_id: str, data: dict) -> document_registration.DocumentRegistration:
     """Which of the client's GST registrations received the bill (POST-B-091): the supplier's invoice names the recipient's GSTIN,
     and the credit is that registration's to claim. None chosen is the main registration and reads nothing."""
-    if _USE_MOCK or not data.get("registration_gstin"):
+    if not data.get("registration_gstin"):
         return document_registration.MAIN
     from core.supabase_client import get_supabase
     return document_registration.choose(get_supabase(), firm_id, client_id, data.get("registration_gstin"), on=str(supplier_date.document_day(data)), receiving=True)
@@ -1236,14 +1190,14 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     is_reverse_charge = bool(data.get("is_reverse_charge", False))
     computed = _compute_bill_lines_and_totals(
         lines_data, is_interstate, vendor, data["bill_date"], firm_id or "", dc,
-        db=(db if not _USE_MOCK else None),
+        db=(db),
         is_reverse_charge=is_reverse_charge,
         **_own_month_of_a_late_rent_bill(data, vendor, {k: data.get(k) for k in ("rent_month_from", "rent_month_count")}),
         tds_exchange_rate=data.get("tds_exchange_rate"), tds_exchange_rate_date=data.get("tds_exchange_rate_date"),
         printed=data.get("printed"),
         payee_cache=None if bulk_cache is None else bulk_cache.setdefault("payee", {}),
         # In a bulk import the batch keeps the items it has already found, so it costs one read per distinct item.
-        owner=ItemOwner(None if _USE_MOCK else db, firm_id or "", client_id,
+        owner=ItemOwner(db, firm_id or "", client_id,
                         None if bulk_cache is None else bulk_cache.setdefault("owned_items", {}).setdefault(client_id, set())),
     )
     computed_lines    = computed["computed_lines"]
@@ -1295,73 +1249,11 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     # Memoized on its OWN cache, not the FY one above: that key is the FIRM's
     # year, and a filed return is a fact about one client and one month, so a
     # year-keyed entry would report March's filed 3B over an open February.
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        period_lock_service.assert_open(
-            get_supabase(), firm_id or "", client_id, data["bill_date"],
-            bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, only_in_gstr3b=True, and_say=_IT_CAN_BE_BOOKED_LATER)
+    from core.supabase_client import get_supabase
+    period_lock_service.assert_open(
+        get_supabase(), firm_id or "", client_id, data["bill_date"],
+        bulk_cache.get("period_lock_cache") if bulk_cache is not None else None, only_in_gstr3b=True, and_say=_IT_CAN_BE_BOOKED_LATER)
     late_window = _late_credit_window(db, firm_id or "", client_id, data["supplier_invoice_date"], data["bill_date"], credit_paise=_claimable(computed))
-
-    if _USE_MOCK:
-        bill_id = str(uuid.uuid4())
-        bill = {
-            "id":                    bill_id,
-            "firm_id":               firm_id,
-            "client_id":             client_id,
-            "vendor_id":             vendor_id,
-            "bill_no":               data.get("bill_no", ""),
-            "our_reference":         data.get("our_reference"),
-            "bill_date":             data["bill_date"],
-            "supplier_invoice_date": data["supplier_invoice_date"],
-            "due_date":              eff_due_date,
-            "credit_days":           eff_credit_days,
-            "is_interstate":         is_interstate,
-            "taxable_amount_paise":  total_taxable,
-            "cgst_paise":            total_cgst,
-            "sgst_paise":            total_sgst,
-            "igst_paise":            total_igst,
-            "cess_paise":            total_cess,
-            "total_paise":           total_paise,
-            "total_gst_paise":       total_gst_paise,
-            "ineligible_itc_cgst_paise": ineligible_itc_cgst_paise,
-            "ineligible_itc_sgst_paise": ineligible_itc_sgst_paise,
-            "ineligible_itc_igst_paise": ineligible_itc_igst_paise,
-            "ineligible_itc_cess_paise": ineligible_itc_cess_paise,
-            "tds_paise":             tds_paise,
-            "tds_rate_bps":          tds_rate_bps,
-            "tds_section":           tds_section,
-            "tds_surcharge_paise":   tds_surcharge_paise,
-            "tds_cess_paise":        tds_cess_paise,
-            "tds_nature_of_income":  tds_nature_of_income,
-            "tds_basis":             tds_basis,
-            "tds_advance_adjusted_paise": tds_advance_adjusted_paise,
-            "tds_certificate_no": tds_certificate_no,
-            **rent_cols,
-            "is_reverse_charge":     is_reverse_charge,
-            "net_payable_paise":     net_payable_paise,
-            "status":                "draft",
-            # Provenance, carried THROUGH rather than decided here: the
-            # Purchases page badges a bill with `is_ai_extracted` and the
-            # extraction blob is what a CA compares the typed figures against.
-            # Absent on every ordinary create, which is the column's default.
-            "is_ai_extracted":       bool(data.get("is_ai_extracted", False)),
-            "ai_extraction_data":    data.get("ai_extraction_data"),
-            "notes":                 data.get("notes", ""),
-            "document_url":          data.get("document_url"),
-            # Rule 37BB paperwork, recorded not filed — see PurchaseBillIn.
-            "form_15ca_ack_no":      data.get("form_15ca_ack_no"),
-            "form_15ca_filed_on":    data.get("form_15ca_filed_on"),
-            "form_15cb_udin":        data.get("form_15cb_udin"),
-            "created_at":            datetime.now(timezone.utc).isoformat(),
-            **_ccy_cols,
-            "lines":                 computed_lines,
-        }
-        MOCK_PURCHASE_BILLS.append(bill)
-        for ln in computed_lines:
-            ln["id"]      = str(uuid.uuid4())
-            ln["bill_id"] = bill_id
-            MOCK_PURCHASE_BILL_LINES.append(ln)
-        return bill
 
     order_id = order_a_bill_is_for(db, firm_id or "", client_id, vendor_id, computed_lines)      # POST-B-210
     bill_payload = {
@@ -1470,7 +1362,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         )
     # Carried on the bill rather than raised: the CA has just saved it, and the
     # answer to "is this the same bill twice" is a comparison only they can
-    # make. Absent (rather than []) in mock mode, where there is nothing to
+    # make. Absent (rather than []) with no database, where there is nothing to
     # compare against and an empty list would read as "checked, and clean".
     if _near:
         bill["near_duplicates"] = _near
@@ -1539,7 +1431,7 @@ def bulk_create_purchase_bills(
     # (client_id, vendor_id, bill_no) keys, checked before insert, duplicates
     # reported back as `skipped` instead of silently re-created.
     existing_keys: set[tuple[str, str, str]] = set()
-    if parsed and not _USE_MOCK:
+    if parsed:
         from core.supabase_client import get_supabase
         db = get_supabase()
         client_ids_for_dedup = list({p[2].client_id for p in parsed})
@@ -1570,7 +1462,7 @@ def bulk_create_purchase_bills(
 
     vendors_by_id: dict = {}
     client_gstin_by_id: dict = {}
-    if parsed and not _USE_MOCK:
+    if parsed:
         from core.supabase_client import get_supabase
         db = get_supabase()
         vendor_ids = list({p[2].vendor_id for p in parsed})
@@ -1613,16 +1505,15 @@ def bulk_create_purchase_bills(
     for i, bill_no, data in parsed:
         try:
             bulk_cache = None
-            if not _USE_MOCK:
-                bulk_cache = {
-                    "vendor": vendors_by_id.get((data.client_id, data.vendor_id)),
-                    "client_gstin": (client_gstin_by_id.get(data.client_id) or {}).get("gstin"),
-                    "client_state_code": (client_gstin_by_id.get(data.client_id) or {}).get("state_code"),
-                    "locked_fy_cache": locked_fy_cache,
-                    "period_lock_cache": period_lock_cache,
-                    "owned_items": owned_items,
-                    "payee": payee,
-                }
+            bulk_cache = {
+                "vendor": vendors_by_id.get((data.client_id, data.vendor_id)),
+                "client_gstin": (client_gstin_by_id.get(data.client_id) or {}).get("gstin"),
+                "client_state_code": (client_gstin_by_id.get(data.client_id) or {}).get("state_code"),
+                "locked_fy_cache": locked_fy_cache,
+                "period_lock_cache": period_lock_cache,
+                "owned_items": owned_items,
+                "payee": payee,
+            }
             bill = _create_purchase_bill_core(data.model_dump(), current_user, bulk_cache=bulk_cache)
             created.append(bill)
         except HTTPException as e:
@@ -1667,13 +1558,6 @@ def get_purchase_bill(
     """Get a purchase bill with line items."""
     _assert_bill_scope(current_user, bill_id)
     try:
-        if _USE_MOCK:
-            bill = next((b for b in MOCK_PURCHASE_BILLS if b["id"] == bill_id and not b.get("deleted_at")), None)
-            if not bill:
-                raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
-            bill["lines"] = [ln for ln in MOCK_PURCHASE_BILL_LINES if ln.get("bill_id") == bill_id]
-            bill["cess_notice"] = cess_in_force.for_document(supplier_date.document_day(bill), bill["lines"], cess_in_force.PURCHASE)
-            return api_response(True, bill)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1704,13 +1588,6 @@ def get_purchase_bill_document_url(
     get_download_url). 404 when no document is attached."""
     _assert_bill_scope(current_user, bill_id)
     try:
-        if _USE_MOCK:
-            bill = next((b for b in MOCK_PURCHASE_BILLS if b["id"] == bill_id), None)
-            if not bill:
-                raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
-            if not bill.get("document_url"):
-                raise HTTPException(status_code=404, detail="No document attached to this bill")
-            return api_response(True, {"url": bill["document_url"]})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1769,18 +1646,6 @@ def delete_purchase_bill(
     """
     _assert_bill_scope(current_user, bill_id)
     try:
-        if _USE_MOCK:
-            for i, b in enumerate(MOCK_PURCHASE_BILLS):
-                if b["id"] == bill_id:
-                    st = b.get("status")
-                    if st != "draft":
-                        raise HTTPException(
-                            status_code=422,
-                            detail=f"Cannot delete {_BILL_DELETE_BLOCKED.get(st, st)} bill — only drafts can be deleted",
-                        )
-                    MOCK_PURCHASE_BILLS.pop(i)
-                    return api_response(True, {"id": bill_id, "deleted": True})
-            raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1874,8 +1739,7 @@ def _reject_an_edit_the_bill_cannot_take(status: str, data: dict, row: dict, *, 
         _supplier_day_after_the_edit(data, row)
         if "lines" not in data:
             _late_credit_after_the_edit(db, firm_id, row, data, row)
-    if db is not None:
-        _registration_on_a_draft_bill_edit(db, firm_id, row, data)
+    _registration_on_a_draft_bill_edit(db, firm_id, row, data)
 
 
 def _registration_on_a_draft_bill_edit(db, firm_id: str, row: dict, data: dict) -> None:
@@ -1929,17 +1793,6 @@ def _reject_locked_bill_fields(data: dict) -> None:
         )
 
 
-def _correct_mock_lines(bill_id: str, line_units: Optional[dict], line_untaxed_kinds: Optional[dict]) -> None:
-    """The two corrections a bill's lines take at any status, in mock mode: the unit, and why a 0% line bears no GST."""
-    for ln in MOCK_PURCHASE_BILL_LINES:
-        if ln.get("bill_id") != bill_id:
-            continue
-        if line_units and ln.get("id") in line_units:
-            ln["unit"] = unit_recorded(line_units[ln["id"]])
-        if line_untaxed_kinds and ln.get("id") in line_untaxed_kinds:
-            ln["untaxed_kind"] = line_untaxed_kinds[ln["id"]] or None
-
-
 @router.patch("/{bill_id}")
 def update_purchase_bill(
     bill_id: str,
@@ -1963,75 +1816,6 @@ def update_purchase_bill(
         # rate/quantity/amount/GST.
         line_units = data.pop("line_units", None)
         line_untaxed_kinds = data.pop("line_untaxed_kinds", None)
-
-        if _USE_MOCK:
-            for i, b in enumerate(MOCK_PURCHASE_BILLS):
-                if b["id"] == bill_id:
-                    status = b.get("status")
-                    if status == "cancelled":
-                        raise HTTPException(status_code=422, detail="Cancelled bills cannot be updated")
-                    _reject_an_edit_the_bill_cannot_take(status, data, b)
-                    if data.get("credit_days") is not None or data.get("due_date"):
-                        base_date = supplier_date.document_day({**b, **data})
-                        apply_credit_days_due_date(data, base_date)
-                        apply_due_date_credit_days(data, base_date)
-                    _correct_mock_lines(bill_id, line_units, line_untaxed_kinds)
-                    if "lines" in data:
-                        # Draft-only (guarded above via _reject_locked_bill_fields —
-                        # "lines" isn't in _SOFT_BILL_UPDATE_FIELDS, so this branch is
-                        # unreachable for a non-draft bill). Recompute GST + TDS with
-                        # the exact same engine create uses (_compute_bill_lines_and_totals)
-                        # so an edited draft can never diverge from a freshly-created one.
-                        lines_data = data.pop("lines")
-                        if not lines_data:
-                            raise HTTPException(status_code=422, detail="At least one line item is required")
-                        from routers.vendors import MOCK_VENDORS
-                        vendor = next((v for v in MOCK_VENDORS if v.get("id") == b.get("vendor_id")), None) or {}
-                        is_interstate = data.get("is_interstate", b.get("is_interstate", False))
-                        from domain.currency.document_currency import identity_currency
-                        bill_date_for_calc = data.get("bill_date") or b.get("bill_date")
-                        dc = identity_currency(bill_date_for_calc)
-                        computed = _compute_bill_lines_and_totals(
-                            lines_data, is_interstate, vendor, bill_date_for_calc,
-                            current_user.get("firm_id") or "", dc, db=None, exclude_bill_id=bill_id,
-                            is_reverse_charge=bool(data.get("is_reverse_charge", b.get("is_reverse_charge"))),
-                            owner=None,   # mock mode has no catalogue to read
-                            **_own_month_of_a_late_rent_bill({**b, **data}, vendor, _rent_months_after_the_edit(data, b)), **_tds_rate_after_the_edit(data, b),
-                        )
-                        MOCK_PURCHASE_BILL_LINES[:] = [ln for ln in MOCK_PURCHASE_BILL_LINES if ln.get("bill_id") != bill_id]
-                        for ln in computed["computed_lines"]:
-                            MOCK_PURCHASE_BILL_LINES.append({**ln, "id": str(uuid.uuid4()), "bill_id": bill_id})
-                        data.update({
-                            "taxable_amount_paise": computed["taxable_amount_paise"],
-                            "cgst_paise":            computed["cgst_paise"],
-                            "sgst_paise":            computed["sgst_paise"],
-                            "igst_paise":            computed["igst_paise"],
-                            "cess_paise":            computed["cess_paise"],
-                            "total_paise":           computed["total_paise"],
-                            "total_gst_paise":       computed["total_gst_paise"],
-                            "ineligible_itc_cgst_paise": computed["ineligible_itc_cgst_paise"],
-                            "ineligible_itc_sgst_paise": computed["ineligible_itc_sgst_paise"],
-                            "ineligible_itc_igst_paise": computed["ineligible_itc_igst_paise"],
-                            "ineligible_itc_cess_paise": computed["ineligible_itc_cess_paise"],
-                            "tds_paise":             computed["tds_paise"],
-                            "tds_rate_bps":          computed["tds_rate_bps"],
-                            "tds_section":           computed["tds_section"],
-                            "tds_surcharge_paise":   computed["tds_surcharge_paise"],
-                            "tds_cess_paise":        computed["tds_cess_paise"],
-                            "tds_nature_of_income":  computed["tds_nature_of_income"],
-                            "tds_basis":             computed["tds_basis"],
-                            "tds_advance_adjusted_paise": computed["tds_advance_adjusted_paise"],
-                            "tds_certificate_no": computed["tds_certificate_no"],
-                            **{k: computed[k] for k in _COMPUTED_COLUMNS},
-                            "net_payable_paise":     computed["net_payable_paise"],
-                            "txn_taxable":           computed["txn_taxable"],
-                            "txn_total_gst":         computed["txn_total_gst"],
-                            "txn_total":             computed["txn_total"],
-                            "txn_net_payable":       computed["txn_net_payable"],
-                        })
-                    MOCK_PURCHASE_BILLS[i] = {**b, **data, "updated_at": datetime.now(timezone.utc).isoformat()}
-                    return api_response(True, MOCK_PURCHASE_BILLS[i])
-            raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -2226,22 +2010,6 @@ def receive_purchase_bill(
     try:
         from services.phase2_journal_service import phase2_journal_service
 
-        if _USE_MOCK:
-            for i, b in enumerate(MOCK_PURCHASE_BILLS):
-                if b["id"] == bill_id:
-                    if b.get("status") != "draft":
-                        raise HTTPException(status_code=422, detail="Only draft bills can be received")
-                    MOCK_PURCHASE_BILLS[i]["status"]      = "received"
-                    MOCK_PURCHASE_BILLS[i]["received_at"] = datetime.now(timezone.utc).isoformat()
-                    phase2_journal_service.journal_for_purchase_bill(
-                        MOCK_PURCHASE_BILLS[i],
-                        current_user.get("firm_id", ""),
-                        MOCK_PURCHASE_BILLS[i]["client_id"],
-                        created_by=current_user.get("id"),
-                    )
-                    return api_response(True, MOCK_PURCHASE_BILLS[i])
-            raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         # Tenant isolation (OOS-5): firm-scope the guard read and the write so a
@@ -2395,15 +2163,6 @@ def cancel_purchase_bill(
     """Cancel a purchase bill. Requires accounting.approve (Partner only)."""
     _assert_bill_scope(current_user, bill_id)
     try:
-        if _USE_MOCK:
-            for i, b in enumerate(MOCK_PURCHASE_BILLS):
-                if b["id"] == bill_id:
-                    if b.get("status") == "cancelled":
-                        raise HTTPException(status_code=422, detail="Bill already cancelled")
-                    MOCK_PURCHASE_BILLS[i]["status"]       = "cancelled"
-                    MOCK_PURCHASE_BILLS[i]["cancelled_at"] = datetime.now(timezone.utc).isoformat()
-                    return api_response(True, MOCK_PURCHASE_BILLS[i])
-            raise HTTPException(status_code=404, detail=f"Purchase bill {bill_id} not found")
 
         from core.supabase_client import get_supabase
         from services.phase2_journal_service import phase2_journal_service, purchase_bill_journal_ref
@@ -2529,10 +2288,6 @@ def _own_document_path(path: object, firm_id: str, client_id: str) -> Optional[s
 def _chosen_vendor(firm_id: str, client_id: str, vendor_id: str) -> Optional[str]:
     """The vendor a person chose for an extracted bill, if it is this client's (POST-B-083), else None. Firm- and client-scoped:
     a vendor of another client carries the wrong TDS section, PAN and state code."""
-    if _USE_MOCK:
-        from routers.vendors import MOCK_VENDORS
-        return next((v["id"] for v in MOCK_VENDORS if v.get("id") == vendor_id
-                     and v.get("client_id") in (None, client_id)), None)
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("vendors").select("id")
             .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", vendor_id)
@@ -2689,15 +2444,6 @@ def create_bill_from_document(data: BillFromDocumentIn, current_user: dict) -> d
             vendor_id = _chosen_vendor(firm_id or "", client_id, data.vendor_id)
             if not vendor_id:
                 raise HTTPException(status_code=422, detail="That supplier is not one of this client's vendors.")
-        elif _USE_MOCK:
-            from routers.vendors import MOCK_VENDORS
-            gstin = (extracted_data.get("gstin")
-                     or extracted_data.get("vendor_gstin") or "").strip()
-            name = (extracted_data.get("vendor_name") or "").strip().lower()
-            vendor_id = next(
-                (v["id"] for v in MOCK_VENDORS
-                 if (gstin and v.get("gstin") == gstin)
-                 or (name and name in str(v.get("name", "")).lower())), None)
         else:
             from core.supabase_client import get_supabase
             vendor_id = _match_extracted_vendor(
@@ -2834,10 +2580,6 @@ def create_bill_from_2b(
     assert_client_access(current_user, data.client_id)
     try:
         firm_id = current_user.get("firm_id") or ""
-        if _USE_MOCK:
-            raise HTTPException(status_code=503, detail=(
-                "GSTR-2B reconciliations are kept in the database, and there is "
-                "none here: running without one, so no draft was created."))
         from core.supabase_client import get_supabase
         from services import gst_2b_reconciliation_service as recon
         db = get_supabase()
@@ -3008,8 +2750,6 @@ def put_item_measures(bill_id: str, data: ItemMeasuresIn, current_user: dict = D
     """Keep each item's weight or volume. It stays on the item, so the next bill has it already."""
     assert_client_access(current_user, data.client_id)
     _assert_body_client_is_the_bills(_assert_bill_scope(current_user, bill_id), data.client_id, bill_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import landed_cost_service as svc
     firm_id = current_user.get("firm_id") or ""
@@ -3037,8 +2777,6 @@ def get_landed_costs(
     # client_id the caller may reach says nothing about a bill_id they may not.
     _assert_bill_scope(current_user, bill_id)
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import landed_cost_service as svc
     return api_response(True, svc.read_for_bill(
@@ -3062,8 +2800,6 @@ def add_landed_cost(
     bill_client = _assert_bill_scope(current_user, bill_id)
     assert_client_access(current_user, data.client_id)
     _assert_body_client_is_the_bills(bill_client, data.client_id, bill_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import landed_cost_service as svc
     firm_id = current_user.get("firm_id") or ""
@@ -3092,8 +2828,6 @@ def delete_landed_cost(
     # The charge is removed with the privileged client under the client named here (POST-A-008), so that client must be the bill's own,
     # as the door that records a charge has asked since POST-A-338.
     _assert_body_client_is_the_bills(bill_client, client_id, bill_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import landed_cost_service as svc
     firm_id = current_user.get("firm_id") or ""
@@ -3118,8 +2852,6 @@ def put_landed_cost_basis(
     if data.bill_id:
         # A bill-level override is addressed by the bill's id: the bill must be the body's client's (POST-A-338).
         _assert_body_client_is_the_bills(_assert_bill_scope(current_user, data.bill_id), data.client_id, data.bill_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     from core.supabase_client import get_supabase
     from services import landed_cost_service as svc
     firm_id = current_user.get("firm_id") or ""

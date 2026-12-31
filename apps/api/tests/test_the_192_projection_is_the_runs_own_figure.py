@@ -28,6 +28,7 @@ from tests._route_answer import from_response
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test"}
 FY = "2026-27"
 CLIENT = "C1"
+ITS_CLIENTS = {"F1": [CLIENT]}
 EMP = "E1"
 
 

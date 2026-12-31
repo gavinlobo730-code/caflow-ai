@@ -33,11 +33,15 @@ from core.exceptions import ValidationError
 from domain import compliance_record_service as crs
 from domain.practice import compliance_overdue as co
 from domain.practice.executive_dashboard import compliance_coverage
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as obligations
 from services import hub_service
 from tests.e2e_harness import FakeDB
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
+ITS_MEMBERS = {"F1": ["u1"]}
+
 
 API = Path(__file__).resolve().parents[1]
 
@@ -52,7 +56,7 @@ def world(monkeypatch):
     import routers.compliance_ops as ops
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     db = FakeDB()
     db.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
     monkeypatch.setattr(crs, "_filing_db", lambda: db)
@@ -64,7 +68,7 @@ def world(monkeypatch):
     state = {"user": _user()}
     app.dependency_overrides[get_current_user] = lambda: state["user"]
     yield TestClient(app, raise_server_exceptions=False), state, audited
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _obl(obligation_type="ADVANCE_TAX", status="Not Started", due="2026-06-15", firm="F1", **extra):
@@ -217,13 +221,13 @@ def test_it_is_taken_back_with_a_reason_to_not_started(world):
 def test_no_ordinary_move_reaches_or_leaves_it_and_it_cannot_be_filed():
     assert crs.VALID_TRANSITIONS["Not Required"] == []
     assert all("Not Required" not in targets for targets in crs.VALID_TRANSITIONS.values())
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     rec = _obl(status="Not Required")
     with pytest.raises(ValidationError):
         crs.compliance_record_service.update_record(rec["id"], {"status": "In Progress"}, firm_id="F1")
     with pytest.raises(ValidationError, match="not required"):
         crs.compliance_record_service.mark_filed(rec["id"], firm_id="F1", filed_date="2026-06-10")
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def test_the_screen_is_told_which_types_the_door_accepts(world):
@@ -237,7 +241,7 @@ def test_the_screen_is_told_which_types_the_door_accepts(world):
 
 def test_the_closer_neither_closes_nor_names_a_not_required_instalment(monkeypatch):
     from services import advance_tax_closes_obligation as at
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     for due in ("2026-06-15", "2026-09-15", "2026-12-15"):
         _obl(status="Not Required", due=due)
     march = _obl(due="2027-03-15")
@@ -251,4 +255,4 @@ def test_the_closer_neither_closes_nor_names_a_not_required_instalment(monkeypat
                "paid_date": "2027-03-10", "challan_number": "12345"}])
     assert closed == [march["id"]]
     assert not any("earlier advance-tax obligation" in (a.get("message") or "") for a in out)
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()

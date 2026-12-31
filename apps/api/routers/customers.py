@@ -2,11 +2,10 @@
 Client-scoped: every customer belongs to a CA client.
 CGST Act Section 25: Registration of person. GSTIN format: 2-digit state + PAN (10) + entity + Z + check.
 """
-import os
 import uuid
 import logging
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Optional
 
 from domain.gst.gstin import problem_with as gstin_problem
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -27,8 +26,6 @@ from core.query_day import query_day
 from core.db_provider import privileged_for
 
 
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.customers")
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
@@ -84,29 +81,16 @@ def _load_customer_or_404(current_user: dict, customer_id: str) -> dict:
     change, not a separate one, since it is the identical "addressed by id,
     nothing checked who it belongs to" pattern.
     """
-    if _USE_MOCK:
-        customer = next((c for c in MOCK_CUSTOMERS if c["id"] == customer_id), None)
-    else:
-        from core.supabase_client import get_supabase
-        resp = (get_supabase().table("customers").select("*")
-                .eq("id", customer_id).eq("firm_id", current_user.get("firm_id"))
-                .limit(1).execute())
-        customer = resp.data[0] if resp.data else None
+    from core.supabase_client import get_supabase
+    resp = (get_supabase().table("customers").select("*")
+            .eq("id", customer_id).eq("firm_id", current_user.get("firm_id"))
+            .limit(1).execute())
+    customer = resp.data[0] if resp.data else None
     return _assert_customer_scope(current_user, customer, customer_id)
-
-# ---------------------------------------------------------------------------
-# Mock store (used when SUPABASE_URL is not configured)
-# ---------------------------------------------------------------------------
-MOCK_CUSTOMERS: list[dict] = []
-
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-def _get_next_seq_mock() -> int:
-    return len(MOCK_CUSTOMERS) + 1
-
 
 def _norm(v: Optional[str]) -> str:
     """Normalise an identifier for comparison (trim + upper). GSTIN/PAN are
@@ -201,12 +185,6 @@ def list_customers(
 ):
     assert_client_access(current_user, client_id)
     try:
-        if _USE_MOCK:
-            firm_id = current_user.get("firm_id")
-            result = [c for c in MOCK_CUSTOMERS if c["client_id"] == client_id and c.get("firm_id") == firm_id]
-            if not include_inactive:
-                result = [c for c in result if c.get("is_active", True)]
-            return api_response(True, result)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -265,23 +243,6 @@ def create_customer(
         client_id = data.get("client_id")
         firm_id = data.get("firm_id")
 
-        if _USE_MOCK:
-            candidates = [
-                c for c in MOCK_CUSTOMERS
-                if c.get("client_id") == client_id and c.get("firm_id") == firm_id
-            ]
-            existing = _match_existing(candidates, gstin, pan)
-            if existing:
-                return api_response(True, {**existing, "duplicate": True,
-                                  "duplicate_reason": same_party_sentence("customer", existing, gstin, pan)})
-            # PUR-32. Read BEFORE the append, or the customer reports itself.
-            resemblances = possible_duplicates(data.get("name"), candidates)
-            data["id"] = str(uuid.uuid4())
-            MOCK_CUSTOMERS.append(data)
-            return api_response(True, {
-                **data,
-                "possible_duplicates": [d.as_dict() for d in resemblances]})
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         # ONE read serves both questions — the GSTIN/PAN guard and the PUR-32
@@ -322,7 +283,7 @@ def create_customer(
             except Exception as sync_err:
                 _logger.error("create_customer opening-balance sync failed; rolling back: %s", sync_err)
                 try:
-                    privileged_for(db).table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
+                    privileged_for(db).table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="customer.create_rollback", firm_id=firm_id, customer_id=customer_id)
                 # a deliberate refusal (a closed year) keeps its own status and sentence; the customer is rolled back first
@@ -374,7 +335,6 @@ class CustomerBulkIn(BaseModel):
     """Loose body — items are validated individually inside the handler (via
     CustomerIn(**item)) so one malformed CSV row cannot 422 the whole batch."""
     customers: list[dict]
-
 
 
 def _rows_the_batch_answered_for(sent: list, answered: list, errors: list) -> list:
@@ -467,25 +427,18 @@ def bulk_create_customers(
         client_ids = sorted({p.get("client_id") for _, p in validated})
         existing_by_client: dict[str, list[dict]] = {}
         db = None
-        if _USE_MOCK:
-            for cid in client_ids:
-                existing_by_client[cid] = [
-                    c for c in MOCK_CUSTOMERS
-                    if c.get("client_id") == cid and c.get("firm_id") == firm_id
-                ]
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            for cid in client_ids:
-                resp = (
-                    db.table("customers")
-                    .select("*")
-                    .eq("client_id", cid)
-                    .eq("firm_id", firm_id)
-                    .eq("is_active", True)
-                    .execute()
-                )
-                existing_by_client[cid] = resp.data or []
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        for cid in client_ids:
+            resp = (
+                db.table("customers")
+                .select("*")
+                .eq("client_id", cid)
+                .eq("firm_id", firm_id)
+                .eq("is_active", True)
+                .execute()
+            )
+            existing_by_client[cid] = resp.data or []
 
         # ── Step 3: duplicate guard — GSTIN-then-PAN (_match_existing), against
         # the DB snapshot AND rows already accepted earlier in this batch. ──────
@@ -507,18 +460,11 @@ def bulk_create_customers(
             return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
 
         # ── Step 4: ONE batch insert for every new row. ─────────────────────────
-        if _USE_MOCK:
-            inserted_rows: list[tuple[int, dict]] = []
-            for idx, payload in to_insert:
-                row = dict(payload)
-                MOCK_CUSTOMERS.append(row)
-                inserted_rows.append((idx, row))
-        else:
-            resp = privileged_for(db).table("customers").insert([p for _, p in to_insert]).execute()
-            data_rows = resp.data or [p for _, p in to_insert]
-            # POST-A-573: an answer shorter than what was sent says nothing about the rest. They used to drop out of the result
-            # (neither created nor an error); each is reported as not confirmed, and nothing is sent again.
-            inserted_rows = _rows_the_batch_answered_for(to_insert, data_rows, errors)
+        resp = privileged_for(db).table("customers").insert([p for _, p in to_insert]).execute()
+        data_rows = resp.data or [p for _, p in to_insert]
+        # POST-A-573: an answer shorter than what was sent says nothing about the rest. They used to drop out of the result
+        # (neither created nor an error); each is reported as not confirmed, and nothing is sent again.
+        inserted_rows = _rows_the_batch_answered_for(to_insert, data_rows, errors)
 
         # ── Step 5: opening-balance GL sync per newly-created row — same
         # rollback-on-failure isolation as the single endpoint (post_opening_
@@ -539,10 +485,7 @@ def bulk_create_customers(
                         idx, sync_err,
                     )
                     try:
-                        if _USE_MOCK:
-                            MOCK_CUSTOMERS[:] = [c for c in MOCK_CUSTOMERS if c.get("id") != customer_id]
-                        else:
-                            privileged_for(db).table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
+                        privileged_for(db).table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).eq("client_id", cid).execute()
                     except Exception as swallowed:
                         capture_posting_failure(swallowed, operation="customer.bulk_create_rollback", firm_id=firm_id, customer_id=customer_id)
                     errors.append({"index": idx, "name": row.get("name"), "error": "Unable to save customer. Please try again."})
@@ -588,8 +531,6 @@ def recent_customers(
     documents left out. The picker reorders its list with them and pre-selects nothing.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"ids": [], "documents_read": 0, "window": 0})
     from core.supabase_client import get_supabase
     from domain.party_recent import read_recent
     try:
@@ -615,8 +556,6 @@ def ar_aging(
     assert_client_access(current_user, client_id)
     as_of = query_day(as_of, "as_of")
     try:
-        if _USE_MOCK:
-            return api_response(True, {"as_of": None, "buckets": {}, "total_outstanding_paise": 0, "invoices": []})
         from core.supabase_client import get_supabase
         from services.customer_statement_service import customer_statement_service
         db = get_supabase()
@@ -675,13 +614,6 @@ def update_customer(
         if _removed:
             raise HTTPException(status_code=422, detail=_removed)
 
-        if _USE_MOCK:
-            for i, c in enumerate(MOCK_CUSTOMERS):
-                if c["id"] == customer_id:
-                    MOCK_CUSTOMERS[i] = {**c, **data}
-                    return api_response(True, MOCK_CUSTOMERS[i])
-            raise HTTPException(status_code=404, detail=f"Customer {customer_id} not found")
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         firm_id = current_user.get("firm_id")
@@ -733,14 +665,8 @@ def get_customer_dependencies(
     try:
         cust = _load_customer_or_404(current_user, customer_id)
         opening = cust.get("opening_balance_paise") or 0
-        if _USE_MOCK:
-            deps: dict[str, Any] = {"counts": {"invoices": 0, "receipts": 0, "credit_notes": 0, "debit_notes": 0,
-                               "recurring_templates": 0, "cheques": 0, "journals": 0,
-                               "opening_balance": 1 if opening else 0},
-                    "total": 1 if opening else 0, "has_any": bool(opening)}
-        else:
-            from core.supabase_client import get_supabase
-            deps = _customer_dependencies(get_supabase(), customer_id, opening)
+        from core.supabase_client import get_supabase
+        deps = _customer_dependencies(get_supabase(), customer_id, opening)
         if deps.get("unreadable"):
             # A count that could not be taken is a reason to stop, and one to try again in a moment (POST-A-334): 503.
             raise HTTPException(status_code=503, detail=party_erasure.unreadable_refusal(party_erasure.CUSTOMER, deps["unreadable"]))
@@ -785,24 +711,6 @@ def delete_customer(
         # not-found raise, but the DB branch's opening-balance figure now comes
         # from this same fetch instead of a second query.
         cust = _load_customer_or_404(current_user, customer_id)
-
-        if _USE_MOCK:
-            for i, c in enumerate(MOCK_CUSTOMERS):
-                if c["id"] == customer_id:
-                    if permanent:
-                        if (c.get("opening_balance_paise") or 0) != 0:
-                            # Same sentence as the live path: a mock-only message is a
-                            # second wording of one refusal, and they drift.
-                            raise HTTPException(
-                                status_code=409,
-                                detail=party_erasure.refusal(
-                                    party_erasure.CUSTOMER, latest_record_date=None),
-                            )
-                        MOCK_CUSTOMERS.pop(i)
-                        return api_response(True, {"id": customer_id, "deleted": True})
-                    MOCK_CUSTOMERS[i]["is_active"] = False
-                    return api_response(True, {"id": customer_id, "is_active": False})
-            raise HTTPException(status_code=404, detail=f"Customer {customer_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()

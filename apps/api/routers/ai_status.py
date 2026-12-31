@@ -52,7 +52,7 @@ router = APIRouter(prefix="/api/ai-status", tags=["ai"])
 # engineering-30). Every read carries the caller's `firm_id`; the table's own policy
 # would only show a Partner their own firm, and this is the client the stored history
 # is written with. Bound under the name tests patch (`mod._db`).
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 
 
 @router.get("", dependencies=[Depends(mfa_guard)])
@@ -122,8 +122,6 @@ class BooksSwitchIn(BaseModel):
 @router.get("/books", dependencies=[Depends(mfa_guard)])
 def ai_books_switch(current_user: dict = Depends(rbac("firm", "admin"))) -> dict:
     db = _db()
-    if db is None:
-        raise HTTPException(status_code=503, detail=ai_usage_service.NO_DATABASE)
     return api_response(True, ai_books_switch_service.state(db, current_user["firm_id"]))
 
 
@@ -131,8 +129,6 @@ def ai_books_switch(current_user: dict = Depends(rbac("firm", "admin"))) -> dict
 def set_ai_books_switch(body: BooksSwitchIn, current_user: dict = Depends(rbac("firm", "admin"))) -> dict:
     """Turn the AI's reading of client books on or off for the whole firm. Off is felt at the next question asked."""
     db = _db()
-    if db is None:
-        raise HTTPException(status_code=503, detail=ai_usage_service.NO_DATABASE)
     firm_id = current_user["firm_id"]
     was = ai_books_switch_service.turn(db, firm_id, current_user.get("id"), on=body.reads_books)
     if was != body.reads_books:
@@ -147,8 +143,6 @@ def set_ai_budget(
     current_user: dict = Depends(rbac("firm", "admin")),
 ) -> dict:
     db = _db()
-    if db is None:
-        raise HTTPException(status_code=503, detail=ai_usage_service.NO_DATABASE)
     firm_id = current_user["firm_id"]
     try:
         limits = _limits_from(body.monthly_token_limit, body.monthly_page_limit)
@@ -171,8 +165,6 @@ def set_ai_finer_limit(
 ) -> dict:
     """Set, change or take away the monthly limit of one member or one feature (POST-B-086)."""
     db = _db()
-    if db is None:
-        raise HTTPException(status_code=503, detail=ai_usage_service.NO_DATABASE)
     firm_id = current_user["firm_id"]
     feature = (body.feature or "").strip() or None
     if bool(body.member_id) == bool(feature):

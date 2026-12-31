@@ -11,14 +11,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from routers.firm_hsn_library import router as lib_router, MOCK_LIBRARY
-from routers.service_catalogue import MOCK_SERVICES
-from routers.sales_invoices import MOCK_SALES_INVOICE_LINES
-from routers.credit_notes import MOCK_CREDIT_NOTE_LINES
-from routers.debit_notes import MOCK_DEBIT_NOTE_LINES
-from routers.purchase_bills import MOCK_PURCHASE_BILL_LINES
+from routers.firm_hsn_library import router as lib_router
 from core.auth import get_current_user
 from tests._route_answer import from_response
+from tests import stores
 
 USER = {"id": "u-1", "firm_id": "firm-lib-1", "role": "Partner"}
 OTHER_FIRM_USER = {"id": "u-2", "firm_id": "firm-lib-2", "role": "Partner"}
@@ -41,12 +37,12 @@ def _client_as(user):
 
 @pytest.fixture(autouse=True)
 def clear_stores():
-    for store in (MOCK_LIBRARY, MOCK_SERVICES, MOCK_SALES_INVOICE_LINES,
-                  MOCK_CREDIT_NOTE_LINES, MOCK_DEBIT_NOTE_LINES, MOCK_PURCHASE_BILL_LINES):
+    for store in (stores.FIRM_HSN_LIBRARY, stores.SERVICE_CATALOGUE, stores.CLIENT_SALES_INVOICE_LINES,
+                  stores.CREDIT_NOTE_LINES, stores.DEBIT_NOTE_LINES, stores.PURCHASE_BILL_LINES):
         store.clear()
     yield
-    for store in (MOCK_LIBRARY, MOCK_SERVICES, MOCK_SALES_INVOICE_LINES,
-                  MOCK_CREDIT_NOTE_LINES, MOCK_DEBIT_NOTE_LINES, MOCK_PURCHASE_BILL_LINES):
+    for store in (stores.FIRM_HSN_LIBRARY, stores.SERVICE_CATALOGUE, stores.CLIENT_SALES_INVOICE_LINES,
+                  stores.CREDIT_NOTE_LINES, stores.DEBIT_NOTE_LINES, stores.PURCHASE_BILL_LINES):
         store.clear()
 
 
@@ -85,7 +81,7 @@ def test_purge_unused_retired_code_still_works(client):
 
 def test_purge_blocked_when_used_on_product_service(client):
     lid = from_response(_add(client))["data"]["id"]
-    MOCK_SERVICES.append({"id": "svc-1", "firm_id": "firm-lib-1", "hsn_sac": "998221"})
+    stores.SERVICE_CATALOGUE.append({"id": "svc-1", "firm_id": "firm-lib-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
     assert r.status_code == 409
     assert "Product/Service catalogue" in from_response(r)["error"]
@@ -95,7 +91,8 @@ def test_purge_blocked_when_used_on_product_service(client):
 
 def test_purge_blocked_when_used_on_sales_invoice_line(client):
     lid = from_response(_add(client))["data"]["id"]
-    MOCK_SALES_INVOICE_LINES.append({"id": "ln-1", "sales_invoice_id": "inv-1", "hsn_sac": "998221"})
+    stores.CLIENT_SALES_INVOICES.append({"id": "inv-1", "firm_id": "firm-lib-1"})
+    stores.CLIENT_SALES_INVOICE_LINES.append({"id": "ln-1", "sales_invoice_id": "inv-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
     assert r.status_code == 409
     assert "sales invoice" in from_response(r)["error"]
@@ -103,7 +100,8 @@ def test_purge_blocked_when_used_on_sales_invoice_line(client):
 
 def test_purge_blocked_when_used_on_credit_note_line(client):
     lid = from_response(_add(client))["data"]["id"]
-    MOCK_CREDIT_NOTE_LINES.append({"id": "cnl-1", "credit_note_id": "cn-1", "hsn_sac": "998221"})
+    stores.CREDIT_NOTES.append({"id": "cn-1", "firm_id": "firm-lib-1"})
+    stores.CREDIT_NOTE_LINES.append({"id": "cnl-1", "credit_note_id": "cn-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
     assert r.status_code == 409
     assert "credit note" in from_response(r)["error"]
@@ -111,7 +109,8 @@ def test_purge_blocked_when_used_on_credit_note_line(client):
 
 def test_purge_blocked_when_used_on_debit_note_line(client):
     lid = from_response(_add(client))["data"]["id"]
-    MOCK_DEBIT_NOTE_LINES.append({"id": "dnl-1", "debit_note_id": "dn-1", "hsn_sac": "998221"})
+    stores.DEBIT_NOTES.append({"id": "dn-1", "firm_id": "firm-lib-1"})
+    stores.DEBIT_NOTE_LINES.append({"id": "dnl-1", "debit_note_id": "dn-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
     assert r.status_code == 409
     assert "debit note" in from_response(r)["error"]
@@ -119,7 +118,8 @@ def test_purge_blocked_when_used_on_debit_note_line(client):
 
 def test_purge_blocked_when_used_on_purchase_bill_line(client):
     lid = from_response(_add(client))["data"]["id"]
-    MOCK_PURCHASE_BILL_LINES.append({"id": "pbl-1", "bill_id": "pb-1", "hsn_sac": "998221"})
+    stores.PURCHASE_BILLS.append({"id": "pb-1", "firm_id": "firm-lib-1"})
+    stores.PURCHASE_BILL_LINES.append({"id": "pbl-1", "bill_id": "pb-1", "hsn_sac": "998221"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
     assert r.status_code == 409
     assert "purchase bill" in from_response(r)["error"]
@@ -128,7 +128,7 @@ def test_purge_blocked_when_used_on_purchase_bill_line(client):
 def test_purge_usage_check_is_scoped_to_the_code_itself(client):
     # A different code's usage doesn't block this one.
     lid = _add(client, hsn_code="998221").json()["data"]["id"]
-    MOCK_SERVICES.append({"id": "svc-1", "firm_id": "firm-lib-1", "hsn_sac": "998231"})
+    stores.SERVICE_CATALOGUE.append({"id": "svc-1", "firm_id": "firm-lib-1", "hsn_sac": "998231"})
     r = client.delete(f"/api/firm-hsn-library/{lid}/purge")
     assert r.json()["success"] is True
 
@@ -138,7 +138,7 @@ def test_purge_usage_check_is_scoped_to_the_code_itself(client):
 def test_bulk_purge_deletes_unused_and_blocks_used(client):
     unused_id = _add(client, hsn_code="998221").json()["data"]["id"]
     used_id = _add(client, hsn_code="998231", description="Corporate tax consulting").json()["data"]["id"]
-    MOCK_SERVICES.append({"id": "svc-1", "firm_id": "firm-lib-1", "hsn_sac": "998231"})
+    stores.SERVICE_CATALOGUE.append({"id": "svc-1", "firm_id": "firm-lib-1", "hsn_sac": "998231"})
 
     r = client.post("/api/firm-hsn-library/bulk-delete", json={"ids": [unused_id, used_id]})
     body = r.json()["data"]

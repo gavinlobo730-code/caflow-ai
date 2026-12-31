@@ -13,7 +13,12 @@ from datetime import date
 import pytest
 
 import services.recurring_invoice_service as rec
-from routers.sales_invoices import MOCK_SALES_INVOICES, issue_invoice
+from routers.sales_invoices import issue_invoice
+from tests import stores
+from tests.e2e_harness import seed_standard_coa
+
+ITS_CLIENTS = {"F1": ["CL-1"]}
+ITS_ROWS = {"customers": [{"id": "CUST-1", "firm_id": "F1", "client_id": "CL-1"}, {"id": "CUST-2", "firm_id": "F1", "client_id": "CL-2"}], "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "CL-1"}, {"id": "SVC-2", "firm_id": "F1", "client_id": "CL-2"}]}
 
 ACTOR = {"firm_id": "F1", "role": "Partner", "auth_user_id": "u1", "email": "ca@f"}
 OTHER = {"firm_id": "F2", "role": "Partner", "auth_user_id": "u2", "email": "ca@f2"}
@@ -21,21 +26,21 @@ OTHER = {"firm_id": "F2", "role": "Partner", "auth_user_id": "u2", "email": "ca@
 
 @pytest.fixture(autouse=True)
 def _clear():
-    rec.MOCK_RECURRING_TEMPLATES.clear()
-    rec.MOCK_RECURRING_RUNS.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.RECURRING_INVOICE_TEMPLATES.clear()
+    stores.RECURRING_INVOICE_RUNS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
     yield
-    rec.MOCK_RECURRING_TEMPLATES.clear()
-    rec.MOCK_RECURRING_RUNS.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.RECURRING_INVOICE_TEMPLATES.clear()
+    stores.RECURRING_INVOICE_RUNS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
 
 
 def _make(firm="F1", client="CL-1", customer="CUST-1", freq="monthly",
-          start="2026-06-01", end=None, rate=100000, gst=18.0, title="Monthly bookkeeping"):
+          start="2026-06-01", end=None, rate=100000, gst=18.0, title="Monthly bookkeeping", item="SVC-1"):
     return rec.create_template(firm, {
         "client_id": client, "customer_id": customer, "title": title,
         "frequency": freq, "start_date": start, "end_date": end,
-        "lines": [{"service_catalogue_id": "SVC-1", "description": "Bookkeeping fee", "hsn_sac": "998222",
+        "lines": [{"service_catalogue_id": item, "description": "Bookkeeping fee", "hsn_sac": "998222",
                    "rate_paise": rate, "gst_rate_percent": gst, "is_service": True}],
     }, created_by="u1")
 
@@ -91,7 +96,7 @@ def test_generation_creates_draft_with_reused_gst():
     t = _make(rate=100000, gst=18.0, start="2026-06-01")
     res = rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
     assert res["generated_count"] == 1
-    inv = MOCK_SALES_INVOICES[0]
+    inv = stores.CLIENT_SALES_INVOICES[0]
     # GST reused from the sales engine: 18% intra -> CGST 9% + SGST 9%
     assert inv["taxable_amount_paise"] == 100000
     assert inv["cgst_paise"] == 9000 and inv["sgst_paise"] == 9000 and inv["igst_paise"] == 0
@@ -119,7 +124,7 @@ def test_generation_posts_no_journal_even_if_poster_would_fire(monkeypatch):
     _make(start="2026-06-01")
     res = rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
     assert res["generated_count"] == 1
-    assert MOCK_SALES_INVOICES[0]["status"] == "draft"
+    assert stores.CLIENT_SALES_INVOICES[0]["status"] == "draft"
 
 
 def test_generation_is_idempotent_per_occurrence():
@@ -129,26 +134,26 @@ def test_generation_is_idempotent_per_occurrence():
     assert first["generated_count"] == 1
     assert second["generated_count"] == 0          # nothing new is due
     # exactly one invoice for the June occurrence
-    june = [i for i in MOCK_SALES_INVOICES if i.get("recurring_occurrence") == "2026-06-01"]
+    june = [i for i in stores.CLIENT_SALES_INVOICES if i.get("recurring_occurrence") == "2026-06-01"]
     assert len(june) == 1
 
 
 def test_catch_up_generates_each_due_occurrence_once():
     _make(freq="weekly", start="2026-06-01")
     res = rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 22), actor=ACTOR)
-    occ = sorted(i["recurring_occurrence"] for i in MOCK_SALES_INVOICES)
+    occ = sorted(i["recurring_occurrence"] for i in stores.CLIENT_SALES_INVOICES)
     assert occ == ["2026-06-01", "2026-06-08", "2026-06-15", "2026-06-22"]
     assert res["generated_count"] == 4
     # re-running is safe — no duplicates
     again = rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 22), actor=ACTOR)
     assert again["generated_count"] == 0
-    assert len(MOCK_SALES_INVOICES) == 4
+    assert len(stores.CLIENT_SALES_INVOICES) == 4
 
 
 def test_end_date_stops_generation():
     _make(freq="monthly", start="2026-06-01", end="2026-07-31")
     rec.generate_due_recurring_invoices("F1", as_of=date(2026, 12, 31), actor=ACTOR)
-    occ = sorted(i["recurring_occurrence"] for i in MOCK_SALES_INVOICES)
+    occ = sorted(i["recurring_occurrence"] for i in stores.CLIENT_SALES_INVOICES)
     assert occ == ["2026-06-01", "2026-07-01"]      # August onward is past end_date
 
 
@@ -186,11 +191,12 @@ def test_run_for_template_manual():
 def test_generated_draft_can_be_issued_by_ca():
     _make(start="2026-06-01")
     rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
-    inv = MOCK_SALES_INVOICES[0]
+    inv = stores.CLIENT_SALES_INVOICES[0]
     assert inv["status"] == "draft"
     # A generated draft carries a placeholder number the CA must replace (POST-A-216): issuing one is refused, so the CA
     # types the real number first, as the screen asks, and then issues.
-    inv["invoice_no"] = "SINV-0001"
+    seed_standard_coa(stores._current(), "F1", "CL-1")
+    inv["invoice_no"], inv["supply_state_code"] = "SINV-0001", "27"
     issued = issue_invoice(inv["id"], ACTOR)            # existing CA-confirm path
     assert issued["data"]["status"] == "issued"
 
@@ -269,7 +275,7 @@ def test_a_template_stored_with_its_window_reversed_can_still_be_renamed_and_is_
     the eighteenth slice's server half, which showed that every edit was being judged). Moving an end, and leaving the window reversed, is refused; mending it is not."""
     from fastapi import HTTPException
     t = _make(freq="monthly", start="2026-06-01", end="2026-12-31")
-    stored = next(r for r in rec.MOCK_RECURRING_TEMPLATES if r["id"] == t["id"])
+    stored = next(r for r in stores.RECURRING_INVOICE_TEMPLATES if r["id"] == t["id"])
     stored["start_date"], stored["end_date"] = "2029-01-01", "2028-01-01"   # as an older door could have left it
     assert rec.update_template("F1", t["id"], {"title": "Renamed"})["title"] == "Renamed"
     assert rec.update_template("F1", t["id"], {"notes": "a note"})["notes"] == "a note"
@@ -284,7 +290,7 @@ def test_update_replaces_lines():
     rec.update_template("F1", t["id"], {"lines": [
         {"service_catalogue_id": "SVC-1", "description": "GST filing", "rate_paise": 500000, "gst_rate_percent": 18.0, "is_service": True}]})
     rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
-    assert MOCK_SALES_INVOICES[0]["taxable_amount_paise"] == 500000
+    assert stores.CLIENT_SALES_INVOICES[0]["taxable_amount_paise"] == 500000
 
 
 # ── Isolation ────────────────────────────────────────────────────────────────
@@ -293,15 +299,15 @@ def test_firm_isolation():
     _make(firm="F1", start="2026-06-01")
     # F2 running its own generation sees none of F1's templates
     assert rec.generate_due_recurring_invoices("F2", as_of=date(2026, 6, 1), actor=OTHER)["generated_count"] == 0
-    assert MOCK_SALES_INVOICES == []
+    assert stores.CLIENT_SALES_INVOICES == []
 
 
 def test_client_isolation_filter():
     _make(firm="F1", client="CL-1", start="2026-06-01")
-    _make(firm="F1", client="CL-2", start="2026-06-01", customer="CUST-2")
+    _make(firm="F1", client="CL-2", start="2026-06-01", customer="CUST-2", item="SVC-2")
     res = rec.generate_due_recurring_invoices("F1", client_id="CL-1", as_of=date(2026, 6, 1), actor=ACTOR)
     assert res["generated_count"] == 1
-    assert {i["client_id"] for i in MOCK_SALES_INVOICES} == {"CL-1"}
+    assert {i["client_id"] for i in stores.CLIENT_SALES_INVOICES} == {"CL-1"}
 
 
 # ── Task #160: the GSTR-1 classification reaches every generated invoice ──────
@@ -343,7 +349,7 @@ def test_generated_invoice_carries_the_template_classification():
     _make_classified()
     res = rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
     assert res["generated_count"] == 1
-    inv = MOCK_SALES_INVOICES[0]
+    inv = stores.CLIENT_SALES_INVOICES[0]
     assert inv["supply_type"] == "exempt"
     assert inv["invoice_type"] == "SEZ_without_payment"
     assert inv["is_reverse_charge"] is True
@@ -354,8 +360,8 @@ def test_every_occurrence_inherits_it_not_just_the_first():
     runs are exactly where a first-occurrence-only fix would go unnoticed."""
     _make_classified(start="2026-06-01")
     rec.generate_due_recurring_invoices("F1", as_of=date(2026, 8, 1), actor=ACTOR)
-    assert len(MOCK_SALES_INVOICES) >= 3
-    for inv in MOCK_SALES_INVOICES:
+    assert len(stores.CLIENT_SALES_INVOICES) >= 3
+    for inv in stores.CLIENT_SALES_INVOICES:
         assert inv["supply_type"] == "exempt", inv.get("recurring_occurrence")
         assert inv["is_reverse_charge"] is True, inv.get("recurring_occurrence")
 
@@ -364,7 +370,7 @@ def test_a_plain_template_still_generates_a_plain_taxable_invoice():
     """Templates created before migration 270 keep the behaviour they had."""
     _make()
     rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
-    inv = MOCK_SALES_INVOICES[0]
+    inv = stores.CLIENT_SALES_INVOICES[0]
     assert inv["supply_type"] == "taxable"
     assert inv["invoice_type"] == "Regular"
     assert inv["is_reverse_charge"] is False
@@ -377,7 +383,7 @@ def test_a_template_row_missing_the_columns_falls_back_rather_than_crashing():
     for key in ("supply_type", "invoice_type", "is_reverse_charge"):
         t.pop(key, None)
     rec.generate_due_recurring_invoices("F1", as_of=date(2026, 6, 1), actor=ACTOR)
-    inv = MOCK_SALES_INVOICES[0]
+    inv = stores.CLIENT_SALES_INVOICES[0]
     assert inv["supply_type"] == "taxable"
     assert inv["invoice_type"] == "Regular"
 

@@ -317,13 +317,6 @@ def _provider(answer, name):
     return next(p for p in answer["providers"] if p["provider"] == name)
 
 
-def test_with_no_database_the_stored_history_is_unread_and_says_so():
-    answer = ai_status_service.status(None, FIRM)
-    groq = _provider(answer, "groq")
-    assert groq["this_firm"] is None and "no database" in groq["this_firm_unread"]
-    assert groq["status"] == gateway.STATUS_UNVERIFIED
-
-
 def test_the_history_is_this_firms_own_and_the_latest_answered_call():
     db = FakeDB()
     db.seed("ai_usage_events", _row(FIRM, "groq", "ok", "2026-10-01T10:00:00+00:00", "old"))

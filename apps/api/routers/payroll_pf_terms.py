@@ -19,7 +19,7 @@ from services import personal_data_access, pf_terms_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 router = APIRouter(prefix="/api/payroll/pf-terms", tags=["payroll"])
 _COLUMNS = "id, name, pf_applicable, eps_eligible, pf_on_actual_wages, pf_on_actual_wages_from"
 
@@ -39,8 +39,6 @@ class PfTermsIn(BaseModel):
 def read_pf_terms(client_id: str, employee_id: str, current_user: dict = Depends(rbac("payroll", "read"))):
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"has_the_option": False, "notes": pf_terms.NOTES})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     employee = _employee_of_client(db, current_user, employee_id, client_id, _COLUMNS)
     answer = pf_terms_service.terms_for_the_screen(db, current_user["firm_id"], client_id, employee)
@@ -53,8 +51,6 @@ def read_pf_terms(client_id: str, employee_id: str, current_user: dict = Depends
 def keep_pf_terms(body: PfTermsIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"has_the_option": True, "notes": pf_terms.NOTES})
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
     employee = _employee_of_client(db, current_user, body.employee_id, body.client_id, _COLUMNS)

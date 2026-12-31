@@ -22,7 +22,6 @@ PRIVILEGED = object()
 @pytest.fixture()
 def calls(monkeypatch):
     seen: dict = {"order": []}
-    monkeypatch.setattr(portal_data, "_USE_MOCK", False)
     monkeypatch.setattr(db_provider, "service_db", lambda: PRIVILEGED)
 
     def _pdf(invoice_id, firm_id, *, rest_db=None):

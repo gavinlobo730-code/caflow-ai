@@ -63,7 +63,7 @@ def test_the_unbilled_work_total_and_realization_price_an_hour_through_the_same_
     """One function says what an hour is worth, so the two screens cannot disagree about the same hour."""
     entry = {"is_billable": True, "duration_minutes": 90, "billable_rate_paise": 40_000, "hourly_rate_paise": 90_000,
              "client_id": "A", "task_id": "t"}
-    assert time_rate.entry_group(entry)["value_paise"] == 60_000
+    assert entry_group(entry)["value_paise"] == 60_000
     assert rule.fold_worth([{**entry, "engagement_id": "e1"}], "engagement_id")["e1"].value_paise == 60_000
 
 
@@ -186,6 +186,7 @@ def test_the_rows_are_in_the_order_of_the_fee_then_the_key():
 
 import routers.analytics as an  # noqa: E402
 from tests._capped_postgrest import DB_MAX_ROWS, CappedDB  # noqa: E402
+from tests._memory_unbilled import entry_group
 
 FIRM = "firm-real"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"}
@@ -226,13 +227,11 @@ def book(monkeypatch):
 
     def install(invoices=(), entries=(), scope=None):
         db = CappedDB({"fee_invoices": list(invoices), "time_entries": list(entries), "users": []})
-        monkeypatch.setattr(ir, "_USE_MOCK", False)
         monkeypatch.setattr(ir, "_get_db", lambda: db)
-        monkeypatch.setattr(tta, "_USE_MOCK", False)
         monkeypatch.setattr(tta, "_get_db", lambda: db)
         monkeypatch.setattr(provider, "service_db", lambda: db)
         monkeypatch.setattr(authz, "effective_client_ids", lambda user: scope)
-        monkeypatch.setattr(cr.client_repo, "find_all", lambda **kw: [{"id": c, "client_name": n} for c, n in NAMES.items()])
+        monkeypatch.setattr(cr.client_repo, "names_by_id", lambda _firm, **kw: dict(NAMES))
         monkeypatch.setattr(er.engagement_repo, "find_all", lambda **kw: ENGS)
         monkeypatch.setattr(an, "_get_db", lambda: db)
         return db
@@ -387,10 +386,10 @@ def test_an_archived_client_keeps_its_name_beside_its_fees_as_profitability_give
     book(invoices=[_fee(1, A, "ea", 100_000)], entries=[_time(1, A, "ea", 60, billable_rate_paise=100_000)])
     seen = {}
 
-    def find_all(**kw):
+    def names_by_id(_firm, **kw):
         seen.update(kw)
-        return [{"id": A, "client_name": "A Ltd"}]
-    monkeypatch.setattr(cr.client_repo, "find_all", find_all)
+        return {A: "A Ltd"}
+    monkeypatch.setattr(cr.client_repo, "names_by_id", names_by_id)
     assert _real()["by_client"][0]["client_name"] == "A Ltd" and seen.get("include_archived") is True
 
 
@@ -401,7 +400,7 @@ def test_every_analytics_endpoint_reads_archived_clients_for_their_names(book, m
     import repositories.client_repository as cr
     book(invoices=[_fee(1, A, "ea", 100_000)], entries=[_time(1, A, "ea", 60, billable_rate_paise=100_000)])
     seen = []
-    monkeypatch.setattr(cr.client_repo, "find_all", lambda **kw: seen.append(kw) or [{"id": A, "client_name": "A Ltd"}])
+    monkeypatch.setattr(cr.client_repo, "names_by_id", lambda _firm, **kw: seen.append(kw) or {A: "A Ltd"})
     getattr(an, endpoint)(period="month", current_user=USER)
     assert seen and all(kw.get("include_archived") is True for kw in seen), f"{endpoint} left archived clients out: {seen}"
 
@@ -410,7 +409,7 @@ def test_the_figures_do_not_depend_on_the_engagement_or_client_lists_being_compl
     """The lists carry labels. A list cut short by the database's row cap costs a name, never a fee or an hour."""
     import repositories.client_repository as cr
     book(invoices=[_fee(1, A, "ea", 100_000)], entries=[_time(1, A, "ea", 60, billable_rate_paise=100_000)])
-    monkeypatch.setattr(cr.client_repo, "find_all", lambda **kw: [])
+    monkeypatch.setattr(cr.client_repo, "names_by_id", lambda _firm, **kw: {})
     monkeypatch.setattr(an.engagement_repo, "find_all", lambda **kw: [])
     data = _real()
     assert (data["total_revenue_paise"], data["total_billable_minutes"], data["realization_rate"]) == (100_000, 60, 1.0)

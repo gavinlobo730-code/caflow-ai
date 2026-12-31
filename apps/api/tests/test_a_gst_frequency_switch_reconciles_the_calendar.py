@@ -27,7 +27,7 @@ import services.compliance_obligation_service as ob
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.client_repository import client_repo
 from repositories.engagement_repository import engagement_repo
-from mock_data import MOCK_COMPLIANCE_RECORDS, MOCK_CLIENTS, CLIENT_INDEX, MOCK_ENGAGEMENTS, ENGAGEMENT_INDEX
+from tests import stores
 
 FIRM = "F-APEX"
 FY = "2025-26"
@@ -36,26 +36,26 @@ GSTIN = "27AAPFU0939F1ZV"  # real, check-digit-valid fixture GSTIN
 
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    clients_snapshot = list(MOCK_CLIENTS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    clients_snapshot = list(stores.CLIENTS_ROWS)
     import services.audit_service as au
     import services.timeline_service as ts
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    MOCK_CLIENTS[:] = clients_snapshot
-    CLIENT_INDEX.clear()
-    CLIENT_INDEX.update({c["id"]: c for c in MOCK_CLIENTS})
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    stores.CLIENTS_ROWS[:] = clients_snapshot
+    stores.CLIENTS.clear()
+    stores.CLIENTS.update({c["id"]: c for c in stores.CLIENTS_ROWS})
 
 
 def _client(client_id, freq="monthly"):
     return client_repo.create({
-        "id": client_id, "firm_id": FIRM, "client_name": "Apex Trading Solutions",
+        "id": client_id, "firm_id": FIRM, "client_name": "Apex Trading Solutions", "entity_type": "Private Limited",
         "gstin": GSTIN, "gst_filing_frequency": freq,
     })
 
@@ -80,7 +80,7 @@ def test_switching_monthly_to_quarterly_replaces_the_stale_monthly_rows():
     assert len(_records("apex")) == 25
 
     # Switch to quarterly — exactly what routers/clients.py's PATCH does.
-    CLIENT_INDEX["apex"]["gst_filing_frequency"] = "quarterly"
+    stores.CLIENTS["apex"]["gst_filing_frequency"] = "quarterly"
 
     second = ob.generate_default_for_client(FIRM, "apex", FY)
 
@@ -124,9 +124,9 @@ def test_a_stale_row_with_real_work_is_left_alone_and_named_as_a_gap():
     # A CA has started on April's monthly GSTR-1 before the client moved to
     # QRMP — this row must not be silently thrown away.
     april_gstr1 = next(r for r in _by_type("apex-2", "GSTR1") if r["period_start"] == "2025-04-01")
-    compliance_records_repo.update(april_gstr1["id"], {"status": "Awaiting Documents"})
+    compliance_records_repo.update(april_gstr1["id"], {"status": "Awaiting Documents"}, firm_id=FIRM, client_id="apex-2")
 
-    CLIENT_INDEX["apex-2"]["gst_filing_frequency"] = "quarterly"
+    stores.CLIENTS["apex-2"]["gst_filing_frequency"] = "quarterly"
     res = ob.generate_default_for_client(FIRM, "apex-2", FY)
 
     # The row is untouched...
@@ -163,13 +163,14 @@ def test_re_running_after_a_frequency_switch_is_idempotent():
     every later sweep once the frequency has already settled."""
     _client("apex-3", freq="monthly")
     ob.generate_default_for_client(FIRM, "apex-3", FY)
-    CLIENT_INDEX["apex-3"]["gst_filing_frequency"] = "quarterly"
+    stores.CLIENTS["apex-3"]["gst_filing_frequency"] = "quarterly"
     ob.generate_default_for_client(FIRM, "apex-3", FY)
 
     third = ob.generate_default_for_client(FIRM, "apex-3", FY)
     assert third["generated"] == 0
     assert third["skipped"] == 17
-    assert "statutory_gaps" not in third or not third["statutory_gaps"]
+    # The one gap left is about the client's turnover, which nobody has recorded; none is about the switch.
+    assert [g for g in third.get("statutory_gaps", []) if "GSTR-9C" not in g] == []
     assert len(_records("apex-3")) == 17
 
 
@@ -178,7 +179,7 @@ def test_switching_quarterly_to_monthly_is_the_same_reconciliation_reversed():
     first = ob.generate_default_for_client(FIRM, "apex-4", FY)
     assert first["generated"] == 17    # 4 + 4 + 8 + 1
 
-    CLIENT_INDEX["apex-4"]["gst_filing_frequency"] = "monthly"
+    stores.CLIENTS["apex-4"]["gst_filing_frequency"] = "monthly"
     ob.generate_default_for_client(FIRM, "apex-4", FY)
 
     recs = _records("apex-4")
@@ -207,7 +208,7 @@ def test_generate_for_engagement_reconciles_the_same_way():
     first = ob.generate_for_engagement(FIRM, eng, FY)
     assert first["generated"] == 25
 
-    CLIENT_INDEX["apex-eng"]["gst_filing_frequency"] = "quarterly"
+    stores.CLIENTS["apex-eng"]["gst_filing_frequency"] = "quarterly"
     second = ob.generate_for_engagement(FIRM, eng, FY)
     assert second["generated"] == 16
     assert second["skipped"] == 1

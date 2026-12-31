@@ -47,6 +47,18 @@ from services.bank_entry_service import bank_entry_service as svc
 from tests.test_bank_entry_service import (RENT, _db, _line, _rule, _row,
                                            _state, poster)          # noqa: F401
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+ITS_MEMBERS = {"firm-1": ["mgr-1"]}
+ITS_ROWS = {"users": [{"id": "mgr-1", "auth_user_id": "mgr-1", "firm_id": "firm-1", "role": "Manager"}]}
+
+
+
+
+
+
+
+
+
 MIGRATION = (Path(__file__).resolve().parents[1] / "migrations"
              / "369_the_trusted_sweep_leaves_a_line_you_coded_alone.sql")
 

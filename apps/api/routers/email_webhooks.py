@@ -37,8 +37,8 @@ _logger = logging.getLogger("caflow.email_webhooks")
 MAX_WEBHOOK_BODY_BYTES = 256 * 1024
 
 
-# The service-role client, or None in mock mode (there are no delivery tables to update).
-_db = db_provider.service_db_or_none
+# The service-role client, or None with no database (there are no delivery tables to update).
+_db = db_provider.service_db
 
 
 @router.post("/webhook/resend")

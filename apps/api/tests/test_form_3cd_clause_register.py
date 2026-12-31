@@ -9,6 +9,7 @@ import pytest
 
 from domain.income_tax import form_3cd as f3cd
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 
 # ── The clause vocabulary itself ─────────────────────────────────────────────
@@ -303,10 +304,10 @@ def test_clause_32_is_the_position_at_the_start_of_the_reported_year_and_states_
     para 62.1. The figure carried into the year counts only the uses of EARLIER years, so a later year's return does not change this
     year's report (it used to print the position after the latest return), and an assessment is stated with its order."""
     from services.form_3cd_service import _clause_32
-    from domain.income_tax.computation_workspace import _MOCK_LOSSES, create_bf_loss
-    _MOCK_LOSSES.clear()          # the in-process store outlives a test, and the test above left a loss in it
+    from domain.income_tax.computation_workspace import create_bf_loss
+    stores.BROUGHT_FORWARD_LOSSES.clear()          # the in-process store outlives a test, and the test above left a loss in it
     row = create_bf_loss(FIRM, CLIENT, "2023-24", "business", 10_00_000_00, "2031-32", created_by="tester")
-    stored = _MOCK_LOSSES[row["id"]]
+    stored = stores.BROUGHT_FORWARD_LOSSES[row["id"]]
     stored.update({
         "utilisations": {"F-24": {"financial_year": "2024-25", "amount_paise": 3_00_000_00, "return_type": "original"},
                          "F-26": {"financial_year": "2026-27", "amount_paise": 2_00_000_00, "return_type": "original"}},
@@ -320,7 +321,7 @@ def test_clause_32_is_the_position_at_the_start_of_the_reported_year_and_states_
     assert r["remaining_after_the_latest_return_paise"] == 5_00_000_00
     assert r["amount_as_assessed_paise"] == 8_00_000_00 and r["assessment_order"] == "s.143(3) order dated 12-03-2025"
     assert "amount_as_assessed" not in r
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 def test_clause_44_splits_by_vendor_gst_registration_status():

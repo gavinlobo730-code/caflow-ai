@@ -75,6 +75,7 @@ def db(monkeypatch):
         monkeypatch.setattr(mod, "privileged_for", lambda _db: held)
     monkeypatch.setattr(slips.db_provider, "privileged_for", lambda _db: held)
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: held)
+    monkeypatch.setattr(db_provider, "service_db", lambda: held)
     monkeypatch.setattr(doors, "_db", lambda _what: held)
     monkeypatch.setattr(doors, "get_internal_client_id", lambda _f: PRACTICE)
     monkeypatch.setattr(links, "get_internal_client_id", lambda _f: PRACTICE)

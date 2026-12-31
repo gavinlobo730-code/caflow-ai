@@ -68,7 +68,6 @@ def books(monkeypatch):
     monkeypatch.setattr(looks, "log_event", lambda *a, **k: db.logged.append((a, k)))
     monkeypatch.setattr(pdf, "_load_branding", lambda firm_id: {"bank_name": "ICICI Bank", "account_number": "777788889999", "tagline": "The practice's own line"})
     monkeypatch.setattr(route, "_db", lambda: db)
-    monkeypatch.setattr(route, "_mock", lambda: False)
     monkeypatch.setattr(route, "assert_client_access", lambda *a, **k: None)
     return db
 

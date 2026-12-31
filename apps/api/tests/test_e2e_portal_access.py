@@ -16,6 +16,9 @@ from fastapi import HTTPException
 from routers.portal_access import InviteContactBody
 from tests.e2e_harness import FakeDB, wire_e2e
 
+ITS_CLIENTS = {"FIRM-B": ["CLI"]}
+
+
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -24,10 +27,8 @@ OTHER = {"firm_id": "FIRM-B", "auth_user_id": "u2", "email": "ca@firmb.test", "r
 
 def _setup(monkeypatch):
     import routers.portal_access as pa
-    import services.portal_access_service as pas
     db = FakeDB()
     wire_e2e(monkeypatch, db, [pa])
-    monkeypatch.setattr(pas, "_USE_MOCK", False)         # route service to the shared DB
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "portal_enabled": False})
     return pa, db
 
@@ -74,7 +75,9 @@ def test_portal_invalid_email_rejected(monkeypatch):
 def test_portal_foreign_firm_sees_no_contacts(monkeypatch):
     pa, db = _setup(monkeypatch)
     _invite(pa)
-    assert pa.list_portal_contacts("CLI", OTHER)["data"]["contacts"] == []
+    with pytest.raises(HTTPException) as refused:
+        pa.list_portal_contacts("CLI", OTHER)
+    assert refused.value.status_code == 404
 
 
 def test_portal_foreign_firm_cannot_deactivate(monkeypatch):

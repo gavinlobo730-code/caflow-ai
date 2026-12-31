@@ -76,14 +76,6 @@ def _assert_role_scope(current_user: dict, role: Optional[dict]) -> dict:
 
 # ─── In-memory mock stores ────────────────────────────────────────────────────
 
-_MOCK_ENTITIES:              list[dict] = []
-_MOCK_ENTITY_ROLES:          list[dict] = []
-_MOCK_RELATIONSHIPS:         list[dict] = []
-_MOCK_CROSS_MATCHES:         list[dict] = []
-_MOCK_ENTITY_TO_ENTITY_RELS: list[dict] = []
-_MOCK_LOANS:                 list[dict] = []
-_MOCK_PROPERTIES:            list[dict] = []
-
 # Related-party loans live in their own table (migration 273). They are NOT
 # public.loans: that is a client's own borrowings register (lender_name,
 # account_number, emi_paise, outstanding_paise) which the browser reads and
@@ -93,7 +85,7 @@ _MOCK_PROPERTIES:            list[dict] = []
 # CHECK rejects.
 
 
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 
 
 # ── Which entities a caller may see (POST-A-544) ──────────────────────────────
@@ -115,10 +107,7 @@ _db = db_provider.request_db_or_none
 # Match detection is untouched: it is a Partner's (it refuses anybody else above) and reads the whole register.
 
 def _roles_of_the_firm(db, firm_id: str, entity_id: Optional[str] = None) -> list[dict]:
-    """(entity_id, client_id) of every role in the firm, or of one entity. Mock mode reads the in-memory store."""
-    if not db:
-        return [r for r in _MOCK_ENTITY_ROLES
-                if r.get("firm_id") == firm_id and (entity_id is None or r.get("entity_id") == entity_id)]
+    """(entity_id, client_id) of every role in the firm, or of one entity."""
 
     def roles():
         q = privileged_for(db).table("entity_roles").select("id, entity_id, client_id").eq("firm_id", firm_id)
@@ -172,11 +161,8 @@ def _refuse_a_pan_a_hidden_entity_holds(db, current_user: dict, pan: Optional[st
     if not pan or effective_client_ids(current_user) is None:
         return
     firm_id = current_user["firm_id"]
-    if not db:
-        holder = next((e for e in _MOCK_ENTITIES if e.get("firm_id") == firm_id and e.get("pan") == pan), None)
-    else:
-        found = privileged_for(db).table("entities").select("id").eq("firm_id", firm_id).eq("pan", pan).limit(1).execute().data or []
-        holder = found[0] if found else None
+    found = privileged_for(db).table("entities").select("id").eq("firm_id", firm_id).eq("pan", pan).limit(1).execute().data or []
+    holder = found[0] if found else None
     if holder and _entity_is_hidden(db, current_user, str(holder["id"])):
         raise HTTPException(status_code=409, detail=PAN_HELD_OUT_OF_REACH)
 
@@ -386,7 +372,7 @@ def _with_their_roles(db, current_user: dict, entities: list[dict]) -> list[dict
     both columns and the read sent neither, so both were blank for everybody)."""
     firm_id = current_user["firm_id"]
     ids = [str(e["id"]) for e in entities if e.get("id")]
-    held = [r for r in _MOCK_ENTITY_ROLES if r.get("firm_id") == firm_id] if db is None else fetch_all_in(
+    held = fetch_all_in(
         lambda: db.table("entity_roles").select("id, entity_id, client_id").eq("firm_id", firm_id), "entity_id", ids, label="entities.roles")
     theirs: dict[str, list] = {}
     for role in filter_by_client(current_user, held):
@@ -424,21 +410,6 @@ def list_entities(
     # None: the caller sees the whole register. A set (even an empty one): the caller is not firm-wide, and the answer says so.
     hidden = _hidden_entity_ids(db, current_user)
     scoped = hidden is not None
-    if not db:
-        result = [e for e in _MOCK_ENTITIES
-                  if e.get("firm_id") == current_user["firm_id"] and str(e.get("id")) not in (hidden or ())]
-        if entity_type:
-            result = [e for e in result if e.get("entity_type") == entity_type]
-        if search:
-            s = search.lower()
-            result = [
-                e for e in result
-                if s in (e.get("full_name") or "").lower()
-                or s in (e.get("pan") or "").lower()
-                or s in (e.get("email") or "").lower()
-            ]
-        result = sorted(result, key=lambda e: ((e.get("full_name") or ""), str(e.get("id"))))
-        return _entity_window(None, current_user, result[offset: offset + probe(limit)], limit, scoped=scoped)
 
     def register():
         q = privileged_for(db).table("entities").select("*").eq("firm_id", current_user["firm_id"])
@@ -487,10 +458,6 @@ def create_entity(
     #: The register shows both beside each name, and somebody just added is on nothing yet.
     on_nothing = {"roles_count": 0, "linked_clients_count": 0}
 
-    if not db:
-        _MOCK_ENTITIES.append(row)
-        return api_response(True, {**row, **on_nothing})
-
     res = privileged_for(db).table("entities").insert({
         "firm_id": firm_id,
         **data.model_dump(),
@@ -520,13 +487,6 @@ def update_entity(
     update["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     _assert_entity_visible(db, current_user, entity_id)
-    if not db:
-        for i, e in enumerate(_MOCK_ENTITIES):
-            if e["id"] == entity_id and e.get("firm_id") == firm_id:
-                _refuse_a_removed_identifier(data, e)
-                _MOCK_ENTITIES[i].update(drop_empty(update, ENTITY_IDENTIFIERS))
-                return api_response(True, _MOCK_ENTITIES[i])
-        raise HTTPException(status_code=404, detail="Entity not found")
 
     existing = privileged_for(db).table("entities").select("id, pan, gstin").eq("id", entity_id).eq("firm_id", firm_id).maybe_single().execute().data
     if not existing:
@@ -546,22 +506,6 @@ def get_entity(
     db = _db()
     firm_id = current_user["firm_id"]
     _assert_entity_visible(db, current_user, entity_id)
-
-    if not db:
-        entity = next((e for e in _MOCK_ENTITIES if e["id"] == entity_id and e.get("firm_id") == firm_id), None)
-        if not entity:
-            raise HTTPException(status_code=404, detail="Entity not found")
-        # The entity itself is firm-level, but its ROLES each name a client:
-        # "this person is a Director at client B" is client B's business.
-        roles = filter_by_client(current_user, [
-            r for r in _MOCK_ENTITY_ROLES
-            if r.get("entity_id") == entity_id and r.get("firm_id") == firm_id])
-        relationships = [
-            r for r in _MOCK_RELATIONSHIPS
-            if (r.get("from_entity_id") == entity_id or r.get("to_entity_id") == entity_id) and r.get("firm_id") == firm_id
-        ]
-        return api_response(True, {**entity, "roles": _roles_described(None, firm_id, roles),
-                                   "relationships": _links_described(None, firm_id, entity_id, _edges_between_visible(db, current_user, relationships))})
 
     entity = privileged_for(db).table("entities").select("*").eq("id", entity_id).eq("firm_id", firm_id).maybe_single().execute().data
     if not entity:
@@ -596,15 +540,11 @@ def _links_described(db, firm_id: str, entity_id: str, links: list[dict]) -> lis
 
 def _client_names(db, firm_id: str, ids: list) -> dict[str, Optional[str]]:
     """The firm's clients by name. The caller has already been shown the ids, so the names tell nothing new."""
-    if db is None:
-        return {}
     return {c["id"]: c.get("client_name") for c in fetch_all_in(
         lambda: db.table("clients").select("id, client_name").eq("firm_id", firm_id), "id", sorted({i for i in ids if i}), label="relationships.client_names")}
 
 
 def _entity_names(db, firm_id: str, ids: list) -> dict[str, Optional[str]]:
-    if db is None:
-        return {e["id"]: e.get("full_name") for e in _MOCK_ENTITIES if e.get("firm_id") == firm_id}
     return {e["id"]: e.get("full_name") for e in fetch_all_in(
         lambda: privileged_for(db).table("entities").select("id, full_name").eq("firm_id", firm_id), "id", sorted({i for i in ids if i}),
         label="relationships.entity_names")}
@@ -644,15 +584,6 @@ def add_entity_role(
         "updated_at":        now,
     }
 
-    if not db:
-        _MOCK_ENTITY_ROLES.append(row)
-        timeline_service.log(
-            data.client_id, "lifecycle", "Relationship Added",
-            f"Entity assigned role {data.role_type}", "info",
-            firm_id=firm_id,
-        )
-        return api_response(True, row)
-
     entity = privileged_for(db).table("entities").select("id, full_name").eq("id", entity_id).eq("firm_id", firm_id).maybe_single().execute().data
     if not entity:
         raise HTTPException(status_code=404, detail="Entity not found")
@@ -688,15 +619,6 @@ def remove_entity_role(
     db = _db()
     firm_id = current_user["firm_id"]
 
-    if not db:
-        global _MOCK_ENTITY_ROLES
-        target = next((r for r in _MOCK_ENTITY_ROLES if r["id"] == role_id and r.get("firm_id") == firm_id), None)
-        # The role names a client (client_id NOT NULL, migration 059) — deleting
-        # "X is a Director at client B" is editing client B's record.
-        _assert_role_scope(current_user, target)
-        _MOCK_ENTITY_ROLES = [r for r in _MOCK_ENTITY_ROLES if r["id"] != role_id]
-        return api_response(True, {"deleted": True, "role_id": role_id})
-
     existing = db.table("entity_roles").select("id, client_id").eq("id", role_id).eq("firm_id", firm_id).maybe_single().execute().data
     _assert_role_scope(current_user, existing)
 
@@ -729,14 +651,6 @@ def create_relationship(
         "updated_at":        now,
     }
 
-    if not db:
-        from_e_mock = next((e for e in _MOCK_ENTITIES if e["id"] == data.from_entity_id and e.get("firm_id") == firm_id), None)
-        to_e_mock = next((e for e in _MOCK_ENTITIES if e["id"] == data.to_entity_id and e.get("firm_id") == firm_id), None)
-        if not from_e_mock or not to_e_mock:
-            raise HTTPException(status_code=404, detail="One or both entities not found in firm")
-        _MOCK_RELATIONSHIPS.append(row)
-        return api_response(True, row)
-
     from_e = privileged_for(db).table("entities").select("id").eq("id", data.from_entity_id).eq("firm_id", firm_id).maybe_single().execute().data
     to_e   = privileged_for(db).table("entities").select("id").eq("id", data.to_entity_id).eq("firm_id", firm_id).maybe_single().execute().data
     if not from_e or not to_e:
@@ -766,8 +680,8 @@ def _link_removed(table: str, current_user: dict, link: dict) -> dict:
 def remove_relationship(link_id: str, current_user: dict = Depends(rbac("client", "write"))):
     """Remove a link between two people that was recorded by mistake (POST-A-162)."""
     db, firm_id = _db(), current_user["firm_id"]
-    link = _link_to_remove(db, current_user, (privileged_for(db).table("entity_relationships").select("*").eq("firm_id", firm_id)
-                                              .eq("id", link_id).limit(1).execute().data or []) if db else [])
+    link = _link_to_remove(db, current_user, privileged_for(db).table("entity_relationships").select("*").eq("firm_id", firm_id)
+                           .eq("id", link_id).limit(1).execute().data or [])
     privileged_for(db).table("entity_relationships").delete().eq("firm_id", firm_id).eq("id", link_id).execute()
     return _link_removed("entity_relationships", current_user, link)
 
@@ -776,8 +690,8 @@ def remove_relationship(link_id: str, current_user: dict = Depends(rbac("client"
 def remove_entity_to_entity_relationship(link_id: str, current_user: dict = Depends(rbac("client", "write"))):
     """Remove an ownership link between two companies that was recorded by mistake (POST-A-162)."""
     db, firm_id = _db(), current_user["firm_id"]
-    link = _link_to_remove(db, current_user, (privileged_for(db).table("entity_to_entity_relationships").select("*").eq("firm_id", firm_id)
-                                              .eq("id", link_id).limit(1).execute().data or []) if db else [])
+    link = _link_to_remove(db, current_user, privileged_for(db).table("entity_to_entity_relationships").select("*").eq("firm_id", firm_id)
+                           .eq("id", link_id).limit(1).execute().data or [])
     privileged_for(db).table("entity_to_entity_relationships").delete().eq("firm_id", firm_id).eq("id", link_id).execute()
     return _link_removed("entity_to_entity_relationships", current_user, link)
 
@@ -804,15 +718,6 @@ def list_cross_client_matches(
     # still lands on the unreviewed branch instead of falling through both
     # elifs unfiltered — `False` is falsy, so a plain `elif reviewed:` never
     # matches it and previously left the query with no reviewed filter at all.
-    if not db:
-        result = [m for m in _MOCK_CROSS_MATCHES if m.get("firm_id") == firm_id]
-        if entity_id:
-            result = [m for m in result if m.get("entity_id") == entity_id]
-        elif reviewed:
-            result = [m for m in result if m.get("reviewed")]
-        elif not every:
-            result = [m for m in result if not m.get("reviewed")]
-        return api_response(True, _described(None, firm_id, [m for m in result if _match_visible(current_user, m)]))
 
     q = db.table("cross_client_matches").select("*").eq("firm_id", firm_id)
     if entity_id:
@@ -864,52 +769,6 @@ def detect_cross_client_matches(
                    f"and is limited to {firmwide_roles_label()}.")
     db = _db()
     firm_id = current_user["firm_id"]
-
-    if not db:
-        pan_map: dict[str, list[dict]] = {}
-        for role in _MOCK_ENTITY_ROLES:
-            if role.get("firm_id") != firm_id:
-                continue
-            entity = next((e for e in _MOCK_ENTITIES if e["id"] == role.get("entity_id") and e.get("firm_id") == firm_id), None)
-            if entity and entity.get("pan"):
-                pan = entity["pan"].upper()
-                if pan not in pan_map:
-                    pan_map[pan] = []
-                pan_map[pan].append({"role": role, "entity": entity})
-
-        new_count = 0
-        now = datetime.now(timezone.utc).isoformat()
-        for pan, entries in pan_map.items():
-            client_ids = list({e["role"]["client_id"] for e in entries})
-            if len(client_ids) < 2:
-                continue
-            for i in range(len(entries)):
-                for j in range(i + 1, len(entries)):
-                    a, b = entries[i], entries[j]
-                    if a["role"]["client_id"] == b["role"]["client_id"]:
-                        continue
-                    already = any(
-                        m.get("firm_id") == firm_id
-                        and m.get("match_value") == pan
-                        and m.get("client_id_a") == a["role"]["client_id"]
-                        and m.get("client_id_b") == b["role"]["client_id"]
-                        for m in _MOCK_CROSS_MATCHES
-                    )
-                    if not already:
-                        _MOCK_CROSS_MATCHES.append({
-                            "id":           str(uuid.uuid4()),
-                            "firm_id":      firm_id,
-                            "match_value":  pan,
-                            "entity_id":    a["entity"]["id"],
-                            "client_id_a":  a["role"]["client_id"],
-                            "client_id_b":  b["role"]["client_id"],
-                            "match_type":   "pan",
-                            "reviewed":     False,
-                            "confirmed":    None,
-                            "created_at":   now,
-                        })
-                        new_count += 1
-        return api_response(True, {"new_matches_detected": new_count})
 
     entities_with_pan = privileged_for(db).table("entities").select("id, pan, full_name").eq("firm_id", firm_id).not_.is_("pan", "null").execute().data or []
 
@@ -972,16 +831,6 @@ def review_cross_client_match(
     db = _db()
     firm_id = current_user["firm_id"]
 
-    if not db:
-        for i, m in enumerate(_MOCK_CROSS_MATCHES):
-            if m["id"] == match_id and m.get("firm_id") == firm_id:
-                if not _match_visible(current_user, m):
-                    break
-                _MOCK_CROSS_MATCHES[i]["reviewed"] = True
-                _MOCK_CROSS_MATCHES[i]["confirmed"] = data.is_confirmed
-                return api_response(True, _described(None, firm_id, [_MOCK_CROSS_MATCHES[i]])[0])
-        raise HTTPException(status_code=404, detail="Match not found")
-
     # client_id_a/client_id_b are selected so the check below has both ends —
     # confirming a match is a judgement recorded against two named clients.
     existing = db.table("cross_client_matches").select("id, client_id_a, client_id_b").eq("id", match_id).eq("firm_id", firm_id).maybe_single().execute().data
@@ -1031,14 +880,6 @@ def create_entity_to_entity_relationship(
         "updated_at":        now,
     }
 
-    if not db:
-        from_e_mock = next((e for e in _MOCK_ENTITIES if e["id"] == data.from_entity_id and e.get("firm_id") == firm_id), None)
-        to_e_mock = next((e for e in _MOCK_ENTITIES if e["id"] == data.to_entity_id and e.get("firm_id") == firm_id), None)
-        if not from_e_mock or not to_e_mock:
-            raise HTTPException(status_code=404, detail="One or both entities not found in firm")
-        _MOCK_ENTITY_TO_ENTITY_RELS.append(row)
-        return api_response(True, row)
-
     # task #231 audit finding: unlike create_relationship immediately above
     # this in the same file, this endpoint inserted from_entity_id/to_entity_id
     # with NO ownership check at all — mirror that endpoint's exact guard.
@@ -1074,14 +915,9 @@ def create_loan(
     # another firm's real client_id/entity_id.
     assert_client_access(current_user, data.client_id)
     _assert_entity_visible(db, current_user, data.entity_id, detail="Entity not found in firm")
-    if db:
-        entity = privileged_for(db).table("entities").select("id").eq("id", data.entity_id).eq("firm_id", firm_id).maybe_single().execute().data
-        if not entity:
-            raise HTTPException(status_code=404, detail="Entity not found in firm")
-    else:
-        entity_mock = next((e for e in _MOCK_ENTITIES if e["id"] == data.entity_id and e.get("firm_id") == firm_id), None)
-        if not entity_mock:
-            raise HTTPException(status_code=404, detail="Entity not found in firm")
+    entity = privileged_for(db).table("entities").select("id").eq("id", data.entity_id).eq("firm_id", firm_id).maybe_single().execute().data
+    if not entity:
+        raise HTTPException(status_code=404, detail="Entity not found in firm")
 
     # Section 185 Companies Act — loan to director auto-flag
     section_185_flagged = data.loan_type == "to_director"
@@ -1106,17 +942,6 @@ def create_loan(
         "created_at":            now,
         "updated_at":            now,
     }
-
-    if not db:
-        _MOCK_LOANS.append(row)
-        if section_185_flagged:
-            timeline_service.log(
-                data.client_id, "compliance", "Section 185 Flag",
-                f"Loan to director entity flagged — Section 185 Companies Act. "
-                f"Principal: {rupee_whole_text(data.principal_paise)}",
-                "warning", firm_id=firm_id,
-            )
-        return api_response(True, row)
 
     res = privileged_for(db).table("related_party_loans").insert(row).execute()
     created = (res.data or [row])[0]
@@ -1149,14 +974,6 @@ def list_loans(
         # assert_client_access does.
         assert_client_access(current_user, client_id)
 
-    if not db:
-        result = [l for l in _MOCK_LOANS if l.get("firm_id") == firm_id]
-        if client_id:
-            result = [l for l in result if l.get("client_id") == client_id]
-        if flagged_only:
-            result = [l for l in result if l.get("section_185_flagged") or l.get("section_186_flagged")]
-        return api_response(True, filter_by_client(current_user, result))
-
     q = db.table("related_party_loans").select("*").eq("firm_id", firm_id)
     if client_id:
         q = q.eq("client_id", client_id)
@@ -1183,18 +1000,6 @@ def section_185_report(
     firm_id = current_user["firm_id"]
     if client_id:
         assert_client_access(current_user, client_id)
-
-    if not db:
-        result = [l for l in _MOCK_LOANS if l.get("section_185_flagged") and l.get("firm_id") == firm_id]
-        if client_id:
-            result = [l for l in result if l.get("client_id") == client_id]
-        result = filter_by_client(current_user, result)
-        total_paise = sum(l["principal_paise"] for l in result)
-        return api_response(True, {
-            "flagged_loans": result,
-            "count": len(result),
-            "total_principal_paise": total_paise,  # integer paise
-        })
 
     q = db.table("related_party_loans").select("*").eq("firm_id", firm_id).eq("section_185_flagged", True)
     if client_id:
@@ -1236,13 +1041,9 @@ def create_property(
     # cross-referencing another firm's real client_id/entity_id.
     assert_client_access(current_user, data.client_id)
     _assert_entity_visible(db, current_user, data.entity_id, detail="Entity not found in firm")
-    if db and data.entity_id:
+    if data.entity_id:
         entity = privileged_for(db).table("entities").select("id").eq("id", data.entity_id).eq("firm_id", firm_id).maybe_single().execute().data
         if not entity:
-            raise HTTPException(status_code=404, detail="Entity not found in firm")
-    elif not db and data.entity_id:
-        entity_mock = next((e for e in _MOCK_ENTITIES if e["id"] == data.entity_id and e.get("firm_id") == firm_id), None)
-        if not entity_mock:
             raise HTTPException(status_code=404, detail="Entity not found in firm")
 
     row = {
@@ -1260,10 +1061,6 @@ def create_property(
         "updated_at":         now,
     }
 
-    if not db:
-        _MOCK_PROPERTIES.append(row)
-        return api_response(True, row)
-
     res = privileged_for(db).table("properties").insert(row).execute()
     return api_response(True, (res.data or [row])[0])
 
@@ -1278,14 +1075,6 @@ def list_properties(
     firm_id = current_user["firm_id"]
     if client_id:
         assert_client_access(current_user, client_id)
-
-    if not db:
-        result = [p for p in _MOCK_PROPERTIES if p.get("firm_id") == firm_id]
-        if client_id:
-            result = [p for p in result if p.get("client_id") == client_id]
-        if entity_id:
-            result = [p for p in result if p.get("entity_id") == entity_id]
-        return api_response(True, result)
 
     q = db.table("properties").select("*").eq("firm_id", firm_id)
     if client_id:
@@ -1324,30 +1113,8 @@ def list_client_roles(
     db = _db()
     firm_id = current_user["firm_id"]
 
-    if not db:
-        return api_response(True, _mock_roles(firm_id, client_id))
-
     from services.related_party_service import RelatedPartyService
     return api_response(True, RelatedPartyService(db).roles_for_client(firm_id, client_id))
-
-
-def _mock_roles(firm_id: str, client_id: str) -> list[dict]:
-    """The same shape the service builds, off the in-memory stores."""
-    by_id = {e["id"]: e for e in _MOCK_ENTITIES if e.get("firm_id") == firm_id}
-    out = []
-    for r in _MOCK_ENTITY_ROLES:
-        if r.get("firm_id") != firm_id or r.get("client_id") != client_id:
-            continue
-        e = by_id.get(r.get("entity_id")) or {}
-        out.append({
-            **r,
-            "entity_name": e.get("full_name"),
-            "entity_type": e.get("entity_type"),
-            "pan": e.get("pan"),
-            "email": e.get("email"),
-        })
-    out.sort(key=lambda r: ((r.get("role") or ""), (r.get("entity_name") or "")))
-    return out
 
 
 @router.get("/related-party-report")
@@ -1379,44 +1146,7 @@ def related_party_report(
     db = _db()
     firm_id = current_user["firm_id"]
 
-    from domain.related_party.disclosure import Party, build, standing_for
     from services.related_party_service import as_payload
-
-    if not db:
-        parties = []
-        for r in _mock_roles(firm_id, client_id):
-            rule = standing_for(r.get("role") or "", r.get("ownership_percent"))
-            parties.append(Party(
-                entity_id=r.get("entity_id") or "",
-                name=r.get("entity_name") or "(unnamed entity)",
-                pan=r.get("pan"),
-                role=r.get("role") or "",
-                ownership_percent=r.get("ownership_percent"),
-                standing=rule.standing,
-                reason=rule.reason,
-                effective_from=r.get("effective_from"),
-                effective_to=r.get("effective_to"),
-            ))
-        entity_ids = {p.entity_id for p in parties}
-        return api_response(True, as_payload(build(
-            client_id=client_id,
-            parties=parties,
-            section_185_loans=[
-                l for l in _MOCK_LOANS
-                if l.get("firm_id") == firm_id and l.get("client_id") == client_id
-                and l.get("section_185_flagged")
-            ],
-            entity_relationships=[
-                r for r in _MOCK_ENTITY_TO_ENTITY_RELS
-                if r.get("firm_id") == firm_id
-                and (r.get("from_entity_id") in entity_ids
-                     or r.get("to_entity_id") in entity_ids)
-            ],
-            extra_gaps=[
-                "Transactions are not matched here because no database is "
-                "connected, so no figures are shown against any party."
-            ],
-        )))
 
     from services.related_party_service import RelatedPartyService
     return api_response(True, as_payload(

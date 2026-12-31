@@ -18,7 +18,6 @@ USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "email": "p@f.in", "r
 
 @pytest.fixture(autouse=True)
 def _no_db(monkeypatch):
-    monkeypatch.setattr(ac, "_prod_db", lambda: None)
     monkeypatch.setattr(ac, "assert_client_access", lambda *a, **k: None)
 
 

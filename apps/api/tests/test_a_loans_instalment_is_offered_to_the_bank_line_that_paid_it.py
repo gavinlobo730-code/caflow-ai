@@ -149,13 +149,11 @@ def db(monkeypatch):
     out = FakeDB()
     import services.bank_matching_service as bms
     import services.bank_posting_service as bps
-    from services import phase2_journal_service as pjs
     from services.period_validation_service import period_validation_service
     monkeypatch.setattr("services.audit_service.log_event", lambda *a, **k: None, raising=False)
     monkeypatch.setattr("services.audit_service.log_event_or_raise", lambda *a, **k: None, raising=False)
     monkeypatch.setattr(bps.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(bms.timeline_service, "log", lambda *a, **k: None)
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_service_supabase", lambda: out)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: out)
     monkeypatch.setattr(period_validation_service, "validate_posting_date", lambda *a, **k: None)

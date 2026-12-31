@@ -43,11 +43,9 @@ def assert_payroll_enabled(db, firm_id: str, client_id: str) -> None:
     332 backfilled a true row for every client that already had an employee or a
     run, so this cannot switch off a payroll somebody is already running.
 
-    Mock mode has no database and no settings; the guard is a no-op there, the
+    With no database there are no settings and the guard is a no-op, the
     same way assert_practice_payroll_is_the_partners's lookup is.
     """
-    if not db:
-        return
 
     # Read directly rather than through _payroll_settings, which swallows a
     # failed read into {}. Here the two answers are not the same: "this client

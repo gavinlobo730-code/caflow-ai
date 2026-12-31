@@ -26,25 +26,19 @@ from fastapi.testclient import TestClient
 
 import routers.service_catalogue as service_catalogue
 from core.auth import get_current_user
-from routers.credit_notes import MOCK_CREDIT_NOTE_LINES, MOCK_CREDIT_NOTES
-from routers.debit_notes import MOCK_DEBIT_NOTE_LINES, MOCK_DEBIT_NOTES
-from routers.firm_hsn_library import MOCK_LIBRARY, router as lib_router
-from routers.purchase_bills import MOCK_PURCHASE_BILL_LINES, MOCK_PURCHASE_BILLS
-from routers.purchase_credit_notes import MOCK_PURCHASE_CREDIT_NOTE_LINES, MOCK_PURCHASE_CREDIT_NOTES
-from routers.sales_debit_notes import MOCK_SALES_DEBIT_NOTE_LINES, MOCK_SALES_DEBIT_NOTES
-from routers.sales_invoices import MOCK_SALES_INVOICE_LINES, MOCK_SALES_INVOICES
-from routers.service_catalogue import MOCK_SERVICES
+from routers.firm_hsn_library import router as lib_router
 from tests.e2e_harness import FakeDB
 from tests._route_answer import from_response
+from tests import stores
 
 FIRM = "firm-312"
 SERVICE = "11111111-0000-0000-0000-000000000312"
 OTHER_SERVICE = "11111111-0000-0000-0000-000000000313"
 USER = {"id": "u-312", "firm_id": FIRM, "role": "Partner"}
 
-_STORES = (MOCK_LIBRARY, MOCK_SERVICES, MOCK_SALES_INVOICE_LINES, MOCK_SALES_INVOICES, MOCK_CREDIT_NOTE_LINES, MOCK_CREDIT_NOTES,
-           MOCK_DEBIT_NOTE_LINES, MOCK_DEBIT_NOTES, MOCK_PURCHASE_BILL_LINES, MOCK_PURCHASE_BILLS, MOCK_SALES_DEBIT_NOTE_LINES,
-           MOCK_SALES_DEBIT_NOTES, MOCK_PURCHASE_CREDIT_NOTE_LINES, MOCK_PURCHASE_CREDIT_NOTES)
+_STORES = (stores.FIRM_HSN_LIBRARY, stores.SERVICE_CATALOGUE, stores.CLIENT_SALES_INVOICE_LINES, stores.CLIENT_SALES_INVOICES, stores.CREDIT_NOTE_LINES, stores.CREDIT_NOTES,
+           stores.DEBIT_NOTE_LINES, stores.DEBIT_NOTES, stores.PURCHASE_BILL_LINES, stores.PURCHASE_BILLS, stores.SALES_DEBIT_NOTE_LINES,
+           stores.SALES_DEBIT_NOTES, stores.PURCHASE_CREDIT_NOTE_LINES, stores.PURCHASE_CREDIT_NOTES)
 
 
 @pytest.fixture(autouse=True)
@@ -71,13 +65,14 @@ def _add_code(http, code="998312"):
 
 # ── a code ───────────────────────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("store,label", [
-    (MOCK_SALES_DEBIT_NOTE_LINES, "a sales debit note"),
-    (MOCK_PURCHASE_CREDIT_NOTE_LINES, "a purchase credit note"),
+@pytest.mark.parametrize("store,documents,names_it,label", [
+    (stores.SALES_DEBIT_NOTE_LINES, stores.SALES_DEBIT_NOTES, "debit_note_id", "a sales debit note"),
+    (stores.PURCHASE_CREDIT_NOTE_LINES, stores.PURCHASE_CREDIT_NOTES, "credit_note_id", "a purchase credit note"),
 ])
-def test_a_code_used_on_one_of_the_note_tables_cannot_be_purged(http, store, label):
+def test_a_code_used_on_one_of_the_note_tables_cannot_be_purged(http, store, documents, names_it, label):
     lid = _add_code(http)
-    store.append({"id": "l-1", "hsn_sac": "998312"})
+    documents.append({"id": "d-1", "firm_id": FIRM, "client_id": "c-1"})
+    store.append({"id": "l-1", "firm_id": FIRM, names_it: "d-1", "hsn_sac": "998312"})
     resp = from_response(http.delete(f"/api/firm-hsn-library/{lid}/purge"))
     assert resp["success"] is False and resp["status_code"] == 409 and label in resp["error"], resp
     assert len(from_response(http.get("/api/firm-hsn-library/?include_archived=true"))["data"]["codes"]) == 1      # never removed
@@ -85,8 +80,8 @@ def test_a_code_used_on_one_of_the_note_tables_cannot_be_purged(http, store, lab
 
 def test_a_different_codes_use_on_those_tables_does_not_block_this_one(http):
     lid = _add_code(http, "998312")
-    MOCK_SALES_DEBIT_NOTE_LINES.append({"id": "l-1", "hsn_sac": "998313"})
-    MOCK_PURCHASE_CREDIT_NOTE_LINES.append({"id": "l-2", "hsn_sac": "998314"})
+    stores.SALES_DEBIT_NOTE_LINES.append({"id": "l-1", "hsn_sac": "998313"})
+    stores.PURCHASE_CREDIT_NOTE_LINES.append({"id": "l-2", "hsn_sac": "998314"})
     assert http.delete(f"/api/firm-hsn-library/{lid}/purge").json()["success"] is True
 
 
@@ -213,23 +208,3 @@ def test_a_service_on_a_batch_is_reported_unless_the_batch_was_soft_deleted():
     assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == []
     db.seed("inventory_batches", {"id": "b-2", "firm_id": FIRM, "service_catalogue_id": SERVICE, "deleted_at": None})
     assert service_catalogue._find_service_usage(db, FIRM, SERVICE) == ["a stock batch"]
-
-
-# ── the same answers through the mock twin ───────────────────────────────────────
-
-def test_the_mock_twin_reports_an_issued_sales_debit_note_and_not_a_draft_or_a_cancelled_one():
-    MOCK_SALES_DEBIT_NOTES.extend([{"id": "d-issued", "status": "issued"}, {"id": "d-draft", "status": "draft"}])
-    MOCK_SALES_DEBIT_NOTE_LINES.append({"id": "l-1", "debit_note_id": "d-draft", "service_catalogue_id": SERVICE})
-    assert service_catalogue._find_service_usage_mock(SERVICE) == []
-    MOCK_SALES_DEBIT_NOTE_LINES.append({"id": "l-2", "debit_note_id": "d-issued", "service_catalogue_id": SERVICE})
-    assert service_catalogue._find_service_usage_mock(SERVICE) == ["a sales debit note"]
-    assert service_catalogue._find_service_usage_mock(OTHER_SERVICE) == []
-
-
-def test_the_mock_twin_reports_an_issued_purchase_credit_note_and_not_a_draft_one():
-    MOCK_PURCHASE_CREDIT_NOTES.extend([{"id": "c-issued", "status": "issued"}, {"id": "c-draft", "status": "draft"}])
-    MOCK_PURCHASE_CREDIT_NOTE_LINES.append({"id": "l-1", "credit_note_id": "c-draft", "service_catalogue_id": SERVICE})
-    assert service_catalogue._find_service_usage_mock(SERVICE) == []
-    MOCK_PURCHASE_CREDIT_NOTE_LINES.append({"id": "l-2", "credit_note_id": "c-issued", "service_catalogue_id": SERVICE})
-    assert service_catalogue._find_service_usage_mock(SERVICE) == ["a purchase credit note"]
-    assert service_catalogue._find_service_usage_mock(OTHER_SERVICE) == []

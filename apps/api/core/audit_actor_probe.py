@@ -13,7 +13,7 @@ THE WORDS (one of)
     not_seen   the database answered but saw no label (a proxy dropped it, or the migration is not the one this code expects).
     wrong_role the database saw the label but the request did not run as service_role, so it would not be believed.
     failed     the question could not be asked or its answer could not be read (the function is missing, the database is unreachable).
-    unchecked  nothing asked yet, or there is no database (mock mode, local development).
+    unchecked  nothing asked yet, or there is no database (a test double).
 
 A fact about this process held in memory: `words()` touches no network, so `/health` stays cheap and cannot turn into a 503 because
 the probe was slow. The probe itself runs on the boot thread with the rest of the slow half of startup.

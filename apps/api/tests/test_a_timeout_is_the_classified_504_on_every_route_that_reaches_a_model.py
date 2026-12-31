@@ -33,6 +33,9 @@ from core.auth import get_current_user
 from domain import financial_analysis_service as fa
 from domain.ai_copilot_service import AICopilotService
 from tests._route_answer import from_response
+from tests import stores
+
+ITS_CLIENTS = {"F-504": ["c-1"]}
 
 _RealAsyncClient = httpx.AsyncClient
 PARTNER = {"id": "u1", "auth_user_id": "u1", "firm_id": "F-504", "role": "Partner", "email": "p@f"}
@@ -119,12 +122,12 @@ def test_invoice_extraction_from_a_photograph(gemini_never_answers, monkeypatch)
 
 def test_notice_extraction(groq_never_answers, monkeypatch):
     monkeypatch.setattr(v2, "_GROQ_KEY", "k")
-    v2._MOCK_NOTICES.clear()
+    stores.GOVERNMENT_NOTICES.clear()
     r = _client(v2.router).post("/api/document-intelligence-v2/notices/extract",
                                 json={"client_id": "c-1", "document_text": "A notice."})
     assert r.status_code == 504, r.text
     assert SENTENCE in from_response(r)["error"]
-    assert v2._MOCK_NOTICES == {}, "a failed reading stores nothing"
+    assert stores.GOVERNMENT_NOTICES == {}, "a failed reading stores nothing"
 
 
 def test_the_statement_narrator_falls_back_and_says_it_did(groq_never_answers, monkeypatch):

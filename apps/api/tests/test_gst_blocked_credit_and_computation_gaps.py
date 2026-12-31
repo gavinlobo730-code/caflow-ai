@@ -23,6 +23,7 @@ from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 from pydantic import ValidationError
 
 FIRM = "FIRM-A"
+ITS_ROWS = {"clients": [{"id": "C1", "firm_id": FIRM, "client_name": "A client", "gstin": "27AAACX1234C1ZP"}]}
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 
 
@@ -331,9 +332,7 @@ def test_upload_gstr2b_converts_the_rate_lines_with_decimal(monkeypatch):
     the portal never emits — so it proved the conversion on a file that could
     not exist."""
     import routers.gst_workspace as m
-    import core.authz as authz
     from domain.gst.gstr2b import parse_gstr2b
-    monkeypatch.setattr(authz, "_USE_MOCK", True)  # permissive assert_client_access
     raw = {"data": {"gstin": "27AAACX1234C1ZP", "rtnprd": "042026", "docdata": {"b2b": [
         {"ctin": "27PQRST9012K1Z8", "inv": [
             {"inum": "INV-1", "dt": "05-04-2026", "val": 23599.99, "itcavl": "Y",

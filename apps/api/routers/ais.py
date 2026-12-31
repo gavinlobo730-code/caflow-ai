@@ -150,9 +150,7 @@ def export_statement(
     from domain.reporting.export_document import ExportRefused
     from services import report_export_service as exports
     assert_client_access(current_user, client_id)
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="Exports are built from the live books and are unavailable without the database.")
+    db = db_provider.service_db()
     statement = ais_service.get_statement(firm_id=current_user["firm_id"], client_id=client_id,
                                           assessment_year=assessment_year, upload_id=upload_id)
     try:

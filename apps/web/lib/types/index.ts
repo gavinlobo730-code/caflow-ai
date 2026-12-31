@@ -134,23 +134,11 @@ export interface AIInsight {
   created_at: string;
 }
 
-export interface ActivityLog {
-  id: string;
-  client_id?: string;
-  actor_id?: string;
-  action: string;
-  description: string;
-  entity_type?: string;
-  entity_id?: string;
-  created_at: string;
-}
-
 export interface ClientWorkspace {
   profile: Client;
   compliance_tasks: ComplianceTask[];
   upcoming_deadlines: ComplianceTask[];
   documents: Document[];
-  recent_activity: ActivityLog[];
   ai_insights: AIInsight[];
   summary: {
     total_tasks: number;

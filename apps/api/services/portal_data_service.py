@@ -13,7 +13,6 @@ Reuses (no reinvention): collections_service (aging/outstanding),
 customer_statement_service + statement_pdf_service (4.1), invoice_pdf_service,
 collections invoice_deliveries reminders (4.2), compliance_record_service (4.4).
 """
-import os
 import logging
 from datetime import date
 from typing import Optional
@@ -27,7 +26,6 @@ from core import db_provider
 from domain.payments import availability as payable
 from core.db_provider import privileged_for
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.portal_data")
 
 # Invoice statuses considered "open" (an outstanding balance the client owes the firm).
@@ -42,7 +40,7 @@ _ISSUED_TO_THE_CLIENT = ("issued", "partially_paid", "paid", "cancelled")
 
 
 def _db():
-    return None if _USE_MOCK else db_provider.request_db()
+    return db_provider.request_db()
 
 
 def current_fy_range(today: Optional[date] = None) -> tuple[str, str]:
@@ -105,8 +103,6 @@ def safe_compliance(rec: dict) -> dict:
 def resolve_fee_scope(firm_id: str, client_id: str, db) -> Optional[dict]:
     """The firm's internal client + the customer that represents this portal client
     (where the firm's fee invoices to the client live). None when no link exists yet."""
-    if db is None:
-        return None
     from services.internal_client_service import get_internal_client_id
     internal_client_id = get_internal_client_id(firm_id)
     if not internal_client_id:

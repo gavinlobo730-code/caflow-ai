@@ -28,8 +28,8 @@ Why the matching rules are shaped the way they are:
     than being counted as clean.
 
 This module is pure: it takes two lists and returns a result. It touches no
-database, no clock and no environment, so mock mode and production run exactly
-the same matching logic.
+database, no clock and no environment, so a test runs exactly the
+matching production runs.
 
 # CA REVIEW REQUIRED — reconciliation output must be reviewed before filing
 """
@@ -300,10 +300,10 @@ def _date_distance(a: Optional[str], b: Optional[str]) -> int:
         except ValueError:
             # Shaped like a date and not one (2026-02-30): no date for this row.
             return None
-    da, db = _parse(a), _parse(b)
-    if da is None or db is None:
+    day_a, day_b = _parse(a), _parse(b)
+    if day_a is None or day_b is None:
         return 10 ** 6
-    return abs((da - db).days)
+    return abs((day_a - day_b).days)
 
 
 def _candidate_sort_key(entry: Form26ASEntry, credit: BookCredit) -> tuple:

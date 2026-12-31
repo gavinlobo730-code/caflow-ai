@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from domain.tds import interest_payee as ip
 from models.parties import VendorIn, VendorUpdateIn
 from services import vendor_tds
+from tests import stores
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 
@@ -81,7 +82,7 @@ def test_the_form_is_offered_the_choices_for_194a_only_with_each_clause():
 
 def _withhold(institution, on):
     vendor = {"id": "V-int", "pan": "AAACB1234C", "tds_section": "194A", "client_id": "C1", "interest_payee_institution": institution}
-    return vendor_tds.resolve_resident_tds(vendor, "194A", 5_00_000_00, on, "F", None, client_id="C1")
+    return vendor_tds.resolve_resident_tds(vendor, "194A", 5_00_000_00, on, "F", stores.CURRENT, client_id="C1")
 
 
 def test_interest_to_a_bank_withholds_nothing_and_says_why():

@@ -2,7 +2,7 @@
 customer or supplier, and in all (POST-A-681, the owner's choice of 11-12-2026, IST).
 
 The production path is the database: `public.document_register` (migration 820), because the answer is a few dozen numbers and
-the input is every document of the year (CLAUDE.md's reporting rule). This module is its mock-mode twin, the same rule over rows
+the input is every document of the year (CLAUDE.md's reporting rule). This module is its in-memory twin, the same rule over rows
 already in memory, and `tests/test_document_register_parity_pg.py` holds the two identical.
 
 WHAT IS COUNTED

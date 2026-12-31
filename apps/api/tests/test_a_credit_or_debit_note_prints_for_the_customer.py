@@ -124,7 +124,6 @@ def test_a_draft_is_refused_in_words_and_a_missing_note_is_not_found(db):
 def test_the_routes_ask_whose_note_it_is_first(monkeypatch):
     asked = []
     for module, route, scope in ((cn, "download_credit_note_pdf", "_assert_cn_scope"), (dn, "download_sales_debit_note_pdf", "_assert_sdn_scope")):
-        monkeypatch.setattr(module, "_USE_MOCK", False)
         monkeypatch.setattr(module, scope, lambda user, note, _s=scope: asked.append((_s, note)))
         monkeypatch.setattr(module.note_pdf_service, "note_pdf_response", lambda kind, note, firm: asked.append((kind, note, firm)))
         getattr(module, route)("N-1", current_user=USER)

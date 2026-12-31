@@ -178,11 +178,13 @@ def test_removing_something_absent_is_not_an_error():
 # ══════════════════════════════════════════════════════════════════════════════
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 
 class FakeDB:
     def __init__(self): self.store = {}
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _db():
@@ -323,23 +325,19 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 
 
 def test_the_batch_endpoint_returns_the_standard_envelope(monkeypatch):
-    import core.authz as authz
     import routers.banking as br
     db = _db(); _txn(db, "t1")
     monkeypatch.setattr(br, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     res = br.batch_exclude(BankBatchIn(transaction_ids=["t1"]), current_user=PARTNER)
     assert res["success"] is True and res["error"] is None
     assert res["data"]["applied"] == 1
 
 
 def test_the_attachment_endpoints_round_trip(monkeypatch):
-    import core.authz as authz
     import routers.banking as br
     from models.banking import BankAttachmentIn, BankAttachmentRemoveIn
     db = _db(); _txn(db, "t1")
     monkeypatch.setattr(br, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     br.add_transaction_attachment(
         "t1", BankAttachmentIn(name="r.pdf", url="https://e.com/r.pdf"), current_user=PARTNER)
     got = br.list_transaction_attachments("t1", current_user=PARTNER)

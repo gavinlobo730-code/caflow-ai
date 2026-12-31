@@ -67,7 +67,6 @@ def db(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [gw])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "client_name": "Anand"})
     db.seed("clients", {"id": "CLIENT-2", "firm_id": FIRM, "client_name": "Other"})
     return db

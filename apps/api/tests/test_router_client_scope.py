@@ -255,7 +255,7 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # "adjustments").
     "/api/year-end/{engagement_id}/adjustments": (
         "can_access_client", "_load_engagement_or_404", "_fetch_engagement_db",
-        "_assert_engagement_client_mock", "_guard_locked_mock",
+        "_assert_engagement_scope",
     ),
     # Not one of the original twelve — found while working the long tail.
     # The router delegates 100% to domain/income_tax/{computation_workspace,
@@ -526,7 +526,7 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # /api/copilot/intelligence/* is still the line not yet drawn.
     "/api/accounting": (
         "assert_client_access", "can_access_client", "filter_by_client",
-        "_assert_account_scope", "_assert_draft_scope", "_assert_journal_scope", "_assert_loan_scope",
+        "_assert_account_scope", "_assert_draft_scope", "_assert_journal_scope", "_assert_loan_scope", "_account_in_reach",
     ),
     # approvals.py — Module 9.0/M4 maker-checker governance inbox.
     # approval_requests has a firm_id and NO client_id column at all

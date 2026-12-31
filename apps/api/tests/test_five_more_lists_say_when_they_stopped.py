@@ -27,6 +27,7 @@ import routers.identity as ident
 import routers.memory_intelligence as mem
 import routers.workflow_builder as wb
 from core import list_window
+from tests import stores
 
 FIRM = "firm-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "role": "Partner"}
@@ -183,8 +184,7 @@ def library(monkeypatch):
                   "is_active": True} for i in range(n_active)]
                 + [{"firm_id": "F1", "hsn_code": f"{9000 + i}", "description": "Old", "hsn_type": "goods",
                     "is_active": False} for i in range(n_retired)])
-        monkeypatch.setattr(hsn, "_USE_MOCK", True)
-        monkeypatch.setattr(hsn, "MOCK_LIBRARY", rows)
+        stores.FIRM_HSN_LIBRARY.hold(rows)
     return seed
 
 
@@ -243,7 +243,6 @@ def test_the_real_read_asks_for_twice_the_window_plus_the_probe_row_and_filters_
         def table(self, name):
             assert name == "firm_hsn_library"
             return chain
-    monkeypatch.setattr(hsn, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: _Sb())
     out = _lib(archived_only=True, limit=5)

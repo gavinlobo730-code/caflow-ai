@@ -163,7 +163,6 @@ def test_a_block_is_recorded_under_its_name_at_its_own_rate_and_once_a_year(monk
 
 
 def test_the_block_door_asks(monkeypatch):
-    monkeypatch.setattr(it, "_db", lambda: None)
     monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
     ask = getattr(it.upsert_section_32_block, "__wrapped__", it.upsert_section_32_block)
     assert ask(_block("P&M 15%", 15), CALLER)["data"]["block_key"] == "Plant and machinery 15%"

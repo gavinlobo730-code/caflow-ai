@@ -14,6 +14,7 @@ import pytest
 
 from domain.practice import obligation_stages as stages
 from services import obligation_work_service as work
+from tests import stores
 
 FIRM = "firm-1"
 USER = {"id": "u-asha", "auth_user_id": "a-asha", "firm_id": FIRM, "email": "asha@f.test", "full_name": "Asha Rao", "role": "Manager"}
@@ -46,8 +47,8 @@ def world(monkeypatch):
     from repositories import task_repository as tr
     from repositories import task_extras_repository as ter
     events: list[dict] = []
-    saved = list(tr.MOCK_TASKS)
-    tr.MOCK_TASKS.clear()
+    saved = list(stores.TASKS_ROWS)
+    stores.TASKS_ROWS.clear()
 
     def log_event(**k):
         row = {"id": f"e{len(events):03d}", "event_type": k["event_type"], "new_value": k.get("new_value"),
@@ -59,9 +60,8 @@ def world(monkeypatch):
     monkeypatch.setattr(ter.task_extras_repo, "log_event", log_event)
     monkeypatch.setattr(ter.task_extras_repo, "get_events", lambda task_id, *, firm_id, event_types: [
         e for e in events if e["task_id"] == task_id and e["firm_id"] == firm_id and e["event_type"] in event_types])
-    monkeypatch.setattr(work, "_USE_MOCK", True)
     yield tr, events
-    tr.MOCK_TASKS[:] = saved
+    stores.TASKS_ROWS[:] = saved
 
 
 def test_working_an_obligation_makes_its_task_with_the_stages_and_a_second_press_finds_it(world):
@@ -74,13 +74,13 @@ def test_working_an_obligation_makes_its_task_with_the_stages_and_a_second_press
     assert (first["checklist"]["done"], first["checklist"]["total"]) == (0, 5)
     second = work.work(USER, RECORD)
     assert second["created"] is False and second["task"]["id"] == task["id"]
-    assert len([t for t in tr.MOCK_TASKS if t.get("compliance_record_id") == "ob-1"]) == 1
+    assert len([t for t in stores.TASKS_ROWS if t.get("compliance_record_id") == "ob-1"]) == 1
 
 
 def test_a_finished_task_frees_the_obligation_for_a_new_one(world):
     tr, _events = world
     first = work.work(USER, RECORD)["task"]
-    first["status"] = "completed"
+    next(r for r in stores.TASKS_ROWS if r["id"] == first["id"])["status"] = "completed"
     again = work.work(USER, RECORD)
     assert again["created"] is True and again["task"]["id"] != first["id"]
 

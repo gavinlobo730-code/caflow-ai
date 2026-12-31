@@ -25,7 +25,6 @@ downgraded client fails every one of them.
 import pytest
 
 import core.supabase_client as sc
-import repositories.user_repository as ur
 from repositories.user_repository import user_repo
 
 
@@ -146,7 +145,6 @@ def db(monkeypatch):
         raise AssertionError("user_repository read through the downgraded "
                              "authenticated client (get_supabase)")
 
-    monkeypatch.setattr(ur, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: fake)
     monkeypatch.setattr(sc, "get_supabase", _downgraded)
     monkeypatch.setattr("routers.identity.log_event", lambda *a, **k: None)

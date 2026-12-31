@@ -40,13 +40,11 @@ def db(monkeypatch):
     import routers.year_end as year_end_mod
     d = FakeDB()
     wire_e2e(monkeypatch, d, [yen, year_end_mod])
-    monkeypatch.setattr(yen, "_USE_MOCK", False)
     # _assert_engagement_scope lives in routers.year_end and is called by name
     # from routers.year_end_notes; its OWN _USE_MOCK governs which branch it
     # takes, independently of this module's, so it has to be flipped here too
     # or the resolver reads the (empty) in-memory mock store instead of FakeDB.
     # Same trap documented in test_the_year_end_review_workflow_is_reachable_and_locks_the_year.
-    monkeypatch.setattr(year_end_mod, "_USE_MOCK", False)
     d.seed("clients", {"id": CLIENT, "firm_id": FIRM,
                        "entity_type": "Private Limited"})
     return d
@@ -173,7 +171,7 @@ def test_unavailable_books_do_not_invent_policies():
     data = yen._compute_accounting_policies_data(None, FIRM, CLIENT, "2025-03-31")
     assert data["depreciation_methods"] == []
     assert data["requires_ca_review"] is True
-    assert "requires the CA's input" in data["review_note"]
+    assert data["inventory_valuation_basis"] is None and data["ca_input_required"], "what could not be read is left for the CA"
 
 
 # ── Position and numbering ───────────────────────────────────────────────────

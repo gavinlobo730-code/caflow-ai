@@ -19,7 +19,6 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import repositories.login_events_repository as le
 import repositories.login_sessions_repository as ls
 import routers.identity as idmod
 from core import auth_time
@@ -27,6 +26,7 @@ from core.auth import get_current_user
 from domain.identity import devices
 from routers.identity import router as identity_router
 from services import login_devices_service as svc
+from tests import stores
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 NOW = datetime(2026, 11, 19, 6, 0, tzinfo=timezone.utc)
@@ -247,16 +247,16 @@ def _principal(uid="m1", session="s-office", role="Manager", firm="F1"):
 @pytest.fixture
 def world(monkeypatch):
     monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
-    le._MOCK_EVENTS.clear()
-    ls._MOCK_ROWS.clear()
+    stores.LOGIN_EVENTS.clear()
+    stores.LOGIN_SESSIONS.clear()
     users, notices = _Users(), _Notices()
     monkeypatch.setattr(idmod, "user_repo", users)
     monkeypatch.setattr(svc, "user_repo", users)
     monkeypatch.setattr(svc, "notifications_repo", notices)
     monkeypatch.setattr(idmod, "log_event", lambda *a, **k: None)
     yield users, notices
-    le._MOCK_EVENTS.clear()
-    ls._MOCK_ROWS.clear()
+    stores.LOGIN_EVENTS.clear()
+    stores.LOGIN_SESSIONS.clear()
 
 
 def _client(user):
@@ -274,12 +274,12 @@ def _sign_in(user, *, ua=CHROME_WINDOWS, ip_chain="198.51.100.77, 203.0.113.9", 
 def test_a_sign_in_records_the_address_our_proxy_wrote_the_browser_and_the_session(world):
     r = _sign_in(_principal())
     assert r.status_code == 200
-    (event,) = le._MOCK_EVENTS
+    (event,) = stores.LOGIN_EVENTS
     # the LAST entry is the one our own proxy wrote; the first is whatever the caller typed
     assert event["ip"] == "203.0.113.9" and event["ip"] != "198.51.100.77"
     assert event["user_agent"] == CHROME_WINDOWS
     assert event["session_id"] == "s-office"
-    (row,) = ls._MOCK_ROWS
+    (row,) = stores.LOGIN_SESSIONS
     assert (row["user_id"], row["session_id"], row["ip"]) == ("m1", "s-office", "203.0.113.9")
 
 
@@ -287,7 +287,7 @@ def test_a_sign_out_closes_the_session_it_belongs_to_and_only_that_one(world):
     _sign_in(_principal(session="s-office"))
     _sign_in(_principal(session="s-phone"), ua=SAFARI_IPHONE)
     _sign_in(_principal(session="s-office"), event="logout")
-    by = {r["session_id"]: r for r in ls._MOCK_ROWS}
+    by = {r["session_id"]: r for r in stores.LOGIN_SESSIONS}
     assert by["s-office"]["ended_at"] and by["s-office"]["ended_how"] == "signed_out"
     assert by["s-phone"]["ended_at"] is None
 
@@ -320,7 +320,7 @@ def test_a_session_found_by_the_report_and_not_by_a_sign_in_is_counted_and_tells
 def test_a_session_that_has_gone_quiet_or_signed_out_does_not_make_the_next_one_a_second_device(world):
     users, notices = world
     _sign_in(_principal(session="s-old"))
-    ls._MOCK_ROWS[0]["last_seen_at"] = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
+    stores.LOGIN_SESSIONS[0]["last_seen_at"] = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
     _sign_in(_principal(session="s-new"))
     assert notices.sent == [], "the first session's last sighting is three hours old: nobody is signed in there"
     _sign_in(_principal(session="s-new"), event="logout")
@@ -331,8 +331,8 @@ def test_a_session_that_has_gone_quiet_or_signed_out_does_not_make_the_next_one_
 def test_a_token_with_no_session_id_records_the_sign_in_and_no_session(world):
     users, notices = world
     r = _sign_in(_principal(session=None))
-    assert r.status_code == 200 and le._MOCK_EVENTS[0]["session_id"] is None
-    assert ls._MOCK_ROWS == [] and notices.sent == []
+    assert r.status_code == 200 and stores.LOGIN_EVENTS[0]["session_id"] is None
+    assert stores.LOGIN_SESSIONS == [] and notices.sent == []
 
 
 def test_my_devices_lists_the_callers_live_sessions_and_marks_this_one(world):
@@ -369,7 +369,7 @@ def test_sign_out_other_sessions_marks_the_person_keeps_this_session_and_closes_
     row = users.rows["m1"]
     assert row["other_sessions_kept_session_id"] == "s-office" and row["other_sessions_revoked_at"]
     assert "sessions_revoked_at" not in row, "the mark that ends EVERY session (this one too) is not the one used"
-    by = {r["session_id"]: r for r in ls._MOCK_ROWS}
+    by = {r["session_id"]: r for r in stores.LOGIN_SESSIONS}
     assert by["s-office"]["ended_at"] is None, "the session that asked stays"
     assert by["s-phone"]["ended_at"] and by["s-phone"]["ended_how"] == "other_sessions"
     left = _client(_principal(session="s-office")).get("/api/identity/my-devices").json()["data"]
@@ -388,7 +388,7 @@ def test_suspending_or_forcing_out_a_member_closes_every_session_of_theirs(world
     _sign_in(_principal(session="s-phone"), ua=SAFARI_IPHONE)
     r = _client(_principal(uid="p1", role="Partner", session="s-p")).post("/api/identity/users/m1/force-logout")
     assert r.status_code == 200
-    assert {x["ended_how"] for x in ls._MOCK_ROWS} == {"forced"} and all(x["ended_at"] for x in ls._MOCK_ROWS)
+    assert {x["ended_how"] for x in stores.LOGIN_SESSIONS} == {"forced"} and all(x["ended_at"] for x in stores.LOGIN_SESSIONS)
 
 
 def test_the_notice_is_written_with_the_privileged_client_because_the_recipient_is_somebody_else(world, monkeypatch):
@@ -397,7 +397,6 @@ def test_the_notice_is_written_with_the_privileged_client_because_the_recipient_
     this one holds that the write names the privileged client."""
     users, notices = world
     sentinel = object()
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_service_db", lambda: sentinel)
     _sign_in(_principal(session="s-office"))
     _sign_in(_principal(session="s-phone"), ua=SAFARI_IPHONE)
@@ -435,7 +434,7 @@ def test_my_devices_says_whether_this_device_is_on_the_list(world):
 def test_a_read_of_the_devices_writes_nothing(world):
     users, notices = world
     _client(_principal(session="s-new")).get("/api/identity/my-devices")
-    assert ls._MOCK_ROWS == [] and notices.sent == []
+    assert stores.LOGIN_SESSIONS == [] and notices.sent == []
 
 
 def test_a_member_who_keeps_signing_in_tells_each_partner_once_until_it_is_read(world):
@@ -461,7 +460,7 @@ def test_a_mark_that_could_not_be_written_is_a_503_in_words_and_ends_nothing(wor
     monkeypatch.setattr(users, "update", lambda *a, **k: None)
     r = _client(_principal(session="s-office")).post("/api/identity/sign-out-other-sessions")
     assert r.status_code == 503 and "nothing was changed" in r.json()["detail"]
-    assert all(row["ended_at"] is None for row in ls._MOCK_ROWS), "the rows are not closed when the mark was not written"
+    assert all(row["ended_at"] is None for row in stores.LOGIN_SESSIONS), "the rows are not closed when the mark was not written"
 
 
 def test_no_answer_carries_the_sign_in_services_session_id(world):
@@ -484,7 +483,7 @@ def test_a_session_that_ended_stays_ended_and_silent_when_it_announces_itself_ag
     _sign_in(_principal(session="s-other"))
     notices.sent.clear()
     _client(_principal(session="s-office")).post("/api/identity/session-seen")
-    by = {r["session_id"]: r for r in ls._MOCK_ROWS}
+    by = {r["session_id"]: r for r in stores.LOGIN_SESSIONS}
     assert by["s-office"]["ended_at"], "a late report from an ended session must not reopen it"
     assert notices.sent == []
 
@@ -528,7 +527,6 @@ def test_the_sign_in_record_is_tried_again_without_the_session_id_only_when_the_
             def table(self, name):
                 return Query()
 
-        monkeypatch.setattr(repo, "_USE_MOCK", False)
         monkeypatch.setattr(repo, "_db", lambda: Db())
         repo.LoginEventsRepository().record("F1", "u1", "u@f", "login", ip="203.0.113.9", user_agent="x", session_id="sess")
         return calls
@@ -606,7 +604,7 @@ def test_a_failed_recording_never_blocks_the_sign_in(world, monkeypatch):
         raise RuntimeError("database unreachable")
     monkeypatch.setattr(ls.login_sessions_repo, "register", boom)
     assert _sign_in(_principal(session="s-office")).status_code == 200
-    assert le._MOCK_EVENTS and le._MOCK_EVENTS[0]["event"] == "login"
+    assert stores.LOGIN_EVENTS and stores.LOGIN_EVENTS[0]["event"] == "login"
 
 
 def test_a_failed_read_of_the_devices_is_a_503_in_words_and_not_none(world, monkeypatch):

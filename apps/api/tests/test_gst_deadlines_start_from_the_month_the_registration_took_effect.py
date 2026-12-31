@@ -20,10 +20,10 @@ import pytest
 from pydantic import ValidationError
 
 import services.compliance_obligation_service as ob
-from mock_data import CLIENT_INDEX, ENGAGEMENT_INDEX, MOCK_CLIENTS, MOCK_COMPLIANCE_RECORDS, MOCK_ENGAGEMENTS
 from models.client import ClientCreate, ClientUpdate
 from repositories.client_repository import client_repo
 from repositories.compliance_records_repository import compliance_records_repo
+from tests import stores
 
 FIRM, FY = "F-REG", "2025-26"
 GSTIN = "27AAPFU0939F1ZV"
@@ -31,21 +31,21 @@ GSTIN = "27AAPFU0939F1ZV"
 
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    clients_snapshot = list(MOCK_CLIENTS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    clients_snapshot = list(stores.CLIENTS_ROWS)
     import services.audit_service as au
     import services.timeline_service as ts
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    MOCK_CLIENTS[:] = clients_snapshot
-    CLIENT_INDEX.clear()
-    CLIENT_INDEX.update({c["id"]: c for c in MOCK_CLIENTS})
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    stores.CLIENTS_ROWS[:] = clients_snapshot
+    stores.CLIENTS.clear()
+    stores.CLIENTS.update({c["id"]: c for c in stores.CLIENTS_ROWS})
 
 
 def _months(specs, kind):
@@ -72,7 +72,7 @@ def test_a_year_that_ended_before_the_registration_owes_nothing_and_no_date_owes
 
 
 def _client(client_id, registered=None):
-    row = {"id": client_id, "firm_id": FIRM, "client_name": "Demo Fabrication", "gstin": GSTIN,
+    row = {"id": client_id, "firm_id": FIRM, "client_name": "Demo Fabrication", "entity_type": "Private Limited", "gstin": GSTIN,
            "gst_filing_frequency": "monthly"}
     if registered:
         row["gst_registration_date"] = registered
@@ -101,8 +101,8 @@ def test_a_date_recorded_later_takes_away_the_untouched_months_before_it_and_nam
     assert ob.generate_default_for_client(FIRM, "late", FY)["generated"] == 25
     april = next(r for r in compliance_records_repo.find_all(firm_id=FIRM, client_id="late")
                  if r["obligation_type"] == "GSTR3B" and r["period_start"].startswith("2025-04"))
-    compliance_records_repo.update(april["id"], {"status": "Filed"}, firm_id=FIRM)
-    CLIENT_INDEX["late"]["gst_registration_date"] = "2025-10-01"
+    compliance_records_repo.update(april["id"], {"status": "Filed"}, firm_id=FIRM, client_id=april["client_id"])
+    stores.CLIENTS["late"]["gst_registration_date"] = "2025-10-01"
     out = ob.generate_default_for_client(FIRM, "late", FY)
     assert _gst_rows("late")[0] == "2025-10", "an untouched GSTR-1 before the registration stayed"
     assert any("April" in g or "2025-04" in g for g in out.get("statutory_gaps") or out.get("reconciliation_gaps") or []), out

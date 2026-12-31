@@ -14,6 +14,7 @@ from fastapi import HTTPException
 
 import routers.eway_bill as ewb
 import domain.income_tax.eway_service as eway_service
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -132,9 +133,8 @@ def test_cancelling_another_clients_ewb_is_refused(deny, monkeypatch):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def test_get_eway_bill_mock_mode_scopes_by_firm(monkeypatch):
-    monkeypatch.setattr(eway_service, "_USE_MOCK", True)
-    eway_service._MOCK_RECORDS.clear()
-    eway_service._MOCK_RECORDS["rec-1"] = {"id": "rec-1", "firm_id": "firm-a", "client_id": "c1"}
+    stores.EWAY_BILL_RECORDS.clear()
+    stores.EWAY_BILL_RECORDS["rec-1"] = {"id": "rec-1", "firm_id": "firm-a", "client_id": "c1"}
     assert eway_service.get_eway_bill("firm-a", "rec-1") is not None
     assert eway_service.get_eway_bill("firm-b", "rec-1") is None   # different firm — not visible
-    eway_service._MOCK_RECORDS.clear()
+    stores.EWAY_BILL_RECORDS.clear()

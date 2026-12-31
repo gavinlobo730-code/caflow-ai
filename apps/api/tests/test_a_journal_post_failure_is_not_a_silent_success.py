@@ -35,6 +35,9 @@ from fastapi.testclient import TestClient
 import routers.accounting as acct
 from routers.accounting import router as accounting_router
 from core.auth import get_current_user
+from services.manual_journal_service import manual_journal_service
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 PARTNER = {"id": "u1", "auth_user_id": "auth-u1", "firm_id": "F1",
            "role": "Partner", "email": "p@f.in"}
@@ -88,7 +91,7 @@ def test_unexpected_posting_failure_is_handled_not_left_to_escape(monkeypatch, c
     handled failure is that the endpoint answers with a body it chose."""
     def boom(*a, **k):
         raise RuntimeError("permission denied for table journal_entries")
-    monkeypatch.setattr(acct.accounting_service, "create_journal_entry", boom)
+    monkeypatch.setattr(manual_journal_service, "create", boom)
 
     res = _client().post("/api/accounting/journal", json=PAYLOAD)
 
@@ -106,7 +109,7 @@ def test_unexpected_posting_failure_is_handled_not_left_to_escape(monkeypatch, c
 def test_unexpected_posting_failure_is_captured_with_document_context(monkeypatch, captured):
     def boom(*a, **k):
         raise RuntimeError("permission denied for table journal_entries")
-    monkeypatch.setattr(acct.accounting_service, "create_journal_entry", boom)
+    monkeypatch.setattr(manual_journal_service, "create", boom)
 
     _client().post("/api/accounting/journal", json=PAYLOAD)
 
@@ -124,7 +127,7 @@ def test_unexpected_posting_failure_is_captured_with_document_context(monkeypatc
 def test_failure_message_does_not_leak_internals_but_says_what_happened(monkeypatch, captured):
     def boom(*a, **k):
         raise RuntimeError("permission denied for table journal_entries")
-    monkeypatch.setattr(acct.accounting_service, "create_journal_entry", boom)
+    monkeypatch.setattr(manual_journal_service, "create", boom)
 
     detail = _client().post("/api/accounting/journal", json=PAYLOAD).json()["detail"]
 
@@ -137,8 +140,8 @@ def test_failure_message_does_not_leak_internals_but_says_what_happened(monkeypa
 # ── 3: a failed audit write must not sink a completed post ───────────────────
 
 def test_audit_failure_does_not_fail_a_completed_post(monkeypatch, captured):
-    monkeypatch.setattr(acct.accounting_service, "create_journal_entry",
-                        lambda payload: {"id": "JE-1", **payload})
+    monkeypatch.setattr(manual_journal_service, "create",
+                        lambda db, firm, payload, **k: {"id": "JE-1", **payload})
 
     def audit_boom(*a, **k):
         raise RuntimeError("audit_log unreachable")
@@ -163,7 +166,7 @@ def test_http_exceptions_from_the_service_pass_through(monkeypatch, captured):
     written for the CA and must reach them with their own status code."""
     def locked(*a, **k):
         raise HTTPException(status_code=422, detail="Cannot post to a locked financial year: 2025-26.")
-    monkeypatch.setattr(acct.accounting_service, "create_journal_entry", locked)
+    monkeypatch.setattr(manual_journal_service, "create", locked)
 
     res = _client().post("/api/accounting/journal", json=PAYLOAD)
 
@@ -173,8 +176,8 @@ def test_http_exceptions_from_the_service_pass_through(monkeypatch, captured):
 
 
 def test_a_successful_post_is_unchanged(monkeypatch, captured):
-    monkeypatch.setattr(acct.accounting_service, "create_journal_entry",
-                        lambda payload: {"id": "JE-2", **payload})
+    monkeypatch.setattr(manual_journal_service, "create",
+                        lambda db, firm, payload, **k: {"id": "JE-2", **payload})
     monkeypatch.setattr(acct, "log_event", lambda *a, **k: None)
 
     res = _client().post("/api/accounting/journal", json=PAYLOAD)

@@ -23,6 +23,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from tests import stores
+
+ITS_CLIENTS = {"firm-1": ["client-123"]}
 
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
@@ -89,10 +92,9 @@ def test_the_client_workspace_records_the_date():
 @pytest.fixture
 def client():
     from main import app
-    from routers.mca_workspace import _MOCK_DIRECTORS
-    _MOCK_DIRECTORS.clear()
+    stores.MCA_DIRECTORS.clear()
     yield TestClient(app)
-    _MOCK_DIRECTORS.clear()
+    stores.MCA_DIRECTORS.clear()
 
 
 def _director(client, **extra):

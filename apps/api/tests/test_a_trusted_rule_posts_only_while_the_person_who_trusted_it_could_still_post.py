@@ -27,6 +27,9 @@ from tests.e2e_harness import FakeDB
 from tests.test_bank_entry_service import _db, _line, _Poster, _row, _rule, _state
 from tests.test_bank_matching import CLIENT, FIRM
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+ITS_MEMBERS = {"firm-1": ["mgr-1", "mgr-2", "exe-1", "exe-2"]}
+
 API = pathlib.Path(__file__).resolve().parents[1]
 RULE_TRUSTED = dict(is_trusted=True, trusted_at="2026-09-03T00:00:00Z")
 
@@ -44,7 +47,6 @@ def _members(*rows) -> FakeDB:
 def real_assignments(monkeypatch):
     """Judge client reach against the fake's own `who_has_a_client`, as production does against the real one (mock mode is permissive)."""
     def use(db):
-        monkeypatch.setattr(authz, "_USE_MOCK", False)
         monkeypatch.setattr(authz, "_db", lambda: db)
     return use
 
@@ -172,6 +174,7 @@ def test_the_servers_own_client_does_the_reading_where_there_is_one(monkeypatch,
     _assign(server_db, "m")
     real_assignments(server_db)
     monkeypatch.setattr(authority.db_provider, "service_db_or_none", lambda: server_db)
+    monkeypatch.setattr(authority.db_provider, "service_db", lambda: server_db)
     assert authority.authority_gap(request_db, FIRM, CLIENT, "m") == authority.CANNOT_POST
 
 
@@ -204,7 +207,6 @@ def _member(db, who, **kw):
 
 
 def _unassign_everyone(monkeypatch, db):
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: SimpleNamespace(table=lambda name: _EmptyQuery()))
 
 
@@ -330,7 +332,6 @@ def test_a_rule_that_is_not_trusted_is_never_reported_as_not_posting(poster):
 
 def test_the_daily_sweep_names_the_rule_and_the_reason_and_leaves_the_line(poster, monkeypatch, caplog):
     caplog.set_level(logging.WARNING, logger="caflow.bank_trusted_rules")
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     db = _db()
     _member(db, "mgr-2", is_active=False)
     _trusting(db, "mgr-1", rid="good")
@@ -345,7 +346,6 @@ def test_the_daily_sweep_names_the_rule_and_the_reason_and_leaves_the_line(poste
 
 
 def test_the_daily_sweep_when_every_rule_stopped_ends_quickly_and_still_says_so(poster, monkeypatch):
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     db = _db()
     _trusting(db)
     db.store["users"][0]["is_active"] = False
@@ -356,7 +356,6 @@ def test_the_daily_sweep_when_every_rule_stopped_ends_quickly_and_still_says_so(
 
 
 def test_a_clean_sweep_adds_nothing_to_its_summary(poster, monkeypatch):
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     db = _db()
     _trusting(db)
     out = job.run_trusted_rules_for_firm(FIRM, db=db)
@@ -466,6 +465,7 @@ def test_a_privileged_client_that_cannot_be_built_is_a_check_that_cannot_be_made
     def no_service_key():
         raise RuntimeError("no service key")
     monkeypatch.setattr(authority.db_provider, "service_db_or_none", no_service_key)
+    monkeypatch.setattr(authority.db_provider, "service_db", no_service_key)
     assert authority.authority_gap(FakeDB(), FIRM, CLIENT, "m") == authority.UNREADABLE
     assert len(seen) == 1
 
@@ -476,7 +476,6 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 def _banking_router(monkeypatch, db):
     import routers.banking as banking_router
     monkeypatch.setattr(banking_router, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     return banking_router
 
 

@@ -5,7 +5,6 @@ from core import db_provider
 from core.db_paging import fetch_all
 from core.ist_clock import ist_day_window
 from core.list_window import probe, split
-from domain.time_summary import summarise
 
 
 _get_db = db_provider.request_db
@@ -149,16 +148,13 @@ class TimeTrackingRepository(BaseRepository[dict]):
         holds the two identical. The sum is the member's own time on every client, including one they are no longer assigned to:
         it is their time, and the entry list on the same screen is a different question (what the caller may see). A failed call is raised, never
         answered from the twin: two answers to one question, one of them silent, is how the figures drift."""
-        db = db_provider.service_db_or_none()
-        if db is not None:
-            start, end = ist_day_window(date_from, date_to)
-            res = db.rpc("time_entry_summary", {"p_firm": firm_id, "p_user": user_id, "p_from": start, "p_to": end}).execute()
-            out = getattr(res, "data", None)
-            if not isinstance(out, dict) or "total_minutes" not in out:
-                raise ValueError(f"time_entry_summary returned {type(out).__name__}, not a summary")
-            return out
-        rows = self.find_all(firm_id=firm_id, user_id=user_id, date_from=date_from.isoformat(), date_to=date_to.isoformat())
-        return summarise(rows, date_from, date_to)
+        db = db_provider.service_db()
+        start, end = ist_day_window(date_from, date_to)
+        res = db.rpc("time_entry_summary", {"p_firm": firm_id, "p_user": user_id, "p_from": start, "p_to": end}).execute()
+        out = getattr(res, "data", None)
+        if not isinstance(out, dict) or "total_minutes" not in out:
+            raise ValueError(f"time_entry_summary returned {type(out).__name__}, not a summary")
+        return out
 
 
 time_tracking_repo = TimeTrackingRepository()

@@ -103,15 +103,11 @@ def world(pg_template, monkeypatch):
         import core.supabase_client
         import routers.accounting
         import routers.fixed_assets
-        import services.amortisation_reclass_service
-        import services.phase2_journal_service
 
         monkeypatch.setenv("SUPABASE_URL", "test://db")
         monkeypatch.setattr(core.supabase_client, "get_supabase", lambda *a, **k: w.partner_db)
         monkeypatch.setattr(core.db_provider, "service_db_or_none", lambda: w.service_db)
         monkeypatch.setattr(routers.fixed_assets, "_db", lambda: w.service_db)
-        monkeypatch.setattr(services.phase2_journal_service, "_USE_MOCK", False)
-        monkeypatch.setattr(core.authz, "_USE_MOCK", False)
         monkeypatch.setattr(core.authz, "_client_belongs_to_firm", lambda client_id, firm_id: True)
         monkeypatch.setattr(routers.fixed_assets, "log_event", lambda *a, **k: None)
         monkeypatch.setattr("services.audit_service.log_event", lambda *a, **k: None)

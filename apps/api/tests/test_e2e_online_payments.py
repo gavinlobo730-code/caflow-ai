@@ -2,8 +2,8 @@
 Phase 5.2 WS-1 — Online payments E2E (ledger reconciliation).
 
 The existing tests/test_online_payments.py proves the gateway plumbing (signature,
-dedupe, idempotency, firm isolation) but MOCKS journal_for_receipt — so it never
-proves the online-payment path posts real accounting. This E2E closes that gap:
+dedupe, idempotency, firm isolation) and leaves the books alone. This E2E
+proves the online-payment path posts real accounting:
 
   issue invoice (AR posted) → create_link → signed 'captured' webhook →
   receipt via the engine → REAL journal (Dr Bank / Cr AR)
@@ -21,8 +21,9 @@ from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance
 
 
 FIRM = "FIRM-A"
+ITS_ROWS = {"customers": [{"id": "CUST", "firm_id": FIRM, "client_id": "CLI"}]}
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
-ACTOR = {"auth_user_id": "u1", "email": "ca@firma.test"}
+ACTOR = CALLER
 
 
 def _setup(monkeypatch):

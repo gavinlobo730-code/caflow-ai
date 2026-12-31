@@ -384,7 +384,7 @@ def twin(monkeypatch):
 
 
 def test_the_twin_counts_open_bank_lines_per_client(twin):
-    out = hub_worklist_service.worklist({"firm_id": FIRM}, "banking")
+    out = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "banking")
     assert [(r["client_id"], r["signal"]) for r in out["rows"]] == [(A, 2), (B, 1)]
     assert out["unit"] == "count"
     assert out["clients_examined"] == 2
@@ -394,7 +394,7 @@ def test_the_twin_sums_what_is_still_open_and_drops_a_settled_client(twin):
     """A client with nothing outstanding is NOT a zero row — a queue is work,
     not a position. `outstanding_paise` is migration 278's generated column,
     so a fully-settled bill is excluded by the predicate rather than netted."""
-    out = hub_worklist_service.worklist({"firm_id": FIRM}, "purchases")
+    out = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "purchases")
     assert [(r["client_id"], r["signal"]) for r in out["rows"]] == [(A, 177000)]
     assert out["unit"] == "paise"
 
@@ -403,7 +403,7 @@ def test_a_cancelled_draft_or_deleted_bill_is_owed_by_nobody(twin):
     """accounting-hub-1-02, from the outside. Client B's only balances are a
     cancelled bill, a draft and a soft-deleted one — 8,00,000 paise the
     generated column still reports — so B has no row at all."""
-    rows = hub_worklist_service.worklist({"firm_id": FIRM}, "purchases")["rows"]
+    rows = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "purchases")["rows"]
     assert B not in {r["client_id"] for r in rows}
 
 
@@ -412,7 +412,7 @@ def test_the_sales_worklist_sums_what_customers_owe_and_skips_dead_invoices(twin
     customer receivables — `client_sales_invoices` — and a cancelled or
     soft-deleted draft invoice is owed by nobody, so client A (whose only
     invoices are those two) has no row."""
-    out = hub_worklist_service.worklist({"firm_id": FIRM}, "sales")
+    out = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "sales")
     assert [(r["client_id"], r["signal"]) for r in out["rows"]] == [(B, 300000)]
     assert out["unit"] == "paise"
     assert out["opens_section"] == "sales"
@@ -422,15 +422,15 @@ def test_the_sales_worklist_sums_what_customers_owe_and_skips_dead_invoices(twin
 
 def test_the_twin_honours_the_finished_states(twin):
     assert [(r["client_id"], r["signal"])
-            for r in hub_worklist_service.worklist({"firm_id": FIRM}, "fixed_assets")["rows"]] \
+            for r in hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "fixed_assets")["rows"]] \
         == [(B, 1)]
     assert [(r["client_id"], r["signal"])
-            for r in hub_worklist_service.worklist({"firm_id": FIRM}, "year_end")["rows"]] \
+            for r in hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "year_end")["rows"]] \
         == [(A, 1)]
 
 
 def test_a_row_carries_the_clients_name_legal_first(twin):
-    rows = hub_worklist_service.worklist({"firm_id": FIRM}, "banking")["rows"]
+    rows = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "banking")["rows"]
     by_id = {r["client_id"]: r for r in rows}
     assert by_id[A]["client_name"] == "Acme Traders LLP"
     # No legal name recorded — falls back rather than blanking the row.
@@ -441,7 +441,7 @@ def test_another_firms_rows_are_never_counted(twin):
     """The app-layer `.eq("firm_id", …)` is the primary isolation control —
     the service key bypasses RLS — so a missing filter here is a cross-tenant
     read rather than an error."""
-    out = hub_worklist_service.worklist({"firm_id": OTHER}, "banking")
+    out = hub_worklist_service.worklist({"firm_id": OTHER, "role": "Partner"}, "banking")
     assert [(r["client_id"], r["signal"]) for r in out["rows"]] == [(A, 1)]
 
 
@@ -449,18 +449,18 @@ def test_a_caller_assigned_to_nothing_gets_nothing_not_everything(twin, monkeypa
     """An EMPTY scope means NOTHING, never 'no filter' — the distinction that
     turns a scoping bug into a cross-client read if it is collapsed."""
     monkeypatch.setattr(hub_worklist_service, "effective_client_ids", lambda u: set())
-    out = hub_worklist_service.worklist({"firm_id": FIRM}, "banking")
+    out = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "banking")
     assert out["rows"] == []
     assert out["clients_examined"] == 0
 
 
 def test_an_assigned_caller_sees_only_their_own_book(twin, monkeypatch):
     monkeypatch.setattr(hub_worklist_service, "effective_client_ids", lambda u: {B})
-    out = hub_worklist_service.worklist({"firm_id": FIRM}, "banking")
+    out = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "banking")
     assert [(r["client_id"], r["signal"]) for r in out["rows"]] == [(B, 1)]
     assert out["clients_examined"] == 1
 
 
 def test_the_rows_are_worst_first(twin):
-    rows = hub_worklist_service.worklist({"firm_id": FIRM}, "banking")["rows"]
+    rows = hub_worklist_service.worklist({"firm_id": FIRM, "role": "Partner"}, "banking")["rows"]
     assert [r["signal"] for r in rows] == sorted((r["signal"] for r in rows), reverse=True)

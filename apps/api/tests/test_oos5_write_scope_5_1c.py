@@ -21,6 +21,8 @@ from models.parties import CustomerUpdateIn, VendorUpdateIn
 from models.invoices import PurchaseBillUpdateIn
 from tests.e2e_harness import FakeDB as SharedDB
 
+ITS_CLIENTS = {"F": ["A"]}
+
 
 # --------------------------------------------------------------------------
 # In-memory Supabase double (select/insert/update/delete + eq/is_/order/limit)
@@ -28,16 +30,16 @@ from tests.e2e_harness import FakeDB as SharedDB
 class FakeDB:
     def __init__(self): self.data = {}
     def table(self, n): return SharedDB.over(self.data).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.data).rpc(fn, params)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 
-_CALLER = {"firm_id": "F", "auth_user_id": "u", "email": "e@x.test"}
+_CALLER = {"id": "u1", "role": "Partner", "firm_id": "F", "auth_user_id": "u", "email": "e@x.test"}
 
 
 def _wire(monkeypatch, router_mod, db):
     """Force the real (non-mock) DB path and route the client to our FakeDB."""
     import core.supabase_client as sc
-    monkeypatch.setattr(router_mod, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     # Silence audit side-effects so same-firm success paths don't hit real services.
     monkeypatch.setattr(router_mod, "log_event", lambda *a, **k: None)

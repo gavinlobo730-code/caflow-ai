@@ -19,6 +19,7 @@ import core.ist_clock as ist_clock
 import services.payment_service as payment_service
 import domain.reporting.service as reporting_service
 from tests.e2e_harness import FakeDB, seed_standard_coa
+from tests import stores
 
 FIRM = "FIRM-IST-TEST"
 CLIENT = "CLI-IST-TEST"
@@ -65,8 +66,10 @@ def test_payment_webhook_receipt_date_uses_ist_across_fy_boundary(monkeypatch):
                                       "deleted_at": None})
     db.seed("customers", {"id": "CUST-IST", "firm_id": FIRM, "client_id": CLIENT, "name": "Acme",
                           "email": "a@acme.test", "phone": "9", "is_active": True})
+    db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "is_internal": False})
+    stores.serve(db, monkeypatch)
 
-    link = payment_service.create_link(db, FIRM, "INV-IST", actor={"auth_user_id": "u1", "email": "ca@f.test"})
+    link = payment_service.create_link(db, FIRM, "INV-IST", actor={"id": "u1", "role": "Partner", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test"})
 
     from services.payments.mock import MockProvider
     entity = {"id": "pay-ist-1", "order_id": link.get("provider_order_id"),

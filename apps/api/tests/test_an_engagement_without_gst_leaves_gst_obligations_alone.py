@@ -24,16 +24,10 @@ import inspect
 import pytest
 
 import services.compliance_obligation_service as ob
-from mock_data import (
-    CLIENT_INDEX,
-    ENGAGEMENT_INDEX,
-    MOCK_CLIENTS,
-    MOCK_COMPLIANCE_RECORDS,
-    MOCK_ENGAGEMENTS,
-)
 from repositories.client_repository import client_repo
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.engagement_repository import engagement_repo
+from tests import stores
 
 FIRM = "F-C05"
 FY = "2025-26"
@@ -43,21 +37,21 @@ GST_TYPES = {"GSTR1", "GSTR3B", "PMT06", "GSTR9"}
 
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    clients_snapshot = list(MOCK_CLIENTS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    clients_snapshot = list(stores.CLIENTS_ROWS)
     import services.audit_service as au
     import services.timeline_service as ts
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    MOCK_CLIENTS[:] = clients_snapshot
-    CLIENT_INDEX.clear()
-    CLIENT_INDEX.update({c["id"]: c for c in MOCK_CLIENTS})
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    stores.CLIENTS_ROWS[:] = clients_snapshot
+    stores.CLIENTS.clear()
+    stores.CLIENTS.update({c["id"]: c for c in stores.CLIENTS_ROWS})
 
 
 def _client(client_id="meher", freq="monthly"):
@@ -145,7 +139,7 @@ def test_an_engagement_without_gst_does_not_touch_a_gst_row_a_ca_is_working_on()
     itr = _engagement("meher", "Income Tax Return", billing_cycle="Annually")
     ob.generate_for_engagement(FIRM, gst, FY)
     worked = next(r for r in _gst_rows() if r["obligation_type"] == "GSTR1")
-    compliance_records_repo.update(worked["id"], {"status": "Awaiting Documents"})
+    compliance_records_repo.update(worked["id"], {"status": "Awaiting Documents"}, firm_id=worked["firm_id"], client_id=worked["client_id"])
 
     res = ob.generate_for_engagement(FIRM, itr, FY)
 
@@ -164,7 +158,7 @@ def test_a_frequency_switch_still_reconciles_through_the_engagement_that_owns_th
     itr_rows = [r["id"] for r in _records() if r["obligation_type"] not in GST_TYPES]
     assert itr_rows
 
-    CLIENT_INDEX["meher"]["gst_filing_frequency"] = "quarterly"
+    stores.CLIENTS["meher"]["gst_filing_frequency"] = "quarterly"
     ob.generate_due(FIRM, client_id="meher", financial_year=FY)
 
     gstr1 = [r for r in _gst_rows() if r["obligation_type"] == "GSTR1"]

@@ -28,6 +28,8 @@ from tests.e2e_harness import FakeDB, wire_e2e
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
 FIRM = "00000000-0000-4000-8000-000000000001"
 CLIENT, UNREACHED = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["Executive-1", "Reviewer-1"]}
 ASHA, BALA, FAR = (f"aaaaaaaa-0000-4000-8000-00000000000{i}" for i in (1, 2, 3))
 TODAY, FY = date(2026, 12, 10), "2026-27"
 PDF = b"%PDF-1.4\n%a bill\n"

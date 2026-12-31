@@ -306,8 +306,7 @@ def set_permissions(
 def clear_all(db, firm_id: str, member: Mapping[str, Any]) -> None:
     """Take away every tick a Partner set for this member, so only their role's template is left: a person removed from the team keeps none
     of them (POST-A-924). `db` is None in local development, which keeps no ticks; the cached sign-in row is dropped either way."""
-    if db is not None:
-        db.table("user_permissions").delete().eq("firm_id", firm_id).eq("user_id", str(member["id"])).execute()
+    db.table("user_permissions").delete().eq("firm_id", firm_id).eq("user_id", str(member["id"])).execute()
     _invalidate(member)
 
 

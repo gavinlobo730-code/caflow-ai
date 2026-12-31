@@ -26,6 +26,8 @@ from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 from tests.test_ai_extraction_does_not_fabricate_data_or_persist_mock_notices import _TEXT_PDF
 from tests._route_answer import from_response
 
+ITS_CLIENTS = {"firm-aaa": ["c-001"]}
+
 FIRM = "FIRM-A"
 CALLER = {"id": "u1-internal", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 PARTNER_A = {"id": "u-a", "auth_user_id": "u-a", "firm_id": "firm-aaa", "role": "Partner", "email": "a@f"}
@@ -41,11 +43,6 @@ def _client_for(router, user):
 # ── _upload_bill_document — best-effort, never fatal ────────────────────────
 
 class TestUploadBillDocument:
-    def test_returns_none_when_storage_not_configured(self, monkeypatch):
-        import routers.document_intelligence_v1 as mod
-        monkeypatch.delenv("SUPABASE_URL", raising=False)
-        assert mod._upload_bill_document(b"bytes", "application/pdf", "x.pdf", "firm-1", "client-1") is None
-
     def test_returns_none_without_firm_id(self, monkeypatch):
         import routers.document_intelligence_v1 as mod
         monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.co")

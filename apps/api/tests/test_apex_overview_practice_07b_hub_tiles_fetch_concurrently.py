@@ -67,7 +67,6 @@ def probe(monkeypatch):
     # that read answers "none" and the tiles reach the probe as before.
     import services.hub_worklist_service as hub_worklist_service
     monkeypatch.setattr(hub_worklist_service, "_practice_ids", lambda db, firm_id: set())
-    monkeypatch.setattr(hub_service, "_db", lambda: None)
     return p
 
 

@@ -10,7 +10,7 @@ This module is the fetch, the scope resolution and the join to a client's name.
 The SQL function is what production runs, for the reason CLAUDE.md's reporting
 rule gives: the answer is one row per CLIENT and the population behind it is
 one row per statement line, per bill, per asset, per engagement, for years.
-`_python_twin` is the identical rule for mock mode and local dev, where there
+`_python_twin` is the identical rule for the tests' in-memory databases, where there
 is no `DATABASE_URL` and no SQL functions at all, and
 `tests/test_hub_client_worklist_parity_pg.py` holds the two identical.
 
@@ -152,7 +152,7 @@ def _shape(rules, rows: list[dict], clients_examined: int) -> dict:
 
 def _rows(firm_id: str, tile_id: str, scope: Optional[list[str]]) -> list[dict]:
     db = _db()
-    if db is not None and hasattr(db, "rpc"):
+    if hasattr(db, "rpc"):
         try:
             res = db.rpc("hub_client_worklist", {
                 "p_firm": firm_id, "p_tile": tile_id, "p_client_ids": scope,
@@ -172,7 +172,7 @@ def _rows(firm_id: str, tile_id: str, scope: Optional[list[str]]) -> list[dict]:
 
 def _python_twin(db, firm_id: str, tile_id: str,
                  scope: Optional[list[str]]) -> list[dict]:
-    """The same answer, computed here. Mock mode and local dev only.
+    """The same answer, computed here. For the tests' in-memory databases only.
 
     Reads every OUTSTANDING row and tallies by client, which is proportional to
     the ledger rather than to the answer — see the module docstring. Paged
@@ -180,8 +180,6 @@ def _python_twin(db, firm_id: str, tile_id: str,
     because an un-paged PostgREST read caps silently at ~1000 rows and a
     truncated queue is a queue that has quietly dropped a client.
     """
-    if db is None:
-        return []
     from core.db_paging import fetch_all
 
     spec = _POPULATION[tile_id]
@@ -255,16 +253,15 @@ def _with_names(firm_id: str, rows: list[dict]) -> list[dict]:
         return []
     db = _db()
     names: dict[str, dict] = {}
-    if db is not None:
-        try:
-            got = (db.table("clients")
-                     .select("id,client_name,legal_name,entity_type")
-                     .eq("firm_id", firm_id)
-                     .in_("id", [r["client_id"] for r in rows])
-                     .execute().data) or []
-            names = {str(c["id"]): c for c in got}
-        except Exception:                                       # noqa: BLE001
-            logger.exception("hub worklist: client names could not be read")
+    try:
+        got = (db.table("clients")
+                 .select("id,client_name,legal_name,entity_type")
+                 .eq("firm_id", firm_id)
+                 .in_("id", [r["client_id"] for r in rows])
+                 .execute().data) or []
+        names = {str(c["id"]): c for c in got}
+    except Exception:                                       # noqa: BLE001
+        logger.exception("hub worklist: client names could not be read")
 
     out = []
     for r in rows:
@@ -282,8 +279,6 @@ def _with_names(firm_id: str, rows: list[dict]) -> list[dict]:
 def _client_count(firm_id: str, scope: Optional[list[str]]) -> int:
     """How many clients this answer was computed over. A COUNT, never rows."""
     db = _db()
-    if db is None:
-        return 0
     try:
         # The practice is not a client the worklist examined (G2, POST-A-457): the rows leave it out, so the count does too.
         q = db.table("clients").select("id", count="exact").eq("firm_id", firm_id).eq("is_internal", False)

@@ -133,10 +133,8 @@ def world(pg_template, monkeypatch):
 
         monkeypatch.setattr(core.db_provider, "service_db", lambda: w.privileged)
         monkeypatch.setattr(core.db_provider, "service_db_or_none", lambda: w.privileged)
-        monkeypatch.setattr(invoice_repository, "_USE_MOCK", False)
         monkeypatch.setattr(invoice_repository, "_get_db", lambda: w.request)
         import services.billing_service as billing_service
-        monkeypatch.setattr(billing_service, "_USE_MOCK", False)
         w.invoice_repository = invoice_repository
         w.billing = billing_service
         yield w

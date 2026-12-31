@@ -13,8 +13,11 @@ from fastapi.testclient import TestClient
 import services.internal_client_service as ics
 from core.auth import get_current_user
 
+ITS_CLIENTS = {"F1": ["EXT", "INT"]}
+
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p"}
-STAFF = {"firm_id": "F1", "role": "Executive", "auth_user_id": "s"}
+ITS_MEMBERS = {"F1": ["s-row"]}
+STAFF = {"id": "s-row", "firm_id": "F1", "role": "Executive", "auth_user_id": "s"}
 
 
 def _make_client(user, monkeypatch):

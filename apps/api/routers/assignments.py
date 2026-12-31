@@ -6,7 +6,6 @@ Creating/removing an assignment changes what the assigned user can discover,
 view, search, be notified about, and provide as AI context (enforced by
 core.authz). Every mutation is written to the audit_log.
 """
-import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Literal
@@ -26,8 +25,6 @@ from services import staff_team_service
 from services.audit_service import log_event
 
 router = APIRouter(prefix="/api/assignments", tags=["assignments"])
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 class AssignmentBody(BaseModel):
@@ -66,8 +63,6 @@ def _validate_user_in_firm(user_id: str, firm_id: str) -> None:
     their OWN row — so this 404'd on every staff member but the caller,
     which meant a Partner could never assign a client to anybody else.
     """
-    if _USE_MOCK:
-        return
     if not user_repo.find_by_id(user_id, firm_id=firm_id):
         raise HTTPException(status_code=404, detail="User not found in firm")
 
@@ -138,7 +133,7 @@ def set_assignment_access(body: AccessBody, current_user: dict = Depends(rbac("a
     _validate_user_in_firm(body.user_id, firm_id)
     _validate_client_in_firm(body.client_id, firm_id)
     assert_client_access(current_user, body.client_id)
-    member = None if _USE_MOCK else user_repo.find_by_id(body.user_id, firm_id=firm_id)
+    member = user_repo.find_by_id(body.user_id, firm_id=firm_id)
     if member and str(member.get("role") or "") == "Partner":
         raise HTTPException(status_code=422, detail="A Partner sees every client, so a Partner's access cannot be made read-only.")
     was = "read_only" if body.client_id in assignment_repo.read_only_for_user(firm_id, body.user_id) else "full"
@@ -163,7 +158,7 @@ def set_assignment_last_day(body: LastDayBody, current_user: dict = Depends(rbac
     _validate_user_in_firm(body.user_id, firm_id)
     _validate_client_in_firm(body.client_id, firm_id)
     assert_client_access(current_user, body.client_id)
-    member = None if _USE_MOCK else user_repo.find_by_id(body.user_id, firm_id=firm_id)
+    member = user_repo.find_by_id(body.user_id, firm_id=firm_id)
     if member and str(member.get("role") or "") == "Partner":
         raise HTTPException(status_code=422, detail="A Partner sees every client, so a Partner's access has no last day.")
     was = next((t.get("ends_on") for t in assignment_repo.terms_for_user(firm_id, body.user_id) if t.get("client_id") == body.client_id), None)

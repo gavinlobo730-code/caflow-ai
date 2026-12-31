@@ -18,9 +18,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.itr_workspace as itr
-from domain.income_tax.computation_workspace import _MOCK_LOSSES
-from domain.income_tax.itr_workflow import _MOCK_FILINGS
 from domain.income_tax.loss_utilisation import uses_view
+from tests import stores
 
 L = 1_00_000_00
 FIRM = "F1"
@@ -86,21 +85,21 @@ def test_a_return_with_no_acknowledgement_yet_has_no_number_and_is_still_found()
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
-    for store in (_MOCK_LOSSES, _MOCK_FILINGS):
+    for store in (stores.BROUGHT_FORWARD_LOSSES, stores.ITR_FILINGS):
         store.clear()
     monkeypatch.setattr(itr, "assert_client_access", lambda user, client_id: None)
     yield
-    for store in (_MOCK_LOSSES, _MOCK_FILINGS):
+    for store in (stores.BROUGHT_FORWARD_LOSSES, stores.ITR_FILINGS):
         store.clear()
 
 
 def stored(loss_id, client=MINE, entries=None, **kw):
-    _MOCK_LOSSES[loss_id] = {"id": loss_id, "firm_id": FIRM, "client_id": client, "loss_type": "business", "assessment_year": "2024-25",
+    stores.BROUGHT_FORWARD_LOSSES[loss_id] = {"id": loss_id, "firm_id": FIRM, "client_id": client, "loss_type": "business", "assessment_year": "2024-25",
                              "expiry_assessment_year": "2032-33", **row(entries, **kw)}
 
 
 def filed(filing_id, client=MINE, ack="ACK-1", fy="2025-26"):
-    _MOCK_FILINGS[filing_id] = {"id": filing_id, "firm_id": FIRM, "client_id": client, "financial_year": fy, "return_type": "original",
+    stores.ITR_FILINGS[filing_id] = {"id": filing_id, "firm_id": FIRM, "client_id": client, "financial_year": fy, "return_type": "original",
                                 "status": "filed", "acknowledgement_number": ack}
 
 

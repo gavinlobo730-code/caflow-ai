@@ -28,6 +28,7 @@ from routers import payroll as P
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 FIRM, CLIENT, EMP = "F1", "C1", "e1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 
 def _flat(name: str) -> str:

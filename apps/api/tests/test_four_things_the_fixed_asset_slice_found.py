@@ -39,6 +39,8 @@ import pytest
 import routers.fixed_assets as fa
 from models.accounting import FixedAssetIn, FixedAssetUpdateIn
 
+ITS_CLIENTS = {"f1": ["c1"]}
+
 API_ROOT = Path(__file__).resolve().parents[1]
 
 

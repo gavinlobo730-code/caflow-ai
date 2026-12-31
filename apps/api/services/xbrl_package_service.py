@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
-from uuid import uuid4
 
 from fastapi import HTTPException
 
@@ -26,20 +25,17 @@ NOT_FOUND = "XBRL package not found."
 BOOKS_MOVED = "The books or the company's record have changed since this package was checked. Run the check again, then make the file."
 CHECK_FIRST = "Run the check first. A file is made only from a package that has passed it."
 
-_MOCK_PACKAGES: dict[str, dict] = {}
 _NOW = lambda: datetime.now(timezone.utc).isoformat()  # noqa: E731
 
 
 def _db():
-    return db_provider.request_db_or_none()
+    return db_provider.request_db()
 
 
 # ── what the books and the record say ───────────────────────────────────────────────────────────────────────────────────
 
 def _company(db, firm_id: str, client_id: str) -> xi.Company:
     """The client's one company on the MCA register here. With none, or more than one, the CIN is not known and the check says so."""
-    if db is None:
-        return xi.Company()
     client = (db.table("clients").select("legal_name, pan").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data or [{}])[0]
     held = (db.table("mca_companies").select("company_name, cin, incorp_date, registered_office")
             .eq("firm_id", firm_id).eq("client_id", client_id).eq("is_active", True).execute().data) or []
@@ -49,8 +45,6 @@ def _company(db, firm_id: str, client_id: str) -> xi.Company:
 
 
 def _per_share(db, *, firm_id: str, client_id: str, start: str, end: str, statements: dict) -> tuple[dict, Optional[str]]:
-    if db is None:
-        return {}, "Earnings per share is not worked out for this year."
     before = statements.get("comparatives")
     said = earnings_per_share_service.block(
         db, firm_id=firm_id, client_id=client_id, fy_start=start, fy_end=end,
@@ -124,9 +118,6 @@ def view(package: dict) -> dict:
 def _update(package: dict, values: dict) -> dict:
     values = {**values, "updated_at": _NOW()}
     db = _db()
-    if db is None:
-        _MOCK_PACKAGES[package["id"]].update(values)
-        return dict(_MOCK_PACKAGES[package["id"]])
     done = db.table("xbrl_packages").update(values).eq("id", package["id"]).eq("firm_id", package["firm_id"]).execute().data
     if not done:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
@@ -137,20 +128,14 @@ def _update(package: dict, values: dict) -> dict:
 
 def find(firm_id: str, package_id: str) -> Optional[dict]:
     db = _db()
-    if db is None:
-        row = _MOCK_PACKAGES.get(package_id)
-        return dict(row) if row and row["firm_id"] == firm_id else None
     rows = db.table("xbrl_packages").select("*").eq("id", package_id).eq("firm_id", firm_id).limit(1).execute().data or []
     return rows[0] if rows else None
 
 
 def packages(firm_id: str, client_id: str) -> list[dict]:
     db = _db()
-    if db is None:
-        rows = [p for p in _MOCK_PACKAGES.values() if p["firm_id"] == firm_id and p["client_id"] == client_id]
-    else:
-        rows = (db.table("xbrl_packages").select("id, client_id, financial_year, taxonomy_version, status, created_at, reviewed_at")
-                .eq("firm_id", firm_id).eq("client_id", client_id).order("created_at", desc=True).limit(200).execute().data) or []
+    rows = (db.table("xbrl_packages").select("id, client_id, financial_year, taxonomy_version, status, created_at, reviewed_at")
+            .eq("firm_id", firm_id).eq("client_id", client_id).order("created_at", desc=True).limit(200).execute().data) or []
     return [_summary(p) for p in rows]
 
 
@@ -162,10 +147,6 @@ def create(*, firm_id: str, client_id: str, financial_year: str, created_by: str
     year = _read(db, firm_id=firm_id, client_id=client_id, financial_year=financial_year, answers={})
     row = {"firm_id": firm_id, "client_id": client_id, "financial_year": financial_year, "taxonomy_version": taxonomy.version, "status": "draft",
            "year_end_engagement_id": year_end_engagement_id, "created_by": created_by, **_stored(year, taxonomy)}
-    if db is None:
-        kept = {"id": str(uuid4()), "validation_errors": [], "missing_tags": [], "xbrl_xml": None, "created_at": _NOW(), **row}
-        _MOCK_PACKAGES[kept["id"]] = kept
-        return view(kept)
     return view(db.table("xbrl_packages").insert(row).execute().data[0])
 
 

@@ -27,6 +27,8 @@ from unittest.mock import patch
 
 from routers.lifecycle import create_renewal, RenewalIn
 
+ITS_CLIENTS = {"f1": ["c1"]}
+
 
 PARTNER = {"id": "u1", "firm_id": "f1", "role": "Partner", "email": "p@x.com"}
 
@@ -109,11 +111,10 @@ def test_a_supplied_renewal_date_is_passed_through_unchanged():
 # ── The same two facts hold in mock mode (no DB configured) ─────────────────
 
 def test_mock_mode_also_keeps_service_type_and_a_null_date():
-    with patch("routers.lifecycle._db", return_value=None):
-        out = create_renewal(
-            data=RenewalIn(client_id="c1", financial_year="2026-27",
-                           service_type="ROC Compliance", value_paise=0),
-            current_user=PARTNER,
-        )
+    out = create_renewal(
+        data=RenewalIn(client_id="c1", financial_year="2026-27",
+                       service_type="ROC Compliance", value_paise=0),
+        current_user=PARTNER,
+    )
     assert out["data"]["service_type"] == "ROC Compliance"
     assert out["data"]["renewal_date"] is None

@@ -88,7 +88,7 @@ class _Rpc:
 def database(monkeypatch):
     def use(answer):
         db = _Rpc(answer)
-        monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: db)
+        monkeypatch.setattr(svc.db_provider, "service_db", lambda: db)
         return db
     return use
 
@@ -125,11 +125,6 @@ def test_all_clients_together_has_no_split_and_asks_nothing(database):
     db = database(BOTH)
     out = svc.on_schedule_iii(_report(), "f1", None)
     assert "parts" not in out["balance_sheet"]["equity_and_liabilities"][1]["lines"][0] and db.calls == []
-
-
-def test_with_no_service_database_the_report_claims_nothing(monkeypatch):
-    monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: None)
-    assert "parts" not in svc.on_schedule_iii(_report(), "f1", "c1")["balance_sheet"]["equity_and_liabilities"][1]["lines"][0]
 
 
 @pytest.mark.parametrize("answer", [RuntimeError("down"), None, {"2026-03-31": _owed()}])

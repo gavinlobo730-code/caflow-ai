@@ -29,8 +29,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.accounting as acct
-import domain.accounting_service as acct_svc
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -68,27 +68,16 @@ def deny(monkeypatch):
     return seen
 
 
-@pytest.fixture(autouse=True)
-def _clear_mock_stores():
-    account_ids_before = {a["id"] for a in acct_svc.MOCK_ACCOUNTS}
-    entry_ids_before = {e["id"] for e in acct_svc.MOCK_JOURNAL_ENTRIES}
-    yield
-    acct_svc.MOCK_ACCOUNTS[:] = [a for a in acct_svc.MOCK_ACCOUNTS if a["id"] in account_ids_before]
-    acct_svc.ACCOUNT_INDEX.clear()
-    acct_svc.ACCOUNT_INDEX.update({a["id"]: a for a in acct_svc.MOCK_ACCOUNTS})
-    acct_svc.MOCK_JOURNAL_ENTRIES[:] = [e for e in acct_svc.MOCK_JOURNAL_ENTRIES if e["id"] in entry_ids_before]
-    acct_svc.JOURNAL_INDEX.clear()
-    acct_svc.JOURNAL_INDEX.update({e["id"]: e for e in acct_svc.MOCK_JOURNAL_ENTRIES})
-
-
 def _account(client_id, **extra):
-    return acct_svc.accounting_service.create_account({
-        "account_code": "9999", "account_name": "Test Account",
+    return stores.CURRENT.seed("chart_of_accounts", {
+        "firm_id": FIRM, "account_code": "9999", "account_name": "Test Account", "is_active": True,
         "account_type": "Asset", "client_id": client_id, **extra,
     })
 
 
 def _journal_in(client_id, **overrides):
+    for account_id in ("acc-001", "acc-002"):
+        _account(None, id=account_id)
     body = {
         "client_id": client_id, "entry_date": "2025-04-01",
         "lines": [
@@ -109,7 +98,7 @@ def test_updating_a_hidden_clients_account_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         acct.update_account(acc["id"], acct.AccountUpdateIn(is_active=False), current_user=EXEC_USER)
     assert exc.value.status_code == 404
-    assert acct_svc.ACCOUNT_INDEX[acc["id"]]["is_active"] is True
+    assert stores.CHART_OF_ACCOUNTS[acc["id"]]["is_active"] is True
 
 
 def test_updating_an_own_clients_account_is_allowed(deny):

@@ -9,9 +9,7 @@ Lifecycle: invite (status='invited') → first login binds auth_user_id and flip
 'active' (activation) → deactivate (status='deactivated', loses access). Every CA
 mutation is audit-logged. NO staff privilege is ever granted to a portal contact.
 """
-import os
 import secrets
-import uuid
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional, cast
@@ -20,7 +18,6 @@ from fastapi import HTTPException
 from core import db_provider
 from core.observability import capture_soft_failure
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.portal_access")
 
 # F22 fix: a portal invite must be explicitly accepted (token presented) within
@@ -28,19 +25,11 @@ _logger = logging.getLogger("caflow.portal_access")
 # longer than the staff-invite TTL (7 days, routers/identity.py).
 _INVITE_TTL = timedelta(days=14)
 
-# Mock stores (mock/dev mode only).
-MOCK_PORTAL_CONTACTS: list[dict] = []
-
-
 _db = db_provider.service_db
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def reset_mock_stores() -> None:  # test helper
-    MOCK_PORTAL_CONTACTS.clear()
 
 
 def _ctx(contact: dict) -> dict:
@@ -60,28 +49,9 @@ def _find_all_active_by_auth(auth_user_id: str, db) -> list[dict]:
     """ALL active memberships for an identity (one identity → many clients)."""
     if not auth_user_id:
         return []
-    if _USE_MOCK:
-        return [c for c in MOCK_PORTAL_CONTACTS
-                if c.get("auth_user_id") == auth_user_id and c.get("status") == "active"
-                and not _mock_client_deleted(c.get("client_id"))]
     contacts = (db.table("client_portal_users").select("*")
                 .eq("auth_user_id", auth_user_id).eq("status", "active").execute().data or [])
     return _of_live_clients(contacts, db)
-
-
-# A CONTACT OF A DELETED CLIENT IS NOBODY'S CONTACT (POST-A-447, the portal half). Deleting a client sets
-# `clients.deleted_at` and hides it from every staff screen, but nothing touched its `client_portal_users` rows, so
-# an active contact kept signing in to the portal of a client the practice had deleted: reading its fee invoices,
-# documents and compliance list, and posting messages that notified staff about a client none of them could open.
-# The membership is read with the client's row now, by firm and client together, and a deleted client is not a
-# membership. An ARCHIVED client is deliberately not touched here: whether a former client keeps reading its own
-# fee invoices and documents is a decision, not a defect, and it is recorded as one.
-def _mock_client_deleted(client_id) -> bool:
-    try:
-        from mock_data import CLIENT_INDEX
-    except ImportError:  # a mock store that cannot be imported holds no deleted client
-        return False
-    return bool((CLIENT_INDEX.get(client_id) or {}).get("deleted_at"))
 
 
 def _of_live_clients(contacts: list[dict], db) -> list[dict]:
@@ -104,10 +74,6 @@ def _find_by_invite_token(token: str, db) -> Optional[dict]:
     already-bound row, since auth_user_id must still be NULL."""
     if not token:
         return None
-    if _USE_MOCK:
-        return next((c for c in MOCK_PORTAL_CONTACTS
-                     if c.get("invite_token") == token and c.get("status") == "invited"
-                     and not c.get("auth_user_id")), None)
     rows = (db.table("client_portal_users").select("*")
             .eq("invite_token", token).eq("status", "invited").is_("auth_user_id", "null")
             .limit(1).execute().data or [])
@@ -121,9 +87,6 @@ def _bind(contact: dict, auth_user_id: str, db) -> None:
         "auth_user_id": auth_user_id, "status": "active", "activated_at": _now(), "updated_at": _now(),
         "invite_token": None, "invite_expires_at": None,
     }
-    if _USE_MOCK:
-        contact.update(fields)
-        return
     db.table("client_portal_users").update(fields).eq("id", contact["id"]).execute()
 
 
@@ -142,7 +105,7 @@ def accept_portal_invite(token: str, auth_user_id: str, email: str, db=None) -> 
     Raises HTTPException(404) for any invalid/expired/mismatched token — kept
     generic so the error can't be used as an oracle to distinguish why it failed.
     """
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     invite = _find_by_invite_token(token, db)
     if not invite:
         raise HTTPException(status_code=404, detail="Invalid or expired invite.")
@@ -170,7 +133,7 @@ def list_portal_memberships(auth_user_id: Optional[str], email: Optional[str], d
     the email on every call — see accept_portal_invite for the explicit,
     token-gated replacement. A NEW invite must be accepted once (via its token)
     before it appears here; already-active memberships are unaffected."""
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     return [_ctx(c) for c in _find_all_active_by_auth(str(auth_user_id), db)] if auth_user_id else []
 
 
@@ -181,20 +144,12 @@ def membership_labels(memberships: list[dict], db=None) -> list[dict]:
     name blank. The company is the client's legal name, or its name in the practice where no legal name is recorded; the firm
     is the firm's own name. Read only for the clients and firms the login's own memberships name, each client by its firm and
     id together. A name that cannot be read is None, and the screen says "a company" rather than show a code."""
-    db = db or cast(Any, None if _USE_MOCK else _db())
+    db = db or cast(Any, _db())
     ids = sorted({str(m["client_id"]) for m in memberships if m.get("client_id")})
     firm_ids = sorted({str(m["firm_id"]) for m in memberships if m.get("firm_id")})
     companies: dict[tuple[str, str], Optional[str]] = {}
     firms: dict[str, Optional[str]] = {}
-    if _USE_MOCK:
-        try:
-            from mock_data import CLIENT_INDEX
-        except ImportError:  # a mock store that cannot be imported names nothing
-            CLIENT_INDEX = {}
-        for m in memberships:
-            row = CLIENT_INDEX.get(m.get("client_id")) or {}
-            companies[(str(m.get("client_id")), str(m.get("firm_id")))] = row.get("legal_name") or row.get("client_name")
-    elif ids and firm_ids:
+    if ids and firm_ids:
         for r in (db.table("clients").select("id,firm_id,client_name,legal_name")
                   .in_("firm_id", firm_ids).in_("id", ids).execute().data or []):
             companies[(str(r["id"]), str(r.get("firm_id")))] = (r.get("legal_name") or r.get("client_name") or "").strip() or None
@@ -281,9 +236,6 @@ def _sanitize_contact(contact: dict) -> dict:
 
 
 def list_contacts(firm_id: str, client_id: str, db=None) -> list[dict]:
-    if _USE_MOCK:
-        return [_sanitize_contact(c) for c in MOCK_PORTAL_CONTACTS
-                if c.get("firm_id") == firm_id and c.get("client_id") == client_id]
     db = db or _db()
     rows = (db.table("client_portal_users").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -292,10 +244,6 @@ def list_contacts(firm_id: str, client_id: str, db=None) -> list[dict]:
 
 
 def get_contact(firm_id: str, contact_id: str, db=None) -> Optional[dict]:
-    if _USE_MOCK:
-        contact = next((c for c in MOCK_PORTAL_CONTACTS
-                        if c.get("id") == contact_id and c.get("firm_id") == firm_id), None)
-        return _sanitize_contact(contact) if contact else None
     db = db or _db()
     rows = (db.table("client_portal_users").select("*")
             .eq("id", contact_id).eq("firm_id", firm_id).limit(1).execute().data or [])
@@ -303,8 +251,6 @@ def get_contact(firm_id: str, contact_id: str, db=None) -> Optional[dict]:
 
 
 def _enable_portal(firm_id: str, client_id: str, db) -> None:
-    if _USE_MOCK:
-        return
     try:
         db_provider.privileged_for(db).table("clients").update({"portal_enabled": True, "portal_invited_at": _now()}) \
           .eq("id", client_id).eq("firm_id", firm_id).execute()
@@ -318,18 +264,14 @@ def invite_contact(firm_id: str, client_id: str, email: str, name: Optional[str]
     re-inviting a deactivated/existing contact reactivates the invitation)."""
     if not email or "@" not in email:
         raise HTTPException(status_code=422, detail="A valid email is required.")
-    db = db or cast(Any, None if _USE_MOCK else _db())
+    db = db or cast(Any, _db())
     _enable_portal(firm_id, client_id, db)
     e = email.strip().lower()
 
     existing = None
-    if _USE_MOCK:
-        existing = next((c for c in MOCK_PORTAL_CONTACTS
-                         if c.get("client_id") == client_id and (c.get("email") or "").lower() == e), None)
-    else:
-        rows = (db.table("client_portal_users").select("*")
-                .eq("client_id", client_id).ilike("email", e).limit(1).execute().data or [])
-        existing = rows[0] if rows else None
+    rows = (db.table("client_portal_users").select("*")
+            .eq("client_id", client_id).ilike("email", e).limit(1).execute().data or [])
+    existing = rows[0] if rows else None
 
     # F22 fix: a fresh single-use token every time a (re-)invite is issued — also
     # backfills a token for any pre-migration invite that never had one.
@@ -352,23 +294,13 @@ def invite_contact(firm_id: str, client_id: str, email: str, name: Optional[str]
         fields = {"status": "invited", "invited_at": _now(), "deactivated_at": None, "auth_user_id": None,
                   "name": name or existing.get("name"), "invited_by": (actor or {}).get("auth_user_id"),
                   "updated_at": _now(), "invite_token": invite_token, "invite_expires_at": invite_expires_at}
-        if _USE_MOCK:
-            existing.update(fields)
-            contact = dict(existing)
-        else:
-            contact = (db.table("client_portal_users").update(fields)
-                       .eq("id", existing["id"]).execute().data or [existing])[0]
+        contact = (db.table("client_portal_users").update(fields)
+                   .eq("id", existing["id"]).execute().data or [existing])[0]
     else:
         payload = {"firm_id": firm_id, "client_id": client_id, "email": email.strip(), "name": name,
                    "status": "invited", "invited_by": (actor or {}).get("auth_user_id"), "invited_at": _now(),
                    "invite_token": invite_token, "invite_expires_at": invite_expires_at}
-        if _USE_MOCK:
-            payload["id"] = str(uuid.uuid4())
-            payload["created_at"] = _now()
-            MOCK_PORTAL_CONTACTS.append(payload)
-            contact = dict(payload)
-        else:
-            contact = db.table("client_portal_users").insert(payload).execute().data[0]
+        contact = db.table("client_portal_users").insert(payload).execute().data[0]
 
     _audit(firm_id, client_id, contact.get("id"), "portal_invite", actor, {"email": email})
     _send_invite_email(email, client_id, firm_id, invite_token)
@@ -386,11 +318,6 @@ def deactivate_contact(firm_id: str, contact_id: str, actor: Optional[dict] = No
     if not contact:
         raise HTTPException(status_code=404, detail="Portal contact not found.")
     fields = {"status": "deactivated", "deactivated_at": _now(), "updated_at": _now()}
-    if _USE_MOCK:
-        for c in MOCK_PORTAL_CONTACTS:
-            if c.get("id") == contact_id:
-                c.update(fields)
-    else:
-        (db or _db()).table("client_portal_users").update(fields).eq("id", contact_id).eq("firm_id", firm_id).execute()
+    (db or _db()).table("client_portal_users").update(fields).eq("id", contact_id).eq("firm_id", firm_id).execute()
     _audit(firm_id, contact["client_id"], contact_id, "portal_deactivate", actor)
     return _sanitize_contact({**contact, **fields})

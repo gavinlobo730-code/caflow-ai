@@ -21,6 +21,9 @@ from core.auth import get_current_user
 from domain.income_tax import xbrl_instance as xi
 from domain.income_tax.xbrl_taxonomy import taxonomy_for
 from services import xbrl_package_service as svc
+from tests import stores
+
+ITS_CLIENTS = {"firm-1": ["c1"]}
 
 T = taxonomy_for(None)
 NS = {"x": "http://www.xbrl.org/2003/instance", "g": T.namespace, "c": T.company_namespace}
@@ -173,7 +176,7 @@ def test_a_year_before_the_taxonomy_is_refused():
 
 @pytest.fixture
 def client(monkeypatch):
-    svc._MOCK_PACKAGES.clear()
+    stores.XBRL_PACKAGES.clear()
     held = {"books": {"current": _books(2), "previous": _books(1)}}
 
     def read(db, *, firm_id, client_id, financial_year, answers):
@@ -189,7 +192,7 @@ def client(monkeypatch):
     api = TestClient(app)
     api.held = held
     yield api
-    svc._MOCK_PACKAGES.clear()
+    stores.XBRL_PACKAGES.clear()
 
 
 def _make(client) -> dict:
@@ -237,7 +240,7 @@ def test_stating_something_new_makes_it_a_draft_again_and_drops_the_file(client)
     client.post(f"{url}/generate-xml")
     client.post(f"{url}/review")
     client.put(f"{url}/data", json={"answers": {"csr": {"current": 0, "previous": 0}}})
-    kept = svc._MOCK_PACKAGES[package["id"]]
+    kept = stores.XBRL_PACKAGES[package["id"]]
     assert (kept["status"], kept["xbrl_xml"], kept["reviewed_by"]) == ("draft", None, None)
     assert kept["notes_json"]["answers"]["revenue_products"] == ANSWERS["revenue_products"], "the other answers were lost"
 
@@ -250,11 +253,11 @@ def test_a_figure_of_the_books_cannot_be_typed_nor_an_amount_that_is_not_one(cli
 
 def test_a_version_not_held_is_refused_and_nothing_is_stored_and_the_notice_is_never_stored(client):
     refused = client.post("/api/xbrl/packages", json={"client_id": "c1", "financial_year": "2025-26", "taxonomy_version": "MCA_2023"})
-    assert refused.status_code == 422 and svc._MOCK_PACKAGES == {}
+    assert refused.status_code == 422 and stores.XBRL_PACKAGES == {}
     package = _make(client)
-    assert "has been run through MCA's" in package["taxonomy_notice"] and "taxonomy_notice" not in svc._MOCK_PACKAGES[package["id"]]
+    assert "has been run through MCA's" in package["taxonomy_notice"] and "taxonomy_notice" not in stores.XBRL_PACKAGES[package["id"]]
     assert client.get("/api/xbrl/packages", params={"client_id": "c1"}).json()["data"][0]["taxonomy_notice"] == package["taxonomy_notice"]
-    svc._MOCK_PACKAGES[package["id"]]["taxonomy_version"] = "MCA_2023"
+    stores.XBRL_PACKAGES[package["id"]]["taxonomy_version"] = "MCA_2023"
     assert client.get(f"/api/xbrl/packages/{package['id']}").status_code == 422
 
 
@@ -288,9 +291,9 @@ def test_books_that_do_not_balance_are_refused_in_the_statements_own_words(monke
 
 
 def test_with_no_database_a_package_still_opens_and_says_what_it_lacks():
-    svc._MOCK_PACKAGES.clear()
+    stores.XBRL_PACKAGES.clear()
     package = svc.create(firm_id="f1", client_id="c1", financial_year="2025-26", created_by="u1")
     checked = svc.check(svc.find("f1", package["id"]))
     assert checked["status"] == "validation_failed" and any("CIN" in m for m in checked["missing_tags"])
     assert svc.find("another-firm", package["id"]) is None
-    svc._MOCK_PACKAGES.clear()
+    stores.XBRL_PACKAGES.clear()

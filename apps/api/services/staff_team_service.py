@@ -215,18 +215,14 @@ def remove_team(firm_id: str, team_id: str, actor: dict) -> dict:
 
 def leave_every_team(firm_id: str, user_id: str) -> None:
     """A person removed from the firm is in no team and leads none (POST-A-924)."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return
+    db = db_provider.service_db()
     db.table("staff_team_members").delete().eq("firm_id", firm_id).eq("user_id", user_id).execute()
     db.table("staff_teams").update({"led_by": None}).eq("firm_id", firm_id).eq("led_by", user_id).execute()
 
 
 def names_of_teams_led_by(firm_id: str, user_id: str) -> list[str]:
     """The names of the teams this member leads."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return []
+    db = db_provider.service_db()
     rows = db.table("staff_teams").select("name").eq("firm_id", firm_id).eq("led_by", user_id).order("name").execute().data or []
     return [r["name"] for r in rows]
 
@@ -330,9 +326,7 @@ def take_client_back(firm_id: str, team_id: str, client_id: str, of_member: Opti
 def given_on(firm_id: str, giver_id: str, client_id: str) -> list[str]:
     """Who has this client today because this member, leading a team, gave it to them: people and teams, by name. They keep it when the member's own
     assignment is taken away or shortened, so whoever does that is told."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return []
+    db = db_provider.service_db()
     today, people = ist_today(), _people(firm_id)
     rows = db.table("user_client_assignments").select("user_id, ends_on").eq("firm_id", firm_id).eq("client_id", client_id).eq("given_by", giver_id).neq("user_id", giver_id).execute().data or []
     out = [_called(people[str(r["user_id"])]) for r in assignment_term.live_rows(rows, today) if str(r["user_id"]) in people]

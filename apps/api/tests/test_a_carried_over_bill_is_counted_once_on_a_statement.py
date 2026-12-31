@@ -73,7 +73,6 @@ def test_a_suppliers_statement_is_the_same_rule():
 def customers(monkeypatch):
     db = _db()
     import core.supabase_client as sc
-    monkeypatch.setattr(cu, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(cu, "_load_customer_or_404", lambda _u, _id: db.rows("customers")[0])
     monkeypatch.setattr(cu, "assert_client_access", lambda *a, **k: None)

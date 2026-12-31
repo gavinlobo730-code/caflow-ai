@@ -675,11 +675,9 @@ class _Ledger:
 
 
 def _real_statements() -> dict:
-    import unittest.mock as m
     import services.year_end_financial_service as mod
-    with m.patch.object(mod, "_USE_MOCK", False):       # the live branch; mock mode returns a constant and reads nothing
-        return mod.generate_financial_statements(_Ledger(), client_id="C1", firm_id="F1",
-                                                 fy_start="2025-04-01", fy_end="2026-03-31")
+    return mod.generate_financial_statements(_Ledger(), client_id="C1", firm_id="F1",
+                                             fy_start="2025-04-01", fy_end="2026-03-31")
 
 
 @pytest.mark.parametrize("form", FORMS)

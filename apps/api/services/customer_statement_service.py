@@ -104,7 +104,7 @@ def build_statement(customer: dict, start: str, end: str,
                        **note_in_its_currency(cn)})
     for r in receipts:
         # A receipt relieves AR by its full SETTLEMENT — for INR receipts that's
-        # cash + TDS deducted at source (journal_for_receipt's Trade Receivables
+        # cash + TDS deducted at source (the receipt's Trade Receivables
         # credit). For a FOREIGN receipt, amount_paise is the CASH-rate total,
         # but the journal (create_foreign_receipt) credits AR at each invoice's
         # frozen BOOKED rate, routing the cash/booked-rate delta to Realized FX
@@ -197,7 +197,7 @@ class CustomerStatementService:
     def _opening_position(self, db, firm_id, client_id, customer_id, before) -> Optional[dict]:
         """The customer's position before `before`, computed in the database by
         public.party_opening_position (migration 282), or None when there is no
-        database to ask — mock mode, local dev, a test double without .rpc().
+        database to ask — a test double without .rpc().
 
         None is the signal to keep the old unbounded fetch, so a failure here
         makes the statement slow, never wrong."""
@@ -229,8 +229,8 @@ class CustomerStatementService:
         # the opening balance. With that answered in the database, the documents
         # can be bounded to the window the statement actually prints — five
         # unbounded reads become five bounded ones (CLAUDE.md, "Reporting
-        # performance"). Without a database the fetch stays as it was and
-        # build_statement replays, so mock mode is byte-for-byte unchanged.
+        # performance"). Without the function the fetch stays as it was
+        # and build_statement replays.
         opening_position = self._opening_position(db, firm_id, client_id, customer_id, start_date)
 
         def _window(q, col):

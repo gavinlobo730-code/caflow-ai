@@ -9,9 +9,9 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
-import repositories.ai_copilot_repository as repo_mod
 import routers.ai_copilot_v2 as r
-from repositories.ai_copilot_repository import MOCK_CONVERSATIONS, MOCK_MESSAGES, ai_copilot_repo
+from repositories.ai_copilot_repository import ai_copilot_repo
+from tests import stores
 
 OWNER = {"id": "u-int-1", "auth_user_id": "auth-1", "firm_id": "F", "role": "Executive", "email": "a@x.test"}
 OTHER = {**OWNER, "id": "u-int-2", "auth_user_id": "auth-2", "email": "b@x.test"}
@@ -19,10 +19,9 @@ OTHER = {**OWNER, "id": "u-int-2", "auth_user_id": "auth-2", "email": "b@x.test"
 
 @pytest.fixture
 def chats(monkeypatch):
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", True)
-    convs, msgs = list(MOCK_CONVERSATIONS), list(MOCK_MESSAGES)
-    MOCK_CONVERSATIONS.clear()
-    MOCK_MESSAGES.clear()
+    convs, msgs = list(stores.AI_CONVERSATIONS), list(stores.AI_MESSAGES)
+    stores.AI_CONVERSATIONS.clear()
+    stores.AI_MESSAGES.clear()
     audited = []
     import services.audit_service as au
     monkeypatch.setattr(au, "log_event", lambda *a, **k: audited.append((a, k)))
@@ -32,16 +31,16 @@ def chats(monkeypatch):
         ai_copilot_repo.add_message("F", mine["id"], "user", text)
     ai_copilot_repo.add_message("F", theirs["id"], "user", "Theirs")
     yield mine, theirs, audited
-    MOCK_CONVERSATIONS[:] = convs
-    MOCK_MESSAGES[:] = msgs
+    stores.AI_CONVERSATIONS[:] = convs
+    stores.AI_MESSAGES[:] = msgs
 
 
 def test_the_owner_deletes_the_conversation_and_its_messages_and_it_is_audited(chats):
     mine, theirs, audited = chats
     out = r.delete_conversation(mine["id"], current_user=OWNER)
     assert out["data"] == {"id": mine["id"], "messages_deleted": 2}
-    assert [c["id"] for c in MOCK_CONVERSATIONS] == [theirs["id"]]
-    assert [m["content"] for m in MOCK_MESSAGES] == ["Theirs"]
+    assert [c["id"] for c in stores.AI_CONVERSATIONS] == [theirs["id"]]
+    assert [m["content"] for m in stores.AI_MESSAGES] == ["Theirs"]
     (args, kwargs), = audited
     assert args[:4] == ("F", "ai_conversation", mine["id"], "delete") and kwargs["actor_id"] == "auth-1"
     assert kwargs["old_data"]["messages"] == 2
@@ -53,7 +52,7 @@ def test_another_members_conversation_is_not_found_and_nothing_goes(chats):
     with pytest.raises(HTTPException) as e:
         r.delete_conversation(mine["id"], current_user=OTHER)
     assert e.value.status_code == 404
-    assert len(MOCK_CONVERSATIONS) == 2 and len(MOCK_MESSAGES) == 3 and not audited
+    assert len(stores.AI_CONVERSATIONS) == 2 and len(stores.AI_MESSAGES) == 3 and not audited
 
 
 def test_a_conversation_is_named_after_its_first_question(chats):

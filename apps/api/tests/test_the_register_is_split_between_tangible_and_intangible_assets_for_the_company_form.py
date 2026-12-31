@@ -33,6 +33,7 @@ from services import itr_books_schedules_service as svc
 from tests._books_statements import L, balanced_statements
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 TANGIBLE, INTANGIBLE = "tangible_assets", "intangible_assets"
 
 

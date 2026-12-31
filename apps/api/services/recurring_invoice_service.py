@@ -16,12 +16,8 @@ generated invoice is byte-for-byte an ordinary draft (GST, numbering, FY-lock
 all reused). It is kept separate from billing_service (the practice's own fee
 billing); the two only share cadence-style helper code.
 
-Mock-mode (no SUPABASE_URL) mirrors the convention in billing_service /
-sales_invoices: in-memory stores, and create_invoice writes to
-MOCK_SALES_INVOICES. All functions accept an injectable `db` for DB-mode tests.
+All functions accept an injectable `db`.
 """
-import os
-import uuid
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import Optional
@@ -41,7 +37,6 @@ from core import db_provider
 from core.exceptions import failure_sentence
 from core.db_provider import privileged_for
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.recurring")
 
 DEFAULT_CREDIT_DAYS = 30          # firm default when customer.credit_days is absent (Decision 4)
@@ -57,11 +52,6 @@ _INVOICE_TYPES = ("Regular", "SEZ_with_payment", "SEZ_without_payment", "Deemed_
 # From domain/recurrence, for the same reason the functions are.
 _FREQUENCIES = _rec.FREQUENCIES
 _MONTHS = _rec.MONTHS
-
-# Mock stores (mock mode only).
-MOCK_RECURRING_TEMPLATES: list[dict] = []
-MOCK_RECURRING_RUNS: list[dict] = []
-
 
 _db = db_provider.request_db
 
@@ -171,12 +161,6 @@ def create_template(firm_id: str, data: dict, created_by: Optional[str], db=None
         "created_by": created_by,
     }
     lines = _line_rows(data["lines"])
-    if _USE_MOCK:
-        payload["id"] = str(uuid.uuid4())
-        payload["created_at"] = _now_iso()
-        payload["lines"] = lines
-        MOCK_RECURRING_TEMPLATES.append(payload)
-        return dict(payload)
     db = db or _db()
     # The customer is this client's: a template naming another client's would invoice that customer under this client (POST-A-350).
     named_row_ownership.customer_is_the_clients(db, firm_id, data["client_id"], data["customer_id"])
@@ -236,16 +220,6 @@ def update_template(firm_id: str, template_id: str, data: dict, db=None) -> dict
 
     new_lines = _line_rows(data["lines"]) if data.get("lines") is not None else None
 
-    if _USE_MOCK:
-        existing.update(fields)
-        if new_lines is not None:
-            existing["lines"] = new_lines
-        for t in MOCK_RECURRING_TEMPLATES:
-            if t["id"] == template_id:
-                t.update(fields)
-                if new_lines is not None:
-                    t["lines"] = new_lines
-        return dict(existing)
     db = db or _db()
     _assert_edited_lines_are_the_clients(db, firm_id, existing, data)
     privileged_for(db).table("recurring_invoice_templates").update(fields).eq("id", template_id).eq("firm_id", firm_id).execute()
@@ -266,22 +240,12 @@ def set_status(firm_id: str, template_id: str, status: str, db=None) -> dict:
     if not existing:
         raise HTTPException(status_code=404, detail="Recurring template not found.")
     fields = {"status": status, "updated_at": _now_iso()}
-    if _USE_MOCK:
-        for t in MOCK_RECURRING_TEMPLATES:
-            if t["id"] == template_id:
-                t.update(fields)
-        existing.update(fields)
-        return dict(existing)
     db = db or _db()
     privileged_for(db).table("recurring_invoice_templates").update(fields).eq("id", template_id).eq("firm_id", firm_id).execute()
     return get_template(firm_id, template_id, db=db) or {}
 
 
 def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
-    if _USE_MOCK:
-        t = next((x for x in MOCK_RECURRING_TEMPLATES
-                  if x["id"] == template_id and x["firm_id"] == firm_id), None)
-        return dict(t) if t else None
     db = db or _db()
     rows = (db.table("recurring_invoice_templates").select("*")
             .eq("id", template_id).eq("firm_id", firm_id).limit(1).execute().data or [])
@@ -295,15 +259,6 @@ def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
 
 def list_templates(firm_id: str, client_id: Optional[str] = None,
                    status: Optional[str] = None, include_archived: bool = True, db=None) -> list[dict]:
-    if _USE_MOCK:
-        out = [dict(t) for t in MOCK_RECURRING_TEMPLATES if t["firm_id"] == firm_id]
-        if client_id:
-            out = [t for t in out if t.get("client_id") == client_id]
-        if status:
-            out = [t for t in out if t.get("status") == status]
-        elif not include_archived:
-            out = [t for t in out if t.get("status") != "archived"]
-        return out
     db = db or _db()
     q = db.table("recurring_invoice_templates").select("*").eq("firm_id", firm_id)
     if client_id:
@@ -329,8 +284,6 @@ def list_templates(firm_id: str, client_id: Optional[str] = None,
 def _template_lines(template: dict, db=None) -> list[dict]:
     if template.get("lines") is not None:
         return template["lines"]
-    if _USE_MOCK:
-        return []
     db = db or _db()
     return (db.table("recurring_invoice_template_lines").select("*")
             .eq("template_id", template["id"]).order("sort_order").execute().data or [])
@@ -344,7 +297,7 @@ def _system_actor(firm_id: str) -> dict:
 
 
 def _customer(db, firm_id: str, customer_id: str) -> dict:
-    if _USE_MOCK or not customer_id:
+    if not customer_id:
         return {}
     try:
         rows = (db.table("customers").select("id,name,email,credit_days,state_code")
@@ -357,12 +310,6 @@ def _customer(db, firm_id: str, customer_id: str) -> dict:
 def _find_generated(firm_id: str, template_id: str, occurrence_iso: str, db=None) -> Optional[dict]:
     """The invoice already generated for this (template, occurrence), if any —
     the authoritative idempotency check (one occurrence -> one invoice)."""
-    if _USE_MOCK:
-        from routers.sales_invoices import MOCK_SALES_INVOICES
-        for inv in MOCK_SALES_INVOICES:
-            if inv.get("recurring_template_id") == template_id and inv.get("recurring_occurrence") == occurrence_iso:
-                return inv
-        return None
     db = db or _db()
     res = (db.table("client_sales_invoices").select("*")
            .eq("firm_id", firm_id).eq("recurring_template_id", template_id)
@@ -372,9 +319,6 @@ def _find_generated(firm_id: str, template_id: str, occurrence_iso: str, db=None
 
 def _stamp_recurring(firm_id: str, invoice: dict, template_id: str, occurrence_iso: str, db=None) -> dict:
     fields = {"recurring_template_id": template_id, "recurring_occurrence": occurrence_iso, "source": "recurring"}
-    if _USE_MOCK:
-        invoice.update(fields)
-        return invoice
     db = db or _db()
     try:
         upd = (privileged_for(db).table("client_sales_invoices").update(fields)
@@ -396,12 +340,6 @@ def _record_run(firm_id: str, template_id: str, occurrence_iso: str, invoice_id:
                 status: str, detail: Optional[dict], db=None) -> None:
     rec = {"firm_id": firm_id, "template_id": template_id, "occurrence_date": occurrence_iso,
            "invoice_id": invoice_id, "status": status, "detail": detail}
-    if _USE_MOCK:
-        rec["id"] = str(uuid.uuid4())
-        rec["created_at"] = _now_iso()
-        # One row an occurrence, as the table's own key holds it: a run that succeeds takes the place of the one that failed.
-        MOCK_RECURRING_RUNS[:] = [r for r in MOCK_RECURRING_RUNS if (r["template_id"], r["occurrence_date"]) != (template_id, occurrence_iso)] + [rec]
-        return
     db = db or _db()
     try:
         privileged_for(db).table("recurring_invoice_runs").upsert(rec, on_conflict="template_id,occurrence_date").execute()
@@ -410,11 +348,6 @@ def _record_run(firm_id: str, template_id: str, occurrence_iso: str, invoice_id:
 
 
 def _set_next_run(firm_id: str, template_id: str, next_run_iso: Optional[str], db=None) -> None:
-    if _USE_MOCK:
-        for t in MOCK_RECURRING_TEMPLATES:
-            if t["id"] == template_id:
-                t["next_run_date"] = next_run_iso
-        return
     db = db or _db()
     privileged_for(db).table("recurring_invoice_templates").update(
         {"next_run_date": next_run_iso, "updated_at": _now_iso()}
@@ -429,7 +362,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict, occurrence_iso: str
     if existing:
         return {"invoice": existing, "occurrence": occurrence_iso, "created": False, "idempotent": True}
 
-    customer = _customer(db or (None if _USE_MOCK else _db()), firm_id, template.get("customer_id"))
+    customer = _customer(db or (_db()), firm_id, template.get("customer_id"))
     lines = [
         SalesInvoiceLineIn(
             service_catalogue_id=ln["service_catalogue_id"],
@@ -508,7 +441,7 @@ def generate_due_recurring_invoices(firm_id: str, client_id: Optional[str] = Non
     on/before `as_of`. Idempotent and safe to run repeatedly (manually or via the
     scheduler). Catches up missed occurrences (bounded). Never issues/posts/emails."""
     as_of = _d(as_of) if as_of else ist_today()
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     actor = actor or _system_actor(firm_id)
     generated: list = []
     skipped: list = []
@@ -546,7 +479,7 @@ def run_for_template(firm_id: str, template_id: str, as_of=None, actor: Optional
         raise HTTPException(status_code=422, detail="Only active templates can be run.")
     # Reuse the batch engine scoped to this one template via its client + a filter.
     as_of = _d(as_of) if as_of else ist_today()
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     actor = actor or _system_actor(firm_id)
     end = _d(t["end_date"]) if t.get("end_date") else None
     nrd = _d(t["next_run_date"]) if t.get("next_run_date") else None
@@ -576,17 +509,6 @@ def run_for_template(firm_id: str, template_id: str, as_of=None, actor: Optional
 def template_history(firm_id: str, template_id: str, db=None) -> list[dict]:
     """Generation history for a template (newest first), each row enriched with
     the generated invoice's number / status / total for the History UI."""
-    if _USE_MOCK:
-        from routers.sales_invoices import MOCK_SALES_INVOICES
-        runs = sorted([dict(r) for r in MOCK_RECURRING_RUNS
-                       if r["firm_id"] == firm_id and r["template_id"] == template_id],
-                      key=lambda r: r.get("created_at") or "", reverse=True)
-        inv_by_id: dict = {i["id"]: i for i in MOCK_SALES_INVOICES}
-        for r in runs:
-            inv = inv_by_id.get(r.get("invoice_id")) or {}
-            r["invoice"] = {"id": inv.get("id"), "invoice_no": inv.get("invoice_no"),
-                            "status": inv.get("status"), "total_paise": inv.get("total_paise")}
-        return runs
     db = db or _db()
     runs = (db.table("recurring_invoice_runs").select("*")
             .eq("firm_id", firm_id).eq("template_id", template_id)

@@ -5,7 +5,6 @@ import calling the is_fy_locked RPC once per row (9,999 sales invoices means
 for the same financial year). Must memoize per (firm, FY) and never change
 what actually gets blocked.
 """
-import services.period_validation_service as pvs_module
 from services.period_validation_service import PeriodValidationService, get_fy_for_date
 
 
@@ -39,7 +38,6 @@ class _FakeDB:
 
 
 def _wire(monkeypatch, db):
-    monkeypatch.setattr(pvs_module, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
 

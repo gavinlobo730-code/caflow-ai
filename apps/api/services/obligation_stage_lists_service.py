@@ -19,9 +19,7 @@ NOT_A_KIND = "That kind of obligation is not on the compliance calendar."
 
 def read(firm_id: str) -> dict[str, dict]:
     """The firm's lists by kind: {kind: {"stages": [...] or None, "make_task_days_before": n or None}}."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return {}
+    db = db_provider.service_db()
     rows = (db.table("obligation_stage_lists").select("id, obligation_type, stages, make_task_days_before").eq("firm_id", firm_id).execute().data) or []
     return {r["obligation_type"]: {"stages": r.get("stages") or None, "make_task_days_before": r.get("make_task_days_before")} for r in rows}
 
@@ -55,9 +53,7 @@ def save(user: dict, obligation_type: str, wanted: Optional[list], days: Optiona
     problem = problem or stages.days_problem(days)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The stages are kept in the database, which is not connected here.")
+    db = db_provider.service_db()
     firm_id, before = user["firm_id"], read(user["firm_id"]).get(key)
     if kept is None and days is None:
         db.table("obligation_stage_lists").delete().eq("firm_id", firm_id).eq("obligation_type", key).execute()

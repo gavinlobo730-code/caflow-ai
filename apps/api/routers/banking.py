@@ -99,12 +99,6 @@ from core.query_day import query_day
 # Defensive upload cap (bank statements are small; protects the parser/DB).
 _MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
-#: An empty BRS bucket, for the mock-mode reply. Spelled out rather than left
-#: out: a missing key is not the same answer as an empty one, and the frontend
-#: would read `undefined` in demo mode only — the kind of gap a customer finds
-#: rather than a test.
-_EMPTY_BRS_BUCKET = {"items": [], "total_paise": 0, "count": 0, "listed": 0}
-
 # EVERY banking route also asks `banking:read`, and asks it FIRST (a router-level dependency runs before a route's own). Migration 524 makes
 # the database answer ZERO ROWS to a person whose Banking read a Partner has blocked; the services below read with the API's privileged
 # client since POST-A-339 (no row security, so the door is now the ONLY place this tier is asked: this dependency and each route's own).
@@ -116,7 +110,7 @@ _EMPTY_BRS_BUCKET = {"items": [], "total_paise": 0, "count": 0, "listed": 0}
 router = APIRouter(prefix="/api/banking", tags=["banking"], dependencies=[Depends(rbac("banking", "read"))])
 
 
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 # Two reads that must see the whole firm and return a fact, never a row: the delete check's payroll probe (see
 # `_delete_blockers`: the caller's own sign-in cannot see payroll rows unless they hold payroll:read, and a probe that cannot
 # see the answer must not say "nothing there") and the next free bank-account ledger code (`_next_bank_account_code`).
@@ -272,7 +266,7 @@ def _next_bank_account_code(db, firm_id: str) -> str:
     the caller a member assigned to some clients saw only their clients' ledgers and the firm-level ones, proposed a code
     another client's ledger already held, and every retry of `_ensure_bank_ledger` proposed the same one. The caller has been
     authorised by the route and what comes back is a code; the INSERT of the ledger stays on the caller's own client. Without
-    a privileged client (mock mode, a test double) the one it was handed is all there is. Read in keyset pages, because
+    a privileged client (a test double) the one it was handed is all there is. Read in keyset pages, because
     PostgREST cuts a response at about a thousand rows without saying so and a code missed there is a code proposed twice."""
     rows = fetch_all(lambda: (_service_db() or db).table("chart_of_accounts").select("id, account_code")
                      .eq("firm_id", firm_id), key="id", label="bank account codes")
@@ -295,7 +289,7 @@ def _bank_account_type(db, firm_id: str, bank_account_id: Optional[str]) -> Opti
     balance check then says so loudly, where a bank account wrongly treated as
     a card would silently invert every figure on a statement that was right.
     """
-    if not db or not bank_account_id:
+    if not bank_account_id:
         return None
     try:
         row = (privileged_for(db).table("bank_accounts").select("id, account_type")
@@ -436,7 +430,7 @@ def _delete_blockers(db, firm_id: str, client_id: str,
         # with payroll:read, so an Executive deleting a mistaken bank account would get an empty answer here,
         # be told the account is deletable, and meet a bare foreign-key refusal. The caller's access to the
         # client was checked by the route before this runs, and the read is scoped to the firm and to ids the
-        # route already vouched for. Where no service client is configured (mock mode) the same db is used.
+        # route already vouched for. Where no service client is configured the same db is used.
         "payroll":         _accounts_that_paid_payroll(),
         "ledger":          {r.get("account_id") for r in
                             _rows("journal_lines", "account_id", coa_ids)},
@@ -567,8 +561,6 @@ def list_bank_accounts(
     balance sheet with no visible account to attribute it to."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     q = (privileged_for(db).table("bank_accounts").select("*")
          .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id))
     if not include_inactive:
@@ -595,8 +587,6 @@ def bank_ledger_choices(
     assert_client_access(current_user, client_id)
     db = _db()
     new_name = account_kind.new_ledger_name(bank_name, account_no) or None
-    if not db:
-        return api_response(True, {"ledgers": [], "new_ledger_name": new_name})
     firm_id = current_user["firm_id"]
     taken = {str(a["coa_account_id"]): str(a["id"]) for a in
              (privileged_for(db).table("bank_accounts").select("id, coa_account_id")
@@ -623,8 +613,6 @@ def create_bank_account(
 ):
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"id": "mock-id", **data.model_dump()})
     firm_id = current_user["firm_id"]
     payload = {"firm_id": firm_id, **data.model_dump()}
     # BANK-21. The CA types what the statement says. A CREDIT CARD statement
@@ -707,8 +695,6 @@ def update_bank_account(
     db = _db()
     # POST-A-399: an IFSC the request sent empty is a clear (written NULL); every other null still reads "not sent".
     update = patch_dict(data)
-    if not db:
-        return api_response(True, update)
     firm_id = current_user["firm_id"]
     prior = (privileged_for(db).table("bank_accounts").select("*")
              .eq("id", account_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
@@ -790,8 +776,6 @@ def bank_accounts_deletable(
     offer Delete at all — an action that would fail is worse than no action."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {})
     firm_id = current_user["firm_id"]
     accounts = (privileged_for(db).table("bank_accounts").select("id, coa_account_id")
                 .eq("firm_id", firm_id).eq("client_id", client_id).execute().data or [])
@@ -841,8 +825,6 @@ def delete_bank_account(
         own period — not "bank statements have been imported for it", which
         names nothing and never ends. services/bank_erasure.py writes it."""
     db = _db()
-    if not db:
-        return api_response(True, {"deleted": True, "mock": True})
     firm_id = current_user["firm_id"]
     account = (privileged_for(db).table("bank_accounts").select("*")
                .eq("id", account_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
@@ -1023,7 +1005,7 @@ def _read_statement_file(filename: str, content: bytes, mapping, *,
 def _refuse_another_accounts_file(db, firm_id: str, client_id: str, bank_account_id: str, says) -> None:
     """An OFX file carries its account's number and currency (POST-B-242). One that belongs to another account is refused before a line
     is stored: the lines would otherwise post to the wrong bank ledger, in words that look right."""
-    if says is None or not db:
+    if says is None:
         return
     row = (privileged_for(db).table("bank_accounts").select("id, account_no, currency")
            .eq("id", bank_account_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data or [None])[0]
@@ -1053,7 +1035,7 @@ def _layout_for(db, firm_id: str, bank_account_id: str, column_mapping: Optional
             raise HTTPException(
                 status_code=422,
                 detail="column_mapping must be a JSON object of column positions.") from _cause
-    if not (db and bank_account_id):
+    if not (bank_account_id):
         return None, "detected"
     try:
         headers = inspect_statement(filename, content, pdf_password=pdf_password)["headers"]
@@ -1245,22 +1227,6 @@ def upload_statement(
                    "up to what the statement itself says — either its own "
                    "totals, or the opening and closing balances printed on it.")
 
-    if not db:
-        # Mock mode returns the same SHAPE as the real path. Omitting
-        # column_source/balance_check here would leave the frontend reading
-        # undefined in demo mode only — the kind of gap that is found by a
-        # customer rather than by a test.
-        return api_response(True, {"statement_id": "mock-id", "imported": len(txns),
-                                   "duplicates_skipped": 0, "total_rows": len(txns),
-                                   "column_source": mapping_source,
-                                   "balance_check": balance_agreement(txns),
-                                   "tie_out": check["tie_out"],
-                                   "totals_check": check["totals_check"],
-                                   "verified": check["verified"],
-                                   "verification_gap": check["gap"],
-                                   "totals_mismatch_acknowledged": check["acknowledged"],
-                                   **named, **_stated_balance(says),
-                                   "read_with_ai": used_vision})
     file_meta = {
         "file_name": file.filename, "file_size_bytes": len(content),
         "source_format": fmt, "file_hash": file_hash(content),
@@ -1346,7 +1312,6 @@ def upload_statement(
     return api_response(True, result)
 
 
-
 # ─── Statement column mapping (audit Tier 3.2) ───────────────────────────────
 
 @router.post("/statements/inspect")
@@ -1372,7 +1337,7 @@ def inspect_statement_file(
     # The account is read by id and firm alone below, so it has to be THIS client's before anything is read from it: a saved layout
     # is another client's record, and naming that client's account here would hand it over (POST-A-353).
     db = _db()
-    if db and bank_account_id:
+    if bank_account_id:
         bank_account_is_the_clients(db, current_user["firm_id"], client_id, bank_account_id)
     # Bounded read: at most _MAX_UPLOAD_BYTES + 1 bytes ever reach memory. It
     # used to read the whole body and then compare its length (SECURITY-PRIVACY-20).
@@ -1386,7 +1351,7 @@ def inspect_statement_file(
 
     saved = (column_mappings.find_mapping(db, current_user["firm_id"], bank_account_id,
                                           info["header_fingerprint"])
-             if db and bank_account_id else None)
+             if bank_account_id else None)
     info["saved_mapping"] = saved.get("mapping") if saved else None
     info["saved_mapping_id"] = saved.get("id") if saved else None
     # "account" | "firm" | None — see bank_column_mapping_service.find_mapping.
@@ -1506,8 +1471,6 @@ def delete_column_mapping(
     which ids exist.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"deleted": True})
     rows = (privileged_for(db).table("bank_statement_column_mappings").select("id, client_id")
             .eq("firm_id", current_user["firm_id"]).eq("id", mapping_id)
             .limit(1).execute().data) or []
@@ -1518,15 +1481,12 @@ def delete_column_mapping(
     return api_response(True, {"deleted": ok})
 
 
-
 @router.get("/statements")
 def list_statements(
     client_id: Optional[str] = Query(None),
     current_user: dict = Depends(rbac("banking", "read")),
 ):
     db = _db()
-    if not db:
-        return api_response(True, [])
     rows = banking_service.list_statements(db, current_user["firm_id"], client_id,
                                            allowed_client_ids=effective_client_ids(current_user))
     return api_response(True, _scope_rows(current_user, client_id, rows))
@@ -1561,8 +1521,6 @@ def delete_statement(
         line, and it is drawn on the LINES rather than on the file.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"statement_id": statement_id, "deleted": True})
 
     # Row-addressed with no client_id in the request, so the mount guard never
     # fires — the same helper every other row-addressed endpoint here uses.
@@ -1642,8 +1600,6 @@ def list_transactions(
     date_from = query_day(date_from, "date_from")
     date_to = query_day(date_to, "date_to")
     db = _db()
-    if not db:
-        return api_response(True, [])
     rows = banking_service.list_transactions(
         db, current_user["firm_id"], statement_id=statement_id,
         client_id=client_id, match_status=match_status,
@@ -1683,16 +1639,6 @@ def worth_a_look(
     db = _db()
     from_date = query_day(from_date, "from_date", required=True)
     to_date = query_day(to_date, "to_date", required=True)
-    if not db:
-        # Mock mode has no statements to review. An empty `flagged` with no gap
-        # would read as "reviewed and clean", which is a stronger claim than
-        # mock mode can make — the `probe_near_duplicates` bargain.
-        return api_response(True, {
-            "from_date": from_date, "to_date": to_date,
-            "bank_account_id": bank_account_id, "reviewed_count": 0,
-            "flagged": [], "gaps": [{"code": "not_checked",
-                                     "message": "No bank data is available here."}],
-            "policy": {}})
     try:
         from services import bank_exception_service
         return api_response(True, bank_exception_service.review_list(
@@ -1740,12 +1686,6 @@ def bank_register(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {
-            "account": None, "lines": [], "summary": {}, "divergence": None,
-            "view_opening_balance_paise": 0, "filtered_count": 0, "total_count": 0,
-            "limit": limit, "offset": offset, "sort": sort, "desc": desc,
-        })
     # The account is the thing asked for, and `client_id` is optional, so the account's OWN client is what is checked. Until the
     # API read with the privileged client the assignment policy on the bank tables answered an unassigned caller with a 404 here;
     # naming an account of someone else's client and naming no client of one's own must not read it now.
@@ -1781,8 +1721,6 @@ def transaction_candidate_search(
 
     """
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "results": [], "total": 0})
     _assert_txn_scope(db, current_user, txn_id)
     date_from = query_day(date_from, "date_from")
     date_to = query_day(date_to, "date_to")
@@ -1802,8 +1740,6 @@ def match_transaction(
     """Accept a suggestion / manually link a transaction to an entity (B.2.5).
     Linkage only — does NOT post a journal (that is Phase B.3)."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "match_status": "matched"})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_matching_service.match(
         db, current_user["firm_id"], txn_id, data.matched_entity_type,
@@ -1824,14 +1760,6 @@ def unmatch_transaction(
     a long time and 409'd on every click.
     """
     db = _db()
-    if not db:
-        # Was `return api_response(True, ...)`: a mock-mode success that touched
-        # nothing. It made the whole suite pass over an Undo button that could
-        # never work in production, which is exactly the failure a mock is
-        # supposed to surface. It now runs the real service against the
-        # in-memory source like every other endpoint here.
-        return api_response(True, {"id": txn_id, "match_status": "unmatched",
-                                   "note": "mock mode — no database"})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_matching_service.unmatch(db, current_user["firm_id"], txn_id))
 
@@ -1850,9 +1778,6 @@ def undo_transaction(
     CA's identification of which invoice it was.
     """
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503,
-                            detail="Undo needs the database — it reverses a journal.")
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_posting_service.undo(
         db, current_user["firm_id"], txn_id,
@@ -1873,8 +1798,6 @@ def match_transaction_multi(
     explicit confirmation, mirroring how recording a receipt/payment from the
     Sales/Purchases pages is itself a single-step action."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "match_status": "posted"})
     _assert_txn_scope(db, current_user, txn_id)
     result = bank_posting_service.match_and_settle_multi(
         db, current_user["firm_id"], txn_id, data.entity_type,
@@ -1895,8 +1818,6 @@ def tie_candidates(
     a journal. Each moved this bank account by exactly the line's amount, in its direction, within a week, and is no other
     line's. Writes nothing."""
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "entries": [], "has_more": False})
     _assert_txn_scope(db, current_user, txn_id)
     from services import bank_tie_service
     return api_response(True, bank_tie_service.candidates(db, current_user["firm_id"], txn_id))
@@ -1912,8 +1833,6 @@ def tie_transaction(
     marked in the books against the entry that is there, so the bank can be reconciled without booking the money twice. Undo
     unties it and reverses nothing."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "match_status": "posted", "tied": True})
     _assert_txn_scope(db, current_user, txn_id)
     from services import bank_tie_service
     return api_response(True, bank_tie_service.tie(db, current_user["firm_id"], txn_id, data.journal_entry_id, current_user))
@@ -1934,8 +1853,6 @@ def set_transaction_account(
     the account chosen.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "match_status": "matched", "account_id": data.account_id})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, banking_service.set_account(
         db, current_user["firm_id"], txn_id, data.account_id,
@@ -1948,8 +1865,6 @@ def ignore_transaction(
     current_user: dict = Depends(rbac("banking", "write")),
 ):
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "match_status": "ignored"})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, banking_service.ignore(db, current_user["firm_id"], txn_id))
 
@@ -1961,8 +1876,6 @@ def unignore_transaction(
 ):
     """Undo an ignore — the transaction returns to the work queue."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "match_status": "unmatched"})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, banking_service.unignore(db, current_user["firm_id"], txn_id))
 
@@ -1977,9 +1890,6 @@ def batch_exclude(
     A posted transaction cannot be excluded — hiding a line that is on the books
     is the opposite of what exclusion means."""
     db = _db()
-    if not db:
-        return api_response(True, {"results": [], "applied": 0, "skipped": 0,
-                                   "failed": 0, "total": 0})
     _assert_txn_batch_scope(db, current_user, data.transaction_ids)
     return api_response(True, bank_batch_service.set_excluded(
         db, current_user["firm_id"], data.transaction_ids, True,
@@ -1993,9 +1903,6 @@ def batch_include(
 ):
     """Bring several excluded transactions back into the queue (Tier 1.7)."""
     db = _db()
-    if not db:
-        return api_response(True, {"results": [], "applied": 0, "skipped": 0,
-                                   "failed": 0, "total": 0})
     _assert_txn_batch_scope(db, current_user, data.transaction_ids)
     return api_response(True, bank_batch_service.set_excluded(
         db, current_user["firm_id"], data.transaction_ids, False,
@@ -2009,8 +1916,6 @@ def list_transaction_attachments(
 ):
     """Supporting documents on a bank transaction (Tier 1.8)."""
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "attachments": []})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_batch_service.list_attachments(
         db, current_user["firm_id"], txn_id))
@@ -2032,8 +1937,6 @@ def add_transaction_attachment(
     hour, so a fresh one is minted when someone opens it.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "attachments": []})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_batch_service.add_attachment(
         db, current_user["firm_id"], txn_id, data.name, data.url, data.document_id,
@@ -2052,8 +1955,6 @@ def remove_transaction_attachment(
     """Detach a document. Removing one already gone is not an error — the list
     ends up in the state the caller asked for."""
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "attachments": []})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_batch_service.remove_attachment(
         db, current_user["firm_id"], txn_id, data.url, data.document_id,
@@ -2071,8 +1972,6 @@ def pair_transfer(
     a journal of its own.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "is_paired": True})
     _assert_txn_scope(db, current_user, txn_id)
     # BOTH sides are the caller's to touch: the function below checks the firm and that the two belong to one
     # client, and is executable by the service role only, so the caller's own reach is asked here.
@@ -2090,8 +1989,6 @@ def unpair_transfer(
     """Undo a transfer pairing. Refused once the transfer has been posted —
     reverse the journal first. Idempotent when nothing is paired."""
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "is_paired": False})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_transfer_service.unpair(
         db, current_user["firm_id"], txn_id,
@@ -2111,8 +2008,6 @@ def set_transaction_payee(
     and any link together.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, **data.model_dump()})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_payee_service.set_payee(
         db, current_user["firm_id"], txn_id,
@@ -2129,8 +2024,6 @@ def preview_foreign_entry(
 ):
     """What recording this transaction on a foreign-currency account would post (POST-A-617). Writes nothing."""
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="A foreign-currency entry needs the database, which holds the currency and its rates.")
     _assert_bank_account_scope(db, current_user, bank_account_id)
     return api_response(True, foreign_bank_entry_service.preview(db, current_user["firm_id"], bank_account_id, data.model_dump()))
 
@@ -2144,8 +2037,6 @@ def record_foreign_entry(
     """Record one transaction on a foreign-currency account at the day's rate, with the exchange difference where rupees moved on the other
     side (POST-A-617; AS 11, paragraphs 9 and 13)."""
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="A foreign-currency entry needs the database, which holds the currency and its rates.")
     _assert_bank_account_scope(db, current_user, bank_account_id)
     result = foreign_bank_entry_service.record(db, current_user["firm_id"], bank_account_id, data.model_dump(), actor=current_user)
     log_event(current_user.get("firm_id", ""), "journal_entry", result["journal_entry_id"], "create",
@@ -2162,8 +2053,6 @@ def returned_cheque_candidates(
     """The cheques this statement line could be the return of (POST-B-234). It names receipts, payments and their parties, so it asks
     accounting beside banking."""
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "cheques": []})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, cheque_return_service.candidates(db, current_user["firm_id"], txn_id))
 
@@ -2177,8 +2066,6 @@ def record_returned_cheque(
     """This line is the bank returning a cheque (POST-B-234): undo the receipt or payment on the line's day and tie the line to the entry
     that undid it. It reverses a settlement, so it asks what a reversal asks, and it codes a bank line, so it asks that too."""
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="Recording a returned cheque needs the database: it reverses an entry.")
     _assert_txn_scope(db, current_user, txn_id)
     result = cheque_return_service.return_from_line(
         db, current_user["firm_id"], txn_id, kind=data.kind, document_id=data.document_id, reason=data.reason, actor=current_user)
@@ -2198,8 +2085,6 @@ def set_transaction_memo(
     """Keep the CA's own words beside the bank's, and say whether the voucher takes them (POST-B-229). Allowed on a line already in the
     books, where it changes the note and never the voucher."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "memo": data.memo, "memo_is_narration": data.use_as_narration, "note": None})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_memo_service.set_memo(
         db, current_user["firm_id"], txn_id, memo=data.memo, use_as_narration=data.use_as_narration, actor=current_user))
@@ -2213,8 +2098,6 @@ def set_bank_transaction_cost_centre(
 ):
     """Say which cost centre the other side of a bank line belongs to, before the line is passed (POST-A-965)."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "cost_centre_id": data.cost_centre_id})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_cost_centre_service.set_line_cost_centre(db, current_user["firm_id"], txn_id, data.cost_centre_id, actor=current_user))
 
@@ -2226,8 +2109,6 @@ def get_transaction_splits(
 ):
     """A transaction's split allocation, plus what is still unallocated (Tier 1.2)."""
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "splits": [], "is_split": False})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_split_service.get(db, current_user["firm_id"], txn_id))
 
@@ -2249,9 +2130,6 @@ def replace_transaction_splits(
     disagreeing. Reverse the journal first.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id,
-                                   "splits": [s.model_dump() for s in data.splits]})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_split_service.replace(
         db, current_user["firm_id"], txn_id,
@@ -2315,9 +2193,6 @@ def list_entries(
     still needing anyone (needs_you + proposed + ready)."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"rows": [], "total": 0, "limit": limit, "offset": offset,
-                                   "ledger_order": []})
     rows, total = bank_entry_service.list_entries(
         db, current_user["firm_id"], client_id, state=state, limit=limit, offset=offset,
         q_text=q, bank_account_id=bank_account_id, tds_pending=tds_pending)
@@ -2338,11 +2213,6 @@ def entry_counts(
     bar). SQL counts, never a scan."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {s: 0 for s in
-                                   ("needs_you", "proposed", "ready", "covered", "passed",
-                                    "set_aside", "to_do", "undrafted", "trusted_pending",
-                                    "tds_decision_pending")})
     return api_response(True, bank_entry_service.counts(
         db, current_user["firm_id"], client_id, bank_account_id=bank_account_id))
 
@@ -2366,8 +2236,6 @@ def unmatched_count(
     and a refusal reaches the tile as a dash, never a zero."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"unmatched": 0})
     return api_response(True, {"unmatched": bank_entry_service.unmatched_count(
         db, current_user["firm_id"], client_id)})
 
@@ -2380,8 +2248,6 @@ def get_entry(
     """The one line the CA opened: the row, live document candidates, the
     payee's history with its evidence, and any transfer counterpart."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "suggestions": [], "history": None})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_entry_service.get_entry(db, current_user["firm_id"], txn_id))
 
@@ -2395,9 +2261,6 @@ def redraft_entries(
     proposals only — nothing posts, nothing is matched, nothing is paired."""
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"drafted": 0, "changed": 0, "remaining": 0,
-                                   "stale_before": data.stale_before})
     return api_response(True, bank_entry_service.redraft(
         db, current_user["firm_id"], data.client_id, limit=data.limit,
         stale_before=data.stale_before, txn_ids=data.transaction_ids))
@@ -2416,9 +2279,6 @@ def pass_ready_entries(
     """
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"passed": 0, "failed": 0, "skipped": 0, "remaining": 0,
-                                   "results": []})
     passed = bank_entry_service.pass_ready(
         db, current_user["firm_id"], data.client_id, limit=data.limit,
         only_trusted=data.only_trusted, bank_account_id=data.bank_account_id,
@@ -2453,9 +2313,6 @@ def pass_entry(
     CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "status": "passed",
-                                   "reason": "mock", "posted_journal_id": "mock-je"})
     _assert_txn_scope(db, current_user, txn_id)
     out = bank_entry_service.pass_entry(
         db, current_user["firm_id"], txn_id,
@@ -2487,10 +2344,6 @@ def resolve_tds_decision(
     withheld the CA raises it where TDS is raised.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "already_resolved": False,
-                                   "tds_decision_resolved_at": None,
-                                   "tds_decision_resolved_by": None})
     _assert_txn_scope(db, current_user, txn_id)
     return api_response(True, bank_entry_service.resolve_tds_decision(
         db, current_user["firm_id"], txn_id, current_user.get("id")))
@@ -2506,8 +2359,6 @@ def create_reconciliation(
     """Open a reconciliation session for a bank account + statement period (B.4.1)."""
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"id": "mock-recon", **data.model_dump()})
     return api_response(True, bank_reconciliation_service.create_session(
         db, current_user["firm_id"], data.client_id, data.bank_account_id,
         data.statement_start_date, data.statement_end_date,
@@ -2523,8 +2374,6 @@ def list_reconciliations(
     current_user: dict = Depends(rbac("banking", "read")),
 ):
     db = _db()
-    if not db:
-        return api_response(True, [])
     rows = bank_reconciliation_service.list_sessions(db, current_user["firm_id"], client_id, bank_account_id,
                                                      allowed_client_ids=effective_client_ids(current_user))
     return api_response(True, _scope_rows(current_user, client_id, rows))
@@ -2547,13 +2396,6 @@ def reconciliation_opening_suggestion(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {
-            "bank_account_id": bank_account_id, "source": "bank_account_opening",
-            "previous_reconciliation": None, "completed_count": 0,
-            "suggested_opening_paise": 0, "reconciled_book_balance_paise": 0,
-            "mismatch_paise": 0, "matches": True,
-        })
     return api_response(True, bank_reconciliation_service.opening_suggestion(
         db, current_user["firm_id"], client_id, bank_account_id))
 
@@ -2565,8 +2407,6 @@ def get_reconciliation(
 ):
     """Session header + live tie-out summary + counts."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": recon_id})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.get_session(
         db, current_user["firm_id"], recon_id))
@@ -2587,8 +2427,6 @@ def update_reconciliation(
     landed.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": recon_id, **data.model_dump(exclude_none=True)})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.update_session(
         db, current_user["firm_id"], recon_id, data.model_dump(exclude_none=True),
@@ -2616,20 +2454,10 @@ def reconciliation_statement(
     in the product.
 
     Computed by public.bank_reconciling_items (migration 356) where there is a
-    database, and by domain/banking/brs.py in mock mode, held identical by
+    database, and by domain/banking/brs.py for the tests' in-memory databases, held identical by
     tests/test_brs_sql_parity_pg.py.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"reconciliation": {"id": recon_id},
-                                   "book_balance_paise": 0,
-                                   "unpresented_cheques": _EMPTY_BRS_BUCKET,
-                                   "deposits_in_transit": _EMPTY_BRS_BUCKET,
-                                   "bank_credits_not_in_books": _EMPTY_BRS_BUCKET,
-                                   "bank_debits_not_in_books": _EMPTY_BRS_BUCKET,
-                                   "computed_bank_balance_paise": 0,
-                                   "statement_balance_paise": 0,
-                                   "difference_paise": 0, "agrees": True, "gap": None})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.brs(
         db, current_user["firm_id"], recon_id))
@@ -2662,10 +2490,6 @@ def set_reconciliation_adjustment(
     with a CHECK so no other write path can leave a plug unexplained.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": recon_id,
-                                   "adjustments_paise": data.adjustments_paise,
-                                   "adjustments_reason": data.reason})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.set_adjustment(
         db, current_user["firm_id"], recon_id, data.adjustments_paise, data.reason,
@@ -2695,8 +2519,6 @@ def reconcile_items(
     """Manually reconcile posted transactions — explicit human confirmation (B.4.2).
     No automatic reconciliation."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": recon_id, "reconciled": data.transaction_ids})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.reconcile(
         db, current_user["firm_id"], recon_id, data.transaction_ids,
@@ -2711,8 +2533,6 @@ def unreconcile_items(
 ):
     """Manually unreconcile transactions (B.4.2)."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": recon_id, "unreconciled": data.transaction_ids})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.unreconcile(
         db, current_user["firm_id"], recon_id, data.transaction_ids,
@@ -2727,8 +2547,6 @@ def complete_reconciliation(
     """Finalize the reconciliation. Allowed only when the balance ties out; the
     session becomes immutable afterwards (B.4.1/B.4.3)."""
     db = _db()
-    if not db:
-        return api_response(True, {"id": recon_id, "status": "completed"})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.complete(
         db, current_user["firm_id"], recon_id, actor_id=current_user.get("auth_user_id")))
@@ -2746,8 +2564,6 @@ def preview_reconciliation(
     reconcile uses, so the preview can never disagree with the result.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"reconciliation_id": recon_id, "selected_count": 0})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.preview(
         db, current_user["firm_id"], recon_id, data.transaction_ids))
@@ -2764,9 +2580,6 @@ def reconciliation_history(
     time; only the current one lives on `snapshot`, the rest in reopen_history.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"reconciliation_id": recon_id,
-                                   "current": None, "superseded": [], "reopen_count": 0})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.history(
         db, current_user["firm_id"], recon_id))
@@ -2784,8 +2597,6 @@ def reconciliation_report_pdf(
     one that was signed off.
     """
     db = _db()
-    if not db:
-        raise HTTPException(status_code=503, detail="Database unavailable.")
     recon_client = _assert_recon_scope(db, current_user, recon_id)
     from services.bank_reconciliation_pdf_service import get_reconciliation_pdf
     pdf_bytes, filename = get_reconciliation_pdf(db, current_user["firm_id"], recon_id)
@@ -2813,8 +2624,6 @@ def reopen_reconciliation(
     preserved in reopen_history rather than overwritten.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": recon_id, "status": "in_progress"})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.reopen(
         db, current_user["firm_id"], recon_id, data.reason,
@@ -2828,8 +2637,6 @@ def reconciliation_report(
 ):
     """Full backend-driven reconciliation report (B.4.4)."""
     db = _db()
-    if not db:
-        return api_response(True, {"reconciliation": {"id": recon_id}})
     _assert_recon_scope(db, current_user, recon_id)
     return api_response(True, bank_reconciliation_service.report(
         db, current_user["firm_id"], recon_id))
@@ -2843,13 +2650,12 @@ def reconciliation_report_csv(
     """CSV export of the reconciliation report (B.4.4). Returns a file download."""
     db = _db()
     csv_text = ""
-    if db:
-        recon_client = _assert_recon_scope(db, current_user, recon_id)
-        csv_text = bank_reconciliation_service.report_csv(
-            db, current_user["firm_id"], recon_id)
-        personal_data_access.record(current_user, kind="bank", what="a bank reconciliation statement (CSV)",
-                                    route="/api/banking/reconciliations/{recon_id}/report.csv", client_id=recon_client,
-                                    record_type="bank_reconciliation", record_id=recon_id)
+    recon_client = _assert_recon_scope(db, current_user, recon_id)
+    csv_text = bank_reconciliation_service.report_csv(
+        db, current_user["firm_id"], recon_id)
+    personal_data_access.record(current_user, kind="bank", what="a bank reconciliation statement (CSV)",
+                                route="/api/banking/reconciliations/{recon_id}/report.csv", client_id=recon_client,
+                                record_type="bank_reconciliation", record_id=recon_id)
     return Response(
         content=csv_text, media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="reconciliation-{recon_id}.csv"'})
@@ -2887,8 +2693,6 @@ def list_rules(
     screen shows which rule wins rather than merely when it was written."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     res = (privileged_for(db).table("bank_matching_rules").select("*")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
            .order("priority").order("created_at").execute())
@@ -2950,8 +2754,6 @@ def create_rule(
     # in both modes. The model has already checked the TYPE; this is the PAIR.
     _refuse_an_unresolvable_party(data.model_dump())
     db = _db()
-    if not db:
-        return api_response(True, {"id": "mock-id", **data.model_dump()})
     # POST-A-373 — the party is asked when the rule is SAVED, not once for every line it is later applied to.
     _refuse_a_party_that_is_not_the_clients(db, current_user["firm_id"], data.model_dump())
     _refuse_a_rule_that_does_not_say_its_gst(db, current_user["firm_id"], data.model_dump())
@@ -2977,8 +2779,6 @@ def update_rule(
     # POST-A-399. The rule form sends an emptied box as null (a narration phrase, an amount bound, the proposed ledger, category, narration or
     # GST rate), and the route read its body with `exclude_none`, so none of them could be taken away while the screen said "Rule saved".
     # `patch_dict` writes NULL for the fields MatchingRuleUpdateIn names in CLEARABLE; every other null still reads "not sent".
-    if not db:
-        return api_response(True, {"id": rule_id, **patch_dict(data)})
     rule = _rule_or_404(db, current_user["firm_id"], rule_id)
     assert_client_access(current_user, rule["client_id"])
     fields = patch_dict(data)
@@ -3168,8 +2968,6 @@ def delete_rule(
     To keep a rule for later, deactivate it instead (PATCH is_active=false).
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": rule_id, "deleted": True, "posted_lines": 0})
     rule = _rule_or_404(db, current_user["firm_id"], rule_id)
     assert_client_access(current_user, rule["client_id"])
 

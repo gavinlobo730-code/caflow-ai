@@ -9,7 +9,6 @@ CGST Act Section 34: debit/credit notes for change in taxable value or tax.
 IGST Act Sections 7 and 8: Intra-state → CGST+SGST; Inter-state → IGST.
 Integer paise throughout.
 """
-import os
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -48,7 +47,6 @@ from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
 from services import tds_register_service
-from services.numbering import sequence_after
 from core.ist_clock import fy_code, ist_fy_label
 from domain.money_sentence import rupee_whole_text
 from services import personal_data_access
@@ -125,17 +123,8 @@ class DebitNoteUpdateIn(HowTheBooksTakeIt):
         return registration_choice(v)
 
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.debit_notes")
 router = APIRouter(prefix="/api/debit-notes", tags=["debit_notes"])
-
-MOCK_DEBIT_NOTES: list[dict] = []
-MOCK_DEBIT_NOTE_LINES: list[dict] = []
-
-
-
-
-
 
 def _compute_line_gst(taxable: int, gst_rate_bps: int, is_interstate: bool) -> tuple[int, int, int]:
     if is_interstate:
@@ -155,9 +144,6 @@ def _dn_owner(current_user: dict, dn_id: str) -> tuple[bool, Optional[str]]:
     `_invoice_owner`: a pair, so "no such debit note" and "a debit note
     with no client_id" cannot collapse into one answer.
     """
-    if _USE_MOCK:
-        dn = next((d for d in MOCK_DEBIT_NOTES if d.get("id") == dn_id), None)
-        return (dn is not None, dn.get("client_id") if dn else None)
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("debit_notes").select("client_id")
             .eq("id", dn_id).eq("firm_id", current_user.get("firm_id"))
@@ -186,7 +172,7 @@ def _next_dn_seq(db, firm_id: str, client_id: str, fy: str) -> int:
 
 
 def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOwner] = None):
-    # Every line names an item of the note's own client (POST-A-246); None means there is no catalogue to read (mock mode).
+    # Every line names an item of the note's own client (POST-A-246); None means there is no catalogue to read.
     check_items_are_the_clients(owner, lines_data)
     computed, total_taxable, total_cgst, total_sgst, total_igst = [], 0, 0, 0, 0
     for ln in lines_data:
@@ -229,11 +215,6 @@ def list_debit_notes(
     """List debit notes for a client (firm-scoped — tenant isolation)."""
     assert_client_access(current_user, client_id)
     try:
-        if _USE_MOCK:
-            res = [d for d in MOCK_DEBIT_NOTES if d["client_id"] == client_id and not d.get("deleted_at")]
-            if vendor_id:
-                res = [d for d in res if d.get("vendor_id") == vendor_id]
-            return api_response(True, res)
         from core.supabase_client import get_supabase
         db = get_supabase()
         q = (db.table("debit_notes").select("*")
@@ -276,7 +257,7 @@ def create_debit_note(data: DebitNoteIn, current_user: dict):
         is_interstate = bool(data.get("is_interstate"))
         computed, *_ = _compute_lines(
             data.get("lines", []), is_interstate,
-            owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
+            owner=ItemOwner.live(firm_id or "", client_id))
         period_validation_service.validate_posting_date(firm_id or "", data["debit_note_date"])
         # ...and not inside a period whose GSTR-3B has already been filed. The
         # FY lock above is the CA's own switch; this is the portal's. A purchase
@@ -284,9 +265,8 @@ def create_debit_note(data: DebitNoteIn, current_user: dict):
         # it, so dating one into a filed period claims ITC that return never
         # did — §16(4) puts that credit in the CURRENT return instead.
         from core.supabase_client import get_supabase
-        if not _USE_MOCK:
-            period_lock_service.assert_open(
-                get_supabase(), firm_id or "", client_id, data["debit_note_date"], only_in_gstr3b=True)
+        period_lock_service.assert_open(
+            get_supabase(), firm_id or "", client_id, data["debit_note_date"], only_in_gstr3b=True)
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from
         # today (SALES-24). A March-dated document keyed in April used to be
         # numbered into next year's series and sat out of order in the year it
@@ -296,7 +276,7 @@ def create_debit_note(data: DebitNoteIn, current_user: dict):
         # 31 March between 00:00 and 05:30 IST on 1 April.
         fy = fy_code(data["debit_note_date"])
         # What it comes to, in rupees and in the bill's own currency where that is another (POST-A-585); the tax of a blocked line too, s.17(5) (POST-A-459).
-        money = note_money.for_a_new_note(None if _USE_MOCK else get_supabase(), note_kinds.DEBIT_NOTE, firm_id or "", client_id, data, computed)
+        money = note_money.for_a_new_note(get_supabase(), note_kinds.DEBIT_NOTE, firm_id or "", client_id, data, computed)
 
         payload = {
             "firm_id": firm_id, "client_id": client_id, "vendor_id": data["vendor_id"],
@@ -307,15 +287,6 @@ def create_debit_note(data: DebitNoteIn, current_user: dict):
             "status": "draft", "created_at": datetime.now(timezone.utc).isoformat(),
         }
         payload.update(note_goods.stated_column(data))   # written only when stated (domain/inventory/note_goods)
-        if _USE_MOCK:
-            import uuid
-            payload["id"] = str(uuid.uuid4())
-            seq = sequence_after(
-                (d.get("debit_note_no") for d in MOCK_DEBIT_NOTES
-                 if d["client_id"] == client_id), f"DN-{fy}-")
-            payload["debit_note_no"] = f"DN-{fy}-{seq:04d}"
-            MOCK_DEBIT_NOTES.append(payload)
-            return api_response(True, {**payload, "lines": computed})
 
         from core.supabase_client import get_supabase
         from services.numbering import insert_numbered_document_with_lines
@@ -345,12 +316,6 @@ def get_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting", "
     """Single debit note with its lines — feeds the edit page and detail drawer."""
     _assert_dn_scope(current_user, dn_id)
     try:
-        if _USE_MOCK:
-            dn = next((d for d in MOCK_DEBIT_NOTES if d["id"] == dn_id and not d.get("deleted_at")), None)
-            if not dn:
-                raise HTTPException(status_code=404, detail=f"Debit note {dn_id} not found")
-            lines = [l for l in MOCK_DEBIT_NOTE_LINES if l.get("debit_note_id") == dn_id]
-            return api_response(True, {**dn, "lines": lines})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -384,24 +349,6 @@ def update_debit_note(dn_id: str, data: DebitNoteUpdateIn, current_user: dict = 
         lines_data = data.pop("lines", None)
         soft_fields = {"notes", "document_url"}
 
-        if _USE_MOCK:
-            for i, dn in enumerate(MOCK_DEBIT_NOTES):
-                if dn["id"] == dn_id and not dn.get("deleted_at"):
-                    if dn.get("status") != "draft" and (set(data.keys()) - soft_fields or lines_data is not None):
-                        raise HTTPException(status_code=422, detail="Only a draft debit note can be edited — issue a new debit note to correct an issued one (CGST Act §34).")
-                    put_back_on_a_draft(data, draft_clears, dn.get("status"))
-                    computed = []
-                    if lines_data is not None:
-                        is_interstate = data.get("is_interstate", dn.get("is_interstate", False))
-                        computed, *_ = _compute_lines(lines_data, is_interstate, owner=None)   # mock mode has no catalogue
-                        note_money.rework(None, note_kinds.DEBIT_NOTE, "", dn, data, computed)
-                        MOCK_DEBIT_NOTE_LINES[:] = [l for l in MOCK_DEBIT_NOTE_LINES if l.get("debit_note_id") != dn_id]
-                        for ln in computed:
-                            MOCK_DEBIT_NOTE_LINES.append({**ln, "debit_note_id": dn_id})
-                    MOCK_DEBIT_NOTES[i] = {**dn, **data}
-                    return api_response(True, {**MOCK_DEBIT_NOTES[i], "lines": computed or [l for l in MOCK_DEBIT_NOTE_LINES if l.get("debit_note_id") == dn_id]})
-            raise HTTPException(status_code=404, detail=f"Debit note {dn_id} not found")
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         firm_id = current_user.get("firm_id")
@@ -424,14 +371,13 @@ def update_debit_note(dn_id: str, data: DebitNoteUpdateIn, current_user: dict = 
                                            cleared="purchase_bill_id" in draft_clears, note="debit note")
         if data.get("debit_note_date"):
             period_validation_service.validate_posting_date(firm_id or "", data["debit_note_date"])
-            if not _USE_MOCK:
-                from core.supabase_client import get_supabase
-                # Both dates: moving a note OUT of a filed period changes that
-                # return's figures as much as moving one in.
-                period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", dn.get("client_id"), dn.get("debit_note_date"), only_in_gstr3b=True)
-                period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", dn.get("client_id"), data["debit_note_date"], only_in_gstr3b=True)
+            from core.supabase_client import get_supabase
+            # Both dates: moving a note OUT of a filed period changes that
+            # return's figures as much as moving one in.
+            period_lock_service.assert_open(
+                get_supabase(), firm_id or "", dn.get("client_id"), dn.get("debit_note_date"), only_in_gstr3b=True)
+            period_lock_service.assert_open(
+                get_supabase(), firm_id or "", dn.get("client_id"), data["debit_note_date"], only_in_gstr3b=True)
 
         computed = None
         if lines_data is not None:
@@ -482,8 +428,6 @@ def upload_debit_note_document(
     try:
         content = accepted.content
         firm_id = current_user.get("firm_id")
-        if _USE_MOCK:
-            return api_response(True, {"document_url": f"mock/{firm_id}/{safe_client}/debit_note/{uuid.uuid4()}"})
 
         # The server's client, bound to this firm's and client's folder (POST-A-339): `assert_client_access` above has proved the
         # client is the caller's, and the door will not store a key outside `{firm}/{client}/`.
@@ -504,13 +448,6 @@ def get_debit_note_document_url(dn_id: str, current_user: dict = Depends(rbac("a
     purchase_bills.py's get_purchase_bill_document_url."""
     _assert_dn_scope(current_user, dn_id)
     try:
-        if _USE_MOCK:
-            dn = next((d for d in MOCK_DEBIT_NOTES if d["id"] == dn_id), None)
-            if not dn:
-                raise HTTPException(status_code=404, detail=f"Debit note {dn_id} not found")
-            if not dn.get("document_url"):
-                raise HTTPException(status_code=404, detail="No document attached to this debit note")
-            return api_response(True, {"url": dn["document_url"]})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -549,14 +486,6 @@ def issue_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting",
     _assert_dn_scope(current_user, dn_id)
     try:
         from services.phase2_journal_service import phase2_journal_service
-        if _USE_MOCK:
-            for i, dn in enumerate(MOCK_DEBIT_NOTES):
-                if dn["id"] == dn_id:
-                    if dn.get("status") != "draft":
-                        raise HTTPException(status_code=422, detail="Only draft debit notes can be issued")
-                    MOCK_DEBIT_NOTES[i]["status"] = "issued"
-                    return api_response(True, MOCK_DEBIT_NOTES[i])
-            raise HTTPException(status_code=404, detail=f"Debit note {dn_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -683,18 +612,6 @@ def delete_debit_note(
     """
     _assert_dn_scope(current_user, dn_id)
     try:
-        if _USE_MOCK:
-            for i, dn in enumerate(MOCK_DEBIT_NOTES):
-                if dn["id"] == dn_id and not dn.get("deleted_at"):
-                    st = dn.get("status")
-                    if st != "draft":
-                        raise HTTPException(
-                            status_code=422,
-                            detail=f"Cannot delete {_DELETE_BLOCKED.get(st, st)} debit note — only drafts can be deleted",
-                        )
-                    MOCK_DEBIT_NOTES.pop(i)
-                    return api_response(True, {"id": dn_id, "deleted": True})
-            raise HTTPException(status_code=404, detail=f"Debit note {dn_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()

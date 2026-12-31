@@ -147,6 +147,7 @@ class _FakeDB:
             "credit_notes": [], "purchase_bills": [], "purchase_payments": [],
         }
     def table(self, name): return SharedDB.over(self.tables).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.tables).rpc(fn, params)
 
 
 def _entry_row(jid, date, lines, *, is_posted=True, deleted_at=None, client_id=CLIENT, firm_id=FIRM):

@@ -39,6 +39,8 @@ from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 FIRM = "11111111-1111-1111-1111-111111111111"
 OTHER_FIRM = "99999999-9999-9999-9999-999999999999"
 A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+ITS_CLIENTS = {FIRM: [A]}
+ITS_MEMBERS = {FIRM: ["u2", "u3"]}
 B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
 EXEC = {"id": "u2", "firm_id": FIRM, "auth_user_id": "au2", "role": "Executive", "email": "e@example.test",
@@ -90,14 +92,13 @@ def test_a_sibling_clients_row_a_other_firms_row_and_an_invented_one_say_the_sam
 
 
 @pytest.mark.parametrize("name,rule,own,sibling,words", RULES, ids=[r[0] for r in RULES])
-def test_nothing_named_asks_nothing_and_neither_does_a_missing_database(name, rule, own, sibling, words):
+def test_nothing_named_asks_nothing(name, rule, own, sibling, words):
     class _Never:
         def table(self, *_):
             raise AssertionError("a read was made although no row was named")
 
     for named in (None, "", "   "):
         assert rule(_Never(), FIRM, A, named) is None
-    assert rule(None, FIRM, A, sibling) is None
 
 
 # ── a Bill of Entry ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -105,7 +106,6 @@ def test_nothing_named_asks_nothing_and_neither_does_a_missing_database(name, ru
 def boe(monkeypatch):
     db = _world()
     wire_e2e(monkeypatch, db, [boe_router])
-    monkeypatch.setattr(boe_router, "_mock_enabled", lambda: False)
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)
     return db
@@ -175,7 +175,6 @@ def test_the_carry_over_reads_the_bill_by_client_whatever_the_route_asked(boe):
 def bills(monkeypatch):
     db = _world()
     wire_e2e(monkeypatch, db, [pb])
-    monkeypatch.setattr(pb, "_USE_MOCK", False)
     return db
 
 
@@ -516,7 +515,6 @@ def test_a_draft_invoice_cannot_be_re_pointed_at_a_sibling_clients_customer(monk
     db = _world()
     db.rows("client_sales_invoices")[0].update({"status": "draft", "invoice_date": "2026-04-01", "customer_id": "customer-a"})
     wire_e2e(monkeypatch, db, [sales_invoices])
-    monkeypatch.setattr(sales_invoices, "_USE_MOCK", False)
     body = sales_invoices.SalesInvoiceUpdateIn
     with pytest.raises(HTTPException) as e:
         sales_invoices.update_invoice("invoice-a", body(customer_id="customer-b"), USER)
@@ -540,7 +538,6 @@ def test_a_note_names_a_party_of_its_own_client_only(monkeypatch, module, builde
     db = _world()
     db.seed("service_catalogue", {"id": "item-a", "firm_id": FIRM, "client_id": A, "name": "Goods"})
     wire_e2e(monkeypatch, db, [module])
-    monkeypatch.setattr(module, "_USE_MOCK", False)
     date_field = "credit_note_date" if module in (credit_notes, purchase_credit_notes) else "debit_note_date"
     with pytest.raises(HTTPException) as e:
         getattr(module, fn)(builder(client_id=A, **{party: sibling}, **{date_field: "2026-04-10"}, lines=[_NOTE_LINE]), USER)
@@ -553,7 +550,6 @@ def test_a_note_names_a_party_of_its_own_client_only(monkeypatch, module, builde
 def test_a_cwip_cost_names_a_vendor_bill_and_bank_account_of_its_own_client_only(monkeypatch):
     db = _world()
     wire_e2e(monkeypatch, db, [cwip_router])
-    monkeypatch.setattr(cwip_router, "_mock_enabled", lambda: False)
     monkeypatch.setattr(cwip_router, "_db", lambda: db)
     for field, value, words in (("vendor_id", "vendor-b", "That vendor was not found."), ("purchase_bill_id", "bill-b", "That bill was not found."),
                                 ("bank_account_id", "bank-b", "That bank account was not found.")):

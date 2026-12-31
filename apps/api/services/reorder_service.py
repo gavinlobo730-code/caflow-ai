@@ -37,9 +37,8 @@ def _catalogue(db, firm_id: str, client_id: str) -> list:
     # the first page. That is what this was, so `assess` could not run at all
     # against a real database — `routers/inventory.reorder_report` caught it
     # and answered "Unable to load the reorder report", and the whole feature
-    # was dead from the day it shipped. The mock suite could not see it: the
-    # router's `_USE_MOCK` branch passes `db=None`, which short-circuits to an
-    # empty answer before this function is reached.
+    # was dead from the day it shipped. The suite could not see it: with no
+    # database the route answered an empty list before this function was reached.
     def one_page():
         return (
             db.table("service_catalogue")
@@ -101,8 +100,6 @@ def _serialise(answer: dict) -> dict:
 
 def assess(db, firm_id: str, client_id: str, as_of: Optional[str] = None) -> dict:
     """What is at or below its reorder level, grouped by item group."""
-    if db is None:
-        return _serialise(reorder.assess([], {}))
     items = _catalogue(db, firm_id, client_id)
     return _serialise(reorder.assess(items, _positions(db, firm_id, client_id, as_of)))
 
@@ -116,8 +113,6 @@ def item_groups(db, firm_id: str, client_id: str) -> list:
     never a constraint — a CA typing a new group is how the first one gets
     created.
     """
-    if db is None:
-        return []
     counts: dict = {}
     labels: dict = {}
     for row in _catalogue(db, firm_id, client_id):

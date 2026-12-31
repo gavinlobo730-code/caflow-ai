@@ -36,6 +36,9 @@ from fastapi.testclient import TestClient
 from core.auth import get_current_user
 from domain.gst.treatment import treatment_for_record
 from routers.einvoice import router as einvoice_router
+from tests import stores as tables
+
+ITS_CLIENTS = {"firm-s19": ["cl-s19"]}
 
 USER = {"id": "u-s19", "firm_id": "firm-s19", "role": "Partner"}
 
@@ -50,14 +53,12 @@ def client():
 
 @pytest.fixture(autouse=True)
 def stores():
-    from domain.income_tax import einvoice_service
-    from routers.sales_invoices import MOCK_SALES_INVOICES
-    einvoice_service._MOCK_RECORDS.clear()
-    before = list(MOCK_SALES_INVOICES)
-    MOCK_SALES_INVOICES.clear()
-    yield MOCK_SALES_INVOICES
-    MOCK_SALES_INVOICES.clear()
-    MOCK_SALES_INVOICES.extend(before)
+    tables.EINVOICE_RECORDS.clear()
+    before = list(tables.CLIENT_SALES_INVOICES)
+    tables.CLIENT_SALES_INVOICES.clear()
+    yield tables.CLIENT_SALES_INVOICES
+    tables.CLIENT_SALES_INVOICES.clear()
+    tables.CLIENT_SALES_INVOICES.extend(before)
 
 
 def _seed(stores, **over):
@@ -130,11 +131,10 @@ def test_the_export_route_is_read_off_the_tax_actually_charged(client, stores):
 
 def test_an_invoice_in_another_book_is_not_reached_for_a_treatment(client, stores):
     # The read is scoped to the firm AND the client, so a record cannot borrow
-    # a treatment from somebody else's invoice — it falls back to the caller's.
+    # a treatment from somebody else's invoice: it is not found at all.
     _seed(stores, client_id="cl-other", invoice_type="sez_without_payment")
     r = _prepare(client, gst_treatment="regular")
-    assert r.status_code == 200, r.text
-    assert r.json()["data"]["gst_treatment"] == "regular"
+    assert r.status_code == 404 and r.json()["detail"] == "That invoice was not found."
 
 
 def test_a_record_naming_no_invoice_still_takes_what_the_caller_sent(client, stores):

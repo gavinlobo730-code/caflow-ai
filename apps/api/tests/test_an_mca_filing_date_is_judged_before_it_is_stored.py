@@ -23,9 +23,9 @@ import routers.itr_workspace as itr
 import routers.mca_workspace as mw
 from domain import compliance_record_service as crs
 from core.ist_clock import ist_today
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -37,14 +37,14 @@ def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
     d = FakeDB()
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     wire_e2e(monkeypatch, d, [mw])
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(mw, "can_access_client", lambda user, client_id: True)
     yield d
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 _N = {"n": 0}

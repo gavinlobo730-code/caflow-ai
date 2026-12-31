@@ -96,7 +96,6 @@ def world(monkeypatch):
                         "pan": "AAAFS1234K", "deleted_at": None, "created_at": BORN})
     db.seed("clients", {"id": A_CLIENT, "firm_id": FIRM, "client_name": "Acme", "is_internal": False,
                         "pan": "AABCA1234K", "deleted_at": None, "created_at": "2026-09-01T05:00:00+00:00"})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_db", lambda: db)
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: PRACTICE if firm_id == FIRM else None)
     return db

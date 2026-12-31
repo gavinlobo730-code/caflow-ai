@@ -22,6 +22,7 @@ from tests.e2e_harness import FakeDB
 
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["CLI"]}
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
 
 

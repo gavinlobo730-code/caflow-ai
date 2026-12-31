@@ -16,6 +16,8 @@ from pydantic import BaseModel, BeforeValidator
 import main
 from models.calendar_month import _optional, normalise_month
 
+ITS_CLIENTS = {"firm-1": ["c1"]}
+
 client = TestClient(main.app)
 
 

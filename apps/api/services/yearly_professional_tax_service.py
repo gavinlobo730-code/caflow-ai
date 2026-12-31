@@ -45,7 +45,7 @@ def _the_years_slips(db: Any, firm_id: str, client_id: str, month: str) -> list[
 def so_far(db: Any, *, firm_id: str, client_id: str, month: str, employees: Iterable[Mapping[str, Any]]) -> dict[str, yearly.PaidSoFar]:
     """{employee: what this year's payslips have taken}, for the payroll of `month`. {} where no employee is in one of the three States."""
     here = _here(employees)
-    if not db or not here:
+    if not here:
         return {}
     on = date.fromisoformat(month_end_date(month))
     try:

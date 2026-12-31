@@ -22,8 +22,8 @@ from __future__ import annotations
 import pytest
 
 import routers.year_end_notes as m
-import routers.year_end as ye
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "F1"
 ENG = "eng-locked-notes"
@@ -36,12 +36,12 @@ PARTNER = {"role": "Partner", "firm_id": FIRM, "auth_user_id": "u1",
 def db(monkeypatch):
     d = FakeDB()
     wire_e2e(monkeypatch, d, [m])
-    ye._MOCK_ENGAGEMENTS[ENG] = {
+    stores.YEAR_END_ENGAGEMENTS[ENG] = {
         "id": ENG, "firm_id": FIRM, "client_id": "C1",
         "financial_year": "2025-26", "status": "draft",
     }
     monkeypatch.setattr(m, "_assert_engagement_scope",
-                        lambda user, eid: ye._MOCK_ENGAGEMENTS[eid])
+                        lambda user, eid: stores.YEAR_END_ENGAGEMENTS[eid])
     return d
 
 

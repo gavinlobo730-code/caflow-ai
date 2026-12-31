@@ -11,8 +11,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from routers.firm_hsn_library import router as lib_router, _rank_library, MOCK_LIBRARY
+from routers.firm_hsn_library import router as lib_router, _rank_library
 from core.auth import get_current_user
+from tests import stores
 
 USER = {"id": "u-1", "firm_id": "firm-lib-1", "role": "Partner"}
 OTHER_FIRM_USER = {"id": "u-2", "firm_id": "firm-lib-2", "role": "Partner"}
@@ -35,9 +36,9 @@ def _client_as(user):
 
 @pytest.fixture(autouse=True)
 def clear_store():
-    MOCK_LIBRARY.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
     yield
-    MOCK_LIBRARY.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
 
 
 def _add(client, **over):

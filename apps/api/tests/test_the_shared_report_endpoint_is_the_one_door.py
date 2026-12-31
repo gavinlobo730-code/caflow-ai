@@ -17,6 +17,7 @@ import routers.shared_reports as sr
 
 FIRM = "FIRM-A"
 CLIENT = "11111111-2222-3333-4444-555555555555"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 CALLER = {"firm_id": FIRM, "id": "u1", "email": "ca@f.test", "role": "Partner"}
 _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -65,7 +66,6 @@ def test_a_second_share_of_the_same_report_replaces_the_stored_file(monkeypatch)
     server = type("S", (), {"storage": type("St", (), {"from_": lambda self, b: type("B", (), {"upload": staticmethod(upload)})()})()})()
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_service_supabase", lambda: server)
-    monkeypatch.setattr(sr, "_USE_MOCK", False)
     monkeypatch.setattr(sr, "can_access_client", lambda user, client_id: True)
     with pytest.raises(HTTPException) as exc:
         _call()
@@ -86,7 +86,6 @@ def test_a_workbook_with_two_dots_in_its_name_is_shared_and_not_refused_as_a_cli
     server = type("S", (), {"storage": type("St", (), {"from_": lambda self, b: type("B", (), {"upload": staticmethod(upload)})()})()})()
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_service_supabase", lambda: server)
-    monkeypatch.setattr(sr, "_USE_MOCK", False)
     monkeypatch.setattr(sr, "can_access_client", lambda user, client_id: True)
     with pytest.raises(HTTPException) as exc:
         _call(file=_upload("Q1..Q2 summary.xlsx"))

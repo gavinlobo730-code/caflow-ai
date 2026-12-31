@@ -14,7 +14,6 @@ server is not permitted to write this table." Each is already gated by
 rbac() + assert_client_access() above, so this is the privileged path —
 same fix as routers/fixed_assets.py (PR #626).
 """
-import os
 from datetime import date
 from typing import ClassVar, Literal, Optional
 
@@ -191,10 +190,6 @@ class DutyRefundOutcomeIn(BaseModel):
     interest_account_id: Optional[str] = None
 
 
-def _mock_enabled() -> bool:
-    return not os.environ.get("SUPABASE_URL")
-
-
 @router.get("/authorities")
 def authorities(current_user: dict = Depends(rbac("accounting", "read"))):
     """What makes the split, and what this document deliberately cannot say.
@@ -227,8 +222,6 @@ def list_bills_of_entry(
     assert_client_access(current_user, client_id)
     date_from = query_day(date_from, "date_from")
     date_to = query_day(date_to, "date_to")
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_service_supabase
     db, firm_id = get_service_supabase(), current_user.get("firm_id") or ""
     rows = svc.listing(db, firm_id, client_id, start=date_from, end=date_to)
@@ -247,8 +240,6 @@ def supplier_bills(
 ):
     """The supplier's bills a Bill of Entry may be tied to, newest first, each with its lines. A window: `q` narrows it by the bill's number."""
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"bills": [], "more": False})
     from core.supabase_client import get_service_supabase
     return api_response(True, svc.supplier_bills(get_service_supabase(), current_user.get("firm_id") or "", client_id, q=q))
 
@@ -268,8 +259,6 @@ def create_bill_of_entry(
         raise HTTPException(
             status_code=422,
             detail="Blocked cess credit cannot exceed the cess paid.")
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-bill-of-entry", **data.model_dump()})
 
     from core.supabase_client import get_service_supabase
     from services.audit_service import log_event
@@ -353,8 +342,6 @@ def update_bill_of_entry(
     cannot be rewritten in place (migration 251). The correction is a reversal.
     """
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": be_id, **patch_dict(data)})
     from core.supabase_client import get_service_supabase
     db = get_service_supabase()
     row = svc.get(db, current_user.get("firm_id"), be_id, client_id=client_id)
@@ -437,8 +424,6 @@ def post_bill_of_entry(
     # CA REVIEW REQUIRED — the CA confirms the figures first.
     """
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": be_id, "status": "posted"})
     from core.supabase_client import get_service_supabase
     from services.audit_service import log_event
     row = svc.post(get_service_supabase(), current_user.get("firm_id"), be_id,
@@ -459,8 +444,6 @@ def delete_bill_of_entry(
     """Withdraw a Bill of Entry entered in error. Soft delete, and refused once
     posted — the ledger entry behind it is immutable."""
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": be_id, "deleted": True})
     from core.supabase_client import get_service_supabase
     from services.audit_service import log_event
     db = get_service_supabase()
@@ -499,8 +482,6 @@ def record_deferred_duty_paid(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": be_id, "duty_paid_on": data.paid_on})
     from core.supabase_client import get_service_supabase
     from services.audit_service import log_event
     row = duty.pay(get_service_supabase(), current_user.get("firm_id") or "", be_id, client_id=client_id, paid_on=date.fromisoformat(data.paid_on),
@@ -523,8 +504,6 @@ def record_duty_refund_claim(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-refund", **data.model_dump()})
     from core.supabase_client import get_service_supabase
     from services.audit_service import log_event
     kept = duty.claim_refund(get_service_supabase(), current_user.get("firm_id") or "", be_id, client_id=client_id, applied_on=date.fromisoformat(data.applied_on),
@@ -548,8 +527,6 @@ def record_duty_refund_outcome(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": refund_id, **data.model_dump()})
     from core.supabase_client import get_service_supabase
     from services.audit_service import log_event
     kept = duty.decide(get_service_supabase(), current_user.get("firm_id") or "", be_id, refund_id, client_id=client_id,
@@ -570,8 +547,6 @@ def withdraw_duty_refund_claim(
 ):
     """Take off a claim recorded in error, while Customs has not decided it."""
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": refund_id, "deleted": True})
     from core.supabase_client import get_service_supabase
     from services.audit_service import log_event
     gone = duty.withdraw_claim(get_service_supabase(), current_user.get("firm_id") or "", be_id, refund_id, client_id=client_id)

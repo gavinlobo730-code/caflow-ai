@@ -14,8 +14,10 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from domain.tds import no_deduction_declaration as rules
-from routers import payroll, tds_workspace as TW
-from services import no_deduction_declaration_service as svc
+from routers import tds_workspace as TW
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 _TEXT = (pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax")
 TAN, FY = "MUMN12345A", "2026-27"
@@ -33,15 +35,15 @@ def _notification() -> str:
 
 @pytest.fixture()
 def client():
-    svc.MOCK.clear()
-    payroll._MOCK_IDENTITY.clear()
-    payroll._MOCK_IDENTITY[("F1", "C1")] = {"tan": TAN}
+    stores.NO_DEDUCTION_DECLARATIONS.clear()
+    stores.CLIENT_STATUTORY_IDENTITY.clear()
+    stores.CLIENT_STATUTORY_IDENTITY[("F1", "C1")] = {"tan": TAN}
     app = FastAPI()
     app.include_router(TW.router)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test",
                                                           "auth_user_id": "a1"}
     yield TestClient(app)
-    payroll._MOCK_IDENTITY.clear()
+    stores.CLIENT_STATUTORY_IDENTITY.clear()
 
 
 def _listing(client, fy=FY):
@@ -74,7 +76,7 @@ def test_the_next_number_follows_the_highest_recorded_and_a_withdrawn_one_still_
 
 
 def test_no_number_is_offered_where_none_can_be(client):
-    payroll._MOCK_IDENTITY.clear()
+    stores.CLIENT_STATUTORY_IDENTITY.clear()
     got = _listing(client)
     assert got["next_number"] is None and "No TAN is recorded for this client" in got["number_format_note"]
     earlier = _listing(client, "2025-26")
@@ -89,7 +91,7 @@ def test_a_failed_read_of_the_tan_is_not_no_tan_recorded():
 
 def test_a_number_recorded_before_the_check_does_not_stop_a_correction_of_something_else(client):
     made = client.post("/api/tds-workspace/declarations", json=BODY).json()["data"]
-    svc.MOCK[made["id"]]["identification_number"] = "0001"
+    stores.NO_DEDUCTION_DECLARATIONS[0]["identification_number"] = "0001"
     kept = client.put(f"/api/tds-workspace/declarations/{made['id']}", json={**BODY, "identification_number": "0001", "notes": "x"})
     assert kept.status_code == 200 and kept.json()["data"]["identification_number"] == "0001"
     changed = client.put(f"/api/tds-workspace/declarations/{made['id']}", json={**BODY, "identification_number": "0002"})

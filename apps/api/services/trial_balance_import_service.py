@@ -44,7 +44,6 @@ no GST arises (CGST Act s.7 — bringing forward a balance is not a supply).
 """
 from __future__ import annotations
 
-import os
 import re
 import uuid
 import logging
@@ -65,7 +64,6 @@ from core import db_provider
 from core.db_paging import fetch_all, fetch_all_in
 from core.ist_clock import ist_today
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.trial_balance_import")
 
 # entry_type must be one of the journal_entries CHECK values
@@ -111,7 +109,7 @@ def _resolve_or_create_accounts(db, firm_id: str, client_id: str,
     # then fails with 23505. `chart_of_accounts` is assignment-scoped, so read as the caller a member
     # assigned to some clients would not see the others' ledgers either; the route has authorised the caller, what comes back
     # is only names and codes used to avoid a collision, and the INSERT stays on the caller's own client. Without a privileged
-    # client (mock mode, a test double) the one it was handed is all there is. PostgREST cuts a response at about a thousand
+    # client (a test double) the one it was handed is all there is. PostgREST cuts a response at about a thousand
     # rows without saying so, and a code missed there is a code proposed twice.
     reader = db_provider.service_db_or_none() or db
     firm_chart = fetch_all(
@@ -267,9 +265,6 @@ def import_trial_balance(
     # Validate BEFORE any database work — an inadmissible trial balance must not
     # create accounts as a side effect of being rejected.
     validate(rows)
-
-    if _USE_MOCK:
-        return {"posted": False, "mock": True, "reason": "no DB configured"}
 
     db = _db()
     date = opening_date or _default_opening_date()

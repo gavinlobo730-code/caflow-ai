@@ -26,6 +26,7 @@ import routers.year_end_reviews as reviews
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["CLIENT-A"]}
 PARTNER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "p@firma.test", "role": "Partner"}
 
 

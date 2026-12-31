@@ -182,7 +182,6 @@ def _rows_the_benchmark_counts(monkeypatch, stored, practice, allowed=None):
 
     firms = CappedDB({"firms": [{"id": FIRM, "internal_client_id": practice},
                                 {"id": "firm-other", "internal_client_id": "c-one"}]})
-    monkeypatch.setattr(ics, "_USE_MOCK", False)
     monkeypatch.setattr(ics, "_db", lambda: firms)
     monkeypatch.setattr(an, "_client_period_metrics", lambda firm_id, fy: [{"client_id": c} for c in stored])
     monkeypatch.setattr(an.client_repo, "names_by_id", lambda firm_id, include_archived=False: {"c-one": "One", "c-two": "Two"})

@@ -8,14 +8,12 @@ module's answers, and this router serves them.
 # CA REVIEW REQUIRED — the preview is confirmed before a document is issued.
 # Nothing here transmits anything to any portal.
 """
-import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
 
 from core.authz import assert_client_access
-from core.ist_clock import ist_today
 from core.permissions import rbac
 from core.query_day import query_day
 from models.common import api_response
@@ -59,8 +57,6 @@ class IssueRcmDocumentIn(BaseModel):
         return value
 
 
-def _mock_enabled() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 @router.get("/registration-states")
@@ -83,10 +79,6 @@ def preview_self_invoice(
     none is due. Writes nothing."""
     assert_client_access(current_user, client_id)
     document_date = query_day(document_date, "document_date")
-    if _mock_enabled():
-        return api_response(True, {"kind": rd.KIND_SELF_INVOICE, "due": False,
-                                   "reasons": [], "gaps": [], "particulars": None,
-                                   "existing": None})
     from core.supabase_client import get_supabase
     return api_response(True, svc.preview_self_invoice(
         get_supabase(), firm_id=current_user.get("firm_id"), client_id=client_id,
@@ -106,10 +98,6 @@ def preview_payment_voucher(
     why none is due. Writes nothing."""
     assert_client_access(current_user, client_id)
     document_date = query_day(document_date, "document_date")
-    if _mock_enabled():
-        return api_response(True, {"kind": rd.KIND_PAYMENT_VOUCHER, "due": False,
-                                   "reasons": [], "gaps": [], "particulars": None,
-                                   "existing": None})
     from core.supabase_client import get_supabase
     return api_response(True, svc.preview_payment_voucher(
         get_supabase(), firm_id=current_user.get("firm_id"), client_id=client_id,
@@ -121,9 +109,6 @@ def preview_payment_voucher(
 def self_invoices_to_issue(client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     """The client's reverse-charge bills with no self-invoice, and the days left of CGST Rule 47A's thirty (POST-B-109). Writes nothing."""
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"to_issue": [], "not_decided": [], "counts": {}, "as_of": ist_today().isoformat(),
-                                   "rests_on_it": self_invoice_clock_service.RESTS_ON_IT})
     from core.supabase_client import get_supabase
     return api_response(True, self_invoice_clock_service.for_client(get_supabase(), current_user.get("firm_id"), client_id))
 
@@ -137,8 +122,6 @@ def list_documents(
     assert_client_access(current_user, client_id)
     if kind and kind not in rd.KINDS:
         raise HTTPException(status_code=422, detail=f"Unknown kind {kind!r}.")
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     return api_response(True, svc.listing(
         get_supabase(), firm_id=current_user.get("firm_id"),
@@ -165,8 +148,6 @@ def issue_document(
             status_code=422,
             detail="A s.31(3)(g) payment voucher is issued against a payment — "
                    "the section dates it at the time of payment.")
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-rcm-document", **data.model_dump()})
 
     from core.supabase_client import get_supabase
     from services.audit_service import log_event

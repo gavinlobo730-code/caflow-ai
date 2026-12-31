@@ -12,13 +12,11 @@ WHAT IT DOES NOT DO
       counted, and the others are prepared.
 """
 import logging
-import os
 
 from core import db_provider
 
 logger = logging.getLogger("caflow.scheduled_reports_job")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 _get_db = db_provider.service_db
 
@@ -29,8 +27,6 @@ def run_scheduled_reports_for_firm(firm_id: str) -> dict:
 
     from core.ist_clock import ist_today
     from jobs.memory_job import is_firm_active
-    if _USE_MOCK:
-        return {"skipped": "no database"}
     if not is_firm_active(firm_id):
         return {"skipped": "firm inactive"}
 

@@ -50,9 +50,7 @@ class GstUseChangeIn(BaseModel):
 
 def _db():
     # The register's own door (`routers/fixed_assets._db`), for the reason `routers/fixed_asset_movements` gives.
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The database is not configured, so what an asset is used for cannot be read or recorded.")
+    db = db_provider.service_db()
     return db
 
 

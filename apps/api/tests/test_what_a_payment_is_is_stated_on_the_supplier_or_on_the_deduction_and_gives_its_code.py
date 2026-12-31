@@ -15,6 +15,11 @@ from domain.tds import payment_kind
 from models.parties import VendorIn, VendorUpdateIn
 from tests.test_a_typed_deduction_that_names_its_supplier_shares_the_suppliers_year import (  # noqa: F401  (app_db is the fixture)
     CLIENT, PARTNER, SUPPLIER, _post, _supplier, app_db)
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
+ITS_MEMBERS = {"F1": ["u2"]}
+
 
 CALLER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1", "email": "ca@f1.test", "role": "Partner"}
 
@@ -42,10 +47,9 @@ def test_another_section_or_another_kind_is_refused_in_words(over, says):
 def stored(monkeypatch):
     monkeypatch.setattr(ve, "can_access_client", lambda u, c: True)
     monkeypatch.setattr(ve, "assert_client_access", lambda u, c: None)
-    monkeypatch.setattr(ve, "_USE_MOCK", True)
     row = {"id": "v1", "firm_id": "F1", "client_id": "C1", "name": "S", "tds_applicable": True, "tds_section": "194J(B)", "tds_payment_kind": "royalty",
            "interest_threshold_class": None}
-    monkeypatch.setattr(ve, "MOCK_VENDORS", [row])
+    stores.VENDORS.hold([row])
     return row
 
 
@@ -54,16 +58,16 @@ def test_an_edit_that_moves_the_section_is_refused_while_the_kind_stands_and_pas
         ve.update_vendor("v1", VendorUpdateIn(tds_section="194C"), CALLER)
     assert e.value.status_code == 422 and "Take it off" in e.value.detail
     ve.update_vendor("v1", VendorUpdateIn(tds_section="194C", tds_payment_kind=None), CALLER)
-    now = ve.MOCK_VENDORS[0]
+    now = stores.VENDORS[0]
     assert (now["tds_section"], now["tds_payment_kind"]) == ("194C", None)
 
 
 def test_not_stated_clears_the_kind_and_the_limit_class_and_writes_no_answer_nobody_gave(stored):
     ve.update_vendor("v1", VendorUpdateIn(tds_payment_kind=None), CALLER)
-    assert ve.MOCK_VENDORS[0]["tds_payment_kind"] is None
-    ve.MOCK_VENDORS[0].update(tds_section="194A", interest_threshold_class="bank_deposit")
+    assert stores.VENDORS[0]["tds_payment_kind"] is None
+    stores.VENDORS[0].update(tds_section="194A", interest_threshold_class="bank_deposit")
     ve.update_vendor("v1", VendorUpdateIn(interest_threshold_class=None), CALLER)
-    assert ve.MOCK_VENDORS[0]["interest_threshold_class"] is None, "cleared, not turned into the statement that the payer is not a bank"
+    assert stores.VENDORS[0]["interest_threshold_class"] is None, "cleared, not turned into the statement that the payer is not a bank"
 
 
 # ── on a typed deduction ───────────────────────────────────────────────────────────────────────────────────────────

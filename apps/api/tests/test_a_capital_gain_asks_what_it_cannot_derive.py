@@ -65,6 +65,8 @@ from domain.income_tax.capital_gains_engine import (
 from pydantic import ValidationError
 from core.migration_files import in_order
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 _API = Path(__file__).resolve().parents[1]
 _MIGRATIONS = _API / "migrations"
 _WEB = Path(__file__).resolve().parents[3] / "apps" / "web"

@@ -27,6 +27,9 @@ from models.parties import CustomerIn, VendorIn
 from routers.vendors import VendorBulkIn
 from routers.relationships import EntityRoleIn, EntityToEntityRelIn, LoanIn, PropertyIn
 from tests.e2e_harness import FakeDB
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u1", "email": "p1@f1.test"}
 
@@ -35,7 +38,6 @@ PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u
 def enforced(monkeypatch):
     """Force the real (non-mock) client-ownership enforcement path. C1
     belongs to F1 (every fixture user's firm); C-OTHER belongs to F2."""
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
 
     def fake_belongs(client_id, firm_id):
         if client_id == "C-OTHER":
@@ -47,17 +49,17 @@ def enforced(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    gst_router._MOCK_GSTR1.clear()
-    gst_router._MOCK_GSTR3B.clear()
-    gst_router._MOCK_GSTR2B.clear()
-    customers_router.MOCK_CUSTOMERS.clear()
-    vendors_router.MOCK_VENDORS.clear()
+    stores.GSTR1_RETURNS.clear()
+    stores.GSTR3B_RETURNS.clear()
+    stores.GSTR2B_RECONCILIATIONS.clear()
+    stores.CUSTOMERS.clear()
+    stores.VENDORS.clear()
     yield
-    gst_router._MOCK_GSTR1.clear()
-    gst_router._MOCK_GSTR3B.clear()
-    gst_router._MOCK_GSTR2B.clear()
-    customers_router.MOCK_CUSTOMERS.clear()
-    vendors_router.MOCK_VENDORS.clear()
+    stores.GSTR1_RETURNS.clear()
+    stores.GSTR3B_RETURNS.clear()
+    stores.GSTR2B_RECONCILIATIONS.clear()
+    stores.CUSTOMERS.clear()
+    stores.VENDORS.clear()
 
 
 # ── GST saves ──────────────────────────────────────────────────────────────
@@ -83,6 +85,7 @@ def test_save_gstr3b_rejects_another_firms_client(enforced):
 
 
 def test_save_gstr3b_accepts_own_firms_client(enforced):
+    stores.held("clients", "C1")["gstin"] = "27AAAAA0000A1Z2"
     body = SaveGSTR3BRequest(client_id="C1", period="042026", gstin="27AAAAA0000A1Z2")
     result = gst_router.save_gstr3b(body, PARTNER_F1)
     assert result["success"] is True
@@ -200,6 +203,7 @@ def test_add_entity_role_rejects_another_firms_client(enforced):
 
 
 def test_add_entity_role_accepts_own_firms_client(enforced):
+    stores.CURRENT.seed("entities", {"id": "some-entity", "firm_id": PARTNER_F1["firm_id"], "full_name": "Asha", "entity_type": "person"})
     body = EntityRoleIn(client_id="C1", role_type="Director")
     result = relationships_router.add_entity_role("some-entity", body, PARTNER_F1)
     assert result["success"] is True
@@ -217,14 +221,14 @@ def test_create_loan_accepts_own_firms_client(enforced):
     # task #244: create_loan's mock-store branch now also verifies entity_id
     # ownership (mirroring the pre-existing real-DB check) — seed a matching
     # own-firm entity so this exercises the client_id-acceptance path cleanly.
-    relationships_router._MOCK_ENTITIES.append({"id": "some-entity", "firm_id": "F1"})
+    stores.ENTITIES.append({"id": "some-entity", "firm_id": "F1"})
     try:
         body = LoanIn(client_id="C1", entity_id="some-entity", loan_type="to_director",
                       principal_paise=100000, interest_rate=10.0)
         result = relationships_router.create_loan(body, PARTNER_F1)
         assert result["success"] is True
     finally:
-        relationships_router._MOCK_ENTITIES.clear()
+        stores.ENTITIES.clear()
 
 
 def test_create_property_rejects_another_firms_client(enforced):

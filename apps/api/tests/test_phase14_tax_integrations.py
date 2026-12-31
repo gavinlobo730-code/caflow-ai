@@ -284,7 +284,6 @@ PART C
                 assert name == "form_26as_uploads"
                 return _FakeTable()
 
-        monkeypatch.setattr(mod, "_USE_MOCK", False)
         monkeypatch.setattr(mod, "_supabase", lambda: _FakeDB())
 
         mod.create_upload("f1", "c1", "2025-26", "u1", document_id="doc-9")

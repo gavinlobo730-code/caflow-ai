@@ -91,6 +91,7 @@ def test_statement_pdf_renders_bytes():
 class FakeDB:
     def __init__(self): self.store = {}
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _seed_db():

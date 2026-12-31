@@ -48,7 +48,6 @@ def held(monkeypatch):
                                      "unit": "KGS", "rate_paise": 1_000_00, "gst_rate_percent": 0, "taxable_amount_paise": 5_000_00, "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0})
     for module in (sales_cycle, purchase_cycle):
         monkeypatch.setattr(module, "_db", lambda: db)
-        monkeypatch.setattr(module, "_mock", lambda: False)
         monkeypatch.setattr(module, "assert_client_access", lambda *a, **k: None)
     logged: list = []
     from services import trade_document_service as paper

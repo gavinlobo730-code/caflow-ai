@@ -38,6 +38,7 @@ from domain.gst.registrations import Registration
 from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 PRIMARY = "29AAACX1234C1ZP"
 SECOND = "27AAACX1234C1ZQ"
 STRANGER = "07AAAPL1234C1ZX"
@@ -197,6 +198,7 @@ class _DB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 class _Timeline:
@@ -232,7 +234,6 @@ def live(monkeypatch):
 
     def build(store):
         db = _DB(store)
-        monkeypatch.setattr(gw, "_USE_MOCK", False)
         monkeypatch.setattr(sc, "get_supabase", lambda: db)
         monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
         monkeypatch.setattr(gw, "timeline_service", _Timeline())
@@ -423,18 +424,6 @@ def test_inspect_needs_the_same_permission_as_the_upload_it_previews():
 
 
 # ── mock mode: nothing to read registrations from, and it says so ────────────
-
-def test_mock_mode_takes_the_month_from_the_file_and_says_the_gstin_was_not_checked(monkeypatch):
-    monkeypatch.setattr(gw, "_USE_MOCK", True)
-    monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
-    data = _upload(_raw())["data"]
-    assert data["period"] == "042025"
-    assert gstr2b_intake.GSTIN_NOT_CHECKED in data["problems"]
-    assert data["persisted"] is False
-    with pytest.raises(HTTPException) as refused:
-        _upload(_raw(), period="052025")
-    assert refused.value.status_code == 422
-
 
 # ── the read that feeds the rule ─────────────────────────────────────────────
 

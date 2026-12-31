@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from core import db_provider
@@ -25,9 +25,7 @@ Purpose = Literal["itr", "gst", "other"]
 
 
 def _db():
-    db = db_provider.request_db_or_none()
-    if db is None:
-        raise HTTPException(503, "Questions for clients need the database, which is not connected here.")
+    db = db_provider.request_db()
     return db
 
 

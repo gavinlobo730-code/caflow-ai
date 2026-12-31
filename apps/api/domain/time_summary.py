@@ -4,7 +4,7 @@ WHY THIS MODULE
     `/time` used to total the entries it LISTED, a window of at most 500, so its "Total Hours" was the latest entries and not a
     period, and the server's `GET /api/time-entries/summary/me` summed every entry the member had ever made in Python, accepted a
     `period` it ignored and nothing called it. The figure is three numbers, so CLAUDE.md's reporting rule puts the sum in the
-    database: `public.time_entry_summary` (migration 586). This module is its mock-mode twin, held identical to it by
+    database: `public.time_entry_summary` (migration 586). This module is its in-memory twin, held identical to it by
     `tests/test_time_entry_summary_parity_pg.py`, and the one place that says which days a period is.
 
 THE RULES, ONCE

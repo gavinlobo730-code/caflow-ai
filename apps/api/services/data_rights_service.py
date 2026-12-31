@@ -20,14 +20,10 @@ from core.ist_clock import ist_now, ist_today
 from domain.dpdp import rights_notice
 from services.audit_service import log_event
 
-#: Mock mode's rows (no database), keyed by table. `routers/data_protection._MOCK` is this same dict.
-MOCK: dict[str, list[dict]] = {"data_principal_requests": [], "personal_data_breaches": [], "data_rights_notices": []}
 
 def read_notice(firm_id: str) -> Optional[dict]:
     """The firm's published notice, or None when it has published nothing."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return next((dict(r) for r in MOCK["data_rights_notices"] if r["firm_id"] == firm_id), None)
+    db = db_provider.service_db()
     # The columns and the row are written out where the query is, so the schema guard can read each name.
     rows = (db_provider.privileged_for(db).table("data_rights_notices")
             .select("firm_id, request_means, identifying_particulars, questions_contact, grievance_days, updated_by, updated_at")
@@ -41,10 +37,7 @@ def save_notice(firm_id: str, user_id: Optional[str], *, means: str, particulars
     row = {"firm_id": firm_id, "request_means": means.strip(), "identifying_particulars": (particulars or "").strip() or None,
            "questions_contact": contact.strip(), "grievance_days": int(grievance_days), "updated_by": user_id,
            "updated_at": ist_now().isoformat()}
-    db = db_provider.service_db_or_none()
-    if db is None:
-        MOCK["data_rights_notices"][:] = [r for r in MOCK["data_rights_notices"] if r["firm_id"] != firm_id] + [dict(row)]
-        return dict(row)
+    db = db_provider.service_db()
     made = (db_provider.privileged_for(db).table("data_rights_notices").upsert({
         "firm_id": row["firm_id"], "request_means": row["request_means"], "identifying_particulars": row["identifying_particulars"],
         "questions_contact": row["questions_contact"], "grievance_days": row["grievance_days"], "updated_by": row["updated_by"],
@@ -55,10 +48,7 @@ def save_notice(firm_id: str, user_id: Optional[str], *, means: str, particulars
 
 def insert_request(row: dict) -> dict:
     """Insert one request into the firm's register. The caller has already asked the register's rules of the row."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        MOCK["data_principal_requests"].append(dict(row))
-        return dict(row)
+    db = db_provider.service_db()
     made = db_provider.privileged_for(db).table("data_principal_requests").insert({
         "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "kind": row["kind"],
         "requester_name": row["requester_name"], "requester_contact": row["requester_contact"], "about": row["about"],

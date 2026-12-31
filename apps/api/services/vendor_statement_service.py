@@ -97,7 +97,7 @@ def build_statement(vendor: dict, start: str, end: str,
                        **note_in_its_currency(dn)})
     for p in payments:
         # A payment relieves AP by its true settlement. For INR payments,
-        # amount_paise IS that (journal_for_purchase_payment debits Trade
+        # amount_paise IS that (purchase_payment_journal_lines debits Trade
         # Payables for amount_paise directly). For a FOREIGN payment,
         # amount_paise is the CASH-rate total, but the journal
         # (_create_foreign_payment) debits AP at the bill's frozen BOOKED

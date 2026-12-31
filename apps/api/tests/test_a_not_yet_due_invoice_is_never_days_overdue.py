@@ -98,7 +98,6 @@ def test_the_sweep_never_persists_a_negative_figure(monkeypatch):
         def table(self, _name):
             return _Table()
 
-    monkeypatch.setattr(coll, "_USE_MOCK", False)
     monkeypatch.setattr(coll, "get_internal_client_id", lambda firm_id: "INT")
     monkeypatch.setattr(coll, "_open_invoices", lambda firm_id, internal_id: rows)
     monkeypatch.setattr(coll, "_db", lambda: _Db())

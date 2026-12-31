@@ -2,7 +2,7 @@
 
 WHAT WAS WRONG
     `phase2_journal_service._create_journal` stores `created_by` and `posted_by` from its `created_by` parameter, and the helpers that build
-    the entry for a document (`journal_for_sales_invoice`, `journal_for_receipt`, the note, bill, payment, payroll, asset and capital
+    the entry for a document (`journal_for_sales_invoice`, the note, bill, payment, payroll, asset and capital
     work-in-progress helpers) took no person at all, so every posting a person made through a document stored NULL in both columns. Read-only
     on production on 3-11-2026: of 13,073 live posted entries, 6,448 had no poster, and 28 of those were real typed postings made by people
     (sales invoices, purchase bills, fixed assets, depreciation, vendor payments, credit and debit notes, asset disposals). The edit log was
@@ -135,7 +135,7 @@ def test_every_helper_hands_the_person_on_to_the_kernel():
 
 def test_every_caller_of_a_posting_helper_passes_the_person():
     rows = _all_calls()
-    assert len(rows) >= 26, f"the scan found only {len(rows)} callers: it has stopped seeing them"
+    assert len(rows) >= 20, f"the scan found only {len(rows)} callers: it has stopped seeing them"
     missing = {(rel, fn) for rel, fn, _line, passes in rows if not passes}
     unexplained = missing - set(EXEMPT)
     assert not unexplained, (

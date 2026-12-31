@@ -11,14 +11,12 @@ Account NAMES are chosen to match the ILIKE patterns used by the posting engine
 (e.g. '%Trade Receivable%', '%Sales%', '%GST Output%', '%Bank%'). Idempotent:
 if the firm already has any firm-wide account, seeding is skipped.
 """
-import os
 import logging
 from typing import Optional
 from core import db_provider
 from domain.payroll import ledger_accounts as payroll_ledgers
 from domain.accounting import control_accounts
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.coa_seed")
 
 
@@ -204,8 +202,6 @@ def standard_key(code: str, name: str) -> Optional[str]:
 
 
 def firm_has_coa(firm_id: str) -> bool:
-    if _USE_MOCK:
-        return True  # mock posting is a no-op; treat as present
     res = (
         _db().table("chart_of_accounts").select("id", count="exact")
         .eq("firm_id", firm_id).is_("client_id", None).limit(1).execute()
@@ -218,8 +214,6 @@ def seed_firm_coa(firm_id: str) -> dict:
     firm-wide accounts. Returns {seeded, skipped}."""
     if not firm_id:
         return {"seeded": 0, "skipped": True, "reason": "no firm_id"}
-    if _USE_MOCK:
-        return {"seeded": 0, "skipped": True, "mock": True}
     if firm_has_coa(firm_id):
         return {"seeded": 0, "skipped": True, "reason": "already seeded"}
 

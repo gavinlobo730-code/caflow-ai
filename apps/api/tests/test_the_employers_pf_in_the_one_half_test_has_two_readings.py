@@ -11,6 +11,7 @@ import pytest
 from domain.payroll import one_time_earnings as ote
 from domain.payroll import wage_base
 from routers import payroll
+from tests import stores
 
 FIRM, CLIENT = "f1", "c1"
 #: 10,000 basic and 9,000 house rent: exclusions of 9,000 against a half of 9,500, so nothing is added back until the employer's
@@ -79,9 +80,8 @@ def test_the_run_names_the_question_once_until_it_is_answered():
 
 
 def test_the_employers_answer_is_recorded_read_back_and_cleared(monkeypatch):
-    monkeypatch.setattr(payroll, "_db", lambda: None)
     monkeypatch.setattr(payroll, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(payroll, "_MOCK_PAYROLL_SETTINGS", {})
+    stores.CLIENT_PAYROLL_SETTINGS.hold({})
     user = {"firm_id": FIRM, "id": "u1", "role": "Partner"}
     from models.payroll import PayrollSettingsIn
     assert payroll.payroll_wage_definition(CLIENT, current_user=user)["data"]["employer_pf_in_half_test"] is None

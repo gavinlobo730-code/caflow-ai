@@ -34,6 +34,8 @@ from core.auth import get_current_user
 
 FIRM = "F1"
 CLIENT = "C1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u2", "u1"]}
 EXEC = {"id": "u2", "firm_id": FIRM, "role": "Executive",
         "email": "e@f1.test", "auth_user_id": "auth-exec"}
 MANAGER = {"id": "u1", "firm_id": FIRM, "role": "Manager",
@@ -50,7 +52,6 @@ PAN_COMPANY = "AAACA1234A"
 def app_db(monkeypatch):
     import routers.tds_workspace as mod
     db = FakeDB()
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "log_event", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     # The register is written with the privileged client (POST-A-443), which in production reaches the same database: the double stands in for both.

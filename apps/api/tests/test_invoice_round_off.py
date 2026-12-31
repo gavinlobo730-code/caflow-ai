@@ -200,13 +200,12 @@ class TestBackwardCompatibility:
 class TestPostingReraise:
     def test_journal_reraises_unexpected_exception(self, monkeypatch):
         """journal_for_sales_invoice must re-raise an unexpected error (aligning
-        with journal_for_receipt / journal_for_purchase_payment) rather than
+        with every other posting helper) rather than
         swallowing it into a None 'silent failure'."""
         import services.phase2_journal_service as pjs
         import core.supabase_client as sc
 
         # Force the non-mock path, then make the DB handle raise a NON-ValueError.
-        monkeypatch.setattr(pjs, "_USE_MOCK", False)
 
         def _boom():
             raise RuntimeError("db exploded")

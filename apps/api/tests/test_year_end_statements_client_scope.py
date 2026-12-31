@@ -20,9 +20,11 @@ from fastapi import HTTPException
 import routers.year_end as ye
 import routers.year_end_statements as yes
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_CLIENTS = {FIRM: [MINE]}
 EXEC_USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Executive"}
 MANAGER_USER = {"id": "u2", "firm_id": FIRM, "auth_user_id": "u2", "role": "Manager"}
 
@@ -44,8 +46,8 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    ye._MOCK_ENGAGEMENTS.clear()
-    yes._MOCK_VERSIONS.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
+    stores.FINANCIAL_STATEMENT_VERSIONS.clear()
 
 
 def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
@@ -54,7 +56,7 @@ def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
         "financial_year": "2024-25", "fy_start": "2024-04-01",
         "fy_end": "2025-03-31", "status": "draft", **extra,
     }
-    ye._MOCK_ENGAGEMENTS[engagement_id] = row
+    stores.YEAR_END_ENGAGEMENTS[engagement_id] = row
     return row
 
 
@@ -84,7 +86,7 @@ def test_snapshotting_a_hidden_clients_engagement_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         yes.create_snapshot("E-THEIRS", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert "E-THEIRS" not in yes._MOCK_VERSIONS
+    assert "E-THEIRS" not in stores.FINANCIAL_STATEMENT_VERSIONS
 
 
 def test_snapshotting_an_own_clients_engagement_is_allowed(deny):
@@ -99,7 +101,7 @@ def test_snapshotting_an_own_clients_engagement_is_allowed(deny):
 
 def test_listing_versions_for_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yes._MOCK_VERSIONS["E-THEIRS"] = [{"id": "v1", "engagement_id": "E-THEIRS"}]
+    stores.FINANCIAL_STATEMENT_VERSIONS["E-THEIRS"] = [{"id": "v1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-THEIRS"}]
     with pytest.raises(HTTPException) as exc:
         yes.list_versions("E-THEIRS", current_user=EXEC_USER)
     assert exc.value.status_code == 404
@@ -107,7 +109,7 @@ def test_listing_versions_for_a_hidden_clients_engagement_is_refused(deny):
 
 def test_listing_versions_for_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yes._MOCK_VERSIONS["E-MINE"] = [{"id": "v1", "engagement_id": "E-MINE"}]
+    stores.FINANCIAL_STATEMENT_VERSIONS["E-MINE"] = [{"id": "v1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-MINE"}]
     resp = yes.list_versions("E-MINE", current_user=EXEC_USER)
     assert len(resp["data"]) == 1
 
@@ -118,7 +120,7 @@ def test_listing_versions_for_an_own_clients_engagement_is_allowed(deny):
 
 def test_getting_a_version_on_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yes._MOCK_VERSIONS["E-THEIRS"] = [{"id": "v1", "engagement_id": "E-THEIRS"}]
+    stores.FINANCIAL_STATEMENT_VERSIONS["E-THEIRS"] = [{"id": "v1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-THEIRS"}]
     with pytest.raises(HTTPException) as exc:
         yes.get_version("E-THEIRS", "v1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
@@ -126,7 +128,7 @@ def test_getting_a_version_on_a_hidden_clients_engagement_is_refused(deny):
 
 def test_getting_a_version_on_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yes._MOCK_VERSIONS["E-MINE"] = [{"id": "v1", "engagement_id": "E-MINE"}]
+    stores.FINANCIAL_STATEMENT_VERSIONS["E-MINE"] = [{"id": "v1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-MINE"}]
     resp = yes.get_version("E-MINE", "v1", current_user=EXEC_USER)
     assert resp["data"]["id"] == "v1"
 

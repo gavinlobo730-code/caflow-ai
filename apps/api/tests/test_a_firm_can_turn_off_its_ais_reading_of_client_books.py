@@ -29,6 +29,7 @@ def db(monkeypatch):
     held = FakeDB()
     held.seed("users", {"id": "u1", "firm_id": FIRM, "full_name": "Asha Rao"})
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: held)
+    monkeypatch.setattr(db_provider, "service_db", lambda: held)
     monkeypatch.setattr(ai_status, "_db", lambda: held)
     monkeypatch.setattr(ai_status, "log_event", lambda *a, **k: held.seed("audit_log", {"id": str(len(held.rows("audit_log"))), "what": a, **k}))
     return held
@@ -56,6 +57,7 @@ def test_one_that_cannot_be_read_counts_as_off(monkeypatch):
         def table(self, _name):
             raise RuntimeError("down")
     monkeypatch.setattr(db_provider, "service_db_or_none", Down)
+    monkeypatch.setattr(db_provider, "service_db", Down)
     assert switch.may_read(FIRM) is False
 
 

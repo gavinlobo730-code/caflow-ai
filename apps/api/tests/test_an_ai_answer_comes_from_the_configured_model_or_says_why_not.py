@@ -188,7 +188,6 @@ MESSAGES = [{"role": "system", "content": "brief"},
 @pytest.fixture
 def live_copilot(monkeypatch, groq):
     monkeypatch.setattr(copilot, "_GROQ_API_KEY", "gsk_test")
-    monkeypatch.setattr(copilot, "_USE_MOCK", False)
     return copilot.AICopilotService.__new__(copilot.AICopilotService)
 
 
@@ -210,8 +209,6 @@ def test_a_copilot_that_cannot_reach_the_model_says_so_instead_of_answering_from
 
     assert exc.value.status_code == 502
     assert "no longer serves the model" in exc.value.detail
-    scripted = live_copilot._mock_response(MESSAGES[-1]["content"])
-    assert scripted not in str(exc.value.detail)
 
 
 def test_outside_mock_mode_a_copilot_with_no_key_says_so(live_copilot, monkeypatch):
@@ -221,11 +218,3 @@ def test_outside_mock_mode_a_copilot_with_no_key_says_so(live_copilot, monkeypat
     assert exc.value.status_code == 503 and "GROQ_API_KEY" in exc.value.detail
 
 
-def test_mock_mode_with_no_key_still_answers_from_the_script(monkeypatch):
-    """The one case the canned text is for: local dev and the test suite,
-    where there is no model to ask."""
-    monkeypatch.setattr(copilot, "_GROQ_API_KEY", "")
-    monkeypatch.setattr(copilot, "_USE_MOCK", True)
-    svc = copilot.AICopilotService.__new__(copilot.AICopilotService)
-    reply, tokens = asyncio.run(svc._call_groq(MESSAGES))
-    assert tokens == 0 and reply == svc._mock_response(MESSAGES[-1]["content"])

@@ -13,6 +13,9 @@ import core.auth as auth
 from core.auth import get_current_user
 from routers.portal import router as portal_router
 
+ITS_CLIENTS = {"F1": ["C1"]}
+ITS_MEMBERS = {"F1": ["r"]}
+
 
 # ── Active-user enforcement (get_current_user) ───────────────────────────────
 
@@ -96,7 +99,7 @@ def _portal_client(user):
 
 
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p"}
-REVIEWER = {"firm_id": "F1", "role": "Reviewer", "auth_user_id": "r"}
+REVIEWER = {"id": "r", "firm_id": "F1", "role": "Reviewer", "auth_user_id": "r"}
 CLIENT = {"firm_id": "F1", "role": "Client", "auth_user_id": "c"}
 
 DOC_REQ_URL = "/api/portal/document-requests?firm_id=F1&client_id=C1"

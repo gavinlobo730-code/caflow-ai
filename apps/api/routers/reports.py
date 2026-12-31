@@ -17,9 +17,9 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from core import db_provider
 from core.authz import assert_client_access, effective_client_ids
 from core.permissions import rbac
-from core.supabase_client import get_service_supabase, get_supabase
 from core.query_day import query_day
 from models.common import api_response
 from services import report_transactions_service as svc
@@ -54,7 +54,7 @@ def list_report_transactions(
     date_from = query_day(date_from, "date_from")
     date_to = query_day(date_to, "date_to")
     rows = svc.list_transactions(
-        get_supabase(), current_user["firm_id"],
+        db_provider.request_db(), current_user["firm_id"],
         client_ids=client_ids,
         date_from=date_from, date_to=date_to,
     )
@@ -76,7 +76,7 @@ def report_party_totals(
     date_from = query_day(date_from, "date_from")
     date_to = query_day(date_to, "date_to")
     return api_response(True, svc.party_totals(
-        get_service_supabase(), current_user["firm_id"],
+        db_provider.service_db(), current_user["firm_id"],
         client_ids=client_ids, date_from=date_from, date_to=date_to,
     ))
 
@@ -100,4 +100,4 @@ def gst_summary(
 
     assert_client_access(current_user, client_id)
     return api_response(True, svc.gst_summary(
-        get_supabase(), current_user["firm_id"], client_id, month))
+        db_provider.request_db(), current_user["firm_id"], client_id, month))

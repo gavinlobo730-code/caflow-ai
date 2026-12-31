@@ -14,8 +14,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
-from domain.income_tax.computation_workspace import _MOCK_LOSSES
 from services import bf_loss_service as svc
+from tests import stores
 
 L = 1_00_000_00
 FIRM = "F1"
@@ -26,7 +26,7 @@ ORDER = "s.143(3) order dated 12-03-2026"
 
 @pytest.fixture()
 def world(monkeypatch):
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     log = []
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: log.append(("audit", kw)))
     real = svc.workspace.store_bf_loss_assessment
@@ -37,14 +37,14 @@ def world(monkeypatch):
 
     monkeypatch.setattr(svc.workspace, "store_bf_loss_assessment", store)
     yield log
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 def stored(**extra):
-    _MOCK_LOSSES["L1"] = {"id": "L1", "firm_id": FIRM, "client_id": CLIENT, "loss_type": "business", "assessment_year": "2024-25",
+    stores.BROUGHT_FORWARD_LOSSES["L1"] = {"id": "L1", "firm_id": FIRM, "client_id": CLIENT, "loss_type": "business", "assessment_year": "2024-25",
                           "original_amount_paise": 10 * L, "utilized_amount_paise": 0, "remaining_amount_paise": 10 * L,
                           "utilisations": {}, "assessed_amount_paise": None, "assessment_order_reference": None, **extra}
-    return _MOCK_LOSSES["L1"]
+    return stores.BROUGHT_FORWARD_LOSSES["L1"]
 
 
 def test_an_amount_and_its_order_are_recorded_after_the_audit_entry_and_change_nothing_offered(world):
@@ -54,7 +54,7 @@ def test_an_amount_and_its_order_are_recorded_after_the_audit_entry_and_change_n
     audit = world[0][1]
     assert audit["change"] == "assessment_recorded" and audit["reason"] == "assessment order received"
     assert audit["requested"]["assessed_amount_paise"] == 8 * L and audit["requested"]["held_assessed_amount_paise"] is None
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert (row["assessed_amount_paise"], row["assessment_order_reference"]) == (8 * L, ORDER)
     assert (row["utilized_amount_paise"], row["remaining_amount_paise"]) == (0, 10 * L), "an assessment moved what a year is offered"
     assert out["state"] == svc.WRITTEN and "still the loss as returned less what earlier years used" in out["message"]
@@ -72,7 +72,7 @@ def test_an_amount_without_its_order_and_the_other_refusals_write_nothing(world,
     with pytest.raises(svc.UseRefused) as seen:
         svc.record_assessment(USER, "L1", amount, order, "assessment order received")
     assert fragment in seen.value.sentence and seen.value.status == 422
-    assert world == [] and _MOCK_LOSSES["L1"]["assessed_amount_paise"] is None
+    assert world == [] and stores.BROUGHT_FORWARD_LOSSES["L1"]["assessed_amount_paise"] is None
 
 
 def test_a_reason_is_required(world):
@@ -94,7 +94,7 @@ def test_clearing_takes_both_off_and_the_same_answer_twice_changes_nothing(world
     assert same["state"] == svc.UNCHANGED and world == []
     out = svc.record_assessment(USER, "L1", None, None, "entered against the wrong loss")
     assert out["state"] == svc.WRITTEN and world[0][1]["change"] == "assessment_cleared"
-    assert (_MOCK_LOSSES["L1"]["assessed_amount_paise"], _MOCK_LOSSES["L1"]["assessment_order_reference"]) == (None, None)
+    assert (stores.BROUGHT_FORWARD_LOSSES["L1"]["assessed_amount_paise"], stores.BROUGHT_FORWARD_LOSSES["L1"]["assessment_order_reference"]) == (None, None)
 
 
 def test_a_change_that_lands_underneath_is_refused(world, monkeypatch):
@@ -104,13 +104,13 @@ def test_a_change_that_lands_underneath_is_refused(world, monkeypatch):
 
     def audit_then_someone_else_writes(**kw):
         world.append(("audit", kw))
-        _MOCK_LOSSES["L1"].update(assessed_amount_paise=5 * L, assessment_order_reference="another order")
+        stores.BROUGHT_FORWARD_LOSSES["L1"].update(assessed_amount_paise=5 * L, assessment_order_reference="another order")
 
     monkeypatch.setattr(svc, "_write_audit_or_refuse", audit_then_someone_else_writes)
     with pytest.raises(svc.UseRefused) as seen:
         svc.record_assessment(USER, "L1", 8 * L, ORDER, "assessment order received")
     assert seen.value.status == 409 and "changed while this was being saved" in seen.value.sentence
-    assert _MOCK_LOSSES["L1"]["assessment_order_reference"] == "another order"
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["assessment_order_reference"] == "another order"
 
 
 @pytest.fixture()
@@ -121,9 +121,9 @@ def client(monkeypatch):
     app.dependency_overrides[get_current_user] = lambda: {**USER, "role": "Partner"}
     monkeypatch.setattr(itr, "_assert_bf_loss_scope", lambda user, loss_id: None)
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: None)
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     yield TestClient(app)
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 def test_the_route_records_and_refuses_in_words(client):

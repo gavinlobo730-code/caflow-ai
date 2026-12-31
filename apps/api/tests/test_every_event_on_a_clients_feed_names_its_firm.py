@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from services import timeline_service as ts
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 _TREES = ("routers", "services", "jobs", "domain", "repositories", "middleware", "core")
@@ -67,13 +68,12 @@ def test_the_shorthand_cannot_be_called_without_it():
 
 def test_an_asset_added_and_an_employee_added_are_on_the_clients_feed(monkeypatch):
     """The two commonest of the thirteen, through the event the table receives."""
-    monkeypatch.setattr(ts, "_USE_MOCK", True)
-    monkeypatch.setattr(ts, "MOCK_TIMELINE_EVENTS", [])
+    stores.CLIENT_TIMELINE_EVENTS.hold([])
     from routers import fixed_assets, payroll
     for module, title in ((fixed_assets, "Asset Created"), (payroll, "Employee Added")):
         call = next(c for c in _calls(Path(module.__file__).read_text(encoding="utf-8")) if ast.literal_eval(c.args[2]) == title)
         kwargs = {k.arg: eval(compile(ast.Expression(k.value), "call", "eval"),                      # noqa: S307  the module's own source
                               {"current_user": {"firm_id": "f1", "auth_user_id": "a1"}, "firm_id": "f1"}) for k in call.keywords}
         ts.timeline_service.log("c1", ast.literal_eval(call.args[1]), title, "x", "info", **kwargs)
-    assert [(e["title"], e["firm_id"], e["actor_id"]) for e in ts.MOCK_TIMELINE_EVENTS] == [
+    assert [(e["title"], e["firm_id"], e["actor_id"]) for e in stores.CLIENT_TIMELINE_EVENTS] == [
         ("Asset Created", "f1", "a1"), ("Employee Added", "f1", "a1")]

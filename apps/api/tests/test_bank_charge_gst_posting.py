@@ -32,6 +32,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -135,6 +136,7 @@ def _like_to_re(pattern: str) -> re.Pattern:
 class FakeDB:
     def __init__(self): self.store = {}
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 # The names are the real seeded ones (migration 011), and all three carry
@@ -510,12 +512,10 @@ def test_the_entries_ROUTE_runs_end_to_end_with_a_database(monkeypatch):
         a mock-mode suite can see anything on the far side of it. The route is
         /entries now (the queue was retired 2026-09-03); the property is the same.
     """
-    import core.authz as authz
     import routers.banking as banking_router
     db = _db()
     _seed(db, debit=59000, credit=0, category="Expense", id="row-1")
     monkeypatch.setattr(banking_router, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
 
     # EVERY parameter is passed explicitly, including the ones with defaults.
     # Calling a route function directly is what gets past the `if not db`
@@ -649,11 +649,9 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 
 @pytest.fixture
 def rules_db(monkeypatch):
-    import core.authz as authz
     import routers.banking as banking_router
     db = _db()
     monkeypatch.setattr(banking_router, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     db.store["bank_matching_rules"] = [_rule(created_at="2026-01-01")]
     return db, banking_router
 

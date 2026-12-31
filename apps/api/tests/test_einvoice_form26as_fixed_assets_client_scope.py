@@ -34,6 +34,7 @@ from fastapi import HTTPException
 import routers.einvoice as ei
 import routers.form_26as as f26
 import routers.fixed_assets as fa
+from tests import stores
 
 FIRM, OTHER_FIRM = "firm-1", "firm-2"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -388,11 +389,7 @@ def test_dispose_asset_reaches_the_asset_for_an_assigned_client(monkeypatch):
 
 def test_get_einvoice_record_filters_by_firm(monkeypatch):
     import domain.income_tax.einvoice_service as svc
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
-    monkeypatch.setattr(
-        svc, "_MOCK_RECORDS",
-        {"r1": {"id": "r1", "firm_id": FIRM, "client_id": MINE}},
-    )
+    stores.EINVOICE_RECORDS.hold({"r1": {"id": "r1", "firm_id": FIRM, "client_id": MINE}})
 
     assert svc.get_einvoice_record(FIRM, "r1")["id"] == "r1"
     assert svc.get_einvoice_record(OTHER_FIRM, "r1") is None
@@ -401,11 +398,7 @@ def test_get_einvoice_record_filters_by_firm(monkeypatch):
 
 def test_get_upload_filters_by_firm(monkeypatch):
     import domain.income_tax.form26as_service as svc
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
-    monkeypatch.setattr(
-        svc, "_MOCK_UPLOADS",
-        {"up1": {"id": "up1", "firm_id": FIRM, "client_id": MINE}},
-    )
+    stores.FORM_26AS_UPLOADS.hold({"up1": {"id": "up1", "firm_id": FIRM, "client_id": MINE}})
 
     assert svc.get_upload(FIRM, "up1")["id"] == "up1"
     assert svc.get_upload(OTHER_FIRM, "up1") is None

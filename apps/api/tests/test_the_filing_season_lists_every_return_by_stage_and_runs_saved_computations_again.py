@@ -47,7 +47,6 @@ def _computation(**over):
 @pytest.fixture
 def world(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(cw, "_USE_MOCK", False)
     monkeypatch.setattr(cw, "_supabase", lambda: db)
     return db
 
@@ -186,7 +185,6 @@ def test_three_hundred_clients_are_one_list(world):
 def test_an_assigned_only_caller_sees_only_their_clients(world, monkeypatch):
     import core.authz as authz
     mine, other = _client(world, 1), _client(world, 2)
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {mine})
     got = svc.season(world, {**PARTNER, "role": "Manager"}, FY)
     assert [r["client_id"] for r in got["rows"]] == [mine] and got["total_clients"] == 1
@@ -252,7 +250,6 @@ def test_a_client_outside_the_callers_book_is_not_run(world, monkeypatch):
     mine, other = _client(world, 1), _client(world, 2)
     stale = _computation()
     _snap(world, other, data={**stale, "payable": {**stale["payable"], "net_payable_paise": 1}})
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {mine})
     out = svc.bulk_compute(world, {**PARTNER, "role": "Manager"}, FY, [other])
     assert out["results"][0]["state"] == "not_your_client" and len(world.rows("tax_computation_snapshots")) == 1

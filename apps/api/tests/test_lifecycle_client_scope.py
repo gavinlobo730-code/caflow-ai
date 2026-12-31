@@ -32,6 +32,7 @@ from fastapi import HTTPException
 
 import routers.lifecycle as lc
 import routers.ai_insights as ai
+from tests import stores
 
 FIRM, OTHER_FIRM = "firm-1", "firm-2"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -60,14 +61,13 @@ def test_no_endpoint_still_accepts_a_firm_id_from_the_caller(endpoint):
 
 
 def test_the_active_checklist_view_uses_the_callers_own_firm(monkeypatch):
-    monkeypatch.setattr(lc, "_db", lambda: None)
-    monkeypatch.setattr(lc, "_MOCK_ONBOARDING_WORKFLOWS", [
+    stores.CURRENT.rows("onboarding_checklists").extend([
         {"id": "W1", "firm_id": FIRM, "client_id": MINE,
          "status": "in_progress", "entity_type": "client"},
         {"id": "W2", "firm_id": OTHER_FIRM, "client_id": "c-x",
          "status": "in_progress", "entity_type": "client"},
     ])
-    monkeypatch.setattr(lc, "_MOCK_ONBOARDING_TASKS", [])
+    stores.ONBOARDING_TASKS.hold([])
     monkeypatch.setattr(lc, "filter_by_client", lambda _u, rows: rows)
     out = lc.list_active_onboardings(current_user=USER)
     assert [w["workflow"]["id"] if "workflow" in w else w["id"] for w in out["data"]] == ["W1"]
@@ -102,31 +102,30 @@ def deny(monkeypatch):
 
 @pytest.fixture
 def seeded(monkeypatch):
-    monkeypatch.setattr(lc, "_db", lambda: None)
-    monkeypatch.setattr(lc, "_MOCK_PROPOSALS", [
+    stores.PROPOSALS.hold([
         {"id": "P-MINE", "firm_id": FIRM, "client_id": MINE, "status": "sent"},
         {"id": "P-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "status": "sent"},
         # A proposal to a LEAD: no client yet.
         {"id": "P-LEAD", "firm_id": FIRM, "client_id": None,
          "lead_id": "L1", "status": "draft"},
     ])
-    monkeypatch.setattr(lc, "_MOCK_RENEWALS", [
+    stores.LEADS.hold([{"id": "L1", "firm_id": FIRM, "created_by": USER["id"], "status": "new"}])
+    stores.RENEWALS.hold([
         {"id": "R-MINE", "firm_id": FIRM, "client_id": MINE, "status": "pending"},
         {"id": "R-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "status": "pending"},
     ])
-    monkeypatch.setattr(lc, "_MOCK_ONBOARDING_WORKFLOWS", [
+    stores.ONBOARDING_WORKFLOWS.hold([
         {"id": "W-MINE", "firm_id": FIRM, "client_id": MINE,
          "status": "in_progress", "entity_type": "client"},
         {"id": "W-THEIRS", "firm_id": FIRM, "client_id": THEIRS,
          "status": "in_progress", "entity_type": "client"},
     ])
-    monkeypatch.setattr(lc, "_MOCK_ONBOARDING_TASKS", [])
+    stores.ONBOARDING_TASKS.hold([])
 
 
 def test_another_managers_proposal_is_refused(deny, seeded):
     with pytest.raises(HTTPException) as e:
-        lc._assert_row_scope(None, USER, "proposals", "P-THEIRS", "Proposal",
-                             lc._MOCK_PROPOSALS)
+        lc._assert_row_scope(stores.CURRENT, USER, "proposals", "P-THEIRS", "Proposal")
     assert e.value.status_code == 404
     assert deny == [THEIRS]
 
@@ -135,29 +134,27 @@ def test_a_proposal_to_a_lead_is_not_404d_for_having_no_client(deny, seeded):
     """proposals.client_id is nullable — a proposal can precede the client.
     Collapsing "no client" into "not found" would 404 the whole pre-sales
     pipeline."""
-    assert lc._assert_row_scope(None, USER, "proposals", "P-LEAD", "Proposal",
-                                lc._MOCK_PROPOSALS) is None
+    assert lc._assert_row_scope(stores.CURRENT, USER, "proposals", "P-LEAD", "Proposal") is None
     assert deny == [None]      # still put to the check, as a firm-level row
 
 
 def test_another_managers_renewal_is_refused(deny, seeded):
     with pytest.raises(HTTPException) as e:
-        lc._assert_row_scope(None, USER, "renewals", "R-THEIRS", "Renewal",
-                             lc._MOCK_RENEWALS)
+        lc._assert_row_scope(stores.CURRENT, USER, "renewals", "R-THEIRS", "Renewal")
     assert e.value.status_code == 404
 
 
 def test_an_unknown_id_is_the_same_404_as_a_forbidden_one(deny, seeded):
     with pytest.raises(HTTPException) as missing:
-        lc._assert_row_scope(None, USER, "renewals", "nope", "Renewal", lc._MOCK_RENEWALS)
+        lc._assert_row_scope(stores.CURRENT, USER, "renewals", "nope", "Renewal")
     with pytest.raises(HTTPException) as hidden:
-        lc._assert_row_scope(None, USER, "renewals", "R-THEIRS", "Renewal", lc._MOCK_RENEWALS)
+        lc._assert_row_scope(stores.CURRENT, USER, "renewals", "R-THEIRS", "Renewal")
     assert missing.value.status_code == hidden.value.status_code == 404
 
 
 def test_the_lookup_is_still_firm_scoped(seeded):
     other = {"id": "u2", "firm_id": OTHER_FIRM, "role": "partner"}
-    assert lc._row_owner(None, other, "renewals", "R-MINE", lc._MOCK_RENEWALS) == (False, None)
+    assert lc._row_owner(stores.CURRENT, other, "renewals", "R-MINE") == (False, None)
 
 
 def test_a_child_row_is_scoped_through_its_parent(deny, seeded):
@@ -165,8 +162,7 @@ def test_a_child_row_is_scoped_through_its_parent(deny, seeded):
     client_id — client data in a table with no client column, the same shape as
     workflow_builder's executions and failures."""
     with pytest.raises(HTTPException) as e:
-        lc._assert_via_parent(None, USER, "onboarding_workflows", "W-THEIRS",
-                              "Onboarding workflow", lc._MOCK_ONBOARDING_WORKFLOWS)
+        lc._assert_via_parent(stores.CURRENT, USER, "onboarding_workflows", "W-THEIRS", "Onboarding workflow")
     assert e.value.status_code == 404
     assert deny == [THEIRS]
 
@@ -191,7 +187,7 @@ def test_converting_a_lead_onto_someone_elses_client_is_refused(deny, seeded):
 def test_converting_a_lead_into_a_NEW_client_is_not_blocked(deny, seeded, monkeypatch):
     """client_id=None means the client does not exist yet. There is nothing to
     authorise, and refusing would break the entire conversion flow."""
-    monkeypatch.setattr(lc, "_MOCK_LEADS", [])
+    stores.LEADS.hold([])
 
     class _Data:
         client_id = None
@@ -252,11 +248,7 @@ def test_the_leads_endpoints_do_not_consult_client_scope(monkeypatch):
 def test_leads_are_still_firm_scoped(monkeypatch):
     """Exempt from CLIENT scope, not from tenant scope.
 
-    Driven against the REAL query path: the mock branch of list_leads filters on
-    stage and assigned_to but not firm_id, which is a dev-mode artifact (mock
-    mode runs without a database, so there is no other tenant's data to reach)
-    and not what ships. Asserting against the mock would have tested the
-    artifact instead of the behaviour."""
+    The query itself is read: the firm is one of the filters it carries."""
     filters = {}
 
     class _Q:

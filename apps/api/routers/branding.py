@@ -4,7 +4,6 @@ Firm Branding, Invoice Settings, Invoice Templates, and Email Templates.
 All endpoints are firm-scoped (firm_id from JWT). Partner-only writes;
 Manager+ reads. Audit-logged on every mutation.
 """
-import os
 import re
 from typing import Optional
 
@@ -19,7 +18,6 @@ from models.common import api_response
 from repositories.branding_repository import branding_repo
 from services.audit_service import log_event
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 # The four kinds, and everything about them, live in the domain module
 # now (SALES-13) — a second copy here is how the browser came to hold a
@@ -187,9 +185,6 @@ def upload_logo(
     ext = (file.filename or "logo").rsplit(".", 1)[-1].lower()
     if ext not in {"png", "jpg", "jpeg", "svg", "webp"}:
         raise HTTPException(status_code=422, detail="Accepted formats: PNG, JPG, SVG, WebP.")
-
-    if _USE_MOCK:
-        return api_response(True, {"logo_url": f"https://example.com/logos/{firm_id}/logo.{ext}"})
 
     # Bounded read (SECURITY-PRIVACY-20): at most 5 MB + 1 byte is ever in memory.
     content = read_limited(file, 5 * 1024 * 1024, message="Logo file must be smaller than 5 MB.")

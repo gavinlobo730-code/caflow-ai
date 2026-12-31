@@ -32,8 +32,10 @@ import routers.vendors as ve
 from models.banking import BankAccountUpdateIn
 from models.parties import CUSTOMER_IDENTIFIERS, PARTY_IDENTIFIERS, CustomerUpdateIn, VendorUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["CLI"]}
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "id": "u1", "email": "ca@firma.test", "role": "Partner"}
 #: A GSTIN with a check digit that matches, from `tests/fixtures/gstin.json` (the shared Python and browser fixture).
 GSTIN = "27AAPFU0939F1ZV"
@@ -121,10 +123,9 @@ def test_a_customers_identifier_can_still_be_corrected(monkeypatch):
 
 
 def test_the_mock_mode_branch_of_the_customer_edit_clears_too(monkeypatch):
-    monkeypatch.setattr(cu, "_USE_MOCK", True)
-    monkeypatch.setattr(cu, "MOCK_CUSTOMERS", [{"id": "M1", "firm_id": FIRM, "client_id": "CLI", "name": "M", "email": "m@b.in", "gstin": None}])
+    stores.CUSTOMERS.hold([{"id": "M1", "firm_id": FIRM, "client_id": "CLI", "name": "M", "email": "m@b.in", "gstin": None}])
     monkeypatch.setattr(cu, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr(cu, "_load_customer_or_404", lambda user, cid: next(c for c in cu.MOCK_CUSTOMERS if c["id"] == cid))
+    monkeypatch.setattr(cu, "_load_customer_or_404", lambda user, cid: next(c for c in stores.CUSTOMERS if c["id"] == cid))
     out = cu.update_customer("M1", CustomerUpdateIn(email=None), CALLER)
     assert out["success"] is True and out["data"]["email"] is None
 
@@ -197,9 +198,8 @@ def test_a_non_residents_country_is_cleared_with_the_status_and_a_residents_alon
 
 
 def test_the_mock_mode_branch_of_the_vendor_edit_clears_too(monkeypatch):
-    monkeypatch.setattr(ve, "_USE_MOCK", True)
-    monkeypatch.setattr(ve, "MOCK_VENDORS", [{"id": "M1", "firm_id": FIRM, "client_id": "CLI", "name": "M", "phone": "9876543210"}])
-    monkeypatch.setattr(ve, "_load_vendor_or_404", lambda user, vid: next(v for v in ve.MOCK_VENDORS if v["id"] == vid))
+    stores.VENDORS.hold([{"id": "M1", "firm_id": FIRM, "client_id": "CLI", "name": "M", "phone": "9876543210"}])
+    monkeypatch.setattr(ve, "_load_vendor_or_404", lambda user, vid: next(v for v in stores.VENDORS if v["id"] == vid))
     out = ve.update_vendor("M1", VendorUpdateIn(phone=None), CALLER)
     assert out["success"] is True and out["data"]["phone"] is None
 

@@ -24,6 +24,7 @@ from services.bank_candidate_search_service import (
 )
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "firm_id": FIRM, "role": "partner"}
 
 

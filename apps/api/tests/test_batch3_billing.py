@@ -1,6 +1,6 @@
 """
 Batch 3 (Amendment v1.1) — Revenue Operations billing, application-layer tests
-(mock mode, no DB). Cover recurring generation, duplicate-run protection, GST
+(over the in-memory test database). Cover recurring generation, duplicate-run protection, GST
 correctness (engine reuse), customer-link single (G3), CA-confirm gate, and
 partner-only access. DB-level guarantees (unique index, restrictive RLS,
 collections lifecycle at the data layer) are in test_batch3_billing_migration.py.
@@ -10,20 +10,27 @@ from fastapi import HTTPException
 
 from core.permissions import can
 import services.billing_service as billing
-from routers.sales_invoices import MOCK_SALES_INVOICES, issue_invoice
+from routers.sales_invoices import issue_invoice
+from tests import stores
+from tests.e2e_harness import seed_standard_coa
+
+ITS_ROWS = {"firms": [{"id": "F1", "internal_client_id": "INT"}],
+            "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True, "state_code": "27"},
+                        {"id": "PRACTICE_CLIENT_1", "firm_id": "F1", "client_name": "A client", "state_code": "27"}],
+            "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "INT", "name": "Bookkeeping"}]}
 
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p", "email": "p@f"}
 
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    billing.MOCK_BILLING_SCHEDULES.clear()
-    billing.MOCK_CLIENT_LINKS.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
     yield
-    billing.MOCK_BILLING_SCHEDULES.clear()
-    billing.MOCK_CLIENT_LINKS.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
 
 
 def _make_schedule(amount_paise=100000, cadence="monthly", gst_rate=18.0, next_run_date="2026-06-01"):
@@ -70,7 +77,7 @@ def test_duplicate_run_protection_idempotent():
     assert second["created"] is False and second["idempotent"] is True
     assert second["invoice"]["id"] == first["invoice"]["id"]
     # exactly one invoice exists for that schedule+period
-    matches = [i for i in MOCK_SALES_INVOICES
+    matches = [i for i in stores.CLIENT_SALES_INVOICES
                if i.get("billing_schedule_id") == sched["id"] and i.get("billing_period") == "2026-06"]
     assert len(matches) == 1
 
@@ -79,7 +86,7 @@ def test_customer_link_single_per_practice_client():
     sched = _make_schedule(cadence="monthly")
     billing.generate_for_schedule("F1", sched, PARTNER, period="2026-06")
     billing.generate_for_schedule("F1", sched, PARTNER, period="2026-07")
-    links = [lk for lk in billing.MOCK_CLIENT_LINKS if lk["client_id"] == "PRACTICE_CLIENT_1"]
+    links = [lk for lk in stores.CLIENT_FIRM_CUSTOMER_LINKS if lk["client_id"] == "PRACTICE_CLIENT_1"]
     assert len(links) == 1, "exactly one customer link per practice client (G3)"
 
 
@@ -90,9 +97,10 @@ def test_ca_confirm_gate_draft_until_issued():
     # The generated draft carries a placeholder number: issue is refused until the CA replaces it (POST-A-216).
     with pytest.raises(HTTPException) as refused:
         issue_invoice(inv["id"], PARTNER)
-    assert refused.value.status_code == 422 and "placeholder" in refused.value.detail
+    assert refused.value.status_code == 422 and "placeholder" in str(refused.value.detail)
     assert inv["status"] == "draft", "a refused issue changes nothing"
-    inv["invoice_no"] = "SINV-0001"
+    next(r for r in stores.CLIENT_SALES_INVOICES if r["id"] == inv["id"])["invoice_no"] = "SINV-0001"
+    seed_standard_coa(stores.CURRENT, "F1", "INT")
     # CA-confirm = the existing issue transition (reused, partner-gated for internal client)
     issued = issue_invoice(inv["id"], PARTNER)
     assert issued["data"]["status"] == "issued"

@@ -47,8 +47,8 @@ from pathlib import Path
 
 import pytest
 
-from services import timeline_service as tl
 from services.timeline_service import TimelineService
+from tests import stores
 
 API_ROOT = Path(__file__).resolve().parents[1]
 _SKIP = {"tests", ".venv", "venv", "__pycache__", "node_modules"}
@@ -118,9 +118,9 @@ PARTNER = {"id": "u-1", "auth_user_id": "a-1", "firm_id": FIRM,
 
 @pytest.fixture
 def notes():
-    tl.MOCK_TIMELINE_EVENTS.clear()
-    yield tl.MOCK_TIMELINE_EVENTS
-    tl.MOCK_TIMELINE_EVENTS.clear()
+    stores.CLIENT_TIMELINE_EVENTS.clear()
+    yield stores.CLIENT_TIMELINE_EVENTS
+    stores.CLIENT_TIMELINE_EVENTS.clear()
 
 
 @pytest.fixture
@@ -128,9 +128,9 @@ def xbrl(monkeypatch):
     import routers.xbrl_engine as xr
     from services import xbrl_package_service as xs
     monkeypatch.setattr(xr, "can_access_client", lambda user, cid: True)
-    monkeypatch.setitem(xs._MOCK_PACKAGES, "pkg-1",
+    monkeypatch.setitem(stores.XBRL_PACKAGES, "pkg-1",
                         {"id": "pkg-1", "firm_id": FIRM, "client_id": "client-1",
-                         "financial_year": "2025-26", "status": "validated"})
+                         "financial_year": "2025-26", "status": "validated", "taxonomy_version": "CI_2016"})
     return xs, xr
 
 
@@ -158,10 +158,9 @@ def test_an_xbrl_review_that_was_saved_is_reported_as_saved(xbrl, notes):
 def form26as(monkeypatch):
     import domain.income_tax.form26as_service as fs
     import routers.form_26as as fr
-    monkeypatch.setattr(fs, "_USE_MOCK", True)
     monkeypatch.setattr(fr, "can_access_client", lambda user, cid: True)
     monkeypatch.setattr(fr, "assert_client_access", lambda user, cid: None)
-    monkeypatch.setitem(fs._MOCK_UPLOADS, "up-1",
+    monkeypatch.setitem(stores.FORM_26AS_UPLOADS, "up-1",
                         {"id": "up-1", "firm_id": FIRM, "client_id": "client-1",
                          "financial_year": "2025-26", "parse_status": "parsed"})
     return fs, fr
@@ -169,7 +168,7 @@ def form26as(monkeypatch):
 
 def test_a_saved_26as_reconciliation_is_reported_as_saved(form26as, notes, monkeypatch):
     fs, fr = form26as
-    monkeypatch.setattr(fs, "list_uploads", lambda firm, client, fy: [fs._MOCK_UPLOADS["up-1"]])
+    monkeypatch.setattr(fs, "list_uploads", lambda firm, client, fy: [stores.FORM_26AS_UPLOADS["up-1"]])
     monkeypatch.setattr(fs, "run_reconciliation", lambda **kw: {
         "id": "rec-1", "matched_count": 3, "mismatch_count": 0,
         "missing_in_books_count": 0, "not_in_26as_count": 0})

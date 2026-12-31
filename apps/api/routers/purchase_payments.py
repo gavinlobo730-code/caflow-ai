@@ -6,10 +6,7 @@ already charged when the bill was booked, so it is net. An ADVANCE — this tabl
 purchase_bill_id is nullable precisely to support one (migration 050) — is the
 earlier event, and withholds here. services/vendor_tds.py decides how much.
 """
-import os
-import uuid
 import logging
-from datetime import datetime, timezone
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -32,28 +29,16 @@ from services import tds_register_service
 from services import cheque_return_service, reversal_service
 from services import named_row_ownership
 from services import purchase_payment_service
-from services.numbering import sequence_after
-from core.ist_clock import fy_code, ist_fy_label, ist_today
-from domain.money_sentence import rupee_text, rupee_whole_text
+from core.ist_clock import ist_fy_label, ist_today
+from domain.money_sentence import rupee_whole_text
 from core import db_provider
 from core.query_day import query_day
 from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.purchase_payments")
 
 
-
 router = APIRouter(prefix="/api/purchase-payments", tags=["purchase_payments"])
-
-MOCK_PURCHASE_PAYMENTS: list[dict] = []
-
-
-
-
-def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
 
 _get_db = db_provider.request_db
 
@@ -63,19 +48,6 @@ def _assert_payment_scope(current_user: dict, payment_id: str) -> dict:
     scope. One fixed "Payment not found" message covers both a missing row
     and one outside the caller's assigned book (message-oracle), matching
     the pre-existing text every handler here already used."""
-    if _USE_MOCK:
-        payment = next(
-            (p for p in MOCK_PURCHASE_PAYMENTS if p["id"] == payment_id and p.get("firm_id") == current_user.get("firm_id")),
-            None,
-        )
-        if not payment:
-            raise HTTPException(status_code=404, detail="Payment not found")
-        # The mock branch checked the firm but NOT the assignment, diverging
-        # from the real branch below — and _USE_MOCK is the mode the in-memory
-        # test run uses, so no test could catch the divergence.
-        if not can_access_client(current_user, payment.get("client_id")):
-            raise HTTPException(status_code=404, detail="Payment not found")
-        return payment
 
     db = _get_db()
     resp = (
@@ -122,15 +94,6 @@ def _allocations_for_bill(db, purchase_bill_id: str) -> dict:
     return out
 
 
-def _settles_bill(payment: dict, purchase_bill_id: str) -> bool:
-    """Mock-mode twin of the query above: the legacy FK, or an allocation."""
-    if payment.get("purchase_bill_id") == purchase_bill_id:
-        return True
-    return any(a.get("purchase_bill_id") == purchase_bill_id
-               and not a.get("is_voided")
-               for a in (payment.get("allocations") or []))
-
-
 def _with_allocated_to(payment: dict, purchase_bill_id: str,
                        allocated: Optional[dict] = None) -> dict:
     """Stamp what this payment put against THIS bill.
@@ -171,19 +134,6 @@ def list_purchase_payments(
 
     from_date = query_day(from_date, "from_date")
     to_date = query_day(to_date, "to_date")
-    if _USE_MOCK:
-        results = [p for p in MOCK_PURCHASE_PAYMENTS if p.get("client_id") == client_id and p.get("firm_id") == firm_id]
-        if vendor_id:
-            results = [p for p in results if p.get("vendor_id") == vendor_id]
-        if purchase_bill_id:
-            results = [_with_allocated_to(p, purchase_bill_id) for p in results
-                       if _settles_bill(p, purchase_bill_id)]
-        if from_date:
-            results = [p for p in results if p.get("payment_date", "") >= from_date]
-        if to_date:
-            results = [p for p in results if p.get("payment_date", "") <= to_date]
-        results = results[offset:offset + limit]
-        return api_response(True, _stamp_posting_accounts(results))
 
     try:
         db = _get_db()
@@ -281,8 +231,6 @@ def preview_purchase_payment_tds(
     """What this payment will withhold as an advance, and what will leave the bank, by the code that will do it. Writes nothing (POST-B-136)."""
     assert_client_access(current_user, data.client_id)
     body, firm_id = data.model_dump(), current_user["firm_id"]
-    if _USE_MOCK:
-        return api_response(True, None)
     if body["amount_paise"] <= 0:
         raise HTTPException(status_code=422, detail="The amount must be more than nil.")
     try:
@@ -355,44 +303,6 @@ def _create_purchase_payment(data: PurchasePaymentIn, current_user: dict):
 
     # Validate posting date is not in a locked financial year (migration 020)
     period_validation_service.validate_posting_date(firm_id, payment_date)
-
-    if _USE_MOCK:
-        # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from
-        # today (SALES-24) — see core.ist_clock.fy_code.
-        fy = fy_code(payment_date)
-        payment = {
-            "id": str(uuid.uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "vendor_id": vendor_id,
-            "purchase_bill_id": purchase_bill_id,
-            "payment_no": "VPMT-{}-{:04d}".format(fy, sequence_after(
-                (p.get("payment_no") for p in MOCK_PURCHASE_PAYMENTS), f"VPMT-{fy}-")),
-            "payment_date": payment_date,
-            "amount_paise": amount_paise,
-            "payment_mode": payment_mode,
-            "reference_no": data.get("reference_no"),
-            "notes": data.get("notes"),
-            "journal_entry_id": None,
-            "created_at": _now_iso(),
-            "updated_at": _now_iso(),
-        }
-        # `unallocated_paise` is what this payment has NOT discharged — the
-        # figure the AP ageing's advances section and `update_allocations_core`
-        # both read. Computed the same way create_payment_core computes it, so
-        # mock mode and the real path agree about what an advance is.
-        _allocated = sum(int(a.get("allocated_paise") or 0) for a in allocations)
-        if _allocated > amount_paise:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Total allocated ({rupee_text(_allocated)}) exceeds payment "
-                       f"amount ({rupee_text(amount_paise)}).")
-        payment["unallocated_paise"] = (
-            0 if purchase_bill_id else amount_paise - _allocated)
-        if allocations:
-            payment["allocations"] = [dict(a) for a in allocations]
-        MOCK_PURCHASE_PAYMENTS.append(payment)
-        return api_response(True, _stamp_posting_account(dict(payment)))
 
     try:
         db = _get_db()
@@ -506,11 +416,6 @@ def update_purchase_payment_allocations(
     Mirrors receipts.py's PATCH /{receipt_id}/allocate (the AR side of the
     same gap). Body: {allocations: [{purchase_bill_id, allocated_paise}]}.
     """
-    if _USE_MOCK:
-        return api_response(True, {
-            "payment_id": payment_id,
-            "allocations": [a.model_dump() for a in data.allocations],
-        })
     try:
         db = _get_db()
         result = purchase_payment_service.update_allocations_core(
@@ -542,8 +447,6 @@ def payment_cheque_returned(
 ):
     """The bank returned the cheque this payment was made by (POST-B-234): the payment is undone on that day and says why, and its bills
     are owed again. The same permission a reversal asks, because it is one."""
-    if _USE_MOCK:
-        return api_response(True, {"id": payment_id, "reversed": True, "cheque_returned_on": data.returned_on, "mock": True})
     try:
         _assert_payment_scope(current_user, payment_id)
         result = cheque_return_service.return_document(
@@ -573,8 +476,6 @@ def reverse_purchase_payment(
     (append-only), and marks the payment reversed. This is the missing step
     cancel_purchase_bill's "payments applied" guard has always pointed
     callers to."""
-    if _USE_MOCK:
-        return api_response(True, {"id": payment_id, "reversed": True, "mock": True})
     try:
         _assert_payment_scope(current_user, payment_id)
         db = _get_db()

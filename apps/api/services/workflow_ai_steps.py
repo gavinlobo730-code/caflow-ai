@@ -18,7 +18,6 @@ from typing import Any, Optional
 
 from fastapi import HTTPException
 
-import domain.portal_service as portal_store
 from core import db_provider
 from core.ist_clock import ist_date_of
 from core.permission_words import refused_sentence
@@ -110,7 +109,7 @@ def _document(firm_id: str, client_id: str, run: dict) -> tuple[dict, bytes]:
     """The document that started the run, of this client, and what is in it."""
     if not may_read_clients(firm_id):
         raise WorkflowStepValidationError(NOT_FOR_THIS_FIRM)
-    row = client_document_store.a_live_document(db_provider.service_db_or_none(), firm_id, client_id, str((run["instance"].get("trigger_data") or {}).get("document_id") or ""))
+    row = client_document_store.a_live_document(db_provider.service_db(), firm_id, client_id, str((run["instance"].get("trigger_data") or {}).get("document_id") or ""))
     if row is None:
         raise WorkflowStepValidationError("The document that started this run is no longer kept for this client, so there was nothing to read and the run stopped here.")
     try:
@@ -203,13 +202,10 @@ def _messages(firm_id: str, client_id: str) -> tuple[str, dict]:
     if not may_read_clients(firm_id):
         raise WorkflowStepValidationError(NOT_FOR_THIS_FIRM)
     since = (datetime.now(timezone.utc) - timedelta(days=ai_steps.MESSAGES_DAYS)).isoformat()
-    db = db_provider.service_db_or_none()
-    if db is None:
-        rows = [{"from_ca": m.get("from_ca"), "body": m.get("text"), "created_at": m.get("created_at")} for m in portal_store.list_messages(firm_id, client_id)]
-    else:
-        rows = [{"from_ca": m.get("sender_type") == "ca", "body": m.get("body"), "created_at": m.get("created_at")}
-                for m in (db.table("portal_messages").select("id, body, sender_type, created_at").eq("firm_id", firm_id).eq("client_id", client_id)
-                          .gte("created_at", since).order("created_at", desc=True).limit(ai_steps.MESSAGES_LIMIT).execute().data or [])]
+    db = db_provider.service_db()
+    rows = [{"from_ca": m.get("sender_type") == "ca", "body": m.get("body"), "created_at": m.get("created_at")}
+            for m in (db.table("portal_messages").select("id, body, sender_type, created_at").eq("firm_id", firm_id).eq("client_id", client_id)
+                      .gte("created_at", since).order("created_at", desc=True).limit(ai_steps.MESSAGES_LIMIT).execute().data or [])]
     rows = sorted((r for r in rows if str(r["created_at"] or "") >= since), key=lambda r: str(r["created_at"]))[-ai_steps.MESSAGES_LIMIT:]
     if not any(not r["from_ca"] for r in rows):
         raise WorkflowStepValidationError(f"The client has sent no message on the portal in the last {ai_steps.MESSAGES_DAYS} days, so there was nothing to sum up and the run stopped here.")

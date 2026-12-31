@@ -83,6 +83,7 @@ def world(monkeypatch):
     accounts = seed_standard_coa(privileged, FIRM, CLIENT)
     request = _Refusing(privileged)
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: privileged)
+    monkeypatch.setattr(db_provider, "service_db", lambda: privileged)
     return privileged, request, accounts
 
 
@@ -228,22 +229,6 @@ def test_the_in_memory_ledger_functions_remove_the_reserved_key_as_the_real_ones
     assert all("audit_actor" not in row for row in privileged.rows("journal_entries"))
 
 
-def test_with_no_privileged_client_the_payload_is_exactly_what_the_caller_built_even_with_a_token(monkeypatch, token):
-    seen = []
-
-    class _Db(FakeDB):
-        def rpc(self, fn, params=None):
-            if fn in RPCS:
-                seen.append(params)
-            return super().rpc(fn, params)
-
-    db = _Db()
-    accounts = seed_standard_coa(db, FIRM, CLIENT)
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: None)
-    assert phase2_journal_service._create_journal(db, FIRM, CLIENT, "2026-06-30", "J-4", "test", "Journal", _lines(accounts), created_by=USER)
-    assert seen and "audit_actor" not in seen[0]["p_entry"], "the in-memory double must see the payload unchanged"
-
-
 def test_the_door_does_not_change_the_payload_it_was_handed(world, token):
     privileged, request, accounts = world
     entry = {"firm_id": FIRM, "client_id": CLIENT, "entry_date": "2026-06-30", "reference_no": "J-9", "narration": "t",
@@ -368,6 +353,7 @@ def test_with_no_privileged_client_the_callers_own_client_is_used(monkeypatch):
 def test_a_posting_that_names_no_firm_or_no_client_is_refused_before_the_privileged_client_is_touched(monkeypatch, firm, client):
     touched = []
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: touched.append(1) or FakeDB())
+    monkeypatch.setattr(db_provider, "service_db", lambda: touched.append(1) or FakeDB())
     with pytest.raises(ValueError):
         ledger_client(FakeDB(), firm_id=firm, client_id=client)
     with pytest.raises(ValueError):
@@ -377,6 +363,7 @@ def test_a_posting_that_names_no_firm_or_no_client_is_refused_before_the_privile
 
 def test_a_name_that_is_not_a_ledger_function_is_refused(monkeypatch):
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: FakeDB())
+    monkeypatch.setattr(db_provider, "service_db", lambda: FakeDB())
     with pytest.raises(ValueError):
         ledger_rpc(FakeDB(), "numbered_document_atomic", {"p_entry": {}}, firm_id=FIRM, client_id=CLIENT)
 
@@ -388,6 +375,7 @@ def test_a_name_that_is_not_a_ledger_function_is_refused(monkeypatch):
 def test_a_payload_that_names_another_scope_than_the_one_the_door_was_told_is_refused(monkeypatch, fn, key, entry):
     spy = _Spy()
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: spy)
+    monkeypatch.setattr(db_provider, "service_db", lambda: spy)
     with pytest.raises(ValueError):
         ledger_rpc(spy, fn, {key: entry}, firm_id=FIRM, client_id=CLIENT)
     assert spy.calls == []

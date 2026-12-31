@@ -3,106 +3,12 @@ Production Readiness Audit Tests — Phases 1–6
 Verifies multi-tenancy isolation, financial integrity, and security guards.
 """
 import uuid
-import pytest
 from unittest.mock import MagicMock
 
 
 FIRM_A = str(uuid.uuid4())
 FIRM_B = str(uuid.uuid4())
-CLIENT_A = str(uuid.uuid4())
-CLIENT_B = str(uuid.uuid4())
-
-
 # ── Phase 1: Accounting Integrity ────────────────────────────────────────────
-
-class TestJournalImmutability:
-    """Posted journal entries must not be modifiable."""
-
-    def test_posted_journal_cannot_be_modified(self):
-        from domain.accounting_service import AccountingService, ValidationError
-        svc = AccountingService()
-
-        entry = svc.create_journal_entry({
-            "firm_id": FIRM_A,
-            "client_id": CLIENT_A,
-            "entry_date": "2025-04-01",
-            "narration": "Test entry",
-            "lines": [
-                {"account_id": "acc-002", "debit_paise": 100000, "credit_paise": 0, "narration": ""},
-                {"account_id": "acc-013", "debit_paise": 0, "credit_paise": 100000, "narration": ""},
-            ],
-        })
-        posted = svc.post_journal_entry(entry["id"])
-        assert posted["status"] == "posted"
-
-        # Attempt to post again must fail
-        with pytest.raises(ValidationError, match="already posted"):
-            svc.post_journal_entry(entry["id"])
-
-    def test_journal_must_balance_before_posting(self):
-        from domain.accounting_service import AccountingService, ValidationError
-        svc = AccountingService()
-
-        entry = svc.create_journal_entry({
-            "firm_id": FIRM_A,
-            "client_id": CLIENT_A,
-            "entry_date": "2025-04-01",
-            "narration": "Unbalanced",
-            "lines": [
-                {"account_id": "acc-002", "debit_paise": 100000, "credit_paise": 0, "narration": ""},
-                {"account_id": "acc-013", "debit_paise": 0, "credit_paise": 50000, "narration": ""},
-            ],
-        })
-
-        with pytest.raises(ValidationError, match="unbalanced"):
-            svc.post_journal_entry(entry["id"])
-
-    def test_archived_account_blocked_from_journal(self):
-        from domain.accounting_service import AccountingService, ValidationError, ACCOUNT_INDEX
-        svc = AccountingService()
-
-        # Temporarily archive an account
-        old_active = ACCOUNT_INDEX["acc-002"]["is_active"]
-        ACCOUNT_INDEX["acc-002"]["is_active"] = False
-        try:
-            with pytest.raises(ValidationError, match="archived"):
-                svc.create_journal_entry({
-                    "firm_id": FIRM_A,
-                    "client_id": CLIENT_A,
-                    "entry_date": "2025-04-01",
-                    "narration": "Post to archived",
-                    "lines": [
-                        {"account_id": "acc-002", "debit_paise": 100000, "credit_paise": 0, "narration": ""},
-                        {"account_id": "acc-013", "debit_paise": 0, "credit_paise": 100000, "narration": ""},
-                    ],
-                })
-        finally:
-            ACCOUNT_INDEX["acc-002"]["is_active"] = old_active
-
-
-class TestTrialBalanceIntegrity:
-    """Trial balance: debits must equal credits; client isolation enforced."""
-
-    def test_debit_credit_equality(self):
-        lines = [
-            {"account_id": "acc-002", "account_type": "Asset",   "debit_paise": 1000000, "credit_paise": 0},
-            {"account_id": "acc-013", "account_type": "Equity",  "debit_paise": 0, "credit_paise": 1000000},
-        ]
-        total_debit  = sum(l["debit_paise"] for l in lines)
-        total_credit = sum(l["credit_paise"] for l in lines)
-        assert total_debit == total_credit, "Trial balance must balance"
-
-    def test_client_isolation_in_trial_balance(self):
-        ledger_rows = [
-            {"client_id": CLIENT_A, "account_id": "acc-002", "balance_paise": 500000},
-            {"client_id": CLIENT_B, "account_id": "acc-002", "balance_paise": 300000},
-        ]
-        a_total = sum(r["balance_paise"] for r in ledger_rows if r["client_id"] == CLIENT_A)
-        b_total = sum(r["balance_paise"] for r in ledger_rows if r["client_id"] == CLIENT_B)
-        assert a_total == 500000
-        assert b_total == 300000
-        assert a_total != b_total
-
 
 # ── Phase 2: Multi-Tenancy — firm_id scoping ──────────────────────────────────
 

@@ -155,7 +155,6 @@ def handler(current_user, client_id, row_id):
 @pytest.fixture()
 def as_a_scoped_manager(monkeypatch):
     from core import authz
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: True)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {"C-MINE"})
     return {"role": "Manager", "firm_id": "F1", "id": "u1"}
@@ -170,7 +169,6 @@ def _detail_of(call):
 
 def test_an_invoice_that_is_missing_and_one_in_an_unassigned_client_say_the_same(as_a_scoped_manager, monkeypatch):
     from routers import sales_invoices as si
-    monkeypatch.setattr(si, "_USE_MOCK", False)
     monkeypatch.setattr(si, "_invoice_owner", lambda user, invoice_id: (False, None))
     missing = _detail_of(lambda: si._assert_invoice_scope(as_a_scoped_manager, "INV-1"))
     monkeypatch.setattr(si, "_invoice_owner", lambda user, invoice_id: (True, "C-OTHER"))
@@ -180,7 +178,6 @@ def test_an_invoice_that_is_missing_and_one_in_an_unassigned_client_say_the_same
 
 def test_a_bill_that_is_missing_and_one_in_an_unassigned_client_say_the_same(as_a_scoped_manager, monkeypatch):
     from routers import purchase_bills as pb
-    monkeypatch.setattr(pb, "_USE_MOCK", False)
     monkeypatch.setattr(pb, "_bill_owner", lambda user, bill_id: (False, None))
     missing = _detail_of(lambda: pb._assert_bill_scope(as_a_scoped_manager, "B-1"))
     monkeypatch.setattr(pb, "_bill_owner", lambda user, bill_id: (True, "C-OTHER"))

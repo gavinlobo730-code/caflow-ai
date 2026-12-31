@@ -15,21 +15,17 @@ from typing import Optional
 from core import db_provider
 from core.db_paging import fetch_all
 from core.ist_clock import fy_bounds
-from domain.reporting.document_register import register as register_twin
 from services import carried_over_voucher_service
 
 def register(firm_id: str, client_id: str, kind: str, fy: str) -> dict:
     start, end = fy_bounds(fy)
-    db = db_provider.service_db_or_none()
-    if db is None:
-        out = register_twin([], kind, start, end)
-    else:
-        res = db.rpc("document_register", {
-            "p_firm": firm_id, "p_client": client_id, "p_kind": kind, "p_from": start, "p_to": end,
-        }).execute()
-        out = getattr(res, "data", None)
-        if not isinstance(out, dict) or "by_month" not in out or "by_party" not in out:
-            raise ValueError(f"document_register returned {type(out).__name__}, not a register")
+    db = db_provider.service_db()
+    res = db.rpc("document_register", {
+        "p_firm": firm_id, "p_client": client_id, "p_kind": kind, "p_from": start, "p_to": end,
+    }).execute()
+    out = getattr(res, "data", None)
+    if not isinstance(out, dict) or "by_month" not in out or "by_party" not in out:
+        raise ValueError(f"document_register returned {type(out).__name__}, not a register")
     names = _party_names(db, firm_id, client_id, kind, [r.get("party_id") for r in out.get("by_party") or []])
     for row in out.get("by_party") or []:
         row["party_name"] = names.get(row.get("party_id"))
@@ -41,7 +37,7 @@ def register(firm_id: str, client_id: str, kind: str, fy: str) -> dict:
 
 def _old_books(db, firm_id: str, client_id: str, kind: str, start: str, end: str) -> str:
     """The year's sales or purchases that came over as entries and have no document to list (POST-A-945)."""
-    old = 0 if db is None else carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, ("Sales" if kind == "sales" else "Purchase",))
+    old = carried_over_voucher_service.of_the_period(db, firm_id, client_id, start, end, ("Sales" if kind == "sales" else "Purchase",))
     noun = "sales voucher" if kind == "sales" else "purchase voucher"
     return (f" Nor {carried_over_voucher_service.is_are(old)} the {carried_over_voucher_service.counted(old, noun)} of the year that came from the client's old books: "
             f"{'it is' if old == 1 else 'they are'} in the ledger as {'an entry' if old == 1 else 'entries'}.") if old else ""
@@ -49,7 +45,7 @@ def _old_books(db, firm_id: str, client_id: str, kind: str, start: str, end: str
 
 def _party_names(db, firm_id: str, client_id: str, kind: str, ids: list[Optional[str]]) -> dict:
     wanted = [i for i in ids if i]
-    if db is None or not wanted:
+    if not wanted:
         return {}
     # Each table spelled out, so every read here visibly carries its firm and its client.
     if kind == "sales":

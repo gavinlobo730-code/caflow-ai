@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from domain.engagement import sign_token as token_form
+from tests import stores
 
 _USER = {"auth_user_id": "u-partner", "id": "u-partner", "firm_id": "firm-1", "email": "p@test.example", "role": "Partner"}
 
@@ -25,17 +26,16 @@ def client(monkeypatch):
     from core.auth import get_current_user
     import routers.lifecycle as lc
     monkeypatch.setenv("FRONTEND_URL", "https://app.example.test")
-    monkeypatch.setattr(lc, "_db", lambda: None)
     import core.db_provider as dbp
     monkeypatch.setattr(dbp, "service_db_or_none", lambda: None)
-    saved = list(lc._MOCK_PROPOSALS)
-    lc._MOCK_PROPOSALS.clear()
+    saved = list(stores.PROPOSALS)
+    stores.PROPOSALS.clear()
     app.dependency_overrides[get_current_user] = lambda: _USER
     try:
         yield TestClient(app), lc
     finally:
         app.dependency_overrides.pop(get_current_user, None)
-        lc._MOCK_PROPOSALS[:] = saved
+        stores.PROPOSALS[:] = saved
 
 
 def _new(client, **extra):
@@ -56,7 +56,7 @@ def test_the_link_is_shown_once_kept_as_a_hash_and_a_new_one_stops_the_old(clien
     first = c.post(f"/api/lifecycle/proposals/{p['id']}/link").json()["data"]
     assert first["status"] == "Sent" and first["link"].startswith("https://app.example.test/proposal/?t=")
     t1 = _token_of(first["link"])
-    row = next(x for x in lc._MOCK_PROPOSALS if x["id"] == p["id"])
+    row = next(x for x in stores.PROPOSALS if x["id"] == p["id"])
     assert row["sign_token"] == token_form.stored_form(t1) and t1 not in str(row)
     assert c.get(f"/api/public/proposals/{t1}").status_code == 200
     second = c.post(f"/api/lifecycle/proposals/{p['id']}/link").json()["data"]
@@ -72,7 +72,7 @@ def test_the_public_page_shows_the_proposal_and_nothing_internal(client):
     view = c.get(f"/api/public/proposals/{t}").json()["data"]
     assert view["title"] == "Statutory audit FY 2026-27" and view["fee_paise"] == 15000000 and view["status"] == "Sent"
     assert not {"id", "firm_id", "sign_token", "accepted_ip", "lead_id", "client_id"} & set(view)
-    assert next(x for x in lc._MOCK_PROPOSALS if x["id"] == p["id"])["viewed_at"]
+    assert next(x for x in stores.PROPOSALS if x["id"] == p["id"])["viewed_at"]
 
 
 def test_acceptance_needs_the_name_and_the_consent_and_happens_once(client):
@@ -83,7 +83,7 @@ def test_acceptance_needs_the_name_and_the_consent_and_happens_once(client):
     assert c.post(f"/api/public/proposals/{t}/accept", json={"name": "Meera Shah", "consent": False}).status_code == 422
     ok = c.post(f"/api/public/proposals/{t}/accept", json={"name": "Meera Shah", "consent": True}, headers={"user-agent": "Phone"})
     assert ok.status_code == 200 and ok.json()["data"]["status"] == "Accepted"
-    row = next(x for x in lc._MOCK_PROPOSALS if x["id"] == p["id"])
+    row = next(x for x in stores.PROPOSALS if x["id"] == p["id"])
     assert row["accepted_by_name"] == "Meera Shah" and row["accepted_at"] and row["accepted_user_agent"] == "Phone"
     assert c.post(f"/api/public/proposals/{t}/accept", json={"name": "Meera Shah", "consent": True}).status_code == 409
     assert c.post(f"/api/public/proposals/{t}/decline", json={}).status_code == 409
@@ -95,7 +95,7 @@ def test_a_declined_proposal_keeps_its_reason_and_cannot_be_accepted(client):
     p = _new(c)
     t = _token_of(c.post(f"/api/lifecycle/proposals/{p['id']}/link").json()["data"]["link"])
     assert c.post(f"/api/public/proposals/{t}/decline", json={"reason": "Fee too high"}).json()["data"]["status"] == "Rejected"
-    assert next(x for x in lc._MOCK_PROPOSALS if x["id"] == p["id"])["rejected_reason"] == "Fee too high"
+    assert next(x for x in stores.PROPOSALS if x["id"] == p["id"])["rejected_reason"] == "Fee too high"
     assert c.post(f"/api/public/proposals/{t}/accept", json={"name": "M", "consent": True}).status_code == 409
 
 

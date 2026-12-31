@@ -16,10 +16,13 @@ from fastapi import HTTPException
 
 import routers.tds_workspace as ws
 from domain.tds.deductor import Deductor
+from tests import stores
 
 _THE_REAL_ONE = ws.tds_deductor_service.deductor_for
 PARTNER = {"id": "u1", "auth_user_id": "a1", "firm_id": "f1", "role": "Partner", "email": "p@f.test"}
 CLIENT = "c-1"
+ITS_CLIENTS = {"f1": [CLIENT]}
+ITS_MEMBERS = {"f1": ["u1"]}
 PAN = "ABCPK1234F"
 
 
@@ -31,11 +34,9 @@ def _built(form, tax=1_000):
 @pytest.fixture
 def world(monkeypatch):
     asked = []
-    monkeypatch.setattr(ws, "_MOCK_RETURNS", {})
-    monkeypatch.setattr(ws, "_USE_MOCK", True)
+    stores.TDS_RETURNS.hold({})
     monkeypatch.setattr(ws, "log_event", lambda *a, **k: None)
     figures = {"tax": 1_000}
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(ws.tds_deductor_service, "deductor_for", lambda _db, _firm, _client, *, tan=None, **_typed: Deductor(tan or "MUMA12345B", "A client", PAN, "Mumbai"))
 
     def build(_db, firm_id, client_id, return_type, year, quarter, who):
@@ -54,7 +55,7 @@ def test_what_is_kept_is_the_servers_own_build(world, key):
     asked, _ = world
     got = _build(key)
     assert asked == [(key, CLIENT, "2026-27", "Q1", "MUMA12345B")]
-    (row,) = ws._MOCK_RETURNS.values()
+    (row,) = stores.TDS_RETURNS.values()
     assert (row["return_type"], row["total_deductions_paise"], row["total_deposits_paise"], row["deductee_count"]) == (key, 1_000, 900, 1)
     assert row["fvu_json"]["deductees"][0]["deductee_pan"] == PAN and row["validation_errors"] == ["Rs 1 is not yet deposited."]
     assert got["saved"] == {"id": row["id"], "status": "pending"} and got["form"] == key
@@ -63,15 +64,15 @@ def test_what_is_kept_is_the_servers_own_build(world, key):
 def test_building_again_takes_back_an_approval_and_a_filed_statement_is_refused(world):
     _asked, figures = world
     first = _build()["saved"]["id"]
-    ws._MOCK_RETURNS[first].update({"status": "ca_approved", "ca_approved_by": "u1"})
+    stores.TDS_RETURNS[first].update({"status": "ca_approved", "ca_approved_by": "u1"})
     figures["tax"] = 2_000
     again = _build()["saved"]
-    assert again == {"id": first, "status": "pending"} and ws._MOCK_RETURNS[first]["ca_approved_by"] is None and ws._MOCK_RETURNS[first]["total_deductions_paise"] == 2_000
-    ws._MOCK_RETURNS[first].update({"status": "filed", "prn": "123456789012345"})
+    assert again == {"id": first, "status": "pending"} and stores.TDS_RETURNS[first]["ca_approved_by"] is None and stores.TDS_RETURNS[first]["total_deductions_paise"] == 2_000
+    stores.TDS_RETURNS[first].update({"status": "filed", "prn": "123456789012345"})
     figures["tax"] = 3_000
     with pytest.raises(HTTPException) as refused:
         _build()
-    assert refused.value.status_code == 409 and "has already been filed (PRN 123456789012345)" in refused.value.detail and ws._MOCK_RETURNS[first]["total_deductions_paise"] == 2_000
+    assert refused.value.status_code == 409 and "has already been filed (PRN 123456789012345)" in refused.value.detail and stores.TDS_RETURNS[first]["total_deductions_paise"] == 2_000
 
 
 def test_the_salary_statement_asks_payrolls_permission_and_the_others_do_not(world):
@@ -79,7 +80,7 @@ def test_the_salary_statement_asks_payrolls_permission_and_the_others_do_not(wor
     no_payroll = {**PARTNER, "role": "Executive"}
     with pytest.raises(HTTPException) as refused:
         _build("24Q", no_payroll)
-    assert refused.value.status_code == 403 and "lists every employee's pay" in refused.value.detail and not asked and not ws._MOCK_RETURNS
+    assert refused.value.status_code == 403 and "lists every employee's pay" in refused.value.detail and not asked and not stores.TDS_RETURNS
     assert _build("26Q", no_payroll)["saved"]["id"]
 
 
@@ -97,7 +98,7 @@ def test_a_deductor_nobody_recorded_is_named_and_nothing_is_built_or_kept(world,
     monkeypatch.setattr(real, "deductor_for", _THE_REAL_ONE)
     with pytest.raises(HTTPException) as refused:
         _build()
-    assert refused.value.status_code == 422 and "TAN" in refused.value.detail and not asked and not ws._MOCK_RETURNS
+    assert refused.value.status_code == 422 and "TAN" in refused.value.detail and not asked and not stores.TDS_RETURNS
     assert _build(tan="MUMA12345B")["saved"]["id"] and asked[0][-1] == "MUMA12345B"
 
 
@@ -119,7 +120,7 @@ def test_another_clients_quarter_is_refused_before_anything_is_built(world, monk
     monkeypatch.setattr(ws, "assert_client_access", not_yours)
     with pytest.raises(HTTPException):
         _build()
-    assert not asked and not ws._MOCK_RETURNS
+    assert not asked and not stores.TDS_RETURNS
 
 
 def test_what_the_books_refuse_is_said_and_nothing_is_kept(world, monkeypatch):
@@ -128,4 +129,4 @@ def test_what_the_books_refuse_is_said_and_nothing_is_kept(world, monkeypatch):
     monkeypatch.setattr(ws.tds_return_service, "statement_from_books", refuse)
     with pytest.raises(HTTPException) as refused:
         _build()
-    assert (refused.value.status_code, refused.value.detail) == (422, "Q5 is not a quarter.") and not ws._MOCK_RETURNS
+    assert (refused.value.status_code, refused.value.detail) == (422, "Q5 is not a quarter.") and not stores.TDS_RETURNS

@@ -44,14 +44,7 @@ _logger = logging.getLogger("caflow.engagement_letters")
 router = APIRouter(prefix="/api/engagement-letters", tags=["engagement-letters"])
 
 
-# ─── In-memory mock stores ────────────────────────────────────────────────────
-
-_MOCK_TEMPLATES:   list[dict] = []
-_MOCK_ENGAGEMENTS: list[dict] = []
-_MOCK_EVENTS:      list[dict] = []
-
-
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 
 
 # ── Client-assignment scope (M2) ──────────────────────────────────────────────
@@ -84,10 +77,6 @@ def _engagement_owner(db, current_user: dict, engagement_id: str) -> tuple[bool,
     pre-client engagement in the firm.
     """
     firm_id = current_user["firm_id"]
-    if not db:
-        eng = next((e for e in _MOCK_ENGAGEMENTS
-                    if e.get("id") == engagement_id and e.get("firm_id") == firm_id), None)
-        return (eng is not None, eng.get("client_id") if eng else None)
     rows = (db.table("engagements").select("client_id, lead_id")
             .eq("id", engagement_id).eq("firm_id", firm_id)
             .limit(1).execute().data) or []
@@ -483,7 +472,7 @@ def _numbering_db(request_db):
     letters, so once the database hides another client's letters (migration 529) the next number was one already used,
     the insert failed on the index, and it failed every time: the Manager could not raise a letter again. The route has
     authorised the caller and the client already, and what comes back is a number, so the read uses the privileged
-    client. Without one (mock mode, a test double) the caller's own client is the only one there is.
+    client. Without one (a test double) the caller's own client is the only one there is.
     """
     if not request_db:
         return None
@@ -493,9 +482,6 @@ def _numbering_db(request_db):
 def _next_engagement_no(db, firm_id: str) -> str:
     """Generate sequential engagement number like EL-2026-0001."""
     year = ist_today().year
-    if not db:
-        n = len(_MOCK_ENGAGEMENTS) + 1
-        return f"EL-{year}-{n:04d}"
     res = (
         db.table("engagements")
         .select("engagement_number")
@@ -571,13 +557,10 @@ def _seed_default_templates(db, firm_id: str, created_by: Optional[str]) -> list
             "updated_at":   now,
         }
         seeded.append(row)
-    if not db:
-        _MOCK_TEMPLATES.extend(seeded)
-    else:
-        try:
-            privileged_for(db).table("engagement_templates").insert(seeded).execute()
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="engagement.template_seed", firm_id=firm_id)
+    try:
+        privileged_for(db).table("engagement_templates").insert(seeded).execute()
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="engagement.template_seed", firm_id=firm_id)
     return seeded
 
 
@@ -596,13 +579,10 @@ def _log_engagement_event(
         "metadata":       metadata,
         "created_at":     now,
     }
-    if not db:
-        _MOCK_EVENTS.append(event_row)
-    else:
-        try:
-            privileged_for(db).table("engagement_events").insert(event_row).execute()
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="engagement.event_log", firm_id=firm_id, engagement_id=engagement_id, event_type=event_type)
+    try:
+        privileged_for(db).table("engagement_events").insert(event_row).execute()
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="engagement.event_log", firm_id=firm_id, engagement_id=engagement_id, event_type=event_type)
 
 
 # ─── Engagement letter email delivery ─────────────────────────────────────────
@@ -656,14 +636,14 @@ def _resolve_recipient_email(db, eng: dict, override: Optional[str]) -> Optional
         return override.strip()
     if eng.get("recipient_email"):
         return eng["recipient_email"]
-    if db and eng.get("lead_id"):
+    if eng.get("lead_id"):
         try:
             r = db.table("leads").select("email").eq("id", eng["lead_id"]).maybe_single().execute()
             if r.data and r.data.get("email"):
                 return r.data["email"]
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="engagement.recipient_lead_read", engagement_id=eng.get("id"), lead_id=eng.get("lead_id"))
-    if db and eng.get("client_id"):
+    if eng.get("client_id"):
         try:
             r = db.table("clients").select("email").eq("id", eng["client_id"]).maybe_single().execute()
             if r.data and r.data.get("email"):
@@ -683,8 +663,6 @@ def _firm_sender(db, firm_id: str) -> tuple[Optional[str], Optional[str]]:
     in migration 003); a read that fails or a blank value is None, and the mail
     then goes as it always did rather than failing over a header.
     """
-    if not db:
-        return None, None
     try:
         r = db.table("firms").select("name, email").eq("id", firm_id).maybe_single().execute()
         row = r.data or {}
@@ -878,15 +856,6 @@ def list_templates(
     db = _db()
     firm_id = current_user["firm_id"]
 
-    if not db:
-        templates = [
-            t for t in _MOCK_TEMPLATES
-            if t.get("firm_id") == firm_id and not t.get("is_deleted")
-        ]
-        if not templates:
-            templates = _seed_default_templates(db, firm_id, current_user.get("auth_user_id"))
-        return api_response(True, {"templates": templates, "total": len(templates)})
-
     try:
         res = (
             db.table("engagement_templates")
@@ -937,9 +906,6 @@ def create_template(
         "created_at":   now,
         "updated_at":   now,
     }
-    if not db:
-        _MOCK_TEMPLATES.append(row)
-        return api_response(True, {"template": row})
 
     try:
         res = privileged_for(db).table("engagement_templates").insert(row).execute()
@@ -965,17 +931,6 @@ def get_template(
     """Get a single engagement letter template."""
     db = _db()
     firm_id = current_user["firm_id"]
-
-    if not db:
-        tmpl = next(
-            (t for t in _MOCK_TEMPLATES
-             if t["id"] == template_id and t.get("firm_id") == firm_id
-             and not t.get("is_deleted")),
-            None,
-        )
-        if not tmpl:
-            raise HTTPException(status_code=404, detail="Template not found")
-        return api_response(True, {"template": tmpl})
 
     try:
         res = (
@@ -1010,20 +965,6 @@ def update_template(
     if not updates:
         raise HTTPException(status_code=422, detail="No fields to update")
     updates["updated_at"] = now
-
-    if not db:
-        tmpl = next(
-            (t for t in _MOCK_TEMPLATES
-             if t["id"] == template_id and t.get("firm_id") == firm_id
-             and not t.get("is_deleted")),
-            None,
-        )
-        if not tmpl:
-            raise HTTPException(status_code=404, detail="Template not found")
-        old_version = tmpl.get("version", 1)
-        tmpl.update(updates)
-        tmpl["version"] = old_version + 1
-        return api_response(True, {"template": tmpl})
 
     # Fetch existing for version bump
     try:
@@ -1074,19 +1015,6 @@ def delete_template(
     db = _db()
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
-
-    if not db:
-        tmpl = next(
-            (t for t in _MOCK_TEMPLATES
-             if t["id"] == template_id and t.get("firm_id") == firm_id
-             and not t.get("is_deleted")),
-            None,
-        )
-        if not tmpl:
-            raise HTTPException(status_code=404, detail="Template not found")
-        tmpl["is_deleted"] = True
-        tmpl["updated_at"] = now
-        return api_response(True, {"message": "Template deleted", "template_id": template_id})
 
     try:
         existing_res = (
@@ -1140,20 +1068,6 @@ def list_engagements(
     db = _db()
     firm_id = current_user["firm_id"]
 
-    if not db:
-        result = [
-            e for e in _MOCK_ENGAGEMENTS
-            if e.get("firm_id") == firm_id and not e.get("is_deleted")
-        ]
-        if lead_id:
-            result = [e for e in result if e.get("lead_id") == lead_id]
-        if client_id:
-            result = [e for e in result if e.get("client_id") == client_id]
-        else:
-            result = filter_by_client_or_lead(current_user, result, db)
-        result = _presented_and_filtered(result, status)
-        return api_response(True, {"engagements": result, "total": len(result)})
-
     try:
         q = (
             db.table("engagements")
@@ -1197,7 +1111,7 @@ def create_engagement(
     # renders client_name/pan/gstin) could be created against another firm's
     # real client or lead by supplying/guessing its id.
     assert_client_access(current_user, body.client_id)
-    if body.lead_id and db:
+    if body.lead_id:
         from services import named_row_ownership
         named_row_ownership.lead_is_the_firms(db, firm_id, body.lead_id)
         assert_lead_access(current_user, body.lead_id, db, detail="That lead was not found.")
@@ -1209,27 +1123,19 @@ def create_engagement(
     # Resolve template content if template_id provided
     content = ""
     if body.template_id:
-        if not db:
-            tmpl = next(
-                (t for t in _MOCK_TEMPLATES
-                 if t["id"] == body.template_id and t.get("firm_id") == firm_id
-                 and not t.get("is_deleted")),
-                None,
+        try:
+            tmpl_res = (
+                db.table("engagement_templates")
+                .select("content")
+                .eq("id", body.template_id)
+                .eq("firm_id", firm_id)
+                .eq("is_deleted", False)
+                .single()
+                .execute()
             )
-        else:
-            try:
-                tmpl_res = (
-                    db.table("engagement_templates")
-                    .select("content")
-                    .eq("id", body.template_id)
-                    .eq("firm_id", firm_id)
-                    .eq("is_deleted", False)
-                    .single()
-                    .execute()
-                )
-                tmpl = tmpl_res.data
-            except Exception:
-                tmpl = None
+            tmpl = tmpl_res.data
+        except Exception:
+            tmpl = None
         if tmpl:
             content = tmpl.get("content", "")
 
@@ -1266,14 +1172,6 @@ def create_engagement(
         "updated_at":        now,
     }
 
-    if not db:
-        _MOCK_ENGAGEMENTS.append(row)
-        _log_engagement_event(db, engagement_id, firm_id, "created",
-                              current_user.get("auth_user_id"))
-        # Objective 1: creating a letter advances the linked lead to "Engagement Drafted".
-        _advance_lead(row.get("lead_id"), firm_id, "Engagement Drafted", current_user)
-        return api_response(True, {"engagement": row})
-
     try:
         res = privileged_for(db).table("engagements").insert(row).execute()
         created = (res.data or [row])[0]
@@ -1297,8 +1195,6 @@ def create_engagement(
 
 
 def _letter_of_proposal(db, firm_id: str, proposal_id: str) -> Optional[dict]:
-    if not db:
-        return next((e for e in _MOCK_ENGAGEMENTS if e.get("proposal_id") == proposal_id and not e.get("is_deleted")), None)
     rows = (db.table("engagements").select("*").eq("firm_id", firm_id).eq("proposal_id", proposal_id).eq("is_deleted", False).limit(1).execute().data or [])
     return rows[0] if rows else None
 
@@ -1306,8 +1202,6 @@ def _letter_of_proposal(db, firm_id: str, proposal_id: str) -> Optional[dict]:
 def _template_text(db, firm_id: str, template_id: Optional[str]) -> Optional[str]:
     if not template_id:
         return None
-    if not db:
-        return next((t.get("content") for t in _MOCK_TEMPLATES if t["id"] == template_id and t.get("firm_id") == firm_id), None)
     rows = db.table("engagement_templates").select("content").eq("id", template_id).eq("firm_id", firm_id).eq("is_deleted", False).limit(1).execute().data or []
     return rows[0].get("content") if rows else None
 
@@ -1318,7 +1212,7 @@ def write_letter_from_proposal(proposal: dict, actor: dict) -> dict:
     back. It is a DRAFT: the CA reads it, generates it and sends it for signature as any other.
 
     With the server's own client, because the client accepting through a link is nobody signed in; every row is of the proposal's own firm."""
-    db = db_provider.service_db_or_none()
+    db = db_provider.service_db()
     firm_id, accepted = proposal["firm_id"], proposal.get("accepted_option") or {}
     there = _letter_of_proposal(db, firm_id, proposal["id"])
     if there:
@@ -1334,9 +1228,6 @@ def write_letter_from_proposal(proposal: dict, actor: dict) -> dict:
     }
     for attempt in (1, 2):
         row["engagement_number"] = _next_engagement_no(_numbering_db(db), firm_id)
-        if not db:
-            _MOCK_ENGAGEMENTS.append(row)
-            break
         try:
             row = (privileged_for(db).table("engagements").insert(row).execute().data or [row])[0]
             break
@@ -1362,18 +1253,6 @@ def get_engagement(
     db = _db()
     _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
-
-    if not db:
-        eng = next(
-            (e for e in _MOCK_ENGAGEMENTS
-             if e["id"] == engagement_id and e.get("firm_id") == firm_id
-             and not e.get("is_deleted")),
-            None,
-        )
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        events = [ev for ev in _MOCK_EVENTS if ev.get("engagement_id") == engagement_id]
-        return api_response(True, {"engagement": expiry.present(eng), "events": events})
 
     try:
         eng_res = (
@@ -1431,24 +1310,6 @@ def update_engagement(
     # The order of the two dates is judged on what the letter WOULD hold: the model sees only what was sent, so a PATCH of one date is compared with the stored other.
     touches_dates = "start_date" in updates or "expiry_date" in updates
 
-    if not db:
-        eng = next(
-            (e for e in _MOCK_ENGAGEMENTS
-             if e["id"] == engagement_id and e.get("firm_id") == firm_id),
-            None,
-        )
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] != "Draft":
-            raise HTTPException(status_code=409,
-                                detail=f"Cannot update engagement in '{eng['status']}' status. Only Draft engagements can be updated.")
-        if touches_dates and _lapses_before_it_starts(updates.get("start_date", eng.get("start_date")), updates.get("expiry_date", eng.get("expiry_date"))):
-            raise HTTPException(status_code=422, detail=_LAPSE_SENTENCE)
-        eng.update(updates)
-        _log_engagement_event(db, engagement_id, firm_id, "updated",
-                              current_user.get("auth_user_id"))
-        return api_response(True, {"engagement": eng})
-
     try:
         existing_res = (
             db.table("engagements")
@@ -1502,38 +1363,6 @@ def generate_engagement(
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
     today = ist_today().isoformat()
-
-    if not db:
-        eng = next(
-            (e for e in _MOCK_ENGAGEMENTS
-             if e["id"] == engagement_id and e.get("firm_id") == firm_id),
-            None,
-        )
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] != "Draft":
-            raise HTTPException(status_code=409,
-                                detail=f"Cannot generate: engagement is '{eng['status']}', expected 'Draft'.")
-        fields = {
-            "client_name":      eng.get("recipient_name") or "Client",
-            "client_pan":       "",
-            "client_gstin":     "",
-            "firm_name":        _firm_name(db, firm_id),
-            # current_user has no "name" key (core/auth.py builds "full_name")
-            # — reading "name" was always None and fell through to the raw
-            # login email, which is what the client's own sign-off showed.
-            "partner_name":     current_user.get("full_name") or current_user.get("email") or "Partner",
-            "engagement_fee":   _format_fee(int(eng.get("fee_amount_paise") or 0)),
-            "engagement_date":  _display_date(today),
-            "start_date":       _display_date(eng.get("start_date") or today),
-        }
-        rendered = _render_merge_fields(eng.get("content", ""), fields)
-        eng["content"] = rendered
-        eng["status"] = "Generated"
-        eng["updated_at"] = now
-        _log_engagement_event(db, engagement_id, firm_id, "generated",
-                              current_user.get("auth_user_id"))
-        return api_response(True, {"engagement": eng, "rendered_content": rendered})
 
     try:
         eng_res = (
@@ -1649,29 +1478,6 @@ def send_engagement(
 
     _VALID_SEND_STATUSES = {"Draft", "Generated"}
 
-    if not db:
-        # Mock mode (no Supabase configured — local/dev/tests): record the status
-        # transition only. Real email delivery requires the DB-backed path below.
-        eng = next(
-            (e for e in _MOCK_ENGAGEMENTS
-             if e["id"] == engagement_id and e.get("firm_id") == firm_id),
-            None,
-        )
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] not in _VALID_SEND_STATUSES:
-            raise HTTPException(status_code=409,
-                                detail=f"Cannot send: engagement is '{eng['status']}'. Expected one of: {sorted(_VALID_SEND_STATUSES)}.")
-        eng["status"] = "Sent"
-        eng["sent_at"] = now
-        eng["last_sent_at"] = now
-        eng["updated_at"] = now
-        _log_engagement_event(db, engagement_id, firm_id, "sent",
-                              current_user.get("auth_user_id"))
-        # Objective 1: sending a letter advances the linked lead to "Engagement Sent".
-        _advance_lead(eng.get("lead_id"), firm_id, "Engagement Sent", current_user)
-        return api_response(True, {"engagement": eng})
-
     try:
         eng_res = (
             db.table("engagements")
@@ -1747,27 +1553,8 @@ def resend_engagement(
     db = _db()
     _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
-    now = datetime.now(timezone.utc).isoformat()
     override = body.to_email if body else None
     force = bool(body.force) if body else False
-
-    if not db:
-        eng = next((e for e in _MOCK_ENGAGEMENTS
-                    if e["id"] == engagement_id and e.get("firm_id") == firm_id
-                    and not e.get("is_deleted")), None)
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] not in _RESENDABLE:
-            raise HTTPException(status_code=409,
-                                detail=f"Cannot resend: engagement is '{eng['status']}'. Only sent letters awaiting signature can be resent.")
-        eng["last_sent_at"] = now
-        eng["resend_count"] = int(eng.get("resend_count") or 0) + 1
-        eng["updated_at"] = now
-        _log_engagement_event(db, engagement_id, firm_id, "resent",
-                              current_user.get("auth_user_id"),
-                              {"to": override or eng.get("recipient_email"),
-                               "resend_count": eng["resend_count"]})
-        return api_response(True, {"engagement": eng})
 
     eng = _load_engagement(db, engagement_id, firm_id)
     if not eng or eng.get("is_deleted"):
@@ -1811,18 +1598,6 @@ def change_recipient(
         _ve(new_email, check_deliverability=False)
     except Exception as _cause:
         raise HTTPException(status_code=422, detail=f"Invalid email address: {new_email}") from _cause
-
-    if not db:
-        eng = next((e for e in _MOCK_ENGAGEMENTS
-                    if e["id"] == engagement_id and e.get("firm_id") == firm_id
-                    and not e.get("is_deleted")), None)
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        eng["recipient_email"] = new_email
-        eng["updated_at"] = now
-        _log_engagement_event(db, engagement_id, firm_id, "recipient_changed",
-                              current_user.get("auth_user_id"), {"to": new_email})
-        return api_response(True, {"engagement": eng})
 
     eng = _load_engagement(db, engagement_id, firm_id)
     if not eng or eng.get("is_deleted"):
@@ -1884,21 +1659,6 @@ def regenerate_link(
     force = bool(body.force) if body else False
     new_token, new_stored = sign_token_form.new_token()
 
-    if not db:
-        eng = next((e for e in _MOCK_ENGAGEMENTS
-                    if e["id"] == engagement_id and e.get("firm_id") == firm_id
-                    and not e.get("is_deleted")), None)
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] not in _RESENDABLE:
-            raise HTTPException(status_code=409,
-                                detail=f"Cannot regenerate the link for a '{eng['status']}' letter.")
-        eng["sign_token"] = new_stored
-        eng["updated_at"] = now
-        _log_engagement_event(db, engagement_id, firm_id, "link_regenerated",
-                              current_user.get("auth_user_id"))
-        return api_response(True, {"engagement": eng, "sign_url": _build_sign_url(new_token)})
-
     eng = _load_engagement(db, engagement_id, firm_id)
     if not eng or eng.get("is_deleted"):
         raise HTTPException(status_code=404, detail="Engagement not found")
@@ -1954,12 +1714,7 @@ def download_engagement_pdf(
     db = _db()
     _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
-    if not db:
-        eng = next((e for e in _MOCK_ENGAGEMENTS
-                    if e["id"] == engagement_id and e.get("firm_id") == firm_id
-                    and not e.get("is_deleted")), None)
-    else:
-        eng = _load_engagement(db, engagement_id, firm_id)
+    eng = _load_engagement(db, engagement_id, firm_id)
     if not eng or eng.get("is_deleted"):
         raise HTTPException(status_code=404, detail="Engagement not found")
 
@@ -1991,29 +1746,6 @@ def sign_engagement(
     now = datetime.now(timezone.utc).isoformat()
 
     _VALID_SIGN_STATUSES = {"Sent", "Viewed"}
-
-    if not db:
-        eng = next(
-            (e for e in _MOCK_ENGAGEMENTS
-             if e["id"] == engagement_id and e.get("firm_id") == firm_id),
-            None,
-        )
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] not in _VALID_SIGN_STATUSES:
-            raise HTTPException(status_code=409,
-                                detail=f"Cannot sign: engagement is '{eng['status']}'. Expected one of: {sorted(_VALID_SIGN_STATUSES)}.")
-        eng["status"] = "Signed"
-        eng["signed_at"] = now
-        eng["updated_at"] = now
-        if body.signed_pdf_url:
-            eng["signed_pdf_url"] = body.signed_pdf_url
-        _log_engagement_event(db, engagement_id, firm_id, "signed",
-                              current_user.get("auth_user_id"),
-                              {"signed_pdf_url": body.signed_pdf_url})
-        # Objective 1: signing a letter advances the linked lead to "Engagement Signed".
-        _advance_lead(eng.get("lead_id"), firm_id, "Engagement Signed", current_user)
-        return api_response(True, {"engagement": eng, "started": []})
 
     try:
         eng_res = (
@@ -2078,29 +1810,6 @@ def reject_engagement(
 
     _VALID_REJECT_STATUSES = {"Sent", "Viewed"}
 
-    if not db:
-        eng = next(
-            (e for e in _MOCK_ENGAGEMENTS
-             if e["id"] == engagement_id and e.get("firm_id") == firm_id),
-            None,
-        )
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] not in _VALID_REJECT_STATUSES:
-            raise HTTPException(status_code=409,
-                                detail=f"Cannot reject: engagement is '{eng['status']}'. Expected one of: {sorted(_VALID_REJECT_STATUSES)}.")
-        eng["status"] = "Rejected"
-        eng["rejected_at"] = now
-        eng["updated_at"] = now
-        if body.rejection_notes:
-            eng["rejection_notes"] = body.rejection_notes
-        _log_engagement_event(db, engagement_id, firm_id, "rejected",
-                              current_user.get("auth_user_id"),
-                              {"rejection_notes": body.rejection_notes})
-        # A rejected letter must not orphan the lead — revert it to an active stage.
-        _revert_lead(eng.get("lead_id"), firm_id, current_user)
-        return api_response(True, {"engagement": eng})
-
     try:
         eng_res = (
             db.table("engagements")
@@ -2162,27 +1871,6 @@ def delete_engagement(
     of = _assert_engagement_scope(db, current_user, engagement_id)
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
-
-    if not db:
-        eng = next(
-            (e for e in _MOCK_ENGAGEMENTS
-             if e["id"] == engagement_id and e.get("firm_id") == firm_id
-             and not e.get("is_deleted")),
-            None,
-        )
-        if not eng:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        if eng["status"] == "Signed":
-            raise HTTPException(status_code=409,
-                                detail="Cannot delete a signed engagement letter. It is the binding mandate for this client.")
-        eng["is_deleted"] = True
-        eng["updated_at"] = now
-        _log_engagement_event(db, engagement_id, firm_id, "deleted",
-                              current_user.get("auth_user_id"),
-                              {"prior_status": eng.get("status")})
-        # Discarding a letter must not orphan the lead — revert it to an active stage.
-        _revert_lead(eng.get("lead_id"), firm_id, current_user)
-        return api_response(True, {"message": "Engagement deleted", "engagement_id": engagement_id})
 
     try:
         eng_res = (

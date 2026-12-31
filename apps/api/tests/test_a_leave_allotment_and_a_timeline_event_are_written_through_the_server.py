@@ -29,6 +29,7 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
+from tests import stores
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_direct_write_tables_are_role_guarded import WEB, _chains, _strip_comments  # noqa: E402
@@ -127,7 +128,6 @@ class _Db:
 def leave(monkeypatch):
     from routers import payroll
     from core import authz
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: True)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {"C-MINE"})
     audit = []
@@ -141,8 +141,9 @@ def _body(**kw):
     return LeaveBalanceIn(**{"employee_id": "E1", "year": 2026, "casual_leave_balance": 12, **kw})
 
 
-def test_a_row_of_three_empty_boxes_is_refused(leave):
+def test_a_row_of_three_empty_boxes_is_refused(leave, monkeypatch):
     payroll, _ = leave
+    monkeypatch.setattr(payroll, "_db", lambda: _Db(payroll_employees=[{"client_id": "C-MINE"}], leave_balances=[]))
     body = _body(casual_leave_balance=None)
     with pytest.raises(HTTPException) as e:
         payroll.put_leave_balance(body, USER)
@@ -222,14 +223,12 @@ def feed(monkeypatch):
     from core import authz
     import services.timeline_service as ts
     from repositories.client_repository import client_repo
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: True)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {"C-MINE"})
     monkeypatch.setattr(client_repo, "find_by_id", lambda cid, firm_id=None: {"id": cid} if cid == "C-MINE" else None)
-    monkeypatch.setattr(ts, "_USE_MOCK", True)
-    ts.MOCK_TIMELINE_EVENTS.clear()
+    stores.CLIENT_TIMELINE_EVENTS.clear()
     yield ts
-    ts.MOCK_TIMELINE_EVENTS.clear()
+    stores.CLIENT_TIMELINE_EVENTS.clear()
 
 
 def test_the_event_names_the_signed_in_person_and_the_callers_firm(feed):
@@ -238,7 +237,7 @@ def test_the_event_names_the_signed_in_person_and_the_callers_firm(feed):
     event = res["data"]
     assert event["firm_id"] == FIRM and event["actor_type"] == "user"
     assert event["actor_id"] == "auth-1" and event["actor_name"] == "Maya"
-    assert event["is_pinned"] is False and feed.MOCK_TIMELINE_EVENTS == [event]
+    assert event["is_pinned"] is False and [e["id"] for e in stores.CLIENT_TIMELINE_EVENTS] == [event["id"]]
 
 
 def test_the_name_falls_back_to_the_email(feed):
@@ -260,7 +259,7 @@ def test_a_client_the_caller_may_not_act_on_answers_as_a_missing_one(feed):
     unassigned = _detail(lambda: timeline.write_timeline_event(_event(client_id="C-OTHER"), USER))
     missing = _detail(lambda: timeline.write_timeline_event(_event(client_id="C-NONE"), USER))
     assert unassigned == missing == (404, "Client not found")
-    assert feed.MOCK_TIMELINE_EVENTS == []
+    assert list(stores.CLIENT_TIMELINE_EVENTS) == []
 
 
 @pytest.mark.parametrize("url,ok", [("/clients/1/documents", True), ("/", True), ("//evil.example", False),
@@ -315,7 +314,6 @@ class _Insert:
 def _service(monkeypatch, fail=False):
     import services.timeline_service as ts
     sink: list = []
-    monkeypatch.setattr(ts, "_USE_MOCK", False)
     monkeypatch.setattr(ts, "_write_db", lambda: _Insert(sink, fail))
     return ts.timeline_service, sink
 

@@ -196,8 +196,3 @@ def test_a_breakdown_without_a_client_is_refused():
         svc.breakdown(None, "f1", "c1", "")
 
 
-def test_mock_mode_answers_an_empty_breakdown_rather_than_inventing_one():
-    from services import party_ledger_service as svc
-    out = svc.breakdown(None, "f1", "c1", "acct", as_of="2026-06-30")
-    assert out["rows"] == [] and out["total_paise"] == 0
-    assert out["as_of"] == "2026-06-30"

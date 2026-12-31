@@ -19,6 +19,7 @@ from fastapi import HTTPException
 import routers.year_end as ye
 import routers.year_end_notes as yen
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -43,8 +44,8 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    ye._MOCK_ENGAGEMENTS.clear()
-    yen._MOCK_NOTES.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
+    stores.YEAR_END_NOTES.clear()
 
 
 def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
@@ -53,7 +54,7 @@ def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
         "financial_year": "2024-25", "fy_start": "2024-04-01",
         "fy_end": "2025-03-31", "status": "draft", **extra,
     }
-    ye._MOCK_ENGAGEMENTS[engagement_id] = row
+    stores.YEAR_END_ENGAGEMENTS[engagement_id] = row
     return row
 
 
@@ -63,7 +64,7 @@ def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
 
 def test_listing_notes_for_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yen._MOCK_NOTES["E-THEIRS"] = [{"id": "n1", "engagement_id": "E-THEIRS"}]
+    stores.YEAR_END_NOTES["E-THEIRS"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-THEIRS"}]
     with pytest.raises(HTTPException) as exc:
         yen.list_notes("E-THEIRS", current_user=EXEC_USER)
     assert exc.value.status_code == 404
@@ -71,7 +72,7 @@ def test_listing_notes_for_a_hidden_clients_engagement_is_refused(deny):
 
 def test_listing_notes_for_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yen._MOCK_NOTES["E-MINE"] = [{"id": "n1", "engagement_id": "E-MINE"}]
+    stores.YEAR_END_NOTES["E-MINE"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-MINE"}]
     resp = yen.list_notes("E-MINE", current_user=EXEC_USER)
     assert len(resp["data"]) == 1
 
@@ -85,7 +86,7 @@ def test_generating_notes_for_a_hidden_clients_engagement_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         yen.generate_notes("E-THEIRS", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert "E-THEIRS" not in yen._MOCK_NOTES
+    assert "E-THEIRS" not in stores.YEAR_END_NOTES
 
 
 def test_generating_notes_for_an_own_clients_engagement_is_allowed(deny):
@@ -113,7 +114,7 @@ def test_generating_notes_on_a_hidden_clients_locked_engagement_is_404_not_403(d
 
 def test_getting_a_note_on_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yen._MOCK_NOTES["E-THEIRS"] = [{"id": "n1", "engagement_id": "E-THEIRS"}]
+    stores.YEAR_END_NOTES["E-THEIRS"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-THEIRS"}]
     with pytest.raises(HTTPException) as exc:
         yen.get_note("E-THEIRS", "n1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
@@ -121,7 +122,7 @@ def test_getting_a_note_on_a_hidden_clients_engagement_is_refused(deny):
 
 def test_getting_a_note_on_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yen._MOCK_NOTES["E-MINE"] = [{"id": "n1", "engagement_id": "E-MINE"}]
+    stores.YEAR_END_NOTES["E-MINE"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-MINE"}]
     resp = yen.get_note("E-MINE", "n1", current_user=EXEC_USER)
     assert resp["data"]["id"] == "n1"
 
@@ -132,17 +133,17 @@ def test_getting_a_note_on_an_own_clients_engagement_is_allowed(deny):
 
 def test_updating_a_note_on_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yen._MOCK_NOTES["E-THEIRS"] = [{"id": "n1", "engagement_id": "E-THEIRS", "title": "old"}]
+    stores.YEAR_END_NOTES["E-THEIRS"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-THEIRS", "title": "old"}]
     with pytest.raises(HTTPException) as exc:
         yen.update_note("E-THEIRS", "n1", yen.NoteUpdateIn(title="new"),
                          current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert yen._MOCK_NOTES["E-THEIRS"][0]["title"] == "old"
+    assert stores.YEAR_END_NOTES["E-THEIRS"][0]["title"] == "old"
 
 
 def test_updating_a_note_on_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yen._MOCK_NOTES["E-MINE"] = [{"id": "n1", "engagement_id": "E-MINE", "title": "old"}]
+    stores.YEAR_END_NOTES["E-MINE"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-MINE", "title": "old"}]
     resp = yen.update_note("E-MINE", "n1", yen.NoteUpdateIn(title="new"),
                             current_user=MANAGER_USER)
     assert resp["data"]["title"] == "new"
@@ -154,16 +155,16 @@ def test_updating_a_note_on_an_own_clients_engagement_is_allowed(deny):
 
 def test_locking_a_note_on_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yen._MOCK_NOTES["E-THEIRS"] = [{"id": "n1", "engagement_id": "E-THEIRS", "is_locked": False}]
+    stores.YEAR_END_NOTES["E-THEIRS"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-THEIRS", "is_locked": False}]
     with pytest.raises(HTTPException) as exc:
         yen.lock_note("E-THEIRS", "n1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert yen._MOCK_NOTES["E-THEIRS"][0]["is_locked"] is False
+    assert stores.YEAR_END_NOTES["E-THEIRS"][0]["is_locked"] is False
 
 
 def test_locking_a_note_on_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yen._MOCK_NOTES["E-MINE"] = [{"id": "n1", "engagement_id": "E-MINE", "is_locked": False}]
+    stores.YEAR_END_NOTES["E-MINE"] = [{"id": "n1", "firm_id": EXEC_USER["firm_id"], "engagement_id": "E-MINE", "is_locked": False}]
     resp = yen.lock_note("E-MINE", "n1", current_user=MANAGER_USER)
     assert resp["data"]["is_locked"] is True
 

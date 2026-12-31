@@ -84,10 +84,7 @@ CALLER = {"id": "u1", "firm_id": "f1", "role": "Partner", "auth_user_id": "a1", 
 
 @pytest.fixture(autouse=True)
 def _clean():
-    from services import income_tax_worksheet_service as svc
-    svc._reset_mock_state()
     yield
-    svc._reset_mock_state()
 
 
 def _put(monkeypatch, kind, payload, fy=FY):

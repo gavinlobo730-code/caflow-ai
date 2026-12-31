@@ -390,6 +390,8 @@ from fastapi.testclient import TestClient                    # noqa: E402
 import routers.price_lists as door                           # noqa: E402
 from core.auth import get_current_user                       # noqa: E402
 
+ITS_CLIENTS = {FIRM: [CLI]}
+
 REVIEWER = {**CALLER, "role": "Reviewer"}
 
 

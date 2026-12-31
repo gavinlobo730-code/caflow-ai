@@ -10,12 +10,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from routers.service_catalogue import router as sc_router, MOCK_SERVICES
-from routers.firm_hsn_library import MOCK_LIBRARY
+from routers.service_catalogue import router as sc_router
 from core.auth import get_current_user
+from tests import stores
 
 USER = {"id": "u-1", "firm_id": "firm-sc-1", "role": "Partner"}
 CLIENT_A = "client-a-1"
+ITS_CLIENTS = {"firm-sc-1": [CLIENT_A]}
 
 
 @pytest.fixture
@@ -28,15 +29,15 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_store():
-    MOCK_SERVICES.clear()
-    MOCK_LIBRARY.clear()
+    stores.SERVICE_CATALOGUE.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
     yield
-    MOCK_SERVICES.clear()
-    MOCK_LIBRARY.clear()
+    stores.SERVICE_CATALOGUE.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
 
 
 def _seed_hsn(hsn_code: str, firm_id: str = USER["firm_id"]):
-    MOCK_LIBRARY.append({
+    stores.FIRM_HSN_LIBRARY.append({
         "id": f"lib-{hsn_code}", "firm_id": firm_id, "hsn_code": hsn_code,
         "description": "seeded for test", "hsn_type": "services",
         "gst_rate_pct": 18.0, "is_active": True, "source": "manual",
@@ -96,7 +97,7 @@ def test_bulk_create_duplicate_name_within_batch(client):
 def test_bulk_create_duplicate_name_against_existing_row(client):
     # Seed an existing active service directly, then try to bulk-import a
     # name that collides with it.
-    MOCK_SERVICES.append({
+    stores.SERVICE_CATALOGUE.append({
         "id": "existing-1", "firm_id": USER["firm_id"], "client_id": CLIENT_A,
         "name": "Bookkeeping", "is_active": True,
     })

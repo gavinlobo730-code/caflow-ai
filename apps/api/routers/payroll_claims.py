@@ -24,7 +24,7 @@ from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 router = APIRouter(prefix="/api/payroll/claims", tags=["payroll"])
 
 
@@ -66,17 +66,15 @@ class FlexiblePlanIn(FlexibleChoiceIn):
 
 
 def _readable(current_user: dict, client_id: str):
-    """The database for a read of this client's claims, or None in mock mode. The handler has asserted the client."""
+    """The database for a read of this client's claims, or None with no database. The handler has asserted the client."""
     db = _db()
-    if db:
-        assert_practice_payroll_is_the_partners(client_id, current_user)
+    assert_practice_payroll_is_the_partners(client_id, current_user)
     return db
 
 
 def _writable(current_user: dict, client_id: str):
     db = _readable(current_user, client_id)
-    if db:
-        assert_payroll_enabled(db, current_user["firm_id"], client_id)
+    assert_payroll_enabled(db, current_user["firm_id"], client_id)
     return db
 
 
@@ -85,7 +83,7 @@ def claims_setup(client_id: str, current_user: dict = Depends(rbac("payroll", "r
     """The client's kinds of claim, with the choices and the words the screen shows."""
     assert_client_access(current_user, client_id)
     db = _readable(current_user, client_id)
-    kinds = expense_claim_service.claim_kinds(db, current_user["firm_id"], client_id) if db else []
+    kinds = expense_claim_service.claim_kinds(db, current_user["firm_id"], client_id)
     return api_response(True, {"kinds": kinds, **claims.for_the_screen()})
 
 
@@ -121,8 +119,6 @@ def list_claims(client_id: str, financial_year: Annotated[FYLabel, Query()], cur
     """The claims for money spent in the year and each person's flexible benefit. Recorded as a read of the staff's payroll records."""
     assert_client_access(current_user, client_id)
     db = _readable(current_user, client_id)
-    if not db:
-        return api_response(True, {"financial_year": financial_year, "claims": [], "plans": []})
     told = expense_claim_service.claims_of_a_year(db, current_user["firm_id"], client_id, financial_year)
     if told["claims"] or told["plans"]:
         personal_data_access.record(current_user, kind="payroll", what=f"expense claims and flexible benefits, {financial_year}", route="/api/payroll/claims", client_id=client_id,
@@ -152,8 +148,6 @@ def expense_register(client_id: str, financial_year: Annotated[FYLabel, Query()]
     """The year's paid work expenses as a file for the employer to sign: the details and the certificate the rule asks for. Recorded as a read of payroll records."""
     assert_client_access(current_user, client_id)
     db = _readable(current_user, client_id)
-    if not db:
-        return api_response(True, {"rows": 0, "file_name": "", "csv": ""})
     told = expense_claim_service.register_of_a_year(db, current_user["firm_id"], client_id, financial_year)
     if told["rows"]:
         personal_data_access.record(current_user, kind="payroll", what=f"the register of work expenses, {financial_year}", route="/api/payroll/claims/register", client_id=client_id,

@@ -28,9 +28,7 @@ class ShiftDaysIn(BaseModel):
 
 def _db():
     # The register's own door, as routers/fixed_asset_movements: every read is firm-scoped and asked of the client check first.
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The database is not configured, so shift days cannot be read or recorded.")
+    db = db_provider.service_db()
     return db
 
 

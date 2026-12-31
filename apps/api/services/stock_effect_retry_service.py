@@ -97,7 +97,7 @@ def _release(key: tuple) -> None:
 
 
 def server_db(request_db):
-    """The privileged client where there is one, the caller's own where there is not (mock mode, a test double)."""
+    """The privileged client where there is one, the caller's own where there is not (a test double)."""
     if not request_db:
         return request_db
     return db_provider.service_db_or_none() or request_db

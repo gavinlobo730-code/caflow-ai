@@ -44,30 +44,18 @@ def _account_kind(account_type: Optional[str]) -> str:
         return "expense"
     return ""
 
-#: Mock mode has no database. One dict per (firm, client) so the master screen
-#: and its tests work the way every other mock-mode master does here.
-_MOCK: dict[tuple, list[dict]] = {}
-
-
-def _mock_key(firm_id: str, client_id: str) -> tuple:
-    return (str(firm_id), str(client_id))
-
-
 # ── The master ───────────────────────────────────────────────────────────────
 
 def list_centres(db, firm_id: str, client_id: str,
                  include_retired: bool = False) -> list[dict]:
-    if db is None:
-        rows = list(_MOCK.get(_mock_key(firm_id, client_id), []))
-    else:
-        # The server's own client, naming the firm and the client: a bill, a bank line and a payroll run each name a centre under a permission of their own, and on a sign-in
-        # the table's read rule (migration 958) would answer "no such centre" to somebody who may do that work and not read the accounts.
-        rows = fetch_all(
-            lambda: privileged_for(db).table("cost_centres")
-            .select("id, firm_id, client_id, code, name, description, is_active, created_at")
-            .eq("firm_id", firm_id).eq("client_id", client_id),
-            label="cost_centre_service.list",
-        )
+    # The server's own client, naming the firm and the client: a bill, a bank line and a payroll run each name a centre under a permission of their own, and on a sign-in
+    # the table's read rule (migration 958) would answer "no such centre" to somebody who may do that work and not read the accounts.
+    rows = fetch_all(
+        lambda: privileged_for(db).table("cost_centres")
+        .select("id, firm_id, client_id, code, name, description, is_active, created_at")
+        .eq("firm_id", firm_id).eq("client_id", client_id),
+        label="cost_centre_service.list",
+    )
     if not include_retired:
         rows = [r for r in rows if r.get("is_active", True)]
     return sorted(rows, key=lambda r: (r.get("code") or ""))
@@ -93,14 +81,6 @@ def create_centre(db, firm_id: str, client_id: str, data: dict) -> dict:
         "description": description,
         "is_active": is_active,
     }
-    if db is None:
-        import uuid
-        row = {**row, "id": str(uuid.uuid4())}
-        bucket = _MOCK.setdefault(_mock_key(firm_id, client_id), [])
-        if any(r["code"] == row["code"] for r in bucket):
-            raise ValueError(f"A cost centre with code {row['code']} already exists.")
-        bucket.append(row)
-        return row
     # ⚠️ A DICT LITERAL, not `insert(row)`, although `row` holds exactly these
     # six keys two lines up. `tests/test_backend_inserts_supply_every_required_
     # column_pg` reads an insert payload as a dict LITERAL and cannot see one
@@ -136,12 +116,6 @@ def update_centre(db, firm_id: str, client_id: str, centre_id: str, data: dict) 
     if not patch:
         return {"id": centre_id}
     patch["updated_at"] = "now()"
-    if db is None:
-        for r in _MOCK.get(_mock_key(firm_id, client_id), []):
-            if r["id"] == centre_id:
-                r.update({k: v for k, v in patch.items() if k != "updated_at"})
-                return r
-        raise ValueError("No such cost centre.")
     return (privileged_for(db).table("cost_centres").update(patch)
             .eq("id", centre_id).eq("firm_id", firm_id).eq("client_id", client_id)
             .execute().data or [{"id": centre_id}])[0]
@@ -202,9 +176,6 @@ def allocation(db, firm_id: str, client_id: str, financial_year: str) -> rule.Al
     # is trivially empty and there is nothing worth querying for.
     if not centres:
         return rule.allocate([], {})
-
-    if db is None:
-        return rule.allocate([], centres)
 
     start, end = fy_bounds(financial_year)
 

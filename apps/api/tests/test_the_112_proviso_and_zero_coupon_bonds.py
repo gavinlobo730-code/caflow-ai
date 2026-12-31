@@ -16,6 +16,8 @@ from datetime import date
 
 from domain.income_tax.capital_gains_engine import compute_capital_gains
 
+ITS_CLIENTS = {"F1": ["c1"]}
+
 L = 100_000 * 100   # Rs 1 lakh in paise
 
 

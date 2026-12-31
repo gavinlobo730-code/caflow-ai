@@ -55,7 +55,6 @@ def client(monkeypatch):
         staff = [{"id": str(i), "pt_state": s} for i, s in enumerate(states)]
         from core import db_provider
         from services import client_gst_registration_service as regs
-        monkeypatch.setattr(cos, "_USE_MOCK", False)
         monkeypatch.setattr(db_provider, "service_db", lambda: _Db(staff))
 
         def _read(_q, **_k):

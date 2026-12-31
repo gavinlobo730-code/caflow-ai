@@ -20,7 +20,7 @@ from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 router = APIRouter(prefix="/api/payroll/pay-heads", tags=["payroll"])
 
 
@@ -59,12 +59,11 @@ class EndPayHeadIn(BaseModel):
 
 
 def _writable(current_user: dict, client_id: str):
-    """The database for a change to this client's payroll, or None in mock mode."""
+    """The database for a change to this client's payroll, or None with no database."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if db:
-        assert_practice_payroll_is_the_partners(client_id, current_user)
-        assert_payroll_enabled(db, current_user["firm_id"], client_id)
+    assert_practice_payroll_is_the_partners(client_id, current_user)
+    assert_payroll_enabled(db, current_user["firm_id"], client_id)
     return db
 
 
@@ -73,8 +72,6 @@ def list_pay_heads(client_id: str, current_user: dict = Depends(rbac("payroll", 
     """The client's heads, how many people have each, and what the screen says of each kind."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"heads": [], **pay_heads.for_the_screen()})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     return api_response(True, {"heads": pay_head_service.for_the_screen(db, current_user["firm_id"], client_id), **pay_heads.for_the_screen()})
 
@@ -83,8 +80,6 @@ def list_pay_heads(client_id: str, current_user: dict = Depends(rbac("payroll", 
 @audited("payroll_pay_heads", "create")
 def add_pay_head(body: PayHeadIn, current_user: dict = Depends(rbac("payroll", "write"))):
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, pay_head_service.add_head(db, firm_id=current_user["firm_id"], client_id=body.client_id, values=body.model_dump(),
                                                         user_id=current_user.get("id")))
 
@@ -93,8 +88,6 @@ def add_pay_head(body: PayHeadIn, current_user: dict = Depends(rbac("payroll", "
 @audited("payroll_pay_heads", "update")
 def change_pay_head(head_id: str, body: PayHeadIn, current_user: dict = Depends(rbac("payroll", "write"))):
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, pay_head_service.change_head(db, firm_id=current_user["firm_id"], client_id=body.client_id, head_id=head_id, values=body.model_dump(),
                                                            user_id=current_user.get("id")))
 
@@ -103,8 +96,6 @@ def change_pay_head(head_id: str, body: PayHeadIn, current_user: dict = Depends(
 @audited("payroll_pay_heads", "delete")
 def remove_pay_head(head_id: str, client_id: Annotated[str, Query()], current_user: dict = Depends(rbac("payroll", "write"))):
     db = _writable(current_user, client_id)
-    if not db:
-        return api_response(True, {"removed": 0})
     pay_head_service.remove_head(db, firm_id=current_user["firm_id"], client_id=client_id, head_id=head_id)
     return api_response(True, {"removed": 1})
 
@@ -114,8 +105,6 @@ def remove_pay_head(head_id: str, client_id: Annotated[str, Query()], current_us
 def keep_a_formula(head_id: str, body: PayHeadFormulaIn, current_user: dict = Depends(rbac("payroll", "write"))):
     """The formula that works the head out from a salary month, for everybody who has it with no amount of their own (POST-B-153)."""
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, pay_head_formula_service.keep_a_head_formula(db, firm_id=current_user["firm_id"], client_id=body.client_id, head_id=head_id, formula=body.formula,
                                                             from_month=body.from_month, user_id=current_user.get("id")))
 
@@ -124,8 +113,6 @@ def keep_a_formula(head_id: str, body: PayHeadFormulaIn, current_user: dict = De
 @audited("payroll_pay_head_formulas", "delete")
 def take_a_formula_away(formula_id: str, client_id: Annotated[str, Query()], current_user: dict = Depends(rbac("payroll", "write"))):
     db = _writable(current_user, client_id)
-    if not db:
-        return api_response(True, {"removed": 0})
     pay_head_formula_service.take_a_head_formula_away(db, firm_id=current_user["firm_id"], client_id=client_id, formula_id=formula_id)
     return api_response(True, {"removed": 1})
 
@@ -137,8 +124,6 @@ def list_an_employees_pay_heads(employee_id: str, client_id: str, current_user: 
     """One employee's amounts, the earliest first, with the client's heads to choose from."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"amounts": [], "heads": []})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     _employee_of_client(db, current_user, employee_id, client_id)
     firm_id = current_user["firm_id"]
@@ -154,8 +139,6 @@ def list_an_employees_pay_heads(employee_id: str, client_id: str, current_user: 
 def give_pay_head(head_id: str, body: GivePayHeadIn, current_user: dict = Depends(rbac("payroll", "write"))):
     """Give a head to one employee or to several at one amount."""
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"given": len(body.employee_ids)})
     ids = list(dict.fromkeys(body.employee_ids))
     known = pay_head_service.employees_of_client(db, current_user["firm_id"], body.client_id, ids)
     if len(known) != len(ids):
@@ -169,8 +152,6 @@ def give_pay_head(head_id: str, body: GivePayHeadIn, current_user: dict = Depend
 @audited("payroll_employee_pay_heads", "update")
 def end_an_amount(amount_id: str, body: EndPayHeadIn, current_user: dict = Depends(rbac("payroll", "write"))):
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, pay_head_service.end(db, firm_id=current_user["firm_id"], client_id=body.client_id, amount_id=amount_id, last_month=body.last_month,
                                                    user_id=current_user.get("id")))
 
@@ -179,7 +160,5 @@ def end_an_amount(amount_id: str, body: EndPayHeadIn, current_user: dict = Depen
 @audited("payroll_employee_pay_heads", "delete")
 def take_an_amount_away(amount_id: str, client_id: Annotated[str, Query()], current_user: dict = Depends(rbac("payroll", "write"))):
     db = _writable(current_user, client_id)
-    if not db:
-        return api_response(True, {"removed": 0})
     pay_head_service.take_away(db, firm_id=current_user["firm_id"], client_id=client_id, amount_id=amount_id)
     return api_response(True, {"removed": 1})

@@ -31,7 +31,6 @@ PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u
 def enforced(monkeypatch):
     """Force the real (non-mock) client-ownership enforcement path. C1
     belongs to F1 (every fixture user's firm); C-OTHER belongs to F2."""
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
 
     def fake_belongs(client_id, firm_id):
         if client_id == "C-OTHER":
@@ -95,16 +94,15 @@ def test_generate_engagement_does_not_leak_foreign_client_pan(monkeypatch):
         "id": "client-foreign", "firm_id": "F2",
         "client_name": "Firm B Secret Client", "pan": "SECRT1234P", "gstin": "27SECRT1234P1Z5",
     })
-    result = engagement_router.generate_engagement(eng["id"], PARTNER_F1)
-    rendered = result["data"]["rendered_content"]
-    assert "Firm B Secret Client" not in rendered
-    assert "SECRT1234P" not in rendered
+    # The letter of a client this firm does not hold is not opened at all, so nothing of it is rendered.
+    with pytest.raises(HTTPException) as refused:
+        engagement_router.generate_engagement(eng["id"], PARTNER_F1)
+    assert refused.value.status_code == 404 and "SECRT1234P" not in str(refused.value.detail)
 
 
 # ── /api/timeline ──────────────────────────────────────────────────────────────
 
 def test_list_timeline_events_rejects_another_firms_client(enforced, monkeypatch):
-    monkeypatch.setattr(timeline_router, "_USE_MOCK", False)
     with pytest.raises(HTTPException) as ei:
         timeline_router.list_timeline_events(client_id="C-OTHER", current_user=PARTNER_F1)
     assert ei.value.status_code == 404
@@ -116,7 +114,6 @@ def test_list_timeline_events_scopes_by_firm_even_when_client_owned(enforced, mo
     not just the assert_client_access guard."""
     db = FakeDB()
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr(timeline_router, "_USE_MOCK", False)
     db.seed("client_timeline_events", {"client_id": "C1", "firm_id": "F1", "category": "compliance"})
     db.seed("client_timeline_events", {"client_id": "C1", "firm_id": "F2", "category": "compliance"})
     result = timeline_router.list_timeline_events(
@@ -138,7 +135,6 @@ def test_get_tags_rejects_another_firms_task(monkeypatch):
     db = FakeDB()
     import repositories.task_repository as task_repo_module
     monkeypatch.setattr(task_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(task_repo_module, "_USE_MOCK", False)
     _seed_task(db, "task-foreign", "F2")
     with pytest.raises(HTTPException) as ei:
         task_extras_router.get_tags("task-foreign", current_user=PARTNER_F1)
@@ -150,7 +146,6 @@ def test_add_tag_rejects_another_firms_task(monkeypatch):
     import repositories.task_repository as task_repo_module
     import repositories.task_extras_repository as extras_repo_module
     monkeypatch.setattr(task_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(task_repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(extras_repo_module, "_get_db", lambda: db)
     monkeypatch.setattr(extras_repo_module, "_write_db", lambda: db)
     _seed_task(db, "task-foreign", "F2")
@@ -165,7 +160,6 @@ def test_add_tag_accepts_own_firms_task(monkeypatch):
     import repositories.task_repository as task_repo_module
     import repositories.task_extras_repository as extras_repo_module
     monkeypatch.setattr(task_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(task_repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(extras_repo_module, "_get_db", lambda: db)
     monkeypatch.setattr(extras_repo_module, "_write_db", lambda: db)
     _seed_task(db, "task-owned", "F1")
@@ -179,7 +173,6 @@ def test_add_dependency_rejects_foreign_dependency_task(monkeypatch):
     import repositories.task_repository as task_repo_module
     import repositories.task_extras_repository as extras_repo_module
     monkeypatch.setattr(task_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(task_repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(extras_repo_module, "_get_db", lambda: db)
     monkeypatch.setattr(extras_repo_module, "_write_db", lambda: db)
     _seed_task(db, "task-owned", "F1")
@@ -195,7 +188,6 @@ def test_remove_tag_rejects_another_firms_task(monkeypatch):
     db = FakeDB()
     import repositories.task_repository as task_repo_module
     monkeypatch.setattr(task_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(task_repo_module, "_USE_MOCK", False)
     _seed_task(db, "task-foreign", "F2")
     with pytest.raises(HTTPException) as ei:
         task_extras_router.remove_tag("task-foreign", "urgent", current_user=PARTNER_F1)
@@ -206,7 +198,6 @@ def test_remove_dependency_rejects_another_firms_task(monkeypatch):
     db = FakeDB()
     import repositories.task_repository as task_repo_module
     monkeypatch.setattr(task_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(task_repo_module, "_USE_MOCK", False)
     _seed_task(db, "task-foreign", "F2")
     with pytest.raises(HTTPException) as ei:
         task_extras_router.remove_dependency("task-foreign", "dep-1", current_user=PARTNER_F1)
@@ -217,7 +208,6 @@ def test_get_task_timeline_rejects_another_firms_task(monkeypatch):
     db = FakeDB()
     import repositories.task_repository as task_repo_module
     monkeypatch.setattr(task_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(task_repo_module, "_USE_MOCK", False)
     _seed_task(db, "task-foreign", "F2")
     with pytest.raises(HTTPException) as ei:
         task_extras_router.get_timeline("task-foreign", current_user=PARTNER_F1)

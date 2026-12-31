@@ -13,14 +13,15 @@ from fastapi import HTTPException
 
 import services.portal_access_service as pa
 from core.portal_auth import get_current_portal_client
+from tests import stores
 
 FIRM = "F1"
+ITS_CLIENTS = {FIRM: ["CL-1", "CL-2"]}
 ACTOR = {"firm_id": FIRM, "auth_user_id": "staff-1", "email": "ca@firm.test"}
 
 
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
-    pa.reset_mock_stores()
     audit: list = []
     import services.audit_service as au
     monkeypatch.setattr(au, "log_event", lambda *a, **k: audit.append((a, k)))
@@ -29,7 +30,6 @@ def _isolate(monkeypatch):
     monkeypatch.setattr(es, "_send", lambda to, subject, html: sent_emails.append(
         {"to": to, "subject": subject, "html": html}) or True)
     yield {"audit": audit, "sent_emails": sent_emails}
-    pa.reset_mock_stores()
 
 
 def _ids(memberships):
@@ -57,7 +57,7 @@ def test_one_user_one_client(_isolate):
     pa.accept_portal_invite(c["invite_token"], "uid-A", "a@c.test")
     ms = pa.list_portal_memberships("uid-A", "a@c.test")
     assert _ids(ms) == ["CL-1"]
-    bound = pa.MOCK_PORTAL_CONTACTS[0]
+    bound = stores.CLIENT_PORTAL_USERS[0]
     assert bound["auth_user_id"] == "uid-A" and bound["status"] == "active" and bound["activated_at"]
     assert bound["invite_token"] is None and bound["invite_expires_at"] is None  # single-use, cleared
     assert ms[0]["contact_id"] == c["id"]
@@ -94,7 +94,7 @@ def test_membership_listing_never_auto_binds_a_matching_email(_isolate):
     pa.invite_contact(FIRM, "CL-1", "a@c.test", "Alice", actor=ACTOR)
     for _ in range(3):   # repeated calls — still must not bind
         assert pa.list_portal_memberships("uid-STRANGER", "a@c.test") == []
-    bound = pa.MOCK_PORTAL_CONTACTS[0]
+    bound = stores.CLIENT_PORTAL_USERS[0]
     assert bound.get("auth_user_id") is None and bound["status"] == "invited"
 
 
@@ -127,14 +127,14 @@ def test_accept_invite_email_mismatch_rejected(_isolate):
     with pytest.raises(HTTPException) as ei:
         pa.accept_portal_invite(c["invite_token"], "uid-STRANGER", "stranger@evil.test")
     assert ei.value.status_code == 404
-    assert pa.MOCK_PORTAL_CONTACTS[0].get("auth_user_id") is None   # not bound
+    assert stores.CLIENT_PORTAL_USERS[0].get("auth_user_id") is None   # not bound
 
 
 def test_accept_invite_expired_rejected(_isolate, monkeypatch):
     from datetime import datetime, timedelta, timezone
     c = pa.invite_contact(FIRM, "CL-1", "a@c.test", "Alice", actor=ACTOR)
     # Simulate an invite issued 15 days ago (TTL is 14 days).
-    for row in pa.MOCK_PORTAL_CONTACTS:
+    for row in stores.CLIENT_PORTAL_USERS:
         if row["id"] == c["id"]:
             row["invite_expires_at"] = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
     with pytest.raises(HTTPException) as ei:

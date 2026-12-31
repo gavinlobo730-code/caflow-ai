@@ -345,6 +345,8 @@ import routers.accounting as door                      # noqa: E402
 from core.auth import get_current_user                 # noqa: E402
 from tests._route_answer import from_response
 
+ITS_CLIENTS = {FIRM: [CLIENT]}
+
 PARTNER = {"id": "u1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test", "auth_user_id": "auth-1"}
 REVIEWER = {**PARTNER, "id": "u2", "role": "Reviewer"}
 

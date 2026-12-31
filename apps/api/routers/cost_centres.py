@@ -36,7 +36,7 @@ from core import db_provider
 router = APIRouter(prefix="/api/cost-centres", tags=["cost-centres"])
 
 
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 
 
 class CostCentreIn(BaseModel):
@@ -180,11 +180,8 @@ def cost_centre_allocation(
     assert_client_access(current_user, client_id)
     db = _db()
     tree: dict[str, Any] = {"rows": [], "no_centre": None, "said": []}
-    if db is None:
-        out = svc.allocation(None, firm_id, client_id, financial_year)
-    else:
-        tree = reports.year_by_centre(db, firm_id, client_id, financial_year)
-        out = tree.pop("own")          # the same shape as `allocation`'s answer
+    tree = reports.year_by_centre(db, firm_id, client_id, financial_year)
+    out = tree.pop("own")          # the same shape as `allocation`'s answer
 
     def centre(c) -> dict:
         return {
@@ -259,8 +256,6 @@ def _logged(current_user: dict, entity_type: str, entity_id: str, action: str, c
 def put_a_centre_under_another(centre_id: str, body: CentreParentIn, current_user: dict = Depends(rbac("accounting", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"cost_centre_id": centre_id, "parent_id": body.parent_id})
     done = _done(lambda: reports.put_under(db, firm_id=current_user["firm_id"], client_id=body.client_id, centre_id=centre_id, parent_id=body.parent_id, user_id=current_user.get("id")))
     _logged(current_user, "cost_centre", centre_id, "put_under", body.client_id, done)
     return api_response(True, done)
@@ -271,8 +266,6 @@ def list_shared_costs(client_id: str, current_user: dict = Depends(rbac("account
     """The rules that share a cost, and the accounts and centres a new one can name."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"rules": [], "accounts": [], "bases": reports.split.BASES})
     accounts = reports.income_and_expense_accounts(db, current_user["firm_id"], client_id)
     rules = [{**r, "account_name": (accounts.get(str(r["account_id"])) or {}).get("account_name")} for r in reports.split_rules(db, current_user["firm_id"], client_id)]
     return api_response(True, {"rules": rules, "accounts": sorted(accounts.values(), key=lambda a: str(a.get("account_name") or "").lower()), "bases": reports.split.BASES})
@@ -283,8 +276,6 @@ def share_a_cost(body: SharedCostIn, current_user: dict = Depends(rbac("accounti
     """Say how the part of an account that carries no centre is shared, from a month. Nothing is posted."""
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"saved": 1})
     kept = _done(lambda: reports.share_a_cost(
         db, firm_id=current_user["firm_id"], client_id=body.client_id, account_id=body.account_id, from_month=body.from_month, basis=body.basis,
         shares={s.cost_centre_id: s.share_bps for s in body.shares}, user_id=current_user.get("id")))
@@ -296,8 +287,6 @@ def share_a_cost(body: SharedCostIn, current_user: dict = Depends(rbac("accounti
 def stop_sharing_a_cost(rule_id: str, client_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"removed": 0})
     was = _done(lambda: reports.stop_sharing(db, firm_id=current_user["firm_id"], client_id=client_id, rule_id=rule_id))
     _logged(current_user, "cost_centre_rule", rule_id, "delete", client_id, was)
     return api_response(True, {"removed": 1})
@@ -307,8 +296,6 @@ def stop_sharing_a_cost(rule_id: str, client_id: str, current_user: dict = Depen
 def set_a_centres_budget(centre_id: str, body: CentreBudgetIn, current_user: dict = Depends(rbac("accounting", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"saved": 1})
     done = _done(lambda: reports.set_centre_budget(db, firm_id=current_user["firm_id"], client_id=body.client_id, centre_id=centre_id, account_id=body.account_id,
                                                    fy=body.financial_year, budget_paise=body.budget_paise, user_id=current_user.get("id")))
     _logged(current_user, "cost_centre_budget", centre_id, "update", body.client_id, done)
@@ -320,6 +307,4 @@ def balance_sheet_by_centre(client_id: str, as_at: Annotated[date, Query()], und
     """What the lines tagged with each centre say it owns, owes and has earned, up to a day."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if db is None:
-        return api_response(True, {"as_at": as_at.isoformat(), "under": under, "note": reports.split.BALANCE_NOTE, "lines": [], "columns": []})
     return api_response(True, _done(lambda: reports.balance_sheet_of_the_centres(db, current_user["firm_id"], client_id, as_at, under)))

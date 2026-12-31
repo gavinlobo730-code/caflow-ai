@@ -23,7 +23,7 @@ from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 router = APIRouter(prefix="/api/payroll/labour-welfare-fund", tags=["payroll"])
 
 
@@ -50,8 +50,6 @@ def read_lwf(client_id: str, current_user: dict = Depends(rbac("payroll", "read"
     """Each State held, in words, with how many of the client's staff are there and what was answered for it."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, _answer({}, {}))
     assert_practice_payroll_is_the_partners(client_id, current_user)
     firm_id = current_user["firm_id"]
     return api_response(True, _answer(lwf_service.registrations(db, firm_id, client_id), lwf_service.staff_by_state(db, firm_id, client_id)))
@@ -62,8 +60,6 @@ def read_lwf(client_id: str, current_user: dict = Depends(rbac("payroll", "read"
 def record_lwf(body: LwfRegistrationIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, _answer({}, {}))
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     firm_id = current_user["firm_id"]
     assert_payroll_enabled(db, firm_id, body.client_id)
@@ -100,7 +96,7 @@ def _firm_answer(rows: list[dict]) -> dict:
 def read_recorded_amounts(current_user: dict = Depends(rbac("payroll", "read"))):
     """What the firm recorded for other States, and which it may record."""
     db = _db()
-    return api_response(True, _firm_answer(lwf_service.recorded_amounts(db, current_user["firm_id"]) if db else []))
+    return api_response(True, _firm_answer(lwf_service.recorded_amounts(db, current_user["firm_id"])))
 
 
 @router.put("/amounts")
@@ -108,8 +104,6 @@ def read_recorded_amounts(current_user: dict = Depends(rbac("payroll", "read")))
 def record_amounts(body: LwfAmountsIn, current_user: dict = Depends(rbac("payroll", "write"))):
     """Record one State's amounts from a day. A change of amounts is a new set from its own day; the same day again replaces what was typed for it."""
     db, firm_id = _db(), current_user["firm_id"]
-    if not db:
-        return api_response(True, _firm_answer([]))
     row = body.model_dump(mode="json")
     row.update({"state": body.state.strip().upper(), "establishment": body.establishment.strip(), "notification_reference": body.notification_reference.strip(),
                 "note": (body.note or "").strip() or None, "count_months": sorted(body.count_months)})
@@ -122,7 +116,5 @@ def record_amounts(body: LwfAmountsIn, current_user: dict = Depends(rbac("payrol
 def remove_amounts(state: Annotated[str, Query(max_length=2)], effective_from: Annotated[IsoDate, Query()], current_user: dict = Depends(rbac("payroll", "write"))):
     """Take one set away. With none left the State is a named gap on every run again, which is what nobody standing behind a figure should look like."""
     db, firm_id = _db(), current_user["firm_id"]
-    if not db:
-        return api_response(True, _firm_answer([]))
     lwf_service.remove_amounts(db, firm_id=firm_id, state=state, effective_from=str(effective_from)[:10])
     return api_response(True, _firm_answer(lwf_service.recorded_amounts(db, firm_id)))

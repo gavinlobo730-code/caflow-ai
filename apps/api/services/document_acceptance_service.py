@@ -12,7 +12,6 @@ Rows live in `document_acceptance_requests` (migration 833), read and written by
 from __future__ import annotations
 
 import logging
-import os
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
@@ -23,10 +22,6 @@ from core.ist_clock import ist_today
 from domain.engagement import sign_token as token_form
 
 _logger = logging.getLogger("caflow.document_acceptance")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-_MOCK_ROWS: list[dict] = []
-_MOCK_FILES: dict[str, bytes] = {}
-
 BUCKET = "Documents"
 MAX_DAYS = 90
 VIEW_SECONDS = 600
@@ -45,17 +40,10 @@ def _storage(firm_id: str, client_id: str):
 
 
 def _read_bytes(firm_id: str, client_id: str, path: str) -> bytes:
-    if _USE_MOCK:
-        if path not in _MOCK_FILES:
-            raise LookupError("no such stored file")
-        return _MOCK_FILES[path]
     return _storage(firm_id, client_id).download(path)
 
 
 def _store_bytes(firm_id: str, client_id: str, path: str, content: bytes) -> None:
-    if _USE_MOCK:
-        _MOCK_FILES[path] = content
-        return
     _storage(firm_id, client_id).upload(path, content, "application/pdf")
 
 
@@ -92,14 +80,11 @@ def ask(current_user: dict, doc: dict, recipient_name: str, days: int) -> dict:
     row = {"id": str(uuid.uuid4()), "firm_id": firm_id, "client_id": client_id, "document_id": doc["id"], "token_hash": stored,
            "status": "sent", "recipient_name": name, "expires_on": (ist_today() + timedelta(days=int(days))).isoformat(),
            "document_sha256": fingerprint(content), "created_by": current_user.get("id")}
-    if _USE_MOCK:
-        _MOCK_ROWS.append({**row, "created_at": _now(), "updated_at": _now()})
-    else:
-        _db().table("document_acceptance_requests").insert({
-            "id": row["id"], "firm_id": firm_id, "client_id": client_id, "document_id": doc["id"], "token_hash": stored,
-            "status": "sent", "recipient_name": name, "expires_on": row["expires_on"],
-            "document_sha256": row["document_sha256"], "created_by": current_user.get("id"),
-        }).execute()
+    _db().table("document_acceptance_requests").insert({
+        "id": row["id"], "firm_id": firm_id, "client_id": client_id, "document_id": doc["id"], "token_hash": stored,
+        "status": "sent", "recipient_name": name, "expires_on": row["expires_on"],
+        "document_sha256": row["document_sha256"], "created_by": current_user.get("id"),
+    }).execute()
     return {"request": _shown(row), "token": token}
 
 
@@ -108,13 +93,10 @@ def _shown(row: dict) -> dict:
 
 
 def for_document(firm_id: str, document_id: str) -> list[dict]:
-    if _USE_MOCK:
-        rows = [dict(r) for r in _MOCK_ROWS if r["firm_id"] == firm_id and r["document_id"] == document_id]
-    else:
-        rows = (_db().table("document_acceptance_requests").select(
-                "id, firm_id, client_id, document_id, status, recipient_name, expires_on, document_sha256, viewed_at, "
-                "accepted_by_name, accepted_at, declined_at, declined_reason, signed_copy_path, created_by, created_at, updated_at")
-                .eq("firm_id", firm_id).eq("document_id", document_id).order("created_at", desc=True).limit(50).execute().data) or []
+    rows = (_db().table("document_acceptance_requests").select(
+            "id, firm_id, client_id, document_id, status, recipient_name, expires_on, document_sha256, viewed_at, "
+            "accepted_by_name, accepted_at, declined_at, declined_reason, signed_copy_path, created_by, created_at, updated_at")
+            .eq("firm_id", firm_id).eq("document_id", document_id).order("created_at", desc=True).limit(50).execute().data) or []
     out = []
     for r in rows:
         r = _shown(r)
@@ -124,8 +106,6 @@ def for_document(firm_id: str, document_id: str) -> list[dict]:
 
 
 def get(firm_id: str, request_id: str) -> Optional[dict]:
-    if _USE_MOCK:
-        return next((dict(r) for r in _MOCK_ROWS if r["id"] == request_id and r["firm_id"] == firm_id), None)
     rows = (_db().table("document_acceptance_requests").select(
                 "id, firm_id, client_id, document_id, status, recipient_name, expires_on, document_sha256, viewed_at, "
                 "accepted_by_name, accepted_at, declined_at, declined_reason, signed_copy_path, created_by, created_at, updated_at")
@@ -136,12 +116,6 @@ def get(firm_id: str, request_id: str) -> Optional[dict]:
 def _update_while_sent(firm_id: str, request_id: str, changes: dict) -> Optional[dict]:
     """Write a change only while the request is still sent, so two answers at once cannot both land."""
     changes = {**changes, "updated_at": _now()}
-    if _USE_MOCK:
-        for r in _MOCK_ROWS:
-            if r["id"] == request_id and r["firm_id"] == firm_id and r["status"] == "sent":
-                r.update(changes)
-                return dict(r)
-        return None
     res = (_db().table("document_acceptance_requests").update(changes)
            .eq("id", request_id).eq("firm_id", firm_id).eq("status", "sent").execute())
     return (res.data or [None])[0]
@@ -156,7 +130,7 @@ def withdraw(current_user: dict, row: dict) -> dict:
 
 def signed_copy_link(current_user: dict, row: dict) -> Optional[str]:
     path = row.get("signed_copy_path")
-    if not path or _USE_MOCK:
+    if not path:
         return None
     out = _storage(current_user["firm_id"], row["client_id"]).create_signed_url(path, 300)
     return (out or {}).get("signedURL") or (out or {}).get("signedUrl")
@@ -168,15 +142,12 @@ def by_token(token: str) -> dict:
     stored = token_form.lookup_value(token) if token and len(token) >= 20 else None
     if stored is None:
         raise HTTPException(status_code=404, detail="This link is invalid or no longer works.")
-    if _USE_MOCK:
-        row = next((dict(r) for r in _MOCK_ROWS if r.get("token_hash") == stored), None)
-    else:
-        rows = (_db().table("document_acceptance_requests").select(
-                "id, firm_id, client_id, document_id, status, recipient_name, expires_on, document_sha256, viewed_at, "
-                "accepted_by_name, accepted_at, declined_at, declined_reason, signed_copy_path, created_by, created_at, updated_at, "
-                "token_hash")
-                .eq("token_hash", stored).limit(1).execute().data) or []
-        row = rows[0] if rows else None
+    rows = (_db().table("document_acceptance_requests").select(
+            "id, firm_id, client_id, document_id, status, recipient_name, expires_on, document_sha256, viewed_at, "
+            "accepted_by_name, accepted_at, declined_at, declined_reason, signed_copy_path, created_by, created_at, updated_at, "
+            "token_hash")
+            .eq("token_hash", stored).limit(1).execute().data) or []
+    row = rows[0] if rows else None
     if not row:
         raise HTTPException(status_code=404, detail="This link is invalid or no longer works.")
     return row
@@ -184,22 +155,16 @@ def by_token(token: str) -> dict:
 
 def document_of(row: dict) -> dict:
     """The stored document a request names, read by firm and client."""
-    if _USE_MOCK:
-        from routers.client_documents import _MOCK_ROWS as DOCS
-        doc = next((d for d in DOCS if d["id"] == row["document_id"]), None)
-    else:
-        docs = (_db().table("client_documents").select("id, client_id, firm_id, file_name, file_path, mime_type")
-                .eq("firm_id", row["firm_id"]).eq("client_id", row["client_id"]).eq("id", row["document_id"])
-                .is_("deleted_at", "null").limit(1).execute().data) or []
-        doc = docs[0] if docs else None
+    docs = (_db().table("client_documents").select("id, client_id, firm_id, file_name, file_path, mime_type")
+            .eq("firm_id", row["firm_id"]).eq("client_id", row["client_id"]).eq("id", row["document_id"])
+            .is_("deleted_at", "null").limit(1).execute().data) or []
+    doc = docs[0] if docs else None
     if not doc:
         raise HTTPException(status_code=410, detail="The document this link was for is no longer kept. Ask your CA.")
     return doc
 
 
 def firm_name(firm_id: str) -> str:
-    if _USE_MOCK:
-        return "Your Chartered Accountant"
     rows = _db().table("firms").select("name").eq("id", firm_id).limit(1).execute().data or []
     return (rows[0] if rows else {}).get("name") or "Your Chartered Accountant"
 
@@ -211,8 +176,6 @@ def note_viewed(row: dict) -> None:
 
 
 def view_link(row: dict, doc: dict) -> Optional[str]:
-    if _USE_MOCK:
-        return None
     out = _storage(row["firm_id"], row["client_id"]).create_signed_url(doc["file_path"], VIEW_SECONDS)
     return (out or {}).get("signedURL") or (out or {}).get("signedUrl")
 

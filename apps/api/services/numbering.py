@@ -144,7 +144,7 @@ def _firm_wide_db(request_db):
     payment already holds. The insert then fails on the firm-wide unique key and
     fails again on every retry, because their own maximum never passes the hidden numbers (the letter number of migration
     529 again). The read returns a number and nothing else, the scope carries the firm, and the caller has been
-    authorised by the route, so it uses the privileged client. Without one (mock mode, a test double) the caller's own is
+    authorised by the route, so it uses the privileged client. Without one (a test double) the caller's own is
     all there is."""
     if not request_db:
         return request_db

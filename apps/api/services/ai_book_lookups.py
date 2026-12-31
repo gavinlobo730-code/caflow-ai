@@ -14,7 +14,7 @@ HOW A REPLY IS CHECKED. "A model may word a computed fact and may not add to it"
 every rupee amount the reply names and keeps the ones that are not among the figures supplied (to the paise, or to the whole
 rupee). A reply with one is not shown: the route answers that it named a figure the books did not give, with the facts.
 
-WHICH FIRMS. `enabled_for` answers True in mock mode (no real data) and, against a database, only for a firm named in
+WHICH FIRMS. `enabled_for` answers True only for a firm named in
 `AI_BOOK_LOOKUP_FIRMS` (comma-separated firm ids, empty by default): the demo firm, until counsel's reading is in. Every other firm's
 chat is exactly as before.
 """
@@ -58,11 +58,7 @@ NOT_THEIRS = "Not part of your access, so it was not read. A Partner decides who
 
 
 def enabled_for(firm_id: Optional[str]) -> bool:
-    """Whether this firm's client AI reads its books. Mock mode: yes (the data is made up). A database: only a firm named in
-    AI_BOOK_LOOKUP_FIRMS."""
-    from core import db_provider
-    if db_provider.service_db_or_none() is None:
-        return True
+    """Whether this firm's client AI reads its books: only a firm named in AI_BOOK_LOOKUP_FIRMS."""
     named = {part.strip() for part in (os.getenv("AI_BOOK_LOOKUP_FIRMS") or "").split(",") if part.strip()}
     return bool(firm_id) and str(firm_id) in named
 
@@ -239,11 +235,9 @@ TITLES = {"gst": "GST", "receivables": "What customers owe", "payables": "What i
 
 
 def run(keys: list[str], firm_id: str, client_id: str, db, today: date, may: Callable[[str, str], bool] = lambda _r, _a: True, question: str = "") -> list[Fact]:
-    """Run the chosen lookups. One that fails is said in words and the others still run. With no database (mock mode) each says
+    """Run the chosen lookups. One that fails is said in words and the others still run. With no database each says
     the books are not connected here. One the person may not read (`may`, asked with the pair in `ASKS`) is not run, and says so. A month the
     question names is the month its GST is read for."""
-    if db is None:
-        return [Fact(key, key, unread="The books are not connected in this mode.") for key in keys]
     month = month_named(question, today)
     table: dict[str, Callable[[], Fact]] = {
         "gst": lambda: gst_for_month(firm_id, client_id, db, month) if month else gst_position(firm_id, client_id, db),

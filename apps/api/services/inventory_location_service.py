@@ -7,7 +7,7 @@ and does not know what Schedule I paragraph 2 says.
 TWO THINGS IT IS RESPONSIBLE FOR THAT NEITHER DOMAIN MODULE IS
 
   THE DETAIL POSITION reads `public.stock_position_detail_as_at` on a real
-  database and `domain/reporting/stock_position.position_detail` in mock mode,
+  database and `domain/reporting/stock_position.position_detail` for the tests' in-memory databases,
   the same split `stock_position_as_at` has had since migration 363 — and for
   the same reason: a report must not fetch rows proportional to transaction
   volume, and the answer here is one row per (item, godown, batch), not one per
@@ -222,7 +222,7 @@ def position_detail(db, *, firm_id: str, client_id: str, as_of: date,
                     service_catalogue_id: Optional[str] = None) -> dict:
     """Per (item, godown, batch) as at a date.
 
-    THE SQL FUNCTION ON A REAL DATABASE, the Python twin in mock mode — the
+    THE SQL FUNCTION ON A REAL DATABASE, the Python twin for a test double — the
     same split `stock_position_as_at` has had since migration 363, pinned by a
     parity test. Reading the ledger here and summing in Python would fetch rows
     proportional to transaction volume for an answer proportional to the number
@@ -237,7 +237,7 @@ def position_detail(db, *, firm_id: str, client_id: str, as_of: date,
         data = getattr(resp, "data", None)
         if isinstance(data, dict):
             return data
-    except Exception:  # noqa: BLE001 — mock mode has no SQL functions
+    except Exception:  # noqa: BLE001 — a test double has no SQL functions
         _logger.debug("stock_position_detail_as_at unavailable; using the twin",
                       exc_info=True)
 

@@ -53,7 +53,6 @@ ALL = ["customers", "vendors", "party_balances", "unpaid_bills"]
 def world(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [obs, tos])
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     for mod in (svc,):
         monkeypatch.setattr(mod, "_supabase", lambda: db)
     for mod in (db_provider, ods, pd, tos, obs):

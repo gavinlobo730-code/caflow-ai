@@ -16,12 +16,12 @@ import re
 import httpx
 import pytest
 
-import repositories.ai_copilot_repository as repo_mod
 from services import ai_book_lookups as book_lookups
-from repositories.ai_copilot_repository import MOCK_CONVERSATIONS, MOCK_MESSAGES, ai_copilot_repo
+from repositories.ai_copilot_repository import ai_copilot_repo
 from routers import assistant as assistant_router
 import tests.test_an_ai_answer_comes_from_the_configured_model_or_says_why_not as model_test
 from tests._schema_checked_db import SchemaCheckedDB
+from tests import stores
 
 _REAL_RUN = book_lookups.run
 _REAL_BOOKS_BRIEF = assistant_router._books_brief
@@ -72,15 +72,11 @@ def test_a_figure_from_the_books_passes_to_the_paise_or_the_whole_rupee_and_any_
 
 # ── Which firms read their books ─────────────────────────────────────────────
 
-def test_against_a_database_only_a_named_firm_reads_its_books(monkeypatch):
-    from core import db_provider
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: object())
+def test_only_a_named_firm_reads_its_books(monkeypatch):
     monkeypatch.delenv("AI_BOOK_LOOKUP_FIRMS", raising=False)
     assert book_lookups.enabled_for("firm-1") is False
     monkeypatch.setenv("AI_BOOK_LOOKUP_FIRMS", "demo-firm, firm-1")
     assert book_lookups.enabled_for("firm-1") is True and book_lookups.enabled_for("firm-2") is False
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: None)
-    assert book_lookups.enabled_for("anyone") is True
 
 
 # ── A lookup reads real columns ──────────────────────────────────────────────
@@ -163,18 +159,18 @@ def test_the_module_only_reads():
 
 @pytest.fixture(autouse=True)
 def store(monkeypatch):
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", True)
-    convs, msgs = list(MOCK_CONVERSATIONS), list(MOCK_MESSAGES)
-    MOCK_CONVERSATIONS.clear()
-    MOCK_MESSAGES.clear()
+    convs, msgs = list(stores.AI_CONVERSATIONS), list(stores.AI_MESSAGES)
+    stores.AI_CONVERSATIONS.clear()
+    stores.AI_MESSAGES.clear()
     import core.authz as authz
     monkeypatch.setattr(authz, "assert_client_access", lambda user, cid: None)
     monkeypatch.setattr(assistant_router, "_client_brief", lambda cid, user: None)
     monkeypatch.setattr(assistant_router, "_books_brief", lambda cid, user: "BOOKS: net profit Rs 13,67,200.00")
+    monkeypatch.setenv("AI_BOOK_LOOKUP_FIRMS", PARTNER["firm_id"])
     monkeypatch.setattr(book_lookups, "run", lambda keys, firm, cid, db, today, may=None, question="": _fact(12345678))
     yield
-    MOCK_CONVERSATIONS[:] = convs
-    MOCK_MESSAGES[:] = msgs
+    stores.AI_CONVERSATIONS[:] = convs
+    stores.AI_MESSAGES[:] = msgs
 
 
 def _says(text):

@@ -52,7 +52,7 @@ def attach_currency_outstanding(result: dict, party: dict, events: list[dict],
     the window gets a split that does not reconcile to its own closing balance.
 
     Omit it and behaviour is exactly as before: `events` is taken to be the full
-    history and the seed opens the INR slot. That is what mock mode, local dev and
+    history and the seed opens the INR slot. That is what a test double and
     every pure-builder caller still do.
     """
     opening_ccy = list((opening_position or {}).get("by_currency") or [])

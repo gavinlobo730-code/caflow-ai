@@ -27,6 +27,9 @@ import re
 from pathlib import Path
 
 import pytest
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["client-001"]}
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
@@ -68,10 +71,9 @@ def test_the_quarters_are_derived_from_fy_bounds_not_restated():
 
 @pytest.fixture(autouse=True)
 def _clean_store():
-    from services import budget_service
-    budget_service.MOCK_BUDGETS.clear()
+    stores.ACCOUNT_BUDGETS.clear()
     yield
-    budget_service.MOCK_BUDGETS.clear()
+    stores.ACCOUNT_BUDGETS.clear()
 
 
 def test_a_budget_is_recorded_and_read_back():

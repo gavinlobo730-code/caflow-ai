@@ -12,7 +12,6 @@ Prefix: /api/tds/challan-statements
 The rules are `domain/tds/challan_statement.py`. # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here files or pays.
 """
 import logging
-import os
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -25,7 +24,6 @@ from models.common import api_response
 from services import challan_statement_service as statements
 from services.audit_service import log_event
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.challan_statements")
 
 router = APIRouter(prefix="/api/tds/challan-statements", tags=["tds"])
@@ -34,8 +32,6 @@ _db = db_provider.request_db
 
 
 def _answered(what: str, make):
-    if _USE_MOCK:
-        return api_response(True, None)
     try:
         return api_response(True, make())
     except HTTPException:

@@ -88,7 +88,6 @@ def test_the_csv_writes_rupees_for_a_person_and_the_suggestion_as_ims_names_it()
 def test_the_route_asks_the_clients_assignment_and_says_there_is_nothing_reconciled_in_mock_mode(monkeypatch):
     asked = []
     monkeypatch.setattr(G, "assert_client_access", lambda user, cid, **k: asked.append(cid))
-    monkeypatch.setattr(G, "_USE_MOCK", True)
     out = G.read_ims_worksheet(client_id=CLIENT, period="112026", gstin=None, current_user=PARTNER)["data"]
     assert asked == [CLIENT] and out["reconciled"] is False and out["rows"] == []
     with pytest.raises(HTTPException) as e:
@@ -105,9 +104,7 @@ def test_the_route_reads_the_stored_reconciliation_of_the_registration_asked_for
                 "records": [_rec(), _rec(id="r2", match_status="missing_in_books")]}
 
     monkeypatch.setattr(G, "assert_client_access", lambda user, cid, **k: None)
-    monkeypatch.setattr(G, "_USE_MOCK", False)
     monkeypatch.setattr(G.gst_2b_reconciliation_service, "read_reconciliation", read)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     out = G.read_ims_worksheet(client_id=CLIENT, period="112026", gstin="27AAACB1234C1Z5", current_user=PARTNER)["data"]
     assert seen == {"firm_id": FIRM, "client_id": CLIENT, "period": "112026", "gstin": "27AAACB1234C1Z5"}
     assert out["reconciled"] is True and out["counts"] == {"accept": 1, "pending": 1}

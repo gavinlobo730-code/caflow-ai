@@ -243,9 +243,6 @@ def service_options(current_user: dict = Depends(rbac("billing", "read"))):
     # thing that keeps it right if it is ever opened to Manager or Executive.
     assert_client_access(current_user, internal_id)
     from core.supabase_client import get_supabase
-    import os
-    if not os.environ.get("SUPABASE_URL"):
-        return api_response(True, {"internal_client_id": internal_id, "services": []})
     # Columns as migration 176 declares them: `gst_rate_bps` (basis points, a
     # hint only) and `is_active`, not the `gst_rate_percent` / `is_archived`
     # the models layer speaks in.

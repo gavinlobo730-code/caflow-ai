@@ -128,7 +128,6 @@ def test_a_payment_of_another_client_answers_as_a_missing_one(world, monkeypatch
         asked.append(client_id)
         raise HTTPException(status_code=404, detail=detail or "Client not found")
     monkeypatch.setattr(router, "assert_client_access", assert_client_access)
-    monkeypatch.setattr(router, "_USE_MOCK", False)
     said = []
     for paid_id in ("P1", "nobody's"):
         with pytest.raises(HTTPException) as e:

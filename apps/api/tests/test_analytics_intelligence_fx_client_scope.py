@@ -31,6 +31,8 @@ from fastapi import HTTPException
 import routers.analytics as an
 import routers.intelligence as intel
 import services.intelligence_service as isvc
+from datetime import datetime, timezone
+from tests import stores
 
 FIRM, OTHER = "firm-1", "firm-2"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -114,30 +116,25 @@ def test_recommendations_never_names_an_unassigned_client(monkeypatch):
              "outstanding_paise": 500_00},
         ] if allowed is None else []},
     )
-    monkeypatch.setattr(isvc, "compute_journal_suggestions",
-                        lambda firm_id, client_id=None, allowed_client_ids=None:
-                        {"suggestions": [], "month": "2026-08"})
+    monkeypatch.setattr(isvc, "recurring_journals_due",
+                        lambda firm_id, allowed_client_ids=None: {"count": 0, "clients": 0, "month": "2026-08"})
 
     out = isvc.compute_recommendations(FIRM, {MINE})
     assert all("Theirs Ltd" not in r["title"] for r in out["recommendations"])
     assert all(r.get("client_id") != THEIRS for r in out["recommendations"])
 
 
-def test_journal_suggestions_narrows_when_no_client_id_given(monkeypatch):
-    """The default (client_id=None) read spans the whole firm, and every
-    suggestion carries the client_id it came from."""
-    import domain.accounting_service as acc
-    entries = [
-        {"id": f"e{i}", "client_id": cid, "status": "posted",
-         "narration": "Rent", "entry_type": "Journal",
-         "entry_date": f"2026-0{m}-01", "lines": [{"account_id": "a1"}]}
-        for cid in (MINE, THEIRS) for i, m in enumerate((5, 6), start=1)
-    ]
-    monkeypatch.setattr(acc.accounting_service, "list_journal_entries",
-                        lambda **kw: entries)
-
-    out = isvc.compute_journal_suggestions(FIRM, None, {MINE})
-    assert {s["client_id"] for s in out["suggestions"]} <= {MINE}
+def test_the_monthly_journals_not_posted_are_counted_for_the_callers_clients_only():
+    """What the nightly check stored for each client, over the clients the caller has."""
+    from core.ist_clock import ist_today
+    from services import nightly_exception_results_service as nightly
+    for cid, count in ((MINE, 1), (THEIRS, 4)):
+        stores.CURRENT.seed("nightly_exception_results", {
+            "firm_id": FIRM, "client_id": cid, "engine": nightly.nr.RECURRING_JOURNALS, "status": nightly.nr.COMPUTED, "count": count,
+            "details": {"month": ist_today().strftime("%Y-%m")}, "computed_at": datetime.now(timezone.utc).isoformat()})
+    assert isvc.recurring_journals_due(FIRM, {MINE})["count"] == 1
+    assert isvc.recurring_journals_due(FIRM, None)["count"] == 5
+    assert isvc.recurring_journals_due(FIRM, set())["count"] == 0
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -166,7 +163,6 @@ def _patch_profitability(monkeypatch):
         {"id": "t2", "user_id": "u1", "client_id": THEIRS, "duration_minutes": 180, "is_billable": True},
     ])
     monkeypatch.setattr(an.billing_service, "cost_rates_by_user", lambda firm_id: {"u1": 40_00})
-    monkeypatch.setattr(an, "_get_db", lambda: None)
 
 
 def test_profitability_narrows_by_client_to_the_assigned_book(monkeypatch, only_mine):
@@ -239,7 +235,6 @@ def test_currency_policy_denies_unassigned_client_before_the_mock_shortcircuit(m
     import core.authz as authz
     monkeypatch.setattr(authz, "can_access_client",
                         lambda user, cid: (not cid) or cid == MINE)
-    monkeypatch.setattr(cur, "_USE_MOCK", True)
 
     with pytest.raises(HTTPException) as exc:
         cur.get_currency_policy(client_id=THEIRS, current_user=USER)
@@ -255,7 +250,6 @@ def test_hsn_search_denies_unassigned_client(monkeypatch):
     import core.authz as authz
     monkeypatch.setattr(authz, "can_access_client",
                         lambda user, cid: (not cid) or cid == MINE)
-    monkeypatch.setattr(hsn, "_USE_MOCK", True)
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(hsn.search_hsn(q="1234", client_id=THEIRS, current_user=USER))

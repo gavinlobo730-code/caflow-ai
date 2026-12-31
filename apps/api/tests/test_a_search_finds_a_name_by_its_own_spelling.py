@@ -72,7 +72,7 @@ def test_a_product_with_a_comma_in_its_name_is_found_by_typing_it(words):
         query.or_ = lambda expr: ask(expr.replace("*", "%"))
         return query
 
-    with patch.object(service_catalogue, "_USE_MOCK", False), patch("core.supabase_client.get_supabase", lambda: db), \
+    with patch("core.supabase_client.get_supabase", lambda: db), \
             patch.object(service_catalogue, "assert_client_access", lambda *a, **k: None), patch.object(FakeDB, "table", table):
         answer = service_catalogue.list_services(client_id="c1", q=words, include_archived=False, limit=8, current_user={"firm_id": "f1", "role": "Partner"})
     assert [r["name"] for r in answer["data"]] == ["Mounting bracket, mild steel"]

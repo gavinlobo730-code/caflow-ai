@@ -80,8 +80,6 @@ def test_the_statement_itself_names_the_firm(monkeypatch, module, repo, method, 
     for name in ("_get_db", "_svc", "_write_db"):
         if hasattr(module, name):
             monkeypatch.setattr(module, name, lambda: db)
-    if hasattr(module, "_USE_MOCK"):
-        monkeypatch.setattr(module, "_USE_MOCK", False)
     getattr(getattr(module, repo), method)(*args, firm_id="mine")
     assert db.log and all(s.filters.get("firm_id") == "mine" for s in db.log), [(s.table, s.filters) for s in db.log]
 

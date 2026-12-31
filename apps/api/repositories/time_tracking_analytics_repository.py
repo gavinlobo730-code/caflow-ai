@@ -1,14 +1,8 @@
-import os
 from typing import Optional
 from repositories.base import BaseRepository
 from core import db_provider
 from core.db_paging import fetch_all
-from core.ist_clock import in_ist_window, ist_day_window
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-if _USE_MOCK:
-    from mock_data import MOCK_TIME_ENTRIES
+from core.ist_clock import ist_day_window
 
 
 _get_db = db_provider.request_db
@@ -34,9 +28,6 @@ class TimeTrackingAnalyticsRepository(BaseRepository[dict]):
         unpaged `.execute()`, so past PostgREST's cap (about a thousand rows) every hours, cost and effort figure was
         silently short of the entries it left out, with no error. `columns` must include `id`, the paging key.
         """
-        if _USE_MOCK:
-            entries = [e for e in MOCK_TIME_ENTRIES if e.get("firm_id") == firm_id and e.get("ended_at")]
-            return [e for e in entries if in_ist_window(e.get("started_at"), date_from, date_to)]
         return fetch_all(
             lambda: (
                 _get_db().table("time_entries")

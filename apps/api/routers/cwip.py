@@ -16,7 +16,6 @@ WHY IT IS ITS OWN ROUTER RATHER THAN PART OF /api/fixed-assets
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
-import os
 from datetime import date
 from typing import Optional
 
@@ -25,19 +24,14 @@ from pydantic import BaseModel, Field, field_validator
 
 from core.authz import assert_client_access
 from core.permissions import rbac
-from domain.fixed_assets import cwip as cwip_domain
-from models.accounting import DepreciationMethod
 from models.common import api_response
 from services.audit_service import log_event
 from services import cwip_service as svc
 from core import db_provider
 from core.query_day import query_day
+from models.accounting import DepreciationMethod
 
 router = APIRouter(prefix="/api/cwip", tags=["cwip"])
-
-
-def _mock_enabled() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 # SERVICE ROLE, the PR #626 fix. Capitalisation INSERTs the project's
@@ -187,11 +181,6 @@ def list_projects(
 ):
     """Every project, with what has been spent on each."""
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"projects": [], "additions": [],
-                                   "statuses": list(cwip_domain.ROW_LABELS),
-                                   "does_not_depreciate":
-                                       cwip_domain.CWIP_DOES_NOT_DEPRECIATE})
     return api_response(True, svc.register(
         _db(), firm_id=current_user.get("firm_id") or "", client_id=client_id))
 
@@ -216,16 +205,6 @@ def get_schedules(
     except Exception as _cause:
         raise HTTPException(status_code=422,
                             detail="The reporting date must be YYYY-MM-DD.") from _cause
-    if _mock_enabled():
-        # The DOMAIN's empty answer, not a hand-written stub: the bucket
-        # order, the row labels and the caveat are what a screen renders, and
-        # a stub omitting one would pass mock-mode tests and render blank.
-        return api_response(True, {
-            "ageing": cwip_domain.ageing([], [], as_of=when).as_dict(),
-            "completion_schedule":
-                cwip_domain.completion_schedule([], [], as_of=when).as_dict(),
-            "does_not_depreciate": cwip_domain.CWIP_DOES_NOT_DEPRECIATE,
-        })
     return api_response(True, svc.schedules(
         _db(), firm_id=current_user.get("firm_id") or "",
         client_id=client_id, as_of=when))
@@ -245,8 +224,6 @@ def create_project(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-cwip", **data.model_dump()})
     created = svc.create_project(
         _db(), firm_id=current_user.get("firm_id") or "",
         client_id=data.client_id, project_name=data.project_name,
@@ -274,8 +251,6 @@ def add_cost(
     the sentence rather than a failure inside the kernel.
     """
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"ok": True, "addition": {"id": "mock-cost"}})
     db = _db()
     # THE VENDOR, THE BILL AND THE BANK ACCOUNT ARE THIS CLIENT'S (POST-A-338): the cost is posted against them.
     from services import named_row_ownership
@@ -315,8 +290,6 @@ def set_status(
     """Suspend or resume. The balance stays in capital work-in-progress either
     way — suspension moves it to the other ROW of the ageing schedule."""
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"ok": True, "status": data.status})
     result = svc.set_status(
         _db(), firm_id=current_user.get("firm_id") or "",
         client_id=data.client_id, cwip_id=cwip_id, status=data.status,
@@ -335,9 +308,6 @@ def capitalise(
 ):
     """The project becomes a fixed asset and depreciation starts."""
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"ok": True, "asset": {"id": "mock-asset"},
-                                   "cost_paise": 0})
     db = _db()
     from services import period_lock_service
     period_lock_service.assert_open(db, current_user.get("firm_id") or "",

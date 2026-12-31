@@ -58,6 +58,7 @@ class _DB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _in(db, qty, total_paise, date="2026-04-01"):

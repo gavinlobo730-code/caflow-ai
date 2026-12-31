@@ -41,6 +41,9 @@ import pytest
 from domain.accounting import opening_document_import as imp
 from domain.accounting import opening_documents as od
 from services import opening_document_service as svc
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["K1"]}
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -548,13 +551,8 @@ def test_the_door_is_rbac_gated_on_accounting_write_and_scoped_to_the_client():
 def test_the_door_drives_the_service_end_to_end_and_audits_once(client, monkeypatch):
     http, _app = client
     db = _db()
-    monkeypatch.setenv("SUPABASE_URL", "http://fake")
     import core.supabase_client as sc
-    monkeypatch.setattr(sc, "get_supabase", lambda: db)
-    # A URL is set, so the server's own client would be a real one pointed at nowhere; the writes of the opening documents are made on
-    # it (the signed-in role holds no write on the documents' headers, POST-A-335), and this test drives the fake instead.
-    import core.db_provider as db_provider
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: None)
+    monkeypatch.setattr(sc, "get_supabase", lambda: stores.beside(db))
     events = []
     import services.audit_service as aud
     monkeypatch.setattr(aud, "log_event", lambda *a, **k: events.append((a, k)))
@@ -582,10 +580,8 @@ def test_the_door_drives_the_service_end_to_end_and_audits_once(client, monkeypa
 def test_a_dry_run_through_the_door_writes_nothing_and_audits_nothing(client, monkeypatch):
     http, _app = client
     db = _db()
-    monkeypatch.setenv("SUPABASE_URL", "http://fake")
     import core.supabase_client as sc
-    monkeypatch.setattr(sc, "get_supabase", lambda: db)
-    monkeypatch.setattr(sc, "get_service_supabase", lambda: db)         # asked what the old books' vouchers moved (POST-A-946)
+    monkeypatch.setattr(sc, "get_supabase", lambda: stores.beside(db))
     import services.audit_service as aud
     monkeypatch.setattr(aud, "log_event",
                         lambda *a, **k: pytest.fail("a dry run is not an audit event"))
@@ -602,11 +598,8 @@ def test_a_dry_run_through_the_door_writes_nothing_and_audits_nothing(client, mo
 def _door(client, monkeypatch):
     http, _app = client
     db = _db()
-    monkeypatch.setenv("SUPABASE_URL", "http://fake")
     import core.supabase_client as sc
-    monkeypatch.setattr(sc, "get_supabase", lambda: db)
-    import core.db_provider as db_provider
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: None)
+    monkeypatch.setattr(sc, "get_supabase", lambda: stores.beside(db))
     import services.audit_service as aud
     monkeypatch.setattr(aud, "log_event", lambda *a, **k: None)
     return http, db

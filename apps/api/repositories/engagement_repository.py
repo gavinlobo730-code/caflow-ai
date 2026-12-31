@@ -1,13 +1,7 @@
-import os
 from typing import Optional
 from repositories.base import BaseRepository
 from core import db_provider
 from core.db_paging import fetch_all
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-if _USE_MOCK:
-    from mock_data import MOCK_ENGAGEMENTS, ENGAGEMENT_INDEX
 
 
 _get_db = db_provider.request_db
@@ -21,9 +15,6 @@ SCOPE_COLUMNS = ("id", "firm_id", "client_id", "service_type", "status")
 class EngagementRepository(BaseRepository[dict]):
 
     def find_by_id(self, id: str, *, firm_id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            e = ENGAGEMENT_INDEX.get(id)
-            return e if e and e.get("firm_id") == firm_id else None
         result = _get_db().table("fee_engagements").select("*").eq("id", id).eq("firm_id", firm_id).maybe_single().execute()
         return result.data
 
@@ -34,15 +25,6 @@ class EngagementRepository(BaseRepository[dict]):
         status: Optional[str] = None,
         **filters,
     ) -> list[dict]:
-        if _USE_MOCK:
-            engagements = list(MOCK_ENGAGEMENTS)
-            if firm_id:
-                engagements = [e for e in engagements if e.get("firm_id") == firm_id]
-            if client_id:
-                engagements = [e for e in engagements if e.get("client_id") == client_id]
-            if status:
-                engagements = [e for e in engagements if e.get("status") == status]
-            return engagements
 
         query = _get_db().table("fee_engagements").select("*")
         if firm_id:
@@ -61,9 +43,6 @@ class EngagementRepository(BaseRepository[dict]):
         it. It runs as the CALLER, as `find_all` does (what the caller's row security lets them see is what they get); a screen that needs the service and the client of an engagement and none of its fees
         reads this: three columns, every row, no order promised.
         """
-        if _USE_MOCK:
-            return {e["id"]: {"service_type": e.get("service_type", "Unknown"), "client_id": e.get("client_id")}
-                    for e in self.find_all(firm_id=firm_id)}
         rows = fetch_all(lambda: _get_db().table("fee_engagements").select("id, client_id, service_type").eq("firm_id", firm_id),
                          key="id", label="fee_engagements: services")
         return {r["id"]: {"service_type": r.get("service_type", "Unknown"), "client_id": r.get("client_id")} for r in rows}
@@ -80,9 +59,6 @@ class EngagementRepository(BaseRepository[dict]):
         assert_client_access, or an `allowed_client_ids` filter) before it gets here, which is the contract of
         `db_provider.service_db`.
         """
-        if _USE_MOCK:
-            rows = self.find_all(firm_id=firm_id, client_id=client_id)
-            return [{k: e.get(k) for k in SCOPE_COLUMNS} for e in rows]
         query = (db_provider.service_db().table("fee_engagements")
                  .select(", ".join(SCOPE_COLUMNS)).eq("firm_id", firm_id))
         if client_id:
@@ -99,17 +75,12 @@ class EngagementRepository(BaseRepository[dict]):
         called, which is the contract of `db_provider.service_db`. A failed read RAISES: the caller turns that into a
         refusal, because a count that could not be taken is not a zero.
         """
-        if _USE_MOCK:
-            return len(self.find_all(firm_id=firm_id, client_id=client_id, status="Active"))
         res = (db_provider.service_db().table("fee_engagements").select("id", count="exact")
                .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "Active").execute())
         return res.count if res.count is not None else len(res.data or [])
 
     def find_scope_by_id(self, id: str, firm_id: str) -> Optional[dict]:
         """One engagement's scope (see `find_scope`), or None when it is not this firm's."""
-        if _USE_MOCK:
-            e = ENGAGEMENT_INDEX.get(id)
-            return {k: e.get(k) for k in SCOPE_COLUMNS} if e and e.get("firm_id") == firm_id else None
         rows = (db_provider.service_db().table("fee_engagements").select(", ".join(SCOPE_COLUMNS))
                 .eq("id", id).eq("firm_id", firm_id).limit(1).execute().data or [])
         return rows[0] if rows else None
@@ -118,27 +89,10 @@ class EngagementRepository(BaseRepository[dict]):
         return self.find_all(firm_id=firm_id, status=status)
 
     def create(self, data: dict) -> dict:
-        if _USE_MOCK:
-            import uuid
-            record = {
-                "id": str(uuid.uuid4()),
-                **data,
-                "created_at": self.now_iso(),
-                "updated_at": self.now_iso(),
-            }
-            MOCK_ENGAGEMENTS.append(record)
-            ENGAGEMENT_INDEX[record["id"]] = record
-            return record
         result = _get_db().table("fee_engagements").insert({**data, "created_at": self.now_iso(), "updated_at": self.now_iso()}).execute()
         return result.data[0]
 
     def update(self, id: str, data: dict, *, firm_id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            engagement = ENGAGEMENT_INDEX.get(id)
-            if not engagement or engagement.get("firm_id") != firm_id:
-                return None
-            engagement.update({**data, "updated_at": self.now_iso()})
-            return engagement
         result = _get_db().table("fee_engagements").update({**data, "updated_at": self.now_iso()}).eq("id", id).eq("firm_id", firm_id).execute()
         return result.data[0] if result.data else None
 

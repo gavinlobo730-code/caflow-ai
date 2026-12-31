@@ -25,7 +25,6 @@ referencing a code is client-owned. Enforced by `_hsn_in_library` below, an
 application-layer check rather than a DB foreign key, so retiring a library
 code can never break an existing product/service row.
 """
-import os
 import re
 import uuid
 import logging
@@ -52,27 +51,15 @@ from domain.inventory.capital_goods import is_capital_good
 from domain.inventory import costing
 from models.iso_date import OptionalIsoDate
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.service_catalogue")
 
 router = APIRouter(prefix="/api/service-catalogue", tags=["service_catalogue"])
-
-# Mock store (used when SUPABASE_URL is not configured), mirrors customers.py.
-MOCK_SERVICES: list[dict] = []
-
 
 def _hsn_in_library(firm_id: str, hsn_code: str) -> bool:
     """True if `hsn_code` is an ACTIVE row in this firm's own HSN/SAC
     library. A blank hsn_code is always allowed (HSN/SAC stays optional)."""
     if not hsn_code:
         return True
-    if _USE_MOCK:
-        from routers.firm_hsn_library import MOCK_LIBRARY
-        return any(
-            r for r in MOCK_LIBRARY
-            if r.get("firm_id") == firm_id and r.get("hsn_code") == hsn_code
-            and r.get("is_active", True)
-        )
     from core.supabase_client import get_supabase
     db = get_supabase()
     rows = (
@@ -92,9 +79,6 @@ def _service_owner(current_user: dict, service_id: str) -> tuple[bool, Optional[
     """(row_exists, client_id) — the resolver's own row lookup, mirrors
     sales_invoices.py's _invoice_owner / credit_notes.py's _cn_owner."""
     firm_id = current_user.get("firm_id")
-    if _USE_MOCK:
-        row = next((s for s in MOCK_SERVICES if s.get("id") == service_id and s.get("firm_id") == firm_id), None)
-        return (row is not None, row.get("client_id") if row else None)
     from core.supabase_client import get_supabase
     db = get_supabase()
     rows = (
@@ -296,15 +280,6 @@ def _rank_services(term: str, rows: list[dict]) -> list[dict]:
     return [r for _, r in sorted(enumerate(rows), key=rank)]
 
 
-def _sort_recent_first(rows: list[dict]) -> list[dict]:
-    """Recency-then-frequency ordering (mirrors the DB rank index)."""
-    return sorted(
-        rows,
-        key=lambda r: (r.get("last_used_at") or "", r.get("use_count") or 0),
-        reverse=True,
-    )
-
-
 def _assert_batch_scope(current_user: dict, client_ids) -> None:
     """Every DISTINCT client in a bulk payload, checked before ANY row is
     processed (mirrors sales_invoices.py's own _assert_batch_scope) — a bulk
@@ -323,8 +298,6 @@ def rates_out_of_date(client_id: str = Query(...), current_user: dict = Depends(
     """The client's active products whose GST rate is not one the rate list gives their code today (POST-B-107), each with the sentence and the rates it
     does give. Nothing is changed: a code with two rates is decided by what the goods are."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"rows": []})
     from core.supabase_client import get_supabase
     db = get_supabase()
     rows = fetch_all(lambda: db.table("service_catalogue").select("id, hsn_sac, gst_rate_bps").eq("firm_id", current_user.get("firm_id")).eq("client_id", client_id)
@@ -347,15 +320,6 @@ def list_services(
     try:
         term = (q or "").strip()
         firm_id = current_user.get("firm_id")
-
-        if _USE_MOCK:
-            rows = [s for s in MOCK_SERVICES if s.get("firm_id") == firm_id and s.get("client_id") == client_id]
-            if not include_archived:
-                rows = [s for s in rows if s.get("is_active", True)]
-            rows = _sort_recent_first(rows)
-            if term:
-                rows = [r for r in _rank_services(term, rows) if _matches(term, r)]
-            return api_response(True, rows[:limit])
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -381,16 +345,6 @@ def list_services(
     except Exception as e:
         _logger.error("list_services: %s", e)
         raise HTTPException(status_code=500, detail="Unable to load the service catalogue. Please try again.") from e
-
-
-def _matches(term: str, row: dict) -> bool:
-    """Mock-mode text filter mirroring the DB or() clause."""
-    t = _norm_name(term)
-    return (
-        t in _norm_name(row.get("name"))
-        or t in _norm_name(row.get("description"))
-        or (row.get("hsn_sac") or "").lower().startswith(t)
-    )
 
 
 @router.post("/")
@@ -419,21 +373,6 @@ def create_service(
         payload["created_at"] = now
         payload["updated_at"] = now
         key = _norm_name(payload["name"])
-
-        if _USE_MOCK:
-            existing = next(
-                (s for s in MOCK_SERVICES
-                 if s.get("firm_id") == firm_id and s.get("client_id") == client_id
-                 and s.get("is_active", True) and _norm_name(s.get("name")) == key),
-                None,
-            )
-            if existing:
-                return api_response(True, {**existing, "duplicate": True})
-            payload["id"] = str(uuid.uuid4())
-            payload["use_count"] = 0
-            payload["last_used_at"] = None
-            MOCK_SERVICES.append(payload)
-            return api_response(True, payload)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -514,8 +453,7 @@ class ServiceBulkIn(BaseModel):
 
 def _take_out_unusable_income_ledgers(db, firm_id: str, rows: list, errors: list) -> None:
     """Take out of an import's `rows` those that name a sales ledger their client may not post to, each reported as its own error as this
-    endpoint reports every bad row, and not created without the ledger it asked for. Reads only for a row that names one; `db` is None in
-    mock mode, where there is no chart to ask."""
+    endpoint reports every bad row, and not created without the ledger it asked for. Reads only for a row that names one."""
     for row in list(rows):
         idx, payload = row
         try:
@@ -581,20 +519,13 @@ def bulk_create_services(
         # of one query per row (_hsn_in_library, hoisted). ──────────────────────
         db: Any = None
         active_hsn_codes: set = set()
-        if _USE_MOCK:
-            from routers.firm_hsn_library import MOCK_LIBRARY
-            active_hsn_codes = {
-                r.get("hsn_code") for r in MOCK_LIBRARY
-                if r.get("firm_id") == firm_id and r.get("is_active", True)
-            }
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            hsn_rows = (
-                db.table("firm_hsn_library").select("hsn_code")
-                .eq("firm_id", firm_id).eq("is_active", True).execute().data or []
-            )
-            active_hsn_codes = {r.get("hsn_code") for r in hsn_rows}
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        hsn_rows = (
+            db.table("firm_hsn_library").select("hsn_code")
+            .eq("firm_id", firm_id).eq("is_active", True).execute().data or []
+        )
+        active_hsn_codes = {r.get("hsn_code") for r in hsn_rows}
 
         checked: list[tuple[int, dict]] = []
         for idx, payload in validated:
@@ -617,20 +548,13 @@ def bulk_create_services(
         # case). ─────────────────────────────────────────────────────────────
         client_ids = sorted({p.get("client_id") for _, p in checked})
         existing_by_client: dict[str, list[dict]] = {}
-        if _USE_MOCK:
-            for cid in client_ids:
-                existing_by_client[cid] = [
-                    s for s in MOCK_SERVICES
-                    if s.get("client_id") == cid and s.get("firm_id") == firm_id and s.get("is_active", True)
-                ]
-        else:
-            for cid in client_ids:
-                resp = (
-                    db.table("service_catalogue").select("*")
-                    .eq("client_id", cid).eq("firm_id", firm_id).eq("is_active", True)
-                    .execute()
-                )
-                existing_by_client[cid] = resp.data or []
+        for cid in client_ids:
+            resp = (
+                db.table("service_catalogue").select("*")
+                .eq("client_id", cid).eq("firm_id", firm_id).eq("is_active", True)
+                .execute()
+            )
+            existing_by_client[cid] = resp.data or []
 
         # ── Step 4: duplicate guard — against the DB snapshot AND rows already
         # accepted earlier in this batch. ────────────────────────────────────
@@ -649,7 +573,7 @@ def bulk_create_services(
         if not to_insert:
             return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
 
-        _take_out_unusable_income_ledgers(None if _USE_MOCK else db, firm_id or "", to_insert, errors)
+        _take_out_unusable_income_ledgers(db, firm_id or "", to_insert, errors)
 
         # ── Step 4.5: resolve the opening-balance "as of" date for every
         # seedable row surviving the duplicate guard — the CA's explicit
@@ -660,82 +584,72 @@ def bulk_create_services(
         # product without the opening balance the CA actually asked for
         # would report success while dropping the whole point of that row.
         policy_by_client: dict = {}
-        if not _USE_MOCK:
-            seedable_client_ids = sorted({
-                p.get("client_id") for _, p in to_insert
-                if p.get("kind") == "good"
-                and _has_seedable_opening_balance(p.get("opening_qty_units"), p.get("opening_cost_paise"))
-            })
-            # ONE read of `clients` for the whole batch, for each client's own cost formula (AS-2 par. 16, INV-02): this is the
-            # function whose per-row loop is what made a 300-product import hang in the first place.
-            if seedable_client_ids:
-                client_rows = (
-                    db.table("clients")
-                    .select("id, inventory_costing_method")
-                    .in_("id", seedable_client_ids).execute().data or []
-                )
-                by_client = {r["id"]: r for r in client_rows}
-                policy_by_client = {
-                    cid: costing.policy_for(
-                        cid, (by_client.get(cid) or {}).get("inventory_costing_method"))
-                    for cid in seedable_client_ids
-                }
+        seedable_client_ids = sorted({
+            p.get("client_id") for _, p in to_insert
+            if p.get("kind") == "good"
+            and _has_seedable_opening_balance(p.get("opening_qty_units"), p.get("opening_cost_paise"))
+        })
+        # ONE read of `clients` for the whole batch, for each client's own cost formula (AS-2 par. 16, INV-02): this is the
+        # function whose per-row loop is what made a 300-product import hang in the first place.
+        if seedable_client_ids:
+            client_rows = (
+                db.table("clients")
+                .select("id, inventory_costing_method")
+                .in_("id", seedable_client_ids).execute().data or []
+            )
+            by_client = {r["id"]: r for r in client_rows}
+            policy_by_client = {
+                cid: costing.policy_for(
+                    cid, (by_client.get(cid) or {}).get("inventory_costing_method"))
+                for cid in seedable_client_ids
+            }
 
-            locked_fy_cache: dict = {}
-            still_ok: list[tuple[int, dict]] = []
-            for idx, payload in to_insert:
-                if payload.get("kind") != "good" or not _has_seedable_opening_balance(
-                    payload.get("opening_qty_units"), payload.get("opening_cost_paise"),
-                ):
-                    still_ok.append((idx, payload))
-                    continue
-                cid = payload.get("client_id")
-                resolved_date, date_error = _resolve_opening_balance_date(
-                    firm_id, cid, data.opening_balance_date,
-                    locked_fy_cache=locked_fy_cache,
-                )
-                if date_error:
-                    errors.append({"index": idx, "name": payload.get("name"), "error": date_error})
-                    continue
-                payload["opening_balance_date"] = resolved_date
+        locked_fy_cache: dict = {}
+        still_ok: list[tuple[int, dict]] = []
+        for idx, payload in to_insert:
+            if payload.get("kind") != "good" or not _has_seedable_opening_balance(
+                payload.get("opening_qty_units"), payload.get("opening_cost_paise"),
+            ):
                 still_ok.append((idx, payload))
-            to_insert = still_ok
+                continue
+            cid = payload.get("client_id")
+            resolved_date, date_error = _resolve_opening_balance_date(
+                firm_id, cid, data.opening_balance_date,
+                locked_fy_cache=locked_fy_cache,
+            )
+            if date_error:
+                errors.append({"index": idx, "name": payload.get("name"), "error": date_error})
+                continue
+            payload["opening_balance_date"] = resolved_date
+            still_ok.append((idx, payload))
+        to_insert = still_ok
 
         if not to_insert:
             return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
 
         # ── Step 5: ONE batch insert for every new row. ─────────────────────────
-        if _USE_MOCK:
-            for _idx, payload in to_insert:
-                payload["use_count"] = 0
-                payload["last_used_at"] = None
-                MOCK_SERVICES.append(payload)
-                created.append(payload)
-        else:
-            resp = db.table("service_catalogue").insert([p for _, p in to_insert]).execute()
-            rows = resp.data or [p for _, p in to_insert]
-            created.extend(rows)
+        resp = db.table("service_catalogue").insert([p for _, p in to_insert]).execute()
+        rows = resp.data or [p for _, p in to_insert]
+        created.extend(rows)
 
-            # Seed the moving-average costing ledger for every imported goods
-            # row that came with an opening balance — batched (one ledger
-            # insert + one cache upsert for the WHOLE batch), not per row.
-            # Every row here just got a brand-new id above, so there is no
-            # existing ledger entry to guard against (unlike the single-create
-            # path's seed_opening_balance, which stays per-row/idempotent for
-            # PATCH-time opening-balance additions to an already-live item).
-            # Never blocks the import: seeding failures are logged, not raised.
-            from domain.inventory_service import seed_opening_balances_batch
-            seed_opening_balances_batch(
-                # journal_entries.created_by FK references users(id), not auth_user_id.
-                db, firm_id=firm_id, created_by=current_user.get("id"), rows=rows,
-                # Resolved above, out of the SAME `clients` read that gave the
-                # default date — so the batch does not go back for it.
-                policies=policy_by_client,
-            )
-            return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors,
-                                       "opening_stock": _opening_stock_answer(db, firm_id, [p for _, p in to_insert])})
-
-        return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
+        # Seed the moving-average costing ledger for every imported goods
+        # row that came with an opening balance — batched (one ledger
+        # insert + one cache upsert for the WHOLE batch), not per row.
+        # Every row here just got a brand-new id above, so there is no
+        # existing ledger entry to guard against (unlike the single-create
+        # path's seed_opening_balance, which stays per-row/idempotent for
+        # PATCH-time opening-balance additions to an already-live item).
+        # Never blocks the import: seeding failures are logged, not raised.
+        from domain.inventory_service import seed_opening_balances_batch
+        seed_opening_balances_batch(
+            # journal_entries.created_by FK references users(id), not auth_user_id.
+            db, firm_id=firm_id, created_by=current_user.get("id"), rows=rows,
+            # Resolved above, out of the SAME `clients` read that gave the
+            # default date — so the batch does not go back for it.
+            policies=policy_by_client,
+        )
+        return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors,
+                                   "opening_stock": _opening_stock_answer(db, firm_id, [p for _, p in to_insert])})
     except HTTPException:
         raise
     except Exception as e:
@@ -776,8 +690,6 @@ def _alternate_unit_problem(data, existing: dict) -> "tuple[dict, str | None]":
     if "alternate_unit" not in sent and "units_per_alternate" not in sent and "unit" not in sent:
         return extra, None
     return extra, problem_with_pair(unit, alternate, factor)
-
-
 
 
 def _refuse_stock_on_a_capital_good(row: dict, patch: dict) -> None:
@@ -826,28 +738,6 @@ def update_service(
                     "Settings > Firm HSN/SAC Library, then create this product."),
             )
         patch["updated_at"] = datetime.now(timezone.utc).isoformat()
-
-        if _USE_MOCK:
-            row = next((s for s in MOCK_SERVICES
-                        if s.get("id") == service_id and s.get("firm_id") == firm_id), None)
-            if not row:
-                raise HTTPException(status_code=404, detail="Service not found.")
-            if "name" in patch:
-                key = _norm_name(patch["name"])
-                clash = any(
-                    s for s in MOCK_SERVICES
-                    if s.get("id") != service_id and s.get("firm_id") == firm_id
-                    and s.get("client_id") == row.get("client_id")
-                    and s.get("is_active", True) and _norm_name(s.get("name")) == key
-                )
-                if clash:
-                    raise HTTPException(status_code=409, detail="Another active service already uses that name.")
-            extra, problem = _alternate_unit_problem(data, row)
-            if problem:
-                raise HTTPException(status_code=422, detail=problem)
-            patch.update(extra)
-            row.update(patch)
-            return api_response(True, row)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -915,7 +805,6 @@ def update_service(
         raise HTTPException(status_code=500, detail="Unable to update the service. Please try again.") from e
 
 
-
 # ── Permanent delete ─────────────────────────────────────────────────────────
 # service_catalogue_id (migration 184, extended to Purchase Bill/Credit Note/
 # Debit Note lines by 189) is a REAL link, set the moment a preset is picked
@@ -947,81 +836,6 @@ def _find_service_usage(db, firm_id: str, service_id: str) -> list[str]:
     return catalogue_usage.what_uses_items(db, firm_id, [service_id])[str(service_id)]
 
 
-def _find_service_usage_mock(service_id: str) -> list[str]:
-    """Mock-mode equivalent — deferred imports of each router's in-memory
-    store to avoid a circular import (mirrors firm_hsn_library.py's
-    _find_hsn_usage_mock). The five documents before the invoice and the bill, the stock count lines and the
-    batches have no in-memory store, so this does not see them; the real path above is exhaustive."""
-    found: list[str] = []
-
-    from routers.sales_invoices import MOCK_SALES_INVOICE_LINES, MOCK_SALES_INVOICES
-    invoices_by_id = {i.get("id"): i for i in MOCK_SALES_INVOICES}
-    if any(
-        (invoices_by_id.get(ln.get("sales_invoice_id")) or {}).get("status") not in ("draft", "cancelled")
-        for ln in MOCK_SALES_INVOICE_LINES if ln.get("service_catalogue_id") == service_id
-    ):
-        found.append("a sales invoice")
-
-    from routers.purchase_bills import MOCK_PURCHASE_BILL_LINES, MOCK_PURCHASE_BILLS
-    bills_by_id = {b.get("id"): b for b in MOCK_PURCHASE_BILLS}
-    if any(
-        (bills_by_id.get(ln.get("bill_id")) or {}).get("status") not in ("draft", "cancelled")
-        for ln in MOCK_PURCHASE_BILL_LINES if ln.get("service_catalogue_id") == service_id
-    ):
-        found.append("a purchase bill")
-
-    from routers.credit_notes import MOCK_CREDIT_NOTE_LINES, MOCK_CREDIT_NOTES
-    cn_by_id = {c.get("id"): c for c in MOCK_CREDIT_NOTES}
-    if any(
-        (cn_by_id.get(ln.get("credit_note_id")) or {}).get("status") not in ("draft", "cancelled")
-        for ln in MOCK_CREDIT_NOTE_LINES if ln.get("service_catalogue_id") == service_id
-    ):
-        found.append("a credit note")
-
-    from routers.debit_notes import MOCK_DEBIT_NOTE_LINES, MOCK_DEBIT_NOTES
-    dn_by_id = {d.get("id"): d for d in MOCK_DEBIT_NOTES}
-    if any(
-        (dn_by_id.get(ln.get("debit_note_id")) or {}).get("status") not in ("draft", "cancelled")
-        for ln in MOCK_DEBIT_NOTE_LINES if ln.get("service_catalogue_id") == service_id
-    ):
-        found.append("a debit note")
-
-    from routers.sales_debit_notes import MOCK_SALES_DEBIT_NOTE_LINES, MOCK_SALES_DEBIT_NOTES
-    sdn_by_id = {d.get("id"): d for d in MOCK_SALES_DEBIT_NOTES}
-    if any(
-        (sdn_by_id.get(ln.get("debit_note_id")) or {}).get("status") not in ("draft", "cancelled")
-        for ln in MOCK_SALES_DEBIT_NOTE_LINES if ln.get("service_catalogue_id") == service_id
-    ):
-        found.append("a sales debit note")
-
-    from routers.purchase_credit_notes import MOCK_PURCHASE_CREDIT_NOTE_LINES, MOCK_PURCHASE_CREDIT_NOTES
-    pcn_by_id = {c.get("id"): c for c in MOCK_PURCHASE_CREDIT_NOTES}
-    if any(
-        (pcn_by_id.get(ln.get("credit_note_id")) or {}).get("status") not in ("draft", "cancelled")
-        for ln in MOCK_PURCHASE_CREDIT_NOTE_LINES if ln.get("service_catalogue_id") == service_id
-    ):
-        found.append("a purchase credit note")
-
-    from services.recurring_invoice_service import MOCK_RECURRING_TEMPLATES
-    if any(
-        t.get("status") != "archived"
-        for t in MOCK_RECURRING_TEMPLATES
-        for ln in t.get("lines", [])
-        if ln.get("service_catalogue_id") == service_id
-    ):
-        found.append("a recurring invoice template")
-
-    from services.billing_service import MOCK_BILLING_SCHEDULES
-    if any(
-        s.get("is_active", True)
-        for s in MOCK_BILLING_SCHEDULES
-        if s.get("service_id") == service_id
-    ):
-        found.append("a billing schedule")
-
-    return found
-
-
 def _service_blocked_message(used_in: list[str]) -> str:
     return f"This product/service is used on {', '.join(used_in)} and can't be permanently deleted. Archive it instead."
 
@@ -1038,17 +852,6 @@ def delete_service(
     _assert_service_scope(current_user, service_id)
     try:
         firm_id = current_user.get("firm_id")
-
-        if _USE_MOCK:
-            row = next((s for s in MOCK_SERVICES
-                        if s.get("id") == service_id and s.get("firm_id") == firm_id), None)
-            if not row:
-                raise HTTPException(status_code=404, detail="Service not found.")
-            used_in = _find_service_usage_mock(service_id)
-            if used_in:
-                raise HTTPException(status_code=409, detail=_service_blocked_message(used_in))
-            MOCK_SERVICES.remove(row)
-            return api_response(True, {"id": service_id})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1080,15 +883,6 @@ def record_service_used(
     try:
         firm_id = current_user.get("firm_id")
         now = datetime.now(timezone.utc).isoformat()
-
-        if _USE_MOCK:
-            row = next((s for s in MOCK_SERVICES
-                        if s.get("id") == service_id and s.get("firm_id") == firm_id), None)
-            if not row:
-                raise HTTPException(status_code=404, detail="Service not found.")
-            row["use_count"] = (row.get("use_count") or 0) + 1
-            row["last_used_at"] = now
-            return api_response(True, {"id": service_id, "use_count": row["use_count"]})
 
         from core.supabase_client import get_supabase
         db = get_supabase()

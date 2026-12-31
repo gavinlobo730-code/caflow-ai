@@ -32,6 +32,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "id": "user-1", "auth_user_id": "auth-1", "email": "ca@firma.test", "role": "Partner"}
 CLIENT = "CLI-A"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 
 def _setup(monkeypatch):
@@ -57,7 +58,7 @@ def _seed_coa(db):
 def test_inventory_opening_journal_is_invisible_to_master_opening_reconciliation(monkeypatch):
     db = _setup(monkeypatch)
     _seed_coa(db)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "financial_year_start": "2025-04-01"})
 
     from models.service_catalogue import ServiceCatalogueIn
     resp = sc.create_service(
@@ -77,7 +78,7 @@ def test_inventory_opening_journal_is_invisible_to_master_opening_reconciliation
 def test_vendor_opening_balance_sync_never_touches_inventory(monkeypatch):
     db = _setup(monkeypatch)
     _seed_coa(db)
-    db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
+    db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "financial_year_start": "2025-04-01"})
 
     from models.service_catalogue import ServiceCatalogueIn
     sc.create_service(

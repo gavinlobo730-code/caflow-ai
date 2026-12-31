@@ -33,6 +33,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 FIRM = "11111111-1111-1111-1111-111111111111"
 A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"      # the client the request names
 B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"      # the sibling client whose row is named
+ITS_CLIENTS = {FIRM: [A, B]}
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
 
 
@@ -100,7 +101,6 @@ def _ais_line(db: FakeDB, client: str) -> dict:
 
 
 def test_a_sibling_clients_ais_line_cannot_be_reworked_under_this_client(world, monkeypatch):
-    monkeypatch.setattr(ais_service, "_USE_MOCK", False)
     monkeypatch.setattr(ais_service, "_supabase", lambda: world)
     line = _ais_line(world, B)
     before = dict(_live(world, "ais_records", line["id"]))

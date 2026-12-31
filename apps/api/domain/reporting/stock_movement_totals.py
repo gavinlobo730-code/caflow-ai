@@ -2,7 +2,7 @@
 
 TWO PATHS, ONE RULE. `public.stock_movement_totals` (migration 815) is what production runs: the answer is one row per item and
 movement kind, and the input is every movement of the year, so CLAUDE.md's reporting rule puts the adding up in the database. This
-module is the identical rule for everything with no database (mock mode, local development, the in-memory suite), and
+module is the identical rule for everything with no database (the in-memory suite), and
 `tests/test_stock_movement_totals_parity_pg.py` feeds the same rows to both and holds them identical.
 
 WHAT IT ANSWERS, for movements and runs dated from `start` to `end` inclusive:

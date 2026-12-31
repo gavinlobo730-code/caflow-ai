@@ -29,6 +29,9 @@ import core.supabase_client as sc
 import routers.mca_workspace as mw
 from routers.mca_workspace import CreateDirectorRequest, create_director
 from tests._route_answer import answer
+from tests import stores
+
+ITS_CLIENTS = {"F-mca": ["C-mca"]}
 
 PARTNER = {"firm_id": "F-mca", "id": "u1", "auth_user_id": "a1", "role": "Partner"}
 
@@ -42,9 +45,9 @@ def _req(**over) -> CreateDirectorRequest:
 
 @pytest.fixture(autouse=True)
 def _clean_store():
-    mw._MOCK_DIRECTORS.clear()
+    stores.MCA_DIRECTORS.clear()
     yield
-    mw._MOCK_DIRECTORS.clear()
+    stores.MCA_DIRECTORS.clear()
 
 
 # ── The model ───────────────────────────────────────────────────────────────
@@ -90,8 +93,7 @@ class _DB:
         self.error, self.inserted = error, []
 
     def table(self, name):
-        assert name == "mca_directors"
-        return self
+        return self if name == "mca_directors" else stores.OF_THE_TEST.table(name)
 
     def insert(self, payload):
         self.inserted.append(payload)
@@ -106,7 +108,6 @@ class _DB:
 @pytest.fixture
 def against(monkeypatch):
     def _use(db):
-        monkeypatch.setattr(mw, "_USE_MOCK", False)
         monkeypatch.setattr(sc, "get_supabase", lambda: db)
         monkeypatch.setattr(mw, "log_event", lambda *_a, **_k: None)
         return db

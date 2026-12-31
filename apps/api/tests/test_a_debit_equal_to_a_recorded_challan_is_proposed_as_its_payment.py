@@ -362,12 +362,9 @@ def test_every_change_to_the_register_that_moves_a_proposal_marks_the_clients_li
 
 def test_the_helper_marks_the_lines_stale_and_never_raises(monkeypatch):
     import routers.tds_workspace as tw
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     seen = []
     import services.bank_draft_staleness as staleness
     monkeypatch.setattr(staleness, "mark_stale", lambda db, firm, client: seen.append((firm, client)))
-    import core.supabase_client as sc
-    monkeypatch.setattr(sc, "get_supabase", lambda: object())
     tw._bank_proposals_may_have_changed("f", "c")
     assert seen == [("f", "c")]
 

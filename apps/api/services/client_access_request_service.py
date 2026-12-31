@@ -60,8 +60,8 @@ def _is_partner(user: Mapping[str, Any]) -> bool:
 def _already_theirs(firm_id: str, asker: dict, name: str, access: str) -> bool:
     """Whether the asker already has a client of exactly this name, as they ask for it. Looked for among THEIR OWN clients and nowhere else."""
     theirs = (effective_client_ids(asker) or set()) - (read_only_client_ids(asker) if access == "full" else set())
-    db = db_provider.service_db_or_none()
-    if db is None or not theirs:
+    db = db_provider.service_db()
+    if not theirs:
         return False
     rows = fetch_all_in(lambda: db.table("clients").select("id, client_name").eq("firm_id", firm_id).eq("is_internal", False).is_("deleted_at", "null"),
                         "id", sorted(theirs), label="client_access_request_service.their_clients")

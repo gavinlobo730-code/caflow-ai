@@ -86,7 +86,9 @@ def test_every_report_names_its_operation_literally_and_none_is_shared_with_anot
     # 86 -> 84 on 24-12-2026: the two reports of a lead's stage missing from a client's timeline went with the writes, which the database could only refuse.
     # 84 -> 80 with POST-A-162: the reports of the copilot's client, compliance, workflow and relationship write-ups went with the write-ups,
     # which no screen asked for.
-    assert len(cleared) >= 80, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
+    # 80 -> 78 with POST-A-043: the reports of an audit row that could not be written while a lead was added or converted WITHOUT A DATABASE
+    # went with those branches; the same two saves report through the branch that is left.
+    assert len(cleared) >= 78, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
 
 
 # ── driven for real ─────────────────────────────────────────────────────────────────────────────────
@@ -223,7 +225,6 @@ def test_the_report_reaches_the_error_log_without_sentry(monkeypatch, caplog):
 def test_a_search_facet_that_fails_is_reported_so_a_missing_result_is_not_silent(monkeypatch, spy):
     import routers.search as mod
     seen = spy(mod)
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "effective_client_ids", lambda *_a, **_k: None)
     monkeypatch.setattr(mod, "_db", lambda: _BrokenDb())
     monkeypatch.setattr(mod.client_repo, "find_all", lambda *_a, **_k: [], raising=False)

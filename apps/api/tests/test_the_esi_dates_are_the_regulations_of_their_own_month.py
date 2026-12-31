@@ -140,7 +140,6 @@ class _DB:
 
 
 def _ask(monkeypatch, db, service="Payroll"):
-    monkeypatch.setattr(cos, "_USE_MOCK", False)
     monkeypatch.setattr("core.db_provider.service_db", lambda: db)
     return cos.in_esi_for(service, CLIENT, FIRM)
 

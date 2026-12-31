@@ -203,14 +203,10 @@ def test_the_factory_asks_authz_for_the_scope_rather_than_deciding_it():
     assert "effective_client_ids(current_user)" in src
 
 
-def test_the_source_is_given_the_scope_on_both_paths():
-    """Supabase and mock alike. The mock one enforces nothing in practice —
-    `effective_client_ids` returns None without a database — but a shape that
-    differs between the two is where the next divergence starts."""
+def test_the_source_is_given_the_scope():
     from services import reporting_engine
     src = inspect.getsource(reporting_engine.scoped_reporting_service)
     assert "SupabaseLedgerSource(get_supabase(), allowed)" in src
-    assert "mock_ledger_source(allowed)" in src
 
 
 def test_the_router_no_longer_says_it_is_unfixed():

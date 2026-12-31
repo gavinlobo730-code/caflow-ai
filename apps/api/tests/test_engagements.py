@@ -7,10 +7,12 @@ from fastapi import HTTPException
 from unittest.mock import patch
 
 FIRM_A = "firm-aaa"
+ITS_CLIENTS = {FIRM_A: ["c-a"]}
+ITS_MEMBERS = {FIRM_A: ["manager-a"]}
 FIRM_B = "firm-bbb"
 
 USER_PARTNER_A = {"auth_user_id": "u1", "firm_id": FIRM_A, "role": "Partner"}
-USER_MANAGER_A = {"auth_user_id": "u2", "firm_id": FIRM_A, "role": "Manager"}
+USER_MANAGER_A = {"id": "manager-a", "auth_user_id": "u2", "firm_id": FIRM_A, "role": "Manager"}
 CLIENT_A = {
     "id": "c-a", "firm_id": FIRM_A, "client_name": "Client A",
 }

@@ -28,8 +28,11 @@ import pytest
 from fastapi import HTTPException
 
 import routers.relationships as rel
+from tests import stores
 
 FIRM = "firm-1"
+ITS_MEMBERS = {FIRM: ["u1"]}
+ITS_CLIENTS = {FIRM: ["client-a", "client-b"]}
 A, B, C = "client-a", "client-b", "client-c"      # A and B mine, C is not
 USER = {"id": "u1", "firm_id": FIRM, "role": "Executive"}
 PARTNER = {"id": "p1", "firm_id": FIRM, "role": "Partner"}
@@ -74,8 +77,8 @@ MATCHES = [
 
 @pytest.fixture
 def matches(monkeypatch):
-    monkeypatch.setattr(rel, "_MOCK_CROSS_MATCHES", [dict(m) for m in MATCHES])
-    return rel._MOCK_CROSS_MATCHES
+    stores.CROSS_CLIENT_MATCHES.hold([dict(m) for m in MATCHES])
+    return stores.CROSS_CLIENT_MATCHES
 
 
 def test_a_match_is_visible_only_when_both_ends_are(deny):
@@ -158,7 +161,7 @@ def test_detection_is_refused_to_an_assignment_scoped_role(role, matches, deny,
                                                            monkeypatch):
     """Manager is in this list deliberately: the M3 decision left only the
     Partner firm-wide."""
-    monkeypatch.setattr(rel, "_MOCK_ENTITY_ROLES", [])
+    stores.ENTITY_ROLES.hold([])
     with pytest.raises(HTTPException) as e:
         rel.detect_cross_client_matches(
             current_user={"id": "x", "firm_id": FIRM, "role": role})
@@ -174,8 +177,8 @@ def test_the_detection_refusal_names_the_roles_that_qualify(deny):
 
 
 def test_a_firmwide_role_still_runs_the_detection(monkeypatch, deny):
-    monkeypatch.setattr(rel, "_MOCK_ENTITY_ROLES", [])
-    monkeypatch.setattr(rel, "_MOCK_ENTITIES", [])
+    stores.ENTITY_ROLES.hold([])
+    stores.ENTITIES.hold([])
     out = rel.detect_cross_client_matches(current_user=PARTNER)
     assert out["success"] is True
     assert "new_matches_detected" in out["data"]
@@ -195,12 +198,11 @@ ROLES = [
 
 @pytest.fixture
 def roles(monkeypatch):
-    monkeypatch.setattr(rel, "_MOCK_ENTITY_ROLES", [dict(r) for r in ROLES])
-    monkeypatch.setattr(rel, "_MOCK_ENTITIES",
-                        [{"id": "E-1", "firm_id": FIRM, "full_name": "A Person",
+    stores.ENTITY_ROLES.hold([dict(r) for r in ROLES])
+    stores.ENTITIES.hold([{"id": "E-1", "firm_id": FIRM, "full_name": "A Person",
                           "pan": "ABCDE1234F"}])
-    monkeypatch.setattr(rel, "_MOCK_RELATIONSHIPS", [])
-    return rel._MOCK_ENTITY_ROLES
+    stores.ENTITY_RELATIONSHIPS.hold([])
+    return stores.ENTITY_ROLES
 
 
 def test_deleting_a_role_at_a_client_you_are_not_on_is_refused(roles, deny):
@@ -208,13 +210,13 @@ def test_deleting_a_role_at_a_client_you_are_not_on_is_refused(roles, deny):
     with pytest.raises(HTTPException) as e:
         rel.remove_entity_role("R-THEIRS", current_user=USER)
     assert e.value.status_code == 404
-    assert [r["id"] for r in rel._MOCK_ENTITY_ROLES] == ["R-MINE", "R-THEIRS"]
+    assert [r["id"] for r in stores.ENTITY_ROLES] == ["R-MINE", "R-THEIRS"]
 
 
 def test_deleting_your_own_clients_role_still_works(roles, deny):
     out = rel.remove_entity_role("R-MINE", current_user=USER)
     assert out["success"] is True
-    assert [r["id"] for r in rel._MOCK_ENTITY_ROLES] == ["R-THEIRS"]
+    assert [r["id"] for r in stores.ENTITY_ROLES] == ["R-THEIRS"]
 
 
 def test_an_unknown_role_and_a_hidden_one_are_the_same_404(roles, deny):
@@ -285,8 +287,7 @@ def test_the_related_party_report_is_refused_for_another_client(deny):
 
 
 def test_your_own_clients_loans_still_load(deny, monkeypatch):
-    monkeypatch.setattr(rel, "_MOCK_LOANS",
-                        [{"id": "L1", "firm_id": FIRM, "client_id": A,
+    stores.RELATED_PARTY_LOANS.hold([{"id": "L1", "firm_id": FIRM, "client_id": A,
                           "principal_paise": 100}])
     out = rel.list_loans(client_id=A, flagged_only=False, current_user=USER)
     assert [l["id"] for l in out["data"]] == ["L1"]

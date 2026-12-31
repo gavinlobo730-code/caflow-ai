@@ -134,7 +134,7 @@ class TestSummaries:
             "content": "This client is in good standing.",
             "key_points": ["On time filings", "No disputes"],
             "metadata": {},
-            "model_used": "llama-3.3-70b-versatile",
+            "model_used": "llama-3.3-70b-versatile", "expires_at": "2099-01-01T00:00:00+00:00",
         })
         assert summary["id"] is not None
         fetched = repo.get_summary("firm-sum", "client", "c-001")
@@ -144,11 +144,11 @@ class TestSummaries:
     def test_upsert_stales_old_summary(self, repo):
         repo.upsert_summary("firm-stale", "compliance", None, {
             "title": "Old", "content": "Old content",
-            "key_points": [], "metadata": {}, "model_used": "test",
+            "key_points": [], "metadata": {}, "model_used": "test", "expires_at": "2099-01-01T00:00:00+00:00",
         })
         repo.upsert_summary("firm-stale", "compliance", None, {
             "title": "New", "content": "New content",
-            "key_points": [], "metadata": {}, "model_used": "test",
+            "key_points": [], "metadata": {}, "model_used": "test", "expires_at": "2099-01-01T00:00:00+00:00",
         })
         fetched = repo.get_summary("firm-stale", "compliance")
         assert fetched["content"] == "New content"

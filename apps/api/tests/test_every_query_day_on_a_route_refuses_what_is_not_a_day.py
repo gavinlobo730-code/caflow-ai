@@ -10,8 +10,7 @@ WHY THIS AND NOT ONLY THE GUARD
     empty or a wrong list with a 200) or a DATE column read month first (`'01/02/2026'::date` is 2 January on the production database). The list is empty now.
 
 WHAT IS NOT CALLED, AND WHY
-    `MOCK_RETURNS_FIRST` names the handlers whose mock-mode early return comes before the day is judged, because the access check they make first needs the database: in production
-    the day is judged after it. The set is asserted EXACTLY, so a handler that starts returning early cannot drop out of the test unseen. One door words the refusal itself
+    One door words the refusal itself
     (`ITS_OWN_WORDS`: the day Form 10-IEA was filed, as the form calls it, and not the parameter's name), and is asked for the format instead.
 """
 from __future__ import annotations
@@ -24,7 +23,13 @@ from fastapi import HTTPException
 from fastapi.params import Depends as _DependsParam
 from pydantic_core import PydanticUndefined
 
+from tests import stores
 from tests.test_a_date_in_a_query_string_is_a_real_day_or_is_on_the_frozen_list import scan
+
+ITS_CLIENTS = {"F1": ["x"]}
+ITS_ROWS = {"bank_accounts": [{"id": "x", "firm_id": "F1", "client_id": "x"}]}
+
+
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test", "auth_user_id": "auth-partner"}
 PORTAL = {"firm_id": "F1", "client_id": "C1", "contact_id": "k1"}
@@ -35,11 +40,6 @@ BAD_DAYS = ("01/02/2026", "2026-07-01junk")
 MODULES = ("accounting", "audit", "banking", "billing", "bills_of_entry", "customer_statements", "customers", "cwip", "eway_bill", "fixed_assets", "fx_reports",
            "gst_workspace", "income_tax", "inventory", "invoices", "itr_workspace", "mca_workspace", "payroll", "portal_data", "purchase_bills", "purchase_payments",
            "rcm_documents", "receipts", "reports", "sales_invoices", "tds_workspace", "time_tracking", "vendors")
-#: Handlers whose mock-mode return comes before the day is judged (their access check needs the database). Asserted exactly.
-MOCK_RETURNS_FIRST = {
-    "routers/banking.py::bank_register", "routers/banking.py::transaction_candidate_search",
-    "routers/fixed_assets.py::preview_disposal",
-}
 #: Doors that name the day in the form's own words and not by the parameter.
 ITS_OWN_WORDS = {"routers/income_tax.py::regime_election"}
 #: Doors judged by the earlier slices, outside this batch.
@@ -101,7 +101,7 @@ CASES = _judged()
 def test_the_cases_are_the_batch():
     handlers = {f"{rel}::{fn}" for rel, fn, _ in CASES}
     assert len(CASES) >= 85, f"only {len(CASES)} judged query days were found in this batch's routers"
-    assert MOCK_RETURNS_FIRST <= handlers and ITS_OWN_WORDS <= handlers
+    assert ITS_OWN_WORDS <= handlers
 
 
 @pytest.mark.parametrize("rel,fn,param", CASES, ids=[f"{fn}.{p}" for _, fn, p in CASES])
@@ -111,16 +111,18 @@ def test_a_query_day_that_is_not_a_day_is_refused_and_named(rel, fn, param, monk
         # The record is looked up (and its client's access asked) before the day; a record that exists is what this asks about.
         import routers.eway_bill as ewb
         monkeypatch.setattr(ewb, "_assert_ewb_scope", lambda *a, **k: {})
+    # The bank line and the asset are looked up before the day, and their client's access asked: rows that exist are what this asks about.
+    stores.CURRENT.seed("bank_transactions", {"id": "x", "firm_id": "F1", "client_id": "x"})
+    stores.CURRENT.seed("fixed_assets", {"id": "x", "firm_id": "F1", "client_id": "x"})
     for bad in BAD_DAYS:
         try:
             out = _call(rel, fn, param, bad)
         except HTTPException as e:
-            assert key not in MOCK_RETURNS_FIRST, f"{key} now judges the day in mock mode: take it off MOCK_RETURNS_FIRST"
             assert e.status_code == 422, f"{key}.{param}={bad!r}: {e.status_code} {e.detail}"
             # The sentence names the parameter and the format: `query_day`'s, or `real_day_problem`'s where a door was judged before this batch (the day book).
             assert (param in str(e.detail) or key in ITS_OWN_WORDS) and "YYYY-MM-DD" in str(e.detail), f"{key}: the refusal of {bad!r} is not a sentence about {param}: {e.detail}"
             continue
-        assert key in MOCK_RETURNS_FIRST, f"{key}.{param}={bad!r} was answered, not refused: {str(out)[:200]}"
+        raise AssertionError(f"{key}.{param}={bad!r} was answered, not refused: {str(out)[:200]}")
 
 
 REQUIRED = [(rel, fn, p) for rel, fn, p in CASES

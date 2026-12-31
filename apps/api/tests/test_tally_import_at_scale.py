@@ -173,7 +173,6 @@ def _items(n: int, status: str = "pending") -> list[dict]:
 @pytest.fixture
 def store(monkeypatch):
     st = _Store(_items(2500), {"id": JOB, "firm_id": FIRM, "client_id": "cl-1"})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: st)
     return st
 
@@ -210,7 +209,6 @@ def test_a_short_final_page_ends_the_walk_without_an_extra_round_trip(monkeypatc
     exact multiple must not cost a wasted empty read... and must not stop early
     either."""
     st = _Store(_items(1000), {"id": JOB, "firm_id": FIRM})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     got = svc._all_items(st, JOB, FIRM)
 
     assert len(got) == 1000
@@ -237,7 +235,6 @@ def test_a_resumed_import_skips_what_already_landed(monkeypatch):
     for r in items[:1200]:
         r["status"] = "imported"
     st = _Store(items, {"id": JOB, "firm_id": FIRM, "client_id": "cl-1"})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: st)
 
     created = []
@@ -292,7 +289,6 @@ def test_rollback_reaches_every_created_record(monkeypatch):
     # The importer created these in `customers`; rollback deletes from there.
     st.data["customers"] = [{"id": r["created_record_id"], "firm_id": FIRM}
                             for r in items]
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: st)
 
     report = svc.rollback_migration(FIRM, JOB, "actor-1", lambda _db, _table, _ids: {})
@@ -309,7 +305,6 @@ def test_saving_items_is_chunked_not_one_giant_insert(monkeypatch):
     """One insert carrying a whole Tally export is a single enormous request
     body, and a failure anywhere in it loses everything parsed so far."""
     st = _Store([], {"id": JOB, "firm_id": FIRM})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: st)
 
     svc.save_migration_items(FIRM, JOB, [{"item_type": "customer"} for _ in range(2500)])

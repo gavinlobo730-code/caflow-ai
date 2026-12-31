@@ -45,34 +45,30 @@ class TestSourceValidation:
     def test_invalid_source_title_case_raises_422(self):
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(source="Referral")  # wrong case — DB rejects this
-        with patch("routers.lifecycle._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_lead(lead_in, current_user=USER_MANAGER)
+        with pytest.raises(HTTPException) as exc_info:
+            create_lead(lead_in, current_user=USER_MANAGER)
         assert exc_info.value.status_code == 422
         assert "Referral" in str(exc_info.value.detail)
 
     def test_walk_in_not_accepted(self):
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(source="Walk-in")  # not in DB enum
-        with patch("routers.lifecycle._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_lead(lead_in, current_user=USER_MANAGER)
+        with pytest.raises(HTTPException) as exc_info:
+            create_lead(lead_in, current_user=USER_MANAGER)
         assert exc_info.value.status_code == 422
 
     def test_linkedin_not_accepted(self):
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(source="LinkedIn")  # not in DB enum
-        with patch("routers.lifecycle._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_lead(lead_in, current_user=USER_MANAGER)
+        with pytest.raises(HTTPException) as exc_info:
+            create_lead(lead_in, current_user=USER_MANAGER)
         assert exc_info.value.status_code == 422
 
     def test_none_source_accepted(self):
         """source is optional — None is fine."""
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(source=None)
-        with patch("routers.lifecycle._db", return_value=None):
-            result = create_lead(lead_in, current_user=USER_MANAGER)
+        result = create_lead(lead_in, current_user=USER_MANAGER)
         assert result["success"] is True
 
 
@@ -93,34 +89,30 @@ class TestStageValidation:
     def test_qualified_rejected(self):
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(stage="Qualified")  # removed stage
-        with patch("routers.lifecycle._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_lead(lead_in, current_user=USER_MANAGER)
+        with pytest.raises(HTTPException) as exc_info:
+            create_lead(lead_in, current_user=USER_MANAGER)
         assert exc_info.value.status_code == 422
 
     def test_proposal_sent_rejected(self):
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(stage="Proposal Sent")  # removed stage
-        with patch("routers.lifecycle._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_lead(lead_in, current_user=USER_MANAGER)
+        with pytest.raises(HTTPException) as exc_info:
+            create_lead(lead_in, current_user=USER_MANAGER)
         assert exc_info.value.status_code == 422
 
     def test_negotiation_rejected(self):
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(stage="Negotiation")  # not in DB enum
-        with patch("routers.lifecycle._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_lead(lead_in, current_user=USER_MANAGER)
+        with pytest.raises(HTTPException) as exc_info:
+            create_lead(lead_in, current_user=USER_MANAGER)
         assert exc_info.value.status_code == 422
         assert "Negotiation" in str(exc_info.value.detail)
 
     def test_onboarded_rejected(self):
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(stage="Onboarded")  # frontend typo — should be "Onboarding"
-        with patch("routers.lifecycle._db", return_value=None):
-            with pytest.raises(HTTPException) as exc_info:
-                create_lead(lead_in, current_user=USER_MANAGER)
+        with pytest.raises(HTTPException) as exc_info:
+            create_lead(lead_in, current_user=USER_MANAGER)
         assert exc_info.value.status_code == 422
         assert "Onboarded" in str(exc_info.value.detail)
 
@@ -128,8 +120,7 @@ class TestStageValidation:
         """Default stage 'Lead' must work without specifying stage."""
         from routers.lifecycle import create_lead
         lead_in = _make_lead_in(stage="Lead")
-        with patch("routers.lifecycle._db", return_value=None):
-            result = create_lead(lead_in, current_user=USER_MANAGER)
+        result = create_lead(lead_in, current_user=USER_MANAGER)
         assert result["success"] is True
         assert result["data"]["stage"] == "Lead"
 

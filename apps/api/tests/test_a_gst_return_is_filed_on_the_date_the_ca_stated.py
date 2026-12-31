@@ -54,9 +54,11 @@ from services.gst_filing_record_service import (
 )
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
+from tests import stores
 
 FIRM = "firm-1"
 CLIENT = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT], "F1": ["C1"]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1",
         "email": "ca@f.test", "role": "Partner"}
 GSTIN = "27AAPFU0939F1ZV"       # checksum-valid (tests/fixtures/gstin.json)
@@ -200,7 +202,6 @@ ROUTES = [
 def world(monkeypatch):
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     wire_e2e(monkeypatch, d, [gw])
     d.seed("clients", {
         "id": CLIENT, "firm_id": FIRM, "client_name": "Acme Industries",
@@ -322,26 +323,6 @@ def test_a_return_the_caller_may_not_see_is_not_found_before_the_date_is_asked(
     assert out == {"success": False, "data": None, "error": "Not found", "status_code": 404}
 
 
-@pytest.mark.parametrize("kind,fn,table,ftype", ROUTES, ids=[r[0] for r in ROUTES])
-def test_the_refusal_is_the_same_in_mock_mode(monkeypatch, kind, fn, table, ftype):
-    """No database at all: the route refuses on the request, not on a table."""
-    monkeypatch.setattr(gw, "_USE_MOCK", True)
-    gw._MOCK_GSTR1.clear()
-    gw._MOCK_GSTR3B.clear()
-    store = gw._MOCK_GSTR1 if kind == "gstr1" else gw._MOCK_GSTR3B
-    store["R1"] = {"id": "R1", "firm_id": FIRM, "client_id": CLIENT,
-                   "period": JUNE, "gstin": GSTIN, "status": "ca_approved"}
-    monkeypatch.setattr(gw, "_visible_or_none", lambda user, rec: rec)
-
-    refused = _submit(fn, "R1")
-    assert refused["success"] is False and refused["status_code"] == 422 and "Say the date" in refused["error"]
-    assert store["R1"]["status"] == "ca_approved"
-
-    filed = _submit(fn, "R1", filed_date="2026-07-11")
-    assert filed["success"] is True and store["R1"]["status"] == "submitted"
-    store.clear()
-
-
 def test_a_qrmp_return_is_judged_on_its_quarter_through_the_route(world):
     """The registration's own frequency decides the period the date is judged
     against, so a quarterly GSTR-1 cannot be filed in the quarter's second
@@ -381,13 +362,11 @@ def calendar(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
     from domain import compliance_record_service as crs
-    from mock_data import MOCK_COMPLIANCE_RECORDS
     from repositories.compliance_records_repository import compliance_records_repo
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     d = FakeDB()
     d.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
     monkeypatch.setattr(crs, "_filing_db", lambda: d)
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "_tracker_db", lambda: d)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
@@ -398,7 +377,7 @@ def calendar(monkeypatch):
     app.include_router(mod.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER
     yield TestClient(app, raise_server_exceptions=False), d, rec, compliance_records_repo
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def test_the_calendar_door_refuses_a_pre_period_date_and_writes_nothing(calendar):

@@ -32,6 +32,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "firm-1"
 CLIENT = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1",
         "email": "ca@f.test", "role": "Partner"}
 GSTIN = "27AAAAA0000A1Z2"
@@ -42,7 +43,6 @@ PERIOD = "062026"          # June 2026
 def db(monkeypatch):
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     wire_e2e(monkeypatch, d, [gw])
     return d
 

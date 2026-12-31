@@ -39,5 +39,5 @@ def test_an_explicit_model_is_respected():
 
 def test_a_new_recommendation_records_the_configured_model(monkeypatch):
     monkeypatch.setenv("GROQ_TEXT_MODEL", "some/configured-model")
-    rec = _repo().create_recommendation("f1", {"title": "t", "priority": "high"})
+    rec = _repo().create_recommendation("f1", {"title": "t", "description": "d", "recommendation_type": "compliance", "priority": "high"})
     assert rec["model_used"] == "some/configured-model"

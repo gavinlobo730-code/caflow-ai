@@ -14,6 +14,8 @@ from core.auth import get_current_user
 from domain.reporting.document_register import FIGURES, register
 from main import app
 
+ITS_CLIENTS = {"f-1": ["c-1"]}
+
 FY = ("2026-04-01", "2027-03-31")
 
 
@@ -102,7 +104,7 @@ def test_the_service_names_each_party_from_the_clients_own_list_and_reads_only_i
         db.seed("client_sales_invoices", {"firm_id": firm, "client_id": client, "customer_id": party, "status": "issued",
                                           "is_opening": False, "invoice_date": "2026-06-10", "taxable_amount_paise": taxable,
                                           "total_paise": taxable})
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(db_provider, "service_db", lambda: db)
     out = svc.register("f-1", "c-1", "sales", "2026-27")
     assert out["totals"]["documents"] == 1 and out["totals"]["taxable_paise"] == 500
     assert [(p["party_id"], p["party_name"]) for p in out["by_party"]] == [("cu-1", "Shree Ganesh Traders")]

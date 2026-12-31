@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from domain.payroll.perquisites import STATEMENT_SALARY_LIMIT_PAISE, statement_note
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+
 
 def test_a_1961_act_year_names_form_16_and_form_12ba_under_rule_26a():
     note = statement_note("2025-26")

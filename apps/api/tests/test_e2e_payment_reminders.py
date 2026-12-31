@@ -26,7 +26,6 @@ T = date(2026, 6, 21)
 def _setup(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [col])
-    monkeypatch.setattr(col, "_USE_MOCK", False)
     db.seed("customers", {"id": "CUST", "firm_id": FIRM, "name": "Acme", "email": "buyer@acme.test"})
     return db
 

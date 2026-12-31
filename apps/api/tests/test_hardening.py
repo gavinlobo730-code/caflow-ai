@@ -3,6 +3,10 @@ import pytest
 from fastapi.testclient import TestClient
 from main import app
 
+ITS_CLIENTS = {"firm-001": ["client-001"]}
+ITS_MEMBERS = {"firm-001": ["user-002"]}
+
+
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
 # rather than globally — see the fixture docstring in conftest.py.

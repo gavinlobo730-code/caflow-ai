@@ -1,7 +1,7 @@
 """Each stock item's latest stock-ledger row: the running totals the register shows and the next movement chains from (POST-A-435).
 
 WHY THIS MODULE
-    `public.stock_latest_rows` (migration 588) answers this where the rows are, one probe per item. This is its mock-mode twin, held
+    `public.stock_latest_rows` (migration 588) answers this where the rows are, one probe per item. This is its in-memory twin, held
     identical to it by `tests/test_stock_latest_rows_parity_pg.py`, and the one place that says which row is "latest":
 
     * newest `created_at` first, because the running totals are chained in the order rows were RECORDED (`_last_ledger_row` explains

@@ -51,9 +51,7 @@ class MovementIn(BaseModel):
 def _db():
     # The register's own door (`routers/fixed_assets._db`): the asset table's writes are revoked from the signed-in role (migration 245),
     # and every read here is firm-scoped and asked of the client check first, so the privileged client is the one the register reads with.
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The database is not configured, so asset movements cannot be read or recorded.")
+    db = db_provider.service_db()
     return db
 
 

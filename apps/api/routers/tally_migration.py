@@ -150,7 +150,7 @@ def _not_in_the_books(firm_id: str, job: dict, parsed: dict[str, list[dict]]) ->
     still do something about it."""
     from domain.tally import migration_service
     from services import tally_documents_service, tally_vouchers_service
-    if not job.get("client_id") or migration_service._USE_MOCK:
+    if not job.get("client_id"):
         return []
     types = job.get("import_types", [])
     coming = {kind: [row["name"] for row in parsed[kind]] for kind in ("customers", "vendors", "ledgers", "stock_items") if kind in types}
@@ -168,7 +168,7 @@ def _charges_tax(firm_id: str, client_id: Optional[str]) -> bool:
     """Whether this client's own sales bear GST, so that one with no tax on it has to say why. A composition dealer's and an unregistered client's do not."""
     from domain.gst import registrations
     from domain.tally import migration_service
-    if not client_id or migration_service._USE_MOCK:
+    if not client_id:
         return True
     rows = (migration_service._supabase().table("clients").select("id, gstin, gst_registration_type").eq("id", client_id).eq("firm_id", firm_id).limit(1)
             .execute().data or [{}])
@@ -376,17 +376,12 @@ def discard_job(
     tally_migration_items, so this deletes the job's staged items and the
     job row — a clean discard, nothing else to undo.
     """
-    from domain.tally.migration_service import _USE_MOCK, _MOCK_JOBS, _MOCK_ITEMS, _supabase
+    from domain.tally.migration_service import _supabase
     job = _assert_job_scope(current_user, job_id)
     if job.get("status") in _NOT_DISCARDABLE:
         raise HTTPException(409, detail=(
             f"A job that is {job['status']} cannot be discarded — "
             "roll it back instead."))
-
-    if _USE_MOCK:
-        _MOCK_JOBS.pop(job_id, None)
-        _MOCK_ITEMS.pop(job_id, None)
-        return api_response(True, {"deleted": True})
 
     sb = _supabase()
     privileged_for(sb).table("tally_migration_items").delete().eq("job_id", job_id).eq(

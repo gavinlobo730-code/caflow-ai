@@ -36,8 +36,10 @@ from domain.tds.section_rates import TDS_RATES_BY_FY, parent_of
 from services import lower_deduction_certificate_service as svc
 from tests.e2e_harness import FakeDB
 from tests._route_answer import answer
+from tests import stores
 
 FIRM, CLIENT, OTHER_CLIENT, VENDOR = "FIRM-A", "CLIENT-1", "CLIENT-2", "VENDOR-1"
+ITS_ROWS = {"vendors": [{"id": VENDOR, "firm_id": FIRM, "client_id": CLIENT}]}
 CALLER = {"firm_id": FIRM, "id": "internal-user", "auth_user_id": "auth-user", "email": "ca@f.test", "role": "Executive"}
 START, END = date(2026, 4, 1), date(2027, 3, 31)
 
@@ -57,7 +59,6 @@ def database(monkeypatch):
     db.seed("vendors", {"id": "VENDOR-OLD", "firm_id": FIRM, "client_id": CLIENT, "name": "Retired", "is_active": False})
     db.seed("vendors", {"id": "VENDOR-X", "firm_id": FIRM, "client_id": OTHER_CLIENT, "name": "Someone else's"})
     import core.supabase_client as sc
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(tw, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(tw, "log_event", lambda *a, **k: None)
@@ -226,10 +227,9 @@ def test_the_dashboard_answers_four_figures_over_every_row_of_this_client_and_no
 # ── mock mode keeps working ──────────────────────────────────────────────────
 
 def test_mock_mode_records_lists_and_refuses_a_duplicate_without_a_database(monkeypatch):
-    monkeypatch.setattr(tw, "_USE_MOCK", True)
     monkeypatch.setattr(tw, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(tw, "log_event", lambda *a, **k: None)
-    tw._MOCK_LOWER_DEDUCTION.clear()
+    stores.TDS_LOWER_DEDUCTION_CERTIFICATES.clear()
     try:
         assert answer(tw.record_lower_deduction_certificate, _body(), current_user=CALLER)["success"] is True
         with pytest.raises(HTTPException) as dup:
@@ -240,7 +240,7 @@ def test_mock_mode_records_lists_and_refuses_a_duplicate_without_a_database(monk
         assert answer(tw.list_lower_deduction_certificates, client_id=OTHER_CLIENT, limit=50, offset=0, current_user=CALLER)["data"][
             "lower_deduction_certificates"] == []
     finally:
-        tw._MOCK_LOWER_DEDUCTION.clear()
+        stores.TDS_LOWER_DEDUCTION_CERTIFICATES.clear()
 
 
 def test_the_tier_is_executive_for_the_write_and_any_staff_for_the_read():

@@ -12,7 +12,6 @@ Putting a credit against a document is `routers/foreign_advances.py` (a note, or
 rupees). The rules live in `services/party_refund_service.py`.
 """
 import logging
-import os
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -26,7 +25,6 @@ from models.common import api_response
 from models.credits_held import ApplicationTakenBack, CreditKind, CreditsHeld, Party, RefundIn, RefundPlan, RefundPlanIn, RefundRecorded, RefundUndone
 from services import named_row_ownership, party_refund_service as refunds
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.credits_held")
 
 router = APIRouter(prefix="/api/credits-held", tags=["credits-held"])
@@ -49,8 +47,6 @@ def _answered(what: str, make):
 def read_credits_held(party: Party, party_id: str, client_id: Annotated[str, Query()], current_user: dict = Depends(rbac("accounting", "read"))):
     """What they hold in credit, what of it was put where, and what was paid back."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     db, firm_id = _db(), current_user["firm_id"]
     refunds.party_is_the_clients(db, firm_id, client_id, party, party_id)
     return _answered("read what they hold in credit", lambda: refunds.held(db, firm_id, client_id, party, party_id))
@@ -60,8 +56,6 @@ def read_credits_held(party: Party, party_id: str, client_id: Annotated[str, Que
 def preview_a_refund(party: Party, party_id: str, body: RefundPlanIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """What paying this back would do. Writes nothing."""
     assert_client_access(current_user, body.client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     db, firm_id = _db(), current_user["firm_id"]
     refunds.party_is_the_clients(db, firm_id, body.client_id, party, party_id)
     return _answered("work out this refund", lambda: refunds.said(refunds.plan(
@@ -72,8 +66,6 @@ def preview_a_refund(party: Party, party_id: str, body: RefundPlanIn, current_us
 def record_a_refund(party: Party, party_id: str, body: RefundIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """Pay it back: the credits, the bank and the party's account move together or not at all."""
     assert_client_access(current_user, body.client_id)
-    if _USE_MOCK:
-        return api_response(True, None)
     db, firm_id = _db(), current_user["firm_id"]
     refunds.party_is_the_clients(db, firm_id, body.client_id, party, party_id)
     named_row_ownership.bank_account_is_the_clients(db, firm_id, body.client_id, body.bank_account_id)
@@ -85,8 +77,6 @@ def record_a_refund(party: Party, party_id: str, body: RefundIn, current_user: d
 @router.post("/refunds/{refund_id}/undo", responses=answers(Optional[RefundUndone]))
 def undo_a_refund(refund_id: str, current_user: dict = Depends(rbac("accounting", "approve"))):
     """Undo a refund: the credit has its money again and the entry is reversed."""
-    if _USE_MOCK:
-        return api_response(True, None)
     db, firm_id = _db(), current_user["firm_id"]
     row = refunds.refund_row(db, firm_id, refund_id)
     if not row:
@@ -98,8 +88,6 @@ def undo_a_refund(refund_id: str, current_user: dict = Depends(rbac("accounting"
 @router.post("/applications/{kind}/{allocation_id}/take-back", responses=answers(Optional[ApplicationTakenBack]))
 def take_an_application_back(kind: CreditKind, allocation_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
     """Take a credit off the document it was put against: the document is open by that much again, and the credit has it to give."""
-    if _USE_MOCK:
-        return api_response(True, None)
     db, firm_id = _db(), current_user["firm_id"]
     found = refunds.application(db, firm_id, kind, allocation_id)
     if not found:

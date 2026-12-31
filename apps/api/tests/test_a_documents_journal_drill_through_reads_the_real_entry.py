@@ -198,18 +198,3 @@ def test_the_journal_list_route_is_retired():
         "the retired list route is mounted again")
     assert "GET /api/accounting/journal/{entry_id}" in journal_routes, (
         "the real, DB-backed single-entry route must still be mounted")
-
-
-def test_the_shared_domain_function_survives_for_journal_suggestions():
-    """`accounting_service.list_journal_entries` (the DOMAIN function, as
-    distinct from the retired ROUTER endpoint of the same name) is NOT
-    deleted: `services.intelligence_service.compute_journal_suggestions`
-    (GET /api/intelligence/journal-suggestions) calls it directly in Python,
-    not over HTTP, and deleting it would break that endpoint outright. It
-    carries the identical mock-data defect and is a separate, unfixed finding
-    — this only pins that the shared function was not collateral damage."""
-    from domain.accounting_service import accounting_service
-    from services.intelligence_service import compute_journal_suggestions
-
-    assert hasattr(accounting_service, "list_journal_entries")
-    assert "list_journal_entries" in inspect.getsource(compute_journal_suggestions)

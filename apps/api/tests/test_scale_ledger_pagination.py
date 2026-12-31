@@ -17,6 +17,7 @@ CAP = 1000
 class _CapDB:
     def __init__(self, store): self.store = store
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _build_store(n_entries: int) -> dict:

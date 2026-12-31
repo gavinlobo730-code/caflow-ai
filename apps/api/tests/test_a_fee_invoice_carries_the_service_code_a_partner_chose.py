@@ -16,22 +16,27 @@ from fastapi import HTTPException
 
 import services.billing_service as billing
 from domain.billing import practice_sac
-from routers.sales_invoices import MOCK_SALES_INVOICES
+from tests import stores
 
 ROOT = Path(__file__).resolve().parents[3]
 MASTER = ROOT / "docs" / "compliance" / "sources" / "gst-hsn-sac" / "sac-master.csv"
+ITS_CLIENTS = {"F1": ["PRACTICE_CLIENT_1"]}
+# The practice's own client, whose catalogue a retainer is billed out of.
+ITS_ROWS = {"firms": [{"id": "F1", "internal_client_id": "INT"}],
+            "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True}],
+            "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "INT", "name": "Retainer", "kind": "service"}]}
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p", "email": "p@f"}
 
 
 @pytest.fixture(autouse=True)
 def _clean():
-    billing.MOCK_BILLING_SCHEDULES.clear()
-    billing.MOCK_CLIENT_LINKS.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
     yield
-    billing.MOCK_BILLING_SCHEDULES.clear()
-    billing.MOCK_CLIENT_LINKS.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
 
 
 def _master() -> dict[str, str]:
@@ -91,11 +96,15 @@ def test_a_schedule_is_made_only_with_a_code_the_product_offers():
             BillingScheduleUpdateIn(sac_code=bad)
 
 
+def _codes_on(invoice: dict) -> list:
+    return [line["hsn_sac"] for line in stores.CLIENT_SALES_INVOICE_LINES if line["sales_invoice_id"] == invoice["id"]]
+
+
 def test_the_draft_carries_the_schedules_own_code():
     for code in ("998221", "998232"):
         s = _schedule(code)
         inv = billing.generate_for_schedule("F1", s, PARTNER)["invoice"]
-        assert [line["hsn_sac"] for line in inv["lines"]] == [code], inv["lines"]
+        assert _codes_on(inv) == [code]
 
 
 def test_a_schedule_with_no_code_makes_no_draft_and_says_why():
@@ -103,7 +112,7 @@ def test_a_schedule_with_no_code_makes_no_draft_and_says_why():
     with pytest.raises(HTTPException) as exc:
         billing.generate_for_schedule("F1", s, PARTNER)
     assert exc.value.status_code == 409 and exc.value.detail == practice_sac.NEEDS_A_CODE
-    assert MOCK_SALES_INVOICES == [] and billing.MOCK_CLIENT_LINKS == [], "something was written for a schedule with no code"
+    assert stores.CLIENT_SALES_INVOICES == [] and stores.CLIENT_FIRM_CUSTOMER_LINKS == [], "something was written for a schedule with no code"
 
 
 def test_the_run_names_a_schedule_with_no_code_and_leaves_it_due():
@@ -122,8 +131,8 @@ def test_once_a_code_is_chosen_the_period_it_missed_is_billed_under_it():
     billing.update_schedule("F1", bare["id"], {"sac_code": "998239"}, client_id=bare["client_id"])
     out = billing.run_due("F1", PARTNER, as_of="2026-06-15")
     assert out["needs_code_count"] == 0 and len(out["generated"]) == 1 and out["generated"][0]["period"] == "2026-06"
-    inv = next(i for i in MOCK_SALES_INVOICES if i.get("billing_schedule_id") == bare["id"])
-    assert [line["hsn_sac"] for line in inv["lines"]] == ["998239"]
+    inv = next(i for i in stores.CLIENT_SALES_INVOICES if i.get("billing_schedule_id") == bare["id"])
+    assert _codes_on(inv) == ["998239"]
 
 
 def test_the_codes_are_served_with_the_sentence_a_screen_shows():

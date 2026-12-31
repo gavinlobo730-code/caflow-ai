@@ -57,6 +57,8 @@ from domain.income_tax.itr_json import (
     build_itr_payload, itr_field_placements)
 from tests._route_answer import answer
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 FORMS = ["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6", "ITR-7"]
 
 #: The fourteen tax figures, which were the whole payload before this.

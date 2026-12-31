@@ -16,6 +16,8 @@ from domain.income_tax import form_eligibility as FE
 from domain.income_tax.itr_json import ITR_FORMS
 from services import itr_form_service as svc
 
+ITS_CLIENTS = {"firm-form-check": ["c1"]}
+
 AY, TY = "2025-26", "2026-27"            # the financial years whose returns are assessment year 2026-27 and tax year 2026-27
 SOURCES = Path(__file__).resolve().parents[3] / "docs/compliance/sources/income-tax"
 SCHEMAS = Path(FE.__file__).parent / "schemas"

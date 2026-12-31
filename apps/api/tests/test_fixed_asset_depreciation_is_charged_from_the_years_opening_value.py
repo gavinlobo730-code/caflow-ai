@@ -40,6 +40,7 @@ from models.accounting import DepreciationIn, FixedAssetIn, DisposalIn
 from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 
 # ── Fake Supabase (same shape/semantics as test_fixed_asset_disposal.py's) ──
@@ -155,8 +156,8 @@ def test_wdv_monthly_charge_stays_fixed_across_months_in_the_same_fy(monkeypatch
     monkeypatch.setattr(fa_router, "_db", lambda: db)
     monkeypatch.setattr(fa_router._journal_svc, "journal_for_depreciation", lambda *a, **k: "je-1")
 
-    r1 = fa_router.post_depreciation("asset-1", _dep(period="2026-05"), {"firm_id": FIRM, "id": "u1"})
-    r2 = fa_router.post_depreciation("asset-1", _dep(period="2026-06"), {"firm_id": FIRM, "id": "u1"})
+    r1 = fa_router.post_depreciation("asset-1", _dep(period="2026-05"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
+    r2 = fa_router.post_depreciation("asset-1", _dep(period="2026-06"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
 
     m1 = r1["data"]["depreciation_paise"]
     m2 = r2["data"]["depreciation_paise"]
@@ -181,7 +182,7 @@ def test_wdv_resets_base_when_crossing_into_a_new_financial_year(monkeypatch):
     months = [f"2026-{m:02d}" for m in range(4, 13)] + [f"2027-{m:02d}" for m in (1, 2, 3)]
     total_fy1 = 0
     for period in months:
-        r = fa_router.post_depreciation("asset-1", _dep(period=period), {"firm_id": FIRM, "id": "u1"})
+        r = fa_router.post_depreciation("asset-1", _dep(period=period), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
         total_fy1 += r["data"]["depreciation_paise"]
 
     asset = db.store["fixed_assets"][0]
@@ -189,7 +190,7 @@ def test_wdv_resets_base_when_crossing_into_a_new_financial_year(monkeypatch):
     fy1_wdv = 100_000_00 - total_fy1
 
     # First posting of FY 2027-28 must recompute from the FY1-end WDV.
-    r_new_fy = fa_router.post_depreciation("asset-1", _dep(period="2027-04"), {"firm_id": FIRM, "id": "u1"})
+    r_new_fy = fa_router.post_depreciation("asset-1", _dep(period="2027-04"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
     asset = db.store["fixed_assets"][0]
     assert asset["depreciation_fy"] == "2027-28"
     assert asset["depreciation_fy_start_accum_paise"] == total_fy1
@@ -210,7 +211,7 @@ def test_purchase_month_depreciation_is_prorated_by_days_held(monkeypatch):
     monkeypatch.setattr(fa_router, "_db", lambda: db)
     monkeypatch.setattr(fa_router._journal_svc, "journal_for_depreciation", lambda *a, **k: "je-1")
 
-    result = fa_router.post_depreciation("asset-1", _dep(period="2026-04"), {"firm_id": FIRM, "id": "u1"})
+    result = fa_router.post_depreciation("asset-1", _dep(period="2026-04"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
 
     full_monthly = (100_000_00 * 24 // 100) // 12
     expected = full_monthly * 21 // 30  # 30-day April, held from the 10th (21 days)
@@ -224,7 +225,7 @@ def test_month_after_purchase_month_gets_the_full_charge_not_prorated(monkeypatc
     monkeypatch.setattr(fa_router, "_db", lambda: db)
     monkeypatch.setattr(fa_router._journal_svc, "journal_for_depreciation", lambda *a, **k: "je-1")
 
-    result = fa_router.post_depreciation("asset-1", _dep(period="2026-05"), {"firm_id": FIRM, "id": "u1"})
+    result = fa_router.post_depreciation("asset-1", _dep(period="2026-05"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
 
     # May is the second month of the year and takes its share of the year's figure (POST-A-436); 24,000.00 divides into twelve, so
     # the share is also a twelfth.
@@ -240,7 +241,7 @@ def test_rejects_period_before_the_purchase_date(monkeypatch):
     monkeypatch.setattr(fa_router, "_db", lambda: db)
 
     with pytest.raises(HTTPException) as exc:
-        fa_router.post_depreciation("asset-1", _dep(period="2026-06"), {"firm_id": FIRM, "id": "u1"})
+        fa_router.post_depreciation("asset-1", _dep(period="2026-06"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
     assert exc.value.status_code == 422
 
 
@@ -250,7 +251,7 @@ def test_accepts_the_exact_purchase_month(monkeypatch):
     monkeypatch.setattr(fa_router, "_db", lambda: db)
     monkeypatch.setattr(fa_router._journal_svc, "journal_for_depreciation", lambda *a, **k: "je-1")
 
-    result = fa_router.post_depreciation("asset-1", _dep(period="2026-07"), {"firm_id": FIRM, "id": "u1"})
+    result = fa_router.post_depreciation("asset-1", _dep(period="2026-07"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
     assert result["success"] is True
 
 
@@ -259,7 +260,7 @@ def test_rejects_malformed_period_format(monkeypatch):
     _seed_asset(db)
     monkeypatch.setattr(fa_router, "_db", lambda: db)
     with pytest.raises(HTTPException) as exc:
-        fa_router.post_depreciation("asset-1", _dep(period="2026"), {"firm_id": FIRM, "id": "u1"})
+        fa_router.post_depreciation("asset-1", _dep(period="2026"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
     assert exc.value.status_code == 422
 
 
@@ -277,7 +278,7 @@ def test_create_asset_blocked_in_locked_fy(monkeypatch):
     body = FixedAssetIn(client_id=CLIENT, asset_name="Laptop", purchase_date="2026-04-01",
                         purchase_cost_paise=50_000_00)
     with pytest.raises(HTTPException) as exc:
-        fa_router.create_asset(body, {"firm_id": FIRM, "id": "u1"})
+        fa_router.create_asset(body, {"firm_id": FIRM, "id": "u1", "role": "Partner"})
     assert exc.value.status_code == 422
     assert db.store.get("fixed_assets", []) == []  # never inserted
 
@@ -289,7 +290,7 @@ def test_post_depreciation_blocked_in_locked_fy(monkeypatch):
     monkeypatch.setattr(fa_router.period_validation_service, "validate_posting_date", _raise_locked)
 
     with pytest.raises(HTTPException) as exc:
-        fa_router.post_depreciation("asset-1", _dep(period="2026-07"), {"firm_id": FIRM, "id": "u1"})
+        fa_router.post_depreciation("asset-1", _dep(period="2026-07"), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
     assert exc.value.status_code == 422
     assert db.store["fixed_assets"][0]["depreciation_posted_through"] is None  # unchanged
 
@@ -301,7 +302,7 @@ def test_dispose_asset_blocked_in_locked_fy(monkeypatch):
     monkeypatch.setattr(fa_router.period_validation_service, "validate_posting_date", _raise_locked)
 
     with pytest.raises(HTTPException) as exc:
-        fa_router.dispose_asset("asset-1", DisposalIn(sale_proceeds_paise=10_000_00), {"firm_id": FIRM, "id": "u1"})
+        fa_router.dispose_asset("asset-1", DisposalIn(sale_proceeds_paise=10_000_00), {"firm_id": FIRM, "id": "u1", "role": "Partner"})
     assert exc.value.status_code == 422
     assert db.store["fixed_assets"][0]["is_disposed"] is False  # never claimed
 
@@ -317,10 +318,8 @@ def test_period_end_date_uses_the_last_calendar_day():
 # ── Depreciation journal is dated to the PERIOD, not "today" ────────────────
 
 def test_depreciation_journal_dated_to_period_end_not_today(monkeypatch):
-    import services.phase2_journal_service as pjs
     from services.phase2_journal_service import Phase2JournalService
 
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: FakeDB())
     svc = Phase2JournalService()
     accounts = {"%Depreciation Expense%": "acc-dep-exp", "%Accumulated Depreciation%": "acc-adep"}

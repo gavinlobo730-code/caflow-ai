@@ -8,17 +8,12 @@ All IRN generation and cancellation requires explicit CA action.
 from __future__ import annotations
 
 import logging
-import os
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
-from uuid import uuid4
 from core import db_provider
+from core.ist_clock import stored_portal_day
 
 _logger = logging.getLogger("caflow.einvoice")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-_MOCK_RECORDS: dict[str, dict] = {}
-
 
 # ── Provider Abstraction ──────────────────────────────────────────────────────
 
@@ -101,33 +96,6 @@ def create_einvoice_record(
     (Export / SEZ / Deemed export, with/without payment; LUT/Bond reference).
     They are metadata on this record only — never fed into tax/journal math.
     """
-    if _USE_MOCK:
-        row: dict = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "sales_invoice_id": sales_invoice_id,
-            "invoice_number": invoice_number,
-            "invoice_date": invoice_date,
-            "irn": None,
-            "ack_number": None,
-            "ack_date": None,
-            "qr_data": None,
-            "status": "draft",
-            "provider": provider,
-            "provider_response": {},
-            "gst_treatment": gst_treatment,
-            "lut_number": lut_number,
-            "rcm_document_id": rcm_document_id,
-            "irp_supply_type": irp_supply_type,
-            "sales_credit_note_id": sales_credit_note_id,
-            "sales_debit_note_id": sales_debit_note_id,
-            "ca_review_required": True,
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_RECORDS[row["id"]] = row
-        return row
 
     sb = _writer()
     row = {
@@ -164,9 +132,6 @@ def get_einvoice_record(firm_id: str, record_id: str) -> dict | None:
     record's client_id *before* writing to it. This read is what lets the
     router enforce client-assignment scope ahead of the mutation.
     """
-    if _USE_MOCK:
-        row = _MOCK_RECORDS.get(record_id)
-        return row if row and row.get("firm_id") == firm_id else None
 
     sb = _supabase()
     res = sb.table("einvoice_records").select("*").eq("id", record_id).eq(
@@ -191,16 +156,12 @@ def record_irn_generated(
     update = {
         "irn": irn,
         "ack_number": ack_number,
-        "ack_date": ack_date,
+        "ack_date": stored_portal_day(ack_date),
         "qr_data": qr_data,
         "status": "generated",
         "provider_response": provider_response or {},
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
-    if _USE_MOCK:
-        if record_id in _MOCK_RECORDS:
-            _MOCK_RECORDS[record_id].update(update)
-        return _MOCK_RECORDS.get(record_id, {})
 
     sb = _writer()
     res = sb.table("einvoice_records").update(update).eq("id", record_id).eq(
@@ -224,10 +185,6 @@ def record_irn_cancelled(
         "cancelled_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
-    if _USE_MOCK:
-        if record_id in _MOCK_RECORDS:
-            _MOCK_RECORDS[record_id].update(update)
-        return _MOCK_RECORDS.get(record_id, {})
 
     sb = _writer()
     res = sb.table("einvoice_records").update(update).eq("id", record_id).eq(
@@ -250,20 +207,6 @@ def list_einvoices(
     invoice drawer used to read every record the client had ever had and look for its invoice among them, which grows
     with the client's history and was cut silently at the database's row cap. `limit` is the number of rows to READ, so
     a caller that reports a window passes `core.list_window.probe(window)` and splits the answer with `split`."""
-    if _USE_MOCK:
-        records = [r for r in _MOCK_RECORDS.values()
-                   if r["firm_id"] == firm_id and r["client_id"] == client_id]
-        if status:
-            records = [r for r in records if r["status"] == status]
-        if sales_invoice_id:
-            records = [r for r in records if r.get("sales_invoice_id") == sales_invoice_id]
-        if rcm_document_id:
-            records = [r for r in records if r.get("rcm_document_id") == rcm_document_id]
-        for column, wanted in (("sales_credit_note_id", sales_credit_note_id), ("sales_debit_note_id", sales_debit_note_id)):
-            if wanted:
-                records = [r for r in records if r.get(column) == wanted]
-        records.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
-        return records[:limit] if limit else records
 
     sb = _supabase()
     q = sb.table("einvoice_records").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
@@ -290,12 +233,6 @@ def live_einvoice_for_invoice(firm_id: str, sales_invoice_id: str) -> dict | Non
     An invoice has one IRN. A record prepared for it is live until it is cancelled, and a second live one is a draft
     that is never recorded or cancelled: `uq_einvoice_records_one_live_per_invoice` (migration 518) is the database's
     half of this question and the create route asks it first so the refusal can name the record that is there."""
-    if _USE_MOCK:
-        live = [r for r in _MOCK_RECORDS.values()
-                if r["firm_id"] == firm_id and r.get("sales_invoice_id") == sales_invoice_id
-                and r["status"] != "cancelled"]
-        live.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
-        return live[0] if live else None
 
     sb = _supabase()
     res = (sb.table("einvoice_records").select("*").eq("firm_id", firm_id)
@@ -307,11 +244,6 @@ def live_einvoice_for_invoice(firm_id: str, sales_invoice_id: str) -> dict | Non
 def live_einvoice_for_self_invoice(firm_id: str, rcm_document_id: str) -> dict | None:
     """The record for this self-invoice that is not cancelled, or None (POST-A-711): the same rule as an invoice's
     (`live_einvoice_for_invoice`), held by `uq_einvoice_records_one_live_per_self_invoice` (migration 844)."""
-    if _USE_MOCK:
-        live = [r for r in _MOCK_RECORDS.values()
-                if r["firm_id"] == firm_id and r.get("rcm_document_id") == rcm_document_id and r["status"] != "cancelled"]
-        live.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
-        return live[0] if live else None
     sb = _supabase()
     res = (sb.table("einvoice_records").select("*").eq("firm_id", firm_id)
            .eq("rcm_document_id", rcm_document_id).neq("status", "cancelled")
@@ -326,11 +258,6 @@ NOTE_COLUMNS = {"credit_note": "sales_credit_note_id", "debit_note": "sales_debi
 def live_einvoice_for_note(firm_id: str, kind: str, note_id: str) -> dict | None:
     """The record for this credit or debit note that is not cancelled, or None (POST-A-067): the same rule as an invoice's, held by the
     two unique indexes of migration 860."""
-    column = NOTE_COLUMNS[kind]
-    if _USE_MOCK:
-        live = [r for r in _MOCK_RECORDS.values() if r["firm_id"] == firm_id and r.get(column) == note_id and r["status"] != "cancelled"]
-        live.sort(key=lambda r: (str(r.get("created_at") or ""), str(r.get("id"))), reverse=True)
-        return live[0] if live else None
     sb = _supabase()
     query = sb.table("einvoice_records").select("*").eq("firm_id", firm_id).neq("status", "cancelled")
     if kind == "credit_note":

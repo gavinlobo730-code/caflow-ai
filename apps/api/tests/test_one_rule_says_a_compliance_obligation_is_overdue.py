@@ -495,7 +495,6 @@ def test_the_compliance_dashboard_counts_a_hand_set_overdue_and_says_which_queue
 #: held a compliance reader with its own settled words. An entry that no longer matches anything fails, so the list cannot go stale.
 OTHER_ENTITIES = {
     ("services/intelligence_service.py", "_relationship_rows"): "invoices: a job writes 'Overdue' onto an invoice",
-    ("domain/portal_service.py", "compute_dues_summary"): "invoice dues",
     ("domain/memory_pipeline.py", "compute_client_profile"): "tasks (their lowercase vocabulary, not this table's)",
     ("services/risk_register_service.py", "build_register"): "loans",
 }
@@ -572,7 +571,6 @@ LITERAL_INVENTORY = {
     "domain/practice/compliance_overdue.py": (1, "STORED_OVERDUE, the rule's own word"),
     "domain/practice/obligation_csv.py": (1, "a column's text in the calendar spreadsheet: the label of the bucket the calendar read already decided"),
     "domain/practice/profitability.py": (1, "the fee invoice's own status in the list of the ones that are revenue (an issued invoice past its due date is still revenue)"),
-    "mock_data.py": (2, "mock compliance records whose status was set by hand"),
     "routers/lifecycle.py": (1, "a legacy engagement status mapped to another"),
     "services/hub_service.py": (1, "the compliance_records CHECK vocabulary, for the outstanding count"),
     "services/intelligence_service.py": (3, "invoices (a job writes 'Overdue' onto an invoice)"),
@@ -631,7 +629,7 @@ def _backend_findings() -> tuple[int, dict[tuple[str, str], list[str]]]:
     where: dict[tuple[str, str], list[str]] = {}
     for path in sorted(root.rglob("*.py")):
         rel = path.relative_to(root).as_posix()
-        if rel.startswith(("tests/", "migrations/", "scripts/", "venv/", ".venv/")) or rel == "mock_data.py":
+        if rel.startswith(("tests/", "migrations/", "scripts/", "venv/", ".venv/")):
             continue
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"))

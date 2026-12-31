@@ -31,10 +31,10 @@ from pydantic import ValidationError
 import routers.itr_workspace as itr
 from domain import compliance_record_service as crs
 from domain.income_tax import itr_workflow as wf
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import itr_return_closes_obligation as closes
 from services import obligation_closure
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -46,17 +46,16 @@ STATED, ACK = "2026-07-24", "123456780240726"
 def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
-    assert wf._USE_MOCK, "this file drives the workflow in its in-memory mode"
-    MOCK_COMPLIANCE_RECORDS.clear()
-    wf._MOCK_FILINGS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.ITR_FILINGS.clear()
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(itr.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(itr, "assert_client_access", lambda user, client_id: None)
     monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
-    wf._MOCK_FILINGS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.ITR_FILINGS.clear()
 
 
 def _obligation(otype="ITR", start="2025-04-01", end="2026-03-31", status="Not Started", client=CLIENT,
@@ -95,8 +94,8 @@ def test_a_transition_to_filed_is_refused_and_names_the_acknowledgement(world):
         itr.transition_filing(f["id"], itr.TransitionFilingRequest(new_status="filed"), current_user=USER)
     assert refused.value.status_code == 400
     assert "acknowledgement" in refused.value.detail
-    assert wf._MOCK_FILINGS[f["id"]]["status"] == "ready_for_filing"
-    assert not wf._MOCK_FILINGS[f["id"]].get("acknowledgement_number")
+    assert stores.ITR_FILINGS[f["id"]]["status"] == "ready_for_filing"
+    assert not stores.ITR_FILINGS[f["id"]].get("acknowledgement_number")
 
 
 def test_the_acknowledgement_can_still_be_recorded_after_the_refused_transition(world):
@@ -154,7 +153,7 @@ def test_a_return_cannot_have_been_filed_before_its_year_ended(world):
     with pytest.raises(HTTPException) as refused:
         _ack(f, day="2026-03-30")
     assert refused.value.status_code == 400 and "before the year ended on 31 Mar 2026" in refused.value.detail
-    assert wf._MOCK_FILINGS[f["id"]]["status"] == "ready_for_filing", "a refused date must not file the return"
+    assert stores.ITR_FILINGS[f["id"]]["status"] == "ready_for_filing", "a refused date must not file the return"
 
 
 def test_the_last_day_of_the_year_is_not_before_it_ended(world):
@@ -366,7 +365,6 @@ def vanishing_filing(world, monkeypatch):
            "itr_form": "ITR-3", "status": "ready_for_filing", "return_type": "original",
            "computation_snapshot_id": None, "acknowledgement_number": None}
     db = _OneFilingDatabase(row)
-    monkeypatch.setattr(wf, "_USE_MOCK", False)
     monkeypatch.setattr(wf, "_supabase", lambda: db)
     return db
 

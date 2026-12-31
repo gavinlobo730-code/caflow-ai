@@ -33,6 +33,7 @@ from fastapi import HTTPException
 import repositories.approval_repository as arepo
 import services.approval_service as svc
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM = "F1"
 PARTNER = {"id": "p", "firm_id": FIRM, "role": "Partner", "email": "p@f"}
@@ -42,10 +43,10 @@ EXEC = {"id": "e", "firm_id": FIRM, "role": "Executive", "email": "e@f"}
 
 @pytest.fixture(autouse=True)
 def _reset(monkeypatch):
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
     monkeypatch.setattr(svc, "log_event", lambda *a, **k: None)
     yield
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
 
 
 class _Handler:
@@ -103,7 +104,7 @@ def test_two_simultaneous_approvals_run_the_action_once(handler):
 
     assert handler.runs == 1, "the action ran more than once"
     assert sorted(outcomes) == [("ok", "approved"), ("refused", 409)], outcomes
-    [row] = arepo._MOCK_REQUESTS
+    [row] = stores.APPROVAL_REQUESTS
     assert row["status"] == "approved" and row["decided_by"] == "p" and row["result"] == {"done": True}
 
 
@@ -121,8 +122,8 @@ def test_a_rejection_that_arrives_while_the_action_runs_cannot_overwrite_the_app
     assert e.value.status_code == 409
     handler.release.set()
     t.join(timeout=10)
-    assert arepo._MOCK_REQUESTS[0]["status"] == "approved"
-    assert arepo._MOCK_REQUESTS[0]["reason"] is None
+    assert stores.APPROVAL_REQUESTS[0]["status"] == "approved"
+    assert stores.APPROVAL_REQUESTS[0]["reason"] is None
 
 
 def test_a_failed_action_puts_the_request_back_and_the_failure_reaches_the_caller(monkeypatch):
@@ -132,7 +133,7 @@ def test_a_failed_action_puts_the_request_back_and_the_failure_reaches_the_calle
     with pytest.raises(HTTPException) as e:
         svc.approve(FIRM, rid, PARTNER)
     assert e.value.status_code == 400 and e.value.detail == "Invalid role"
-    [row] = arepo._MOCK_REQUESTS
+    [row] = stores.APPROVAL_REQUESTS
     assert row["status"] == "pending"
     assert row["decided_by"] is None and row["decided_by_email"] is None and row["decided_at"] is None
     # and it can be decided again
@@ -156,7 +157,6 @@ def test_the_table_decision_is_one_conditional_update(monkeypatch):
     """On the real table the claim is `UPDATE ... WHERE status = 'pending'`: a request no longer pending returns nothing."""
     db = FakeDB()
     db.seed("approval_requests", {"id": "r1", "firm_id": FIRM, "status": "pending"})
-    monkeypatch.setattr(arepo, "_USE_MOCK", False)
     monkeypatch.setattr(arepo, "_db", lambda: db)
     repo = arepo.ApprovalRepository()
     first = repo.decide_if_pending(FIRM, "r1", {"status": "approved", "decided_by": "p"})
@@ -170,7 +170,6 @@ def test_the_table_decision_is_one_conditional_update(monkeypatch):
 def test_a_request_of_another_firm_is_never_claimed(monkeypatch):
     db = FakeDB()
     db.seed("approval_requests", {"id": "r1", "firm_id": "F2", "status": "pending"})
-    monkeypatch.setattr(arepo, "_USE_MOCK", False)
     monkeypatch.setattr(arepo, "_db", lambda: db)
     assert arepo.ApprovalRepository().decide_if_pending(FIRM, "r1", {"status": "approved"}) is None
     assert db.rows("approval_requests")[0]["status"] == "pending"
@@ -187,7 +186,7 @@ def test_a_claim_that_comes_back_empty_refuses_approve_reject_and_cancel(handler
             decide()
         assert e.value.status_code == 409 and e.value.detail == "Request already decided"
     assert handler.runs == 0, "the action ran although the decision was not ours"
-    assert arepo._MOCK_REQUESTS[0]["status"] == "pending"
+    assert stores.APPROVAL_REQUESTS[0]["status"] == "pending"
 
 
 def test_a_stored_request_of_a_retired_type_cannot_be_approved_but_can_be_rejected():
@@ -197,7 +196,7 @@ def test_a_stored_request_of_a_retired_type_cannot_be_approved_but_can_be_reject
     with pytest.raises(HTTPException) as e:
         svc.approve(FIRM, row["id"], PARTNER)
     assert e.value.status_code == 409 and "no longer be carried out" in e.value.detail
-    assert arepo._MOCK_REQUESTS[0]["status"] == "pending", "a refused approval must not decide the request"
+    assert stores.APPROVAL_REQUESTS[0]["status"] == "pending", "a refused approval must not decide the request"
     assert svc.reject(FIRM, row["id"], PARTNER, "retired")["status"] == "rejected"
 
 
@@ -214,4 +213,4 @@ def test_a_handler_failure_that_is_not_an_exception_class_we_catch_is_not_swallo
     rid = _request()
     with pytest.raises(Stop):
         svc.approve(FIRM, rid, PARTNER)
-    assert arepo._MOCK_REQUESTS[0]["status"] == "approved"
+    assert stores.APPROVAL_REQUESTS[0]["status"] == "approved"

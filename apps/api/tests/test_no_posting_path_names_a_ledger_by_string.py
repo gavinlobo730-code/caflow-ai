@@ -120,6 +120,7 @@ def test_the_resolver_is_the_only_module_that_may_name_it():
 class _DB:
     def __init__(self, store): self.store = store
     def table(self, name): return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 CHART = {"%Bank%": "generic-bank", "%Cash in Hand%": "cash-in-hand"}

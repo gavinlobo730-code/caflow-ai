@@ -56,7 +56,6 @@ def db(monkeypatch):
 
     capped = CappedDB({"clients": _clients(), "fee_engagements": _engagements()})
     for mod in (cr, er):
-        monkeypatch.setattr(mod, "_USE_MOCK", False)
         monkeypatch.setattr(mod, "_get_db", lambda: capped)
     return capped
 
@@ -104,21 +103,6 @@ def test_every_engagement_of_a_table_larger_than_the_cap_comes_back_in_pages(db)
     assert set(db.selects["fee_engagements"]) == {"id, client_id, service_type"}
 
 
-def test_the_mock_readers_answer_from_find_all(monkeypatch):
-    import repositories.client_repository as cr
-    import repositories.engagement_repository as er
-
-    seen = {}
-    monkeypatch.setattr(cr, "_USE_MOCK", True)
-    monkeypatch.setattr(er, "_USE_MOCK", True)
-    monkeypatch.setattr(cr.client_repo, "find_all", lambda **kw: seen.setdefault("c", kw) and [{"id": "a", "client_name": "A"}])
-    monkeypatch.setattr(er.engagement_repo, "find_all", lambda **kw: [{"id": "e", "client_id": "a", "service_type": "Audit"}])
-
-    assert cr.client_repo.names_by_id("f", include_archived=True) == {"a": "A"}
-    assert seen["c"] == {"firm_id": "f", "include_archived": True}
-    assert er.engagement_repo.services_by_id("f") == {"e": {"service_type": "Audit", "client_id": "a"}}
-
-
 # ── the endpoints, over the real readers ─────────────────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -135,7 +119,6 @@ def screens(db, monkeypatch):
          "billable_rate_paise": 100_000, "hourly_rate_paise": None}])
     monkeypatch.setattr(an.billing_service, "cost_rates_by_user", lambda firm_id: {"u1": 40_000})
     monkeypatch.setattr(an.user_repo, "find_all", lambda **kw: [])
-    monkeypatch.setattr(an, "_get_db", lambda: None)
 
 
 def test_profitability_names_a_client_and_an_engagement_past_the_first_page(screens):

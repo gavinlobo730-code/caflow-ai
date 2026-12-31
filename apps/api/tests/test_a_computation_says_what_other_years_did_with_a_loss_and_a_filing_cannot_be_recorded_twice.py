@@ -24,14 +24,14 @@ import pytest
 
 import routers.income_tax as it
 from domain.income_tax import itr_workflow as wf
-from domain.income_tax.computation_workspace import _MOCK_LOSSES, _MOCK_SNAPSHOTS
-from domain.income_tax.itr_workflow import _MOCK_FILINGS
 from domain.income_tax.loss_utilisation import holds_entry_for, is_earlier_year, later_uses
 from services import bf_loss_service as svc
+from tests import stores
 
 L = 1_00_000_00
 FIRM = "F1"
 MINE = "00000000-0000-4000-8000-0000000000a1"
+ITS_CLIENTS = {FIRM: [MINE]}
 OTHER = "00000000-0000-4000-8000-0000000000a2"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@example.in", "role": "Partner"}
 LOSS_ID = "5b4c3a0e-0000-4000-8000-000000000001"
@@ -39,21 +39,21 @@ LOSS_ID = "5b4c3a0e-0000-4000-8000-000000000001"
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
-    for store in (_MOCK_LOSSES, _MOCK_SNAPSHOTS, _MOCK_FILINGS):
+    for store in (stores.BROUGHT_FORWARD_LOSSES, stores.TAX_COMPUTATION_SNAPSHOTS, stores.ITR_FILINGS):
         store.clear()
     monkeypatch.setattr(svc, "can_access_client", lambda user, client_id: True)
     yield
-    for store in (_MOCK_LOSSES, _MOCK_SNAPSHOTS, _MOCK_FILINGS):
+    for store in (stores.BROUGHT_FORWARD_LOSSES, stores.TAX_COMPUTATION_SNAPSHOTS, stores.ITR_FILINGS):
         store.clear()
 
 
 def loss(entries=None, *, original=10 * L, utilized=0, client=MINE):
-    _MOCK_LOSSES[LOSS_ID] = {
+    stores.BROUGHT_FORWARD_LOSSES[LOSS_ID] = {
         "id": LOSS_ID, "firm_id": FIRM, "client_id": client, "loss_type": "business", "assessment_year": "2024-25",
         "original_amount_paise": original, "utilized_amount_paise": utilized, "remaining_amount_paise": original - utilized,
         "expiry_assessment_year": "2032-33", "source_itr_ack": "ACK-1", "utilisations": entries or {},
     }
-    return _MOCK_LOSSES[LOSS_ID]
+    return stores.BROUGHT_FORWARD_LOSSES[LOSS_ID]
 
 
 def used(*pairs):
@@ -64,14 +64,14 @@ def used(*pairs):
 
 def snapshot(snapshot_id="S1", *, client=MINE, fy="2025-26", lines=None):
     lines = lines if lines is not None else [{"loss_id": LOSS_ID, "loss_type": "business", "section": "§72", "set_off_paise": 4 * L}]
-    _MOCK_SNAPSHOTS[snapshot_id] = {
+    stores.TAX_COMPUTATION_SNAPSHOTS[snapshot_id] = {
         "id": snapshot_id, "firm_id": FIRM, "client_id": client, "financial_year": fy,
         "computation_json": {"brought_forward": {"set_off_paise": sum(ln["set_off_paise"] for ln in lines), "lines": lines}},
     }
 
 
 def filing(filing_id="F-25", *, fy="2025-26", kind="original", status="filed", snapshot_id="S1", client=MINE, ack="ACK-FILED"):
-    _MOCK_FILINGS[filing_id] = {
+    stores.ITR_FILINGS[filing_id] = {
         "id": filing_id, "firm_id": FIRM, "client_id": client, "financial_year": fy, "assessment_year": "2026-27",
         "return_type": kind, "status": status, "computation_snapshot_id": snapshot_id, "itr_form": "ITR-3",
         "acknowledgement_number": ack,
@@ -309,7 +309,6 @@ class _Query:
 def store(monkeypatch):
     rows = [{"id": "F-1", "firm_id": FIRM, "status": "ready_for_filing", "acknowledgement_number": None, "computation_snapshot_id": None}]
     q = _Query(rows)
-    monkeypatch.setattr(wf, "_USE_MOCK", False)
     monkeypatch.setattr(wf, "_supabase", lambda: q)
     return q, rows
 

@@ -38,6 +38,7 @@ from services.payments.base import PaymentLinkResult
 from tests.test_online_payments import FakeDB, _seed_invoice
 
 FIRM, CLIENT, CUSTOMER = "F1", "CL-1", "CUST-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 STAFF = {"id": "u1", "firm_id": FIRM, "role": "Partner", "email": "ca@f1.test", "auth_user_id": "auth-u1"}
 PORTAL = {"portal": True, "client_id": "CL-PORTAL", "firm_id": FIRM, "email": "a@acme.test", "name": "Acme",
           "portal_contact_id": "c-1", "role": "PortalClient", "memberships": []}
@@ -65,7 +66,6 @@ class _Env:
     def __init__(self, monkeypatch):
         from main import app
         import routers.payments as pr
-        import routers.portal_data as pdr
         import services.portal_data_service as pds
         import core.supabase_client as sc
         from core.auth import get_current_user
@@ -74,8 +74,6 @@ class _Env:
         self.db = FakeDB()
         _seed_invoice(self.db, firm=FIRM, client=CLIENT, customer=CUSTOMER, iid="INV-1")
         monkeypatch.setattr(pr, "_db", lambda: self.db)
-        monkeypatch.setattr(pr, "_USE_MOCK", False)
-        monkeypatch.setattr(pdr, "_USE_MOCK", False)
         monkeypatch.setattr(sc, "get_supabase", lambda: self.db)
         monkeypatch.setattr(pds, "invoice_in_scope", lambda *a, **k: True)
         app.dependency_overrides[get_current_user] = lambda: STAFF
@@ -275,7 +273,7 @@ def test_no_link_is_created_for_an_invoice_that_is_not_payable(status):
     db = FakeDB()
     _seed_invoice(db, iid="INV-X", total=100000, paid=0, status=status)
     with pytest.raises(HTTPException) as e:
-        ps.create_link(db, FIRM, "INV-X", actor={"auth_user_id": "u", "email": "x"})
+        ps.create_link(db, FIRM, "INV-X", actor={"id": "u", "auth_user_id": "u", "email": "x", "firm_id": FIRM, "role": "Partner"})
     assert e.value.status_code == 422
     assert "customer_payment_links" not in db.data or db.data["customer_payment_links"] == []
 
@@ -291,11 +289,11 @@ def test_a_link_another_provider_made_is_not_handed_back_as_this_gateways(monkey
     db = FakeDB()
     _seed_invoice(db, iid="INV-1", total=100000, paid=0)
     old = _stored_link(db, "L-OLD")
-    link = ps.create_link(db, FIRM, "INV-1", actor={"auth_user_id": "u", "email": "x"})
+    link = ps.create_link(db, FIRM, "INV-1", actor={"id": "u", "auth_user_id": "u", "email": "x", "firm_id": FIRM, "role": "Partner"})
     assert link["id"] != "L-OLD" and link["provider"] == "razorpay"
     assert link["short_url"] == "https://pay.example/real"
     assert db.data["customer_payment_links"][0]["short_url"] == old["short_url"], "the old row is left as it was"
-    again = ps.create_link(db, FIRM, "INV-1", actor={"auth_user_id": "u", "email": "x"})
+    again = ps.create_link(db, FIRM, "INV-1", actor={"id": "u", "auth_user_id": "u", "email": "x", "firm_id": FIRM, "role": "Partner"})
     assert again["id"] == link["id"], "and a link of THIS provider is still reused (idempotent)"
 
 
@@ -303,7 +301,7 @@ def test_the_mail_refuses_a_link_that_cannot_be_paid_and_sends_a_good_one_once(m
     _live(monkeypatch)
     db = FakeDB()
     _seed_invoice(db, iid="INV-1", total=100000, paid=0)
-    actor = {"auth_user_id": "u", "email": "ca@f1.test"}
+    actor = {"id": "u", "auth_user_id": "u", "email": "ca@f1.test", "firm_id": FIRM, "role": "Partner"}
     good = dict(provider="razorpay", status="active", short_url="https://pay.example/real")
     refused = {
         "the test double's own link": dict(good, provider="mock", short_url=GONE),

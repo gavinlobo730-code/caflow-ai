@@ -47,7 +47,7 @@ def _current_period_label(db, firm_id: str, client_id: str, fy: str) -> Optional
     against a full prior year makes an ordinary seasonal or not-yet-finished
     line look like a >25% move that needs an explanation nobody can write.
     """
-    if fy != ist_fy_label() or db is None:
+    if fy != ist_fy_label():
         return None
     from services.ledger_span_service import ledger_span
     start, end = fy_bounds(fy)
@@ -92,8 +92,6 @@ def _has_activity(c: ratio_rules.Components) -> bool:
 
 
 def _explanations(db, firm_id: str, client_id: str, fy: str) -> dict[str, str]:
-    if db is None:
-        return {}
     try:
         rows = (db.table("schedule_iii_ratio_explanations")
                 .select("ratio_key, explanation")
@@ -107,8 +105,6 @@ def _explanations(db, firm_id: str, client_id: str, fy: str) -> dict[str, str]:
 
 
 def _principal_repaid(db, firm_id: str, client_id: str, fy: str) -> Optional[int]:
-    if db is None:
-        return None
     try:
         rows = (db.table("schedule_iii_ratio_inputs")
                 .select("principal_repaid_paise")
@@ -174,9 +170,6 @@ def save_explanation(db, firm_id: str, client_id: str, fy: str, ratio_key: str,
     if not text:
         raise HTTPException(status_code=422,
                             detail="an explanation cannot be blank — delete it instead")
-    if db is None:
-        raise HTTPException(status_code=503,
-                            detail="No database configured — an explanation cannot be recorded")
 
     # The payload is written INLINE with literal keys, not built above the call:
     # tests/test_backend_columns_exist_pg.py can only check the columns of a
@@ -194,8 +187,6 @@ def save_explanation(db, firm_id: str, client_id: str, fy: str, ratio_key: str,
 
 def delete_explanation(db, firm_id: str, client_id: str, fy: str, ratio_key: str) -> dict:
     fy_bounds(fy)
-    if db is None:
-        raise HTTPException(status_code=503, detail="No database configured")
     (privileged_for(db).table("schedule_iii_ratio_explanations").delete()
      .eq("firm_id", firm_id).eq("client_id", client_id)
      .eq("fy_label", fy).eq("ratio_key", ratio_key).execute())
@@ -220,9 +211,6 @@ def save_principal_repaid(db, firm_id: str, client_id: str, fy: str,
         if principal_repaid_paise < 0:
             raise HTTPException(status_code=422,
                                 detail="principal repaid cannot be negative")
-    if db is None:
-        raise HTTPException(status_code=503,
-                            detail="No database configured — the figure cannot be recorded")
 
     privileged_for(db).table("schedule_iii_ratio_inputs").upsert(
         {"firm_id": firm_id, "client_id": client_id, "fy_label": fy,

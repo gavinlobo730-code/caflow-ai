@@ -28,11 +28,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from domain.tds import deposit_due, interest
+from tests import stores
 
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
 FY = "2025-26"
 CLIENT, FIRM = "client-123", "firm-1"
+ITS_CLIENTS = {FIRM: [CLIENT, "client-other"]}
 HEADERS = {"X-User-Email": "partner@test.com", "X-User-Role": "partner", "X-Firm-ID": FIRM}
 DUE_JUNE = date(2025, 7, 7)
 LATER = date(2026, 10, 19)
@@ -201,18 +203,16 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clean_stores():
-    from routers.tds_workspace import _MOCK_CHALLANS, _MOCK_DEDUCTIONS
-    _MOCK_CHALLANS.clear()
-    _MOCK_DEDUCTIONS.clear()
+    stores.TDS_CHALLANS.clear()
+    stores.TDS_DEDUCTIONS.clear()
     yield
-    _MOCK_CHALLANS.clear()
-    _MOCK_DEDUCTIONS.clear()
+    stores.TDS_CHALLANS.clear()
+    stores.TDS_DEDUCTIONS.clear()
 
 
 def _seed_deductions(rows, client_id=CLIENT):
-    from routers.tds_workspace import _MOCK_DEDUCTIONS
     for r in rows:
-        _MOCK_DEDUCTIONS[r["id"]] = {**r, "client_id": client_id, "firm_id": FIRM}
+        stores.TDS_DEDUCTIONS[r["id"]] = {**r, "client_id": client_id, "firm_id": FIRM}
 
 
 def _record_challan(client, *, on, amount, section="194J", quarter="Q1", fy=FY, client_id=CLIENT, **extra):
@@ -288,7 +288,6 @@ def test_the_live_worksheet_reads_the_quarters_deductions_and_the_quarters_chall
     import routers.tds_workspace as tw
     import services.tds_deposit_worksheet_service as reads
     calls: list = []
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: type("Db", (), {"table": lambda self, t: _Recorder(calls, t)})())
     monkeypatch.setattr(reads, "old_books_note", lambda *_a: None)     # its own read, of the old vouchers, tested where it lives
     answers = {"tds.deposit_due": [_row("d1", "194J", "2025-07-23", 10000_00)],
@@ -316,7 +315,6 @@ def test_the_live_worksheet_for_a_later_month_reads_from_the_start_of_its_quarte
     import routers.tds_workspace as tw
     import services.tds_deposit_worksheet_service as reads
     calls: list = []
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: type("Db", (), {"table": lambda self, t: _Recorder(calls, t)})())
     monkeypatch.setattr(reads, "old_books_note", lambda *_a: None)
     monkeypatch.setattr(reads, "fetch_all", lambda make_query, key="id", *, label="", stats=None: (make_query(), [])[1])
@@ -446,8 +444,8 @@ def test_a_quarter_with_more_rows_than_a_page_is_read_whole_and_summed_once(monk
     rng = random.Random(7)
     deductions = [{**_row(str(uuid.UUID(int=rng.getrandbits(128))), "194C", f"2025-06-{1 + i % 28:02d}", 100_00),
                    "client_id": CLIENT, "firm_id": FIRM} for i in range(130)]
-    tables = {"tds_deductions": deductions, "tds_challans": [], "carried_over_vouchers": []}
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
+    tables = {"tds_deductions": deductions, "tds_challans": [], "carried_over_vouchers": [], "clients": [{"id": CLIENT, "firm_id": FIRM}]}
+    monkeypatch.setattr(tw, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(sc, "get_supabase", lambda: type("Db", (), {"table": lambda self, t: _KeysetTable(tables[t])})())
     out = tw.deposit_due(client_id=CLIENT, month="2025-06", current_user={"firm_id": FIRM, "id": "u1", "role": "Partner"})
     totals = out["data"]["totals"]

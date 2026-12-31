@@ -42,6 +42,8 @@ from fastapi import HTTPException
 
 from tests.e2e_harness import FakeDB, wire_e2e
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "auth-p1",
               "id": "user-p1", "email": "p1@f1.test"}
 

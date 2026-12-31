@@ -24,6 +24,10 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from services import bill_upload_service as svc
+from tests import stores
+
+ITS_ROWS = {"vendors": [{"id": "v-mine", "firm_id": "f", "client_id": "c"}]}
+
 
 _USER = {"auth_user_id": "u-partner", "id": "u-partner", "firm_id": "firm-1", "email": "p@test.example", "role": "Partner"}
 PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
@@ -39,12 +43,12 @@ def client(monkeypatch):
     monkeypatch.setattr(r, "assert_client_access", lambda user, cid, **k: None)
     monkeypatch.setattr(r, "assert_partner_for_internal_id", lambda cid, user: None)
     app.dependency_overrides[get_current_user] = lambda: _USER
-    svc._MOCK_ITEMS.clear()
+    stores.BILL_UPLOAD_ITEMS.clear()
     try:
         yield TestClient(app)
     finally:
         app.dependency_overrides.pop(get_current_user, None)
-        svc._MOCK_ITEMS.clear()
+        stores.BILL_UPLOAD_ITEMS.clear()
 
 
 @pytest.fixture
@@ -122,7 +126,8 @@ def test_a_reading_that_failed_says_why_and_can_be_read_again_and_a_drafted_one_
     assert bad["status"] == "failed" and "three pages" in bad["error"] and bad["may_read_again"] is True
     assert good["may_read_again"] is False
     assert client.post(f"/api/purchase-bills/uploads/{good['id']}/read-again").status_code == 409
-    # Read again from the stored file: in mock mode there is none, which is said in words.
+    # Read again from the stored file: this one is no longer in the store, which is said in words.
+    stores.CURRENT.storage._buckets.clear()
     assert client.post(f"/api/purchase-bills/uploads/{bad['id']}/read-again").status_code == 200
     after = svc.get_item("firm-1", bad["id"])
     assert after["status"] == "failed" and "could not be read back" in after["error"]
@@ -146,8 +151,7 @@ def test_a_bill_of_the_same_supplier_with_the_same_number_is_flagged(monkeypatch
     rows = [{"id": "old", "bill_no": "inv/0007", "bill_date": "2026-10-01", "total_paise": 5, "status": "received"},
             {"id": "other", "bill_no": "INV-8", "bill_date": "2026-11-22", "total_paise": 118000, "status": "draft"},
             {"id": "far", "bill_no": "INV-9", "bill_date": "2026-09-01", "total_paise": 118000, "status": "draft"}]
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
-    monkeypatch.setattr(svc, "_db", lambda: object())
+    stores.serve(object(), monkeypatch)
     import core.db_paging as paging
     monkeypatch.setattr(paging, "fetch_all", lambda build, **k: rows)
     out = svc.near_duplicates("f", "c", {"id": "new", "vendor_id": "v", "bill_no": "INV-7", "bill_date": "2026-11-20",
@@ -166,15 +170,13 @@ def test_the_draft_door_attaches_a_stored_file_only_from_the_clients_own_folder(
 
 def test_the_draft_door_takes_a_chosen_supplier_only_when_it_is_the_clients(monkeypatch):
     from routers import purchase_bills as pb
-    from routers.vendors import MOCK_VENDORS
-    monkeypatch.setattr(pb, "_USE_MOCK", True)
-    saved = list(MOCK_VENDORS)
-    MOCK_VENDORS[:] = [{"id": "v-mine", "client_id": "c"}, {"id": "v-theirs", "client_id": "other"}]
+    saved = list(stores.VENDORS)
+    stores.VENDORS[:] = [{"id": "v-mine", "firm_id": "f", "client_id": "c"}, {"id": "v-theirs", "firm_id": "f", "client_id": "other"}]
     try:
         assert pb._chosen_vendor("f", "c", "v-mine") == "v-mine"
         assert pb._chosen_vendor("f", "c", "v-theirs") is None
     finally:
-        MOCK_VENDORS[:] = saved
+        stores.VENDORS[:] = saved
 
 
 # ── a bill that looks already entered (migration 928) ─────────────────────────────────────────────────────────────────
@@ -267,8 +269,7 @@ def test_a_cancelled_bill_and_a_total_nobody_read_are_near_nothing(monkeypatch):
     def fetch_all(build, **k):
         build()
         return [{"id": "zero", "bill_no": "X-1", "bill_date": "2026-11-20", "total_paise": 0, "status": "draft"}]
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
-    monkeypatch.setattr(svc, "_db", lambda: Query())
+    stores.serve(Query(), monkeypatch)
     monkeypatch.setattr(paging, "fetch_all", fetch_all)
     assert svc.near_duplicates("f", "c", {"vendor_id": "v", "bill_no": "", "bill_date": "2026-11-20", "total_paise": None}) == []
     assert "neq('status', 'cancelled')" in seen
@@ -298,8 +299,8 @@ def stopped(monkeypatch):
     db = FakeDB()
     db.seed("users", {"id": "u-1", "firm_id": "firm-1", "role": "Executive", "is_active": True, "auth_user_id": "a-1", "email": "e@f.test", "full_name": "E", "deleted_at": None})
     monkeypatch.setattr(job.db_provider, "service_db_or_none", lambda: db)
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
-    monkeypatch.setattr(svc, "_db", lambda: db)
+    monkeypatch.setattr(job.db_provider, "service_db", lambda: db)
+    stores.serve(db, monkeypatch)
     monkeypatch.setattr(job.authz, "can_access_client", lambda user, cid: user["id"] == "u-1" and cid == "c-1")
     read: list[tuple] = []
     monkeypatch.setattr(svc, "read_one", lambda who, item, content=None: read.append((who["auth_user_id"], item["id"])))

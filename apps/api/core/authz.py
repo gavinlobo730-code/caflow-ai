@@ -18,12 +18,10 @@ Design notes
   seam a future data-classification tier plugs into.
 
 ENFORCEMENT NOTE. The backend uses the Supabase SERVICE_ROLE key (bypasses RLS),
-so these application-layer checks are the effective control. In mock/dev mode
-(no SUPABASE_URL) there is no assignments table, so assignment checks are
-permissive — real enforcement runs against the live DB; the enforcement *logic*
-is unit-tested with explicit assignment fixtures (see tests/test_authz_engine.py).
+so these application-layer checks are the effective control. They are asked of
+the assignments table in every environment, with no mode in which they let a
+caller through unasked (POST-A-043). See tests/test_authz_engine.py.
 """
-import os
 from typing import Callable, Optional
 
 from fastapi import HTTPException
@@ -31,7 +29,6 @@ from fastapi import HTTPException
 from core.permissions import Role, _to_role
 from core import db_provider
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 # Firm-wide roles see every client in their firm; everyone else is assignment-scoped.
 # M3 decision — Manager scope = assigned-book (Option B): only the Partner/Owner is
@@ -88,12 +85,10 @@ def assert_firmwide_job(user: dict, what: str) -> None:
 def assigned_client_ids(user: dict) -> set[str]:
     """The clients this member has today: by an assignment of their own, or through a team they are in (POST-B-043).
 
-    Empty when the user has no internal id resolved or in mock mode (callers
-    should use effective_client_ids/can_access_client which apply the dev
-    permissive rule)."""
+    Empty when the user has no internal id resolved."""
     uid = user.get("id")
     firm_id = user.get("firm_id")
-    if _USE_MOCK or not uid or not firm_id:
+    if not uid or not firm_id:
         # A member who cannot be placed in a firm has no assignment to vouch for. Every signed-in member carries a firm; an
         # unfiltered read here would count a row another firm wrote, so the absence of the firm is an empty set and never
         # "no filter" (migration 530).
@@ -113,14 +108,12 @@ def assigned_client_ids(user: dict) -> set[str]:
 def is_client_assigned(user_id: Optional[str], client_id: Optional[str], firm_id: Optional[str]) -> bool:
     """Low-level check: does this member (internal user id) have this client today?
     Canonical assignment primitive — other modules (e.g. knowledge_service)
-    delegate here rather than re-implementing the query. Mock/dev permissive.
+    delegate here rather than re-implementing the query.
 
     `firm_id` is the member's firm and has no default: a row written in another firm does not count (migration 530), and a
     caller that cannot name the firm is told no, never answered from every firm."""
     if not user_id or not client_id or not firm_id:
         return False
-    if _USE_MOCK:
-        return True
     res = (_db().table("who_has_a_client").select("client_id").eq("user_id", user_id).eq("client_id", client_id).eq("firm_id", firm_id)
            .limit(1).execute())
     return bool(res.data)
@@ -133,8 +126,7 @@ def member_reaches_client(member: dict, client_id: Optional[str], firm_id: Optio
 
     Asked where work or a notice about a client is handed to a person: a member who cannot open the client cannot do the
     work, and a notice naming the client tells them about a client their own assignments keep from them. The client is
-    the caller's to vouch for (it belongs to the firm, and the caller reached it); this asks only about the person named.
-    Mock/dev permissive through `is_client_assigned`."""
+    the caller's to vouch for (it belongs to the firm, and the caller reached it); this asks only about the person named."""
     if not client_id:
         return True
     if is_firmwide(member):
@@ -145,20 +137,16 @@ def member_reaches_client(member: dict, client_id: Optional[str], firm_id: Optio
 def effective_client_ids(user: dict) -> Optional[set[str]]:
     """Client ids the user may access.
 
-    Returns None to mean "ALL clients in the firm" (firm-wide roles, or mock/dev
-    where enforcement is permissive). Otherwise a concrete set of assigned ids.
+    Returns None to mean "ALL clients in the firm" (firm-wide roles). Otherwise a concrete set of assigned ids.
     Callers filter firm-scoped result sets against this (None ⇒ no extra filter).
     """
     if is_firmwide(user):
         return None
-    if _USE_MOCK:
-        return None  # dev/test permissive — real scoping requires the DB
     return assigned_client_ids(user)
 
 
 def _client_belongs_to_firm(client_id: str, firm_id: Optional[str]) -> bool:
-    """Real-DB check (F1 fix): does this client exist and belong to this firm?
-    Only reached on the enforced (non-mock) path — see can_access_client."""
+    """Real-DB check (F1 fix): does this client exist and belong to this firm?"""
     from repositories.client_repository import client_repo
     return client_repo.find_by_id(client_id, firm_id=firm_id) is not None
 
@@ -171,8 +159,6 @@ def can_reach_client(user: dict, client_id: Optional[str]) -> bool:
     says it on the row, `change_refusal`)."""
     if not client_id:
         return True  # firm-level resource, no client scope to check
-    if _USE_MOCK:
-        return True
     # F1 fix: is_firmwide() says a role sees every client IN ITS OWN FIRM — it
     # says nothing about which firm client_id actually belongs to. Without this
     # check, a Partner in Firm B who supplies (or guesses) Firm A's client_id
@@ -216,9 +202,9 @@ READ_ONLY_REFUSAL = ("You can view this client but not change anything in it: yo
 
 def read_only_client_ids(user: dict) -> set[str]:
     """The clients this member may look at and not change: a Partner made their assignment read-only (migration 797), or their team has the client to look
-    at only (migration 1001). A Partner is never read-only (they are firm-wide and the rule is about an assignment), and mock mode reads nothing."""
+    at only (migration 1001). A Partner is never read-only (they are firm-wide and the rule is about an assignment)."""
     uid, firm_id = user.get("id"), user.get("firm_id")
-    if _USE_MOCK or not uid or not firm_id or is_firmwide(user):
+    if not uid or not firm_id or is_firmwide(user):
         return set()
     res = (_db().table("who_has_a_client").select("client_id").eq("user_id", uid).eq("firm_id", firm_id).eq("access", "read_only").execute())
     return {str(r["client_id"]) for r in (res.data or []) if r.get("client_id")}
@@ -288,7 +274,7 @@ def scope_query_to_clients(query, allowed_client_ids: Optional[set[str]], column
     `limit`) apply to the whole firm first: a scoped caller's own rows can be crowded out by rows they may not see. Narrowing in
     the statement gives them their own book, windowed as it used to be.
 
-    `None` is "no restriction" (a Partner, or mock mode) and returns the query unchanged. An EMPTY set is "no clients" and must
+    `None` is "no restriction" (a Partner, or no database) and returns the query unchanged. An EMPTY set is "no clients" and must
     never mean "no filter": it names a client id nobody has. A caller who has already named ONE client (`.eq("client_id", ...)`
     after `assert_client_access`) does not call this."""
     if allowed_client_ids is None:
@@ -312,7 +298,7 @@ def can_see_lead(user: dict, lead: Optional[dict]) -> bool:
     """Whether the member may see this lead (a row carrying `assigned_to` and `created_by`)."""
     if not lead:
         return False
-    if is_firmwide(user) or _USE_MOCK:
+    if is_firmwide(user):
         return True
     auth_id, own_id = user.get("auth_user_id"), user.get("id")
     return bool((auth_id and str(lead.get("assigned_to") or "") == str(auth_id))
@@ -321,7 +307,7 @@ def can_see_lead(user: dict, lead: Optional[dict]) -> bool:
 
 def scope_query_to_leads(query, user: dict):
     """Narrow a read of `leads` to the ones the member may see. A Partner's query is unchanged."""
-    if is_firmwide(user) or _USE_MOCK:
+    if is_firmwide(user):
         return query
     nobody = "00000000-0000-0000-0000-000000000000"
     return query.or_(f"assigned_to.eq.{user.get('auth_user_id') or nobody},created_by.eq.{user.get('id') or nobody}")
@@ -329,7 +315,7 @@ def scope_query_to_leads(query, user: dict):
 
 def visible_lead_ids(user: dict, lead_ids, db) -> Optional[set[str]]:
     """Of these leads, the ones the member may see; None when there is no restriction."""
-    if is_firmwide(user) or _USE_MOCK:
+    if is_firmwide(user):
         return None
     ids = sorted({str(i) for i in lead_ids if i})
     if not ids:
