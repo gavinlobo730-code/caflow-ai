@@ -206,3 +206,19 @@ def test_the_reader_finds_a_step_by_its_own_name_and_not_by_one_inside_it():
     job = ("    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/upload-artifact@v7\n        with:\n          name: mock-part-1\n"
            "      - if: always()\n        name: Second\n        run: echo\n")
     assert list(_steps(job)) == ["<unnamed 0>", "Second"]
+
+
+#: Jobs that change production. A limit would stop one half way, and each already waits for the checks below.
+CHANGES_PRODUCTION = {"deploy-migrations", "deploy-api"}
+
+
+@pytest.mark.parametrize("name", ["backend-ci.yml", "frontend-ci.yml", "marketing-ci.yml"])
+def test_a_job_a_change_waits_for_gives_up_within_the_hour(name):
+    """On 1 January 2027 the machine of one part froze and wrote no log. The other eleven had passed, and the change waited until it was found by hand:
+    without a limit GitHub waits six hours. Given up, the part is red and can be run again."""
+    text = (WORKFLOW.parent / name).read_text(encoding="utf-8")
+    jobs = dict(re.findall(r"^  ([a-z-]+):\n((?:(?:    .*)?\n)+)", text[text.index("\njobs:"):], re.M))
+    assert {"backend-ci.yml": 8, "frontend-ci.yml": 2, "marketing-ci.yml": 1}[name] <= len(jobs), sorted(jobs)
+    for job, body in jobs.items():
+        limit = re.search(r"^    timeout-minutes: (\d+)$", body, re.M)
+        assert (limit is None) if job in CHANGES_PRODUCTION else (limit and int(limit[1]) <= 60), f"{name}: {job}"
