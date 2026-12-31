@@ -29,7 +29,8 @@ import pytest
 
 from domain.payroll.esic import build_esic_return, NOT_APPLICABLE
 from domain.payroll.statutory import esi_contribution_period
-from routers.payroll import _compute_esi, _compute_slip
+from services.payroll.contributions import _compute_esi
+from services.payroll.slip_engine import _compute_slip
 
 
 def _slip(**over) -> dict:

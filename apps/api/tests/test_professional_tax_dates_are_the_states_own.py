@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import routers.payroll as pr
+from tests import seams
 import services.compliance_obligation_service as ob
 from domain import compliance_engine as ce
 from domain.compliance_names import OBLIGATION_NAMES
@@ -197,7 +198,7 @@ def test_a_client_said_to_file_yearly_after_monthly_keeps_only_the_rows_it_owes_
 
 @pytest.fixture
 def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *_a, **_k: None)
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", lambda *_a, **_k: None)
     stores.CLIENT_PT_REGISTRATIONS.clear()
     yield
     stores.CLIENT_PT_REGISTRATIONS.clear()

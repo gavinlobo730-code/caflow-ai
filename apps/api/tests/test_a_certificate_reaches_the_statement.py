@@ -34,6 +34,7 @@ was refused, on purpose" and "nobody asked". Both refusals are pinned below, so
 if either owner decision is ever reversed the test says to revisit this.
 """
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import services.tds_return_service as trs
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
@@ -78,7 +79,7 @@ def _certificate(db, *, section, no="MUM/197/2025/00417", rate_bps=200):
 
 
 def _receive(db, no="BILL-1", rate=5_00_000_00, bill_date="2025-05-10"):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date=bill_date, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="consulting",
                                   rate_paise=rate, quantity=1, gst_rate_percent=18.0)],

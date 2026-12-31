@@ -18,6 +18,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 
@@ -62,7 +63,7 @@ def _save(db, gstin, **over):
         "net_tax_paise": 8_000_00,
     }
     body.update(over)
-    return gw.save_gstr3b(gw.SaveGSTR3BRequest(**body), current_user=USER)
+    return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(**body), current_user=USER)
 
 
 def _approve(db, return_id, status="ca_approved", acknowledge_stale=True):
@@ -77,7 +78,7 @@ def _approve(db, return_id, status="ca_approved", acknowledge_stale=True):
     # wrong reason.
     filed_date = "2026-07-11" if status == "submitted" else None
     return answer(gw.update_gstr3b_status,
-        return_id, gw.UpdateStatusRequest(
+        return_id, gst_workspace_requests.UpdateStatusRequest(
             status=status, ca_approved=True, acknowledge_stale=acknowledge_stale,
             filed_date=filed_date),
         current_user=USER)
@@ -164,7 +165,7 @@ def test_a_draft_or_validated_transition_is_not_gated_on_the_check(db):
     db.rows("client_gst_registrations")[0]["deleted_at"] = "2026-06-15T00:00:00+00:00"
 
     result = gw.update_gstr3b_status(
-        saved["id"], gw.UpdateStatusRequest(status="validated"),
+        saved["id"], gst_workspace_requests.UpdateStatusRequest(status="validated"),
         current_user=USER)
 
     assert result["success"] is True

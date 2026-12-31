@@ -400,9 +400,10 @@ def _e2e(monkeypatch):
 
 def _receive(db, no, rate_paise, bill_date):
     import routers.purchase_bills as pb
+    from services.purchase_bills import bill_creation
     from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date=bill_date, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1",
                                   description="mat", rate_paise=rate_paise,

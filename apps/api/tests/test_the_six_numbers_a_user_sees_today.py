@@ -350,7 +350,7 @@ def test_the_two_percentages_are_still_the_constants_the_docstring_argues_for():
 # ── PAY-07: §17(2) perquisites reach the monthly §192 estimate ───────────────
 
 def _slip(**kw):
-    from routers.payroll import _compute_slip
+    from services.payroll.slip_engine import _compute_slip
     # ₹2,50,000 a month — ₹30,00,000 a year, comfortably past the §87A rebate
     # threshold, so there is TDS with and without the perquisite. A salary that
     # the rebate wipes out would make "the perquisite raised the tax" true for

@@ -32,6 +32,7 @@ from pydantic import BaseModel
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_credit_notes as pcn
 import routers.sales_debit_notes as sdn
 import routers.sales_invoices as si
@@ -221,7 +222,7 @@ def _new_bill(**over):
               document_url="path/to/scan.pdf",
               lines=[PurchaseBillLineIn(description="X", hsn_sac="9982", quantity=1, rate_paise=1_000_000, gst_rate_percent=18.0, service_catalogue_id="SVC-1")])
     kw.update(over)
-    return pb.create_purchase_bill(PurchaseBillIn(**kw), CALLER)["data"]
+    return bill_creation.create_purchase_bill(PurchaseBillIn(**kw), CALLER)["data"]
 
 
 @pytest.mark.parametrize("status", ["draft", "received"])

@@ -25,6 +25,7 @@ import pytest
 
 from domain.accounting import opening_documents as od
 from tests.e2e_harness import FakeDB as SharedDB
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 MIGRATION = API / "migrations" / "391_an_opening_balance_is_made_of_documents.sql"
@@ -238,7 +239,7 @@ INCLUDES_ON_PURPOSE: dict[str, str] = {
 
 @pytest.mark.parametrize("module", sorted(EXCLUDES))
 def test_every_statutory_reader_excludes_a_carried_over_document(module):
-    src = (API / module).read_text(encoding="utf-8")
+    src = seams.text(API / module)
     assert "opening_documents" in src, (
         f"{module} reads a document table and feeds a statutory output, so it "
         f"has to ask `domain/accounting/opening_documents` whether the document "
@@ -255,7 +256,7 @@ def test_a_narrow_projection_carries_the_key_it_filters_on(module):
     carries it. So the check is — if this module filters at all, every
     `.select("…")` it makes on one of the two document tables either is `*` or
     names `is_opening`."""
-    tree = ast.parse((API / module).read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(API / module))
     tables = {"client_sales_invoices", "purchase_bills"}
     bad: list[str] = []
     for node in ast.walk(tree):

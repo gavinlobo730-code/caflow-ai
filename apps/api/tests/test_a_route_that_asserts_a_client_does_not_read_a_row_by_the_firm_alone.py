@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests import seams
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _w = importlib.import_module("test_a_route_that_asserts_a_client_does_not_write_a_row_by_the_firm_alone")
@@ -59,6 +60,16 @@ REVIEWED: dict[tuple[str, str], str] = {
        for handler in ("read_filing_class", "record_filing_class")},
     ("lifecycle.py", "convert_lead"): "the proposal is the one this lead's own signed letter names, and it carries no client until the lead becomes one",
     ("banking.py", "worth_a_look"): "the documents are the ones this client's own bank lines were matched to",
+    # In reach since the work of five routers moved into services (POST-A-039): the scan follows a service it can name.
+    ("banking.py", "list_bank_accounts"): "the ledgers named are the ones on this client's own bank accounts",
+    ("banking.py", "upload_statement"): "only the KIND of the account is read, to know which way a card states its balances, and the import refuses an "
+                                        "account that is not this client's before a line is stored",
+    **{("gst_workspace.py", handler): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (customer and parent-invoice lookups of the return build)"
+       for handler in ("build_and_keep_gstr1", "build_and_keep_gstr3b")},
+    **{("payroll.py", handler): "the employees are the ones on this client's own payslips and settlements" for handler in ("form_24q_csv", "form_24q_from_payroll")},
+    ("payroll.py", "import_employees"): "the employees are the ones the file's rows were matched to among this client's own",
+    **{("purchase_bills.py", handler): "the read is the one that finds whose the bill is, and the next line refuses a bill of another client than the one named"
+       for handler in ("add_landed_cost", "delete_landed_cost", "get_landed_costs", "put_item_measures", "put_landed_cost_basis")},
     ("gst.py", "gstr1_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (customer and parent-invoice lookups of the return build)",
     ("gst.py", "gstr1_with_amendments_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
     ("gst.py", "gstr3b_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
@@ -167,7 +178,7 @@ def _fired(world) -> set[tuple[str, str]]:
     tables, index = world
     fired = set()
     for path in sorted(ROUTERS.glob("*.py")):
-        for handler, _ in handlers_that_fire(path.read_text(encoding="utf-8"), str(path), tables, index):
+        for handler, _ in handlers_that_fire(seams.text(path), str(path), tables, index):
             fired.add((path.name, handler))
     return fired
 

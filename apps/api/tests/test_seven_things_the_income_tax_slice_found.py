@@ -37,6 +37,7 @@ from domain.income_tax.capital_gains_engine import (
 )
 from tests._split_screens import read_screen
 from tests import stores
+from tests import seams
 
 WEB = Path("../web")
 
@@ -189,7 +190,7 @@ def test_every_index_marked_read_is_the_figure_its_stored_notification_prints():
     held = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
     printed: dict[str, set[int]] = {}
     for f in held.glob("cii-notification-*.txt"):
-        for line in f.read_text().splitlines():
+        for line in seams.text(f).splitlines():
             m = re.match(r"^\s*[“\"]?\d{1,2}\.?\s+(20\d\d-\d\d)\s+(\d{3})\b", line)
             if m:
                 printed.setdefault(m.group(1), set()).add(int(m.group(2)))
@@ -209,8 +210,9 @@ def test_the_provisional_note_says_a_first_notification_can_be_provisional_too()
 
 def test_the_api_answer_carries_the_unread_index_sentence(monkeypatch):
     import routers.income_tax as it
+    from models import income_tax_requests
     _with_2018_19_unread(monkeypatch)
-    data = it.compute_capital_gains_endpoint(it.ComputeCapitalGainsRequest(
+    data = it.compute_capital_gains_endpoint(income_tax_requests.ComputeCapitalGainsRequest(
         asset_type="property", purchase_date=date(2018, 5, 1), sale_date=date(2025, 5, 1),
         purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00),
         {"firm_id": "f", "id": "u"})["data"]
@@ -226,7 +228,7 @@ def test_cii_is_notified_answers_what_cii_for_cannot():
 
 
 def test_the_register_stores_nothing_rather_than_a_provisional_index():
-    src = Path("routers/income_tax.py").read_text()
+    src = seams.text("routers/income_tax.py")
     assert '"indexed_cost_paise": (None if result.indexation_is_estimated' in src, (
         "nothing recomputes a stored row, so an index written from an "
         "unnotified year is wrong the moment the notification lands — and "
@@ -234,7 +236,7 @@ def test_the_register_stores_nothing_rather_than_a_provisional_index():
 
 
 def test_the_response_carries_the_flag_so_the_screen_can_say_so():
-    src = Path("routers/income_tax.py").read_text()
+    src = seams.text("routers/income_tax.py")
     assert '"indexation_is_estimated": r.indexation_is_estimated' in src
     assert '"indexation_note": r.indexation_note' in src
 
@@ -365,10 +367,10 @@ def test_the_esi_continuation_read_reaches_an_unreleased_run():
     period began, which is a fact about their WAGES in the period, and a draft or a run in review records them. Read from released
     runs only (PAY-04), an employee covered in an earlier month whose run was not yet released dropped out of the continuation the
     month their wages crossed the ceiling, and ESI was under-deducted. Nothing is refused for the unreleased month."""
-    import routers.payroll as pr
+    from services.payroll import contributions
     for unreleased in ("draft", "review"):
         db = _RunsDB(_runs(unreleased))
-        pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
+        contributions._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
         assert db.slips_asked_for == ["run-0"], f"a {unreleased!r} run must reach the slips read"
 
 
@@ -378,10 +380,10 @@ def test_the_esi_continuation_read_sees_a_released_one():
     empty set both when it filtered the run out and when the run had no
     contributing slips. What separates them is whether the slips were fetched
     at all."""
-    import routers.payroll as pr
-    for released in pr._PAYROLL_RELEASED:
+    from services.payroll import attendance_sheet, contributions
+    for released in attendance_sheet._PAYROLL_RELEASED:
         db = _RunsDB(_runs(released))
-        pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
+        contributions._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
         assert db.slips_asked_for == ["run-0"], (
             f"a {released!r} run must reach the slips read")
 
@@ -389,19 +391,19 @@ def test_the_esi_continuation_read_sees_a_released_one():
 def test_the_esi_continuation_read_leaves_out_runs_of_another_period_and_this_month():
     """Reading unreleased runs widens WHICH runs count, not WHEN: a run of the previous contribution period (March, for a
     September month) and this month's own run are still not earlier months of this period."""
-    import routers.payroll as pr
+    from services.payroll import contributions
     rows = [{"id": "march", "firm_id": "F", "client_id": "C", "month": "2026-03", "status": "draft"},
             {"id": "this-month", "firm_id": "F", "client_id": "C", "month": "2026-09", "status": "draft"}]
     db = _RunsDB(rows)
-    pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
+    contributions._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
     assert db.slips_asked_for == []
 
 
 def test_the_released_statuses_are_the_shared_pair():
     """Not a third spelling of the same idea: tds_return_service names the same
     pair _PAYROLL_POSTED, and migration 323 made RLS agree."""
-    import routers.payroll as pr
-    assert set(pr._PAYROLL_RELEASED) == {"finalized", "paid"}
+    from services.payroll import attendance_sheet
+    assert set(attendance_sheet._PAYROLL_RELEASED) == {"finalized", "paid"}
 
 
 # ── FA-04: a first posting says what it forecloses ───────────────────────────
@@ -461,11 +463,11 @@ def test_an_employee_covered_in_an_unreleased_earlier_month_stays_covered_and_on
     """POST-B-146, end to end through the reads: August's run is still a draft. Asha contributed in it, so September keeps her in
     the scheme though her wages crossed the ceiling; Ravi's August slip carried no ESI (he joined above the ceiling), so nothing
     keeps him in. Before this change both read as not covered."""
-    import routers.payroll as pr
+    from services.payroll import contributions
     from tests.test_bank_matching import FakeDB
     db = FakeDB()
     db.store["payroll_opening_positions"] = []
     db.store["payroll_runs"] = [{"id": "aug", "firm_id": "F", "client_id": "C", "month": "2026-08", "status": "draft"}]
     db.store["payroll_slips"] = [{"id": "s1", "run_id": "aug", "employee_id": "asha", "esi_employee_paise": 15_000},
                                  {"id": "s2", "run_id": "aug", "employee_id": "ravi", "esi_employee_paise": 0}]
-    assert pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09") == {"asha"}
+    assert contributions._members_contributing_earlier_this_period(db, "F", "C", "2026-09") == {"asha"}

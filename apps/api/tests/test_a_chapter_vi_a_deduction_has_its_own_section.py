@@ -385,12 +385,13 @@ CALLER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1",
 
 def _compute(**chapter):
     import routers.income_tax as it
+    from models import income_tax_requests
     body = {
         "fy": "2025-26", "gross_salary_paise": 15_00_000_00,
         "use_new_regime": False,
         "chapter_vi_a": chapter,
     }
-    return it.compute_itr(it.ComputeITRRequest(**body), CALLER)
+    return it.compute_itr(income_tax_requests.ComputeITRRequest(**body), CALLER)
 
 
 def test_the_endpoint_takes_the_claims_and_serves_the_working():

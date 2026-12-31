@@ -23,6 +23,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst as gst_router
+from services.gst_from_books import books_returns
 import routers.gst_workspace as gw
 import services.client_gst_registration_service as regsvc
 import services.gst_return_service as grs
@@ -103,7 +104,7 @@ def test_a_registration_that_files_another_return_is_not_offered_a_caveat(db):
 # ── the compute call builds the chosen registration's return ─────────────────
 
 def _compute3b(db, gstin=None):
-    req = gst_router.FromBooksRequest(client_id=CLIENT, period=PERIOD,
+    req = books_returns.FromBooksRequest(client_id=CLIENT, period=PERIOD,
                                       **({"gstin": gstin} if gstin else {}))
     return gst_router.gstr3b_from_books_endpoint(req, CALLER)
 
@@ -130,7 +131,7 @@ def test_a_gstin_the_client_does_not_hold_is_refused_not_defaulted(db):
 
 def test_gstr1_compute_takes_the_chosen_gstin_too(db):
     _second(db)
-    req = gst_router.GSTR1FromBooksRequest(client_id=CLIENT, period=PERIOD,
+    req = books_returns.GSTR1FromBooksRequest(client_id=CLIENT, period=PERIOD,
                                            gstin=SECOND)
     out = gst_router.gstr1_from_books_endpoint(req, CALLER)["data"]
     assert out["gstin"] == SECOND

@@ -89,7 +89,7 @@ class TDSAmountRequest(BaseModel):
     # Optional: when supplied, is_company/has_pan above are IGNORED and
     # instead derived from the PAN itself via is_company_pan()/has_pan() —
     # the same authoritative derivation the real purchase-bill TDS deduction
-    # already uses (routers/purchase_bills.py), so a caller with a payee's
+    # already uses (services/purchase_bills), so a caller with a payee's
     # PAN on file never has to duplicate that rule itself.
     pan: Optional[str] = None
     # §194A(3)(i)'s limit class (TDS-30) — ordinary | bank_deposit |

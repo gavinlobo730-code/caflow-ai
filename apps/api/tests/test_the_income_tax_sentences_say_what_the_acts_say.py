@@ -213,7 +213,7 @@ def test_the_234c_proviso_is_said_with_all_four_incomes_it_names():
     assert "first_business_income" in UNFORESEEN_KINDS
     assert "a capital gain, winnings, a dividend or business income arising for the first time" in _screen("components/tax/UnforeseenIncomePanel.tsx")
     from pydantic import ValidationError
-    from routers.income_tax import UnforeseenIncomeInput
+    from models.income_tax_requests import UnforeseenIncomeInput
     with pytest.raises(ValidationError) as refused:
         UnforeseenIncomeInput(kind="casual", arose_on="2026-01-10", tax_paise=1)
     assert "business or profession income arising under that head for the first time" in str(refused.value)

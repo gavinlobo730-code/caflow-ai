@@ -23,6 +23,9 @@ from datetime import date
 import pytest
 
 import routers.payroll as pr
+from models import payroll_requests
+from services.payroll import contributions, leaver_settlement
+from tests import seams
 from domain.payroll import gratuity as G
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -43,7 +46,7 @@ def _emp(**kw):
 
 
 def _grat(emp: dict, leaving: str, reading=None, **body):
-    s, grat, _ = pr._compose_settlement(emp, pr.SettlementIn(client_id="CLI", leaving_date=leaving, **body), pr.ClientPf(reading))
+    s, grat, _ = leaver_settlement._compose_settlement(emp, payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, **body), contributions.ClientPf(reading))
     return s, grat
 
 
@@ -132,7 +135,7 @@ def _revision(db, effective: str, basic: int):
 
 
 def _preview(leaving: str) -> dict:
-    out = pr.preview_settlement("e1", pr.SettlementIn(client_id="CLI", leaving_date=leaving, leave_days_encashed=30,
+    out = pr.preview_settlement("e1", payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, leave_days_encashed=30,
                                                       leave_encashment_paise=50_000_00), CALLER)
     assert out["success"] is True
     return out["data"]
@@ -158,7 +161,7 @@ def test_a_settlement_is_not_worked_on_a_pay_that_was_only_assumed(db, monkeypat
             if name == "payroll_salary_revisions":
                 raise RuntimeError("database away")
             return db.table(name)
-    monkeypatch.setattr(pr, "_db", lambda: Down())
+    seams.put(monkeypatch, "payroll", "_db", lambda: Down())
     with pytest.raises(RuntimeError):
         _preview("2026-12-31")
 
@@ -170,7 +173,7 @@ def test_loss_of_pay_in_the_month_does_not_lower_the_gratuity(monkeypatch):
     slip = {"employee_id": "e1", "run_id": "r1", "basic_paise": 20_000_00, "da_paise": 0, "gross_paise": 20_000_00}
     db = _DB({"payroll_employees": [emp], "payroll_runs": [{"id": "r1", "firm_id": POS_FIRM, "client_id": CLIENT, "month": "2026-12"}],
               "payroll_slips": [slip]})
-    monkeypatch.setattr(pr, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     row = pr.statutory_position(client_id=CLIENT, month="2026-12", current_user=USER)["data"]["rows"][0]
     assert row["basic_paise"] == 20_000_00                                # the month is still the month's
     assert row["gratuity_wages_paise"] == 30_000_00 and row["gratuity_payable_paise"] == 30_000_00 * 15 * 11 // 26

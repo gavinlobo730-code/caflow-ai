@@ -23,8 +23,10 @@ const TDS = ["components", "tds", "TdsWorkspace.tsx"];
 const MCA = [...C, "compliance", "mca", "page.tsx"];
 const FA = ["components", "fixed-assets", "FixedAssetsWorkspace.tsx"];
 const INV = [...C, "inventory", "page.tsx"];
-const gstStatus1 = () => innerPair(router("gst_workspace.py"), "patch", "/gstr1/{return_id}/status");
-const gstStatus3b = () => innerPair(router("gst_workspace.py"), "patch", "/gstr3b/{return_id}/status");
+/** Where the GST workspace's routes do their work (POST-A-039). */
+const desk = (name: string) => read(API, "services", "gst_workspace", name);
+const gstStatus1 = () => innerPair(router("gst_workspace.py"), "patch", "/gstr1/{return_id}/status", desk("gstr1_desk.py"));
+const gstStatus3b = () => innerPair(router("gst_workspace.py"), "patch", "/gstr3b/{return_id}/status", desk("gstr3b_desk.py"));
 const tdsApprove = () => {
   // The TDS status route words its refusal in a helper ahead of it; the step that approves or files asks this pair.
   const m = router("tds_workspace.py").match(/if body\.status in \("ca_approved", "filed"\) and not can_user\(current_user, "([a-z_]+)", "([a-z_]+)"\)/);
@@ -256,8 +258,8 @@ test("the GSTR-3B tab's Recheck asks compute for any unfiled status and its Dele
   const api = router("gst_workspace.py");
   assert.equal(gatePair(src, "mayCompute"), routePair(api, "post", "/gstr3b/{return_id}/recompute"));
   assert.match(routeBlockText(api, "/gstr3b/{return_id}/recompute"), /dry_run: bool = Query\(True/, "Recheck sends dry_run=true, which asks compute only");
-  assert.equal(gatePair(src, "mayApprove"), innerPair(api, "patch", "/gstr3b/{return_id}/status"));
-  assert.match(api, /def _approval_needed_to_change[^]*?can_user\(current_user, "gst", "approve"\)/);
+  assert.equal(gatePair(src, "mayApprove"), innerPair(api, "patch", "/gstr3b/{return_id}/status", desk("gstr3b_desk.py")));
+  assert.match(desk("return_desk.py"), /def _approval_needed_to_change[^]*?can_user\(current_user, "gst", "approve"\)/);
 });
 function routeBlockText(src: string, path: string): string {
   const at = src.indexOf(`@router.post("${path}"`);

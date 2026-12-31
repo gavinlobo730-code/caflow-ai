@@ -65,6 +65,7 @@ import collections
 from pathlib import Path
 
 import pytest
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 FIXTURE = API / "tests" / "fixtures" / "tables_without_an_audit_trigger.txt"
@@ -426,7 +427,7 @@ def _sources() -> dict[str, str]:
             if p.name == "__init__.py" or "__pycache__" in p.parts:
                 continue
             rel = p.relative_to(API).with_suffix("")
-            found[".".join(rel.parts)] = p.read_text(encoding="utf-8")
+            found[".".join(rel.parts)] = seams.text(p)
     return found
 
 

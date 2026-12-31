@@ -38,6 +38,7 @@ import routers.itr_workspace as itr_router
 import routers.lifecycle as lifecycle_router
 import routers.mca_workspace as mca_router
 import routers.payroll as payroll_router
+from tests import seams
 import routers.task_extras as task_extras_router
 import routers.time_tracking as time_router
 import routers.xbrl_engine as xbrl_router
@@ -85,7 +86,7 @@ def world(monkeypatch):
     monkeypatch.setattr(internal_service, "_db", lambda: db, raising=False)
     monkeypatch.setattr(billing_service, "_db", lambda: db, raising=False)
     monkeypatch.setattr(lifecycle_router, "_db", lambda: db, raising=False)
-    monkeypatch.setattr(payroll_router, "_db", lambda: db, raising=False)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)
     return db

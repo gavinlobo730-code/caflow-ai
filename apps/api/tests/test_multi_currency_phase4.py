@@ -18,6 +18,7 @@ from models.invoices import (
 )
 from domain.currency.fx_revaluation_service import fx_revaluation_service as REVAL
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-MC4"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -145,7 +146,7 @@ def test_vendor_statement_uses_booked_rate_not_cash_rate(monkeypatch):
     from services.vendor_statement_service import vendor_statement_service as VS
     cu, si, rc, pb, pp, ve, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI", name="US V", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend["id"], bill_date="2025-06-01", bill_no="UB1",
         currency="USD", exchange_rate="80.0",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=100000, quantity=1, gst_rate_percent=0.0)]), CALLER)["data"]
@@ -175,7 +176,7 @@ def test_vendor_statement_uses_booked_rate_not_cash_rate(monkeypatch):
 def test_realized_fx_on_vendor_payment(monkeypatch):
     cu, si, rc, pb, pp, ve, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI", name="US V", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend["id"], bill_date="2025-06-01", bill_no="UB1",
         currency="USD", exchange_rate="80.0",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=100000, quantity=1, gst_rate_percent=0.0)]), CALLER)["data"]
@@ -223,7 +224,7 @@ def test_ar_revaluation_idempotent_and_self_healing(monkeypatch):
 def test_ap_revaluation_posts_loss(monkeypatch):
     cu, si, rc, pb, pp, ve, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI", name="US V", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend["id"], bill_date="2025-06-01", bill_no="UB2",
         currency="USD", exchange_rate="80.0",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=100000, quantity=1, gst_rate_percent=0.0)]), CALLER)["data"]

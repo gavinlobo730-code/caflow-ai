@@ -50,6 +50,8 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 import routers.payroll as pr
+from services.payroll import contributions, employee_records, fund_returns, run_builder, slip_engine
+from tests import seams
 from domain.payroll import ecr as ecr_domain
 from domain.payroll import handoff as handoff_domain
 from domain.payroll import pf_wage_election as election
@@ -130,7 +132,7 @@ def _emp(**over) -> dict:
 # to be the default and was a month with no particular meaning; the Rs 25,000 regime has its own tests (test_pf_follows_the_notified_
 # wage_ceiling_by_wage_month.py).
 def _slip(emp: dict, fy: str = "2026-27", month: int = 8) -> dict:
-    return pr._compute_slip(emp, fy=fy, pt_month=month)
+    return slip_engine._compute_slip(emp, fy=fy, pt_month=month)
 
 
 PF_KEYS = ("pf_employee_paise", "pf_employer_paise", "pf_employer_eps_paise",
@@ -262,9 +264,9 @@ def test_at_or_below_the_ceiling_the_election_changes_nothing(basic):
 @given(wages=st.integers(min_value=0, max_value=10 ** 10),
        eps_eligible=st.booleans())
 def test_property_no_election_is_the_old_arithmetic_for_any_wage(wages, eps_eligible):
-    got = pr._compute_pf(wages, "2026-27", eps_eligible=eps_eligible)
+    got = contributions._compute_pf(wages, "2026-27", eps_eligible=eps_eligible)
     assert got == before(wages, eps_eligible)
-    assert got == pr._compute_pf(wages, "2026-27", eps_eligible=eps_eligible,
+    assert got == contributions._compute_pf(wages, "2026-27", eps_eligible=eps_eligible,
                                  on_actual_wages=False)
 
 
@@ -275,7 +277,7 @@ def test_property_the_election_moves_only_the_epf_base(wages, eps_eligible):
     """Employee, employer, the EPF half and the admin charge follow the whole
     wage; EPS and EDLI are the old figures at every wage. And the elected
     figure is never LESS than the capped one."""
-    got = pr._compute_pf(wages, "2026-27", eps_eligible=eps_eligible,
+    got = contributions._compute_pf(wages, "2026-27", eps_eligible=eps_eligible,
                          on_actual_wages=True)
     assert got == elected(wages, eps_eligible)
     capped = before(wages, eps_eligible)
@@ -388,7 +390,7 @@ def test_the_election_is_read_off_the_row_every_time_and_cached_nowhere():
     row["pf_on_actual_wages_from"] = None
     row["pf_on_actual_wages"] = False
     assert _slip(row)["pf_employee_paise"] == 1_800_00
-    params = set(inspect.signature(pr._compute_slip).parameters)
+    params = set(inspect.signature(slip_engine._compute_slip).parameters)
     assert not any("elect" in p or "actual" in p for p in params), (
         "_compute_slip must take the election from the employee row it is "
         "given, not from a parameter a caller could cache")
@@ -439,7 +441,7 @@ def _seed_employee(db, emp_id, name, basic, **kw):
 
 
 def _run(db, month="2026-08"):   # a wage month before the ceiling moved: see _slip
-    out = pr.create_run(pr.PayrollRunIn(client_id="CLI", month=month), CALLER)
+    out = pr.create_run(run_builder.PayrollRunIn(client_id="CLI", month=month), CALLER)
     assert out["success"] is True
     return out["data"]["id"]
 
@@ -521,7 +523,7 @@ def _finalise_and_build(db, run_id):
     for row in db.rows("payroll_runs"):
         if row["id"] == run_id:
             row["status"] = "finalized"
-    return pr._build_run_ecr(db, CALLER, run_id)
+    return fund_returns._build_run_ecr(db, CALLER, run_id)
 
 
 def test_the_ecr_of_a_real_run_declares_each_member_as_the_slip_says(db):
@@ -645,12 +647,12 @@ def test_the_tie_out_is_skipped_where_no_rate_is_supplied():
 
 
 def test_the_ecr_route_supplies_the_rate_from_the_registry():
-    src = inspect.getsource(pr._build_run_ecr)
+    src = inspect.getsource(fund_returns._build_run_ecr)
     assert "employee_rate_bps=pf_rates.employee_rate_bps" in src
 
 
 def test_the_ecr_employee_select_names_the_election_column():
-    src = inspect.getsource(pr._finalised_run_inputs)
+    src = inspect.getsource(fund_returns._finalised_run_inputs)
     assert "pf_on_actual_wages" in src
 
 
@@ -898,11 +900,11 @@ def test_an_ordinary_patch_never_reads_or_writes_the_election_and_logs_nothing(d
 def test_the_import_refuses_a_row_that_switches_pf_off_for_an_elected_employee(db):
     _seed_employee(db, "e-01", "Asha", 40_000_00, employee_code="EMP001",
                    pf_on_actual_wages=True)
-    out = pr._pf_election_conflicts_in_import(
+    out = employee_records._pf_election_conflicts_in_import(
         db, FIRM, [("e-01", {"pf_applicable": False}),
                    ("e-09", {"pf_applicable": True})])
     assert len(out) == 1 and "EMP001" in out[0] and "Withdraw the election" in out[0]
-    assert pr._pf_election_conflicts_in_import(
+    assert employee_records._pf_election_conflicts_in_import(
         db, FIRM, [("e-01", {"pf_applicable": True})]) == []
 
 
@@ -941,7 +943,7 @@ def test_once_a_run_exists_the_screen_reads_the_flag_off_the_slip(db):
 
 
 def test_both_callers_go_through_the_one_helper():
-    tree = ast.parse(inspect.getsource(pr))
+    tree = ast.parse(seams.joined("payroll"))
     fns = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
     assert "_pf_for_slip" in {c.func.id for c in ast.walk(fns["_pf_wage"]) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
     for caller in ("_compute_slip", "statutory_position"):
@@ -1070,7 +1072,12 @@ def test_the_set_of_backend_files_that_know_the_election_is_exactly_these():
         "domain/payroll/pf_wage_election.py",
         "domain/payroll/ecr.py",
         "models/payroll.py",
-        "routers/payroll.py",
+        "services/payroll/employee_records.py",
+        "services/payroll/contributions.py",
+        "services/payroll/slip_engine.py",
+        "services/payroll/fund_returns.py",
+        "services/payroll/run_release.py",
+        "services/payroll/statutory_standing.py",
         "services/payslip_pdf_service.py",
         # An employee's own extra contribution (para 19, POST-A-806) is refused or taken by whether the joint option is in force.
         "domain/payroll/voluntary_pf.py",
@@ -1090,7 +1097,7 @@ def test_only_the_two_employee_routes_write_the_election_and_both_need_payroll_w
     """The control is reachable only with the permission the employee edit
     already needs: `rbac("payroll", "write")` on both doors, and no other route
     handler in the router mentions the election's keys at all."""
-    source = (API / "routers" / "payroll.py").read_text()
+    source = seams.text(API / "routers" / "payroll.py")
     tree = ast.parse(source)
     handlers = {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
     for name in ("create_employee", "update_employee"):

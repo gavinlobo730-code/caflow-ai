@@ -20,6 +20,8 @@ from domain.payroll.annexure2 import _SALARY_COMPONENTS
 from domain.payroll.ecr import build_ecr
 from domain.payroll.esic import build_esic_return
 from routers import payroll as P
+from services.payroll import attendance_sheet, run_builder, run_release, slip_engine, slip_inputs
+from tests import seams
 from routers import payroll_pay_heads as doors
 from services import bonus_register_service, pay_head_service as service, payslip_pdf_service
 from services.phase2_journal_service import Phase2JournalService
@@ -78,12 +80,11 @@ def world(monkeypatch):
     from tests.e2e_harness import FakeDB, wire_e2e
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P, doors])
-    monkeypatch.setattr(P, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     monkeypatch.setattr(doors, "_db", lambda: db)
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
-    for module in (P, doors):
-        monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, (P, doors), "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     monkeypatch.setattr(service, "privileged_for", lambda _db: db)
     monkeypatch.setattr(service, "service_db_or_503", lambda _what: db)
     db.read = []
@@ -116,7 +117,7 @@ def _society(amount=8_000_00, *who, **over) -> str:
 
 
 def _run(month="2026-10") -> dict:
-    return P.create_run(P.PayrollRunIn(client_id=CLIENT, month=month), USER)["data"]
+    return P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month=month), USER)["data"]
 
 
 def _slips(db, run) -> dict:
@@ -185,15 +186,15 @@ def test_the_years_tax_counts_a_taxable_allowance_and_not_what_was_spent_on_the_
 def test_an_earlier_months_money_for_expenses_is_not_salary_in_the_estimate(world):
     _give(_head("Tools", nature="special_expenses", esi=False, taxable=False), 20_000_00, BALA)
     _release(world, _run())
-    paid = P._tds_already_deducted_this_fy(world, FIRM, CLIENT, "2026-11", "2026-27")[BALA]
+    paid = slip_inputs._tds_already_deducted_this_fy(world, FIRM, CLIENT, "2026-11", "2026-27")[BALA]
     assert paid[2] == 2_00_000_00, "the gross was 2,20,000 and 20,000 of it is not salary"
 
 
 def test_the_people_screen_the_projection_and_the_position_show_the_runs_figures(world, monkeypatch):
     monkeypatch.setattr(service, "ist_today", lambda: __import__("datetime").date(2026, 10, 5))
-    monkeypatch.setattr(P, "ist_today", lambda: __import__("datetime").date(2026, 10, 5))
-    monkeypatch.setattr(P.personal_data_access, "record_for_clients", lambda *a, **k: None)
-    monkeypatch.setattr(P.personal_data_access, "record", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "ist_today", lambda: __import__("datetime").date(2026, 10, 5))
+    monkeypatch.setattr(attendance_sheet.personal_data_access, "record_for_clients", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.personal_data_access, "record", lambda *a, **k: None)
     _give(_head(), 5_000_00, ASHA)
     before = {r["employee_id"]: r for r in P.statutory_position(CLIENT, "2026-10", USER)["data"]["rows"]}[ASHA]
     slip = _slips(world, _run())[ASHA]
@@ -229,7 +230,7 @@ def test_all_deductions_stay_within_half_of_the_wages_and_the_rest_goes_to_the_n
     assert (slip["own_deductions_paise"], slip["own_heads"][0]["not_taken_paise"]) == (5_587_00, 2_413_00)
     said = [g for g in first["statutory_gaps"] if "Credit society" in g]
     assert len(said) == 1 and "₹5,587" in said[0] and "₹8,000" in said[0] and "half of its wages" in said[0] and "next month" in said[0]
-    assert any("Credit society" in g for g in P._release_gaps(world, FIRM, _row(world, first)))
+    assert any("Credit society" in g for g in run_release._release_gaps(world, FIRM, _row(world, first)))
     _release(world, first)
     again = _slips(world, _run("2026-11"))[ASHA]
     assert again["own_heads"][0]["asked_paise"] == 10_413_00 and again["own_heads"][0]["not_taken_paise"] == 10_413_00 - again["own_deductions_paise"]
@@ -266,9 +267,9 @@ def test_the_half_is_of_the_wages_for_paying_wages_which_house_rent_is_part_of()
 
 def test_a_loans_instalment_stays_within_the_half_too(world):
     emp = {"basic_paise": 20_000_00, "pf_applicable": False}
-    slip = P._compute_slip(emp, fy="2026-27", pt_month=10, loan_instalment_paise=15_000_00)
+    slip = slip_engine._compute_slip(emp, fy="2026-27", pt_month=10, loan_instalment_paise=15_000_00)
     assert slip["loan_recovery_paise"] == 10_000_00 and slip["net_paise"] == 10_000_00
-    assert P._compute_slip(emp, fy="2025-26", pt_month=10, loan_instalment_paise=15_000_00)["loan_recovery_paise"] == 15_000_00
+    assert slip_engine._compute_slip(emp, fy="2025-26", pt_month=10, loan_instalment_paise=15_000_00)["loan_recovery_paise"] == 15_000_00
 
 
 # ── what is kept ─────────────────────────────────────────────────────────────
@@ -290,15 +291,15 @@ def test_a_released_month_is_not_restated_when_the_head_changes_or_goes(world):
 def test_a_change_after_the_draft_is_said_at_the_release_until_the_run_is_recomputed(world):
     head = _head()
     run = _run()
-    assert not any("changed after" in g for g in P._release_gaps(world, FIRM, _row(world, run)))
+    assert not any("changed after" in g for g in run_release._release_gaps(world, FIRM, _row(world, run)))
     _give(head, 5_000_00, ASHA)
-    said = [g for g in P._release_gaps(world, FIRM, _row(world, run)) if "changed after" in g]
+    said = [g for g in run_release._release_gaps(world, FIRM, _row(world, run)) if "changed after" in g]
     assert len(said) == 1 and said[0].startswith("Asha, October 2026:")
     P.recompute_run(run["id"], USER)
-    assert not any("changed after" in g for g in P._release_gaps(world, FIRM, _row(world, run)))
+    assert not any("changed after" in g for g in run_release._release_gaps(world, FIRM, _row(world, run)))
     doors.change_pay_head(head, doors.PayHeadIn(client_id=CLIENT, name="Shift allowance", side="earning", nature="regular", pf_wages=True, esi_wages=True),
                           current_user=USER)
-    assert any("changed after" in g for g in P._release_gaps(world, FIRM, _row(world, run)))
+    assert any("changed after" in g for g in run_release._release_gaps(world, FIRM, _row(world, run)))
 
 
 def test_the_payslip_prints_each_by_its_name_and_adds_up(world):

@@ -14,6 +14,8 @@ from datetime import date
 import pytest
 
 import routers.payroll as pr
+from models import payroll_requests
+from tests import seams
 from domain.payroll import settlement as S, gratuity as G, leave_encashment as L
 from domain.payroll.annexure2 import build_annexure_ii
 from services.phase2_journal_service import Phase2JournalService
@@ -162,13 +164,13 @@ def test_an_employee_with_no_settlement_is_unchanged():
 
 @pytest.fixture(autouse=True)
 def _no_db(monkeypatch):
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(pr, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
 
 
 def test_record_settlement_refuses_a_status_that_is_not_a_departure():
     from fastapi import HTTPException
-    body = pr.SettlementRecordIn(client_id=CLIENT, leaving_date="2026-09-30",
+    body = payroll_requests.SettlementRecordIn(client_id=CLIENT, leaving_date="2026-09-30",
                                  new_status="on holiday")
     with pytest.raises(HTTPException) as e:
         pr.record_settlement(EMPLOYEE, body, USER)
@@ -179,7 +181,7 @@ def test_record_settlement_refuses_a_malformed_leaving_date():
     # The request model refuses it now (POST-A-380): over HTTP the same 422, naming the field, and the route is never reached.
     from pydantic import ValidationError
     with pytest.raises(ValidationError) as e:
-        pr.SettlementRecordIn(client_id=CLIENT, leaving_date="last Tuesday")
+        payroll_requests.SettlementRecordIn(client_id=CLIENT, leaving_date="last Tuesday")
     assert "leaving_date must be a date written YYYY-MM-DD" in str(e.value)
 
 
@@ -187,6 +189,5 @@ def test_preview_and_record_compose_through_the_same_path():
     """Two computations would drift, and the drift would be invisible: a CA
     would approve one set of figures on screen and a different set would reach
     the ledger."""
-    import inspect
-    for fn in (pr.preview_settlement, pr.record_settlement):
-        assert "_compose_settlement" in inspect.getsource(fn)
+    for name in ("preview_settlement", "record_settlement"):
+        assert "_compose_settlement" in seams.handler("payroll", name)

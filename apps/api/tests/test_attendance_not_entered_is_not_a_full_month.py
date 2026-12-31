@@ -38,17 +38,17 @@ NEGATIVE CONTROL
 from __future__ import annotations
 
 
-import routers.payroll as pr
+from services.payroll import slip_engine, slip_gaps
 
 
 # ── the sentence ─────────────────────────────────────────────────────────────
 
 def test_no_gap_when_attendance_was_entered():
-    assert pr._attendance_gap({"name": "Asha"}, True) == []
+    assert slip_gaps._attendance_gap({"name": "Asha"}, True) == []
 
 
 def test_the_gap_names_the_employee_and_what_was_assumed():
-    [gap] = pr._attendance_gap({"name": "Asha"}, False)
+    [gap] = slip_gaps._attendance_gap({"name": "Asha"}, False)
     assert gap.startswith("Asha:")
     assert "no attendance entered" in gap
     # The sentence has to say what the run DID, not merely that something is
@@ -57,7 +57,7 @@ def test_the_gap_names_the_employee_and_what_was_assumed():
 
 
 def test_the_gap_falls_back_to_an_id_when_there_is_no_name():
-    [gap] = pr._attendance_gap({"id": "emp-7"}, False)
+    [gap] = slip_gaps._attendance_gap({"id": "emp-7"}, False)
     assert gap.startswith("emp-7:")
 
 
@@ -75,7 +75,7 @@ def test_a_slip_with_no_attendance_still_computes_a_full_month():
     """The BEHAVIOUR is deliberately unchanged — this fix is about saying so,
     not about paying people differently. Changing the number as well would
     have been a silent pay cut on the same commit."""
-    slip = pr._compute_slip(_emp(), None)
+    slip = slip_engine._compute_slip(_emp(), None)
     assert slip["working_days"] == 26
     assert slip["days_present"] == 26
     assert slip["lop_days"] == 0
@@ -83,7 +83,7 @@ def test_a_slip_with_no_attendance_still_computes_a_full_month():
 
 
 def test_an_entered_attendance_row_is_still_honoured():
-    slip = pr._compute_slip(_emp(), {"working_days": 26, "days_present": 24, "lop_days": 2})
+    slip = slip_engine._compute_slip(_emp(), {"working_days": 26, "days_present": 24, "lop_days": 2})
     assert slip["days_present"] == 24
     assert slip["lop_days"] == 2
     assert slip["gross_paise"] < 5000000, "two days of loss of pay must reduce the gross"
@@ -97,7 +97,8 @@ def test_an_entered_attendance_row_is_still_honoured():
 # service-role key bypasses RLS and CLAUDE.md makes the app-layer firm filter
 # the primary isolation control, not an optimisation.
 
-import routers.payroll as payroll_mod  # noqa: E402
+import routers.payroll as payroll_mod
+from services.payroll import run_builder  # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e  # noqa: E402
 
 FIRM = "FIRM-ATT"
@@ -141,7 +142,7 @@ def test_the_run_names_every_employee_nobody_entered_attendance_for(monkeypatch)
                            "working_days": 26, "days_present": 24, "lop_days": 2})
 
     out = payroll_mod.create_run(
-        payroll_mod.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
+        run_builder.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
     assert out["success"] is True
 
     gaps = out["data"]["attendance_gaps"]
@@ -158,7 +159,7 @@ def test_a_slip_records_that_nobody_entered_attendance(monkeypatch):
                            "working_days": 26, "days_present": 24, "lop_days": 2})
 
     payroll_mod.create_run(
-        payroll_mod.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
+        run_builder.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
 
     by_emp = {s["employee_id"]: s for s in db.rows("payroll_slips")}
     assert by_emp["e-asha"]["attendance_entered"] is True
@@ -185,7 +186,7 @@ def test_the_roster_is_read_in_one_query_not_one_per_employee(monkeypatch):
 
     monkeypatch.setattr(db, "table", counting_table)
     payroll_mod.create_run(
-        payroll_mod.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
+        run_builder.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
 
     assert seen.count("attendance") == 1, (
         f"eight employees must cost ONE attendance read, not eight: "

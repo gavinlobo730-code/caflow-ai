@@ -25,6 +25,8 @@ import re
 import pytest
 
 from routers import payroll as P
+from services.payroll import slip_engine, slip_inputs
+from tests import seams
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 FIRM, CLIENT, EMP = "F1", "C1", "e1"
@@ -68,12 +70,12 @@ def test_the_2025_act_says_the_same_for_a_tax_year():
     (0, 0, 1),
 ])
 def test_the_spread_is_the_months_this_employer_pays_less_the_months_paid(paid, employed, months):
-    assert P._months_remaining_for_spread(paid, employed) == months
+    assert slip_engine._months_remaining_for_spread(paid, employed) == months
 
 
 def test_an_employee_employed_all_year_or_of_unknown_joining_date_is_spread_over_twelve_as_before():
-    assert P._months_remaining_for_spread(0) == 12 and P._months_remaining_for_spread(8) == 4
-    assert P._months_employed_in_fy(None, "2026-27") == 12 and P._months_employed_in_fy("2019-06-01", "2026-27") == 12
+    assert slip_engine._months_remaining_for_spread(0) == 12 and slip_engine._months_remaining_for_spread(8) == 4
+    assert slip_inputs._months_employed_in_fy(None, "2026-27") == 12 and slip_inputs._months_employed_in_fy("2019-06-01", "2026-27") == 12
 
 
 # ── the engine ─────────────────────────────────────────────────────────────
@@ -95,7 +97,7 @@ YEARS_TAX = 150_800_00
 def test_an_october_joiner_is_withheld_a_sixth_of_the_years_tax_each_month_and_all_of_it_by_march():
     deducted, gross, months = 0, 0, 0
     for month in (10, 11, 12, 1, 2, 3):
-        slip = P._compute_slip(_emp(), None, fy="2026-27", pt_month=month, tds_already_deducted_paise=deducted,
+        slip = slip_engine._compute_slip(_emp(), None, fy="2026-27", pt_month=month, tds_already_deducted_paise=deducted,
                                months_already_paid=months, gross_already_paid_paise=gross, months_employed_in_fy=6)
         if month == 10:
             assert slip["tds_paise"] == YEARS_TAX // 6 == 25_133_33, "it was 12,566.66, a twelfth, until 25-12-2026"
@@ -107,13 +109,13 @@ def test_an_october_joiner_is_withheld_a_sixth_of_the_years_tax_each_month_and_a
 def test_an_employee_employed_all_year_is_withheld_exactly_as_before():
     # Rs 36,00,000 less 75,000 is 35,25,000: 20,000 + 40,000 + 60,000 + 80,000 + 1,00,000 + 30% of 11,25,000 (3,37,500)
     # is 6,37,500, and the cess makes Rs 6,63,000: Rs 55,250 a month.
-    slip = P._compute_slip(_emp(joining_date="2020-04-01"), None, fy="2026-27", pt_month=4, months_employed_in_fy=12)
+    slip = slip_engine._compute_slip(_emp(joining_date="2020-04-01"), None, fy="2026-27", pt_month=4, months_employed_in_fy=12)
     assert slip["tds_paise"] == 55_250_00
 
 
 def test_a_joiner_with_an_opening_position_is_spread_over_what_is_left_of_their_own_months():
     """Joined in June (ten months), the client came over in October with four months paid elsewhere: six payments are left."""
-    slip = P._compute_slip(_emp(joining_date="2026-06-01"), None, fy="2026-27", pt_month=10, tds_already_deducted_paise=0,
+    slip = slip_engine._compute_slip(_emp(joining_date="2026-06-01"), None, fy="2026-27", pt_month=10, tds_already_deducted_paise=0,
                            months_already_paid=4, gross_already_paid_paise=1_200_000_00, months_employed_in_fy=10)
     # Rs 30,00,000 less 75,000 is 29,25,000: 3,00,000 on the first 24 lakh and 30% of 5,25,000 (1,57,500) is 4,57,500; with
     # cess Rs 4,75,800, none of it yet deducted, over the six months left.
@@ -129,7 +131,7 @@ def world(monkeypatch):
     from core.auth import get_current_user
     from tests.e2e_harness import FakeDB
     db = FakeDB()
-    monkeypatch.setattr(P, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     app = FastAPI()
     app.include_router(P.router)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "firm_id": FIRM, "role": "Partner", "email": "p@f1.test"}
@@ -166,5 +168,5 @@ def test_an_employee_employed_all_year_has_no_month_before_joining(world):
 
 def test_the_projection_and_the_engine_give_one_figure_for_the_joiners_first_month(world):
     client, _db = world
-    slip = P._compute_slip(_emp(), None, fy="2026-27", pt_month=10, months_employed_in_fy=6)
+    slip = slip_engine._compute_slip(_emp(), None, fy="2026-27", pt_month=10, months_employed_in_fy=6)
     assert _projection(client)["projected_monthly_paise"] == slip["tds_paise"]

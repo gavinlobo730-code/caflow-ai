@@ -30,6 +30,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routers.payroll as payroll_mod
+from services.payroll import attendance_sheet
+from tests import seams
 from core.auth import get_current_user
 from tests.e2e_harness import FakeDB
 from tests._split_screens import read_screen
@@ -43,7 +45,7 @@ REASON = "Wrong attendance imported for September"
 @pytest.fixture()
 def world(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "financial_year_start": "2026-04-01"})
     db.seed("payroll_runs", {
         "id": "RUN-1", "firm_id": FIRM, "client_id": "CLI", "month": "2026-09", "status": "finalized",
@@ -56,7 +58,7 @@ def world(monkeypatch):
     monkeypatch.setattr(phase2_journal_service, "reverse_entry", lambda *a, **k: reversed_entries.append(a))
     monkeypatch.setattr(period_validation_service, "validate_posting_date", lambda *a, **k: None)
     timeline: list = []
-    monkeypatch.setattr(payroll_mod.timeline_service, "log", lambda *a, **k: timeline.append((a, k)))
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: timeline.append((a, k)))
     audit: list = []
     monkeypatch.setattr("services.audit_service.log_event", lambda *a, **k: audit.append((a, k)))
     app = FastAPI()

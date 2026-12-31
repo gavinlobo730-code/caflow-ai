@@ -337,7 +337,7 @@ class _DB:
 
 
 def _refusal(slips, runs):
-    from routers.payroll import _payroll_retention_refusal
+    from services.payroll.employee_records import _payroll_retention_refusal
     return _payroll_retention_refusal(
         _DB({"payroll_runs": runs}), "firm-1", slips)
 
@@ -396,14 +396,16 @@ def test_the_delete_endpoint_actually_calls_the_refusal(monkeypatch):
     redactor. This one holds the wire, not the calculation.
     """
     import routers.payroll as payroll
+    from services.payroll import payroll_scope
+    from tests import seams
 
     db = _DB({
         "payroll_employees": [{"id": "e1", "name": "Asha Rao", "client_id": "c1"}],
         "payroll_slips": [{"run_id": "r1"}],
         "payroll_runs": [{"month": "2025-06"}],
     })
-    monkeypatch.setattr(payroll, "_db", lambda: db)
-    monkeypatch.setattr(payroll, "_assert_employee_scope", lambda *a, **k: "c1")
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    monkeypatch.setattr(payroll_scope, "_assert_employee_scope", lambda *a, **k: "c1")
 
     with pytest.raises(HTTPException) as raised:
         payroll.delete_employee("e1", current_user={"firm_id": "f1"})
@@ -457,12 +459,12 @@ def test_once_every_payroll_duty_has_lapsed_the_refusal_says_the_books_and_does_
     the client's runs. The old sentence said "Nothing in this position refuses erasure" and then "the record stays, which is what the duty
     above requires", which cannot both be true. (Today the payroll category carries duties whose period is not established, so the lapsed
     answer is stood in for.)"""
-    import routers.payroll as payroll
+    from services.payroll import employee_records
     from domain.dpdp import retention
 
     lapsed = retention.ErasureDecision(category="payroll", erasable=True, retained_until=None,
                                        reason="Every statutory retention duty over payroll records has lapsed.")
-    monkeypatch.setattr(payroll.dpdp_retention, "erasure_decision", lambda *a, **k: lapsed)
+    monkeypatch.setattr(employee_records.dpdp_retention, "erasure_decision", lambda *a, **k: lapsed)
     text = _refusal([{"run_id": "r1"}], [{"month": "2001-06"}])
     assert "has lapsed" in text and "still cannot be permanently deleted" in text
     assert "which is what the duty above requires" not in text

@@ -4,7 +4,7 @@ Extracted from the sales-invoice logic in routers/sales_invoices.py
 (_resolve_credit_terms/_apply_credit_days_due_date/_apply_due_date_credit_days)
 so purchase bills can apply the identical rule against a vendor's credit_days
 instead of a customer's, without copy-pasting the date arithmetic a second
-time. The two draft-edit rules are this module's alone: sales_invoices.py's private names delegate here (POST-A-021, so the copy
+time. The two draft-edit rules are this module's alone: services/sales_invoices's private names delegate here (POST-A-021, so the copy
 whose unparseable date was swallowed in silence is gone).
 """
 from datetime import date, timedelta

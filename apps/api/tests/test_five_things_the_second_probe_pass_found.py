@@ -129,13 +129,13 @@ class _LoanRowsDB:
 
 def _undo(monkeypatch, rows):
     """Run the undo over `rows` and return {loan_id: amount restored}."""
-    import routers.payroll as pr
+    from services.payroll import staff_loans
     restored: dict[str, int] = {}
     monkeypatch.setattr(
-        pr, "_restore_one_loan",
+        staff_loans, "_restore_one_loan",
         lambda db, f, c, loan_id, amount, run_id, by: restored.__setitem__(
             loan_id, restored.get(loan_id, 0) + int(amount)))
-    notes = pr._undo_loan_recoveries(_LoanRowsDB(rows), "F", "C", "RUN-1")
+    notes = staff_loans._undo_loan_recoveries(_LoanRowsDB(rows), "F", "C", "RUN-1")
     return restored, notes
 
 
@@ -312,8 +312,8 @@ def test_an_unmodelled_levying_state_is_still_the_gap_it_always_was():
 
 
 def test_the_run_reports_the_blank_state_per_employee():
-    import routers.payroll as pr
-    gaps = pr._statutory_gaps({"id": "E1", "name": "Asha",
+    from services.payroll import slip_gaps
+    gaps = slip_gaps._statutory_gaps({"id": "E1", "name": "Asha",
                                "pt_applicable": True, "pt_state": ""})
     assert any("Asha" in g and "no state is recorded" in g for g in gaps)
 

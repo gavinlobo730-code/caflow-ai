@@ -57,13 +57,15 @@ def _stored(db: FakeDB) -> list[dict]:
 def route(monkeypatch):
     """The route function with a FakeDB behind it and the client-access check out of the way."""
     import routers.income_tax as it
+    from models import income_tax_requests
+    from tests import seams
     db = FakeDB()
-    monkeypatch.setattr(it, "_db", lambda: db)
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
 
     def call(user: dict, status: str, clauses: dict | None = None):
         return it.save_form_3cd_manual_clauses(
-            client_id=CLIENT, fy=FY, req=it.Form3cdManualClauses(clauses=clauses or {"31": "note"}, status=status),
+            client_id=CLIENT, fy=FY, req=income_tax_requests.Form3cdManualClauses(clauses=clauses or {"31": "note"}, status=status),
             current_user=user)
 
     call.db = db

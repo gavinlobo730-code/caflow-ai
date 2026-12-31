@@ -43,6 +43,7 @@ import core.db_provider
 from domain.currency.fx_writer import fx_writer
 from tests._table_uses import WRITE_VERBS, sources as _sources, uses as _uses
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from services.purchase_bills import bill_creation
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
@@ -365,7 +366,7 @@ def test_a_single_bill_foreign_payment_records_its_exchange_difference_inside_th
     from models.parties import VendorIn
     inner, request, privileged, (_cu, ve, _si, pb, _rc, pp, _pps) = _world(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI", name="US Supplies", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend["id"], bill_date="2026-06-01", bill_no="USD-BILL-1", currency="USD", exchange_rate="80.0",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Import", hsn_sac="9982", quantity=1,
                                   rate_paise=100000, gst_rate_percent=0.0)]), CALLER)["data"]
@@ -389,7 +390,7 @@ def test_a_multi_bill_foreign_payment_records_its_exchange_difference_inside_the
     vend = ve.create_vendor(VendorIn(client_id="CLI", name="US Supplies", state_code="27"), CALLER)["data"]
     ids = []
     for no in ("USD-BILL-A", "USD-BILL-B"):
-        bill = pb.create_purchase_bill(PurchaseBillIn(
+        bill = bill_creation.create_purchase_bill(PurchaseBillIn(
             client_id="CLI", vendor_id=vend["id"], bill_date="2026-06-01", bill_no=no, currency="USD", exchange_rate="80.0",
             lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Import", hsn_sac="9982", quantity=1,
                                       rate_paise=50000, gst_rate_percent=0.0)]), CALLER)["data"]

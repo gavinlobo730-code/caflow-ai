@@ -24,6 +24,7 @@ import pytest
 
 from domain.banking import exceptions as rules
 from services import bank_exception_service as svc
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
@@ -252,7 +253,7 @@ def test_nothing_here_gates_a_posting():
     for verb in ("update", "insert", "upsert", "delete", "rpc"):
         assert verb not in called, f"the review list must not {verb} anything"
 
-    router = ast.parse((API / "routers" / "banking.py").read_text())
+    router = ast.parse(seams.text(API / "routers" / "banking.py"))
     fn = next(n for n in ast.walk(router)
               if isinstance(n, ast.FunctionDef) and n.name == "worth_a_look")
     router_calls = {c.func.attr if isinstance(c.func, ast.Attribute) else

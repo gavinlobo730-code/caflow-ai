@@ -110,7 +110,7 @@ class EmployeeIn(NamesACostCentre):
     #: and the test is pay then.
     #:
     #: SETTABLE FROM NOWHERE UNTIL NOW (PAY-12 residual). Migration 295 added
-    #: the column with `DEFAULT true` and `routers/payroll.py` reads it as
+    #: the column with `DEFAULT true` and `services/payroll/` reads it as
     #: `emp.get("eps_eligible", True)` at four sites — but it was on neither
     #: model, in no CSV column and on no form, so every employee was EPS-
     #: eligible forever. For a member the scheme excludes, that diverts 8.33%
@@ -289,7 +289,7 @@ class EmployeeIn(NamesACostCentre):
     # task #229: hra_percent/da_percent were the only salary-component fields
     # NOT covered by non_negative_paise (they're floats, not paise ints) —
     # a negative value directly subtracts from gross in _compute_slip
-    # (routers/payroll.py), silently understating gross/net/TDS on every
+    # (services/payroll/slip_engine.py), silently understating gross/net/TDS on every
     # slip for that employee, and posts wrong if the run is finalized.
     @field_validator("hra_percent", "da_percent")
     @classmethod
@@ -379,7 +379,7 @@ class EmployeeUpdateIn(NamesACostCentre):
     #: and the test is pay then.
     #:
     #: SETTABLE FROM NOWHERE UNTIL NOW (PAY-12 residual). Migration 295 added
-    #: the column with `DEFAULT true` and `routers/payroll.py` reads it as
+    #: the column with `DEFAULT true` and `services/payroll/` reads it as
     #: `emp.get("eps_eligible", True)` at four sites — but it was on neither
     #: model, in no CSV column and on no form, so every employee was EPS-
     #: eligible forever. For a member the scheme excludes, that diverts 8.33%

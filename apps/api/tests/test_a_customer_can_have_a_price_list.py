@@ -389,6 +389,7 @@ from fastapi.testclient import TestClient                    # noqa: E402
 
 import routers.price_lists as door                           # noqa: E402
 from core.auth import get_current_user                       # noqa: E402
+from tests import seams
 
 ITS_CLIENTS = {FIRM: [CLI]}
 
@@ -484,7 +485,7 @@ def test_nothing_outside_the_price_list_files_so_much_as_mentions_one():
     pattern = re.compile(r"price_list|priceList|price list", re.I)
     mentioning = set()
     for rel, p in _code_files():
-        src = re.sub(r'"""[\s\S]*?"""|#[^\n]*', "", p.read_text())
+        src = re.sub(r'"""[\s\S]*?"""|#[^\n]*', "", seams.text(p))
         if pattern.search(src):
             mentioning.add(rel)
     assert mentioning == _OWN_FILES, mentioning ^ _OWN_FILES
@@ -493,7 +494,7 @@ def test_nothing_outside_the_price_list_files_so_much_as_mentions_one():
 def test_the_invoice_create_path_does_not_read_a_price_list():
     for rel in ("routers/sales_invoices.py", "models/invoices.py", "domain/sales/line_tax.py",
                 "services/phase2_journal_service.py"):
-        src = (API / rel).read_text()
+        src = seams.text(API / rel)
         assert "price_list" not in src.lower(), rel
 
 
@@ -535,7 +536,7 @@ _EDITOR = WEB / "components" / "invoices" / "InvoiceEditor.tsx"
 
 
 def _web_code(path: Path) -> str:
-    src = path.read_text()
+    src = seams.text(path)
     src = re.sub(r"/\*[\s\S]*?\*/", "", src)
     return re.sub(r"(^|[^:])//.*$", r"\1", src, flags=re.M)
 

@@ -30,6 +30,8 @@ import pytest
 from tests import _gstr2b_replaced
 
 import routers.gst_workspace as gw
+from services.gst_workspace import credit_reversals
+from tests import seams
 from domain.gst import correction_window as cw
 from domain.gst import itc_time_bar as bar
 from services import gst_2b_reconciliation_service as recon
@@ -554,7 +556,7 @@ def test_a_gstr9_lookup_failure_falls_back_to_the_statutory_date_and_does_not_50
 def test_the_route_is_registered_scoped_and_needs_gst_read():
     paths = {(m, r.path) for r in gw.router.routes for m in getattr(r, "methods", ())}
     assert ("GET", "/api/gst-workspace/itc/time-bar") in paths
-    src = inspect.getsource(gw.itc_time_bar)
+    src = inspect.getsource(credit_reversals.itc_time_bar)
     assert "assert_client_access(current_user, client_id)" in src
     dep = inspect.signature(gw.itc_time_bar).parameters["current_user"].default
     assert dep.dependency.__qualname__.startswith("rbac")
@@ -565,8 +567,8 @@ def test_the_route_answers_for_the_indian_date_and_the_callers_firm(monkeypatch)
     store = _standard()
     db = _DB(store)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
-    monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
-    monkeypatch.setattr(gw, "ist_today", lambda: AS_OF)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *_a, **_k: None)
+    seams.put(monkeypatch, "gst_workspace", "ist_today", lambda: AS_OF)
     out = gw.itc_time_bar(client_id=CLIENT, current_user={"firm_id": FIRM, "role": "Partner"})
     assert out["success"] is True
     assert out["data"]["as_of"] == "2026-10-01"

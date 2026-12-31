@@ -778,7 +778,7 @@ be issued until the quarterly **Form 138** has been filed and processed. `[S]`
 > Any roadmap item shaped *"generate Form 130"* is not buildable by anyone. The
 > buildable shape is: get Annexure II exactly right → return filed and processed
 > → fetch and distribute the TRACES-issued certificate.
-> `routers/payroll.py::form_24q_annexure_ii` already says *"THERE IS NO FORM 16
+> `services/payroll/salary_statement.py::form_24q_annexure_ii` already says *"THERE IS NO FORM 16
 > GENERATOR HERE, AND THERE SHOULD NOT BE."* Leave it.
 
 ### A.7 MCA · **NO CONFIRMED PUBLIC API**
@@ -1378,8 +1378,8 @@ employer login page carries a standing notice:
 
 **We already model this and no change is needed.** Migration 325 gives
 `client_statutory_identity` a `lin` column alongside
-`esic_employer_code` and `epf_establishment_code`, and `routers/payroll.py`
-reads all three. Recorded so that nobody reads the notice later and starts a
+`esic_employer_code` and `epf_establishment_code`, and
+`services/payroll/client_payroll.py` reads all three. Recorded so that nobody reads the notice later and starts a
 migration that already happened.
 
 Two things it does tell us, though. First, the notice is undated and has been
@@ -1471,7 +1471,7 @@ That is a warning the F3 handoff screen must carry.
 **The defect it found.** The manual says of the figure the portal computes:
 *"Employee Contribution will be calculated and displayed. This is rounded to
 next higher rupee."* The same has applied to the employer's share since
-October 2004. `routers/payroll.py::_compute_esi` **floored to the paise** —
+October 2004. `services/payroll/contributions.py::_compute_esi` **floored to the paise** —
 `math.floor(gross × bps / 10000)` — and the paise is not a unit ESI works in.
 
 On ₹15,500 of wages the employee share is ₹116.25 exactly: we deducted and

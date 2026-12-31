@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import ast
 import pathlib
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
@@ -101,13 +102,13 @@ NOT_YET: dict[str, str] = {
     # Left out of this phase deliberately: adding the lock here would REFUSE a
     # legitimate cancellation, and whether it should is a return-regeneration
     # question rather than a posting one.
-    "routers/sales_invoices.py:cancel_invoice":
+    "services/sales_invoices/invoice_issue.py:cancel_invoice":
         "Cancellation reversal is dated today; see the block comment above.",
-    "routers/purchase_bills.py:cancel_purchase_bill":
+    "services/purchase_bills/bill_receipt.py:cancel_purchase_bill":
         "Cancellation reversal is dated today; see the block comment above.",
     "routers/accounting.py:reverse_journal_entry":
         "The reversal is dated today by construction; see the block comment above.",
-    "routers/payroll.py:reverse_run":
+    "services/payroll/run_release.py:reverse_run":
         "Payroll run reversal, dated today; see the block comment above.",
     "services/reversal_service.py:_undo":
         "A receipt's or a payment's reversal, dated today; see the block comment above.",
@@ -140,7 +141,7 @@ NOT_YET: dict[str, str] = {
     # the GSTR-3B only and say so (`only_in_gstr3b`); a disposal and a bank line RECEIVED are outward supplies, which section 37 puts in the GSTR-1, and keep the wider lock.
     # The rest stay out ON PURPOSE, each for the reason beside it, and the posting kernel's CLOSURE lock (a locked year, a
     # finalised client year) still reaches every one of them.
-    "routers/sales_invoices.py:repost_journal":
+    "services/sales_invoices/ledger_repair.py:repost_journal":
         "DELIBERATE. Re-posts the journal of an invoice that already exists, at the invoice's own date. GSTR-1 is built "
         "from the invoice rows, not the journal, so the filed return already declares this supply; refusing would leave "
         "the ledger WITHOUT revenue and tax the filed return carries, which is the disagreement the lock exists to prevent.",
@@ -177,15 +178,15 @@ NOT_YET: dict[str, str] = {
         "route takes any debit and credit account, GST Output or Input included, which is the free-form power that locks "
         "manual journals (ACC-12); a year-end true-up of the GST ledgers to the filed returns is the accepted case here, "
         "and the tax ledgers are not carved out of it (the refusals the owner settled under POST-B-170 do not name them).",
-    "routers/gst_workspace.py:save_gstr1":
+    "services/gst_workspace/gstr1_desk.py:save_gstr1":
         "Writes the RETURN row rather than the ledger; whether saving a draft "
         "return for a filed period should be refused is its own question.",
-    "routers/gst_workspace.py:save_gstr3b":
+    "services/gst_workspace/gstr3b_desk.py:save_gstr3b":
         "Same as save_gstr1 — the return row, not a journal.",
-    "routers/gst_workspace.py:_keep_built_return":
+    "services/gst_workspace/return_desk.py:_keep_built_return":
         "Same as save_gstr1 — the return row the build-and-keep writes (POST-A-619), not a journal; a filed return of the "
         "same period is refused by its own check.",
-    "routers/gst_workspace.py:save_gstr9":
+    "services/gst_workspace/annual_desk.py:save_gstr9":
         "Same as save_gstr1, and GSTR-9 is annual, so the period test differs.",
     "routers/tds_workspace.py:create_challan":
         "A challan is a dated payment to the government; it does not reach a "
@@ -257,7 +258,7 @@ def _functions_missing_the_client_lock() -> dict[str, None]:
     for root in ("routers", "services", "domain"):
         for path in sorted((API / root).rglob("*.py")):
             try:
-                tree = ast.parse(path.read_text())
+                tree = ast.parse(path.read_text(encoding="utf-8"))
             except SyntaxError:                                   # pragma: no cover
                 continue
             for fn in ast.walk(tree):
@@ -313,16 +314,15 @@ def test_the_six_gst_document_routers_are_clean():
         "purchase_bills.py", "purchase_credit_notes.py", "debit_notes.py",
     )
     offenders = []
-    for name in document_routers:
-        path = API / "routers" / name
-        tree = ast.parse(path.read_text())
+    for path in [p for name in document_routers for p in seams.files(API / "routers" / name)]:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
         for fn in ast.walk(tree):
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             calls = _attr_calls(fn)
             if not (calls & set(_FY_CHECKS)) or "assert_open" in calls:
                 continue
-            key = f"routers/{name}:{fn.name}"
+            key = f"{path.relative_to(API).as_posix()}:{fn.name}"
             if key not in NOT_YET:
                 offenders.append(key)
     assert not offenders, (

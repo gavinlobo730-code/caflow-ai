@@ -199,12 +199,12 @@ def test_a_year_the_registry_holds_is_still_reported_honestly():
 
 def test_the_payslip_route_does_not_flatten_every_refusal_to_not_found():
     import inspect
-    from routers import payroll
+    from services.payroll import slip_reads
     # The PDF route specifically. `_assert_slip_scope` raising "Salary slip not
     # found" for a slip that genuinely is not there is correct and stays; what was
     # wrong was the DOWNLOAD route catching every ValueError from the service and
     # replacing its message with that sentence.
-    src = inspect.getsource(payroll.download_salary_slip_pdf)
+    src = inspect.getsource(slip_reads.download_salary_slip_pdf)
     assert "except ValueError as e:" in src and "detail=str(e)" in src, (
         "load_employer refuses a run with no client so the payslip is not headed "
         "with the CA firm's name; flattening that to a fixed 'not found' tells the "
@@ -251,7 +251,7 @@ def test_no_pdf_service_emits_a_rupee_sign():
         return out
 
     offenders = []
-    for path in sorted(Path("services").glob("*pdf*service.py")):
+    for path in sorted(Path("services").rglob("*pdf*service.py")):
         tree = ast.parse(path.read_text())
         skip = _docstrings(tree) | _stripped(tree)
         for node in ast.walk(tree):

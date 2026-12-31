@@ -34,13 +34,12 @@ from typing import Optional
 from core.db_paging import fetch_all
 from core.ist_clock import fy_bounds
 from domain.payroll import bonus, bonus_register, pay_heads, wage_base
+from domain.payroll.run_status import PAYROLL_RELEASED
 from core.db_provider import privileged_for
 
-#: `payroll_runs.status` values that mean somebody was actually paid. The same
-#: pair `routers/payroll.py::_PAYROLL_RELEASED` uses and migration 323 made RLS
-#: agree with — named here rather than imported, because importing a router
-#: from a service is the wrong direction and one refactor from a cycle.
-RELEASED_RUN_STATUSES = ("finalized", "paid")
+#: `payroll_runs.status` values that mean somebody was actually paid. The same pair as `domain/payroll/run_status.PAYROLL_RELEASED`, which migration 323
+#: made RLS agree with.
+RELEASED_RUN_STATUSES = PAYROLL_RELEASED
 
 
 def _fy_months(accounting_year: str) -> list:

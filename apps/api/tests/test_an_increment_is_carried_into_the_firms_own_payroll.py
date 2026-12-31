@@ -55,7 +55,7 @@ def test_the_month_first_paid_and_what_is_arrears():
 
 def test_the_pay_it_starts_from_is_the_one_a_run_would_pay():
     """`pay_on` is the payroll run's own rule read for one person: the latest revision that has begun, over the master."""
-    from routers.payroll import _pay_in_force
+    from services.payroll.pay_revisions import _pay_in_force
     revisions = [{"effective_from": "2026-04-01", **PAY, "basic_paise": 1}, {"effective_from": "2026-10-01", **PAY, "basic_paise": 2}]
     for on, latest in (("2026-03-01", None), ("2026-04-01", revisions[0]), ("2026-09-30", revisions[0]), ("2026-12-01", revisions[1])):
         merged = _pay_in_force({"id": "e", **PAY}, {"e": latest} if latest else {})

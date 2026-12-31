@@ -42,6 +42,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
 from core.auth import get_current_user
 from core.exceptions import ValidationError
 from core.ist_clock import ist_today
@@ -216,11 +217,11 @@ def world(monkeypatch):
 
 def _save(kind):
     if kind == "gstr1":
-        return gw.save_gstr1(gw.SaveGSTR1Request(
+        return gw.save_gstr1(gst_workspace_requests.SaveGSTR1Request(
             client_id=CLIENT, period=JUNE, gstin=GSTIN,
             payload_json={"b2b": []}, summary_json={},
             total_taxable_paise=10_000_00), current_user=USER)["data"]
-    return gw.save_gstr3b(gw.SaveGSTR3BRequest(
+    return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
         client_id=CLIENT, period=JUNE, gstin=GSTIN, payload_json={},
         summary_json={}, tax_liability_paise=10_000_00,
         itc_claimed_paise=2_000_00, net_tax_paise=8_000_00),
@@ -228,7 +229,7 @@ def _save(kind):
 
 
 def _submit(fn, return_id, **kw):
-    return answer(fn, return_id, gw.UpdateStatusRequest(
+    return answer(fn, return_id, gst_workspace_requests.UpdateStatusRequest(
         status="submitted", ca_approved=True, acknowledge_stale=True, **kw),
         current_user=USER)
 
@@ -290,7 +291,7 @@ def test_approving_needs_no_filing_date_because_nothing_has_been_filed(
         world, kind, fn, table, ftype):
     saved = _save(kind)
 
-    out = fn(saved["id"], gw.UpdateStatusRequest(
+    out = fn(saved["id"], gst_workspace_requests.UpdateStatusRequest(
         status="ca_approved", ca_approved=True, acknowledge_stale=True),
         current_user=USER)
 
@@ -306,7 +307,7 @@ def test_a_date_sent_with_a_status_that_files_nothing_is_not_judged(
     approval: the date is read on the move to submitted and on no other."""
     saved = _save(kind)
 
-    out = fn(saved["id"], gw.UpdateStatusRequest(
+    out = fn(saved["id"], gst_workspace_requests.UpdateStatusRequest(
         status="ca_approved", ca_approved=True, acknowledge_stale=True,
         filed_date="not a date"), current_user=USER)
 
@@ -329,7 +330,7 @@ def test_a_qrmp_return_is_judged_on_its_quarter_through_the_route(world):
     month. The frequency rides on the CLIENT's primary registration."""
     for row in world.rows("clients"):
         row["gst_filing_frequency"] = "quarterly"
-    saved = gw.save_gstr1(gw.SaveGSTR1Request(
+    saved = gw.save_gstr1(gst_workspace_requests.SaveGSTR1Request(
         client_id=CLIENT, period="062025", gstin=GSTIN,
         payload_json={"b2b": []}, summary_json={}, total_taxable_paise=10_000_00),
         current_user=USER)["data"]

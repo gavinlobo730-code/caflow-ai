@@ -42,6 +42,7 @@ from pathlib import Path
 import pytest
 
 import routers.gst as gst_router
+from services.gst_from_books import books_registration, books_returns
 import services.gst_return_service as grs
 import services.gst_filing_record_service as filing_record
 from domain.gst import registrations, return_period
@@ -50,6 +51,7 @@ from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
 import routers.sales_invoices as si
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.credit_notes as cn
 import routers.sales_debit_notes as sdn
 import routers.purchase_credit_notes as pcn
@@ -205,7 +207,7 @@ def _setup(monkeypatch, frequency=None):
 
 
 def _receive_bill(db, no, rate_paise, bill_date):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date=bill_date, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1",
                                   description="mat", rate_paise=rate_paise,
@@ -557,14 +559,14 @@ def test_the_compute_path_reads_the_registrations_own_frequency(monkeypatch):
     client was quoted the quarterly due date by one layer and handed a
     one-month return by the next."""
     seen = {}
-    monkeypatch.setattr(gst_router, "_client_registration",
+    monkeypatch.setattr(books_registration, "_client_registration",
                         lambda *a, **k: registrations.Registration(
                             gstin=GSTIN, state_code="27", is_primary=True,
                             filing_frequency=registrations.QUARTERLY))
-    monkeypatch.setattr(gst_router.gst_return_service, "gstr3b_from_books",
+    monkeypatch.setattr(books_returns.gst_return_service, "gstr3b_from_books",
                         lambda *a, **k: seen.update(k) or _gst_answers.gstr3b())
     gst_router.gstr3b_from_books_endpoint(
-        gst_router.FromBooksRequest(client_id="CLI", period=JUNE),
+        books_returns.FromBooksRequest(client_id="CLI", period=JUNE),
         current_user=CALLER)
     assert seen["frequency"] == registrations.QUARTERLY
     assert seen["state_code"] == "27"
@@ -576,14 +578,14 @@ def test_a_caller_may_state_the_frequency_and_wins(monkeypatch):
     have last year's quarters recomputed as months. There is no history
     column, so the caller may SAY — the `domain/tds/deductor.resolve` shape."""
     seen = {}
-    monkeypatch.setattr(gst_router, "_client_registration",
+    monkeypatch.setattr(books_registration, "_client_registration",
                         lambda *a, **k: registrations.Registration(
                             gstin=GSTIN, state_code="27", is_primary=True,
                             filing_frequency=registrations.MONTHLY))
-    monkeypatch.setattr(gst_router.gst_return_service, "gstr3b_from_books",
+    monkeypatch.setattr(books_returns.gst_return_service, "gstr3b_from_books",
                         lambda *a, **k: seen.update(k) or _gst_answers.gstr3b())
     gst_router.gstr3b_from_books_endpoint(
-        gst_router.FromBooksRequest(client_id="CLI", period=JUNE,
+        books_returns.FromBooksRequest(client_id="CLI", period=JUNE,
                                     filing_frequency=registrations.QUARTERLY),
         current_user=CALLER)
     assert seen["frequency"] == registrations.QUARTERLY
@@ -596,13 +598,13 @@ def test_the_request_refuses_a_frequency_the_act_does_not_have():
     somebody who asked for a quarter."""
     import pydantic
 
-    ok = gst_router.FromBooksRequest(client_id="CLI", period=JUNE,
+    ok = books_returns.FromBooksRequest(client_id="CLI", period=JUNE,
                                      filing_frequency="QUARTERLY")
     assert ok.filing_frequency == registrations.QUARTERLY
-    assert gst_router.FromBooksRequest(
+    assert books_returns.FromBooksRequest(
         client_id="CLI", period=JUNE).filing_frequency is None
     with pytest.raises(pydantic.ValidationError):
-        gst_router.FromBooksRequest(client_id="CLI", period=JUNE,
+        books_returns.FromBooksRequest(client_id="CLI", period=JUNE,
                                     filing_frequency="annually")
 
 

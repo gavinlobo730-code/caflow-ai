@@ -28,6 +28,8 @@ holds the engine to §32; this holds the service to WHERE EACH FACT COMES FROM:
 import pytest
 
 import routers.income_tax as it
+from models import income_tax_requests
+from tests import seams
 from services.section_32_service import fy_window, section_32_service
 from tests.e2e_harness import FakeDB
 
@@ -40,8 +42,8 @@ CALLER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "auth-1", "role": "Partn
 @pytest.fixture
 def db(monkeypatch):
     d = FakeDB()
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(it, "_db", lambda: d)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: d)
     return d
 
 
@@ -227,13 +229,13 @@ def test_the_section_32_endpoint_answers(db):
 
 def test_a_block_is_upserted_not_duplicated(db):
     recorded = it.upsert_section_32_block(
-        it.Section32BlockIn(client_id=CLIENT, financial_year=FY, block_key="P&M 15%",
+        income_tax_requests.Section32BlockIn(client_id=CLIENT, financial_year=FY, block_key="P&M 15%",
                             rate_percent=15, opening_wdv_paise=10 * L,
                             assets_remain=True),
         CALLER)["data"]
     # The name the first answer gave (POST-B-220): that block, edited.
     it.upsert_section_32_block(
-        it.Section32BlockIn(client_id=CLIENT, financial_year=FY, block_key=recorded["block_key"],
+        income_tax_requests.Section32BlockIn(client_id=CLIENT, financial_year=FY, block_key=recorded["block_key"],
                             rate_percent=15, opening_wdv_paise=12 * L,
                             assets_remain=True),
         CALLER)
@@ -247,7 +249,7 @@ def test_the_bridge_now_has_a_router_and_gets_its_own_section_32_figure(db):
     _block(db, opening_wdv_paise=10 * L)
     _asset(db, purchase_date="2020-06-01", put_to_use_date="2020-06-01")
     got = it.book_to_tax_bridge(
-        it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY,
+        income_tax_requests.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY,
                                   book_profit_paise=50 * L,
                                   depreciation_per_books_paise=3 * L),
         CALLER)["data"]
@@ -270,7 +272,7 @@ def test_the_bridge_REFUSES_the_line_while_the_blocks_are_incomplete(db):
     _block(db)
     _asset(db, id="a9", it_block_key=None)          # unclassified → incomplete
     got = it.book_to_tax_bridge(
-        it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY,
+        income_tax_requests.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY,
                                   book_profit_paise=50 * L,
                                   depreciation_per_books_paise=3 * L),
         CALLER)["data"]

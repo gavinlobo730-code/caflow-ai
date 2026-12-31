@@ -18,7 +18,9 @@ from pydantic import ValidationError
 import routers.clients as clients
 import routers.gst_tds as routes
 import routers.purchase_bills as bills
+from services.purchase_bills import bill_scope
 import routers.sales_invoices as invoices
+from services.sales_invoices import invoice_scope
 from core.auth import get_current_user
 from domain import compliance_record_service as crs
 from models.client import ClientCreate, ClientUpdate
@@ -141,8 +143,8 @@ def test_a_deadline_that_cannot_be_closed_is_said_and_the_filing_stays(db, monke
 
 
 def test_a_bill_tax_was_deducted_from_and_an_invoice_a_customer_deducted_from_are_not_cancelled(db, monkeypatch):
-    monkeypatch.setattr(bills, "_assert_bill_scope", lambda *a, **k: None)
-    monkeypatch.setattr(invoices, "_assert_invoice_scope", lambda *a, **k: None)
+    monkeypatch.setattr(bill_scope, "_assert_bill_scope", lambda *a, **k: None)
+    monkeypatch.setattr(invoice_scope, "_assert_invoice_scope", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda *a, **k: db)
     a_bill(db, "B1", debited_paise=0, credit_note_paise=0)
     deduct(db, "B1")

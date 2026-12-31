@@ -15,7 +15,6 @@ Negative control: against the previous code there is no set-off at all, and `sel
 """
 from __future__ import annotations
 
-import inspect
 
 import pytest
 
@@ -123,12 +122,13 @@ def test_an_individual_with_a_credit_entered_is_told_it_is_a_companys():
 
 def test_the_route_takes_each_credit_with_a_checked_tax_year_and_answers_with_the_set_off():
     from pydantic import ValidationError
-    from routers import income_tax as it
-    it.MatCreditIn(amount_paise=1, last_tax_year="2035-36")
+    from models import income_tax_requests
+    from tests import seams
+    income_tax_requests.MatCreditIn(amount_paise=1, last_tax_year="2035-36")
     with pytest.raises(ValidationError):
-        it.MatCreditIn(amount_paise=1, last_tax_year="2035-37")
+        income_tax_requests.MatCreditIn(amount_paise=1, last_tax_year="2035-37")
     with pytest.raises(ValidationError):
-        it.MatCreditIn(amount_paise=-1, last_tax_year="2035-36")
-    src = inspect.getsource(it)
+        income_tax_requests.MatCreditIn(amount_paise=-1, last_tax_year="2035-36")
+    src = seams.source("income_tax")
     assert "mat_credit_brought_forward=[c.model_dump() for c in req.mat_credit_brought_forward]" in src
     assert '"brought_forward_credit": {' in src

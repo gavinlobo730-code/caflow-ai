@@ -16,6 +16,7 @@ from services import carried_over_voucher_service as old
 from services import document_register_service, form_3cd_service, gst_2b_reconciliation_service, itc_reversal_service, tds_deposit_closes_obligation
 from services import tds_deposit_worksheet_service, tds_return_service, vendor_tds, vendor_tds_carried_in_service
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 FIRM, CLIENT, OTHER, VENDOR = "firm-1", "client-1", "client-2", "vendor-1"
@@ -61,10 +62,10 @@ def db():
 
 def test_every_reader_that_leaves_out_a_carried_over_document_says_what_the_old_books_hold_or_why_not():
     found = {str(p.relative_to(API)) for folder in ("services", "routers") for p in (API / folder).glob("*.py")
-             if re.search(r"\bwithout_carried_over\(", p.read_text(encoding="utf-8"))}
+             if re.search(r"\bwithout_carried_over\(", seams.text(p))}
     assert found == SAYS | set(NEED_NOT), "a new reader of documents: does its answer say what the client's old books hold for the same time?"
     for module in SAYS:
-        source = (API / module).read_text(encoding="utf-8")
+        source = seams.text(API / module)
         assert "carried_over_voucher_service" in source, module
 
 

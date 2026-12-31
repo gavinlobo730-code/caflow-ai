@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import pytest
 
-from routers.payroll import _compute_pf, _to_nearest_rupee
+from services.payroll.contributions import _compute_pf, _to_nearest_rupee
 from domain.payroll.statutory import rates_for, RATES_BY_FY, LATEST_VERIFIED_FY
 
 R = 100  # paise per rupee
@@ -83,12 +83,12 @@ def test_the_eps_clamp_holds_when_the_two_ceilings_diverge(monkeypatch):
     contribution posted to the GL and sent on the ECR.
     """
     import dataclasses
-    import routers.payroll as payroll
+    from tests import seams
 
     base = rates_for("2026-27")
     skewed = dataclasses.replace(
         base, pf=dataclasses.replace(base.pf, eps_ceiling_paise=100_000 * R))
-    monkeypatch.setattr(payroll, "payroll_rates_for", lambda fy=None: skewed)
+    seams.put(monkeypatch, "payroll", "payroll_rates_for", lambda fy=None: skewed)
 
     got = _compute_pf(100_000 * R)
     assert got["employer_epf"] >= 0, f"EPF went negative: {got}"

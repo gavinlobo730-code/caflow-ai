@@ -2,7 +2,7 @@
 Billing Orchestration (Amendment v1.1 §3.1) — a THIN service over the existing
 accounting/Sales/GST engines. It owns NO ledger or GST logic: it materialises
 billing_schedules into draft sales invoices in the internal client's books by
-calling the existing Sales engine (routers.sales_invoices.create_invoice), and
+calling the existing Sales engine (services/sales_invoices/invoice_creation.create_invoice), and
 tracks AR status from the existing receipts engine.
 
 Design guarantees (Batch 3):
@@ -269,8 +269,8 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
     )
 
     # REUSE the Sales engine (GST + insert + timeline + mock/DB paths).
-    from routers.sales_invoices import create_invoice
-    resp = create_invoice(inv_in, current_user)
+    from services.sales_invoices import invoice_creation
+    resp = invoice_creation.create_invoice(data=inv_in, current_user=current_user)
     invoice = _stamp_billing_fields(firm_id, resp["data"], schedule["id"], period)
 
     _advance_schedule(firm_id, schedule, cadence)

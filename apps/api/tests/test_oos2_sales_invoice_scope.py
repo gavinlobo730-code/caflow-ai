@@ -13,6 +13,8 @@ from fastapi import HTTPException
 
 from models.invoices import SalesInvoiceUpdateIn
 from tests.e2e_harness import FakeDB as SharedDB
+from services.sales_invoices import invoice_creation
+from tests import seams
 
 ITS_CLIENTS = {"F": ["A"]}
 
@@ -88,7 +90,7 @@ def test_oos2_same_firm_cancel_succeeds(monkeypatch):
     db.data["client_sales_invoices"][0]["status"] = "issued"
     db.data["client_sales_invoices"][0]["journal_entry_id"] = "J1"
     _stub_cancel_accounting(monkeypatch)
-    monkeypatch.setattr(si, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr(si.timeline_service, "log_timeline_event", lambda *a, **k: None)
+    seams.put(monkeypatch, "sales_invoices", "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(invoice_creation.timeline_service, "log_timeline_event", lambda *a, **k: None)
     si.cancel_invoice("INV", _CALLER)
     assert db.data["client_sales_invoices"][0]["status"] == "cancelled"   # same-firm still works

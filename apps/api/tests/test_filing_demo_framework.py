@@ -74,14 +74,14 @@ def test_no_flow_module_performs_any_write():
 
 def test_the_router_writes_nothing_itself_and_records_only_through_the_genuine_door():
     """The preview writes nothing. The record step (POST-A-649, the owner's decision of the night of 6 to 7 December 2026)
-    DOES write, and its whole safety argument is that it writes nothing of its own: it calls the module's genuine status route,
-    the one a CA uses to record a filing made on the portal, with the honest SIM-NOT-FILED reference as the acknowledgement.
+    DOES write, and its whole safety argument is that it writes nothing of its own: it calls the module's genuine status door,
+    the one behind the route a CA uses to record a filing made on the portal, with the honest SIM-NOT-FILED reference as the acknowledgement.
     So the router may hold no write marker, and its one write is that call."""
     src = inspect.getsource(fd_router)
     for marker in _WRITE_MARKERS:
         assert marker not in src, f"routers/filing_demo.py contains {marker!r}"
     doors = inspect.getsource(fd_router._through_the_door)
-    for door in ("gst_workspace.update_gstr1_status", "gst_workspace.update_gstr3b_status",
+    for door in ("gstr1_desk.update_gstr1_status", "gstr3b_desk.update_gstr3b_status",
                  "itr_workspace.record_acknowledgement"):
         assert door in doors, f"the record step no longer writes through {door}"
     for field in ("arn=reference", "acknowledgement_number=reference"):
@@ -91,14 +91,14 @@ def test_the_router_writes_nothing_itself_and_records_only_through_the_genuine_d
         assert gone not in src, f"routers/filing_demo.py still reaches {gone}, the door of a retired walk-through"
     assert "honest_reference(flow, record_id)" in inspect.getsource(fd_router.record)
     preview = inspect.getsource(fd_router.preview)
-    assert "gst_workspace" not in preview and "status=" not in preview, "the preview reached a status door"
+    assert "gst_workspace" not in preview and "_desk" not in preview and "status=" not in preview, "the preview reached a status door"
 
 
 def test_that_write_detector_would_catch_a_real_write():
     """A guard on absence proves nothing until it is shown catching presence.
     The GSTR-3B status endpoint certainly writes; the detector must see it."""
-    import routers.gst_workspace as gw
-    real = inspect.getsource(gw.update_gstr3b_status)
+    from services.gst_workspace import gstr3b_desk
+    real = inspect.getsource(gstr3b_desk.update_gstr3b_status)
     assert any(m in real for m in _WRITE_MARKERS)
 
 

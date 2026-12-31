@@ -327,8 +327,8 @@ def test_the_business_door_is_firm_scoped():
     """The service key bypasses RLS, so `.eq(\"firm_id\", …)` is the isolation
     rather than a hint."""
     import inspect
-    import routers.income_tax as it
-    src = inspect.getsource(it.set_section_32_1_iia_business)
+    from services.income_tax import depreciation_desk
+    src = inspect.getsource(depreciation_desk.set_section_32_1_iia_business)
     assert 'eq("firm_id", current_user["firm_id"])' in src
     assert "assert_client_access" in src
 
@@ -337,8 +337,8 @@ def test_the_business_door_takes_a_bare_bool_and_offers_no_shrug():
     """NULL is what a client ARRIVES in — there is nothing to send to reach it,
     and offering a "don't know" would invite somebody to answer the question
     with a shrug and make the gap look settled."""
-    import routers.income_tax as it
-    field = it.Section32BusinessIn.model_fields["section_32_1_iia_business"]
+    from models import income_tax_requests
+    field = income_tax_requests.Section32BusinessIn.model_fields["section_32_1_iia_business"]
     assert field.annotation is bool
 
 

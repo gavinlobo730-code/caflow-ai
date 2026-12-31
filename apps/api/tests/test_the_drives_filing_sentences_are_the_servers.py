@@ -16,6 +16,7 @@ import pytest
 from routers.tds_workspace import UpdateReturnStatusRequest, _why_this_status_cannot_be_recorded
 from tests._route_answer import answer as route_answer
 from services.gst_filing_record_service import FILING_TYPE_GSTR1, FILING_TYPE_GSTR3B, FiledDateRefused, checked_filed_date
+from tests import seams
 
 SCENARIOS = Path(__file__).resolve().parents[3] / "apps" / "web" / "scripts" / "drive" / "scenarios"
 DRIVE = SCENARIOS / "dates.mjs"
@@ -164,11 +165,10 @@ def test_the_compliance_drive_modules_not_found_sentence_is_the_one_the_client_c
 
 def test_the_gst_doors_that_save_a_return_say_what_the_drive_says_when_they_fail():
     """Creating a GSTR-1 or a GSTR-3B, and saving one computed from the books, go through these two doors, which answer a failure with this sentence (an HTTP 500 since POST-A-033; it was a 200 with success false, and the drive tries both shapes)."""
-    import inspect
     from routers import gst_workspace
     sentence = _compliance_literal("GST_COULD_NOT_SENTENCE")
     for door in (gst_workspace.save_gstr1, gst_workspace.save_gstr3b):
-        assert f'raise HTTPException(status_code=500, detail="{sentence}")' in inspect.getsource(door), f"{door.__name__} no longer answers a failure with the drive's sentence"
+        assert f'raise HTTPException(status_code=500, detail="{sentence}")' in seams.of(door), f"{door.__name__} no longer answers a failure with the drive's sentence"
 
 
 def test_the_tds_doors_say_what_the_drive_says_when_a_status_change_or_a_save_fails():
@@ -214,11 +214,9 @@ def test_the_held_back_statement_sentences_and_marker_are_what_the_tds_door_says
 def test_the_bill_tds_preview_failure_the_drive_answers_is_the_doors():
     """The bill form's TDS preview: the drive answers its failure as the door does since POST-A-033 (an error status whose detail is
     `document_failure_detail`'s sentence for the door's action), so the screen is seen to say the server's sentence and not its own."""
-    import inspect
-
     from core.exceptions import document_failure_detail, document_failure_status
     from routers.purchase_bills import preview_purchase_bill_tds
     sentence = _literal("TDS_PREVIEW_FAILED_SENTENCE", path=SCENARIOS / "datesAreJudgedOnIndiasDay.mjs")
     assert document_failure_detail(RuntimeError(), action="preview the TDS on this bill") == sentence
     assert document_failure_status(RuntimeError()) == 500
-    assert 'document_failure_detail(e, action="preview the TDS on this bill")' in inspect.getsource(preview_purchase_bill_tds)
+    assert 'document_failure_detail(e, action="preview the TDS on this bill")' in seams.of(preview_purchase_bill_tds)

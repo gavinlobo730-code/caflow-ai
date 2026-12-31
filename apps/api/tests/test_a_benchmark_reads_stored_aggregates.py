@@ -228,9 +228,9 @@ def test_payroll_counts_released_runs_only_and_asks_the_domain():
 
 
 def test_the_router_re_exports_the_moved_tuples_unchanged():
-    import routers.payroll as pr
-    assert pr._PAYROLL_RELEASED == ("finalized", "paid")
-    assert pr._PAYROLL_UNRELEASED == ("draft", "review")
+    from services.payroll import attendance_sheet, run_builder
+    assert attendance_sheet._PAYROLL_RELEASED == ("finalized", "paid")
+    assert run_builder._PAYROLL_UNRELEASED == ("draft", "review")
 
 
 def test_payroll_cost_is_gross_plus_the_employer_side_not_net():

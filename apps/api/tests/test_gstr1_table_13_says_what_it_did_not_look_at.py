@@ -382,15 +382,17 @@ def routed(monkeypatch):
     in another client's books). Only the access check, the registration lookup and the amendment fold are stubbed: whose books are read and
     what the fold carries are other tests' questions, and this one asks whether the key reaches the caller."""
     import routers.gst as g
+    from services.gst_from_books import books_registration, books_returns
+    from tests import seams
 
     db = FakeDB()
     _challan(db, on="2026-06-10", reason=dc.REASON_JOB_WORK)
     _challan(db, on="2026-06-10", reason=dc.REASON_JOB_WORK, client=OTHER_CLIENT)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr(g, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(g, "_client_registration",
+    seams.put(monkeypatch, "gst", "assert_client_access", lambda *a, **k: None)
+    monkeypatch.setattr(books_registration, "_client_registration",
                         lambda *a, **k: registrations.Registration(gstin=GSTIN, state_code="27", is_primary=True))
-    monkeypatch.setattr(g, "_with_outstanding_amendments", lambda *a, **k: ({}, _gst_answers.amendments()))
+    monkeypatch.setattr(books_returns, "_with_outstanding_amendments", lambda *a, **k: ({}, _gst_answers.amendments()))
     user = {"firm_id": FIRM, "id": "u-13", "auth_user_id": "auth-13", "email": "ca@13.test", "role": "Partner"}
     return g, user
 
@@ -405,12 +407,12 @@ def _one_challan(data):
 
 def test_the_from_books_route_hands_the_coverage_on_with_the_amendments_in(routed):
     g, user = routed
-    _one_challan(g.gstr1_from_books_endpoint(g.GSTR1FromBooksRequest(client_id=CLIENT, period=JUNE), current_user=user)["data"])
+    _one_challan(g.gstr1_from_books_endpoint(books_returns.GSTR1FromBooksRequest(client_id=CLIENT, period=JUNE), current_user=user)["data"])
 
 
 def test_the_from_books_route_hands_the_coverage_on_with_the_amendments_out(routed):
     g, user = routed
-    req = g.GSTR1FromBooksRequest(client_id=CLIENT, period=JUNE, include_amendments=False)
+    req = books_returns.GSTR1FromBooksRequest(client_id=CLIENT, period=JUNE, include_amendments=False)
     data = g.gstr1_from_books_endpoint(req, current_user=user)["data"]
     _one_challan(data)
     assert data["amendments"] == {"included": False}
@@ -418,7 +420,7 @@ def test_the_from_books_route_hands_the_coverage_on_with_the_amendments_out(rout
 
 def test_the_with_amendments_route_hands_the_coverage_on(routed):
     g, user = routed
-    _one_challan(g.gstr1_with_amendments_endpoint(g.FromBooksRequest(client_id=CLIENT, period=JUNE), current_user=user)["data"])
+    _one_challan(g.gstr1_with_amendments_endpoint(books_returns.FromBooksRequest(client_id=CLIENT, period=JUNE), current_user=user)["data"])
 
 
 def test_the_reads_are_scoped_paged_and_outside_the_return_builder():
@@ -439,6 +441,7 @@ def test_the_reads_are_scoped_paged_and_outside_the_return_builder():
 
 import json
 import re
+from services.gst_from_books import books_returns
 
 DRIVE = (Path(__file__).resolve().parents[3] / "apps" / "web" / "scripts" / "drive" / "scenarios" / "table13Coverage.mjs")
 

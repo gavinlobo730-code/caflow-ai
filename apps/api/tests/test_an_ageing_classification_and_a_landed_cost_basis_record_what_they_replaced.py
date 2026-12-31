@@ -19,6 +19,8 @@ from fastapi import HTTPException
 
 import routers.accounting as ac
 import routers.purchase_bills as pb
+from models import purchase_bill_requests
+from tests import seams
 from domain.inventory import landed_cost as landed
 from routers.accounting import AgeingClassifyIn
 from services import ageing_schedule_service as svc
@@ -155,11 +157,11 @@ def test_the_route_logs_the_basis_it_replaced(monkeypatch):
     x = FakeDB()
     x.seed("clients", {"id": CLIENT, "firm_id": FIRM, "landed_cost_basis": BASIS})
     seen: list[dict] = []
-    monkeypatch.setattr(pb, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(pb, "log_event", lambda *a, **k: seen.append({"args": a, **k}))
+    seams.put(monkeypatch, "purchase_bills", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "purchase_bills", "log_event", lambda *a, **k: seen.append({"args": a, **k}))
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: x)
-    out = pb.put_landed_cost_basis(pb.LandedCostBasisIn(client_id=CLIENT, basis=OTHER_BASIS), USER)
+    out = pb.put_landed_cost_basis(purchase_bill_requests.LandedCostBasisIn(client_id=CLIENT, basis=OTHER_BASIS), USER)
     assert out["success"] and "was" not in out["data"]
     assert seen[0]["old_data"] == {"basis": BASIS, "bill_id": None}
     assert seen[0]["new_data"] == {"basis": OTHER_BASIS, "bill_id": None}

@@ -16,6 +16,7 @@ from core.permissions import PERMISSIONS, route_change_actions
 from core.storage_door import FolderStorage
 from domain.payroll import employee_papers as papers
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 FIRM, OTHER = "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"
@@ -187,10 +188,8 @@ def test_twenty_is_the_most_and_an_unreadable_entry_is_not_lost(world):
 
 
 def test_the_employee_list_never_carries_where_a_paper_is_stored_and_an_employee_with_papers_is_not_deleted():
-    import routers.payroll as payroll
-    shown = payroll._with_full_month_gross({"id": RAVI, "basic_paise": 100, "attachments": [{"path": "a/b"}]})
+    from services.payroll import contributions
+    shown = contributions._with_full_month_gross({"id": RAVI, "basic_paise": 100, "attachments": [{"path": "a/b"}]})
     assert "attachments" not in shown
-    code = (API / "routers/payroll.py").read_text(encoding="utf-8")
-    body = code[code.index("def delete_employee("):]
-    body = body[:body.index("\n@router")]
+    body = seams.work_of("payroll")["delete_employee"][2]
     assert body.index('emp.get("attachments")') < body.index(".delete()"), "the row goes while its papers stay in storage"

@@ -12,7 +12,9 @@ routers (so the journals are the SAME ones production posts), then derive the
 return from books and assert it reconciles to those exact journal entries.
 """
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.payroll as payroll_mod
+from services.payroll import run_builder
 import services.tds_return_service as trs
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
@@ -56,7 +58,7 @@ def _setup(monkeypatch):
 
 
 def _receive_bill(db, no, rate, bill_date="2025-05-10"):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date=bill_date, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="consulting",
                                   rate_paise=rate, quantity=1, gst_rate_percent=18.0)],
@@ -134,7 +136,7 @@ def _finalize_payroll(db, month="2025-05", basic_paise=3_00_000_00, pan="ABCDE12
                            "working_days": 26, "days_present": 26,
                            "casual_leaves": 0, "sick_leaves": 0, "earned_leaves": 0,
                            "lop_days": 0})
-    res = payroll_mod.create_run(payroll_mod.PayrollRunIn(client_id="CLI", month=month), CALLER)
+    res = payroll_mod.create_run(run_builder.PayrollRunIn(client_id="CLI", month=month), CALLER)
     assert res["success"] is True
     run_id = res["data"]["id"]
     fin = payroll_mod.finalize_run(run_id, CALLER)

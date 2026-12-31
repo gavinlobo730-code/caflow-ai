@@ -9,7 +9,7 @@ Verifies (CAFLOW customer-module task):
 All dates are plain calendar arithmetic; all money is integer paise elsewhere.
 """
 import routers.sales_invoices as si
-from routers.sales_invoices import _resolve_credit_terms, _apply_credit_days_due_date, _apply_due_date_credit_days
+from services.sales_invoices.credit_terms import _resolve_credit_terms, _apply_credit_days_due_date, _apply_due_date_credit_days
 from models.invoices import SalesInvoiceIn, InvoiceLineIn, SalesInvoiceUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 

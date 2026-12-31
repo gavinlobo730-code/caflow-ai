@@ -111,16 +111,18 @@ def test_passing_a_drafted_line_tags_its_party_with_the_sign_in_id(monkeypatch):
 def test_the_match_and_pair_routes_hand_on_both_ids(monkeypatch):
     """Through the real handlers: the route passes the caller's internal id for the column and their sign-in id for the audit row."""
     import routers.banking as rb
+    from services.banking import bank_scope, entry_desk, line_desk
+    from tests import seams
     seen = {}
-    monkeypatch.setattr(rb, "_db", lambda: object())
-    monkeypatch.setattr(rb, "_service_db", lambda: None)
-    monkeypatch.setattr(rb, "_assert_txn_scope", lambda *a, **k: None)
-    monkeypatch.setattr(rb.bank_matching_service, "match", lambda *a, **k: seen.update(match=k) or {})
-    monkeypatch.setattr(rb.bank_transfer_service, "pair", lambda *a, **k: seen.update(pair=k) or {})
-    monkeypatch.setattr(rb.bank_transfer_service, "unpair", lambda *a, **k: seen.update(unpair=k) or {})
+    seams.put(monkeypatch, "banking", "_db", lambda: object())
+    seams.put(monkeypatch, "banking", "_service_db", lambda: None)
+    monkeypatch.setattr(bank_scope, "_assert_txn_scope", lambda *a, **k: None)
+    monkeypatch.setattr(entry_desk.bank_matching_service, "match", lambda *a, **k: seen.update(match=k) or {})
+    monkeypatch.setattr(line_desk.bank_transfer_service, "pair", lambda *a, **k: seen.update(pair=k) or {})
+    monkeypatch.setattr(line_desk.bank_transfer_service, "unpair", lambda *a, **k: seen.update(unpair=k) or {})
     user = {"firm_id": FIRM, "id": INTERNAL, "auth_user_id": SIGN_IN, "role": "Partner"}
-    rb.match_transaction("t1", rb.MatchIn(matched_entity_type="sales_invoice", matched_entity_id="inv-1"), current_user=user)
-    rb.pair_transfer("t1", rb.BankTransferPairIn(counterpart_id="t2"), current_user=user)
+    rb.match_transaction("t1", line_desk.MatchIn(matched_entity_type="sales_invoice", matched_entity_id="inv-1"), current_user=user)
+    rb.pair_transfer("t1", line_desk.BankTransferPairIn(counterpart_id="t2"), current_user=user)
     rb.unpair_transfer("t1", current_user=user)
     for k in ("match", "pair"):
         assert seen[k]["actor_id"] == INTERNAL and seen[k]["actor_auth_id"] == SIGN_IN, (k, seen[k])

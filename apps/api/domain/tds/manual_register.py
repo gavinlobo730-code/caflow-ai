@@ -8,7 +8,7 @@ WHY THIS EXISTS
     first without the second "re-charges the growing aggregate on every later
     bill".
 
-    routers/purchase_bills.py already computes that pair for a BILL, keyed on
+    services/purchase_bills already computes that pair for a BILL, keyed on
     `vendor_id`. A deduction entered on the /tds screen has no vendor — it has
     a name and a PAN — so the bill path's query cannot answer for it.
 

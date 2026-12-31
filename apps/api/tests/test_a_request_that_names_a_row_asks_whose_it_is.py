@@ -84,6 +84,7 @@ from core.auth import get_current_user
 from tests._call_graph import CallGraph, called_name, chain_of
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests import stores
+from tests import seams
 
 API = Path(__file__).resolve().parent.parent
 
@@ -124,11 +125,12 @@ KINDS: dict[str, tuple[re.Pattern, set[str], set[str]]] = {
 MEMBER_ASKING_FUNCTIONS = {"member_is_the_firms", "member_auth_id_is_the_firms"}
 # A call that looks one member up under the firm although it is not the function above: the user repository's own lookup (scoped by firm).
 MEMBER_ASKING_CALLS = {("user_repo", "find_by_id")}
-MEMBER_DEPTH = 3
+MEMBER_DEPTH = 4                 # as DEPTH below
+A_MODEL = re.compile(r"[A-Z]\w*(In|Request|Create|Update|Body)")
 DICT_BODY = re.compile(r"(Optional\[)?(dict|Dict)(\[[^\]]*\])?\]?")
 SCAN_DIRS = ("services", "domain", "repositories", "routers", "models", "core")      # not jobs: nothing a route calls lives there
 WRITING_VERBS = ("post", "put", "patch", "delete")
-DEPTH = 5
+DEPTH = 6                        # one more than before POST-A-039: a route's work is a call away, in its package
 
 # A door the rule flags that is safe, and why. Shrink-only: each key must still be flagged.
 REVIEWED: dict[tuple[str, str, str], str] = {
@@ -342,9 +344,11 @@ def _asks_member(self, key, names: set[str], depth: int = MEMBER_DEPTH, seen: fr
             return True
     if depth <= 0:
         return False
+    # The whole body handed on (`the_work(data=data)`) hands on every field it carries: a route whose work is in a service calls it so (POST-A-039).
+    bodies = {a.arg for a in (*fn.args.args, *fn.args.kwonlyargs) if a.annotation is not None and A_MODEL.fullmatch(ast.unparse(a.annotation).strip("'"))}
     for call, targets in self.calls_of(key):
         handed = [ast.unparse(a) for a in call.args] + [ast.unparse(k.value) for k in call.keywords]
-        if not any(_mentions(text, names) for text in handed):
+        if not any(_mentions(text, names) or text in bodies for text in handed):
             # The value is not handed on: nothing the callee does is about this member. Judged on the ARGUMENTS and not on the whole call's
             # text, because a fluent chain (`db.table("t").insert({"user_id": body.user_id}).execute()`) carries the field in its receiver, and
             # `.execute()` is resolved by its bare name to the one function of that name in the tree (the MFA reset's), whose own lookup of a
@@ -935,11 +939,12 @@ def test_the_statement_inspector_names_a_bank_account_of_its_own_client_only(wor
     account answered with that client's layout."""
     import io
     import routers.banking as banking
+    from services.banking import statement_desk
     from fastapi import HTTPException
     from starlette.datastructures import UploadFile
-    monkeypatch.setattr(banking, "_db", lambda: world)
+    seams.put(monkeypatch, "banking", "_db", lambda: world)
     looked_up: list = []
-    monkeypatch.setattr(banking.column_mappings, "find_mapping",
+    monkeypatch.setattr(statement_desk.column_mappings, "find_mapping",
                         lambda db, firm, account, fingerprint: looked_up.append(account) or {"id": "m", "mapping": {"x": 1}, "match_scope": "account"})
     csv = b"Date,Narration,Withdrawal,Deposit,Balance\n01/04/2026,Opening,0,0,100\n"
 

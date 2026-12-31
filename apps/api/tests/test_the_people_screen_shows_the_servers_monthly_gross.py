@@ -26,6 +26,8 @@ from __future__ import annotations
 import pytest
 
 import routers.payroll as pr
+from services.payroll import contributions, slip_engine
+from tests import seams
 from tests.e2e_harness import FakeDB
 
 FULL = {"working_days": 26, "days_present": 26, "lop_days": 0}
@@ -50,26 +52,26 @@ def _emp(basic, hra, da, **kw):
 @pytest.mark.parametrize("basic,hra,da", BROWSER_DISAGREES + ORDINARY)
 def test_the_full_month_gross_is_the_slips_gross_at_full_attendance(basic, hra, da):
     emp = _emp(basic, hra, da)
-    assert pr._full_month_gross_paise(emp) == pr._compute_slip(emp, FULL)["gross_paise"]
+    assert contributions._full_month_gross_paise(emp) == slip_engine._compute_slip(emp, FULL)["gross_paise"]
 
 
 def test_every_optional_component_is_in_it_and_in_the_slip():
     emp = _emp(5000000, 40, 10, lta_paise=250000, medical_paise=125000, special_allowance_paise=300000,
                other_allowances_paise=75000)
-    assert pr._full_month_gross_paise(emp) == 5000000 + 2000000 + 500000 + 250000 + 125000 + 300000 + 75000
-    assert pr._full_month_gross_paise(emp) == pr._compute_slip(emp, FULL)["gross_paise"]
+    assert contributions._full_month_gross_paise(emp) == 5000000 + 2000000 + 500000 + 250000 + 125000 + 300000 + 75000
+    assert contributions._full_month_gross_paise(emp) == slip_engine._compute_slip(emp, FULL)["gross_paise"]
 
 
 def test_an_absent_or_null_component_is_zero_as_it_is_on_the_slip():
     emp = _emp(5000000, None, None, lta_paise=None, other_allowances_paise=None)
-    assert pr._full_month_gross_paise(emp) == 5000000 == pr._compute_slip(emp, FULL)["gross_paise"]
+    assert contributions._full_month_gross_paise(emp) == 5000000 == slip_engine._compute_slip(emp, FULL)["gross_paise"]
 
 
 #: The browser's formula, run in Node, for the percentage part alone: `Math.round((basic * pct) / 100)`.
 @pytest.mark.parametrize("basic,hra,da,browser_percent_part", [
     (44613875, 0, 9.2, 4104476), (203959500, 5.1, 0, 10401934), (721841750, 4.6, 0, 33204720), (42588500, 0, 81.1, 34539273)])
 def test_the_browsers_disagreements_are_real_and_the_server_takes_the_half_up_side(basic, hra, da, browser_percent_part):
-    percent_part = pr._full_month_gross_paise(_emp(basic, hra, da)) - basic
+    percent_part = contributions._full_month_gross_paise(_emp(basic, hra, da)) - basic
     assert percent_part == browser_percent_part + 1
 
 
@@ -78,8 +80,8 @@ def test_the_browsers_disagreements_are_real_and_the_server_takes_the_half_up_si
 @pytest.fixture
 def served(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(pr, "_db", lambda: db)
-    monkeypatch.setattr(pr, "filter_by_client", lambda _user, rows: rows)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "filter_by_client", lambda _user, rows: rows)
     user = {"id": "u1", "firm_id": "f1", "role": "partner"}
     return db, user
 

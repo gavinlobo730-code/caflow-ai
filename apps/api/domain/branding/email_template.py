@@ -93,7 +93,7 @@ MERGE_FIELDS: dict[str, str] = {
 #: supplying one of these breaks the template silently, so a test asserts the
 #: sender passes every field its kind promises.
 #:
-#: `invoice` is measured off `routers/sales_invoices._do_send_invoice`, for an invoice the practice raised on its OWN books (the internal client): the
+#: `invoice` is measured off `services/sales_invoices/invoice_mail._do_send_invoice`, for an invoice the practice raised on its OWN books (the internal client): the
 #: firm's name, the client's, the number, the total and, where the invoice has one, the due date. No financial year: the year of the invoice's date is
 #: not the year the work was for. A CLIENT's invoice to its customer never carries it.
 #:

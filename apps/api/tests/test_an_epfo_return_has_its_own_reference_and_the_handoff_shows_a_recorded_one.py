@@ -28,6 +28,8 @@ import pytest
 from pydantic import ValidationError
 
 import routers.payroll as pr
+from models import payroll_requests
+from services.payroll import run_builder
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-RFI518"
@@ -54,7 +56,7 @@ def db(monkeypatch):
 
 
 def _finalised_run(db) -> str:
-    out = pr.create_run(pr.PayrollRunIn(client_id="CLI", month="2026-08"), CALLER)
+    out = pr.create_run(run_builder.PayrollRunIn(client_id="CLI", month="2026-08"), CALLER)
     assert out["success"] is True
     run_id = out["data"]["id"]
     for row in db.rows("payroll_runs"):
@@ -68,7 +70,7 @@ def _record(run_id: str, **over):
                 submitted_on="2026-09-10", approved_on="2026-09-11",
                 return_file_id="250100001024")
     body.update(over)
-    out = pr.record_ecr_filed(run_id, pr.ECRFiledIn(**body), CALLER)
+    out = pr.record_ecr_filed(run_id, payroll_requests.ECRFiledIn(**body), CALLER)
     assert out["success"] is True
     return out["data"]["filing"]
 
@@ -114,7 +116,7 @@ def test_the_reference_is_trimmed(db):
 
 def test_a_reference_far_longer_than_any_the_portal_issues_is_refused():
     with pytest.raises(ValidationError):
-        pr.ECRFiledIn(return_file_id="9" * 65)
+        payroll_requests.ECRFiledIn(return_file_id="9" * 65)
 
 
 def test_the_list_of_recorded_returns_carries_the_return_file_id(db):

@@ -216,7 +216,7 @@ def test_count_plus_one_could_never_converge():
 
 def _numbering_functions():
     """Every module-level function whose name says it produces a sequence."""
-    for path in sorted(API_ROOT.glob("routers/*.py")) + sorted(API_ROOT.glob("services/*.py")):
+    for path in sorted(API_ROOT.glob("routers/*.py")) + sorted(API_ROOT.glob("services/**/*.py")):
         tree = ast.parse(path.read_text(), filename=str(path))
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef) and node.name.endswith("_seq"):
@@ -252,6 +252,6 @@ def test_every_series_the_helper_knows_is_actually_used():
     numbered outside it cannot be scope-checked at all."""
     sources = "\n".join(
         p.read_text() for p in
-        sorted(API_ROOT.glob("routers/*.py")) + sorted(API_ROOT.glob("services/*.py")))
+        sorted(API_ROOT.glob("routers/*.py")) + sorted(API_ROOT.glob("services/**/*.py")))
     unused = [t for t in NUMBER_SERIES if f'"{t}"' not in sources]
     assert not unused, f"NUMBER_SERIES names tables nothing numbers: {unused}"

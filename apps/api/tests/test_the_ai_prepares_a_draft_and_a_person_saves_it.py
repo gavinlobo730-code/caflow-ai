@@ -19,6 +19,7 @@ from core import db_provider
 from domain.ai import draft_request
 from routers import assistant as assistant_router
 from routers import sales_invoices
+from services.sales_invoices import invoice_creation
 from services import ai_draft_service
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 from tests.test_a_clients_ai_chat_is_kept_on_the_server_with_the_books import client, groq, store  # noqa: F401  (fixtures: the route, the provider answered here, a chat store of its own)
@@ -135,7 +136,7 @@ def test_only_the_sentence_goes_to_the_ai(groq, client, db):  # noqa: F811
 def test_what_the_card_adds_up_to_is_what_the_invoice_route_stores_and_it_is_a_draft(groq, client, db):  # noqa: F811
     card = _ask(client, groq, "Invoice Mehta & Sons 3 hours of design at 2,499.99 each plus GST", _reply(party="Mehta & Sons", lines=[{"what": "design", "quantity": "3 hours", "amount": "2,499.99", "amount_is": "each", "gst": "extra"}]))["draft"]
     assert card["totals"]["inter_state"] and card["totals"]["igst_paise"] > 0
-    made = sales_invoices._create_invoice_core(sales_invoices.SalesInvoiceIn(**card["save"]).model_dump(), {"id": "u-1", "auth_user_id": "a-1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test"})
+    made = invoice_creation._create_invoice_core(invoice_creation.SalesInvoiceIn(**card["save"]).model_dump(), {"id": "u-1", "auth_user_id": "a-1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test"})
     assert made["status"] == "draft"
     assert (made["total_paise"], made["igst_paise"], made["customer_id"]) == (card["totals"]["total_paise"], card["totals"]["igst_paise"], "c-mehta")
     assert db.table("journal_entries").select("*").execute().data == []
@@ -247,8 +248,8 @@ def test_the_modules_that_prepare_hold_no_write():
 
 def test_an_invoice_made_by_its_route_is_a_draft_whatever_the_body_says():
     """The guard the owner asked for: a document a request began has no way to be posted by it. The route's model has no status, and the row it writes says draft."""
-    assert "status" not in sales_invoices.SalesInvoiceIn.model_fields
-    source = Path(sales_invoices.__file__).read_text(encoding="utf-8")
-    core = source[source.index("def _invoices_customer("):source.index("def _gst_treatment_for(")]             # `_create_invoice_core` and its steps
+    assert "status" not in invoice_creation.SalesInvoiceIn.model_fields
+    source = Path(invoice_creation.__file__).read_text(encoding="utf-8")
+    core = source[source.index("def _invoices_customer("):source.index("def bulk_create_invoices(")]             # `_create_invoice_core` and its steps
     assert "def _create_invoice_core(" in core
     assert '"status":' in core and all(line.split('"status":')[1].strip().startswith('"draft"') for line in core.splitlines() if '"status":' in line and "select" not in line)

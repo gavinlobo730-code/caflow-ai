@@ -52,6 +52,7 @@ pdfplumber = pytest.importorskip("pdfplumber")
 from reportlab.lib import pdfencrypt          # noqa: E402
 from reportlab.lib.pagesizes import A4         # noqa: E402
 from reportlab.pdfgen import canvas            # noqa: E402
+from tests import seams
 
 ITS_CLIENTS = {"firm-001": ["client-001"]}
 ITS_ROWS = {"bank_accounts": [{"id": "ba-1", "firm_id": "firm-001", "client_id": "client-001"}]}
@@ -310,26 +311,26 @@ def _locked_scan(strength=128) -> bytes:
 
 
 def test_a_locked_scan_is_rasterised_with_the_password_and_sent_as_pictures(monkeypatch):
-    from routers import banking as rb
+    from services.banking import statement_desk
     sent: list[tuple] = []
 
     def call(image, mime, prompt):
         sent.append((image, mime, prompt))
         return "[]"
 
-    monkeypatch.setattr(rb.statement_vision, "available", lambda: True)
-    monkeypatch.setattr(rb.statement_vision, "call", call)
+    monkeypatch.setattr(statement_desk.statement_vision, "available", lambda: True)
+    monkeypatch.setattr(statement_desk.statement_vision, "call", call)
 
     scan = _locked_scan()
     # Without the password: refused for the password, and the model is untouched.
     with pytest.raises(PdfPasswordRequired):
-        rb._read_statement_file("s.pdf", scan, None, allow_vision=True,
+        statement_desk._read_statement_file("s.pdf", scan, None, allow_vision=True,
                                 has_balances=True, pdf_password=None)
     assert sent == []
 
     # With it, the pages are rasterised — and only PNGs and the prompt go out.
     try:
-        rb._read_statement_file("s.pdf", scan, None, allow_vision=True,
+        statement_desk._read_statement_file("s.pdf", scan, None, allow_vision=True,
                                 has_balances=True, pdf_password=PASSWORD)
     except StatementParseError:
         pass                       # the blank page has no rows; that is not the point
@@ -358,7 +359,7 @@ _LOG_METHODS = {"debug", "info", "warning", "error", "exception", "critical", "l
 
 
 def _tree(rel):
-    return ast.parse((API_ROOT / rel).read_text(encoding="utf-8"))
+    return ast.parse(seams.text(API_ROOT / rel))
 
 
 def _mentions(node) -> bool:

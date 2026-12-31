@@ -446,7 +446,7 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
   // Unreadable text in the date box holds the save and says why: the box hands up "" for it, which is also what a blank box hands up.
   const dates = useDateProblems();
   // An opening balance date on file is replaced and not emptied (POST-A-388). The update sends `opening_balance_date: openingDate || null` and the route reads its body with `exclude_none`
-  // (`routers/banking.py` says the date "cannot be CLEARED through here at all"), so a box the person emptied changed nothing and the screen said the account was saved. With a balance
+  // (`services/banking` says the date "cannot be CLEARED through here at all"), so a box the person emptied changed nothing and the screen said the account was saved. With a balance
   // the older sentence below (a balance needs the date it is as at) is the true one and comes first; this is the zero-balance account, the only one whose date could be emptied. Derived
   // from the date on file and the box, so it is latched and never copied into `error`; unreadable text has its own sentence, which comes first.
   const openingCleared = editing && !dates.problems.openingDate

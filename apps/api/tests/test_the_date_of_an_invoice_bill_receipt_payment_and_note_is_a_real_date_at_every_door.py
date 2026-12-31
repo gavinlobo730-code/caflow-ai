@@ -152,7 +152,7 @@ def test_a_new_document_that_leaves_the_due_date_blank_has_none_so_the_credit_te
 
 
 def test_the_near_duplicate_probe_stays_tolerant_because_it_is_advisory_and_never_refuses():
-    from routers.purchase_bills import NearDuplicateProbeIn
+    from models.purchase_bill_requests import NearDuplicateProbeIn
     # A read-only probe: an unreadable date still gives advice by number and amount (domain/purchases/near_duplicate._as_date reads it as none).
     for bad in ["", "soon", "2026-02-30", "2026-07-01T10:00:00"]:
         assert NearDuplicateProbeIn(client_id="c", vendor_id="v", bill_date=bad).bill_date == bad

@@ -172,7 +172,7 @@ def test_the_create_time_treatment_helper_collapses_the_limbs_it_cannot_know():
     cannot be told from one under an LUT. That is sound HERE because §7(5)
     reaches both, and it is why the helper has its own name rather than being a
     default argument on the one that reads a stored invoice."""
-    from routers.sales_invoices import _gst_treatment_for
+    from services.sales_invoices.supply_treatment import _gst_treatment_for
     assert _gst_treatment_for({"supply_type": "zero_rated",
                                "invoice_type": "Regular"}) in ins.ALWAYS_INTER_STATE
     for it in ("sez_with_payment", "sez_without_payment"):
@@ -200,9 +200,9 @@ def test_the_create_path_asks_the_authority_and_does_not_compare_states_itself()
     defect, whatever it is spelled, because that expression cannot see §7(5)."""
     import inspect
     import re as _re
-    import routers.sales_invoices as si
+    from services.sales_invoices import invoice_creation
 
-    src = inspect.getsource(si._create_invoice_core)
+    src = inspect.getsource(invoice_creation._create_invoice_core)
     src_no_comments = _re.sub(r"#[^\n]*", "", src)
 
     assert "inter_state.is_inter_state(" in src_no_comments, (
@@ -222,7 +222,7 @@ def test_the_authority_is_reached_for_every_treatment_the_statute_names():
     screen can actually send, a treatment the authority recognises. A typo in
     `_gst_treatment_for` would return something outside the vocabulary and the
     supply would silently fall through to the state comparison."""
-    from routers.sales_invoices import _gst_treatment_for
+    from services.sales_invoices.supply_treatment import _gst_treatment_for
     seen = {
         _gst_treatment_for({"supply_type": st, "invoice_type": it})
         for st in ("taxable", "zero_rated", "exempt", "nil_rated", "non_gst")

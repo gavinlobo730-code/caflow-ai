@@ -3,8 +3,8 @@ Inventory — stock register, per-item movement ledger, and manual stock
 adjustment for kind='good' Product/Service catalogue items (migration 188;
 costing engine in domain/inventory_service.py). Most stock movements are
 written as a side effect of issuing a sales invoice, receiving a purchase
-bill, issuing a credit/debit note (routers/sales_invoices.py,
-routers/purchase_bills.py, routers/credit_notes.py, routers/debit_notes.py),
+bill, issuing a credit/debit note (services/sales_invoices,
+services/purchase_bills, routers/credit_notes.py, routers/debit_notes.py),
 or seeding an opening balance (routers/service_catalogue.py) — never
 directly through this router. The one exception is POST .../adjust below:
 a CA-initiated physical-count correction, damage, theft, destruction or

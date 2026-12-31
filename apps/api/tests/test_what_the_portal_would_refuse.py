@@ -37,6 +37,7 @@ from pathlib import Path
 import pytest
 
 from domain.gst import invoice_series, irp_validations as irp
+from tests import seams
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCE = (REPO / "docs/compliance/sources/e-invoice/field-regular-expressions.txt")
@@ -239,7 +240,7 @@ def _served(*, invoice_no, gstin, hsn="998313", unit="PCS", is_service=False):
     meant to be CLEAN: the goods-only unit rule fires on a line that records
     neither, which is correct and is asserted on its own fixtures below.
     """
-    from routers.sales_invoices import _irn_assessment
+    from services.sales_invoices.supply_treatment import _irn_assessment
     inv = {"invoice_no": invoice_no, "invoice_date": "2026-06-01",
            "client_id": "C1", "customers": {"gstin": gstin},
            "lines": [{"hsn_sac": hsn, "unit": unit, "is_service": is_service}]}
@@ -275,8 +276,7 @@ def test_the_router_gates_on_the_supply_limb_in_SOURCE_too():
     The functional test would still pass if the gate moved to something that
     happens to agree on these fixtures, so the rule is named as well.
     """
-    router = Path(irp.__file__).parents[1].joinpath(
-        "..", "routers", "sales_invoices.py").resolve().read_text()
+    router = seams.source("sales_invoices")
     assert "irp_validations" in router
     assert 'scope.get("supply_in_scope")' in router
 
@@ -314,7 +314,7 @@ def test_a_unit_that_IS_recorded_ends_the_question_whatever_the_kind():
 def test_the_unit_rule_is_asked_THROUGH_the_served_assessment():
     got = _served(invoice_no="INV-1", gstin="27AAACI1195H1ZM")
     assert got["irp_findings"] == [], "premise: the fixture line carries a unit"
-    from routers.sales_invoices import _irn_assessment
+    from services.sales_invoices.supply_treatment import _irn_assessment
     inv = {"invoice_no": "INV-1", "invoice_date": "2026-06-01", "client_id": "C1",
            "customers": {"gstin": "27AAACI1195H1ZM"},
            "lines": [{"hsn_sac": "998313", "unit": None, "is_service": False}]}
@@ -347,7 +347,7 @@ def test_the_router_RESOLVES_rather_than_reading_the_column_raw():
     professional's fee line, which is the reason `goods_or_services.resolve`
     exists rather than the router reading `ln["is_service"]`.
     """
-    from routers.sales_invoices import _irn_assessment
+    from services.sales_invoices.supply_treatment import _irn_assessment
     def _findings(hsn):
         inv = {"invoice_no": "INV-1", "invoice_date": "2026-06-01",
                "client_id": "C1", "customers": {"gstin": "27AAACI1195H1ZM"},

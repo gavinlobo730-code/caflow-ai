@@ -25,7 +25,9 @@ import pytest
 from fastapi import HTTPException
 
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_edits
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation, bill_edits
 import routers.credit_notes as cn
 import routers.sales_debit_notes as sdn
 import routers.purchase_credit_notes as pcn
@@ -153,7 +155,7 @@ def test_editing_a_sales_invoice_inside_a_filed_period_is_refused(db):
     })
 
     with pytest.raises(HTTPException) as e:
-        si.update_invoice("INV1", si.SalesInvoiceUpdateIn(notes="edited"),
+        si.update_invoice("INV1", invoice_edits.SalesInvoiceUpdateIn(notes="edited"),
                           current_user=USER)
 
     assert e.value.status_code == 422
@@ -171,7 +173,7 @@ def test_moving_a_sales_invoice_into_a_filed_period_is_refused(db):
     })
 
     with pytest.raises(HTTPException) as e:
-        si.update_invoice("INV1", si.SalesInvoiceUpdateIn(invoice_date="2026-06-15"),
+        si.update_invoice("INV1", invoice_edits.SalesInvoiceUpdateIn(invoice_date="2026-06-15"),
                           current_user=USER)
 
     assert e.value.status_code == 422
@@ -186,7 +188,7 @@ def test_an_invoice_in_an_open_period_is_still_editable(db):
         "status": "draft", "invoice_date": "2026-07-15", "invoice_no": "INV-2",
     })
 
-    resp = si.update_invoice("INV2", si.SalesInvoiceUpdateIn(notes="fine"),
+    resp = si.update_invoice("INV2", invoice_edits.SalesInvoiceUpdateIn(notes="fine"),
                              current_user=USER)
 
     assert resp["success"] is True
@@ -206,7 +208,7 @@ def test_editing_a_purchase_bill_inside_a_filed_period_is_refused(db):
     })
 
     with pytest.raises(HTTPException) as e:
-        pb.update_purchase_bill("BILL1", pb.PurchaseBillUpdateIn(notes="edited"),
+        pb.update_purchase_bill("BILL1", bill_edits.PurchaseBillUpdateIn(notes="edited"),
                        current_user=USER)
 
     assert e.value.status_code == 422
@@ -497,7 +499,7 @@ def test_a_purchase_bill_dated_inside_a_filed_period_is_refused(db):
     _file_gstr3b_for_june(db)
 
     with pytest.raises(HTTPException) as e:
-        pb.create_purchase_bill(PurchaseBillIn(
+        bill_creation.create_purchase_bill(PurchaseBillIn(
             client_id=CLIENT, vendor_id="VEND1", bill_date="2026-06-15",
             bill_no="B-99", lines=[_bill_line()]), current_user=USER)
 
@@ -511,7 +513,7 @@ def test_a_purchase_bill_in_an_open_period_is_still_created(db):
     _seed_party_and_catalogue(db)
     _file_gstr3b_for_june(db)
 
-    resp = pb.create_purchase_bill(PurchaseBillIn(
+    resp = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id=CLIENT, vendor_id="VEND1", bill_date="2026-07-15",
         bill_no="B-100", lines=[_bill_line()]), current_user=USER)
 

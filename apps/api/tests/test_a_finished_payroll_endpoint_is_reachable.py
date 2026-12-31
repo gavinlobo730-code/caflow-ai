@@ -37,6 +37,7 @@ import re
 import pytest
 
 import routers.payroll as pay
+from tests import seams
 
 
 WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
@@ -147,7 +148,5 @@ def test_recording_a_settlement_is_gated_above_writing():
     """It posts an immutable journal, withholds against the year and closes the
     employee. `payroll:finalize`, the same tier as finalising a run — not
     `write`, which edits pay."""
-    import inspect
-    src = inspect.getsource(pay.record_settlement)
-    assert 'rbac("payroll", "finalize")' in src
-    assert 'rbac("payroll", "read")' in inspect.getsource(pay.preview_settlement)
+    assert 'rbac("payroll", "finalize")' in seams.handler("payroll", "record_settlement")
+    assert 'rbac("payroll", "read")' in seams.handler("payroll", "preview_settlement")

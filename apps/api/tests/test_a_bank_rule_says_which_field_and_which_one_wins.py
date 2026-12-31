@@ -239,10 +239,11 @@ def test_the_rules_screen_lists_them_in_precedence_order(monkeypatch):
     and re-create a rule, which loses its TRUSTED flag.
     """
     import routers.banking as banking_router
+    from tests import seams
     from tests.test_bank_matching import FakeDB, FIRM, CLIENT
 
     db = FakeDB()
-    monkeypatch.setattr(banking_router, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     rows = db.store.setdefault("bank_matching_rules", [])
     for rid, priority, created in (("broad", 100, "2026-04-01"),
                                    ("narrow", 10, "2026-07-01"),

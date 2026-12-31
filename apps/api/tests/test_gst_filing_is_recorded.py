@@ -24,6 +24,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
+from tests import seams
 from services.gst_filing_record_service import (
     FILING_TYPE_GSTR1, build_filings_row, period_bounds, record_filing,
     return_status_patch,
@@ -48,7 +50,7 @@ def db(monkeypatch):
 
 
 def _save(db):
-    return gw.save_gstr1(gw.SaveGSTR1Request(
+    return gw.save_gstr1(gst_workspace_requests.SaveGSTR1Request(
         client_id=CLIENT, period=PERIOD, gstin=GSTIN,
         payload_json={"b2b": [{"inum": "INV-1"}]},
         summary_json={"invoices": 1},
@@ -63,7 +65,7 @@ def _submit(db, return_id, **kw):
     kw.setdefault("filed_date", "2026-07-11")
     return gw.update_gstr1_status(
         return_id,
-        gw.UpdateStatusRequest(status="submitted", ca_approved=True, **kw),
+        gst_workspace_requests.UpdateStatusRequest(status="submitted", ca_approved=True, **kw),
         current_user=USER,
     )
 
@@ -141,7 +143,7 @@ def test_a_draft_or_approved_return_files_nothing(db):
     anything at the portal, so it must not freeze the CA's books."""
     saved = _save(db)["data"]
 
-    gw.update_gstr1_status(saved["id"], gw.UpdateStatusRequest(
+    gw.update_gstr1_status(saved["id"], gst_workspace_requests.UpdateStatusRequest(
         status="ca_approved", ca_approved=True), current_user=USER)
 
     assert db.rows("filings") == []
@@ -162,7 +164,7 @@ def test_a_failed_filings_write_does_not_block_recording_reality(db, monkeypatch
     """The return IS filed — the CA said so. Refusing the request because our
     bookkeeping row failed would leave them unable to record what happened."""
     saved = _save(db)["data"]
-    monkeypatch.setattr(gw, "record_filing",
+    seams.put(monkeypatch, "gst_workspace", "record_filing",
                         lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
 
     resp = _submit(db, saved["id"])
@@ -179,7 +181,7 @@ def test_a_draft_can_be_revised_in_place(db):
     and surface as "Unable to complete GST operation. Please try again."."""
     first = _save(db)["data"]
 
-    second = gw.save_gstr1(gw.SaveGSTR1Request(
+    second = gw.save_gstr1(gst_workspace_requests.SaveGSTR1Request(
         client_id=CLIENT, period=PERIOD, gstin=GSTIN,
         payload_json={"b2b": [{"inum": "INV-1"}, {"inum": "INV-2"}]},
         summary_json={"invoices": 2}, total_taxable_paise=20_000_00,
@@ -198,7 +200,7 @@ def test_a_filed_return_cannot_be_changed(db):
     _submit(db, saved["id"])
 
     with pytest.raises(HTTPException) as e:
-        gw.save_gstr1(gw.SaveGSTR1Request(
+        gw.save_gstr1(gst_workspace_requests.SaveGSTR1Request(
             client_id=CLIENT, period=PERIOD, gstin=GSTIN,
             payload_json={"b2b": []}, total_taxable_paise=0,
         ), current_user=USER)

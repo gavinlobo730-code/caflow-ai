@@ -324,7 +324,8 @@ def test_an_empty_file_is_a_problem_not_a_success():
 
 # ─── the endpoint, on the real path ─────────────────────────────────────────
 
-import routers.payroll as payroll_mod  # noqa: E402
+import routers.payroll as payroll_mod
+from services.payroll import slip_gaps  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e  # noqa: E402
 
@@ -414,7 +415,7 @@ def test_an_old_regime_employee_with_no_date_of_birth_is_reported():
 
     old = decl_domain.Declaration(employee_id="E1", fy="2026-27",
                                   regime=decl_domain.REGIME_OLD)
-    gaps = payroll_mod._age_gap({"name": "Asha Rao"}, old, "2026-27")
+    gaps = slip_gaps._age_gap({"name": "Asha Rao"}, old, "2026-27")
     assert len(gaps) == 1 and "no date of birth" in gaps[0]
     assert "over-deducts" in gaps[0], "the gap must say which way it is wrong"
 
@@ -424,7 +425,7 @@ def test_a_recorded_date_of_birth_is_not_a_gap():
 
     old = decl_domain.Declaration(employee_id="E1", fy="2026-27",
                                   regime=decl_domain.REGIME_OLD)
-    assert payroll_mod._age_gap({"name": "Asha", "date_of_birth": "1967-03-15"},
+    assert slip_gaps._age_gap({"name": "Asha", "date_of_birth": "1967-03-15"},
                                 old, "2026-27") == []
 
 
@@ -437,9 +438,9 @@ def test_the_new_regime_is_silent_about_age():
 
     new = decl_domain.Declaration(employee_id="E1", fy="2026-27",
                                   regime=decl_domain.REGIME_NEW)
-    assert payroll_mod._age_gap({"name": "Asha"}, new, "2026-27") == []
+    assert slip_gaps._age_gap({"name": "Asha"}, new, "2026-27") == []
     # And an employee who has declared nothing at all is on the new regime.
-    assert payroll_mod._age_gap({"name": "Asha"}, None, "2026-27") == []
+    assert slip_gaps._age_gap({"name": "Asha"}, None, "2026-27") == []
 
 
 # ─── the two column lists are one list ──────────────────────────────────────

@@ -772,7 +772,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
           {/* THE ADMIN CHARGE IS FLOORED PER ESTABLISHMENT, NOT PER MEMBER.
               EPFO charges 0.5% of PF wages with a ₹500 monthly minimum for the
               whole establishment, and the floor is applied to the RUN
-              (routers/payroll.py, `payroll_admin_charge`) — the slip carries
+              (services/payroll/run_builder.py) — the slip carries
               only that member's share. So the column below totals to the sum of
               the shares, which is a LOWER BOUND on what is remitted: three
               members at ₹60 each owe ₹500, not ₹180. Said out loud rather than

@@ -222,7 +222,7 @@ def test_the_grounds_match_the_column_the_database_CHECKs():
 
 
 def test_a_ground_the_act_does_not_name_is_refused_at_the_door():
-    from routers.payroll import BonusDisqualificationIn
+    from models.payroll_requests import BonusDisqualificationIn
     with pytest.raises(Exception) as e:
         BonusDisqualificationIn(client_id=CLIENT, employee_id="e1",
                                 accounting_year=YEAR, ground="poor_performance",

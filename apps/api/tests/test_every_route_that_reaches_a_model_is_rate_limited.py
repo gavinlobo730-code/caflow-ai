@@ -26,6 +26,7 @@ from fastapi import HTTPException
 
 from middleware import rate_limit
 from middleware.rate_limit import BUCKETS, enforce, user_limit
+from tests import seams
 
 ITS_CLIENTS = {"F1": ["c-001"]}
 
@@ -152,7 +153,7 @@ def _ai_routes():
         if not isinstance(r, APIRoute):
             continue
         try:
-            src = inspect.getsource(r.endpoint)
+            src = seams.of(r.endpoint)
         except (OSError, TypeError):
             continue
         code = re.sub(r'""".*?"""', "", src, flags=re.S)
@@ -188,8 +189,8 @@ def test_every_route_that_reaches_a_model_has_a_limiter():
 
 def test_the_inline_exemptions_are_real():
     """An inline limit is only a limit if the call is really there."""
-    import routers.banking as banking
-    assert 'rate_limit.enforce("vision"' in inspect.getsource(banking._read_statement_file)
+    from services.banking import statement_desk
+    assert 'rate_limit.enforce("vision"' in inspect.getsource(statement_desk._read_statement_file)
 
 
 # ── end to end on the routes the finding names ───────────────────────────────

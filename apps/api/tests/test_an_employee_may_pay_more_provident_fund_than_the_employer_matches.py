@@ -20,6 +20,8 @@ from domain.payroll import handoff, voluntary_pf as V
 from domain.payroll.ecr import build_ecr
 from domain.payroll.statutory import pf_rates_for_month
 from routers import payroll as P
+from services.payroll import run_builder, run_release
+from tests import seams
 from routers import payroll_voluntary_pf as doors
 from services import payslip_pdf_service, voluntary_pf_service as service
 
@@ -106,12 +108,11 @@ def world(monkeypatch):
     from tests.e2e_harness import FakeDB, wire_e2e
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P, doors])
-    monkeypatch.setattr(P, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     monkeypatch.setattr(doors, "_db", lambda: db)
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
-    for module in (P, doors):
-        monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, (P, doors), "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     monkeypatch.setattr(service.db_provider, "privileged_for", lambda _db: db)
     monkeypatch.setattr(service.db_provider, "service_db_or_503", lambda _what: db)
     db.logged, db.read = [], []
@@ -138,7 +139,7 @@ def _seed(db, **over):
 
 
 def _run(month="2026-10"):
-    out = P.create_run(P.PayrollRunIn(client_id=CLIENT, month=month), USER)
+    out = P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month=month), USER)
     assert out["success"] is True
     return out["data"]
 
@@ -187,13 +188,13 @@ def test_another_clients_another_firms_and_an_ended_record_are_not_read(world):
 def test_a_record_made_after_the_draft_is_said_at_the_release_until_the_run_is_recomputed(world):
     run = _run()
     row = next(r for r in world.rows("payroll_runs") if r["id"] == run["id"])
-    assert not any("voluntary" in g for g in P._release_gaps(world, FIRM, row))
+    assert not any("voluntary" in g for g in run_release._release_gaps(world, FIRM, row))
     _seed(world)
-    stale = [g for g in P._release_gaps(world, FIRM, row) if "voluntary" in g]
+    stale = [g for g in run_release._release_gaps(world, FIRM, row) if "voluntary" in g]
     assert len(stale) == 1 and stale[0].startswith("Asha, October 2026:") and "the record now gives ₹3,000" in stale[0]
     P.recompute_run(run["id"], USER)
     assert _slips(world, run["id"])[EMP]["pf_voluntary_paise"] == 3_000_00
-    assert not any("voluntary" in g for g in P._release_gaps(world, FIRM, row))
+    assert not any("voluntary" in g for g in run_release._release_gaps(world, FIRM, row))
 
 
 def test_a_record_removed_after_the_draft_is_said_too(world):
@@ -201,7 +202,7 @@ def test_a_record_removed_after_the_draft_is_said_too(world):
     run = _run()
     row = next(r for r in world.rows("payroll_runs") if r["id"] == run["id"])
     world.rows("payroll_voluntary_pf").clear()
-    assert any("deducts a voluntary provident fund contribution of ₹3,000" in g for g in P._release_gaps(world, FIRM, row))
+    assert any("deducts a voluntary provident fund contribution of ₹3,000" in g for g in run_release._release_gaps(world, FIRM, row))
 
 
 def test_a_read_that_fails_is_said_on_the_draft_and_refused_at_the_release(world, monkeypatch):
@@ -216,7 +217,7 @@ def test_a_read_that_fails_is_said_on_the_draft_and_refused_at_the_release(world
     again = _run()
     assert any("could not be read" in g and "voluntary provident fund" in g for g in again["statutory_gaps"])
     with pytest.raises(RuntimeError):
-        P._release_gaps(world, FIRM, {**row, "id": again["id"]})
+        run_release._release_gaps(world, FIRM, {**row, "id": again["id"]})
 
 
 def test_the_statutory_position_reads_it_off_the_slip_and_projects_it_where_no_run_exists(world):

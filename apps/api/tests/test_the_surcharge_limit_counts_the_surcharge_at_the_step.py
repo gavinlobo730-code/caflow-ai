@@ -93,7 +93,7 @@ def test_the_minimum_tax_on_book_profit_takes_the_same_limit():
 
 
 def test_the_salary_withholding_uses_the_same_limit():
-    from routers.payroll import _compute_tds_192
+    from services.payroll.slip_engine import _compute_tds_192
     at, above = (_compute_tds_192(i, "2025-26") for i in (CRORE, CRORE + LAKH))
     assert at < above
     assert above == (26_10_000 + 3_28_000) * RUPEE * 104 // 100 // 12
@@ -240,7 +240,8 @@ def test_a_loss_set_off_against_other_sources_takes_the_dividend_down_with_it():
 
 def test_the_computation_refuses_more_dividend_than_the_other_income_it_is_part_of():
     from fastapi import HTTPException
-    from routers.income_tax import ComputeITRRequest, compute_itr
+    from models.income_tax_requests import ComputeITRRequest
+    from routers.income_tax import compute_itr
     user = {"id": "u", "firm_id": "f", "role": "Partner"}
     with pytest.raises(HTTPException) as refused:
         compute_itr(ComputeITRRequest(fy="2025-26", other_income_paise=LAKH, dividend_income_paise=2 * LAKH), user)

@@ -372,7 +372,7 @@ def set_client_lock(db, firm_id: str, client_id: str, financial_year: str,
         The engagement went to "locked" (terminal, and until now unreopenable)
         while the client's year stayed open. Latent only because production has
         no year-end engagements yet; the identical bug was found and fixed once
-        already in banking.py's column-mapping save.
+        already in services/banking's column-mapping save.
     """
     db = _lock_table_db(db)
     already = is_client_year_locked(db, firm_id, client_id, financial_year)

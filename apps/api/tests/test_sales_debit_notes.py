@@ -18,6 +18,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_scope
 import routers.credit_notes as cn
 import routers.sales_debit_notes as sdn
 import routers.receipts as receipts
@@ -352,7 +353,7 @@ def test_list_invoice_reminders_propagates_http_exception(monkeypatch):
     # invoice's owner against Supabase before anything else runs, and there is no
     # Supabase here. Stub the OWNER LOOKUP, not the guard — the guard failing
     # open when the database is unreachable is precisely what it must never do.
-    monkeypatch.setattr(si, "_invoice_owner", lambda *_a, **_k: (True, "CLI"))
+    monkeypatch.setattr(invoice_scope, "_invoice_owner", lambda *_a, **_k: (True, "CLI"))
 
     from services import collections_service
     def _boom(*a, **k):

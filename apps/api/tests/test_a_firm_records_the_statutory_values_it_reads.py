@@ -223,6 +223,8 @@ def test_the_modelled_states_are_the_ones_the_code_verifies():
 # ── the endpoints, in mock mode ──────────────────────────────────────────────
 
 import routers.payroll as pr
+from services.payroll import pt_schedule, slip_engine, slip_gaps
+from tests import seams
 from tests.payroll_create_path import create_path_source  # noqa: E402
 
 USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
@@ -230,7 +232,7 @@ USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
 
 @pytest.fixture()
 def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     stores.FIRM_PT_SLABS.clear()
     yield
     stores.FIRM_PT_SLABS.clear()
@@ -334,12 +336,12 @@ def test_a_date_that_is_not_a_date_is_refused():
 def test_deleting_a_version_puts_the_state_back_into_the_gaps(mock_mode):
     from datetime import date as _date
     pr.put_pt_slabs(_set(), USER)
-    slabs = pr._read_firm_pt_slabs(stores.CURRENT, "f1")
-    assert pr._states_the_firm_covers(slabs, _date(2026, 8, 31)) == {"GJ"}
+    slabs = pt_schedule._read_firm_pt_slabs(stores.CURRENT, "f1")
+    assert pt_schedule._states_the_firm_covers(slabs, _date(2026, 8, 31)) == {"GJ"}
 
     pr.delete_pt_slabs(state="gj", effective_from="2026-04-01", current_user=USER)
-    slabs = pr._read_firm_pt_slabs(stores.CURRENT, "f1")
-    assert pr._states_the_firm_covers(slabs, _date(2026, 8, 31)) == set()
+    slabs = pt_schedule._read_firm_pt_slabs(stores.CURRENT, "f1")
+    assert pt_schedule._states_the_firm_covers(slabs, _date(2026, 8, 31)) == set()
 
 
 def test_a_modelled_state_is_never_reported_as_covered(mock_mode):
@@ -347,8 +349,8 @@ def test_a_modelled_state_is_never_reported_as_covered(mock_mode):
     conflict either."""
     from datetime import date as _date
     pr.put_pt_slabs(_set(state="MH"), USER)
-    slabs = pr._read_firm_pt_slabs(stores.CURRENT, "f1")
-    assert pr._states_the_firm_covers(slabs, _date(2026, 8, 31)) == set()
+    slabs = pt_schedule._read_firm_pt_slabs(stores.CURRENT, "f1")
+    assert pt_schedule._states_the_firm_covers(slabs, _date(2026, 8, 31)) == set()
     assert pr.get_statutory_values(current_user=USER)["data"]["pt_conflicts"]
 
 
@@ -359,12 +361,12 @@ def test_the_run_computes_pt_for_a_state_the_firm_recorded():
     gap" to a computed deduction, without a code change."""
     from datetime import date as _date
     slabs = [dict(b, state="GJ") for b in COMPLETE]
-    assert pr._compute_pt(1_500_000, "GJ", month=8, firm_slabs=slabs,
+    assert pt_schedule._compute_pt(1_500_000, "GJ", month=8, firm_slabs=slabs,
                           on=_date(2026, 8, 31)) == 20_000
 
 
 def test_an_unrecorded_state_still_deducts_nothing():
-    assert pr._compute_pt(1_500_000, "GJ", month=8) == 0
+    assert pt_schedule._compute_pt(1_500_000, "GJ", month=8) == 0
 
 
 def test_a_recorded_set_with_a_hole_still_deducts_nothing():
@@ -372,7 +374,7 @@ def test_a_recorded_set_with_a_hole_still_deducts_nothing():
     a refusal into a silent zero if anybody relaxes the cover check."""
     from datetime import date as _date
     holed = [_slab(0, 500_000, 0, state="GJ"), _slab(600_000, None, 20_000, state="GJ")]
-    assert pr._compute_pt(1_500_000, "GJ", month=8, firm_slabs=holed,
+    assert pt_schedule._compute_pt(1_500_000, "GJ", month=8, firm_slabs=holed,
                           on=_date(2026, 8, 31)) == 0
 
 
@@ -382,14 +384,14 @@ def test_a_firm_slab_never_displaces_a_modelled_state():
     set must not replace it."""
     from datetime import date as _date
     mh = [dict(b, state="MH", amount_paise=99_999) for b in COMPLETE]
-    assert pr._compute_pt(1_500_000, "MH", month=8, firm_slabs=mh,
+    assert pt_schedule._compute_pt(1_500_000, "MH", month=8, firm_slabs=mh,
                           on=_date(2026, 8, 31)) == 200_00
 
 
 def test_a_covered_state_stops_being_reported_as_a_gap():
     emp = {"name": "Asha", "pt_applicable": True, "pt_state": "GJ"}
-    assert pr._statutory_gaps(emp, set()), "unrecorded GJ is still a gap"
-    assert not [g for g in pr._statutory_gaps(emp, {"GJ"}) if "professional tax" in g]
+    assert slip_gaps._statutory_gaps(emp, set()), "unrecorded GJ is still a gap"
+    assert not [g for g in slip_gaps._statutory_gaps(emp, {"GJ"}) if "professional tax" in g]
 
 
 def test_the_run_reports_a_set_recorded_against_a_modelled_state():
@@ -410,7 +412,7 @@ def test_the_slabs_are_read_once_for_the_whole_run():
     # computation, and this rule is about the PATH.
     src = create_path_source()
     assert src.count("_read_firm_pt_slabs(") == 1
-    assert "_read_firm_pt_slabs" not in inspect.getsource(pr._compute_slip)
+    assert "_read_firm_pt_slabs" not in inspect.getsource(slip_engine._compute_slip)
 
 
 # ── a band's own bounds are refused naming the band (POST-A-392) ─────────────────────────────────────────────────────

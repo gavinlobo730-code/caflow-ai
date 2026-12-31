@@ -41,6 +41,7 @@ import pytest
 
 from domain.gst.gstr3b_computer import SalesTransaction, compute_gstr3b
 from domain.gst.gstin import problem_with as gstin_problem
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parents[1] / "apps" / "web"
@@ -331,7 +332,7 @@ def test_the_authority_is_still_one_module():
     # routers reach the GSTIN authority.
     hits = set()
     for path in (API / "routers").rglob("*.py"):
-        text = path.read_text()
+        text = seams.text(path)
         if "domain.gst.gstin" in text or "gstin_problem" in text:
             hits.add(path.name)
     assert hits == {"customers.py", "vendors.py", "onboarding.py",

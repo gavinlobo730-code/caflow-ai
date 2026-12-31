@@ -726,7 +726,7 @@ def test_the_sync_result_is_returned_to_the_caller_not_discarded():
     nothing in the backend read them. Found by walking a client with foreign
     suppliers through a year."""
     import inspect
-    from routers.purchase_bills import _sync_tds_register
+    from services.purchase_bills.bill_tds import _sync_tds_register
     sig = inspect.signature(_sync_tds_register)
     assert sig.return_annotation is not None and sig.return_annotation != "None"
     src = inspect.getsource(_sync_tds_register)
@@ -738,8 +738,8 @@ def test_receiving_a_bill_reports_what_the_register_did():
     credit under s.194C(3)/s.195 — and the last moment a CA can act on a
     missing declaration without unwinding anything."""
     import inspect
-    from routers import purchase_bills as m
-    src = inspect.getsource(m.receive_purchase_bill)
+    from services.purchase_bills import bill_receipt
+    src = inspect.getsource(bill_receipt.receive_purchase_bill)
     assert '"tds_register": _tds_sync' in src
 
 
@@ -747,7 +747,7 @@ def test_a_failed_sync_is_reported_rather_than_silent():
     """The register being out of step with the bill is exactly what a CA needs
     told; swallowing the failure is what left the phantom entries unnoticed."""
     import inspect
-    from routers.purchase_bills import _sync_tds_register
+    from services.purchase_bills.bill_tds import _sync_tds_register
     src = inspect.getsource(_sync_tds_register)
     assert '"synced": False' in src
 

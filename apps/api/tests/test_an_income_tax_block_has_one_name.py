@@ -14,6 +14,8 @@ from fastapi import HTTPException
 
 import routers.fixed_assets as fa
 import routers.income_tax as it
+from models import income_tax_requests
+from tests import seams
 from domain.income_tax import appendix_i, block_names
 from models.accounting import FixedAssetIn, FixedAssetUpdateIn
 from services import income_tax_block_names as svc
@@ -137,7 +139,7 @@ def test_an_uploaded_register_uses_the_clients_own_name(monkeypatch):
 
 
 def _block(key, rate, **over):
-    return it.Section32BlockIn(**{**dict(client_id="CLI", financial_year="2026-27", block_key=key, rate_percent=rate, opening_wdv_paise=5_00_000_00), **over})
+    return income_tax_requests.Section32BlockIn(**{**dict(client_id="CLI", financial_year="2026-27", block_key=key, rate_percent=rate, opening_wdv_paise=5_00_000_00), **over})
 
 
 def test_a_block_is_recorded_under_its_name_at_its_own_rate_and_once_a_year(monkeypatch):
@@ -163,7 +165,7 @@ def test_a_block_is_recorded_under_its_name_at_its_own_rate_and_once_a_year(monk
 
 
 def test_the_block_door_asks(monkeypatch):
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
     ask = getattr(it.upsert_section_32_block, "__wrapped__", it.upsert_section_32_block)
     assert ask(_block("P&M 15%", 15), CALLER)["data"]["block_key"] == "Plant and machinery 15%"
     with pytest.raises(HTTPException):

@@ -3,7 +3,7 @@
 register of foreign assets, §§90 to 91 and §139(1) (POST-C-103), a charitable
 trust's income, §§11 to 13, and a co-operative society's §80P (POST-C-104).
 
-A SEPARATE ROUTER FROM `routers/income_tax`, deliberately. That file is the
+A SEPARATE ROUTER FROM `routers/income_tax.py`, deliberately. That file is the
 computation's door; these are the WORKING PAPERS that feed it, kept per client
 and per year, and a screen asking "what does the engine take" should not have to
 read past them.

@@ -15,6 +15,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from tests import seams
 from domain.gst import paid_without_credit as rule
 from services import paid_without_credit_service as svc
 from tests import test_the_16_4_radar_dates_the_credit_that_is_not_yet_claimed as rig
@@ -106,8 +107,8 @@ def test_the_supplier_with_most_missing_is_first():
 
 
 def test_the_books_own_permission_is_asked_beside_gst(monkeypatch):
-    monkeypatch.setattr(gw, "assert_client_access", lambda *_a: None)
-    monkeypatch.setattr(gw, "can_user", lambda user, resource, action: resource != "accounting")
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *_a: None)
+    seams.put(monkeypatch, "gst_workspace", "can_user", lambda user, resource, action: resource != "accounting")
     with pytest.raises(HTTPException) as e:
         gw.itc_paid_without_credit(client_id="c", financial_year="2026-27", current_user={"firm_id": "f", "role": "Partner"})
     assert e.value.status_code == 403 and "what suppliers were paid" in e.value.detail and "books" in e.value.detail

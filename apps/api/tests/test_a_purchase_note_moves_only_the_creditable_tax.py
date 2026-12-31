@@ -27,6 +27,7 @@ from fastapi import HTTPException
 
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_credit_notes as pcn
 import routers.vendors as ve
 from domain.accounting import draft_integrity as rule
@@ -69,7 +70,7 @@ def _line(blocked: bool, **over) -> PurchaseNoteLineIn:
 
 
 def _received_bill(db) -> str:
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND-CLI", bill_date="2025-06-01", bill_no="BILL-1",
         lines=[PurchaseBillLineIn(description="club membership", quantity=1, rate_paise=RATE, gst_rate_percent=18.0,
                                   service_catalogue_id="SVC-CLI", cess_rate_bps=1_200, itc_eligible=False,

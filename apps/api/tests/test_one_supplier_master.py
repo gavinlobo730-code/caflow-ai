@@ -33,6 +33,7 @@ from pathlib import Path
 
 import pytest
 from tests._python_source import blank_python_docstrings
+from tests import seams
 
 TABLE = "suppliers"
 
@@ -255,7 +256,7 @@ def test_the_customer_limit_IS_enforced_and_is_a_different_column():
     api = Path(__file__).resolve().parents[1]
     rule = api / "domain/sales/credit_limit.py"
     assert rule.exists(), "the customer-side rule is gone"
-    creator = (api / "routers/sales_invoices.py").read_text()
+    creator = seams.text(api / "routers/sales_invoices.py")
     assert "credit_assessment.blocks" in creator, (
         "the sales-invoice create path no longer asks the customer's limit")
     m414 = api / "migrations" / "414_a_customer_credit_limit_warns_and_blocks_only_if_asked.sql"   # in full: "414_*.sql" matches the rollback too

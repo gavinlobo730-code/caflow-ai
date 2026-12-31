@@ -16,6 +16,7 @@ import ast
 import re
 from pathlib import Path
 from core.migration_files import in_order
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 MIGRATIONS = API / "migrations"
@@ -29,7 +30,7 @@ _LINES_INSERT = re.compile(r"INSERT INTO public\.%1\$I \('(.*?)\)\s*SELECT", re.
 
 
 def _line_keys(router: str) -> set[str]:
-    tree = ast.parse((API / "routers" / f"{router}.py").read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(API / "routers" / f"{router}.py"))
     found: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Dict):

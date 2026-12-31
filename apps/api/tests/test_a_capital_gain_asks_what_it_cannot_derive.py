@@ -49,6 +49,7 @@ from pathlib import Path
 import pytest
 
 import routers.income_tax as it
+from models import income_tax_requests
 import services.capital_gain_exemption_service as cgx
 from domain.income_tax import capital_gains_engine as cg
 from domain.income_tax.capital_gains_engine import (
@@ -421,7 +422,7 @@ CALLER = {"firm_id": "F1", "id": "u1", "role": "Partner", "email": "p@f.test"}
 
 def test_both_facts_cross_the_compute_endpoint():
     body = it.compute_capital_gains_endpoint(
-        it.ComputeCapitalGainsRequest(
+        income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
             sale_value_paise=15 * L, is_listed_security=True),
@@ -433,7 +434,7 @@ def test_both_facts_cross_the_compute_endpoint():
 
 def test_the_response_carries_the_cost_the_working_and_both_lists():
     body = it.compute_capital_gains_endpoint(
-        it.ComputeCapitalGainsRequest(
+        income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="equity_shares", purchase_date=date(2012, 6, 1),
             sale_date=date(2025, 6, 1), purchase_cost_paise=1 * L,
             sale_value_paise=11 * L, fmv_31_01_2018_paise=8 * L),
@@ -447,7 +448,7 @@ def test_the_response_carries_the_cost_the_working_and_both_lists():
 
 def test_an_unrecorded_fact_reaches_the_screen_as_a_gap():
     body = it.compute_capital_gains_endpoint(
-        it.ComputeCapitalGainsRequest(
+        income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
             sale_value_paise=15 * L),
@@ -457,7 +458,7 @@ def test_an_unrecorded_fact_reaches_the_screen_as_a_gap():
 
 def test_the_create_path_persists_both_facts_and_neither_is_defaulted():
     payload = it.create_capital_gains(
-        it.CreateCapitalGainsRequest(
+        income_tax_requests.CreateCapitalGainsRequest(
             client_id="C1", asset_description="8.5% NCD 2029",
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
@@ -468,7 +469,7 @@ def test_the_create_path_persists_both_facts_and_neither_is_defaulted():
     assert payload["gain_type"] == "LTCG"
 
     omitted = it.create_capital_gains(
-        it.CreateCapitalGainsRequest(
+        income_tax_requests.CreateCapitalGainsRequest(
             client_id="C1", asset_description="8.5% NCD 2029",
             asset_type="bonds", purchase_date=date(2024, 1, 1),
             sale_date=date(2025, 6, 2), purchase_cost_paise=10 * L,
@@ -480,7 +481,7 @@ def test_the_create_path_persists_both_facts_and_neither_is_defaulted():
 
 def test_a_negative_fair_market_value_is_refused_at_the_model():
     with pytest.raises(ValidationError):
-        it.ComputeCapitalGainsRequest(
+        income_tax_requests.ComputeCapitalGainsRequest(
             asset_type="equity_shares", purchase_date=date(2012, 6, 1),
             sale_date=date(2025, 6, 1), purchase_cost_paise=1 * L,
             sale_value_paise=11 * L, fmv_31_01_2018_paise=-1)

@@ -56,7 +56,7 @@ _DEFINER = "pdf_page_furniture.py"
 
 
 def _pdf_modules() -> list[pathlib.Path]:
-    return sorted(p for p in SERVICES.glob("*pdf*.py") if p.name != _DEFINER)
+    return sorted(p for p in SERVICES.rglob("*pdf*.py") if p.name != _DEFINER)
 
 
 # ── header-ness ──────────────────────────────────────────────────────────────

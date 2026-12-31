@@ -108,7 +108,7 @@ def test_a_header_the_route_set_is_never_overwritten_or_doubled():
 def _cache_control_values_the_tree_sets() -> set[str]:
     """Every literal value a router or service gives a Cache-Control header, read off the source."""
     values: set[str] = set()
-    for path in list((API_ROOT / "routers").glob("*.py")) + list((API_ROOT / "services").glob("*.py")):
+    for path in list((API_ROOT / "routers").glob("*.py")) + list((API_ROOT / "services").rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Dict):

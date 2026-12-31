@@ -18,7 +18,7 @@ from datetime import date
 
 import pytest
 
-import routers.payroll as payroll
+from services.payroll import fund_returns
 from repositories.compliance_records_repository import compliance_records_repo
 from services import esi_deposit_closes_obligation as esi
 from services import pt_payment_closes_obligation as closes
@@ -127,20 +127,20 @@ def test_what_answers_nothing_and_who_may_not(world):
 
 
 def test_the_route_asks_the_closer_of_the_scheme_and_a_failure_does_not_fail_the_recording(world, monkeypatch):
-    assert payroll._obligation_closer({"scheme": "professional_tax"}) is closes and payroll._obligation_closer({"scheme": "esic"}) is esi
+    assert fund_returns._obligation_closer({"scheme": "professional_tax"}) is closes and fund_returns._obligation_closer({"scheme": "esic"}) is esi
     _row("PT_KA_DEPOSIT")
-    [said] = payroll._close_the_deposit_obligation(_db(), USER, CLIENT, _entry())
+    [said] = fund_returns._close_the_deposit_obligation(_db(), USER, CLIENT, _entry())
     assert said["closed"]
     monkeypatch.setattr(closes, "close_for_recorded_remittance", lambda **_k: (_ for _ in ()).throw(RuntimeError("down")))
-    [said] = payroll._close_the_deposit_obligation(_db(), USER, CLIENT, _entry())
+    [said] = fund_returns._close_the_deposit_obligation(_db(), USER, CLIENT, _entry())
     assert not said["closed"] and "The remittance is recorded" in said["message"]
 
 
 def test_retracting_an_entry_says_the_month_stays_filed(world):
     _row("PT_KA_DEPOSIT")
     db = _db()
-    assert payroll._calendar_note_after_retraction(db, FIRM, CLIENT, _entry()) is None, "the month is open"
+    assert fund_returns._calendar_note_after_retraction(db, FIRM, CLIENT, _entry()) is None, "the month is open"
     _close(db, _entry())
-    note = payroll._calendar_note_after_retraction(db, FIRM, CLIENT, _entry())
+    note = fund_returns._calendar_note_after_retraction(db, FIRM, CLIENT, _entry())
     assert note is not None and "still shows the Karnataka professional tax obligation for June 2026 as filed on 18 Jul 2026" in note
-    assert payroll._calendar_note_after_retraction(db, FIRM, CLIENT, _entry(scheme="esic", state=None)) is None
+    assert fund_returns._calendar_note_after_retraction(db, FIRM, CLIENT, _entry(scheme="esic", state=None)) is None

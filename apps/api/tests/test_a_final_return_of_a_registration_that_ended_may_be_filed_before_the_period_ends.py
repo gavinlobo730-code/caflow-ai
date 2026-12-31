@@ -28,12 +28,13 @@ from services import gst_filing_record_service as svc
 from services.gst_filing_record_service import (
     FILING_TYPE_GSTR1, FILING_TYPE_GSTR3B, FiledDateRefused, checked_filed_date, earliest_filing_day,
 )
+from tests import seams
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gstn-faqs"
 
 
 def _flat(name: str) -> str:
-    return " ".join((SOURCES / name).read_text(encoding="utf-8").split())
+    return " ".join(seams.text(SOURCES / name).split())
 
 
 def _registration(kind: str = reg.REGULAR, ended: str | None = None):
@@ -142,7 +143,7 @@ def test_recording_the_filing_row_takes_the_same_exception():
 
 
 def test_the_workspace_hands_the_returns_own_registration_to_all_three_calls():
-    source = (Path(__file__).resolve().parents[1] / "routers" / "gst_workspace.py").read_text(encoding="utf-8")
+    source = seams.text(Path(__file__).resolve().parents[1] / "routers" / "gst_workspace.py")
     assert source.count("registrations=((reg,) if reg else ())") == 1
     assert source.count("registrations=((_reg,) if _reg else ())") == 2
 

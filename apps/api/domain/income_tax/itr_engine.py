@@ -281,7 +281,7 @@ class Donation80G:
 
     `paid_in_cash` is deliberately tri-state. Section 80G(5D) turns on the
     MODE of payment, which is a fact about the transaction that no caller in
-    this repository supplies today (routers/income_tax.py's Donation80GInput
+    this repository supplies today (services/income_tax's Donation80GInput
     has no such field). None means "not stated": the deduction is allowed,
     because denying every donation a CA has ever entered is not a defensible
     default either, and compute() raises a warning naming the amount so the

@@ -16,6 +16,7 @@ from routers import client_invoice_look as route
 from services import client_invoice_look_service as looks
 from services import invoice_pdf_service as pdf
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 FIRM, CLIENT, OTHER, PRACTICE = "firm-1", "client-1", "client-2", "client-own"
 USER = {"id": "user-1", "auth_user_id": "auth-1", "firm_id": FIRM, "email": "partner@gupta-ca.test", "role": "Partner"}
@@ -211,7 +212,6 @@ def test_the_mail_opens_with_the_clients_own_words_and_a_gap_gives_way_to_the_us
 
 
 def test_every_field_the_screen_offers_is_one_the_send_fills():
-    from routers import sales_invoices
-    source = open(sales_invoices.__file__, encoding="utf-8").read()
+    source = seams.source("sales_invoices")
     call = source[source.index("opening = wording_of("):source.index("success, provider_id = send_invoice_to_customer(")]
     assert {name for name in rule.MAIL_FIELDS if f'"{name}":' in call} == set(rule.MAIL_FIELDS)

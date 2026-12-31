@@ -230,9 +230,8 @@ def test_the_floor_rule_lives_in_one_place():
     """MOVED, not copied. /statutory-position had it and was the only place
     that did; create_run needed the same rule, and two implementations of one
     statutory floor drift."""
-    import inspect
-    import routers.payroll as pr
-    src = inspect.getsource(pr)
+    from tests import seams
+    src = seams.source("payroll")
     assert src.count("payroll_admin_charge(") == 2, \
         "create_run and statutory_position, both through the shared helper"
     assert "admin_minimum_paise" not in src, \
@@ -254,6 +253,6 @@ def test_the_floor_is_applied_to_the_run_not_to_a_payslip():
     """It is per ESTABLISHMENT. Applying it inside _compute_pf would charge
     ₹500 per member."""
     import inspect
-    import routers.payroll as pr
-    assert "payroll_admin_charge" not in inspect.getsource(pr._compute_pf)
+    from services.payroll import contributions
+    assert "payroll_admin_charge" not in inspect.getsource(contributions._compute_pf)
     assert "payroll_admin_charge" in create_path_source()

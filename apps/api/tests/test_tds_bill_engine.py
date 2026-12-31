@@ -7,6 +7,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
@@ -34,7 +35,7 @@ def _vendor(db, section, pan="ABCCD1234E", applicable=True):
 
 
 def _bill(db, vendor_id, rate, no):
-    return pb.create_purchase_bill(PurchaseBillIn(
+    return bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vendor_id, bill_date="2025-06-10", bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=rate, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)["data"]

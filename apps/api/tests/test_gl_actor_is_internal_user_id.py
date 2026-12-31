@@ -33,6 +33,8 @@ import pathlib
 import pytest
 
 import routers.banking as rb
+from services.banking import bank_scope, entry_desk
+from tests import seams
 import routers.accounting as ra
 
 
@@ -57,11 +59,11 @@ def captured(monkeypatch):
     # Both endpoints short-circuit to a mock response when there is no DB, so
     # the fake has to be truthy — the assertion is about what the ROUTER
     # passes on, not about anything the service does with it.
-    monkeypatch.setattr(rb, "_db", lambda: object())
-    monkeypatch.setattr(rb, "_assert_txn_scope", lambda *a, **k: "client-1")
+    seams.put(monkeypatch, "banking", "_db", lambda: object())
+    monkeypatch.setattr(bank_scope, "_assert_txn_scope", lambda *a, **k: "client-1")
     monkeypatch.setattr(ra, "_prod_db", lambda: object())
     monkeypatch.setattr(ra, "_assert_draft_scope", lambda *a, **k: None)
-    monkeypatch.setattr(rb.bank_entry_service, "pass_entry", lambda *a, **kw: {**_capture(**kw), "status": "passed"})
+    monkeypatch.setattr(entry_desk.bank_entry_service, "pass_entry", lambda *a, **kw: {**_capture(**kw), "status": "passed"})
     monkeypatch.setattr(ra.journal_posting_service, "post_draft", _capture)
     return seen
 
@@ -120,7 +122,7 @@ def _is_auth_user_id(node: ast.AST) -> bool:
 def _gl_calls_passing_the_auth_id():
     out = []
     for path in sorted(_ROUTERS.glob("*.py")):
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(seams.text(path), filename=str(path))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
                 continue
@@ -138,7 +140,7 @@ def test_the_ast_sweep_actually_finds_the_gl_calls():
     """A sweep matching nothing would pass the test below vacuously."""
     found = 0
     for path in sorted(_ROUTERS.glob("*.py")):
-        tree = ast.parse(path.read_text(), filename=str(path))
+        tree = ast.parse(seams.text(path), filename=str(path))
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
                     and isinstance(node.func.value, ast.Name) \

@@ -9,7 +9,7 @@
 //     recorded, and a deduction that is a catch-up on the year's aggregate.
 //
 //     Every one of those has been computed on every foreign-supplier bill since
-//     the register was written. routers/purchase_bills.py returns them —
+//     the register was written. services/purchase_bills returns them —
 //     `{...bill, tds_register: {...}}` — and this page read `result.success`
 //     and nothing else. Five gap codes, computed and thrown away, on every
 //     bill (PUR-14).

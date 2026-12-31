@@ -43,6 +43,8 @@ import pytest
 
 from domain.payroll import identity as ident
 import routers.payroll as pr
+from services.payroll import client_payroll, fund_returns, salary_statement
+from tests import seams
 from tests.payroll_create_path import create_path_source
 from tests import stores
 
@@ -109,7 +111,7 @@ def test_the_ecr_endpoint_does_not_fold_identity_gaps_into_problems():
     `bool(members) and not problems`, so an identity gap appended to problems
     would silently withhold a correct return."""
     import inspect
-    src = inspect.getsource(pr.run_ecr)
+    src = inspect.getsource(fund_returns.run_ecr)
     assert "identity_gaps" in src
     assert "ecr.problems.append" not in src
     assert "problems.extend(estab_gaps)" not in src
@@ -176,7 +178,7 @@ def test_the_24q_assembly_pushes_those_problems_onto_the_source():
     and the CSV working paper could share it, and which would not have noticed
     if the line had been kept and neutered.
     """
-    src, _months, deductor = pr._assemble_24q_source(
+    src, _months, deductor = salary_statement._assemble_24q_source(
         _Db24Q(), {"firm_id": "F", "id": "u"}, "CLI", "2026-27", "Q1")
     assert any("TAN" in p and "s.397(1)" in p for p in src.problems), (
         "a client with no TAN recorded must make the quarter NOT ready")
@@ -268,7 +270,7 @@ USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
 
 @pytest.fixture()
 def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     stores.CLIENT_STATUTORY_IDENTITY.clear()
     stores.CLIENT_PT_REGISTRATIONS.clear()
     yield
@@ -365,9 +367,9 @@ def test_deleting_a_registration_puts_the_state_back_into_the_gaps(mock_mode):
     from models.payroll import PTRegistrationIn
     pr.put_pt_registration(
         PTRegistrationIn(client_id=CLIENT, state="MH", ptrc_number="27123456789P"), USER)
-    _, regs = pr._read_statutory_identity(stores.CURRENT, "f1", CLIENT)
+    _, regs = client_payroll._read_statutory_identity(stores.CURRENT, "f1", CLIENT)
     assert ident.pt_registration_gaps({"MH"}, regs) == []
 
     pr.delete_pt_registration(client_id=CLIENT, state="MH", current_user=USER)
-    _, regs = pr._read_statutory_identity(stores.CURRENT, "f1", CLIENT)
+    _, regs = client_payroll._read_statutory_identity(stores.CURRENT, "f1", CLIENT)
     assert len(ident.pt_registration_gaps({"MH"}, regs)) == 1

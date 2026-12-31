@@ -36,8 +36,9 @@ def _client_for(app: FastAPI, user: dict) -> TestClient:
 @pytest.fixture
 def payroll_app(monkeypatch):
     import routers.payroll as payroll_mod
+    from tests import seams
     db = FakeDB()
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     app = FastAPI()
     app.include_router(payroll_mod.router)
     return app, db
@@ -72,8 +73,8 @@ def test_finalize_run_own_firm_succeeds(payroll_app, monkeypatch):
     # tests/test_an_unverified_tax_year_is_a_payroll_gap.py). The registry's state
     # is held fixed so this keeps meaning "a Partner of the owning firm can
     # finalise" on the day a year is verified and again the next April.
-    import routers.payroll as payroll_mod
-    monkeypatch.setattr(payroll_mod, "income_tax_rate_gap", lambda fy: None)
+    from tests import seams
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
     run = db.seed("payroll_runs", {
         "firm_id": "F1", "client_id": "C1", "status": "draft",
         "total_gross_paise": 100000_00, "month": "2026-06",
@@ -189,8 +190,8 @@ def test_get_gstr9_own_firm_succeeds(gst_app):
 
 def test_save_gstr9_cannot_overwrite_another_firms_draft(gst_app, monkeypatch):
     app, db = gst_app
-    import routers.gst_workspace as gst_mod
-    monkeypatch.setattr(gst_mod.period_validation_service, "validate_posting_date", lambda *a, **k: None)
+    from services.gst_workspace import annual_desk
+    monkeypatch.setattr(annual_desk.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     existing = db.seed("gstr1_returns", {
         "firm_id": "F1", "client_id": "C1", "financial_year": "2025-26",
         "return_type": "gstr9", "payload_json": {"secret": "F1's real draft"},

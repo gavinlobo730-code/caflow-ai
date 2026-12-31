@@ -19,6 +19,8 @@ from fastapi import BackgroundTasks, HTTPException
 from pydantic import ValidationError
 
 import routers.payroll as payroll
+from services.payroll import attendance_sheet, run_release
+from tests import seams
 import routers.portal_employee as portal
 import services.payslip_email_service as svc
 from domain.payroll import payslip_email as rule
@@ -157,7 +159,7 @@ def test_the_release_never_fails_over_a_mail(world, monkeypatch):
 
 
 def test_the_release_route_hands_the_run_to_the_background(monkeypatch):
-    source = __import__("inspect").getsource(payroll.finalize_run)
+    source = __import__("inspect").getsource(run_release.finalize_run)
     assert "background.add_task(payslip_email_service.announce_release, firm_id, run_id)" in source
     params = __import__("inspect").signature(payroll.finalize_run).parameters
     assert params["background"].default is None and "BackgroundTasks" in str(params["background"].annotation)
@@ -177,8 +179,8 @@ def test_a_queued_mail_is_asked_about_again_before_it_goes(world):
 def test_the_routes_answer_for_a_run_in_reach_and_record_who_looked(world, monkeypatch):
     seen = []
     stores.serve(world.db, monkeypatch)
-    monkeypatch.setattr(payroll, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(payroll.personal_data_access, "record", lambda user, **k: seen.append(k["route"]))
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.personal_data_access, "record", lambda user, **k: seen.append(k["route"]))
     assert payroll.payslip_emails(RUN, current_user=WRITER)["data"]["to_send"] == 2
     assert payroll.send_payslip_emails(RUN, current_user=WRITER)["data"]["counts"][rule.EMAILED] == 2
     assert seen == ["/api/payroll/runs/{run_id}/payslip-emails"] * 2

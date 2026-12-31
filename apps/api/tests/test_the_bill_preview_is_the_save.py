@@ -24,6 +24,7 @@ WHY THIS IS A TEST AND NOT A COMMENT
 import pytest
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 from models.invoices import PurchaseBillIn, PrintedFiguresIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
@@ -71,7 +72,7 @@ def _preview(vendor_id, rate_paise, bill_date="2025-06-10"):
 
 
 def _save(vendor_id, rate_paise, bill_no, bill_date="2025-06-10"):
-    return pb.create_purchase_bill(_payload(vendor_id, rate_paise, bill_no, bill_date), CALLER)["data"]
+    return bill_creation.create_purchase_bill(_payload(vendor_id, rate_paise, bill_no, bill_date), CALLER)["data"]
 
 
 def _assert_agrees(preview: dict, saved: dict):
@@ -90,7 +91,7 @@ def test_the_suppliers_own_figures_are_previewed_and_saved_alike(monkeypatch):
     said = {"cgst_paise": 9011, "sgst_paise": 9010, "total_paise": 118200} if _preview(v, 1_001_19)["cgst_paise"] else {"igst_paise": 18022, "total_paise": 118200}
     bill = _payload(v, 1_001_19, "P1").model_copy(update={"printed": PrintedFiguresIn(**said)})
     preview = pb.preview_purchase_bill_tds(bill, None, CALLER)["data"]
-    saved = pb.create_purchase_bill(bill, CALLER)["data"]
+    saved = bill_creation.create_purchase_bill(bill, CALLER)["data"]
     _assert_agrees(preview, saved)
     for field in ("cgst_paise", "sgst_paise", "igst_paise", "round_off_paise", "tax_as_printed"):
         assert preview[field] == saved[field], field
@@ -222,7 +223,7 @@ def test_an_unknown_section_is_refused_in_the_preview_as_it_is_on_save(monkeypat
     with pytest.raises(HTTPException) as preview_err:
         pb.preview_purchase_bill_tds(_payload(v, 60_000_00), None, CALLER)
     with pytest.raises(HTTPException) as save_err:
-        pb.create_purchase_bill(_payload(v, 60_000_00, "B1"), CALLER)
+        bill_creation.create_purchase_bill(_payload(v, 60_000_00, "B1"), CALLER)
     assert preview_err.value.status_code == save_err.value.status_code == 422
     assert str(preview_err.value.detail) == str(save_err.value.detail), (
         "the preview must refuse with the SAME sentence the save refuses with, "

@@ -29,7 +29,7 @@ from domain.reporting.cash_flow import CashFlowFacts
 from domain.reporting.earnings_per_share import ShareFacts, one_year
 from domain.tds.interest import interest_on_late_deposit
 from domain.tds.vocabulary import act_for_date
-from routers.payroll import _compute_pf
+from services.payroll.contributions import _compute_pf
 
 REPO = Path(__file__).resolve().parents[3]
 SOURCES = REPO / "docs/compliance/sources"

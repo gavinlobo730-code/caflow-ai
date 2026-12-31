@@ -283,7 +283,7 @@ UNFIXED: dict[str, str] = {}
 # `test_a_recurring_bill_is_a_template_the_firm_owns.py` asserts the update's
 # field set is a SUBSET of the create INSERT's, whose columns ARE verified
 # against the real schema here.
-# 449 -> 450 (GST-20). `routers/gst_workspace._existing_return` takes the TABLE
+# 449 -> 450 (GST-20). `services/gst_workspace/return_desk._existing_return` takes the TABLE
 # as a parameter, because one implementation serves both `gstr1_returns` and
 # `gstr3b_returns` — and a dynamic table makes every filter on that chain
 # invisible here, one unreadable reference per call. Migration 390 narrowed both

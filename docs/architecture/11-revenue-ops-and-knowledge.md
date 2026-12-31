@@ -330,7 +330,7 @@ has (POST-A-532). The cap is lifted, and what stands at the payroll doors is G1.
 
 - `internal_client_service.assert_practice_payroll_is_the_partners()` is called at every
   payroll door that asks whether payroll is switched on for a client, and at the door that
-  switches it on (`apps/api/routers/payroll.py`), BEFORE the switch is asked, so a
+  switches it on (`apps/api/services/payroll/client_payroll.py`), BEFORE the switch is asked, so a
   non-Partner is not told whether the practice runs a payroll. The answer is G1's: 404, in
   the words used for a client that does not exist.
 - It is the third of three layers, and it is asked by name because of what is behind these
@@ -353,7 +353,7 @@ has (POST-A-532). The cap is lifted, and what stands at the payroll doors is G1.
   the whole firm. Once the practice could have employees, that put a Partner's own
   colleagues among their clients' employees, under a client name the screens cannot show
   (every client picker leaves the practice out). Each of those lists now goes through one
-  helper in `apps/api/routers/payroll.py`, the assignment narrowing and then G2, and a test
+  helper in `apps/api/services/payroll/payroll_scope.py`, the assignment narrowing and then G2, and a test
   fails a list that narrows by assignment alone. The practice's payroll is reached by NAMING
   the practice, from My practice.
 - **Three lists have a door for the practice, and only for a Partner who names it.** Each is

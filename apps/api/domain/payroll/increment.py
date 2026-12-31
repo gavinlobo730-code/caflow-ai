@@ -5,7 +5,7 @@ provident fund and gratuity. So every head rises in the proportion the whole pay
 whole rupee, and what rounding leaves over goes on the special allowance, the head a salary is balanced on (`salary_structure`). A Partner who wants another
 split records the revision in payroll themselves; nothing here decides it for them.
 
-FROM WHEN. A month is paid at the pay in force on its first day (`routers/payroll._salary_in_force`), so an increment from the middle of a month is first paid
+FROM WHEN. A month is paid at the pay in force on its first day (`services/payroll/pay_revisions._salary_in_force`), so an increment from the middle of a month is first paid
 in the next one, and what is owed for the days before is arrears. Months already released keep what they were paid. Arrears are paid in a later run as a
 one-time earning: that is where the product already asks how much of it is basic and dearness allowance.
 """

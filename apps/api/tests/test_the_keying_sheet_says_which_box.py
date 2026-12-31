@@ -266,11 +266,12 @@ def test_an_entity_has_its_heads_too():
 
 def _computation(**kw):
     import routers.income_tax as it
+    from models import income_tax_requests
     caller = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1",
               "email": "ca@f.test", "role": "Partner"}
     body = {"fy": "2025-26", "use_new_regime": False}
     body.update(kw)
-    return it.compute_itr(it.ComputeITRRequest(**body), caller)["data"]
+    return it.compute_itr(income_tax_requests.ComputeITRRequest(**body), caller)["data"]
 
 
 def test_the_sheet_places_what_the_computation_computed():

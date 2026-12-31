@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from models.banking import MatchingRuleIn
-from routers.banking import _RULE_KEYS_OMITTED_WHEN_NOT_STATED, _rule_fields
+from services.banking.rule_desk import _RULE_KEYS_OMITTED_WHEN_NOT_STATED, _rule_fields
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 

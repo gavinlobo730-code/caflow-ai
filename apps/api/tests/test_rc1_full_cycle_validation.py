@@ -20,6 +20,7 @@ import routers.sales_invoices as si
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_payments as pp
 import routers.vendors as ve
 import routers.customers as cu
@@ -130,7 +131,7 @@ def test_rc1_full_business_cycle_reconciles(monkeypatch):
     _assert_tb_balanced(db); _assert_bs_identity(db)
 
     # 4) Purchase bill ₹40,000 + 18% = ₹47,200 (no TDS)
-    bres = pb.create_purchase_bill(PurchaseBillIn(
+    bres = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-06", bill_no="BILL-1",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="mat", rate_paise=4_00000, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)

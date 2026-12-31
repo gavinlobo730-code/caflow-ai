@@ -34,6 +34,7 @@ import pytest
 from pydantic import ValidationError
 
 import routers.income_tax as it
+from models import income_tax_requests
 from domain.income_tax.presumptive import (
     ELIGIBLE_44ADA_ASSESSEES, ELIGIBLE_PRESUMPTIVE_ASSESSEES,
     compute_44ad, compute_44ada, compute_44ae,
@@ -87,7 +88,7 @@ def test_44ae_is_not_gated_on_the_assessee():
     r = compute_44ae(fy=FY, vehicles=[GoodsCarriage(gross_vehicle_weight_kg=16_500,
                                                     months_owned=12)])
     assert r.eligible is True
-    assert "assessee_kind" not in it.Compute44AERequest.model_fields
+    assert "assessee_kind" not in income_tax_requests.Compute44AERequest.model_fields
 
 
 def test_the_eligible_sets_are_the_intersection_and_say_so():
@@ -137,7 +138,7 @@ def test_the_assessee_caveat_is_dropped_once_the_assessee_is_stated():
 # ── the door ──────────────────────────────────────────────────────────────────
 
 def test_the_two_endpoints_that_decide_on_it_require_it():
-    for model in (it.Compute44ADRequest, it.Compute44ADARequest):
+    for model in (income_tax_requests.Compute44ADRequest, income_tax_requests.Compute44ADARequest):
         assert model.model_fields["assessee_kind"].is_required(), (
             f"{model.__name__} must not let a caller omit the assessee — an "
             f"optional field puts the silent 'eligible' back")
@@ -145,17 +146,17 @@ def test_the_two_endpoints_that_decide_on_it_require_it():
 
 def test_an_unknown_assessee_kind_is_refused_at_the_door():
     with pytest.raises(ValidationError):
-        it.Compute44ADRequest(fy=FY, assessee_kind="club", turnover_paise=CRORE)
+        income_tax_requests.Compute44ADRequest(fy=FY, assessee_kind="club", turnover_paise=CRORE)
 
 
 @pytest.mark.parametrize("kind", ["trust", "cooperative_society"])
 def test_a_trust_and_a_co_operative_society_are_assessees_the_scheme_does_not_reach(kind):
-    res = it.compute_presumptive_44ad(it.Compute44ADRequest(fy=FY, assessee_kind=kind, turnover_paise=CRORE), CALLER)
+    res = it.compute_presumptive_44ad(income_tax_requests.Compute44ADRequest(fy=FY, assessee_kind=kind, turnover_paise=CRORE), CALLER)
     assert res["data"]["eligible"] is False and any("§44AD reaches" in x for x in res["data"]["reasons"])
 
 
 def test_the_endpoint_carries_the_refusal_through():
-    res = it.compute_presumptive_44ad(it.Compute44ADRequest(
+    res = it.compute_presumptive_44ad(income_tax_requests.Compute44ADRequest(
         fy=FY, assessee_kind="domestic_company", turnover_paise=CRORE), CALLER)
     assert res["success"] is True
     assert res["data"]["eligible"] is False

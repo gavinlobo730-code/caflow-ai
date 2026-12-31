@@ -68,20 +68,20 @@ def _emp(**kw):
 
 
 def test_a_slip_after_the_birthday_month_carries_no_pension_share_and_with_deferral_it_does():
-    from routers import payroll
-    after, _ = payroll._pf_for_slip(_emp(), 15_000_00, "2026-27", 8)        # August 2026
+    from services.payroll import contributions
+    after, _ = contributions._pf_for_slip(_emp(), 15_000_00, "2026-27", 8)        # August 2026
     assert after["employer_eps"] == 0 and after["employer"] > 0 and after["employer_epf"] == after["employer"]
-    kept, _ = payroll._pf_for_slip(_emp(eps_deferred_to_60=True), 15_000_00, "2026-27", 8)
+    kept, _ = contributions._pf_for_slip(_emp(eps_deferred_to_60=True), 15_000_00, "2026-27", 8)
     assert kept["employer_eps"] > 0
-    june, _ = payroll._pf_for_slip(_emp(), 15_000_00, "2026-27", 6)         # the birthday month: in full, as before
+    june, _ = contributions._pf_for_slip(_emp(), 15_000_00, "2026-27", 6)         # the birthday month: in full, as before
     assert june["employer_eps"] > 0
-    before, _ = payroll._pf_for_slip(_emp(), 15_000_00, "2026-27", 5)
+    before, _ = contributions._pf_for_slip(_emp(), 15_000_00, "2026-27", 5)
     assert before["employer_eps"] == june["employer_eps"]
 
 
 def test_the_run_names_the_birthday_month_once_per_member():
-    from routers import payroll
-    gaps = payroll._pension_age_gaps([_emp(), _emp(id="E2", name="Asha", date_of_birth="1990-01-01"),
+    from services.payroll import contributions
+    gaps = contributions._pension_age_gaps([_emp(), _emp(id="E2", name="Asha", date_of_birth="1990-01-01"),
                                       _emp(id="E3", name="Not in PF", pf_applicable=False)], "2026-06")
     assert len(gaps) == 1 and gaps[0].startswith("Ravi: ") and "turns 58" in gaps[0]
-    assert payroll._pension_age_gaps([_emp()], "2026-07") == []
+    assert contributions._pension_age_gaps([_emp()], "2026-07") == []

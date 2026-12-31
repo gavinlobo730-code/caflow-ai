@@ -16,6 +16,7 @@ from models.invoices import (
     PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn, SalesInvoiceUpdateIn,
 )
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-MC3"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -136,7 +137,7 @@ def test_foreign_purchase_cycle_gl_balances_in_base(monkeypatch):
     cu, si, rc, pb, pp, ve, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI", name="US Vendor", state_code="27"), CALLER)["data"]
 
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend["id"], bill_date="2025-06-01", bill_no="USB-1",
         currency="USD", exchange_rate="83.5",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Imported service", rate_paise=100000,

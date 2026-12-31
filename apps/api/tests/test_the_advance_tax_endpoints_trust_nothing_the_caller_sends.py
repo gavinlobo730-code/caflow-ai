@@ -31,8 +31,9 @@ def _client_for(app: FastAPI, user: dict) -> TestClient:
 @pytest.fixture
 def at_app(monkeypatch):
     import routers.income_tax as income_tax_mod
+    from tests import seams
     db = FakeDB()
-    monkeypatch.setattr(income_tax_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     app = FastAPI()
     app.include_router(income_tax_mod.router)
     return app, db

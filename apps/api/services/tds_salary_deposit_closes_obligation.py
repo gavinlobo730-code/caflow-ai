@@ -80,7 +80,7 @@ from services.tds_deposit_closes_obligation import closed_on
 COMPLIANCE_TYPE = "Payroll"
 OBLIGATION_TYPE = "TDS_SALARY_DEPOSIT"
 
-#: The run statuses whose slips are final (`routers/payroll._finalised_run_inputs`; the ESI closer reads the same).
+#: The run statuses whose slips are final (`services/payroll/fund_returns._finalised_run_inputs`; the ESI closer reads the same).
 FINAL_RUN_STATUSES = ("finalized", "paid")
 
 _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

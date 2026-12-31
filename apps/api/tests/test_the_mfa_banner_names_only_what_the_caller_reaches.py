@@ -29,6 +29,7 @@ from fastapi.testclient import TestClient
 from core.auth import get_current_user
 from domain.firm.mfa_locked_areas import CLIENT_DATA_AREA, MFA_LOCKED_AREAS, locked_areas_for, locked_sentence
 from routers.security_policy import router as security_router
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 MAIN = (API / "main.py").read_text(encoding="utf-8")
@@ -61,7 +62,7 @@ def test_every_router_behind_the_guard_is_named_and_nothing_else_is():
 
 @pytest.mark.parametrize("label,module,resource,action", MFA_LOCKED_AREAS)
 def test_each_area_names_a_permission_its_router_asks(label, module, resource, action):
-    source = (API / "routers" / f"{module}.py").read_text(encoding="utf-8")
+    source = seams.text(API / "routers" / f"{module}.py")
     asked = set(re.findall(r'rbac\("(\w+)",\s*"(\w+)"\)', source))
     assert (resource, action) in asked, f"{label}: routers/{module}.py never asks {resource}:{action}"
 

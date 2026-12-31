@@ -24,7 +24,7 @@ from datetime import date
 import pytest
 
 from domain.payroll import wage_base
-from routers.payroll import _compute_slip
+from services.payroll.slip_engine import _compute_slip
 
 
 # ── the domain function ──────────────────────────────────────────────────────
@@ -343,7 +343,7 @@ def test_the_payroll_route_passes_the_section_6_base():
     """The defect was at the CALL SITE, so assert the call site, not only the
     function: routers/payroll.py::_pf_wage_base folds five components into the
     s.2(88) figure and must hand s.6 its own."""
-    from routers.payroll import _pf_wage_base
+    from services.payroll.contributions import _pf_wage_base
 
     r = _pf_wage_base(basic_paise=10_000_00, da_paise=0, hra_paise=0, lta_paise=0,
                       medical_paise=2_000_00, special_allowance_paise=3_000_00,

@@ -12,7 +12,8 @@ import pytest
 
 from domain.payroll import esi_disability as ed
 from domain.payroll.statutory import RATES_BY_FY
-from routers import payroll
+from tests import seams
+from services.payroll import contributions, slip_engine
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "labour-codes"
 FY = "2026-27"
@@ -28,7 +29,7 @@ def _emp(**kw):
 
 
 def _slip(emp, month=11, **kw):
-    return payroll._compute_slip(emp, fy=FY, pt_month=month, **kw)
+    return slip_engine._compute_slip(emp, fy=FY, pt_month=month, **kw)
 
 
 # ── the texts ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -82,7 +83,7 @@ def test_an_employee_not_in_esi_is_not_brought_in_by_the_record():
 # ── what the run says ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _gap(emp, slip, earlier=False, fy=FY, month=11):
-    return payroll._esi_higher_limit_gap(emp, slip, earlier, fy, month)
+    return contributions._esi_higher_limit_gap(emp, slip, earlier, fy, month)
 
 
 def test_the_run_names_the_person_only_the_higher_limit_keeps_in():
@@ -109,15 +110,15 @@ def test_it_is_said_once_a_contribution_period_and_not_of_a_month_before_the_cod
 
 
 def test_the_draft_and_the_release_both_ask_it():
-    src = Path(payroll.__file__).read_text(encoding="utf-8")
+    src = seams.joined("payroll")
     assert src.count("gaps.extend(_esi_higher_limit_gap(") == 2
     assert '"esi_applicable, esi_disability_relief_from, person_with_disability, lwf_left_out_as")' in src, "the release reads the recorded fact"
 
 
 def test_a_one_off_payment_is_judged_against_the_persons_own_limit():
     slip = {"pf_wages_rule_applied": True, "esi_employee_paise": 1, "pf_wages_paise": 24_000_00}
-    assert payroll._esi_one_off_gap(_emp(person_with_disability=True), slip, False, FY) == []
-    assert len(payroll._esi_one_off_gap(_emp(), slip, False, FY)) == 1
+    assert contributions._esi_one_off_gap(_emp(person_with_disability=True), slip, False, FY) == []
+    assert len(contributions._esi_one_off_gap(_emp(), slip, False, FY)) == 1
 
 
 # ── recording it ─────────────────────────────────────────────────────────────────────────────────────────────────────────────

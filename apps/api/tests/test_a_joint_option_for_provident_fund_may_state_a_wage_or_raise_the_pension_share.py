@@ -18,7 +18,7 @@ from fastapi import HTTPException
 
 from domain.payroll import ecr, pf_terms as T
 from domain.payroll.statutory import pf_rates_for_month
-from routers import payroll as P
+from services.payroll import contributions, pay_revisions, slip_engine
 from routers import payroll_pf_terms as doors
 from services import pf_terms_service as service
 from tests.e2e_harness import FakeDB, wire_e2e
@@ -49,7 +49,7 @@ def _emp(terms=T.NONE, **over):
 
 
 def _slip(emp, month=10):
-    return P._compute_slip(emp, None, fy=FY, pt_month=month)
+    return slip_engine._compute_slip(emp, None, fy=FY, pt_month=month)
 
 
 def _pf(slip):
@@ -95,7 +95,7 @@ def test_the_return_declares_what_was_paid(terms, line):
 
 def test_an_ordinary_share_is_never_read_as_higher_pension():
     for rupees in range(15_000, 26_000, 37):
-        share = P._to_nearest_rupee(rupees * 100 * 833 // 10_000) // 100
+        share = contributions._to_nearest_rupee(rupees * 100 * 833 // 10_000) // 100
         assert not T.is_on_higher_wages(share, rupees, eps_rate_bps=833), rupees
 
 
@@ -148,4 +148,4 @@ def test_what_cannot_be_is_refused_in_words(world, over, employee, said):
 def test_every_reader_of_the_months_own_items_gets_the_terms(world):
     _keep(agreed_wage_paise=40_000_00)
     import inspect
-    assert "put_pf_terms_on_all" in inspect.getsource(P._with_the_months_own_items)
+    assert "put_pf_terms_on_all" in inspect.getsource(pay_revisions._with_the_months_own_items)

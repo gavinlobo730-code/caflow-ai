@@ -26,6 +26,7 @@ from fastapi import HTTPException
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_credit_notes as pcn
 import routers.sales_debit_notes as sdn
 import routers.sales_invoices as si
@@ -115,7 +116,7 @@ def _issued_invoice(db) -> str:
 
 
 def _received_bill(db) -> str:
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND-CLI", bill_date="2025-06-01", bill_no="BILL-1",
         lines=[PurchaseBillLineIn(description="aerated water", quantity=QTY, rate_paise=RATE, gst_rate_percent=18.0,
                                   service_catalogue_id="SVC-CLI", cess_rate_bps=1_200, cess_specific_paise_per_unit=400)]), CALLER)

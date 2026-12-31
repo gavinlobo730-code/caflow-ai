@@ -85,7 +85,7 @@ def _rows(db, table):
 def _vendor_bill(m, total, no, *, currency=None, rate=None):
     vendor = m["ve"].create_vendor(VendorIn(client_id="CLI", name=f"Supplier {no}", state_code="27"), CALLER)["data"]
     extra = {"currency": currency, "exchange_rate": rate} if currency else {}
-    bill = m["pb"].create_purchase_bill(PurchaseBillIn(
+    bill = m["pb"].create_purchase_bill_keyed(PurchaseBillIn(
         client_id="CLI", vendor_id=vendor["id"], bill_date="2026-06-01", bill_no=no, **extra,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=total, quantity=1,
                                   gst_rate_percent=0.0)]), CALLER)["data"]
@@ -134,7 +134,7 @@ def test_a_rupee_payment_against_one_bill_whose_answer_was_lost_is_answered_from
 def test_a_rupee_payment_across_several_bills_whose_answer_was_lost_names_its_allocations(book):
     db, m = book
     vendor, first = _vendor_bill(m, 300_000, "B-2")
-    second = m["pb"].create_purchase_bill(PurchaseBillIn(
+    second = m["pb"].create_purchase_bill_keyed(PurchaseBillIn(
         client_id="CLI", vendor_id=vendor["id"], bill_date="2026-06-02", bill_no="B-3",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=200_000, quantity=1, gst_rate_percent=0.0)]),
         CALLER)["data"]

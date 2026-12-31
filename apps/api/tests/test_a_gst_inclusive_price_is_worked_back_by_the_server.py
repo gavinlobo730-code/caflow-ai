@@ -29,6 +29,7 @@ from fastapi import HTTPException
 from domain.sales import inclusive_price as ip
 from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from models import sales_invoice_requests
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -212,7 +213,7 @@ def test_the_line_the_invoice_stores_at_the_answered_rate_is_the_line_the_answer
 def _route(monkeypatch, **kw):
     si, db = _setup(monkeypatch)
     before = {name: len(db.rows(name)) for name in ("client_sales_invoices", "client_sales_invoice_lines", "journal_entries")}
-    body = si.InclusiveRateIn(**{**dict(client_id="CLI", inclusive_paise=1_180_000, basis="line", quantity=1, gst_rate_bps=1800), **kw})
+    body = sales_invoice_requests.InclusiveRateIn(**{**dict(client_id="CLI", inclusive_paise=1_180_000, basis="line", quantity=1, gst_rate_bps=1800), **kw})
     try:
         return si.inclusive_rate(body, CALLER), db, before
     finally:
@@ -236,14 +237,16 @@ def test_the_route_refuses_in_the_rules_own_sentence(monkeypatch):
 
 def test_the_route_asks_whose_client_it_is_before_it_answers(monkeypatch):
     import routers.sales_invoices as si
+    from models import sales_invoice_requests
+    from tests import seams
     seen = []
 
     def refuse(user, client_id):
         seen.append(client_id)
         raise HTTPException(status_code=404, detail="Client not found")
 
-    monkeypatch.setattr(si, "assert_client_access", refuse)
-    body = si.InclusiveRateIn(client_id="SOMEBODY-ELSES", inclusive_paise=1_180_000, basis="line", gst_rate_bps=1800)
+    seams.put(monkeypatch, "sales_invoices", "assert_client_access", refuse)
+    body = sales_invoice_requests.InclusiveRateIn(client_id="SOMEBODY-ELSES", inclusive_paise=1_180_000, basis="line", gst_rate_bps=1800)
     with pytest.raises(HTTPException) as refused:
         si.inclusive_rate(body, CALLER)
     assert refused.value.status_code == 404 and seen == ["SOMEBODY-ELSES"]

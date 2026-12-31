@@ -24,8 +24,11 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
+from services.gst_workspace import gstr3b_desk
 from domain.gst import credit_ledger as cl
 from domain.gst.credit_ledger import CreditBalance
+from tests import seams
 from tests.e2e_harness import FakeDB, wire_e2e
 
 REPO = Path(__file__).resolve().parents[3]
@@ -74,7 +77,7 @@ def _save(period="062026", credit_ledger=None, **over):
     if credit_ledger is not None:
         body["credit_ledger"] = credit_ledger
     body.update(over)
-    return gw.save_gstr3b(gw.SaveGSTR3BRequest(**body), current_user=USER)
+    return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(**body), current_user=USER)
 
 
 def test_a_save_records_the_ten_columns_the_chain_reads(db):
@@ -144,9 +147,9 @@ def test_a_quarterly_registrations_return_is_dated_at_the_quarters_end(db):
             "payload_json": {}, "summary_json": {}, "tax_liability_paise": 0,
             "itc_claimed_paise": 0, "net_tax_paise": 0}
     with pytest.raises(HTTPException):                # a monthly end for a quarter
-        gw.save_gstr3b(gw.SaveGSTR3BRequest(
+        gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
             **body, credit_ledger=_block(period_end="2026-04-30")), current_user=USER)
-    ok = gw.save_gstr3b(gw.SaveGSTR3BRequest(
+    ok = gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
         **body, credit_ledger=_block(period_end="2026-06-30")), current_user=USER)
     assert ok["success"] is True
 
@@ -157,8 +160,7 @@ def test_recompute_rewrites_all_ten_columns_so_a_stale_closing_is_never_chained(
     """Source scan: `recompute_gstr3b`'s update is an inline literal (the column
     parser reads only literals) and has to carry every credit column, or a
     recomputed draft would chain the balance it had BEFORE it was recomputed."""
-    src = (REPO / "apps/api/routers/gst_workspace.py").read_text(encoding="utf-8")
-    body = src[src.index("def recompute_gstr3b"):]
+    body = seams.of(gw.recompute_gstr3b)
     update = body[body.index('.table("gstr3b_returns").update({'):]
     update = update[:update.index("}).eq(")]
     for col in TEN_COLUMNS:
@@ -177,7 +179,7 @@ def test_the_firm_level_save_is_the_servers_and_takes_the_block_whole():
     src = (WEB / "lib" / "data" / "gst.ts").read_text(encoding="utf-8")
     assert "export async function saveGSTR3BReturn" not in src, "the browser's own GSTR-3B save is back"
     assert '"/api/gst-workspace/gstr3b/build"' in src
-    keep = inspect.getsource(gw.build_and_keep_gstr3b)
+    keep = inspect.getsource(gstr3b_desk.build_and_keep_gstr3b)
     assert 'credit_ledger.statement_columns(data.get("credit_ledger"))' in keep
     assert "except credit_ledger.CreditLedgerError" in keep
 

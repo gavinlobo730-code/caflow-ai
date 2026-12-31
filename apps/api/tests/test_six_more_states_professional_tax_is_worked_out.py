@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 import routers.payroll as payroll
+from services.payroll import run_builder, slip_engine
 from domain import compliance_engine as ce
 from domain.payroll import handoff
 from domain.payroll import professional_tax as pt
@@ -90,7 +91,7 @@ def _year(state, *monthly_rs, start=0, bonus=None, **emp):
     months = MONTHS[start:]
     for n, month in enumerate(months):
         on, extra = _last(month), (bonus or {}).get(int(month[5:7]), 0) * 100
-        slip = payroll._compute_slip(
+        slip = slip_engine._compute_slip(
             {"id": "E1", "basic_paise": pay[start + n] * 100, "pt_applicable": True, "pt_state": state, **emp}, fy=FY, pt_month=on.month, pt_on=on,
             months_already_paid=n, gross_already_paid_paise=gross, months_employed_in_fy=len(months), pt_so_far=paid,
             one_time=Bundle(total_paise=extra, taxable_paise=extra, lines=({"kind": "bonus", "amount_paise": extra},)) if extra else None)
@@ -198,7 +199,7 @@ def test_a_year_that_cannot_be_read_is_said_and_the_month_is_still_taken(monkeyp
 def _run(monkeypatch, db, month):
     wire_e2e(monkeypatch, db, [payroll])
     db.seed("payroll_runs", {"id": "RUN", "firm_id": FIRM, "client_id": CLIENT, "month": month, "status": "draft"})
-    done = payroll._compute_and_store_slips(db, FIRM, CLIENT, month, "RUN")
+    done = run_builder._compute_and_store_slips(db, FIRM, CLIENT, month, "RUN")
     return {s["employee_id"]: s["pt_paise"] // 100 for s in db.rows("payroll_slips") if s["run_id"] == "RUN"}, done
 
 

@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 
 import core.permissions as permissions
 from core.permission_words import pair_words, refused_sentence
-import routers.banking as rb
+from tests import seams
 from main import app
 from routers.banking import router as banking_router
 from tests.test_bank_entry_service import _db, _line
@@ -97,7 +97,7 @@ def test_negative_control_with_read_allowed_the_request_is_not_refused_at_the_do
 @pytest.fixture
 def db(monkeypatch):
     fake = _db()
-    monkeypatch.setattr(rb, "_db", lambda: fake)
+    seams.put(monkeypatch, "banking", "_db", lambda: fake)
     return fake
 
 
@@ -164,7 +164,7 @@ def test_the_count_asks_whether_the_caller_may_see_this_client(db, monkeypatch):
         asked.append(client_id)
         raise HTTPException(status_code=403, detail="not your client")
 
-    monkeypatch.setattr(rb, "assert_client_access", refuse)
+    seams.put(monkeypatch, "banking", "assert_client_access", refuse)
     r = client.get("/api/banking/unmatched-count", params={"client_id": CLIENT}, headers=_h("Executive"))
     assert r.status_code == 403 and asked == [CLIENT], (r.status_code, asked)
     assert "unmatched" not in r.text

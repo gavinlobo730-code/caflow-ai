@@ -22,6 +22,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from tests import seams
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -40,7 +41,7 @@ def _silent_any(source: str) -> list[int]:
 
 @pytest.mark.parametrize("relative", CLEARED_FILES)
 def test_no_handler_in_a_triaged_file_is_silent(relative):
-    silent = _silent_any((API_ROOT / relative).read_text(encoding="utf-8"))
+    silent = _silent_any(seams.text(API_ROOT / relative))
     assert not silent, f"{relative} swallows an exception without a word at lines {silent}: report it or ask the question instead."
 
 
@@ -49,7 +50,7 @@ def test_every_report_in_these_files_has_its_own_literal_operation():
     from tests.test_a_swallowed_failure_on_a_money_path_is_reported_not_silent import MONEY_PATH_FILES, reporter_calls
     seen: dict[str, str] = {}
     for relative in dict.fromkeys(MONEY_PATH_FILES + EARLIER + CLEARED_FILES):
-        for call in reporter_calls((API_ROOT / relative).read_text(encoding="utf-8")):
+        for call in reporter_calls(seams.text(API_ROOT / relative)):
             ops = [k.value for k in call.keywords if k.arg == "operation" and isinstance(k.value, ast.Constant)]
             assert ops, f"{relative}:{call.lineno} has no literal operation"
             assert ops[0].value not in seen, f"{ops[0].value!r} at {seen[ops[0].value]} and {relative}:{call.lineno}"
@@ -73,14 +74,14 @@ def test_an_unreadable_base_date_is_reported_and_the_due_date_is_left_as_it_was(
 
 
 def test_the_sales_router_uses_the_credit_terms_rule():
-    import routers.sales_invoices as si
+    from services.sales_invoices import credit_terms
     d = {"credit_days": 15}
-    si._apply_credit_days_due_date(d, "2026-04-10")
+    credit_terms._apply_credit_days_due_date(d, "2026-04-10")
     assert d["due_date"] == "2026-04-25"
     d = {"due_date": "2026-05-10"}
-    si._apply_due_date_credit_days(d, "2026-04-10")
+    credit_terms._apply_due_date_credit_days(d, "2026-04-10")
     assert d["credit_days"] == 30
-    src = (API_ROOT / "routers" / "sales_invoices.py").read_text(encoding="utf-8")
+    src = seams.text(API_ROOT / "routers" / "sales_invoices.py")
     assert "from services.credit_terms import apply_credit_days_due_date" in src
 
 

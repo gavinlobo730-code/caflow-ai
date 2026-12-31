@@ -311,11 +311,11 @@ page filter would not have been a control.
 ### 5. No attendance row means everybody is paid a full month
 
 > **PARTLY FIXED, and the remaining half is deliberate.** The computation is
-> unchanged: `routers/payroll.py::_compute_slip` still defaults `working_days`
+> unchanged: `services/payroll/slip_engine.py::_compute_slip` still defaults `working_days`
 > and `days_present` to **26** and `lop_days` to **0**. What changed is that a
 > missing row is no longer indistinguishable from a confirmed one —
 > `attendance` is `None` when nothing was entered, the slip carries
-> `attendance_entered`, and `routers/payroll.py::_attendance_gap` returns a named
+> `attendance_entered`, and `services/payroll/slip_gaps.py::_attendance_gap` returns a named
 > gap per employee in the run's response.
 >
 > It **warns rather than blocks**, matching `_statutory_gaps` exactly, and that is
@@ -421,9 +421,9 @@ never a redesign: it was the wrong numbers, and every item was verified above.
 |---|---|---|
 | 1 | Employee master extended to everything the statutory outputs need, and one server-side bulk import: whole-file validation, whole-file refusal, idempotent on employee code | `domain/payroll/employee_import.py`; UAN and IFSC format checks in `domain/payroll/identity.py` |
 | 2 | Per-client establishment identity: EPF establishment code, ESIC employer code, LIN, the client's own TAN, PT registration | migration 325 (`client_statutory_identity`, `client_pt_registrations`) |
-| 3 | Attendance and LOP as a server-side contract with an explicit **not entered** | migrations 324 and 326; `domain/payroll/attendance.py`; `routers/payroll.py::_attendance_gap` |
+| 3 | Attendance and LOP as a server-side contract with an explicit **not entered** | migrations 324 and 326; `domain/payroll/attendance.py`; `services/payroll/slip_gaps.py::_attendance_gap` |
 | 4 | Firm-supplied statutory values | migration 327; `domain/payroll/firm_rates.py`; the `/settings/statutory-values` screen |
-| 5 | The defensible release: `statutory_gaps` rendered, and releasing over one needs a typed reason | `routers/payroll.py::_reason_for_releasing_with` and `finalize_run`; finalising is Partner-only (`payroll:finalize`) |
+| 5 | The defensible release: `statutory_gaps` rendered, and releasing over one needs a typed reason | `services/payroll/run_release.py::_reason_for_releasing_with` and `finalize_run`; finalising is Partner-only (`payroll:finalize`) |
 | 6 | Run-lifecycle correctness: accrual dated to the payroll month in IST, the employer's PF, EDLI, admin charge and ESI in their own expense head, an unreleased run recomputed or deleted, a reversal that puts a loan back | `services/phase2_journal_service.py::journal_for_payroll`; migrations 375 and 367; `POST /api/payroll/runs/{run_id}/recompute` and `DELETE` |
 | 7 | One-time and variable earnings: incentive, bonus, arrears, ex-gratia | `domain/payroll/one_time_earnings.py`; migration 331 |
 | 8 | Salary structures wired, so a named structure applies to an employee and a revision records the structure that produced it | `domain/payroll/salary_structure.py`; migration 330 |

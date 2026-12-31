@@ -17,7 +17,9 @@ import routers.banking as banking
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.payroll as pay
+from tests import seams
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_credit_notes as pcn
 import routers.recurring_invoices as rinv
 import routers.recurring_purchase_bills as rbill
@@ -90,7 +92,7 @@ def _invoice(db, lines=None, no: str = "INV-1") -> str:
 
 
 def _bill(db, lines=None, no: str = "B-1") -> str:
-    res = pb.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id="VEND1", bill_no=no, bill_date="2025-06-12",
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id="VEND1", bill_no=no, bill_date="2025-06-12",
                                                  lines=lines or [_bought(60_000_00, WORKS), _bought(25_000_00, SHOP), _bought(15_000_00, None)]), CALLER)
     pb.receive_purchase_bill(res["data"]["id"], CALLER)
     return res["data"]["id"]
@@ -223,7 +225,7 @@ def test_goods_sent_back_to_the_supplier_leave_nothing_with_the_department(stock
 def test_freight_in_the_cost_of_stock_leaves_the_ledger_and_the_department_it_was_booked_to(stocked):
     from services import landed_cost_service
     _bill(stocked, [_bought(50_00, SHOP, expense_account_id="ACC-FREIGHT")], no="LORRY-7")
-    res = pb.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id="VEND1", bill_no="B-1", bill_date="2025-06-12", lines=[_goods(PurchaseBillLineIn, 10, 100_00, WORKS)]), CALLER)
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id="VEND1", bill_no="B-1", bill_date="2025-06-12", lines=[_goods(PurchaseBillLineIn, 10, 100_00, WORKS)]), CALLER)
     landed_cost_service.add_charge(stocked, firm_id=FIRM, client_id=CLIENT, bill_id=res["data"]["id"], description="Freight inward", amount_paise=50_00, expense_account_id="ACC-FREIGHT",
                                    notes=None, actor_id="u-int", cost_centre_id=SHOP)
     pb.receive_purchase_bill(res["data"]["id"], CALLER)
@@ -412,7 +414,7 @@ def test_a_leavers_settlement_is_their_departments():
 
 @pytest.fixture
 def switched_on(monkeypatch):
-    monkeypatch.setattr(pay, "assert_payroll_enabled", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", lambda *a, **k: None)
 
 
 def test_an_employee_is_given_a_centre_moved_and_taken_out_of_one(db, switched_on):

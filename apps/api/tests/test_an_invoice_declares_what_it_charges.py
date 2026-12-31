@@ -27,6 +27,7 @@ from __future__ import annotations
 import pytest
 
 from domain.gst.supply_classification import UNTAXED_SUPPLY_TYPES, tax_conflict
+from tests import seams
 
 
 # ── SALES-16: the classification and the tax ─────────────────────────────────
@@ -87,11 +88,10 @@ def test_cess_counts_as_tax():
 def test_the_invoice_path_refuses_it():
     """The create path, not just the domain function — a rule nothing calls is
     a second opinion the product never asks for."""
-    import inspect
     import re
-    import routers.sales_invoices as si
+    from tests import seams
 
-    src = inspect.getsource(si)
+    src = seams.source("sales_invoices")
     src = re.sub(r"#[^\n]*", "", src)
     src = re.sub(r'"""[\s\S]*?"""', "", src)
     assert src.count("_refuse_a_contradiction({") >= 2 and "supply_classification.tax_conflict(" in src, (
@@ -132,7 +132,6 @@ def test_issue_requires_a_valid_place_of_supply():
     """AT ISSUE, not at create. A draft is allowed to be incomplete — that is
     what a draft is — and Rule 46(n) requires the place of supply on a tax
     INVOICE, which is what issuing makes it."""
-    import inspect
     import re
     import routers.sales_invoices as si
 
@@ -140,7 +139,7 @@ def test_issue_requires_a_valid_place_of_supply():
     from services import issue_readiness_service
 
     def code(obj):
-        text = inspect.getsource(obj)
+        text = seams.of(obj)
         text = re.sub(r"#[^\n]*", "", text)
         return re.sub(r'"""[\s\S]*?"""', "", text)
 

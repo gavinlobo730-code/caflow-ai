@@ -225,7 +225,7 @@ def test_the_routes_ask_who_and_the_csv_is_the_list(db):
 
 #: (file, function) -> the table of the GSTR-1 it is reported in. A path is added by naming one.
 OUTWARD = {
-    ("routers/sales_invoices.py", "_create_invoice_core"), ("routers/sales_invoices.py", "update_invoice"),
+    ("services/sales_invoices/invoice_creation.py", "_create_invoice_core"), ("services/sales_invoices/invoice_edits.py", "update_invoice"),
     ("routers/credit_notes.py", "create_credit_note"), ("routers/credit_notes.py", "update_credit_note"), ("routers/credit_notes.py", "issue_credit_note"),
     ("routers/sales_debit_notes.py", "create_sales_debit_note"), ("routers/sales_debit_notes.py", "update_sales_debit_note"), ("routers/sales_debit_notes.py", "issue_sales_debit_note"),
     ("services/receipt_service.py", "_assert_open_where_a_receipt_feeds_a_return"), ("services/advance_voucher_service.py", "issue_voucher"), ("services/issue_readiness_service.py", "_locks"),
@@ -236,7 +236,7 @@ OUTWARD = {
 
 def test_only_what_the_gstr1_reports_may_ask_the_outward_question():
     found = set()
-    for path in [*sorted((API / "routers").glob("*.py")), *sorted((API / "services").glob("*.py"))]:
+    for path in [*sorted((API / "routers").glob("*.py")), *sorted((API / "services").rglob("*.py"))]:
         text = path.read_text(encoding="utf-8")
         if path.name == "period_lock_service.py" or "outward=True" not in text:
             continue

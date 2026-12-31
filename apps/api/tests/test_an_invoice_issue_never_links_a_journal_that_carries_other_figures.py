@@ -19,6 +19,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_issue
+from tests import seams
 import services.phase2_journal_service as pjs
 from domain.accounting import journal_figures as jf, journal_source as JS
 from domain.sales import issue_readiness as ir
@@ -378,7 +380,7 @@ def _entries(db, number):
 def _as_if_the_preflight_had_said_ready(monkeypatch):
     """The posting asks the same question as the pre-flight and refuses itself, so a change that lands between the pre-flight and the
     click (or a caller that never asked) is still caught. Taking the pre-flight out of the way is how that second line is driven."""
-    monkeypatch.setattr(si.issue_readiness_service, "blockers_for_sales_invoice", lambda *a, **k: [])
+    monkeypatch.setattr(invoice_issue.issue_readiness_service, "blockers_for_sales_invoice", lambda *a, **k: [])
 
 
 def _preflight_codes(invoice_id):
@@ -824,13 +826,13 @@ def test_a_second_issue_of_an_invoice_the_first_just_issued_is_refused_and_does_
     """Two clicks on Issue: the second finds the invoice issued when the database locks it. It posts nothing and flips nothing."""
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice()
-    real_blockers = si.issue_readiness_service.blockers_for_sales_invoice
+    real_blockers = invoice_issue.issue_readiness_service.blockers_for_sales_invoice
     assert answer(si.issue_invoice, invoice_id, CALLER)["success"] is True
     entries_after_first = list(db.rows("journal_entries"))
     # the second click read the row while it was still a draft, so the route's own status check passes; only the lock can refuse it
-    monkeypatch.setattr(si.issue_readiness_service, "blockers_for_sales_invoice", lambda *a, **k: [])
+    monkeypatch.setattr(invoice_issue.issue_readiness_service, "blockers_for_sales_invoice", lambda *a, **k: [])
     res = answer(si.issue_invoice, invoice_id, CALLER)
-    monkeypatch.setattr(si.issue_readiness_service, "blockers_for_sales_invoice", real_blockers)
+    monkeypatch.setattr(invoice_issue.issue_readiness_service, "blockers_for_sales_invoice", real_blockers)
     assert res["success"] is False and res["status_code"] == 409 and "no longer a draft" in res["error"], res
     assert db.rows("journal_entries") == entries_after_first
 
@@ -947,7 +949,7 @@ def test_an_issue_whose_read_back_fails_still_records_the_stock_and_the_audit_ro
 
     monkeypatch.setattr(db, "table", table)
     audited = []
-    monkeypatch.setattr(si, "log_event", lambda *a, **k: audited.append(a[3]))
+    seams.put(monkeypatch, "sales_invoices", "log_event", lambda *a, **k: audited.append(a[3]))
     res = answer(si.issue_invoice, invoice_id, CALLER)
     assert res["success"] is True and res["data"]["status"] == "issued", res
     assert reads["after"] >= 1 and "status_change" in audited

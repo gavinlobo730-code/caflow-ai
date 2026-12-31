@@ -303,10 +303,10 @@ def _function(rel: str, name: str) -> str:
 
 def test_both_invoice_doors_check_the_lines_and_carry_the_link():
     """Both doors ask the one line check, which asks the order cycle's rule when a line names an order line."""
-    create = _function("routers/sales_invoices.py", "_create_invoice_core")
+    create = _function("services/sales_invoices/invoice_creation.py", "_create_invoice_core")
     assert "customer_id=data.get('customer_id')" in create and "assert_items_are_the_clients(" in create
     assert create.count("'sales_order_line_id'") >= 2, "the create door builds the line and its payload with the link"
-    edit = _function("routers/sales_invoices.py", "update_invoice")
+    edit = _function("services/sales_invoices/invoice_edits.py", "update_invoice")
     assert "assert_items_are_the_clients(" in edit and "exclude_invoice_id=invoice_id" in edit
     assert "'sales_order_line_id': ln.get('sales_order_line_id')" in edit
     shared = _function("services/line_item_ownership.py", "assert_items_are_the_clients")

@@ -180,18 +180,19 @@ def _the_record(flow: str, record_id: str, firm_id: str) -> dict:
 
 
 def _through_the_door(flow: str, record_id: str, reference: str, filed_on: str, current_user: dict):
-    """The genuine record for each flow: the route a CA uses after filing on the portal, never a second path."""
+    """The genuine record for each flow, as the route a CA uses after filing on the portal makes it: never a second path."""
     if flow in ("gstr1", "gstr3b", "gstr9"):
-        from routers import gst_workspace
+        from models.gst_workspace_requests import UpdateStatusRequest
+        from services.gst_workspace import gstr1_desk, gstr3b_desk
         # GSTR-9 is a row of gstr1_returns, recorded through the same status door (its furnishing date is what shuts the
         # section 37(3) correction window, read from that row).
-        door = gst_workspace.update_gstr3b_status if flow == "gstr3b" else gst_workspace.update_gstr1_status
-        return door(return_id=record_id, current_user=current_user, body=gst_workspace.UpdateStatusRequest(
+        door = gstr3b_desk.update_gstr3b_status if flow == "gstr3b" else gstr1_desk.update_gstr1_status
+        return door(return_id=record_id, current_user=current_user, body=UpdateStatusRequest(
             status="submitted", ca_approved=True, arn=reference, filed_date=filed_on))
     from routers import itr_workspace
     return itr_workspace.record_acknowledgement(filing_id=record_id, current_user=current_user,
                                                 req=itr_workspace.AcknowledgementRequest(
-        acknowledgement_number=reference, filing_date=filed_on))
+        acknowledgement_number=reference, filing_date=filed_on)).get("data")
 
 
 @router.post("/{flow}/record")
@@ -229,8 +230,7 @@ def record(flow: str, body: RecordRequest,
             "Only a return a CA has approved (a return of income after its reviews) is walked through and recorded. "
             "Approve it first."))
     reference = honest_reference(flow, record_id)
-    answer = _through_the_door(flow, record_id, reference, body.filed_date or ist_today().isoformat(), current_user)
-    data = answer.get("data") if isinstance(answer, dict) else None
+    data = _through_the_door(flow, record_id, reference, body.filed_date or ist_today().isoformat(), current_user)
     return api_response(True, {
         **(data if isinstance(data, dict) else {}),
         "simulated": True, "transmitted": False, "reference": reference,

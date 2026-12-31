@@ -21,7 +21,7 @@ import routers.customers as customers_router
 import routers.vendors as vendors_router
 import routers.relationships as relationships_router
 import services.opening_balance_service as obs
-from routers.gst_workspace import SaveGSTR1Request, SaveGSTR3BRequest, GSTR2BUploadRequest, GSTR9In
+from models.gst_workspace_requests import SaveGSTR1Request, SaveGSTR3BRequest, GSTR2BUploadRequest, GSTR9In
 from routers.customers import CustomerBulkIn
 from models.parties import CustomerIn, VendorIn
 from routers.vendors import VendorBulkIn

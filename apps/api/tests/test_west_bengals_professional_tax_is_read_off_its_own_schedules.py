@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 import routers.payroll as P
+from services.payroll import pt_schedule, run_builder, run_release
 from domain.payroll import professional_tax as pt
 from tests.test_salary_from_another_employer_is_taken_into_the_years_tax import CLIENT, EMP, FIRM, USER, world  # noqa: F401 (a fixture)
 
@@ -27,15 +28,15 @@ SEPTEMBER, OCTOBER = date(2026, 9, 30), date(2026, 10, 31)
     (0, 0), (20_000_00, 0), (20_000_01, 100_00), (30_000_00, 100_00), (30_000_01, 140_00), (50_000_00, 140_00), (50_000_01, 170_00),
     (1_00_000_00, 170_00), (1_00_000_01, 208_00), (9_00_000_00, 208_00)])
 def test_from_october_2026_the_new_schedules_bands_with_each_limit_in_its_own_band(salary, tax):
-    assert P._compute_pt(salary, "WB", month=10, on=OCTOBER) == tax
-    assert P._compute_pt(salary, "wb", month=2, on=date(2027, 2, 28)) == tax, "and no month is dearer than another"
+    assert pt_schedule._compute_pt(salary, "WB", month=10, on=OCTOBER) == tax
+    assert pt_schedule._compute_pt(salary, "wb", month=2, on=date(2027, 2, 28)) == tax, "and no month is dearer than another"
 
 
 @pytest.mark.parametrize("salary, tax", [
     (10_000_00, 0), (10_000_01, 110_00), (15_000_00, 110_00), (15_000_01, 130_00), (25_000_00, 130_00), (25_000_01, 150_00),
     (40_000_00, 150_00), (40_000_01, 200_00)])
 def test_a_wage_month_before_it_is_worked_by_the_older_schedule(salary, tax):
-    assert P._compute_pt(salary, "WB", month=9, on=SEPTEMBER) == tax
+    assert pt_schedule._compute_pt(salary, "WB", month=9, on=SEPTEMBER) == tax
 
 
 def test_the_bands_are_the_notifications_own_words():
@@ -54,10 +55,10 @@ def test_the_bands_are_the_notifications_own_words():
 def test_the_year_the_rates_changed_in_is_six_months_of_each():
     """Rs 35,000 a month in FY 2026-27: Rs 150 for April to September and Rs 140 for October to March, whichever month is run."""
     for run_month, on in ((5, date(2026, 5, 31)), (10, OCTOBER), (3, date(2027, 3, 31))):
-        year = P._annual_pt_paise(monthly_gross_paise=35_000_00, run_month_gross_paise=35_000_00, state="WB", gender=None,
+        year = pt_schedule._annual_pt_paise(monthly_gross_paise=35_000_00, run_month_gross_paise=35_000_00, state="WB", gender=None,
                                   firm_slabs=None, on=on, run_month=run_month, months_employed_in_fy=12)
         assert year == 6 * 150_00 + 6 * 140_00, run_month
-    joined_in_january = P._annual_pt_paise(monthly_gross_paise=35_000_00, run_month_gross_paise=35_000_00, state="WB", gender=None,
+    joined_in_january = pt_schedule._annual_pt_paise(monthly_gross_paise=35_000_00, run_month_gross_paise=35_000_00, state="WB", gender=None,
                                            firm_slabs=None, on=date(2027, 1, 31), run_month=1, months_employed_in_fy=3)
     assert joined_in_january == 3 * 140_00
 
@@ -79,12 +80,12 @@ def _emp_in_west_bengal(db, **over):
 def _run(db, month):
     y, m = month.split("-")
     db.rows("attendance")[0].update(month=int(m), year=int(y))
-    out = P.create_run(P.PayrollRunIn(client_id=CLIENT, month=month), USER)
+    out = P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month=month), USER)
     assert out["success"] is True, out
     run = next(r for r in db.rows("payroll_runs") if r["id"] == out["data"]["id"])
     slip = next(s for s in db.rows("payroll_slips") if s["run_id"] == run["id"])
     return slip, [g for g in out["data"]["statutory_gaps"] if "professional tax" in g], [
-        g for g in P._release_gaps(db, FIRM, run) if "professional tax" in g]
+        g for g in run_release._release_gaps(db, FIRM, run) if "professional tax" in g]
 
 
 def test_an_october_run_deducts_the_new_rate_and_has_nothing_to_say(world):  # noqa: F811
@@ -116,8 +117,8 @@ def test_a_perquisite_that_could_move_the_band_is_named_and_one_that_cannot_is_n
     assert said(29_000_00, 0) == "" and said(1_50_000_00, 9_00_000_00) == "", "the top band is the top band"
     slip = {"employee_id": EMP, "gross_paise": 29_000_00, "perquisites_in_tds_estimate_paise": 12_000_00}
     emp = {"id": EMP, "name": "Asha", "pt_applicable": True, "pt_state": "WB"}
-    assert [g.split(":")[0] for g in P._built_in_pt_gaps([slip], {EMP: emp}, OCTOBER)] == ["Asha"]
-    assert P._built_in_pt_gaps([slip], {EMP: {**emp, "pt_state": "MH"}}, OCTOBER) == []
+    assert [g.split(":")[0] for g in pt_schedule._built_in_pt_gaps([slip], {EMP: emp}, OCTOBER)] == ["Asha"]
+    assert pt_schedule._built_in_pt_gaps([slip], {EMP: {**emp, "pt_state": "MH"}}, OCTOBER) == []
 
 
 def test_a_month_before_the_held_table_is_not_computed_and_says_so():

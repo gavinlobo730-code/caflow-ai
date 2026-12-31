@@ -195,7 +195,7 @@ BUILT_ELSEWHERE: dict[tuple[str, str], list[tuple[str, ...]]] = {
                                           ("services/approval_service.py", "cancel"), ("services/mfa_reset_service.py", "_close_the_others")],
     ("bank_transaction_splits", "created_by"): [("services/bank_split_service.py", "replace", "p_actor_id")],          # migration 256
     ("bank_transactions", "transfer_paired_by"): [("services/bank_transfer_service.py", "pair", "p_actor_id")],      # migration 258
-    ("client_sales_invoices", "rate_selected_by"): [("routers/sales_invoices.py", "_invoices_totals_in_rupees")],
+    ("client_sales_invoices", "rate_selected_by"): [("services/sales_invoices/invoice_pricing.py", "_invoices_totals_in_rupees")],
     ("client_timeline_events", "actor_id"): [("services/timeline_service.py", "_row")],
     ("clients", "archived_by"): [("repositories/client_repository.py", "archive")],
     ("compliance_records", "preparer_id"): [("services/compliance_obligation_service.py", "generate_for_engagement"),
@@ -208,7 +208,7 @@ BUILT_ELSEWHERE: dict[tuple[str, str], list[tuple[str, ...]]] = {
     ("delivery_challan_returns", "retracted_by"): [("services/delivery_challan_writes.py", "retract_lot", "p_by")],   # migration 651
     ("health_overrides", "override_by"): [("routers/health.py", "create_override")],
     ("payroll_employees", "portal_invited_by"): [("services/employee_portal_service.py", "invite_employee")],
-    ("purchase_bills", "rate_selected_by"): [("routers/purchase_bills.py", "_the_bills_own_currency")],
+    ("purchase_bills", "rate_selected_by"): [("services/purchase_bills/bill_figures.py", "_the_bills_own_currency")],
     ("receipts", "rate_selected_by"): [("services/receipt_service.py", "create_foreign_receipt")],                  # migration 781: the row is the function's
     ("purchase_payments", "rate_selected_by"): [("services/purchase_payment_service.py", "_record_foreign_payment")],   # migration 784: the row is the function's
     ("user_capacity", "updated_by"): [("routers/workload.py", "set_capacity")],
@@ -651,6 +651,10 @@ def _from_a_call(call: ast.Call, attr: str, fn, rel: str) -> list:
         kind = CARRIED_BY_A_FUNCTION[callee][2]
         return [(_NOBODY if kind == "none" else _KIND_MARKER[kind], fn)]
     helper = _module_functions(rel).get(callee) if rel and callee else None
+    if helper is None and isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and rel.startswith("services/"):
+        beside = f"{rel.rpartition('/')[0]}/{func.value.id}.py"                 # `its_module.helper(...)`, a module of the same package (POST-A-039)
+        if (beside, func.attr) in {(f, fn_.name) for f, fn_ in _in_the_same_package(rel)}:
+            helper, rel = _module_functions(beside)[func.attr], beside
     if helper is None:
         return [(None, fn)]
     out = []
@@ -663,6 +667,21 @@ def _from_a_call(call: ast.Call, attr: str, fn, rel: str) -> list:
         else:
             out.append((None, helper))
     return out or [(None, helper)]
+
+
+def _in_the_same_package(rel: str) -> list:
+    """(file, function) for every function of the file, and of the other modules of the package that does one router's work (POST-A-039): a step of a
+    longer function may sit in a module beside its caller."""
+    folder = rel.rpartition("/")[0]
+    beside = sorted(f for f in (globals().get("_SOURCES") or _sources_on_disk()) if f.rpartition("/")[0] == folder) if folder.count("/") == 1 and folder.startswith("services/") else []
+    return [(f, fn) for f in [rel, *(b for b in beside if b != rel)] for fn in _module_functions(f).values()]
+
+
+def _names_the_step(func, name: str, rel: str, beside: str) -> bool:
+    """`step(...)` in the step's own file, `its_module.step(...)` in another of the package."""
+    if beside == rel:
+        return isinstance(func, ast.Name) and func.id == name
+    return isinstance(func, ast.Attribute) and func.attr == name and isinstance(func.value, ast.Name) and func.value.id == rel.rpartition("/")[2][:-3]
 
 
 def _built_with(name: str, fn, attr: str, rel: str = "", _depth: int = 0):
@@ -689,12 +708,12 @@ def _built_with(name: str, fn, attr: str, rel: str = "", _depth: int = 0):
         return out
     # `name` is a parameter of a step of a longer function (POST-A-031): what each caller in the file built and handed over
     position = [a.arg for a in fn.args.args].index(name) if name in [a.arg for a in fn.args.args] else None
-    for caller in _module_functions(rel).values():
-        for call in [c for c in ast.walk(caller) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id == fn.name]:
+    for beside, caller in _in_the_same_package(rel):
+        for call in [c for c in ast.walk(caller) if isinstance(c, ast.Call) and _names_the_step(c.func, fn.name, rel, beside)]:
             handed = next((k.value for k in call.keywords if k.arg == name), None)
             if handed is None and position is not None and position < len(call.args):
                 handed = call.args[position]
-            got = _built_with(handed.id, caller, attr, rel, _depth + 1) if isinstance(handed, ast.Name) else []
+            got = _built_with(handed.id, caller, attr, beside, _depth + 1) if isinstance(handed, ast.Name) else []
             out.extend(got or [(None, caller)])
     return out
 

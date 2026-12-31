@@ -16,6 +16,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import routers.payroll as P
+from services.payroll import attendance_sheet, run_builder, slip_gaps
+from tests import seams
 import routers.payroll_claims as R
 import routers.portal_employee_claims as E
 import services.expense_claim_service as S
@@ -98,10 +100,9 @@ def world(monkeypatch, dev_header_auth):
     from main import app
     db, bucket, reads = FakeDB(), Bucket(), []
     wire_e2e(monkeypatch, db, [P, R, E])
-    for module in (P, R):
-        monkeypatch.setattr(module, "_db", lambda: db)
-        monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, (P, R), "_db", lambda: db)
+    seams.put(monkeypatch, (P, R), "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
     monkeypatch.setattr(E.db_provider, "service_db_or_none", lambda: db)
     monkeypatch.setattr(S, "privileged_for", lambda _db: db)
     monkeypatch.setattr(S, "service_db_or_503", lambda _what: db)
@@ -157,7 +158,7 @@ def _decide(world, claim, *, ok=True, **over):
 def _run(month="2026-12") -> dict:
     with pytest.MonkeyPatch.context() as only_here:                                  # a sign-in by header works only where no database is named
         only_here.setenv("SUPABASE_URL", "test://db")
-        return P.create_run(P.PayrollRunIn(client_id=CLIENT, month=month), {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@f1.test"})["data"]
+        return P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month=month), {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@f1.test"})["data"]
 
 
 def _slip(world, run, employee=ASHA) -> dict:
@@ -254,16 +255,16 @@ def test_a_claim_approved_after_the_run_was_made_is_said_at_release_and_can_be_m
     claim = _claim(world, kind)
     _decide(world, claim)
     slip = _slip(world, run)
-    said = P._claim_gaps([slip], {ASHA: {"name": "Asha"}}, "2026-12", P._claim_rows_for(world.db, FIRM, CLIENT, "2026-12"))
+    said = slip_gaps._claim_gaps([slip], {ASHA: {"name": "Asha"}}, "2026-12", attendance_sheet._claim_rows_for(world.db, FIRM, CLIENT, "2026-12"))
     assert said == ["Asha: the claims approved for December 2026 are ₹2,000.00 and the payslip pays ₹0.00. Make the run again so that it pays what was approved."]
-    assert P._claim_gaps([], {}, "2026-12", P._claim_rows_for(world.db, FIRM, CLIENT, "2026-12"))[0].startswith("An employee with no payslip in this run: ")
+    assert slip_gaps._claim_gaps([], {}, "2026-12", attendance_sheet._claim_rows_for(world.db, FIRM, CLIENT, "2026-12"))[0].startswith("An employee with no payslip in this run: ")
     _release(world, run)
     assert _mine(world)["claims"][0]["payment"] == "left_out"
     assert _staff(world, "POST", f"/{claim}/month", {"client_id": CLIENT, "pay_month": "2026-12"}, ok=False)[1].startswith("The payroll of December 2026 is released")
     assert _staff(world, "POST", f"/{claim}/month", {"client_id": CLIENT})["pay_month"] == "2027-01"
     assert _staff(world, "POST", f"/{claim}/month", {"client_id": CLIENT, "pay_month": "2025-10"}, ok=False)[1] == "Claims are paid in November 2025 or later."
     _staff(world, "POST", f"/{claim}/cancel", {"client_id": CLIENT, "note": "Paid in cash"})
-    assert _mine(world)["claims"][0]["status"] == "cancelled" and P._claim_rows_for(world.db, FIRM, CLIENT, "2027-01") == []
+    assert _mine(world)["claims"][0]["status"] == "cancelled" and attendance_sheet._claim_rows_for(world.db, FIRM, CLIENT, "2027-01") == []
 
 
 def test_a_kind_with_a_claim_stays_and_keeps_what_it_is(world):

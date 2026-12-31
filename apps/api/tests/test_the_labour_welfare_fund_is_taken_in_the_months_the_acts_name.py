@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 import routers.payroll as payroll
+from services.payroll import attendance_sheet, run_builder, run_release
 from domain import compliance_engine as ce
 from domain.payroll import handoff, lwf
 from domain.payroll.lwf import Registration
@@ -146,7 +147,7 @@ def _db(*emps, reached=("MH", "KA"), month="2026-12", status="draft"):
 
 def _run(monkeypatch, db, month="2026-12"):
     wire_e2e(monkeypatch, db, [payroll])
-    done = payroll._compute_and_store_slips(db, FIRM, CLIENT, month, "RUN")
+    done = run_builder._compute_and_store_slips(db, FIRM, CLIENT, month, "RUN")
     return {s["employee_id"]: s for s in db.rows("payroll_slips")}, done
 
 
@@ -181,9 +182,9 @@ def test_the_release_names_a_payslip_the_record_no_longer_agrees_with(monkeypatc
     db = _db()
     _run(monkeypatch, db)
     run = {"id": "RUN", "client_id": CLIENT, "month": "2026-12"}
-    assert not [g for g in payroll._release_gaps(db, FIRM, run) if "Welfare" in g]
+    assert not [g for g in run_release._release_gaps(db, FIRM, run) if "Welfare" in g]
     db.rows("payroll_employees")[0]["lwf_left_out_as"] = "manager"
-    [said] = [g for g in payroll._release_gaps(db, FIRM, run) if "Welfare" in g]
+    [said] = [g for g in run_release._release_gaps(db, FIRM, run) if "Welfare" in g]
     assert "has changed since this month was computed, for Asha. Rebuild" in said
 
 
@@ -204,11 +205,11 @@ def test_the_answer_is_kept_and_a_released_month_is_not_contradicted(monkeypatch
         return lwf_service.registrations(db, FIRM, CLIENT)["MH"]
     assert say() == Registration(True, None, "B-9"), "a month released before anybody answered does not stop the first answer"
     for change in (dict(reached=False), dict(since=date(2027, 1, 1))):
-        with pytest.raises(payroll.HTTPException) as refused:
+        with pytest.raises(attendance_sheet.HTTPException) as refused:
             say(**change)
         assert refused.value.status_code == 409 and "December 2026 is released" in refused.value.detail
     assert say(since=date(2026, 7, 1)).since == date(2026, 7, 1)
-    with pytest.raises(payroll.HTTPException) as refused:
+    with pytest.raises(attendance_sheet.HTTPException) as refused:
         say(state="GJ")
     assert refused.value.status_code == 422
 

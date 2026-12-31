@@ -79,7 +79,7 @@ export const AI_DISCLOSURES: Record<AiDisclosureSurface, AiDisclosureEntry> = {
     sentence: "Extract sends the file to an AI service outside India, with what is on the invoice, supplier GSTIN, names and amounts included. A PDF with readable text goes as text, to a service that does not store what it is sent. A photo, or a scanned PDF of up to three pages, goes as images, to a service that does not use what it is sent to improve its products, and keeps it only for a limited time, to detect misuse or where the law requires.",
   },
 
-  // routers/banking.py with services/statement_vision.py: only when the box is ticked AND the
+  // services/banking with services/statement_vision.py: only when the box is ticked AND the
   // file is a photo or a PDF with no text layer; each page goes to Google Gemini as an image.
   statement_scan: {
     providers: ["gemini"],

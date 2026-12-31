@@ -20,12 +20,14 @@ THE RULE, AND WHY IT IS THIS SHAPE
 from __future__ import annotations
 
 import ast
-import pathlib
 
 import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pr
+from models import payroll_requests
+from services.payroll import bonus_desk, other_employer_pay
+from tests import seams
 from models.payroll import DeclarationIn, DeclarationVerifyIn
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -38,7 +40,6 @@ EMP_B = "b0000000-0000-0000-0000-00000000000b"
 DECL_B = "d0000000-0000-0000-0000-00000000000b"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
 
-ROUTER = pathlib.Path(pr.__file__)
 
 
 @pytest.fixture
@@ -59,9 +60,9 @@ def world(monkeypatch):
     db.seed("bonus_disqualifications", {"id": "bd-b", "firm_id": FIRM, "client_id": CLIENT_B, "employee_id": EMP_B,
                                         "accounting_year": "2025-26", "ground": "fraud", "dismissed_on": "2026-01-01"})
     wire_e2e(monkeypatch, db, [pr])
-    monkeypatch.setattr(pr, "_db", lambda: db)
-    monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *a, **k: None)
-    monkeypatch.setattr(pr, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)
     return db
@@ -79,7 +80,7 @@ def _settlement_in(cls, **over):
 
 def _other_employer_in():
     """Salary from another employer (POST-A-084), naming client A beside employee B."""
-    return pr.OtherEmployerSalaryIn(client_id=CLIENT_A, employee_id=EMP_B, financial_year="2026-27", employer_name="Old Co",
+    return other_employer_pay.OtherEmployerSalaryIn(client_id=CLIENT_A, employee_id=EMP_B, financial_year="2026-27", employer_name="Old Co",
                                     period_from="2026-04-01", period_to="2026-06-30", salary_paise=300_000_00, tds_paise=10_000_00,
                                     professional_tax_paise=0, furnished_on="2026-07-05")
 
@@ -90,29 +91,29 @@ def _calls():
     ground = sorted(br.SECTION_9_GROUNDS)[0]
     return [
         ("preview_settlement",
-         lambda: pr.preview_settlement(EMP_B, _settlement_in(pr.SettlementIn), current_user=USER)),
+         lambda: pr.preview_settlement(EMP_B, _settlement_in(payroll_requests.SettlementIn), current_user=USER)),
         ("record_settlement",
-         lambda: pr.record_settlement(EMP_B, _settlement_in(pr.SettlementRecordIn), current_user=USER)),
+         lambda: pr.record_settlement(EMP_B, _settlement_in(payroll_requests.SettlementRecordIn), current_user=USER)),
         ("upsert_declaration",
          lambda: pr.upsert_declaration(DeclarationIn(client_id=CLIENT_A, employee_id=EMP_B, fy="2026-27"), current_user=USER)),
         ("verify_declaration",
          lambda: pr.verify_declaration(DECL_B, DeclarationVerifyIn(client_id=CLIENT_A), current_user=USER)),
         ("record_perquisites",
-         lambda: pr.record_perquisites(EMP_B, pr.PerquisiteRecordIn(client_id=CLIENT_A, fy="2026-27",
+         lambda: pr.record_perquisites(EMP_B, payroll_requests.PerquisiteRecordIn(client_id=CLIENT_A, fy="2026-27",
                                                                     items=[{"label": "x", "value_paise": 1}]),
                                        current_user=USER)),
         ("add_salary_revision",
-         lambda: pr.add_salary_revision(EMP_B, pr.SalaryRevisionIn(client_id=CLIENT_A, effective_from="2026-04-01",
+         lambda: pr.add_salary_revision(EMP_B, payroll_requests.SalaryRevisionIn(client_id=CLIENT_A, effective_from="2026-04-01",
                                                                    basic_paise=1), current_user=USER)),
         ("list_salary_revisions",
          lambda: pr.list_salary_revisions(EMP_B, client_id=CLIENT_A, current_user=USER)),
         ("add_employee_loan",
-         lambda: pr.add_employee_loan(EMP_B, pr.EmployeeLoanIn(client_id=CLIENT_A, principal_paise=1000,
+         lambda: pr.add_employee_loan(EMP_B, payroll_requests.EmployeeLoanIn(client_id=CLIENT_A, principal_paise=1000,
                                                                monthly_instalment_paise=100), current_user=USER)),
         ("list_employee_loans",
          lambda: pr.list_employee_loans(EMP_B, client_id=CLIENT_A, current_user=USER)),
         ("put_bonus_disqualification",
-         lambda: pr.put_bonus_disqualification(pr.BonusDisqualificationIn(client_id=CLIENT_A, employee_id=EMP_B,
+         lambda: pr.put_bonus_disqualification(payroll_requests.BonusDisqualificationIn(client_id=CLIENT_A, employee_id=EMP_B,
                                                                           accounting_year="2025-26", ground=ground,
                                                                           dismissed_on="2026-02-02"), current_user=USER)),
         ("delete_bonus_disqualification",
@@ -150,13 +151,13 @@ def test_the_clients_own_employee_is_still_served_and_written(world):
     assert got["success"] is True and got["data"]["revisions"] == []
     got = pr.list_employee_loans(EMP_A, client_id=CLIENT_A, current_user=USER)
     assert got["success"] is True and got["data"]["loans"] == []
-    pr.add_salary_revision(EMP_A, pr.SalaryRevisionIn(client_id=CLIENT_A, effective_from="2026-04-01", basic_paise=1),
+    pr.add_salary_revision(EMP_A, payroll_requests.SalaryRevisionIn(client_id=CLIENT_A, effective_from="2026-04-01", basic_paise=1),
                            current_user=USER)
     assert [r["employee_id"] for r in world.rows("payroll_salary_revisions") if r["client_id"] == CLIENT_A] == [EMP_A]
-    pr.add_employee_loan(EMP_A, pr.EmployeeLoanIn(client_id=CLIENT_A, principal_paise=1000, monthly_instalment_paise=100),
+    pr.add_employee_loan(EMP_A, payroll_requests.EmployeeLoanIn(client_id=CLIENT_A, principal_paise=1000, monthly_instalment_paise=100),
                          current_user=USER)
     assert [r["employee_id"] for r in world.rows("payroll_loans") if r["client_id"] == CLIENT_A] == [EMP_A]
-    pr.record_perquisites(EMP_A, pr.PerquisiteRecordIn(client_id=CLIENT_A, fy="2026-27", items=[{"label": "x", "value_paise": 1}]),
+    pr.record_perquisites(EMP_A, payroll_requests.PerquisiteRecordIn(client_id=CLIENT_A, fy="2026-27", items=[{"label": "x", "value_paise": 1}]),
                           current_user=USER)
     assert [r["employee_id"] for r in world.rows("payroll_perquisites") if r["client_id"] == CLIENT_A] == [EMP_A]
 
@@ -176,7 +177,7 @@ def test_the_declaration_bonus_and_settlement_routes_still_work_for_the_clients_
     out = pr.upsert_declaration(DeclarationIn(client_id=CLIENT_A, employee_id=EMP_A, fy="2026-27"), current_user=USER)
     assert out["success"] is True
     # bonus disqualification: written, then retracted, for the employee's own client
-    out = pr.put_bonus_disqualification(pr.BonusDisqualificationIn(client_id=CLIENT_A, employee_id=EMP_A, accounting_year="2025-26",
+    out = pr.put_bonus_disqualification(payroll_requests.BonusDisqualificationIn(client_id=CLIENT_A, employee_id=EMP_A, accounting_year="2025-26",
                                                                    ground=ground, dismissed_on="2026-02-02"), current_user=USER)
     assert out["success"] is True
     assert [r["employee_id"] for r in world.rows("bonus_disqualifications") if r["client_id"] == CLIENT_A] == [EMP_A]
@@ -184,7 +185,7 @@ def test_the_declaration_bonus_and_settlement_routes_still_work_for_the_clients_
     assert [r for r in world.rows("bonus_disqualifications") if r["client_id"] == CLIENT_A] == []
     # the leaver settlement is composed for the employee's own client (the figures are not the point: the 404 is not raised)
     world.rows("payroll_employees")[0].update({"joining_date": "2015-04-01", "basic_paise": 50_000_00, "status": "active"})
-    out = pr.preview_settlement(EMP_A, pr.SettlementIn(client_id=CLIENT_A, leaving_date="2026-09-30"), current_user=USER)
+    out = pr.preview_settlement(EMP_A, payroll_requests.SettlementIn(client_id=CLIENT_A, leaving_date="2026-09-30"), current_user=USER)
     assert out["success"] is True and out["data"]["employee_id"] == EMP_A
 
 
@@ -207,7 +208,7 @@ def test_each_handler_asks_the_helper_about_the_employee_and_the_client_it_was_g
         seen.append((employee_id, client_id))
         raise HTTPException(status_code=404, detail="Employee not found")
 
-    monkeypatch.setattr(pr, "_employee_of_client", spy)
+    seams.put(monkeypatch, "payroll", "_employee_of_client", spy)
     call = dict((c[0], c[1]) for c in _calls())[label]
     with pytest.raises(HTTPException):
         call()
@@ -218,8 +219,8 @@ def test_the_helper_filters_by_firm_as_well_as_client(world):
     world.seed("payroll_employees", {"id": "f0000000-0000-0000-0000-00000000000f", "firm_id": "99999999-9999-9999-9999-999999999999",
                                      "client_id": CLIENT_A, "name": "Other firm"})
     with pytest.raises(HTTPException):
-        pr._employee_of_client(world, USER, "f0000000-0000-0000-0000-00000000000f", CLIENT_A)
-    assert pr._employee_of_client(world, USER, EMP_A, CLIENT_A)["id"] == EMP_A
+        bonus_desk._employee_of_client(world, USER, "f0000000-0000-0000-0000-00000000000f", CLIENT_A)
+    assert bonus_desk._employee_of_client(world, USER, EMP_A, CLIENT_A)["id"] == EMP_A
 
 
 # ── the rule over the router's own source ────────────────────────────────────────────────────────────────────────────
@@ -254,15 +255,10 @@ EXEMPT = {
 
 
 def _handlers():
-    src = ROUTER.read_text(encoding="utf-8")
-    tree = ast.parse(src)
-    for fn in tree.body:
-        if not isinstance(fn, ast.FunctionDef):
-            continue
-        routed = any(isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
-                     and d.func.attr in ("get", "post", "put", "patch", "delete") for d in fn.decorator_list)
-        if routed and "employee_id" in (ast.get_source_segment(src, fn) or ""):
-            yield fn.name, ast.get_source_segment(src, fn)
+    for name in seams.work_of("payroll"):
+        text = seams.handler("payroll", name)
+        if "employee_id" in text:
+            yield name, text
 
 
 def _calls_a_helper(source: str) -> bool:

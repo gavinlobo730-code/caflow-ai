@@ -12,7 +12,7 @@ WHAT THIS MODULE IS, AND ISN'T
     It is the RULE: which 2B documents a bill may be drafted from, what the
     draft's lines are, and whether the books' own arithmetic then reproduces
     what the supplier filed. It reads nothing and writes nothing.
-    `routers/purchase_bills.create_bill_from_2b` fetches the stored row and the
+    `services/purchase_bills/bill_from_papers.create_bill_from_2b` fetches the stored row and the
     kept file, calls this, and hands the result to the ONE bill engine
     (`_create_purchase_bill_core`), which computes the totals, the TDS and the
     locks exactly as it does for a typed bill. There is no second way to write a

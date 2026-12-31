@@ -20,6 +20,7 @@ from domain.income_tax.section_80p import SocietyYear
 from domain.income_tax.trust_income import TrustYear, WorksheetRefused
 from domain.reporting import computation_sheet
 from routers import income_tax as it
+from models import income_tax_requests
 from routers import income_tax_worksheets as wsr
 from services import income_tax_worksheet_service as svc
 
@@ -323,7 +324,7 @@ def test_the_dividend_passed_on_is_what_a_society_on_twenty_two_per_cent_keeps_f
 # ── through the doors ─────────────────────────────────────────────────────
 
 def _post(**body) -> dict:
-    return it.compute_itr(it.ComputeITRRequest(**{"fy": "2025-26", **body}), CALLER)["data"]
+    return it.compute_itr(income_tax_requests.ComputeITRRequest(**{"fy": "2025-26", **body}), CALLER)["data"]
 
 
 def test_a_society_is_asked_which_of_two_it_is_before_anything_is_computed():

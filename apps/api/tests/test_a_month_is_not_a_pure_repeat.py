@@ -204,7 +204,8 @@ def test_a_row_that_agrees_says_nothing():
 #  Through the real run — FakeDB, not the mock branch
 # ═════════════════════════════════════════════════════════════════════════════
 
-import routers.payroll as payroll_mod  # noqa: E402
+import routers.payroll as payroll_mod
+from services.payroll import run_release, slip_inputs  # noqa: E402
 from domain.payroll.annexure2 import _SALARY_COMPONENTS  # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e  # noqa: E402
 
@@ -329,7 +330,7 @@ def test_an_annual_bonus_does_not_throw_an_employee_out_of_esi(db):
 
 def _one_off_gaps(d, run):
     """What the RELEASE asks for, which is what stops a run: the draft's reply builds the same list from the same function."""
-    return [g for g in payroll_mod._release_gaps(d, FIRM, run) if "one-half test" in g]
+    return [g for g in run_release._release_gaps(d, FIRM, run) if "one-half test" in g]
 
 
 def test_the_draft_and_the_release_name_the_same_one_off_month(db):
@@ -514,7 +515,7 @@ def test_a_month_already_paid_counts_towards_the_projection(db):
     always meant."""
     run, _slip = _run(db, "2026-08")
     [r for r in db.rows("payroll_runs") if r["id"] == run["id"]][0]["status"] = "finalized"
-    ytd = payroll_mod._tds_already_deducted_this_fy(
+    ytd = slip_inputs._tds_already_deducted_this_fy(
         db, FIRM, "CLI", "2026-09", "2026-27")
     _tds, months, gross = ytd["e-1"]
     assert months == 1
@@ -527,7 +528,7 @@ def test_a_draft_month_does_not_count_towards_the_projection(db):
     tax "already deducted this year" and must not reduce the month's
     withholding."""
     _run(db, "2026-08")   # left in draft
-    ytd = payroll_mod._tds_already_deducted_this_fy(
+    ytd = slip_inputs._tds_already_deducted_this_fy(
         db, FIRM, "CLI", "2026-09", "2026-27")
     assert ytd == {}, (
         "a draft run credits the employee with tax nobody withheld — the "

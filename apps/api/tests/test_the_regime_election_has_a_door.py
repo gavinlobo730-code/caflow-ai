@@ -30,6 +30,7 @@ from fastapi.testclient import TestClient
 import routers.income_tax as it
 from core.auth import get_current_user
 from tests._route_answer import from_response
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
@@ -163,7 +164,7 @@ def test_the_endpoint_reads_and_writes_nothing():
     beside it. A GET deliberately — it avoids an entry on
     test_write_requires_write_permission.py's compute-only allowlist, which
     every POST preview has to earn."""
-    src = (API / "routers" / "income_tax.py").read_text()
+    src = seams.text(API / "routers" / "income_tax.py")
     tree = ast.parse(src)
     fn = next(n for n in ast.walk(tree)
               if isinstance(n, ast.FunctionDef) and n.name == "regime_election")
@@ -173,7 +174,7 @@ def test_the_endpoint_reads_and_writes_nothing():
 
 
 def test_it_carries_a_read_permission_on_the_income_tax_resource():
-    src = (API / "routers" / "income_tax.py").read_text()
+    src = seams.text(API / "routers" / "income_tax.py")
     tree = ast.parse(src)
     fn = next(n for n in ast.walk(tree)
               if isinstance(n, ast.FunctionDef) and n.name == "regime_election")
@@ -188,7 +189,7 @@ def test_the_due_date_is_not_restated_in_this_module():
     """CLAUDE.md names compliance_engine as the single source for every due
     date. The domain module already defers to it; the ROUTER must not shortcut
     past either."""
-    src = (API / "routers" / "income_tax.py").read_text()
+    src = seams.text(API / "routers" / "income_tax.py")
     start = src.index("def regime_election(")
     end = src.index("\n@router.", start)
     block = src[start:end]
@@ -198,7 +199,7 @@ def test_the_due_date_is_not_restated_in_this_module():
 
 def test_the_financial_year_is_a_TYPED_label_not_a_bare_string():
     """`2026-28` passes a shape regex and then means 2026-27."""
-    src = (API / "routers" / "income_tax.py").read_text()
+    src = seams.text(API / "routers" / "income_tax.py")
     start = src.index("def regime_election(")
     block = src[start:src.index("):", start)]
     assert "FYLabel" in block

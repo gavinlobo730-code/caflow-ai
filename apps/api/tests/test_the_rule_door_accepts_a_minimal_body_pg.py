@@ -27,7 +27,7 @@ import uuid
 import pytest
 
 from models.banking import MatchingRuleIn
-from routers.banking import _rule_fields
+from services.banking.rule_desk import _rule_fields
 
 _ADMIN = os.environ.get("HARNESS_PG")
 

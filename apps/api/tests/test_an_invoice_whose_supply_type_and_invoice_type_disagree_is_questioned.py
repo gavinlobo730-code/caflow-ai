@@ -11,6 +11,7 @@ import pytest
 
 from domain.gst import supply_classification as SC
 from routers import sales_invoices as si
+from services.sales_invoices import invoice_scope
 from services.gst_return_service import _supply_type_on_the_gstr3b
 from tests import stores
 
@@ -65,7 +66,7 @@ def test_the_saved_invoice_and_the_editor_say_the_same_sentence(monkeypatch):
            "invoice_type": "SEZ_with_payment", "supply_state_code": "27", "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 1800_00}
     stores.CLIENT_SALES_INVOICES.hold([row, {**row, "id": "INV-OK", "supply_type": "zero_rated"}])
     stores.CLIENT_SALES_INVOICE_LINES.hold([])
-    monkeypatch.setattr(si, "_assert_invoice_scope", lambda *a, **k: None)
+    monkeypatch.setattr(invoice_scope, "_assert_invoice_scope", lambda *a, **k: None)
     saved = si.get_invoice("INV-SEZ", current_user=CALLER)["data"]["classification_notice"]
     asked = si.classification_notice(supply_type="taxable", invoice_type="SEZ_with_payment", place_of_supply="27",
                                      has_central_or_state_tax=False, has_cess=False, ecommerce_supply=None, invoice_date=None, has_tax=False,

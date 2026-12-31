@@ -18,6 +18,7 @@ from fastapi import HTTPException
 from models.accounting import JournalReversalIn
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentAllocationIn, PurchasePaymentIn
 from tests.e2e_harness import FakeDB, account_balance, coa_id, seed_standard_coa, trial_balance, wire_e2e
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-ADV"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "u1", "email": "ca@firm.test", "role": "Partner"}
@@ -62,7 +63,7 @@ def _usd(pp, amount, on="2026-06-10", rate="84", **extra):
 
 
 def _bill(pb, db, amount, no, on="2026-06-20", receive=True, **extra):
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND", bill_date=on, bill_no=no, **extra,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Advice", hsn_sac="9983", quantity=1, rate_paise=amount, gst_rate_percent=0.0)]),
         CALLER)["data"]

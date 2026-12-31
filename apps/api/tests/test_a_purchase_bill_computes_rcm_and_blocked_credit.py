@@ -20,7 +20,7 @@ the intra/inter split) is covered elsewhere. What is asserted here is the
 part a reader would otherwise have to take on trust.
 """
 
-from routers.purchase_bills import _compute_bill_lines_and_totals
+from services.purchase_bills.bill_figures import _compute_bill_lines_and_totals
 
 
 # The REAL identity converter an INR bill gets (_resolve_bill_currency returns

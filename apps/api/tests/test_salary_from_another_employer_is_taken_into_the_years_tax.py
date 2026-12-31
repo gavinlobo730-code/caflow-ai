@@ -30,6 +30,9 @@ from domain.payroll import other_employer as O
 from domain.payroll.annexure2 import ANNEXURE_II_COLUMNS, build_annexure_ii, to_csv
 from domain.tds import vocabulary
 from routers import payroll as P
+from models import payroll_requests
+from services.payroll import attendance_sheet, opening_figures, other_employer_pay, run_builder, run_release, slip_engine, slip_inputs, tax_projection
+from tests import seams
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
 FIRM, CLIENT, EMP = "F1", "C1", "e1"
@@ -182,7 +185,7 @@ def _emp(**over):
 
 
 def _slip(fy="2026-27", month=10, other=None, emp=None, **kw):
-    return P._compute_slip(emp or _emp(), None, fy=fy, pt_month=month, months_employed_in_fy=kw.pop("employed", 6),
+    return slip_engine._compute_slip(emp or _emp(), None, fy=fy, pt_month=month, months_employed_in_fy=kw.pop("employed", 6),
                            other_employer=other, **kw)
 
 
@@ -262,10 +265,10 @@ def world(monkeypatch):
     from tests.e2e_harness import FakeDB, wire_e2e
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P])
-    monkeypatch.setattr(P, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
-    monkeypatch.setattr(P, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, "payroll", "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     logged = []
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: logged.append((a, k)))
@@ -286,7 +289,7 @@ def _seed_record(db, **over):
 
 
 def _run(month="2026-10"):
-    out = P.create_run(P.PayrollRunIn(client_id=CLIENT, month=month), USER)
+    out = P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month=month), USER)
     assert out["success"] is True
     return out["data"]
 
@@ -331,19 +334,19 @@ def test_a_month_held_at_this_employers_own_figure_is_named_on_the_run_and_at_th
     said = [g for g in run["statutory_gaps"] if "another employer" in g]
     assert len(said) == 1 and said[0].startswith("Asha:") and "Section 392(4)(b)" in said[0] and "₹25,133" in said[0]
     row = next(r for r in world.rows("payroll_runs") if r["id"] == run["id"])
-    assert said[0] in P._release_gaps(world, FIRM, row), "asked again at the release, off the slip"
+    assert said[0] in run_release._release_gaps(world, FIRM, row), "asked again at the release, off the slip"
 
 
 def test_a_record_made_after_the_draft_is_said_at_the_release_until_the_run_is_recomputed(world):
     run = _run()
     row = next(r for r in world.rows("payroll_runs") if r["id"] == run["id"])
-    assert not any("another employer" in g for g in P._release_gaps(world, FIRM, row))
+    assert not any("another employer" in g for g in run_release._release_gaps(world, FIRM, row))
     _seed_record(world, professional_tax_paise=0)
-    stale = [g for g in P._release_gaps(world, FIRM, row) if "another employer" in g]
+    stale = [g for g in run_release._release_gaps(world, FIRM, row) if "another employer" in g]
     assert len(stale) == 1 and "computed without it" in stale[0] and "Recompute the run" in stale[0] and "Form 122" in stale[0]
     P.recompute_run(run["id"], USER)
     assert _slip_of(world, run["id"])["tds_paise"] == 17_633_33
-    assert not any("another employer" in g for g in P._release_gaps(world, FIRM, row))
+    assert not any("another employer" in g for g in run_release._release_gaps(world, FIRM, row))
 
 
 def test_a_read_that_fails_is_said_on_the_draft_and_refused_at_the_release(world, monkeypatch):
@@ -351,17 +354,17 @@ def test_a_read_that_fails_is_said_on_the_draft_and_refused_at_the_release(world
         raise RuntimeError("no route to the database")
     run_ok = _run()
     row = next(r for r in world.rows("payroll_runs") if r["id"] == run_ok["id"])
-    monkeypatch.setattr(P, "_other_employer_records", broken)
+    monkeypatch.setattr(slip_inputs, "_other_employer_records", broken)
     world.rows("payroll_runs").clear()
     world.rows("payroll_slips").clear()
     run = _run()
     assert any("could not be read" in g and "Recompute the run" in g for g in run["statutory_gaps"])
     with pytest.raises(RuntimeError):
-        P._release_gaps(world, FIRM, row)
+        run_release._release_gaps(world, FIRM, row)
 
 
 def _projection():
-    return P.compute_tds_projection(P._db(), firm_id=FIRM, client_id=CLIENT, employee_id=EMP, fy="2026-27")
+    return tax_projection.compute_tds_projection(attendance_sheet._db(), firm_id=FIRM, client_id=CLIENT, employee_id=EMP, fy="2026-27")
 
 
 def test_the_projection_is_the_runs_own_figure_and_says_what_it_took_in(world):
@@ -385,7 +388,7 @@ def test_the_projection_names_a_held_month_and_a_failed_read(world, monkeypatch)
 
     def broken(*a, **k):
         raise RuntimeError("no route to the database")
-    monkeypatch.setattr(P, "_other_employer_records", broken)
+    monkeypatch.setattr(slip_inputs, "_other_employer_records", broken)
     d = _projection()
     assert d["other_employer"] is None and any("could not be read" in g for g in d["gaps"])
 
@@ -446,12 +449,12 @@ def test_the_file_has_the_two_columns_and_the_total():
 def _in(**over):
     base = dict(client_id=CLIENT, employee_id=EMP, financial_year="2026-27", **record())
     base.update(over)
-    return P.OtherEmployerSalaryIn(**base)
+    return other_employer_pay.OtherEmployerSalaryIn(**base)
 
 
 def test_a_record_is_saved_listed_changed_and_taken_back_and_each_write_is_logged(world, monkeypatch):
-    monkeypatch.setattr(P, "ist_today", lambda: TODAY)
-    monkeypatch.setattr(P.personal_data_access, "record", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "ist_today", lambda: TODAY)
+    monkeypatch.setattr(attendance_sheet.personal_data_access, "record", lambda *a, **k: None)
     made = P.record_other_employer_salary(_in(), USER)["data"]
     stored = world.rows("payroll_other_employer_salary")
     assert len(stored) == 1 and stored[0]["firm_id"] == FIRM and stored[0]["client_id"] == CLIENT
@@ -477,14 +480,14 @@ def test_a_record_is_saved_listed_changed_and_taken_back_and_each_write_is_logge
 
 
 def test_a_1961_act_year_names_form_12b_and_has_no_open_reading(world, monkeypatch):
-    monkeypatch.setattr(P.personal_data_access, "record", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.personal_data_access, "record", lambda *a, **k: None)
     listed = P.get_other_employer_salary(CLIENT, "2025-26", USER)["data"]
     assert (listed["form"], listed["rule"], listed["section"]) == ("Form 12B", "Rule 26A", "section 192(2)")
     assert listed["open_reading"] is None
 
 
 def test_a_refused_record_writes_nothing_and_says_every_problem(world, monkeypatch):
-    monkeypatch.setattr(P, "ist_today", lambda: TODAY)
+    seams.put(monkeypatch, "payroll", "ist_today", lambda: TODAY)
     with pytest.raises(HTTPException) as e:
         P.record_other_employer_salary(_in(employer_name=" ", tds_paise=950_000_00), USER)
     assert e.value.status_code == 422 and "Name the other employer" in e.value.detail and "more than the salary" in e.value.detail
@@ -492,7 +495,7 @@ def test_a_refused_record_writes_nothing_and_says_every_problem(world, monkeypat
 
 
 def test_the_same_employer_and_period_twice_is_refused_and_another_period_is_not(world, monkeypatch):
-    monkeypatch.setattr(P, "ist_today", lambda: TODAY)
+    seams.put(monkeypatch, "payroll", "ist_today", lambda: TODAY)
     P.record_other_employer_salary(_in(), USER)
     with pytest.raises(HTTPException) as e:
         P.record_other_employer_salary(_in(employer_name="old co private limited"), USER)
@@ -502,7 +505,7 @@ def test_the_same_employer_and_period_twice_is_refused_and_another_period_is_not
 
 
 def test_a_record_keeps_its_employee_and_its_year(world, monkeypatch):
-    monkeypatch.setattr(P, "ist_today", lambda: TODAY)
+    seams.put(monkeypatch, "payroll", "ist_today", lambda: TODAY)
     world.seed("payroll_employees", {**_emp(id="e2", name="Bala"), "firm_id": FIRM, "client_id": CLIENT, "status": "active"})
     P.record_other_employer_salary(_in(), USER)
     record_id = world.rows("payroll_other_employer_salary")[0]["id"]
@@ -512,7 +515,7 @@ def test_a_record_keeps_its_employee_and_its_year(world, monkeypatch):
 
 
 def test_a_record_of_another_client_and_one_that_is_not_there_say_the_same_words(world, monkeypatch):
-    monkeypatch.setattr(P, "ist_today", lambda: TODAY)
+    seams.put(monkeypatch, "payroll", "ist_today", lambda: TODAY)
     world.seed("payroll_other_employer_salary", {"id": "other", "firm_id": FIRM, "client_id": "C2", "employee_id": "eX",
                                                  "financial_year": "2026-27", **record()})
     said = []
@@ -528,13 +531,13 @@ def test_a_record_of_another_client_and_one_that_is_not_there_say_the_same_words
 
 
 def test_the_opening_position_screen_no_longer_says_this_is_not_built():
-    assert "not built yet" not in P._OPENING_DOES_NOT_CARRY and "Other employers" in P._OPENING_DOES_NOT_CARRY
+    assert "not built yet" not in opening_figures._OPENING_DOES_NOT_CARRY and "Other employers" in opening_figures._OPENING_DOES_NOT_CARRY
 
 
 # ── the leaver's settlement ──────────────────────────────────────────────────────
 
 def _settle(db, salary_to_last_day=300_000_00):
-    body = P.SettlementRecordIn(client_id=CLIENT, leaving_date="2026-12-31", on_retirement=False,
+    body = payroll_requests.SettlementRecordIn(client_id=CLIENT, leaving_date="2026-12-31", on_retirement=False,
                                 salary_to_last_day_paise=salary_to_last_day)
     out = P.record_settlement(EMP, body, USER)
     assert out["success"] is True, out
@@ -562,7 +565,7 @@ def test_a_settlement_takes_the_furnished_salary_and_tax_into_the_last_deduction
 def test_a_settlement_is_refused_when_the_records_cannot_be_read(world, monkeypatch):
     def broken(*a, **k):
         raise RuntimeError("no route to the database")
-    monkeypatch.setattr(P, "_other_employer_records", broken)
+    monkeypatch.setattr(slip_inputs, "_other_employer_records", broken)
     with pytest.raises(RuntimeError):
         _settle(world)
     assert world.rows("payroll_settlements") == [], "nothing is recorded on a read that did not come back"

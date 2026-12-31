@@ -4,6 +4,7 @@ Verifies multi-tenancy isolation, financial integrity, and security guards.
 """
 import uuid
 from unittest.mock import MagicMock
+from tests import seams
 
 
 FIRM_A = str(uuid.uuid4())
@@ -29,10 +30,7 @@ class TestMultiTenancyScoping:
 
     def test_purchase_bills_list_includes_firm_id(self):
         """list_purchase_bills query must include firm_id — verified by code inspection."""
-        import os
-        path = os.path.join(os.path.dirname(__file__), "../routers/purchase_bills.py")
-        with open(path) as f:
-            src = f.read()
+        src = seams.source("purchase_bills")
         # The list query must scope by firm_id before client_id
         assert 'eq("firm_id", current_user["firm_id"])' in src, \
             "purchase_bills list query missing firm_id scoping"

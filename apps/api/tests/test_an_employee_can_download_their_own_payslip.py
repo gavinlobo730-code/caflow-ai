@@ -40,6 +40,8 @@ from fastapi.testclient import TestClient
 
 import core.auth as auth
 import routers.payroll as payroll_mod
+from services.payroll import slip_reads
+from tests import seams
 import routers.portal_employee as portal_mod
 import services.payslip_pdf_service as pdf_service
 from core.portal_auth import get_current_portal_employee
@@ -75,7 +77,8 @@ class _Renderer:
 def world(monkeypatch):
     db = FakeDB()
     renderer = _Renderer()
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    monkeypatch.setattr(portal_mod, "_db", lambda: db)
     monkeypatch.setattr(pdf_service, "get_payslip_pdf", renderer)
     app = FastAPI()
     app.include_router(portal_mod.router)
@@ -291,7 +294,7 @@ def test_a_principal_missing_an_id_matches_nothing_rather_than_everything(missin
 def test_the_renderer_is_the_one_the_staff_route_calls():
     """Two payslip renderers would be two payslips that agree until one changes."""
     assert "get_payslip_pdf" in inspect.getsource(portal_mod.employee_payslip_pdf)
-    assert "get_payslip_pdf" in inspect.getsource(payroll_mod.download_salary_slip_pdf)
+    assert "get_payslip_pdf" in inspect.getsource(slip_reads.download_salary_slip_pdf)
 
 
 # ── POST-A-220: the letterhead is read with the privileged client, after ownership ─────────────
@@ -313,7 +316,7 @@ def test_a_refused_download_never_hands_the_privileged_client_to_the_renderer(wo
 
 def test_the_staff_route_hands_the_renderer_no_client_of_its_own():
     """The staff download keeps reading the employer on the staff member's own sign-in, where row security applies."""
-    src = inspect.getsource(payroll_mod.download_salary_slip_pdf)
+    src = inspect.getsource(slip_reads.download_salary_slip_pdf)
     assert "employer_db" not in src
 
 

@@ -311,9 +311,9 @@ def test_a_customer_mail_names_the_client_and_not_the_practice():
     the practice's name on this document since it was written, and the EMAIL
     carrying that PDF still said "Invoice INV/001 from Sharma & Co" to somebody
     who bought goods from Acme Traders."""
-    import routers.sales_invoices as si
+    from services.sales_invoices import invoice_mail
     from services import collections_service as cs
-    sales = inspect.getsource(si._do_send_invoice)
+    sales = inspect.getsource(invoice_mail._do_send_invoice)
     assert '.table("clients")' in sales and "legal_name" in sales
     assert 'db.table("firms").select("name")' not in sales
     reminder = inspect.getsource(cs._dispatch_invoice_reminder)

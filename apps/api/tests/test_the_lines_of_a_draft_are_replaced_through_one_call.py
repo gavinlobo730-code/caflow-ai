@@ -20,7 +20,6 @@ WHAT WAS WRONG
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
@@ -183,6 +182,8 @@ def test_the_rule_would_catch_a_route_that_went_back_to_delete_then_insert():
 def test_a_patch_that_finds_the_invoice_issued_meanwhile_answers_409_and_writes_no_header(monkeypatch):
     from models.invoices import InvoiceLineIn, SalesInvoiceUpdateIn
     from routers import sales_invoices
+    from services.sales_invoices import invoice_creation
+    from tests import seams
     from tests.test_sales_invoice_lines_fk import _USER, _FakeDB, _Resp
 
     events: list[dict] = []
@@ -193,8 +194,8 @@ def test_a_patch_that_finds_the_invoice_issued_meanwhile_answers_409_and_writes_
         return _Resp(data=[])
 
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _FakeDB(events, controller))
-    monkeypatch.setattr(sales_invoices.period_validation_service, "validate_posting_date", lambda *a, **k: None)
-    monkeypatch.setattr(sales_invoices, "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(invoice_creation.period_validation_service, "validate_posting_date", lambda *a, **k: None)
+    seams.put(monkeypatch, "sales_invoices", "log_event", lambda *a, **k: None)
 
     def issued_meanwhile(*_a, **_k):
         raise HTTPException(status_code=409, detail="This invoice was issued while you were editing it, so its lines were not changed.")
@@ -206,4 +207,3 @@ def test_a_patch_that_finds_the_invoice_issued_meanwhile_answers_409_and_writes_
     assert caught.value.status_code == 409
     assert not [e for e in events if e["table"] == "client_sales_invoices" and e["op"] == "update"], \
         "the header was written although the lines were not"
-    assert Path(sales_invoices.__file__).exists()

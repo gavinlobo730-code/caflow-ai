@@ -16,6 +16,9 @@ from fastapi import HTTPException
 from domain import inventory_service
 from domain.inventory import landed_cost as lc
 from routers import purchase_bills as route
+from models import purchase_bill_requests
+from services.purchase_bills import bill_creation, bill_receipt
+from tests import seams
 from services import landed_cost_service as svc
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -74,12 +77,12 @@ def world(monkeypatch):
     wire_e2e(monkeypatch, db, [route])
     for module in (svc, inventory_service):
         monkeypatch.setattr(module, "privileged_for", lambda d: d)
-    monkeypatch.setattr(route, "log_event", lambda *a, **k: None)
+    seams.put(monkeypatch, "purchase_bills", "log_event", lambda *a, **k: None)
     return db
 
 
 def _keep(world, **figures):
-    return route.put_item_measures(BILL, route.ItemMeasuresIn(client_id=CLIENT, name="weight_kg", figures=figures), current_user=USER)
+    return route.put_item_measures(BILL, purchase_bill_requests.ItemMeasuresIn(client_id=CLIENT, name="weight_kg", figures=figures), current_user=USER)
 
 
 def test_the_figure_is_typed_once_on_the_bill_and_the_preview_follows_it(world):
@@ -114,8 +117,8 @@ def test_the_receipt_waits_for_a_missing_figure_and_for_nothing_else(world):
 
 
 def test_the_receive_door_asks_before_anything_is_written(world, monkeypatch):
-    monkeypatch.setattr(route.draft_integrity_service, "assert_draft_adds_up", lambda *a, **k: None)
-    monkeypatch.setattr(route.period_lock_service, "assert_open", lambda *a, **k: None)
+    monkeypatch.setattr(bill_receipt.draft_integrity_service, "assert_draft_adds_up", lambda *a, **k: None)
+    monkeypatch.setattr(bill_creation.period_lock_service, "assert_open", lambda *a, **k: None)
     with pytest.raises(HTTPException) as e:
         route.receive_purchase_bill(BILL, current_user=USER)
     assert e.value.status_code == 422 and "No weight is recorded" in e.value.detail and world.rows("purchase_bills")[0]["status"] == "draft"

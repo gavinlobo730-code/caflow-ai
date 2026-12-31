@@ -29,7 +29,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import routers.payroll as payroll_mod
+from tests import seams
 import routers.portal_employee as portal_mod
 import tests.e2e_harness as harness
 from core.portal_auth import get_current_portal_employee
@@ -50,7 +50,7 @@ ME_CTX = {
 def world(monkeypatch):
     db = FakeDB()
     audit: list = []
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
     monkeypatch.setattr(portal_mod, "log_event", lambda *a, **k: audit.append((a, k)))

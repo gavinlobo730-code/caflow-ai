@@ -23,6 +23,9 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pr
+from models import payroll_requests
+from services.payroll import attendance_sheet
+from tests import seams
 import services.internal_client_service as ics
 import services.practice_staff_link_service as link
 from models.payroll import EmployeeIn, EmployeeUpdateIn
@@ -49,13 +52,13 @@ def db(monkeypatch):
                                  "staff_user_id": None})
     d.seed("client_payroll_settings", {"firm_id": FIRM, "client_id": PRACTICE, "payroll_enabled": True})
     practice_of = lambda firm_id: PRACTICE if firm_id == FIRM else None      # noqa: E731
-    monkeypatch.setattr(pr, "_db", lambda: d)
-    monkeypatch.setattr(pr, "get_internal_client_id", practice_of)
+    seams.put(monkeypatch, "payroll", "_db", lambda: d)
+    seams.put(monkeypatch, "payroll", "get_internal_client_id", practice_of)
     monkeypatch.setattr(ics, "get_internal_client_id", practice_of)
     monkeypatch.setattr(link, "get_internal_client_id", practice_of)
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *a, **k: None)
-    monkeypatch.setattr(pr.timeline_service, "log", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: None)
     audit = []
     import services.audit_service as audit_service
     monkeypatch.setattr(audit_service, "log_event", lambda *a, **k: audit.append((a, k)))
@@ -68,7 +71,7 @@ def _employee(db, employee_id):
 
 
 def _put(employee_id, member, user=PARTNER):
-    return pr.link_employee_to_team_member(employee_id, pr.StaffLinkIn(staff_user_id=member), current_user=user)
+    return pr.link_employee_to_team_member(employee_id, payroll_requests.StaffLinkIn(staff_user_id=member), current_user=user)
 
 
 # ── the link door ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -131,8 +134,7 @@ def test_the_link_door_asks_the_scope_and_then_whose_the_practices_payroll_is(db
     assert refused.value.status_code == 404 and refused.value.detail == "Client not found"
     assert _employee(db, "e-asha")["staff_user_id"] is None
     import ast
-    import inspect
-    body = ast.parse(inspect.getsource(pr.link_employee_to_team_member))
+    body = ast.parse(seams.handler("payroll", "link_employee_to_team_member"))
     order = [n.func.id for n in ast.walk(body) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
              and n.func.id in ("_assert_employee_scope", "assert_practice_payroll_is_the_partners")]
     assert order == ["_assert_employee_scope", "assert_practice_payroll_is_the_partners"]

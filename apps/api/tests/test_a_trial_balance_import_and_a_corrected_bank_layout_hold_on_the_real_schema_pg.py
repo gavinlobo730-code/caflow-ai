@@ -82,7 +82,7 @@ def world(pg_template):
                  VALUES ('{PARTNER["id"]}', '{FIRM}', '{PARTNER["auth_user_id"]}', 'partner@t.in', 'P', 'Partner', true);
             INSERT INTO bank_accounts (id, firm_id, client_id, bank_name, account_no)
                  VALUES ('{ACCOUNT_A}', '{FIRM}', '{CLIENT_A}', 'HDFC', '1111'), ('{ACCOUNT_B}', '{FIRM}', '{CLIENT_B}', 'HDFC', '2222');
-            -- client B's own ledgers, as routers/banking._ensure_bank_ledger creates them (a client id, codes from 1101 up)
+            -- client B's own ledgers, as services/banking/bank_account_desk._ensure_bank_ledger creates them (a client id, codes from 1101 up)
             INSERT INTO chart_of_accounts (firm_id, client_id, account_name, account_code, account_type)
                  VALUES ('{FIRM}', '{CLIENT_B}', '{B_LEDGER_NAME}', '{B_LEDGER_CODE}', 'Asset'),
                         ('{FIRM}', '{CLIENT_B}', 'Petty Cash', 'TB-PETTY-CASH', 'Asset');

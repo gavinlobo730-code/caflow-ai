@@ -10,6 +10,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.debit_notes as dn
 import routers.vendors as ve
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
@@ -35,7 +36,7 @@ def _setup(monkeypatch):
 
 
 def _received_bill(db, no="BILL-1", rate=1_00000):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no=no,
         lines=[PurchaseBillLineIn(description="mat", rate_paise=rate, quantity=1, gst_rate_percent=18.0, service_catalogue_id="SVC-1")],
     ), CALLER)
@@ -111,7 +112,7 @@ def test_receive_purchase_bill_propagates_journal_http_exception(monkeypatch):
     rejection must propagate with its real status+detail, not the generic
     "Please try again" — and the bill must roll back to draft."""
     db = _setup(monkeypatch)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="BILL-2",
         lines=[PurchaseBillLineIn(description="mat", rate_paise=1_00000, quantity=1,
                                    gst_rate_percent=18.0, service_catalogue_id="SVC-1")],

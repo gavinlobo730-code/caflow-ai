@@ -2708,7 +2708,8 @@ def wire_e2e(monkeypatch, db: FakeDB, router_modules: list) -> None:
 
     # Journals must actually post (else reconciliation can't be asserted).
 
-    for mod in router_modules:
+    from tests import seams
+    for mod in seams.widened(router_modules):
         if hasattr(mod, "log_event"):
             monkeypatch.setattr(mod, "log_event", _noop)
         if hasattr(mod, "_record_hsn_preferences"):

@@ -22,6 +22,7 @@ import re
 import pytest
 
 import routers.payroll as pr
+from services.payroll import run_builder
 from domain.payroll.ecr import ecr_file_name
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -61,7 +62,7 @@ def db(monkeypatch):
 
 
 def _finalised_run(db) -> str:
-    out = pr.create_run(pr.PayrollRunIn(client_id="CLI", month="2026-08"), CALLER)
+    out = pr.create_run(run_builder.PayrollRunIn(client_id="CLI", month="2026-08"), CALLER)
     assert out["success"] is True
     run_id = out["data"]["id"]
     for row in db.rows("payroll_runs"):

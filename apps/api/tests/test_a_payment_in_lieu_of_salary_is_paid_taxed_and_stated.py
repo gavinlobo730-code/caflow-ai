@@ -16,6 +16,9 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as P
+from models import payroll_requests
+from services.payroll import attendance_sheet, run_builder, salary_statement, slip_inputs
+from tests import seams
 from domain.payroll import in_lieu, in_lieu_relief as relief, one_time_earnings as once, settlement as S
 from domain.payroll.annexure2 import build_annexure_ii
 
@@ -108,11 +111,11 @@ def world(monkeypatch):
     from tests.e2e_harness import FakeDB, wire_e2e
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P])
-    monkeypatch.setattr(P, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
-    monkeypatch.setattr(P, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
-    monkeypatch.setattr(P.personal_data_access, "record", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, "payroll", "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.personal_data_access, "record", lambda *a, **k: None)
     posted = []
 
     class Journals:
@@ -131,16 +134,16 @@ def world(monkeypatch):
 
 def _settle(**over) -> dict:
     fields = {"client_id": CLIENT, "leaving_date": "2026-09-30", "on_retirement": False, "salary_to_last_day_paise": 6_00_000_00, **over}
-    return P.record_settlement(ASHA, P.SettlementRecordIn(**fields), USER)["data"]
+    return P.record_settlement(ASHA, payroll_requests.SettlementRecordIn(**fields), USER)["data"]
 
 
 def _later(record=True, **over):
     fields = {"client_id": CLIENT, "paid_on": "2026-12-15", "payments": [{"kind": "after_leaving", "amount_paise": 10_00_000_00}], **over}
-    return (P.record_payment_after_leaving if record else P.preview_payment_after_leaving)(ASHA, P.AfterLeavingIn(**fields), USER)["data"]
+    return (P.record_payment_after_leaving if record else P.preview_payment_after_leaving)(ASHA, payroll_requests.AfterLeavingIn(**fields), USER)["data"]
 
 
 def _statement() -> object:
-    return P._assemble_annexure_ii(USER, CLIENT, "2026-27")
+    return salary_statement._assemble_annexure_ii(USER, CLIENT, "2026-27")
 
 
 def test_severance_goes_on_its_own_line_of_the_years_statement(world):
@@ -202,7 +205,7 @@ def test_its_tax_is_in_the_statement_of_the_quarter_it_was_paid_in(world):
     _settle(in_lieu=[{"kind": "termination", "amount_paise": 12_00_000_00}])
     _later()
     def rows(quarter):
-        source, *_ = P._assemble_24q_source(world, USER, CLIENT, "2026-27", quarter)
+        source, *_ = salary_statement._assemble_24q_source(world, USER, CLIENT, "2026-27", quarter)
         return [d.tds_deducted_paise for d in source.deductees]
     assert rows("Q2") == [1_50_800_00] and rows("Q3") == [2_62_600_00]
 
@@ -247,7 +250,7 @@ def test_a_later_payment_does_not_stop_the_settlement_of_that_departure_and_a_se
 def test_a_failed_read_of_the_year_stops_it(world, monkeypatch, act):
     """Worked on this payment alone it would deduct too little, and no later month would put it right."""
     world.rows("payroll_employees")[0]["status"] = "resigned"
-    monkeypatch.setattr(P, "_tds_already_deducted_this_fy", lambda *a, **k: P._UnreadYtd())
+    monkeypatch.setattr(slip_inputs, "_tds_already_deducted_this_fy", lambda *a, **k: slip_inputs._UnreadYtd())
     with pytest.raises(HTTPException) as e:
         act(**({"leaving_date": "2026-09-30"}))
     assert e.value.status_code == 503 and world.rows("payroll_settlements") == []
@@ -260,7 +263,7 @@ def test_a_joining_bonus_due_before_joining_is_paid_once_and_stated_on_its_own_l
                                              "label": "Joining bonus", "amount_paise": 2_00_000_00, "pf_wages": True, "esi_wages": True, "taxable": True})
     world.seed("attendance", {"firm_id": FIRM, "employee_id": ASHA, "month": 4, "year": 2026, "working_days": 26, "days_present": 26, "casual_leaves": 0,
                               "sick_leaves": 0, "earned_leaves": 0, "lop_days": 0})
-    run = P.create_run(P.PayrollRunIn(client_id=CLIENT, month="2026-04"), USER)["data"]
+    run = P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month="2026-04"), USER)["data"]
     (slip,) = world.rows("payroll_slips")
     assert (slip["one_time_in_lieu_paise"], slip["one_time_taxable_paise"], slip["gross_paise"]) == (2_00_000_00, 2_00_000_00, 2_60_000_00)
     next(r for r in world.rows("payroll_runs") if r["id"] == run["id"])["status"] = "finalized"

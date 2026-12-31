@@ -331,7 +331,7 @@ REGISTER_ASSET_TYPES = ("equity_shares", "mutual_funds", "property", "bonds", "o
 # non-resident get the flat 12.5% and nothing else.
 #
 # "unspecified" is the default because no caller in this repository supplies
-# the assessee's status today (routers/income_tax.py's request models have
+# the assessee's status today (services/income_tax's request models have
 # no such field), and inventing "resident individual" for every caller would
 # hand the option to exactly the assessees the proviso excludes. Unspecified
 # therefore charges the flat rate — the direction that cannot under-tax —
@@ -753,7 +753,7 @@ class CapitalGainsResult:
     # no such choice — indexation is mandatory under the second proviso to
     # Section 48 — and this field then holds the 20% tax on the INDEXED
     # gain, which is the tax at tax_rate_percent as documented. The field
-    # name is kept because routers/income_tax.py::_cg_response and
+    # name is kept because services/income_tax/gains_register.py::_cg_response and
     # apps/web/lib/data/income-tax.ts read it by name.
     tax_without_indexation_paise: int
     tax_with_indexation_paise: Optional[int]  # tax at tax_with_indexation_percent — only when a choice exists

@@ -24,9 +24,11 @@ from fastapi import HTTPException
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation, bill_receipt
 import routers.purchase_credit_notes as pcn
 import routers.sales_debit_notes as sdn
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_pricing
 import routers.vendors as ve
 from domain.accounting import draft_integrity as rule
 from domain.currency.conversion import to_base_minor
@@ -37,6 +39,7 @@ from models.invoices import (
 from services import draft_integrity_service as service
 from tests.e2e_harness import FakeDB, seed_standard_coa, trial_balance, wire_e2e
 from tests import stores
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parents[1]
 FIRM = "FIRM-A"
@@ -393,7 +396,7 @@ def test_the_rule_rounds_exactly_as_the_invoice_routes_do():
     """The router's own helper is what both the create and the edit path call; the rule keeps a copy for the domain to stand alone
     and this holds the two equal over every remainder and over larger amounts."""
     for amount in list(range(0, 1_000)) + [123_456_789, 99_999_950, 1_000_000_049, 10**12 + 50]:
-        assert rule.nearest_rupee_delta(amount) == si._round_off_paise(amount), amount
+        assert rule.nearest_rupee_delta(amount) == invoice_pricing._round_off_paise(amount), amount
 
 
 def test_the_refusal_reads_as_a_sentence_whatever_the_document_carries():
@@ -621,7 +624,7 @@ def _new_bill(no="BILL-1", **kw):
     lines = kw.pop("lines", [PurchaseBillLineIn(description="mat", rate_paise=100_000, quantity=1, gst_rate_percent=18.0,
                                                 service_catalogue_id="SVC-CLI")])
     kw.setdefault("vendor_id", "VEND-CLI")
-    res = pb.create_purchase_bill(PurchaseBillIn(client_id="CLI", bill_date="2025-06-01", bill_no=no, lines=lines, **kw), CALLER)
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(client_id="CLI", bill_date="2025-06-01", bill_no=no, lines=lines, **kw), CALLER)
     assert res["success"] is True, res
     return res["data"]["id"]
 
@@ -828,7 +831,7 @@ def test_a_bill_is_posted_from_the_row_that_was_checked_and_not_from_the_row_the
         row["total_paise"] += 5_000_000
         row["net_payable_paise"] += 5_000_000
 
-    monkeypatch.setattr(pb.draft_integrity_service, "assert_draft_adds_up", check_then_tamper)
+    monkeypatch.setattr(bill_receipt.draft_integrity_service, "assert_draft_adds_up", check_then_tamper)
     assert pb.receive_purchase_bill(bill, CALLER)["success"] is True
     assert trial_balance(db, FIRM, "CLI")["total_debit_paise"] == 118_000
 
@@ -999,7 +1002,7 @@ ISSUE_ROUTERS = {
 
 
 def _function(module: str, name: str) -> ast.FunctionDef:
-    tree = ast.parse((API / "routers" / f"{module}.py").read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(API / "routers" / f"{module}.py"))
     return next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name)
 
 
@@ -1120,7 +1123,7 @@ def test_the_rule_found_the_six_routes_and_every_poster_of_a_drafts_journal_is_o
              "journal_for_sales_debit_note", "journal_for_purchase_credit_note"}
     seen = set()
     for path in sorted((API / "routers").glob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = ast.parse(seams.text(path))
         for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
             if any(isinstance(c, ast.Call) and getattr(c.func, "attr", "") in names for c in ast.walk(fn)):
                 seen.add((path.stem, fn.name))
@@ -1133,10 +1136,10 @@ def test_the_helper_that_posts_and_marks_an_invoice_issued_is_called_by_the_issu
     """The question is asked by the route, so the helper that writes must have no other caller that could reach it without the question
     (a second caller would be a second way to issue an invoice that nobody asked about)."""
     callers = set()
-    for path in sorted((API / "routers").glob("*.py")) + sorted((API / "services").glob("*.py")):
+    for path in sorted((API / "routers").glob("*.py")) + sorted((API / "services").rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
             if any(isinstance(c, ast.Call) and getattr(c.func, "id", getattr(c.func, "attr", "")) == "_post_and_mark_issued"
                    for c in ast.walk(fn)):
                 callers.add((path.stem, fn.name))
-    assert callers == {("sales_invoices", "issue_invoice")}, callers
+    assert callers == {("invoice_issue", "issue_invoice")}, callers

@@ -22,6 +22,7 @@ from domain.income_tax import presumptive
 from domain.income_tax import tax_audit as ta
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from domain.payroll import statutory
+from tests import seams
 
 UNHELD = "2020-21"   # FY 2021-22 and later are held since POST-A-959
 HELD = "2026-27"
@@ -88,10 +89,10 @@ def test_payroll_names_an_unheld_year_of_contribution_rates():
 
 
 def test_the_payroll_run_lists_it_with_its_other_gaps():
-    from routers import payroll
-    assert payroll._contribution_rate_gap(UNHELD) == [statutory.contribution_rate_gap(UNHELD)]
-    assert payroll._contribution_rate_gap(HELD) == []
-    source = (payroll.__file__ and open(payroll.__file__, encoding="utf-8").read()) or ""
+    from services.payroll import slip_gaps
+    assert slip_gaps._contribution_rate_gap(UNHELD) == [statutory.contribution_rate_gap(UNHELD)]
+    assert slip_gaps._contribution_rate_gap(HELD) == []
+    source = seams.source("payroll")
     # Both places a run's gaps are gathered (the run itself and the release re-check) ask it.
     assert source.count("_contribution_rate_gap(") == 3   # the definition and its two callers
 

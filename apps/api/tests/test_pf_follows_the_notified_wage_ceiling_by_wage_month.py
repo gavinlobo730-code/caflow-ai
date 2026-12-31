@@ -42,6 +42,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import routers.payroll as pr
+from services.payroll import contributions, fund_returns, run_builder, run_release
 from domain.payroll import ceiling_change, statutory
 from domain.payroll.statutory import (
     PF_WAGE_CEILINGS,
@@ -88,7 +89,7 @@ def _oracle_pf(capped: int) -> dict:
 
 
 def _pf(wages: int, fy: str, month: int, **kw) -> dict:
-    return pr._compute_pf(wages, fy, month=month, **kw)
+    return contributions._compute_pf(wages, fy, month=month, **kw)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -313,7 +314,7 @@ def _roster(db):
 
 
 def _run(db, month: str) -> dict:
-    out = pr.create_run(pr.PayrollRunIn(client_id="CLI", month=month), CALLER)
+    out = pr.create_run(run_builder.PayrollRunIn(client_id="CLI", month=month), CALLER)
     assert out["success"] is True
     return out["data"]
 
@@ -423,21 +424,21 @@ def test_releasing_a_september_run_asks_the_same_questions_again(db):
     out = _run(db, "2026-09")
     run = next(r for r in db.rows("payroll_runs") if r["id"] == out["id"])
     draft = _said(out["statutory_gaps"])
-    assert len(draft) == 3 and _said(pr._release_gaps(db, FIRM, run)) == draft
+    assert len(draft) == 3 and _said(run_release._release_gaps(db, FIRM, run)) == draft
 
 
 def test_releasing_an_october_run_carries_no_ceiling_gap(db):
     _roster(db)
     run_id = _run(db, "2026-10")["id"]
     run = next(r for r in db.rows("payroll_runs") if r["id"] == run_id)
-    assert _said(pr._release_gaps(db, FIRM, run)) == []
+    assert _said(run_release._release_gaps(db, FIRM, run)) == []
 
 
 def _finalise_and_build(db, run_id):
     for row in db.rows("payroll_runs"):
         if row["id"] == run_id:
             row["status"] = "finalized"
-    return pr._build_run_ecr(db, CALLER, run_id)
+    return fund_returns._build_run_ecr(db, CALLER, run_id)
 
 
 def test_the_ecr_of_an_october_run_declares_wages_up_to_rs_25000(db):

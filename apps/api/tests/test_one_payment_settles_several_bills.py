@@ -48,6 +48,7 @@ from fastapi import HTTPException
 from models.parties import VendorIn
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_payments as pp
 import routers.vendors as ve
 from services import purchase_payment_service as pps
@@ -71,7 +72,7 @@ def _setup(monkeypatch):
 
 
 def _bill(vend_id, amount_paise, bill_no, bill_date="2026-06-01"):
-    b = pb.create_purchase_bill(PurchaseBillIn(
+    b = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend_id, bill_date=bill_date, bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="m",
                                   rate_paise=amount_paise, quantity=1,

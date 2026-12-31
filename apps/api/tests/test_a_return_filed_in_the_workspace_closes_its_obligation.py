@@ -30,6 +30,9 @@ from __future__ import annotations
 import pytest
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
+from services.gst_workspace import credit_reversals
+from tests import seams
 from domain import compliance_record_service as crs
 from domain.gst import gstin as gstin_rules
 from repositories.compliance_records_repository import compliance_records_repo
@@ -79,10 +82,10 @@ def _now(rec):
 
 def _save(kind, period=JUNE, gstin=GSTIN):
     if kind == "gstr1":
-        return gw.save_gstr1(gw.SaveGSTR1Request(
+        return gw.save_gstr1(gst_workspace_requests.SaveGSTR1Request(
             client_id=CLIENT, period=period, gstin=gstin, payload_json={"b2b": []}, summary_json={},
             total_taxable_paise=10_000_00), current_user=USER)["data"]
-    return gw.save_gstr3b(gw.SaveGSTR3BRequest(
+    return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
         client_id=CLIENT, period=period, gstin=gstin, payload_json={}, summary_json={}, tax_liability_paise=10_000_00,
         itc_claimed_paise=2_000_00, net_tax_paise=8_000_00), current_user=USER)["data"]
 
@@ -92,7 +95,7 @@ OTYPE = {"gstr1": "GSTR1", "gstr3b": "GSTR3B"}
 
 
 def _submit(kind, return_id, filed_date=STATED, arn=ARN, status="submitted"):
-    return FNS[kind](return_id, gw.UpdateStatusRequest(
+    return FNS[kind](return_id, gst_workspace_requests.UpdateStatusRequest(
         status=status, ca_approved=True, acknowledge_stale=True, arn=arn,
         **({"filed_date": filed_date} if status == "submitted" else {})), current_user=USER)
 
@@ -173,8 +176,8 @@ def test_no_obligation_on_the_calendar_files_the_return_and_says_so(world):
 
 
 def test_a_caller_without_compliance_access_files_the_return_and_the_obligation_stays_open(world, monkeypatch):
-    real = gw.can_user
-    monkeypatch.setattr(gw, "can_user", lambda u, r, a: False if (r, a) == ("compliance", "write") else real(u, r, a))
+    real = credit_reversals.can_user
+    seams.put(monkeypatch, "gst_workspace", "can_user", lambda u, r, a: False if (r, a) == ("compliance", "write") else real(u, r, a))
     obligation = _obligation("GSTR3B")
     out = _submit("gstr3b", _save("gstr3b")["id"])
     assert out["success"] is True

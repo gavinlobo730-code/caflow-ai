@@ -481,7 +481,7 @@ been filed and processed**. `[S]`
 > Any roadmap item shaped "generate Form 130" is not buildable by anyone. The
 > buildable shape is: get Annexure II of the 138/24Q exactly right → the return
 > is filed and processed → fetch and distribute the TRACES-issued certificate.
-> `apps/api/routers/payroll.py::form_24q_annexure_ii` already says
+> `apps/api/services/payroll/salary_statement.py::form_24q_annexure_ii` already says
 > *"THERE IS NO FORM 16 GENERATOR HERE, AND THERE SHOULD NOT BE."* Leave it.
 
 ### 3.7 EPFO ECR

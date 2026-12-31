@@ -19,6 +19,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.banking as banking
+from services.banking import bank_account_desk
 from domain.banking import account_kind
 from models.banking import BankAccountIn, BankAccountUpdateIn
 from tests.test_bank_account_setup_does_not_rewrite_other_legs import _setup, _add_bank, CLIENT, FIRM, CALLER
@@ -44,7 +45,7 @@ def test_no_ledger_named_creates_one_for_the_account_named_for_the_bank_and_its_
 
 def test_a_ledger_that_could_not_be_created_refuses_the_save_and_saves_nothing(monkeypatch):
     db = _setup(monkeypatch)
-    monkeypatch.setattr(banking, "_ensure_bank_ledger", lambda *a, **k: None)
+    monkeypatch.setattr(bank_account_desk, "_ensure_bank_ledger", lambda *a, **k: None)
     with pytest.raises(HTTPException) as e:
         _add_bank(db)
     assert e.value.status_code == 422

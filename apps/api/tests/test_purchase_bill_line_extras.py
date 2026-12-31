@@ -22,6 +22,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchaseBillUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
@@ -45,7 +46,7 @@ def _setup(monkeypatch):
 
 def test_create_persists_service_catalogue_id_on_the_line(monkeypatch):
     db = _setup(monkeypatch)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B1",
         lines=[PurchaseBillLineIn(
             description="Steel Rod x10", rate_paise=1_000_00, quantity=10,
@@ -64,7 +65,7 @@ def test_create_persists_service_catalogue_id_on_the_line(monkeypatch):
 
 def test_create_persists_a_given_unit_and_stores_none_where_none_was_given(monkeypatch):
     db = _setup(monkeypatch)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B2",
         lines=[
             PurchaseBillLineIn(service_catalogue_id="PROD-1", description="With unit", rate_paise=100_00, quantity=1,
@@ -82,7 +83,7 @@ def test_create_persists_a_given_unit_and_stores_none_where_none_was_given(monke
 
 def test_create_persists_our_reference(monkeypatch):
     db = _setup(monkeypatch)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B3",
         our_reference="INTERNAL-REF-42",
         lines=[PurchaseBillLineIn(service_catalogue_id="PROD-1", description="svc", rate_paise=100_00, quantity=1, gst_rate_percent=18.0)],
@@ -93,7 +94,7 @@ def test_create_persists_our_reference(monkeypatch):
 
 
 def _received_bill(db, bill_no="B-RECV"):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="PROD-1", description="svc", rate_paise=100_00, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)
@@ -150,7 +151,7 @@ def test_update_draft_recomputes_lines_and_replaces_old_ones(monkeypatch):
     recompute GST via the same engine create uses and delete-then-reinsert
     purchase_bill_lines, matching sales_invoices.py's update_invoice."""
     db = _setup(monkeypatch)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B-EDIT",
         lines=[PurchaseBillLineIn(service_catalogue_id="PROD-1", description="Original line", rate_paise=1_000_00, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)
@@ -177,7 +178,7 @@ def test_update_draft_recomputes_lines_and_replaces_old_ones(monkeypatch):
 
 def test_update_draft_lines_rejects_empty_list(monkeypatch):
     _setup(monkeypatch)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B-EMPTY",
         lines=[PurchaseBillLineIn(service_catalogue_id="PROD-1", description="Only line", rate_paise=100_00, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)
@@ -201,7 +202,7 @@ def test_update_draft_lines_tds_fy_aggregate_excludes_bills_own_stale_amount(mon
                         "tds_applicable": True, "tds_section": "194C", "tds_rate_bps": 200})
 
     # Other bill contributing ₹78,000 to this vendor's FY-194C aggregate.
-    other = pb.create_purchase_bill(PurchaseBillIn(
+    other = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND-TDS", bill_date="2025-06-01", bill_no="B-OTHER",
         lines=[PurchaseBillLineIn(service_catalogue_id="PROD-1", description="Other work", rate_paise=78_000_00, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)
@@ -209,7 +210,7 @@ def test_update_draft_lines_tds_fy_aggregate_excludes_bills_own_stale_amount(mon
 
     # This bill originally ₹15,000 — well under both the ₹30k single threshold
     # and, combined with the ₹78k above (₹93k total), under the ₹1L aggregate.
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND-TDS", bill_date="2025-06-15", bill_no="B-EDITME",
         lines=[PurchaseBillLineIn(service_catalogue_id="PROD-1", description="Small job", rate_paise=15_000_00, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)
@@ -234,7 +235,7 @@ def test_update_draft_lines_tds_fy_aggregate_excludes_bills_own_stale_amount(mon
 
 
 def _draft_bill(db, bill_no="B-DRAFT"):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="PROD-1", description="svc", rate_paise=100_00, quantity=1, gst_rate_percent=18.0)],
     ), CALLER)

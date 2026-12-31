@@ -24,7 +24,8 @@ from pydantic import ValidationError
 
 from core.auth import get_current_user
 from core.ist_clock import ist_today
-from routers.payroll import ECRFiledIn, RemittanceIn, router
+from models.payroll_requests import ECRFiledIn, RemittanceIn
+from routers.payroll import router
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test", "auth_user_id": "auth-partner"}
 def _tomorrow() -> str:

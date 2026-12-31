@@ -19,7 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import core.permissions as permissions
-import routers.income_tax as income_tax_router
+from tests import seams
 import routers.itr_workspace as iw
 from domain.income_tax import itr_workflow
 from main import app
@@ -289,7 +289,7 @@ class _Upsert:
 @pytest.fixture
 def sink(monkeypatch):
     out: dict = {}
-    monkeypatch.setattr(income_tax_router, "_db", lambda: _Upsert(out))
+    seams.put(monkeypatch, "income_tax", "_db", lambda: _Upsert(out))
     return out
 
 
@@ -398,7 +398,7 @@ def _row_body(**kw) -> dict:
 @pytest.mark.usefixtures("dev_header_auth")
 def test_a_blocks_row_is_recorded_on_its_own_and_only_that_column_is_written(monkeypatch):
     db = _Blocks(rate=15)
-    monkeypatch.setattr(income_tax_router, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     r = client.put("/api/income-tax/section-32/blocks/row", json=_row_body(), headers=_h())
     assert r.status_code == 200, r.text
     assert set(db.updated) == {"itr_schedule_row", "updated_at"} and db.updated["itr_schedule_row"] == "PlantMachinery.Rate15"
@@ -409,7 +409,7 @@ def test_a_blocks_row_is_recorded_on_its_own_and_only_that_column_is_written(mon
 @pytest.mark.usefixtures("dev_header_auth")
 def test_a_row_whose_rate_is_not_the_recorded_blocks_is_refused_and_nothing_is_written(monkeypatch):
     db = _Blocks(rate=15)
-    monkeypatch.setattr(income_tax_router, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     r = client.put("/api/income-tax/section-32/blocks/row", json=_row_body(itr_schedule_row="PlantMachinery.Rate30"), headers=_h())
     assert r.status_code == 422 and "30 per cent row" in r.text and "15 per cent" in r.text
     assert db.updated is None
@@ -418,7 +418,7 @@ def test_a_row_whose_rate_is_not_the_recorded_blocks_is_refused_and_nothing_is_w
 @pytest.mark.usefixtures("dev_header_auth")
 def test_a_key_that_is_not_a_row_is_refused_before_the_database_is_asked(monkeypatch):
     db = _Blocks()
-    monkeypatch.setattr(income_tax_router, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     r = client.put("/api/income-tax/section-32/blocks/row", json=_row_body(itr_schedule_row="Spaceship.Rate7"), headers=_h())
     assert r.status_code == 422 and "not a row" in r.text and db.filters == [] and db.updated is None
 
@@ -426,7 +426,7 @@ def test_a_key_that_is_not_a_row_is_refused_before_the_database_is_asked(monkeyp
 @pytest.mark.usefixtures("dev_header_auth")
 def test_a_block_that_is_not_recorded_is_a_404_and_is_not_made(monkeypatch):
     db = _Blocks(present=False)
-    monkeypatch.setattr(income_tax_router, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     r = client.put("/api/income-tax/section-32/blocks/row", json=_row_body(), headers=_h())
     assert r.status_code == 404 and db.updated is None
 
@@ -434,7 +434,7 @@ def test_a_block_that_is_not_recorded_is_a_404_and_is_not_made(monkeypatch):
 @pytest.mark.usefixtures("dev_header_auth")
 def test_null_takes_the_recorded_row_back(monkeypatch):
     db = _Blocks()
-    monkeypatch.setattr(income_tax_router, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     r = client.put("/api/income-tax/section-32/blocks/row", json=_row_body(itr_schedule_row=None), headers=_h())
     assert r.status_code == 200 and db.updated["itr_schedule_row"] is None
 
@@ -442,6 +442,6 @@ def test_null_takes_the_recorded_row_back(monkeypatch):
 @pytest.mark.usefixtures("dev_header_auth")
 def test_a_reviewer_cannot_record_a_blocks_row(monkeypatch):
     db = _Blocks()
-    monkeypatch.setattr(income_tax_router, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     r = client.put("/api/income-tax/section-32/blocks/row", json=_row_body(), headers=_h("Reviewer"))
     assert r.status_code == 403 and db.updated is None

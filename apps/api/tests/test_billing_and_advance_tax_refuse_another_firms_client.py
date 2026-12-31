@@ -9,7 +9,7 @@ guard (already used by routers/engagements.py etc.) was simply missing.
 - Billing: routers/billing.py::create_schedule + services/billing_service.py's
   ensure_customer_link (defense-in-depth twin) could read/copy ANOTHER firm's
   client's real PAN/GSTIN into a customer row inside the caller's own books.
-- Advance tax: routers/income_tax.py::save_advance_tax could upsert against
+- Advance tax: services/income_tax/advance_tax_desk.py::save_advance_tax could upsert against
   another firm's client_id, and the underlying UNIQUE(client_id,
   financial_year, installment_number) constraint (no firm_id) meant that
   upsert would silently overwrite that firm's real record.
@@ -26,7 +26,7 @@ import routers.billing as billing_router
 import services.billing_service as billing_service
 import routers.income_tax as income_tax_router
 from routers.billing import BillingScheduleIn
-from routers.income_tax import SaveAdvanceTaxRequest
+from models.income_tax_requests import SaveAdvanceTaxRequest
 from tests.e2e_harness import FakeDB
 from tests import stores
 

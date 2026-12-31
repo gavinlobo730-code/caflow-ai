@@ -18,6 +18,7 @@ from fastapi import HTTPException
 
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_credit_notes as pcn
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchaseBillUpdateIn, PurchaseNoteLineIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
@@ -46,7 +47,7 @@ def _line(rate=100_000):
 
 
 def _bill(n=1, **kw):
-    return pb.create_purchase_bill(PurchaseBillIn(client_id=CLI, vendor_id="VEND", bill_date="2026-11-10", bill_no=f"B-{n}",
+    return bill_creation.create_purchase_bill(PurchaseBillIn(client_id=CLI, vendor_id="VEND", bill_date="2026-11-10", bill_no=f"B-{n}",
                                                   lines=[_line()], **kw), CALLER)["data"]
 
 

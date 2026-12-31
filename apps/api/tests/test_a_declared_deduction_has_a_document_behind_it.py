@@ -21,6 +21,7 @@ import pytest
 from pydantic import ValidationError
 
 from models.payroll import DeclarationItemIn
+from tests import seams
 
 _API = pathlib.Path(__file__).resolve().parents[1]
 
@@ -60,7 +61,7 @@ def test_the_verify_path_omits_the_column_when_the_request_did_not_send_it():
     """The half a `or []` would silently break. Read off the SOURCE, because
     the behaviour is an absent key in a patch dict and there is no way to
     observe it from the model alone."""
-    src = (_API / "routers/payroll.py").read_text(encoding="utf-8")
+    src = seams.source("payroll")
     assert "if it.proof_attachments is not None:" in src
     assert 'patch["proof_attachments"] = it.proof_attachments' in src
 

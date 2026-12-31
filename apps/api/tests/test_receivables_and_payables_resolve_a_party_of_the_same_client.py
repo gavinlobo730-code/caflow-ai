@@ -39,6 +39,8 @@ from models.invoices import (
 )
 from models.parties import CustomerIn, VendorIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
+from services.purchase_bills import bill_from_papers
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-A"
 OTHER_FIRM = "FIRM-B"
@@ -149,7 +151,7 @@ def test_create_purchase_bill_rejects_vendor_from_different_client(monkeypatch):
     vend_b = ve.create_vendor(VendorIn(client_id="CLI-B", name="B Supplier", state_code="29"), CALLER)["data"]
 
     with pytest.raises(HTTPException) as ei:
-        pb.create_purchase_bill(PurchaseBillIn(
+        bill_creation.create_purchase_bill(PurchaseBillIn(
             client_id="CLI-A", vendor_id=vend_b["id"], bill_date="2026-06-01", bill_no="BILL-1",
             lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="x", rate_paise=100000,
                                       quantity=1, gst_rate_percent=18.0)],
@@ -201,7 +203,7 @@ def test_create_purchase_bill_rejects_zero_total(monkeypatch):
     si, pb, cn, dn, cu, ve, pp, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI-A", name="Supplier", state_code="27"), CALLER)["data"]
     with pytest.raises(HTTPException) as ei:
-        pb.create_purchase_bill(PurchaseBillIn(
+        bill_creation.create_purchase_bill(PurchaseBillIn(
             client_id="CLI-A", vendor_id=vend["id"], bill_date="2026-06-01", bill_no="ZERO-1",
             lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="x", rate_paise=0,
                                       quantity=1, gst_rate_percent=0.0)],
@@ -230,7 +232,7 @@ def test_create_credit_note_rejects_zero_total(monkeypatch):
 def test_issue_debit_note_sets_partially_paid_when_not_fully_relieved(monkeypatch):
     si, pb, cn, dn, cu, ve, pp, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI-A", name="Supplier", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI-A", vendor_id=vend["id"], bill_date="2026-06-01", bill_no="B-1",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="x", rate_paise=100_00000,
                                   quantity=1, gst_rate_percent=18.0)],
@@ -256,7 +258,7 @@ def test_issue_debit_note_sets_partially_paid_when_not_fully_relieved(monkeypatc
 def test_issue_debit_note_still_sets_paid_when_fully_relieved(monkeypatch):
     si, pb, cn, dn, cu, ve, pp, db = _setup(monkeypatch)
     vend = ve.create_vendor(VendorIn(client_id="CLI-A", name="Supplier", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI-A", vendor_id=vend["id"], bill_date="2026-06-01", bill_no="B-2",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="x", rate_paise=100_00000,
                                   quantity=1, gst_rate_percent=18.0)],
@@ -382,7 +384,7 @@ def test_create_bill_from_document_line_total_uses_taxable_amount_not_rate(monke
     si, pb, cn, dn, cu, ve, pp, db = _setup(monkeypatch)
     ve.create_vendor(VendorIn(client_id="CLI-A", name="Widget Supplies",
                               state_code="27"), CALLER)
-    result = pb.create_bill_from_document(BillFromDocumentIn(
+    result = bill_from_papers.create_bill_from_document(BillFromDocumentIn(
         client_id="CLI-A",
         extracted_data={
             "invoice_no": "AI-1", "invoice_date": "2026-06-01",
@@ -410,7 +412,7 @@ def test_create_purchase_payment_rejects_bill_belonging_to_different_vendor(monk
     si, pb, cn, dn, cu, ve, pp, db = _setup(monkeypatch)
     vend1 = ve.create_vendor(VendorIn(client_id="CLI-A", name="Vendor 1", state_code="27"), CALLER)["data"]
     vend2 = ve.create_vendor(VendorIn(client_id="CLI-A", name="Vendor 2", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI-A", vendor_id=vend1["id"], bill_date="2026-06-01", bill_no="B-1",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="x", rate_paise=100000,
                                   quantity=1, gst_rate_percent=18.0)],
@@ -437,7 +439,7 @@ def test_create_foreign_purchase_payment_rejects_bill_belonging_to_different_ven
         .eq("id", "CLI-A").execute()
     vend1 = ve.create_vendor(VendorIn(client_id="CLI-A", name="Vendor 1", state_code="27"), CALLER)["data"]
     vend2 = ve.create_vendor(VendorIn(client_id="CLI-A", name="Vendor 2", state_code="27"), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI-A", vendor_id=vend1["id"], bill_date="2026-06-01", bill_no="USD-B-1",
         currency="USD", exchange_rate="83.0",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="x", rate_paise=100000,

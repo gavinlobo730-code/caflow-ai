@@ -26,6 +26,7 @@ import pytest
 from fastapi import FastAPI
 
 import routers.banking as banking
+from tests import seams
 from core.list_window import MAX_LIST_LIMIT
 from domain.banking.normalizer import MAPPING_KEYS
 from services import bank_column_mapping_service as svc
@@ -47,9 +48,9 @@ def _row(n, *, firm=FIRM, client=CLIENT, account=ACCOUNT, created=None):
 def served(monkeypatch):
     db = FakeDB()
     checked = []
-    monkeypatch.setattr(banking, "_db", lambda: db)
-    monkeypatch.setattr(banking, "assert_client_access", lambda user, client_id, **kw: checked.append(client_id))
-    monkeypatch.setattr(banking, "filter_by_client", lambda _user, rows: rows)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "assert_client_access", lambda user, client_id, **kw: checked.append(client_id))
+    seams.put(monkeypatch, "banking", "filter_by_client", lambda _user, rows: rows)
     return db, checked
 
 
@@ -110,8 +111,8 @@ def test_a_failed_read_raises_and_is_not_an_empty_list():
 
 
 def test_no_database_is_an_empty_window_of_the_same_shape(monkeypatch):
-    monkeypatch.setattr(banking, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(banking, "filter_by_client", lambda _u, rows: rows)
+    seams.put(monkeypatch, "banking", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "banking", "filter_by_client", lambda _u, rows: rows)
     out = _ask(limit=10)
     assert out == {"mappings": [], "returned": 0, "has_more": False, "limit": 10, "max_limit": MAX_LIST_LIMIT}
 

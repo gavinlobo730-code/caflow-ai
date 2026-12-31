@@ -504,7 +504,7 @@ class UpdateReturnStatusRequest(BaseModel):
     filing_date: Optional[str] = None
     # Approving/filing a return with no deductees, or before its own quarter
     # has ended, is refused by default (see update_return_status). This is the
-    # deliberate override — the same shape as gst_workspace.py's
+    # deliberate override — the same shape as services/gst_workspace's
     # `acknowledge_stale` — never defaulted true and never settable by
     # omission, because the whole point is that the refusal is seen first. The
     # web app sends it only from the "Record it anyway" step it offers after
@@ -1013,7 +1013,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         name=name, when=when, exclude_id=exclude_id, period=period)
     gaps.extend(same_name_gaps)
 
-    # THE DEDUCTION IS BOUNDED BY THE PAYMENT, as a bill's is by the bill (routers/purchase_bills.py): the year's tax falls on the payment that
+    # THE DEDUCTION IS BOUNDED BY THE PAYMENT, as a bill's is by the bill (services/purchase_bills): the year's tax falls on the payment that
     # crosses a threshold and can be many times its size. The shortfall is not lost: the next payment or bill to this payee credits what was
     # actually withheld (s.200) and charges the rest. The typed amount is the taxable value, so the cap can only be smaller than a bill's.
     tds_paise = min(due, taxable)

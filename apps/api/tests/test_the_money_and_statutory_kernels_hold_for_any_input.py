@@ -314,7 +314,7 @@ def an_invoice_of_quantities_and_rates(draw):
 @given(lines=an_invoice_of_quantities_and_rates(), interstate=st.booleans(),
        doc_pct=st.one_of(st.none(), st.integers(min_value=0, max_value=10_000)))
 def test_an_invoice_foots_for_any_quantity_rate_and_discount(lines, interstate, doc_pct):
-    """quantity x rate -> discount -> tax per line, exactly as routers/sales_invoices.create_invoice calls them."""
+    """quantity x rate -> discount -> tax per line, exactly as services/sales_invoices/invoice_creation.create_invoice calls them."""
     gross = [int(Decimal(str(q)) * r) for q, r, _ in lines]
     resolved = gst_discount.apply_to_lines([{"gross_paise": g} for g in gross], document_percent_bps=doc_pct)
     heads = [line_tax.compute_line_gst(res["taxable_paise"], bps, interstate)

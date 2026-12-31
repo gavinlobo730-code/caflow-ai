@@ -13,7 +13,7 @@ This note says where things are. The reasoning behind each rule, and what each o
 
 ## Tax computation (at source)
 
-`compute_line_gst` (`domain/sales/line_tax.py`) is pure integer-paise math, no float in stored values; `routers/sales_invoices.py` keeps the alias `_compute_line_gst`:
+`compute_line_gst` (`domain/sales/line_tax.py`) is pure integer-paise math, no float in stored values; `services/sales_invoices/invoice_pricing.py` keeps the alias `_compute_line_gst`:
 - Rate held as **basis points** (`gst_rate_bps`). The **full** tax is floored first, `(taxable_paise * gst_rate_bps) // 10000`, and only then halved on an intra-State supply, SGST carrying the odd paisa, so CGST + SGST always equals the IGST an identical inter-State supply would attract.
 - **Intra-State → CGST + SGST; inter-State → IGST** (CGST Act §9, IGST Act §5). Which one is decided by comparing the supplier's State with the place of supply, which `recipient_place_of_supply` (`place_of_supply.py`) resolves in a fixed order: what the document states (Rule 46(n)), the customer's recorded State, the customer's GSTIN prefix, and last the supplier's own State.
 - A discount recorded on the invoice reduces the value of supply before tax (CGST Act §15(3)(a)): `discount.py`, line discount first and then the document discount spread pro rata.
@@ -59,8 +59,8 @@ All builders are pure: they take rows and return a payload plus **gaps** — a p
 
 ## Routers and services
 
-- `routers/gst.py` is stateless: classify, compute, validate and build-from-books. It writes nothing.
-- `routers/gst_workspace.py` is the persisted side: saved GSTR-1 and GSTR-3B returns, the status PATCH, the filing history, GSTR-2B upload and reconciliation, the compute endpoints for IFF, CMP-08, GSTR-8, GSTR-4 annual, GSTR-9 and GSTR-9C, and the ITC registers.
+- `routers/gst.py`, whose work is `services/gst_from_books/`, is stateless: classify, compute, validate and build-from-books. It writes nothing.
+- `routers/gst_workspace.py`, whose work is `services/gst_workspace/`, is the persisted side: saved GSTR-1 and GSTR-3B returns, the status PATCH, the filing history, GSTR-2B upload and reconciliation, the compute endpoints for IFF, CMP-08, GSTR-8, GSTR-4 annual, GSTR-9 and GSTR-9C, and the ITC registers.
 - `services/gst_return_service.py` reads the books and hands the builders their rows.
 - A return moves draft → validated → ca_approved → submitted. The last two need an explicit `ca_approved=true` and a Manager or above. **Nothing is transmitted**: `submitted` is the CA recording a filing made on the portal, and `services/gst_filing_record_service.py` writes the `public.filings` row that `journal_period_lock_reason` reads, which is what locks the period.
 

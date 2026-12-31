@@ -20,6 +20,7 @@ import routers.sales_invoices as si
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_credit_notes as pcn
 import routers.sales_debit_notes as sdn
 import routers.vendors as ve
@@ -67,7 +68,7 @@ def _issued_invoice(db, client="CLI", no="INV-1"):
 
 
 def _received_bill(db, client="CLI", no="BILL-1"):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id=client, vendor_id=f"VEND-{client}", bill_date="2025-06-01", bill_no=no,
         lines=[PurchaseBillLineIn(description="mat", rate_paise=100000, quantity=1,
                                   gst_rate_percent=18.0, service_catalogue_id=f"SVC-{client}")],

@@ -16,9 +16,8 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Iterable, Optional
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -33,6 +32,8 @@ from domain.tally.documents import PURCHASE, SALES
 from models.invoices import PurchaseBillIn, SalesInvoiceIn
 from services.audit_service import log_event
 from services.opening_document_service import give_way
+from services.purchase_bills import bill_creation, bill_edits, bill_receipt
+from services.sales_invoices import invoice_creation, invoice_edits, invoice_issue
 from services.tally_ledgers_service import chart
 from services.tally_openings_service import Outcome
 from services.tally_till_service import Till, not_yet_settled
@@ -46,17 +47,6 @@ _INCOME = ("Revenue", "Income")
 #: Where a discount is kept: an account of the year's result.
 _RESULT = (*_INCOME, "Expense")
 _CHUNK = 200
-
-
-@dataclass(frozen=True)
-class Doors:
-    """The invoice and the bill screen's own functions, handed in by the route: a service may not import a router. Each has the name it has there."""
-    _create_invoice_core: Callable[..., dict]
-    _create_purchase_bill_core: Callable[..., dict]
-    issue_invoice: Callable[..., Any]
-    receive_purchase_bill: Callable[..., Any]
-    delete_invoice: Callable[..., Any]
-    delete_purchase_bill: Callable[..., Any]
 
 
 class _Left(Exception):
@@ -77,8 +67,7 @@ def _why_the_seller_is_needed(data: dict) -> Optional[str]:
 class _Documents:
     """One run over some of the sales and purchases of one job, as the person who pressed the button."""
 
-    def __init__(self, db: Any, firm_id: str, client_id: str, actor: dict, doors: Optional[Doors] = None):
-        self.doors: Any = doors       # none where a file is only looked at
+    def __init__(self, db: Any, firm_id: str, client_id: str, actor: dict):
         self.db, self.firm_id, self.client_id, self.actor = db, firm_id, client_id, actor
         self.days = Days(db, firm_id, client_id)
         self.client = ((db.table("clients").select("id, gstin, state_code").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data) or [{}])[0]
@@ -203,7 +192,7 @@ class _Documents:
         if given:
             self.numbers.symmetric_difference_update({number, given})
         asked = SalesInvoiceIn(client_id=self.client_id, customer_id=customer["id"], lines=lines, **data["fields"]).model_dump()
-        return self.doors._create_invoice_core({**asked, "printed": data["printed"], "source_key": data["tally_id"], "source_bills": data["bills"] or None}, self.actor, bulk_cache={
+        return invoice_creation._create_invoice_core({**asked, "printed": data["printed"], "source_key": data["tally_id"], "source_bills": data["bills"] or None}, self.actor, bulk_cache={
             **self.asked, "customer": customer, "client_rec": self.client, "existing_invoice_nos": self.numbers,
             "income_ledgers": self.asked.setdefault("income_ledgers", {})})
 
@@ -234,7 +223,7 @@ class _Documents:
         if number and is_many_sellers(vendor):     # two sellers may have used one number, and the books take a supplier's number once
             data = {**data, "fields": {**data["fields"], "bill_no": None, "notes": " ".join(p for p in (f"The seller's bill is {number}.", data["fields"].get("notes")) if p)}}
         asked = PurchaseBillIn(client_id=self.client_id, vendor_id=vendor["id"], lines=lines, **data["fields"]).model_dump()
-        return self.doors._create_purchase_bill_core({**asked, "printed": data["printed"], "source_key": data["tally_id"], "source_bills": data["bills"] or None}, self.actor, bulk_cache={
+        return bill_creation._create_purchase_bill_core({**asked, "printed": data["printed"], "source_key": data["tally_id"], "source_bills": data["bills"] or None}, self.actor, bulk_cache={
             **self.asked, "vendor": vendor, "client_gstin": self.client.get("gstin"), "client_state_code": self.client.get("state_code"),
             "payee": self.asked.setdefault("payee", {})})
 
@@ -277,9 +266,9 @@ class _Documents:
                 self.outcomes[item["id"]] = Outcome(problem=document_failure_detail(refused, action="record this voucher"))
 
 
-def import_documents(db: Any, *, firm_id: str, client_id: str, items: list[dict], actor: dict, doors: Doors) -> tuple[dict[str, Outcome], list[str]]:
+def import_documents(db: Any, *, firm_id: str, client_id: str, items: list[dict], actor: dict) -> tuple[dict[str, Outcome], list[str]]:
     """({item id: what became of it}, the sentences the run ends with)."""
-    run = _Documents(db, firm_id, client_id, actor, doors)
+    run = _Documents(db, firm_id, client_id, actor)
     run.bring_in(items)
     made = [i for i in items if run.outcomes[i["id"]].record_id]
     if not made:
@@ -333,7 +322,7 @@ def drafts(db: Any, *, firm_id: str, client_id: str, items: list[dict]) -> list[
     return sorted(waiting, key=lambda i: (i["on"], i["item_type"] != "purchase_bill", str(i["tally_id"])))
 
 
-def put_in_the_books(waiting: list[dict], *, actor: dict, doors: Doors, until: float, told: Any) -> tuple[list[str], bool]:
+def put_in_the_books(waiting: list[dict], *, actor: dict, until: float, told: Any) -> tuple[list[str], bool]:
     """Issue and receive these drafts, one at a time by the screens' own functions: (what the CA is told at the end, whether all were reached). `told(sentence)`
     is called on the way, and the run stops at `until` on the clock `time.monotonic` keeps."""
     done = {"sales_invoice": 0, "purchase_bill": 0}
@@ -346,7 +335,10 @@ def put_in_the_books(waiting: list[dict], *, actor: dict, doors: Doors, until: f
         if item.get("in_the_books"):            # one for cash whose money a run before this did not reach
             continue
         try:
-            (doors.issue_invoice if item["item_type"] == "sales_invoice" else doors.receive_purchase_bill)(str(item["created_record_id"]), actor)
+            if item["item_type"] == "sales_invoice":
+                invoice_issue.issue_invoice(invoice_id=str(item["created_record_id"]), current_user=actor)
+            else:
+                bill_receipt.receive_purchase_bill(bill_id=str(item["created_record_id"]), current_user=actor)
             done[item["item_type"]] += 1
         except HTTPException as why:
             refused.setdefault(refusal_sentence(why), []).append(item["tally_data"]["name"])
@@ -371,7 +363,7 @@ def _what_became(done: dict[str, int], refused: dict[str, list[str]], left: int)
 
 # ── undoing it ───────────────────────────────────────────────────────────────
 
-def undo_documents(db: Any, *, firm_id: str, client_id: str, items: list[dict], actor: dict, doors: Doors) -> tuple[set[str], list[tuple[str, list[str]]]]:
+def undo_documents(db: Any, *, firm_id: str, client_id: str, items: list[dict], actor: dict) -> tuple[set[str], list[tuple[str, list[str]]]]:
     """Delete the drafts: (the items undone, the ones kept with why). One that is in the books stays; one already gone counts as undone."""
     states = _states(db, firm_id, client_id, items)
     undone: set[str] = set()
@@ -382,6 +374,9 @@ def undo_documents(db: Any, *, firm_id: str, client_id: str, items: list[dict], 
             kept.append((item["tally_data"]["name"], ["in the books since"]))
             continue
         if state:
-            (doors.delete_invoice if item["item_type"] == "sales_invoice" else doors.delete_purchase_bill)(str(item["created_record_id"]), actor)
+            if item["item_type"] == "sales_invoice":
+                invoice_edits.delete_invoice(invoice_id=str(item["created_record_id"]), current_user=actor)
+            else:
+                bill_edits.delete_purchase_bill(bill_id=str(item["created_record_id"]), current_user=actor)
         undone.add(item["id"])
     return undone, kept

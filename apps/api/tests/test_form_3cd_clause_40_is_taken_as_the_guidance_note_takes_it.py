@@ -233,23 +233,25 @@ def test_a_mark_is_replaced_and_taken_away_and_what_it_was_is_returned(books):
 
 def test_the_routes_ask_for_the_client_first_and_log_who_marked_what(books, monkeypatch):
     from routers import income_tax
+    from models import income_tax_requests
+    from tests import seams
     logged = []
-    monkeypatch.setattr(income_tax, "_db", lambda: books)
-    monkeypatch.setattr(income_tax, "log_event", lambda *a, **k: logged.append((a, k)))
-    monkeypatch.setattr(income_tax, "assert_client_access", lambda *_a: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: books)
+    seams.put(monkeypatch, "income_tax", "log_event", lambda *a, **k: logged.append((a, k)))
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *_a: None)
     who = {**USER, "auth_user_id": "auth-1", "email": "p@f.in"}
-    out = income_tax.record_clause_40_concern(income_tax.Clause40ConcernIn(client_id=CLIENT, concern="manufacturing"), who)
+    out = income_tax.record_clause_40_concern(income_tax_requests.Clause40ConcernIn(client_id=CLIENT, concern="manufacturing"), who)
     assert out["data"]["concern"] == "manufacturing"
-    out = income_tax.record_clause_40_ledger(income_tax.Clause40LedgerIn(client_id=CLIENT, account_id="wages", part="wages"), who)
+    out = income_tax.record_clause_40_ledger(income_tax_requests.Clause40LedgerIn(client_id=CLIENT, account_id="wages", part="wages"), who)
     assert next(r for r in out["data"]["ledgers"] if r["account_id"] == "wages")["part"] == "wages"
     assert [k["actor_id"] for _, k in logged] == ["auth-1", "auth-1"]
     assert logged[1][0] == (FIRM, "manufacturing_ledger", "wages", "update") and logged[1][1]["new_data"] == {"client_id": CLIENT, "part": "wages"}
 
     def refuse(*_a):
         raise HTTPException(status_code=404, detail="Client not found")
-    monkeypatch.setattr(income_tax, "assert_client_access", refuse)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", refuse)
     for call in (lambda: income_tax.clause_40_setup(CLIENT, who),
-                 lambda: income_tax.record_clause_40_ledger(income_tax.Clause40LedgerIn(client_id=CLIENT, account_id="wages"), who)):
+                 lambda: income_tax.record_clause_40_ledger(income_tax_requests.Clause40LedgerIn(client_id=CLIENT, account_id="wages"), who)):
         with pytest.raises(HTTPException):
             call()
     assert books.rows["manufacturing_ledgers"][0]["part"] == "wages"

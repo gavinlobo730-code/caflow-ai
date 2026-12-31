@@ -25,7 +25,8 @@ from core.auth import get_current_user
 from core.exceptions import ValidationError
 from domain.income_tax import computation_workspace as cw
 from domain.income_tax import filing_season as rule
-from routers.income_tax import ComputeITRRequest, compute_itr
+from models.income_tax_requests import ComputeITRRequest
+from routers.income_tax import compute_itr
 from services import filing_season_service as svc
 from tests.e2e_harness import FakeDB
 

@@ -32,7 +32,10 @@ _API_ROOT = os.path.join(os.path.dirname(__file__), "..")
 if _API_ROOT not in sys.path:
     sys.path.insert(0, _API_ROOT)
 
-from routers import purchase_bills, sales_invoices              # noqa: E402
+from routers import sales_invoices
+from services.purchase_bills import bill_creation
+from services.sales_invoices import invoice_creation, supply_treatment
+from tests import seams              # noqa: E402
 from models.invoices import (                                    # noqa: E402
     PurchaseBillIn, PurchaseBillLineIn, SalesInvoiceIn, SalesInvoiceLineIn,
 )
@@ -131,10 +134,10 @@ def sales_db(monkeypatch):
     holder = {"controller": lambda e: _Resp(data=[])}
     monkeypatch.setattr("core.supabase_client.get_supabase",
                         lambda: _FakeDB(recorder, holder["controller"]))
-    monkeypatch.setattr(sales_invoices.period_validation_service,
+    monkeypatch.setattr(invoice_creation.period_validation_service,
                         "validate_posting_date", lambda *a, **k: None)
-    monkeypatch.setattr(sales_invoices, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr(sales_invoices.timeline_service, "log", lambda *a, **k: None)
+    seams.put(monkeypatch, "sales_invoices", "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(invoice_creation.timeline_service, "log", lambda *a, **k: None)
     return recorder, holder
 
 
@@ -350,12 +353,12 @@ def bill_db(monkeypatch):
     holder = {"controller": lambda e: _Resp(data=[])}
     monkeypatch.setattr("core.supabase_client.get_supabase",
                         lambda: _FakeDB(recorder, holder["controller"]))
-    monkeypatch.setattr(purchase_bills.period_validation_service,
+    monkeypatch.setattr(bill_creation.period_validation_service,
                         "validate_posting_date_cached", lambda *a, **k: None)
-    monkeypatch.setattr(purchase_bills.period_lock_service, "assert_open",
+    monkeypatch.setattr(bill_creation.period_lock_service, "assert_open",
                         lambda *a, **k: None)
-    monkeypatch.setattr(purchase_bills, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr(purchase_bills.timeline_service, "log", lambda *a, **k: None)
+    seams.put(monkeypatch, "purchase_bills", "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(bill_creation.timeline_service, "log", lambda *a, **k: None)
     return recorder, holder
 
 
@@ -389,7 +392,7 @@ def test_the_cess_on_a_bill_reaches_the_line_the_header_and_the_payable(bill_db)
     recorder, holder = bill_db
     holder["controller"] = _bill_controller
 
-    resp = purchase_bills.create_purchase_bill(_bill_payload(cess_rate_bps=1200), _USER)
+    resp = bill_creation.create_purchase_bill(_bill_payload(cess_rate_bps=1200), _USER)
     assert resp["success"] is True
     bill = resp["data"]
 
@@ -410,7 +413,7 @@ def test_a_blocked_line_puts_its_cess_in_the_ineligible_column(bill_db):
     recorder, holder = bill_db
     holder["controller"] = _bill_controller
 
-    bill = purchase_bills.create_purchase_bill(
+    bill = bill_creation.create_purchase_bill(
         _bill_payload(cess_rate_bps=1200, itc_eligible=False,
                       blocked_credit_reason="s.17(5)(b) — food and beverages"),
         _USER)["data"]
@@ -425,7 +428,7 @@ def test_a_blocked_line_puts_its_cess_in_the_ineligible_column(bill_db):
 def test_an_eligible_line_leaves_the_ineligible_cess_at_nil(bill_db):
     recorder, holder = bill_db
     holder["controller"] = _bill_controller
-    bill = purchase_bills.create_purchase_bill(
+    bill = bill_creation.create_purchase_bill(
         _bill_payload(cess_rate_bps=1200), _USER)["data"]
     assert bill["ineligible_itc_cess_paise"] == 0
 
@@ -446,7 +449,7 @@ def test_a_reverse_charge_bill_owes_the_vendor_no_cess_but_still_records_it(bill
     recorder, holder = bill_db
     holder["controller"] = _bill_controller
 
-    bill = purchase_bills.create_purchase_bill(
+    bill = bill_creation.create_purchase_bill(
         _bill_payload(reverse_charge=True, cess_rate_bps=1200), _USER)["data"]
 
     assert bill["cess_paise"] == 12_000
@@ -462,7 +465,7 @@ def test_a_reverse_charge_bill_owes_the_vendor_no_cess_but_still_records_it(bill
 def test_a_bill_with_no_cess_is_byte_for_byte_what_it_always_was(bill_db):
     recorder, holder = bill_db
     holder["controller"] = _bill_controller
-    bill = purchase_bills.create_purchase_bill(_bill_payload(), _USER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill_payload(), _USER)["data"]
     assert bill["cess_paise"] == 0
     assert bill["ineligible_itc_cess_paise"] == 0
     assert bill["total_paise"] == 128_000
@@ -871,8 +874,8 @@ def test_the_eway_consignment_value_includes_the_cess():
         "cgst_paise": 5_60_000, "sgst_paise": 5_60_000, "igst_paise": 0,
         "cess_paise": 4_80_000, "gst_rate_bps": 2800,
     }]
-    with_cess = sales_invoices._eway_assessment(lines)
-    without = sales_invoices._eway_assessment(
+    with_cess = supply_treatment._eway_assessment(lines)
+    without = supply_treatment._eway_assessment(
         [{**lines[0], "cess_paise": 0}])
     assert with_cess["consignment_value_paise"] == 40_00_000 + 11_20_000 + 4_80_000
     assert without["consignment_value_paise"] == 40_00_000 + 11_20_000

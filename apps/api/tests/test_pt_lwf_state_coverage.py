@@ -30,7 +30,8 @@ from __future__ import annotations
 import pytest
 
 from domain.payroll import lwf, professional_tax as pt
-from routers.payroll import _compute_pt, _statutory_gaps
+from services.payroll.pt_schedule import _compute_pt
+from services.payroll.slip_gaps import _statutory_gaps
 
 
 # ── the three answers ────────────────────────────────────────────────────────

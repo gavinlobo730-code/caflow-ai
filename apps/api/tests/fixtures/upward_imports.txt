@@ -8,19 +8,13 @@
 a router must not import another router | routers.document_acceptance | routers.client_documents | 1
 a router must not import another router | routers.engagement_letters | routers.lifecycle | 2
 a router must not import another router | routers.engagement_sign_public | routers.engagement_letters | 1
-a router must not import another router | routers.filing_demo | routers.gst_workspace | 1
 a router must not import another router | routers.filing_demo | routers.itr_workspace | 1
-a router must not import another router | routers.gst_workspace | routers.gst | 1
 a router must not import another router | routers.lifecycle | routers.engagement_letters | 1
-a router must not import another router | routers.portal_employee | routers.payroll | 3
 a router must not import another router | routers.proposal_public | routers.engagement_letters | 1
 a router must not import another router | routers.report_exports | routers.accounting | 1
 a router must not import another router | routers.scheduler_status | routers.scheduler_trigger | 1
-a router must not import another router | routers.tally_migration | routers.purchase_bills | 1
-a router must not import another router | routers.tally_migration | routers.sales_invoices | 1
 a router must not import another router | routers.year_end_checklist | routers.year_end | 1
 a router must not import another router | routers.year_end_exports | routers.year_end | 1
-a router must not import another router | routers.year_end_gratuity | routers.payroll | 1
 a router must not import another router | routers.year_end_gratuity | routers.year_end | 1
 a router must not import another router | routers.year_end_notes | routers.year_end | 1
 a router must not import another router | routers.year_end_reviews | routers.year_end | 2
@@ -41,17 +35,9 @@ domain must not import services | domain.inventory_service | services.write_off_
 domain must not import services | domain.reporting.fixed_asset_movement | services.phase2_journal_service | 1
 domain must not import services | domain.reporting.service | services.ledger_span_service | 1
 services must not import routers | services.bill_upload_service | routers.document_intelligence_v1 | 2
-services must not import routers | services.bill_upload_service | routers.purchase_bills | 1
-services must not import routers | services.billing_service | routers.sales_invoices | 1
 services must not import routers | services.book_to_tax_service | routers.accounting | 1
 services must not import routers | services.clause_40_service | routers.accounting | 1
-services must not import routers | services.filing_season_service | routers.income_tax | 1
 services must not import routers | services.late_interest_service | routers.sales_debit_notes | 1
-services must not import routers | services.late_interest_service | routers.sales_invoices | 1
-services must not import routers | services.recurring_invoice_service | routers.sales_invoices | 1
-services must not import routers | services.recurring_purchase_bill_service | routers.purchase_bills | 1
 services must not import routers | services.stock_transfer_supply_service | routers.customers | 1
-services must not import routers | services.stock_transfer_supply_service | routers.sales_invoices | 1
-services must not import routers | services.time_billing_service | routers.sales_invoices | 1
 services must not import routers | services.workflow_ai_steps | routers.document_intelligence_v1 | 1
 services must not import routers | services.workflow_ai_steps | routers.document_intelligence_v2 | 1

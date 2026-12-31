@@ -50,6 +50,7 @@ from domain.income_tax.itr_engine import (
 from domain.income_tax.statutory_rates import rates_for
 from models.client import EntityType
 from routers import income_tax as it
+from models import income_tax_requests
 from services import compliance_obligation_service as ob
 from services.compliance_obligation_service import CLIENT_ENTITY_TYPES
 
@@ -436,7 +437,7 @@ def test_an_individuals_computation_is_unchanged(regime):
 # ══ the router ═══════════════════════════════════════════════════════════════
 
 def _compute(**kw):
-    return it.compute_itr(it.ComputeITRRequest(fy=FY, **kw), CALLER)["data"]
+    return it.compute_itr(income_tax_requests.ComputeITRRequest(fy=FY, **kw), CALLER)["data"]
 
 
 def test_the_compute_endpoint_accepts_the_new_kinds_and_maps_the_entity_type():

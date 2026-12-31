@@ -182,7 +182,8 @@ def test_the_register_lists_due_first_oldest_first_and_totals_in_paise():
 # THE SERVICE, against the e2e double and the REAL receipt and payment engines
 # ═════════════════════════════════════════════════════════════════════════════
 
-import routers.purchase_bills as pb                         # noqa: E402
+import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation                         # noqa: E402
 import routers.purchase_payments as pp                      # noqa: E402
 import routers.receipts as rc                               # noqa: E402
 import routers.sales_invoices as si                         # noqa: E402
@@ -571,7 +572,7 @@ def test_a_period_the_engine_has_closed_refuses_a_conversion_exactly_as_it_refus
 # ── a cheque ISSUED ──────────────────────────────────────────────────────────
 
 def _received_bill(n=1, rate=10_000_000):
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id=CLI, vendor_id="VEND", bill_date="2026-04-05", bill_no=f"V-{n:03d}",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Audit services",
                                   hsn_sac="9982", quantity=1, rate_paise=rate,
@@ -988,7 +989,7 @@ def test_the_router_is_mounted_behind_the_client_guard():
 def test_the_reconciling_of_receipts_is_unchanged_by_the_register():
     """The engines are not edited to know about a cheque: no module under services
     other than the register itself mentions the register's table."""
-    offenders = [p.name for p in (API / "services").glob("*.py")
+    offenders = [p.name for p in (API / "services").rglob("*.py")
                  if "post_dated_cheques" in p.read_text()
                  # The books export (POST-A-205, slice 3) copies the register to CSV as rows and reconciles nothing.
                  # The two lists of what may be recorded against a party name it to ask whether one is there, and reconcile nothing (POST-A-942).

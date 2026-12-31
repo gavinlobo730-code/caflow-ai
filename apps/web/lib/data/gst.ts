@@ -890,7 +890,7 @@ export async function fetchRule37Report(
   clientId: string,
   asOf: string,          // YYYY-MM-DD
 ): Promise<Rule37Report> {
-  // /api/gst-workspace, not /api/gst — routers/gst_workspace.py carries its own
+  // /api/gst-workspace, not /api/gst — services/gst_workspace carries its own
   // prefix. test_gst_api_paths_exist.py checks this against the live app.
   return apiGet<Rule37Report>(
     `/api/gst-workspace/itc/rule37?client_id=${encodeURIComponent(clientId)}` +

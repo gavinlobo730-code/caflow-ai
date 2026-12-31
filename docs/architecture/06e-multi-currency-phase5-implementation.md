@@ -85,7 +85,7 @@ presents the backend's figures.
 
 - `bank_accounts.currency` (migration 150, default INR, FK to `currencies`). A non-INR account is
   allowed only when multi-currency is active for the client and the code is in the master
-  (`_guard_foreign_bank_currency` in `routers/banking.py`).
+  (`_guard_foreign_bank_currency` in `services/banking/bank_account_desk.py`).
 - `GET /api/banking/accounts/{id}/balance` returns the authoritative base balance and — for a
   foreign account — the foreign balance, both **derived** from posted journal lines (no stored
   balance).

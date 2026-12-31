@@ -23,6 +23,7 @@ WHAT THIS PINS
 import pytest
 
 import routers.income_tax as it
+from models import income_tax_requests
 from domain.income_tax import itr_workflow as wf
 from domain.income_tax.loss_utilisation import holds_entry_for, is_earlier_year, later_uses
 from services import bf_loss_service as svc
@@ -79,7 +80,7 @@ def filing(filing_id="F-25", *, fy="2025-26", kind="original", status="filed", s
 
 
 def compute(fy, *, sent=6 * L):
-    res = it.compute_itr(it.ComputeITRRequest(
+    res = it.compute_itr(income_tax_requests.ComputeITRRequest(
         fy=fy, business_income_paise=20 * L, client_id=MINE,
         brought_forward_losses=[{"id": LOSS_ID, "loss_type": "business", "amount_paise": sent}]), USER)
     return res["data"]["brought_forward"]
@@ -250,7 +251,7 @@ def test_a_filing_that_cannot_be_read_does_not_break_the_computation_and_is_repo
 def test_a_loss_typed_without_a_record_is_not_asked_about_other_years():
     entries, total = used(("F-26", "2026-27", 3, "original"))
     loss(entries, utilized=total)
-    res = it.compute_itr(it.ComputeITRRequest(
+    res = it.compute_itr(income_tax_requests.ComputeITRRequest(
         fy="2025-26", business_income_paise=20 * L, client_id=MINE,
         brought_forward_losses=[{"loss_type": "business", "amount_paise": 4 * L}]), USER)
     assert res["data"]["brought_forward"]["offered_from_record"] == []

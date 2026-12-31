@@ -3,7 +3,7 @@
  *
  * THIS WAS AN ESTIMATE AND IS NOW THE SERVER'S RULE. The sales invoice and the purchase bill used to multiply the
  * foreign grand total by `parseFloat(rate)` once, in binary floating point, and label the answer "≈". The save does
- * something else: `routers/sales_invoices.py` and `routers/purchase_bills.py` convert EACH tax head (taxable value,
+ * something else: `services/sales_invoices` and `services/purchase_bills` convert EACH tax head (taxable value,
  * CGST, SGST, IGST, cess) with `domain/currency/conversion.to_base_minor`, exact `Decimal` arithmetic rounded HALF_UP
  * to the paisa, and define the INR total as the SUM of the converted heads, so the ledger balances with no FX rounding
  * account. One conversion of the total and five conversions summed can differ by a paisa or two. This module is that

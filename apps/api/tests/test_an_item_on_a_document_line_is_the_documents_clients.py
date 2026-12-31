@@ -194,7 +194,7 @@ def _without_owner(source: str) -> list[int]:
 
 
 def _router(name: str) -> str:
-    return (API / "routers" / f"{name}.py").read_text(encoding="utf-8")
+    return seams.text(API / "routers" / f"{name}.py")
 
 
 @pytest.mark.parametrize("name", ROUTERS)
@@ -243,10 +243,12 @@ def test_every_line_builder_asks_the_helper_itself():
 
 import routers.credit_notes as cn  # noqa: E402
 import routers.debit_notes as dn  # noqa: E402
-import routers.purchase_bills as pb  # noqa: E402
+import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation  # noqa: E402
 import routers.purchase_credit_notes as pcn  # noqa: E402
 import routers.sales_debit_notes as sdn  # noqa: E402
-import routers.sales_invoices as si  # noqa: E402
+import routers.sales_invoices as si
+from services.sales_invoices import invoice_creation  # noqa: E402
 import routers.vendors as ve  # noqa: E402
 from models.invoices import (InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn, PurchaseBillUpdateIn,  # noqa: E402
                              SalesInvoiceIn, SalesInvoiceLineIn, SalesInvoiceUpdateIn)
@@ -292,7 +294,7 @@ KINDS = {
         lambda doc, items: si.update_invoice(doc, SalesInvoiceUpdateIn(lines=[_inv_line(i, SalesInvoiceLineIn) for i in items]), CALLER),
         "client_sales_invoices", "client_sales_invoice_lines", "sales_invoice_id"),
     "purchase bill": (
-        lambda items: pb.create_purchase_bill(PurchaseBillIn(
+        lambda items: bill_creation.create_purchase_bill(PurchaseBillIn(
             client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="BILL-1",
             lines=[_bill_line(i) for i in items]), CALLER),
         lambda doc, items: pb.update_purchase_bill(doc, PurchaseBillUpdateIn(lines=[_bill_line(i) for i in items]), CALLER),
@@ -374,7 +376,7 @@ def test_a_bulk_import_asks_once_per_distinct_item_and_not_once_per_invoice(worl
     for n in range(10):
         data = SalesInvoiceIn(client_id="CLI", customer_id="CUST1", invoice_no=f"INV-{n}", invoice_date="2025-06-01",
                               lines=[_inv_line(OWN, SalesInvoiceLineIn)]).model_dump()
-        si._create_invoice_core(data, CALLER, bulk_cache={
+        invoice_creation._create_invoice_core(data, CALLER, bulk_cache={
             "customer": world.rows("customers")[0], "client_rec": world.rows("clients")[0],
             "existing_invoice_nos": set(), "owned_items": owned, "income_ledgers": ledgers})
     assert len(reads) == 2, f"the catalogue was read {len(reads)} times for ten invoices naming one item"
@@ -385,6 +387,7 @@ def test_a_bulk_import_asks_once_per_distinct_item_and_not_once_per_invoice(worl
 
 import services.recurring_invoice_service as ris  # noqa: E402
 import services.recurring_purchase_bill_service as rpbs  # noqa: E402
+from tests import seams
 
 
 def _template_data(kind, item):

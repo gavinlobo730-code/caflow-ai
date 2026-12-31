@@ -29,6 +29,7 @@ from services.customer_statement_service import customer_statement_service
 from services.vendor_statement_service import vendor_statement_service
 from tests.e2e_harness import account_balance, trial_balance
 from tests.test_multi_currency_phase3 import CALLER, FIRM, _setup
+from services.purchase_bills import bill_creation
 
 RATE = "85"
 ON = "2025-06-20"
@@ -57,7 +58,7 @@ class World:
         return got["id"]
 
     def bill(self, amount=1_000_00, rate=RATE, currency="USD", gst=0.0, reverse=False, on="2025-06-01"):
-        got = self.pb.create_purchase_bill(PurchaseBillIn(
+        got = bill_creation.create_purchase_bill(PurchaseBillIn(
             client_id="CLI", vendor_id=self.seller, bill_no=self._no("B"), bill_date=on, is_reverse_charge=reverse,
             **({"currency": currency, "exchange_rate": rate} if currency != "INR" else {}),
             lines=[PurchaseBillLineIn(description="Line", hsn_sac="998313", quantity=1, rate_paise=amount, gst_rate_percent=gst, service_catalogue_id="SVC-1")]), CALLER)["data"]

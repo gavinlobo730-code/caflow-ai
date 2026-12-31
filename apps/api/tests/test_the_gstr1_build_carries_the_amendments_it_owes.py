@@ -41,6 +41,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst as gst_router
+from services.gst_from_books import books_returns
 import services.gst_amendment_service as svc
 import services.gst_return_service as grs
 from tests.test_gstr1_amendments_reach_the_payload import (  # noqa: F401  (db is a fixture)
@@ -57,14 +58,14 @@ def _the_clock_is_inside_the_correction_window(monkeypatch):
 
 def _build(period="072025", **over):
     res = gst_router.gstr1_from_books_endpoint(
-        gst_router.GSTR1FromBooksRequest(client_id=CLIENT, period=period, **over), CALLER)
+        books_returns.GSTR1FromBooksRequest(client_id=CLIENT, period=period, **over), CALLER)
     assert res["success"] is True, res
     return res["data"]
 
 
 def _with_amendments_route(period="072025"):
     res = gst_router.gstr1_with_amendments_endpoint(
-        gst_router.FromBooksRequest(client_id=CLIENT, period=period), CALLER)
+        books_returns.FromBooksRequest(client_id=CLIENT, period=period), CALLER)
     assert res["success"] is True, res
     return res["data"]
 
@@ -103,7 +104,7 @@ def test_the_switch_builds_the_return_without_them(db):
 
 def test_the_default_is_on_for_every_caller_that_says_nothing():
     """A caller predating the field gets the amendments — the point of the item."""
-    assert gst_router.GSTR1FromBooksRequest(
+    assert books_returns.GSTR1FromBooksRequest(
         client_id="C", period="072025").include_amendments is True
 
 
@@ -303,4 +304,4 @@ def test_a_failed_fold_never_falls_back_to_the_plain_return_silently(db, monkeyp
                         lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
     with pytest.raises(HTTPException):
         gst_router.gstr1_from_books_endpoint(
-            gst_router.GSTR1FromBooksRequest(client_id=CLIENT, period="072025"), CALLER)
+            books_returns.GSTR1FromBooksRequest(client_id=CLIENT, period="072025"), CALLER)

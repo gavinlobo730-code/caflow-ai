@@ -15,6 +15,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 from services.credit_terms import resolve_credit_terms, apply_credit_days_due_date
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchaseBillUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
@@ -64,21 +65,21 @@ def test_apply_recompute_on_edit():
 
 def test_new_bill_defaults_due_date_from_vendor(monkeypatch):
     _setup(monkeypatch, credit_days=15)
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
     assert bill["credit_days"] == 15
     assert bill["due_date"] == "2026-04-25"   # bill_date + 15
 
 
 def test_new_bill_credit_days_override(monkeypatch):
     _setup(monkeypatch, credit_days=15)
-    bill = pb.create_purchase_bill(_bill(credit_days=45), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(credit_days=45), CALLER)["data"]
     assert bill["credit_days"] == 45
     assert bill["due_date"] == "2026-05-25"   # bill_date + 45
 
 
 def test_new_bill_explicit_due_date_override(monkeypatch):
     _setup(monkeypatch, credit_days=15)
-    bill = pb.create_purchase_bill(_bill(due_date="2026-06-01"), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(due_date="2026-06-01"), CALLER)["data"]
     assert bill["due_date"] == "2026-06-01"
     assert bill["credit_days"] == 52   # Apr 10 -> Jun 01
 
@@ -87,14 +88,14 @@ def test_new_bill_falls_back_to_30_when_vendor_has_no_credit_days(monkeypatch):
     db = _setup(monkeypatch, credit_days=15)
     for v in db.rows("vendors"):
         v["credit_days"] = None
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
     assert bill["credit_days"] == 30
     assert bill["due_date"] == "2026-05-10"
 
 
 def test_existing_bill_unaffected_by_vendor_credit_days_change(monkeypatch):
     db = _setup(monkeypatch, credit_days=15)
-    first = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    first = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
     assert first["due_date"] == "2026-04-25" and first["credit_days"] == 15
 
     # CA later raises the vendor's Credit Days to 60.
@@ -108,7 +109,7 @@ def test_existing_bill_unaffected_by_vendor_credit_days_change(monkeypatch):
     assert stored["credit_days"] == 15
 
     # A NEW bill picks up the new default (Apr 10 + 60 = Jun 9).
-    second = pb.create_purchase_bill(_bill(bill_no="CD-002"), CALLER)["data"]
+    second = bill_creation.create_purchase_bill(_bill(bill_no="CD-002"), CALLER)["data"]
     assert second["credit_days"] == 60
     assert second["due_date"] == "2026-06-09"
 
@@ -119,7 +120,7 @@ def test_existing_bill_unaffected_by_vendor_credit_days_change(monkeypatch):
 
 def test_edit_due_date_on_received_bill_resyncs_credit_days(monkeypatch):
     db = _setup(monkeypatch, credit_days=15)
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
     assert bill["due_date"] == "2026-04-25" and bill["credit_days"] == 15
 
     for row in db.rows("purchase_bills"):
@@ -136,7 +137,7 @@ def test_edit_due_date_on_received_bill_resyncs_credit_days(monkeypatch):
 
 def test_edit_credit_days_on_received_bill_resyncs_due_date(monkeypatch):
     db = _setup(monkeypatch, credit_days=15)
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
 
     for row in db.rows("purchase_bills"):
         if row["id"] == bill["id"]:
@@ -152,7 +153,7 @@ def test_edit_credit_days_on_received_bill_resyncs_due_date(monkeypatch):
 
 def test_bill_no_locked_post_receipt_still_rejected(monkeypatch):
     db = _setup(monkeypatch, credit_days=15)
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
 
     for row in db.rows("purchase_bills"):
         if row["id"] == bill["id"]:

@@ -21,6 +21,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation, bill_dates, bill_likeness
+from tests import seams
 import services.gst_2b_reconciliation_service as recon
 import services.gst_amendment_service as amendments
 import services.gst_return_service as returns
@@ -66,7 +68,7 @@ def _in(day, supplier_day=None, *, no="INV-77", vendor="V", itc=True, **extra):
 
 
 def _create(*args, **kwargs):
-    return pb.create_purchase_bill(_in(*args, **kwargs), CA)["data"]
+    return bill_creation.create_purchase_bill(_in(*args, **kwargs), CA)["data"]
 
 
 def _receive(bill):
@@ -213,7 +215,7 @@ def test_the_180_days_run_from_the_invoice(db):
 
 def test_the_same_invoice_is_seen_whichever_day_it_was_booked_on(db):
     _create(JULY, JUNE)
-    found = pb._near_duplicates(db, CLIENT, "V", bill_no="77", bill_date=JUNE, total_paise=1_18_000_00)
+    found = bill_likeness._near_duplicates(db, CLIENT, "V", bill_no="77", bill_date=JUNE, total_paise=1_18_000_00)
     assert len(found) == 1
 
 
@@ -249,7 +251,7 @@ def test_the_annual_return_is_told_what_the_books_hold_of_the_other_year(db):
 
 def test_a_draft_made_from_a_document_of_a_filed_month_is_booked_today(db, monkeypatch):
     _filed(db)
-    monkeypatch.setattr(pb, "ist_today", lambda: date(2025, 7, 25))
-    assert pb._dated_for_the_books(FIRM, CLIENT, JUNE) == {"bill_date": JULY, "supplier_invoice_date": JUNE}
-    assert pb._dated_for_the_books(FIRM, CLIENT, "2025-07-02") == {"bill_date": "2025-07-02"}
-    assert pb._dated_for_the_books(FIRM, CLIENT, "") == {"bill_date": ""}
+    seams.put(monkeypatch, "purchase_bills", "ist_today", lambda: date(2025, 7, 25))
+    assert bill_dates._dated_for_the_books(FIRM, CLIENT, JUNE) == {"bill_date": JULY, "supplier_invoice_date": JUNE}
+    assert bill_dates._dated_for_the_books(FIRM, CLIENT, "2025-07-02") == {"bill_date": "2025-07-02"}
+    assert bill_dates._dated_for_the_books(FIRM, CLIENT, "") == {"bill_date": ""}

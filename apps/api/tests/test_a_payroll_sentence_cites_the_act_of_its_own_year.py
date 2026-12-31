@@ -16,6 +16,8 @@ import pytest
 from domain.payroll import annexure2, declarations as d, leave_encashment as leave, one_time_earnings as once, settlement
 from domain.tds.provisions import PROVISIONS, both, provision
 from routers import payroll as payroll_mod
+from services.payroll import slip_gaps
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 #: A salary provision of the 1961 Act as this product writes it.
@@ -46,7 +48,7 @@ def _said(fy: str) -> list[str]:
             *retired.gaps, *retired.notes, *during.notes, *official.notes, leave.ten_month_average_note(left),
             *s.gaps, *[c.statute for c in s.components], *[settlement.exempt_words(k, left) for k in ("10(10)", "10(10AA)")],
             *[settlement.head_words(k, left) for k in (settlement.HEAD_17_1, settlement.HEAD_17_3)],
-            *payroll_mod._withholding_rate_gap(fy)]
+            *slip_gaps._withholding_rate_gap(fy)]
 
 
 def test_a_year_of_the_1961_act_is_told_the_1961_acts_sections():
@@ -90,7 +92,7 @@ def test_the_salary_details_columns_are_headed_in_the_acts_own_words():
 
 
 def test_the_declarations_list_names_each_claim_for_its_year(monkeypatch):
-    monkeypatch.setattr(payroll_mod, "assert_client_access", lambda *_a: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *_a: None)
     ask = lambda fy: payroll_mod.list_declarations("c", fy=fy, current_user={"id": "u", "auth_user_id": "u", "firm_id": "f", "role": "Partner"})["data"]["provisions"]  # noqa: E731
     old, new = ask("2025-26"), ask("2026-27")
     assert set(old) == set(new) and set(d.VALID_SECTIONS) <= set(new)
@@ -127,7 +129,7 @@ _SPOKEN = re.compile(OLD.pattern + r"|u/s (?:16|17)\(")
 
 
 def _sentences(path: Path):
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(path))
     parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Constant) and isinstance(node.value, str)) or isinstance(parents.get(node), ast.Expr):
@@ -137,7 +139,7 @@ def _sentences(path: Path):
 
 def test_no_payroll_sentence_writes_a_1961_section_of_its_own():
     found, used = [], set()
-    for path in [*sorted((API / "domain/payroll").glob("*.py")), API / "routers/payroll.py"]:
+    for path in [*sorted((API / "domain/payroll").glob("*.py")), API / "routers/payroll.py", *sorted((API / "services/payroll").glob("*.py"))]:
         name = str(path.relative_to(API))
         for line, text in _sentences(path):
             if not _SPOKEN.search(text) or text.startswith("could not read"):     # the second is the server's log, which no person using it reads

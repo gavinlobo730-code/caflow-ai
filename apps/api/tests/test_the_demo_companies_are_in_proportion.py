@@ -140,7 +140,7 @@ def test_what_the_bank_pays_for_an_asset_follows_the_door():
 
 def test_each_project_under_construction_is_funded_at_its_approved_cost_on_the_day_it_starts():
     """For the cost `_cwip` sends the engine: the bills' taxable value as the bill engine computes it from what the
-    seeder sends (`routers/purchase_bills._compute_bill_lines_and_totals`: `int(Decimal(str(qty)) * rate_paise)`, the
+    seeder sends (`services/purchase_bills/bill_figures._compute_bill_lines_and_totals`: `int(Decimal(str(qty)) * rate_paise)`, the
     quantity sent as a float), which a whole quantity and a whole-rupee rate make exact."""
     from decimal import Decimal
 

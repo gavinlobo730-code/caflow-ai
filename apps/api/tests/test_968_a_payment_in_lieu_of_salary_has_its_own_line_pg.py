@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from domain.payroll.one_time_earnings import KINDS
-from routers.payroll import LEFT_STATUSES
+from services.payroll.leaver_settlement import LEFT_STATUSES
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 _ADMIN = os.environ.get("HARNESS_PG")

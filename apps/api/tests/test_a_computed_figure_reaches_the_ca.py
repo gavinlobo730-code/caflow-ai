@@ -158,7 +158,8 @@ def test_a_negative_exempt_figure_is_floored_rather_than_echoed():
 # The route carries all of it out.
 # ---------------------------------------------------------------------------
 def _endpoint(**kw):
-    from routers.income_tax import ComputeITRRequest, compute_itr
+    from models.income_tax_requests import ComputeITRRequest
+    from routers.income_tax import compute_itr
     body = ComputeITRRequest(client_id="C1", fy="2026-27", **kw)
     return compute_itr(body, current_user=USER)["data"]
 
@@ -245,9 +246,8 @@ def test_a_file_that_omits_the_column_means_what_it_always_meant(field):
 def test_the_engine_reads_what_the_form_can_now_write():
     """The premise: these are not decorative columns. Both are read on the
     payroll path, and the EPS one decides a figure on the ECR."""
-    import inspect
-    import routers.payroll as pr
-    src = inspect.getsource(pr)
+    from tests import seams
+    src = seams.source("payroll")
     assert 'emp.get("eps_eligible"' in src
     assert 'emp.get("gratuity_act_covered"' in src
 

@@ -1617,7 +1617,7 @@ const MCA_BEFORE_YEAR_SENTENCE = "An AOC-4 for FY 2025-26 cannot have been filed
 const MCA_COULD_NOT_SENTENCE = (action) => `Could not ${action}. The cause has been logged; please try again, and report it if it keeps failing.`;
 /** What `assert_client_access` raises (HTTP 404, core/authz.py) for a client the caller is not assigned to; the create doors of the client MCA and TDS tabs re-raise it. */
 const CLIENT_NOT_FOUND_SENTENCE = "Not found";
-/** What the statutory-values door says for a slab set with a hole in it (routers/payroll.py `put_pt_slabs`): an HTTP 422 whose detail is this sentence. */
+/** What the statutory-values door says for a slab set with a hole in it (services/payroll/pt_schedule.py `put_pt_slabs`): an HTTP 422 whose detail is this sentence. */
 const PT_UNCOVERED_SENTENCE = "These slabs do not cover every wage. They must start at 0, each band's upper bound must be the next band's lower bound, and the highest band must be left open ('and above'). A wage falling in a hole would come out as nil, which is indistinguishable from a state saying nothing is due.";
 /** What the statutory-values screen says itself, before anything is sent. */
 const PT_STATE_CODE_SENTENCE = 'State must be the two-letter code, e.g. "GJ".';

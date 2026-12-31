@@ -125,7 +125,8 @@ def _via_route(period="072025"):
     passed against service-level tests, which is how this function came to
     exist.
     """
-    from routers.gst import FromBooksRequest, gstr1_with_amendments_endpoint
+    from services.gst_from_books.books_returns import FromBooksRequest
+    from routers.gst import gstr1_with_amendments_endpoint
     res = gstr1_with_amendments_endpoint(
         FromBooksRequest(client_id=CLIENT, period=period), CALLER)
     assert res["success"] is True, res

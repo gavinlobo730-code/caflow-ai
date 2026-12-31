@@ -27,6 +27,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
+from services.gst_workspace import gstr3b_desk, return_state
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 
@@ -60,11 +62,11 @@ def world(monkeypatch):
     })
     d.seed("firms", {"id": FIRM, "name": "F", "locked_financial_years": []})
     # a recompute asks the books; this module is about WHO MAY, not what the books say
-    monkeypatch.setattr(gw, "_books_now", lambda cu, rec: {
+    monkeypatch.setattr(return_state, "_books_now", lambda cu, rec: {
         "tax_liability_paise": 10_000_00, "itc_claimed_paise": 2_000_00, "net_tax_paise": 8_000_00,
         "payload": {}, "working": {}, "credit_ledger": None})
     # ...nor what the credit ledger says: the recompute writes its ten columns, and only their NAMES matter here
-    monkeypatch.setattr(gw.credit_ledger, "statement_columns", lambda block: {
+    monkeypatch.setattr(gstr3b_desk.credit_ledger, "statement_columns", lambda block: {
         **{f"credit_{side}_{head}_paise": 0 for side in ("opening", "closing")
            for head in ("igst", "cgst", "sgst", "cess")},
         "credit_closing_as_of": "2026-06-30", "credit_opening_source": "none"})
@@ -73,10 +75,10 @@ def world(monkeypatch):
 
 def _save(kind, user):
     if kind == "gstr1":
-        return gw.save_gstr1(gw.SaveGSTR1Request(
+        return gw.save_gstr1(gst_workspace_requests.SaveGSTR1Request(
             client_id=CLIENT, period=JUNE, gstin=GSTIN, payload_json={"b2b": []}, summary_json={},
             total_taxable_paise=10_000_00), current_user=user)["data"]
-    return gw.save_gstr3b(gw.SaveGSTR3BRequest(
+    return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
         client_id=CLIENT, period=JUNE, gstin=GSTIN, payload_json={}, summary_json={},
         tax_liability_paise=10_000_00, itc_claimed_paise=2_000_00, net_tax_paise=8_000_00),
         current_user=user)["data"]
@@ -93,7 +95,7 @@ def _row(db, table, return_id):
 
 
 def _approve(fn, return_id, user):
-    return answer(fn, return_id, gw.UpdateStatusRequest(status="ca_approved", ca_approved=True, acknowledge_stale=True),
+    return answer(fn, return_id, gst_workspace_requests.UpdateStatusRequest(status="ca_approved", ca_approved=True, acknowledge_stale=True),
                   current_user=user)
 
 
@@ -118,7 +120,7 @@ def test_an_executive_cannot_reopen_an_approved_return(world, route):
     before = dict(_row(world, table, rid))
 
     for target in ("draft", "validated", "ca_approved"):
-        out = answer(status_fn, rid, gw.UpdateStatusRequest(status=target, ca_approved=True, acknowledge_stale=True),
+        out = answer(status_fn, rid, gst_workspace_requests.UpdateStatusRequest(status=target, ca_approved=True, acknowledge_stale=True),
                      current_user=EXEC)
         assert out["success"] is False and out["status_code"] == 403, (target, out)
     assert _row(world, table, rid) == before
@@ -245,7 +247,7 @@ def test_a_refused_update_is_not_read_as_success(world, route, monkeypatch):
 # ── the annual return ────────────────────────────────────────────────────────
 
 def _gstr9(user, fy="2025-26"):
-    return gw.save_gstr9(gw.GSTR9In(client_id=CLIENT, financial_year=fy, gstin=GSTIN,
+    return gw.save_gstr9(gst_workspace_requests.GSTR9In(client_id=CLIENT, financial_year=fy, gstin=GSTIN,
                                     total_taxable_paise=500_00), current_user=user)
 
 

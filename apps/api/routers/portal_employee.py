@@ -60,6 +60,7 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from core import db_provider
 from core.auth import get_jwt_user
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today
@@ -76,6 +77,8 @@ from models.payroll import EmployeeDeclarationIn, EmployeePayslipEmailIn
 from services import it_declaration_service, practice_mail_service
 from services.audit_service import log_event
 from core.db_provider import privileged_for
+
+_db = db_provider.service_db
 
 router = APIRouter(prefix="/api/portal/employee", tags=["portal_employee"])
 
@@ -100,10 +103,10 @@ def employee_tds_projection(
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
-    # Imported here rather than at module import: `routers/payroll` is a large
-    # module and this router is mounted on every boot, while the projection is
-    # asked for rarely.
-    from routers.payroll import EmployeeNotFound, _db, compute_tds_projection
+    # Imported here rather than at module import: the payslip engine is large
+    # and this router is mounted on every boot, while the projection is asked
+    # for rarely.
+    from services.payroll.tax_projection import EmployeeNotFound, compute_tds_projection
     try:
         data = compute_tds_projection(
             _db(), firm_id=employee["firm_id"], client_id=employee["client_id"],
@@ -145,7 +148,6 @@ def employee_payslip_pdf(
     """
     from fastapi.responses import Response
 
-    from routers.payroll import _db
     from services.employee_payslip_service import PayslipNotFound, own_released_slip
     from services.payslip_pdf_service import get_payslip_pdf
 
@@ -192,12 +194,10 @@ _DENIED = "Not an employee portal user."
 
 
 def _employee_db():
-    """The server's client, as the two routes above use it (`routers.payroll._db` is the privileged one): an employee's own
+    """The server's client, as the two routes above use it (the privileged one): an employee's own
     sign-in is not what reads here, so every query below is scoped by the principal's ids and by nothing else. Refused in
     words where there is no database, because inventing an employee would make every guard vacuous."""
-    from routers.payroll import _db
-    db = _db()
-    return db
+    return _db()
 
 
 @router.get("/access")

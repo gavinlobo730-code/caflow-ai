@@ -17,6 +17,7 @@ import pathlib
 from postgrest.exceptions import APIError
 
 from core.exceptions import document_failure_status, log_door_failure
+from tests import seams
 
 ROUTERS = pathlib.Path(__file__).resolve().parents[1] / "routers"
 
@@ -79,7 +80,7 @@ def test_no_router_logs_a_refusal_as_a_fault():
     seen = 0
     bad: list[str] = []
     for path in sorted(ROUTERS.glob("*.py")):
-        text = path.read_text()
+        text = seams.text(path)
         seen += text.count("document_failure_detail(")
         bad += offenders(text, path.name)
     assert seen >= 20, f"only {seen} uses of document_failure_detail were found: the rule is reading nothing"

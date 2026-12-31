@@ -160,7 +160,7 @@ def test_a_bill_names_both_months_or_neither_a_first_day_and_one_to_twelve():
 
 
 def test_the_bill_path_refuses_months_for_a_supplier_whose_section_is_not_rent():
-    from routers.purchase_bills import _refuse_rent_months_where_the_section_is_not_rent as refuse
+    from services.purchase_bills.bill_tds import _refuse_rent_months_where_the_section_is_not_rent as refuse
     refuse(None, None, "year", "194C")
     refuse("2025-04-01", 3, "month", RENT)
     with pytest.raises(HTTPException) as e:

@@ -32,7 +32,7 @@ Days present are days AT WORK. Casual, sick, earned and other paid leave are pai
 counted separately, in whole and half days (POST-B-154). Loss of pay is in whole days: it
 becomes the PF return's days without contribution and the ESI return's days paid for. Loss of pay is the remainder — the days nobody was at work
 and nobody is paying for. It is not decorative arithmetic:
-routers/payroll.py::_compute_slip prorates on `working_days - lop_days`, so
+services/payroll/slip_engine.py::_compute_slip prorates on `working_days - lop_days`, so
 every rupee of basic, HRA, DA, LTA and medical comes off this line.
 
 `lop_days` may be OMITTED and is then derived, because it is the only one of

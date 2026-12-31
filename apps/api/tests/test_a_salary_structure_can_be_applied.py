@@ -177,10 +177,10 @@ def test_a_percentage_that_is_not_a_number_is_refused():
 def test_percent_of_matches_the_routers_own_derivation():
     """Two derivations of one percentage drift, and this one has to reproduce
     that one to the paise or the round-trip check above is meaningless."""
-    import routers.payroll as pr
+    from services.payroll import contributions
     for base in (0, 1, 999_999, 2_000_000, 3_333_333):
         for pct in ("0", "0.01", "12.5", "39.53", "50.00", "100"):
-            assert percent_of(base, pct) == pr._percent_of(base, pct), (base, pct)
+            assert percent_of(base, pct) == contributions._percent_of(base, pct), (base, pct)
 
 
 def test_nothing_here_uses_floating_point():
@@ -197,7 +197,8 @@ def test_nothing_here_uses_floating_point():
 # real path: the roster read, the refusals, the rows written and the run that
 # afterwards pays from them.
 
-import routers.payroll as payroll_mod  # noqa: E402
+import routers.payroll as payroll_mod
+from services.payroll import pay_revisions  # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e  # noqa: E402
 
 FIRM = "FIRM-STRUCT"
@@ -370,7 +371,7 @@ def test_the_run_afterwards_pays_from_the_revision(db):
     """The point of writing a revision rather than a link: the run already reads
     them, so nothing downstream needed changing."""
     _apply()
-    in_force = payroll_mod._salary_in_force(db, FIRM, "CLI", "2026-10")
+    in_force = pay_revisions._salary_in_force(db, FIRM, "CLI", "2026-10")
     assert in_force["e-1"]["basic_paise"] == 2_000_000
-    assert payroll_mod._salary_in_force(db, FIRM, "CLI", "2026-09") == {}, \
+    assert pay_revisions._salary_in_force(db, FIRM, "CLI", "2026-09") == {}, \
         "and September, before it takes effect, is untouched"

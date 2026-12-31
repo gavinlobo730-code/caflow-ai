@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-import routers.payroll as P
+from services.payroll import slip_engine, slip_inputs
 from domain.payroll import annexure2
 from domain.payroll import declarations as D
 
@@ -82,8 +82,8 @@ def test_the_months_tds_spreads_the_credit_over_the_months_left():
     common = dict(annual_gross_paise=20_00_000 * R, basic_plus_da_paise=10_00_000 * R, salary_for_80ccd2_paise=10_00_000 * R,
                   hra_received_paise=0, professional_tax_paise=0, fy="2026-27", month=12, months_already_paid=8,
                   tds_already_deducted_paise=1_20_000 * R)
-    before = P._monthly_tds(declaration=_decl(), **common)
-    after = P._monthly_tds(declaration=_decl(other_tcs_declared_paise=8_000 * R), **common)
+    before = slip_engine._monthly_tds(declaration=_decl(), **common)
+    after = slip_engine._monthly_tds(declaration=_decl(other_tcs_declared_paise=8_000 * R), **common)
     assert before - after == 2_000 * R
 
 
@@ -91,14 +91,14 @@ def test_a_run_for_september_2024_gives_no_credit_and_one_for_october_does():
     common = dict(annual_gross_paise=20_00_000 * R, basic_plus_da_paise=10_00_000 * R, salary_for_80ccd2_paise=10_00_000 * R,
                   hra_received_paise=0, professional_tax_paise=0, fy="2024-25")
     with_tax, without = _decl("2024-25", other_tcs_declared_paise=12_000 * R), _decl("2024-25")
-    assert P._monthly_tds(declaration=with_tax, month=9, **common) == P._monthly_tds(declaration=without, month=9, **common)
-    assert P._monthly_tds(declaration=with_tax, month=10, **common) == P._monthly_tds(declaration=without, month=10, **common) - 1_000 * R
+    assert slip_engine._monthly_tds(declaration=with_tax, month=9, **common) == slip_engine._monthly_tds(declaration=without, month=9, **common)
+    assert slip_engine._monthly_tds(declaration=with_tax, month=10, **common) == slip_engine._monthly_tds(declaration=without, month=10, **common) - 1_000 * R
 
 
 def test_a_stored_declaration_carries_the_two_amounts_and_an_older_row_carries_nil():
     row = {"employee_id": "e1", "fy": "2026-27", "status": "submitted", "other_tds_declared_paise": 700, "other_tcs_declared_paise": 300}
-    assert P._declaration_from_rows(row, []).other_tax_paise == 1000
-    assert P._declaration_from_rows({"employee_id": "e1", "fy": "2026-27"}, []).other_tax_paise == 0
+    assert slip_inputs._declaration_from_rows(row, []).other_tax_paise == 1000
+    assert slip_inputs._declaration_from_rows({"employee_id": "e1", "fy": "2026-27"}, []).other_tax_paise == 0
 
 
 def _annexure(decl, fy="2025-26"):

@@ -56,6 +56,7 @@ from domain.income_tax.itr_engine import (
     ITREngine, ITRComputeRequest,
     LIMIT_80CCD2_GOVT_PERCENT, LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT, LIMIT_80CCD2_OTHER_PERCENT,
 )
+from tests import seams
 
 FY = "2025-26"
 GROSS = 30_00_000 * 100
@@ -133,7 +134,7 @@ def test_payroll_supplies_the_salary_base_and_will_not_start_without_it():
     than a number if they do not.
     """
     import inspect
-    from routers.payroll import _monthly_tds
+    from services.payroll.slip_engine import _monthly_tds
 
     sig = inspect.signature(_monthly_tds)
     p = sig.parameters.get("salary_for_80ccd2_paise")
@@ -150,10 +151,8 @@ def test_the_hra_base_and_the_80ccd2_base_are_the_same_figure():
     pinned here because a later edit that recomputed one of them differently
     would be a second implementation of the same statutory phrase."""
     import re
-    import pathlib
 
-    src = pathlib.Path(__file__).resolve().parents[1] / "routers" / "payroll.py"
-    text = src.read_text()
+    text = seams.source("payroll")
     for arg in ("basic_plus_da_paise", "salary_for_80ccd2_paise"):
         m = re.search(rf"{arg}=\(basic \+ da\) \* months_in_year,", text)
         assert m, f"{arg} should be the recurring (basic + da) * months_in_year"

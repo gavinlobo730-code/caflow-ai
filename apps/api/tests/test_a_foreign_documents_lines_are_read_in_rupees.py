@@ -20,6 +20,7 @@ from models.invoices import InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn, S
 from models.parties import CustomerIn, VendorIn
 from tests.e2e_harness import account_balance
 from tests.test_multi_currency_phase3 import CALLER, FIRM, _setup
+from services.purchase_bills import bill_creation
 
 RATE = "83.5"
 HEADER = {"txn_currency": "USD", "txn_taxable": 300_01, "taxable_amount_paise": 25_050_84, "igst_paise": 4_509_15, "cgst_paise": 0, "sgst_paise": 0,
@@ -95,7 +96,7 @@ def _bill(monkeypatch, *, line: dict, vendor: dict | None = None, **extra):
     db.seed("chart_of_accounts", {"id": "ACC-SOFT", "firm_id": FIRM, "client_id": "CLI", "account_code": "5099", "account_name": "Software",
                                   "account_type": "expense", "is_active": True})
     seller = ve.create_vendor(VendorIn(client_id="CLI", name="Overseas Inc", **(vendor or {})), CALLER)["data"]
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=seller["id"], bill_no="B-1", bill_date="2025-06-01", currency="USD", exchange_rate=RATE,
         lines=[PurchaseBillLineIn(description="Line", hsn_sac="998313", quantity=4, rate_paise=250_00, gst_rate_percent=18.0, **line)], **extra),
         CALLER)["data"]
@@ -160,8 +161,8 @@ IN_THE_DOCUMENTS_OWN_CURRENCY = {
     "routers/purchase_credit_notes.py": "the editor shows and saves a line in the note's currency",
     "routers/sales_debit_notes.py": "the editor shows and saves a line in the note's currency",
     "services/note_kinds.py": "hands the lines on as they were typed: `note_money` adds them up in their own currency and converts the sums, `note_journal` puts them in rupees",
-    "routers/purchase_bills.py": "the editor shows and saves a line in the document's currency",
-    "routers/sales_invoices.py": "the editor shows and saves a line in the document's currency",
+    "services/purchase_bills/bill_reads.py": "the editor shows and saves a line in the document's currency",
+    "services/sales_invoices/invoice_reads.py": "the editor shows and saves a line in the document's currency",
     "services/export_sections.py": "copies each column as stored, the document's currency and rate beside it in the header file",
     "services/draft_integrity_service.py": "adds the lines up in their own currency and converts the sum, which is the check the issue makes",
     "services/draft_document_lines.py": "replaces the lines as they were typed",

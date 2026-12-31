@@ -105,7 +105,7 @@ WHAT IS DELIBERATELY OUT OF THE TEST
     under the Code including ESIC" from 21-11-2025, in place of ESI Act
     s.2(22), and rule 19(1) of the Social Security (Central) Rules 2026 charges
     both ESI shares on "the wages payable". So a month this module governs
-    takes this same figure as its ESI wage (`routers/payroll._esi_wage_base`),
+    takes this same figure as its ESI wage (`services/payroll/contributions._esi_wage_base`),
     which is generally LESS than gross; until then ESI was charged on gross and
     over-stated for anyone with house rent or other excluded allowances above
     the one-half.

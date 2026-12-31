@@ -96,7 +96,7 @@ def test_no_router_writes_the_auth_id_into_a_users_fk_column(pg_template):
     assert pairs, "the FK list came back empty — the query or the schema is wrong"
 
     offenders = []
-    for path in sorted((API / "routers").glob("*.py")) + sorted((API / "services").glob("*.py")):
+    for path in sorted((API / "routers").glob("*.py")) + sorted((API / "services").rglob("*.py")):
         src = path.read_text()
         for m in re.finditer(r'\.table\(\s*["\'](?P<t>[a-z_]+)["\']\s*\)', src):
             cols = pairs.get(m.group("t"))

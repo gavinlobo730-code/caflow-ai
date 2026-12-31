@@ -293,11 +293,12 @@ def _e2e_setup(monkeypatch):
 
 def _e2e_bill(db, no, vendor, rate):
     import routers.purchase_bills as pb
+    from services.purchase_bills import bill_creation
     from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 
     caller = {"firm_id": "FIRM-A", "id": "u-int", "auth_user_id": "auth",
               "email": "ca@f.test", "role": "Partner"}
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vendor, bill_date="2025-06-12", bill_no=no,
         is_reverse_charge=True,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc",

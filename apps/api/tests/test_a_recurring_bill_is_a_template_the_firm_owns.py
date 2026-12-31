@@ -45,6 +45,7 @@ from fastapi import HTTPException
 
 from models.parties import VendorIn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.recurring_purchase_bills as rpb
 import routers.vendors as ve
 from services import recurring_purchase_bill_service as svc
@@ -257,8 +258,8 @@ def test_a_failed_occurrence_is_recorded_and_the_template_does_not_advance(monke
 
     def _boom(bill_in, actor):
         raise HTTPException(422, {"message": "This supplier is not active.", "code": "vendor_inactive", "problems": ["Make the supplier active first."]})
-    made = pb.create_purchase_bill
-    monkeypatch.setattr(pb, "create_purchase_bill", _boom)
+    made = bill_creation.create_purchase_bill
+    monkeypatch.setattr(bill_creation, "create_purchase_bill", _boom)
 
     out = rpb.run_one_recurring_bill(t["id"], as_of="2026-04-05",
                                      current_user=CALLER)["data"]
@@ -269,7 +270,7 @@ def test_a_failed_occurrence_is_recorded_and_the_template_does_not_advance(monke
     assert [r["status"] for r in runs] == ["failed"]
     assert runs[0]["detail"] == {"error": "This supplier is not active. Make the supplier active first."}, "in the refusal's own words, and never the object it came in"
 
-    monkeypatch.setattr(pb, "create_purchase_bill", made)
+    monkeypatch.setattr(bill_creation, "create_purchase_bill", made)
     again = rpb.run_one_recurring_bill(t["id"], as_of="2026-04-05", current_user=CALLER)["data"]
     assert again["generated_count"] == 1
     assert [r["status"] for r in svc.template_history(FIRM, t["id"])] == ["generated"], "the month that was made is no longer said to have failed"

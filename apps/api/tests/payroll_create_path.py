@@ -22,33 +22,22 @@ themselves are about.
 from __future__ import annotations
 
 import ast
-import inspect
-from typing import Callable
+
+from tests import seams
 
 
-def create_path_source(*extra: Callable) -> str:
-    """`create_run` + the module-level helpers it calls, plus any extra function.
-
-    `extra` is for a guard that compares the create path against a SECOND reader
-    — `statutory_position`, say — and needs both in one string.
-    """
-    import routers.payroll as pr
-
-    src = inspect.getsource(pr.create_run)
-    called = {c.func.id for c in ast.walk(ast.parse(src))
-              if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
-    for name in sorted(called):
-        fn = getattr(pr, name, None)
-        if callable(fn) and getattr(fn, "__module__", None) == pr.__name__:
-            src += "\n" + inspect.getsource(fn)
-    for fn in extra:
-        src += "\n" + inspect.getsource(fn)
+def create_path_source() -> str:
+    """`create_run` + the functions of payroll's own modules it calls."""
+    door = seams.handler("payroll", "create_run")
+    own = {n.name for n in ast.parse(seams.joined("payroll")).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    called = {c.func.id for c in ast.walk(ast.parse(door)) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+    src = "\n".join([door, *(seams.handler("payroll", name) for name in sorted(called & own))])
 
     # A scan that stops following keeps passing while reading almost nothing.
     # `create_run` is a few dozen lines of guards and one delegation; the PATH
     # is several hundred, so a result the size of the door alone means the AST
     # walk stopped resolving and every caller has quietly gone vacuous.
-    assert len(src) > 4 * len(inspect.getsource(pr.create_run)), (
+    assert len(src) > 4 * len(door), (
         "create_path_source followed no helper — the guards that read it are "
         "asserting against `create_run` alone and no longer see the rule")
     return src

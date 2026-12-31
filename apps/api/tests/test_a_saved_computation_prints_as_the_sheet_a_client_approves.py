@@ -21,7 +21,8 @@ import pytest
 
 from domain.reporting import computation_sheet as sheet
 from domain.reporting.export_document import EMPHASIS, ExportRefused
-from routers.income_tax import ComputeITRRequest, compute_itr
+from models.income_tax_requests import ComputeITRRequest
+from routers.income_tax import compute_itr
 from services import report_pdf_service, report_xlsx_service
 
 PARTNER = {"firm_id": "f", "id": "u1", "role": "Partner"}

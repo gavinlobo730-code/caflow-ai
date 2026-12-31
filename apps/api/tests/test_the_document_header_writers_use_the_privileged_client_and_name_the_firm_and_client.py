@@ -71,12 +71,12 @@ MOVED = {
     ("routers/sales_debit_notes.py", "issue_sales_debit_note"),
     # POST-A-092: an issue is one database transaction (`issue_sales_invoice_atomic`); `_post_and_mark_issued` writes the header through
     # the door only on the deploy-window fallback, and `issue_invoice` itself writes none.
-    ("routers/sales_invoices.py", "_post_and_mark_issued"),
-    ("routers/sales_invoices.py", "issue_invoice"),
-    ("routers/sales_invoices.py", "cancel_invoice"),
-    ("routers/sales_invoices.py", "repost_journal"),
-    ("routers/purchase_bills.py", "receive_purchase_bill"),
-    ("routers/purchase_bills.py", "cancel_purchase_bill"),
+    ("services/sales_invoices/invoice_issue.py", "_post_and_mark_issued"),
+    ("services/sales_invoices/invoice_issue.py", "issue_invoice"),
+    ("services/sales_invoices/invoice_issue.py", "cancel_invoice"),
+    ("services/sales_invoices/ledger_repair.py", "repost_journal"),
+    ("services/purchase_bills/bill_receipt.py", "receive_purchase_bill"),
+    ("services/purchase_bills/bill_receipt.py", "cancel_purchase_bill"),
     # POST-A-575: a supplier payment, in each of its four shapes, is one database transaction (`settle_payment_atomic`, migration 784),
     # so the functions that record one write no header at all. They stay on the list with a count of none so a header write that comes
     # back is a red test. (`_claim_bill_outstanding` and `_rollback_bill_claim`, which reserved a bill and gave it back, are gone, and so is
@@ -120,8 +120,8 @@ PAYLOAD_NOT_VISIBLE = {
     ("routers/debit_notes.py", "update_debit_note", "debit_notes"): "edit of a draft note's own fields",
     ("routers/purchase_credit_notes.py", "update_purchase_credit_note", "purchase_credit_notes"): "edit of a draft note's own fields",
     ("routers/sales_debit_notes.py", "update_sales_debit_note", "sales_debit_notes"): "edit of a draft note's own fields",
-    ("routers/purchase_bills.py", "update_purchase_bill", "purchase_bills"): "edit of a draft bill, soft fields of an issued one",
-    ("routers/sales_invoices.py", "update_invoice", "client_sales_invoices"): "edit of a draft invoice, soft fields of an issued one",
+    ("services/purchase_bills/bill_edits.py", "update_purchase_bill", "purchase_bills"): "edit of a draft bill, soft fields of an issued one",
+    ("services/sales_invoices/invoice_edits.py", "update_invoice", "client_sales_invoices"): "edit of a draft invoice, soft fields of an issued one",
     ("services/billing_service.py", "_stamp_billing_fields", "client_sales_invoices"): "stamps the billing run on a draft it just made",
     ("services/recurring_invoice_service.py", "_stamp_recurring", "client_sales_invoices"): "stamps the template on a draft it just made",
 }
@@ -449,6 +449,7 @@ def world(monkeypatch):
     import routers.customers as cu
     import routers.debit_notes as dn
     import routers.purchase_bills as pb
+    from services.purchase_bills import bill_creation
     import routers.purchase_credit_notes as pcn
     import routers.purchase_payments as pp
     import routers.receipts as rc
@@ -479,7 +480,7 @@ def world(monkeypatch):
             answer(si.issue_invoice, doc["id"], CALLER)
         else:
             party = ve.create_vendor(VendorIn(client_id="CLI", name="Acme Supplies", state_code="27"), CALLER)["data"]
-            doc = pb.create_purchase_bill(PurchaseBillIn(client_id="CLI", vendor_id=party["id"], bill_date="2026-06-01", bill_no="B-1",
+            doc = bill_creation.create_purchase_bill(PurchaseBillIn(client_id="CLI", vendor_id=party["id"], bill_date="2026-06-01", bill_no="B-1",
                                                          lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc",
                                                                                    rate_paise=doc_total, quantity=1,
                                                                                    gst_rate_percent=0.0)]), CALLER)["data"]
@@ -609,11 +610,12 @@ def _draft_invoice():
 
 def _draft_bill():
     import routers.purchase_bills as pb
+    from services.purchase_bills import bill_creation
     import routers.vendors as ve
     from models.invoices import PurchaseBillIn, PurchaseBillLineIn
     from models.parties import VendorIn
     party = ve.create_vendor(VendorIn(client_id="CLI", name="Acme Supplies", state_code="27"), CALLER)["data"]
-    made = pb.create_purchase_bill(PurchaseBillIn(
+    made = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=party["id"], bill_date="2026-06-01", bill_no="B-331-2",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=500_000, quantity=1,
                                   gst_rate_percent=0.0)]), CALLER)
@@ -779,12 +781,13 @@ def _issued_invoice(currency="INR", rate=None, total=500_000, no="INV-331-3"):
 
 def _received_bill(currency="INR", rate=None, total=500_000, no="B-331-3", vendor=None):
     import routers.purchase_bills as pb
+    from services.purchase_bills import bill_creation
     import routers.vendors as ve
     from models.invoices import PurchaseBillIn, PurchaseBillLineIn
     from models.parties import VendorIn
     party = vendor or ve.create_vendor(VendorIn(client_id="CLI", name="Acme Supplies " + no, state_code="27"), CALLER)["data"]
     extra = {"currency": currency, "exchange_rate": rate} if rate else {}
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=party["id"], bill_date="2026-06-01", bill_no=no, **extra,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=total, quantity=1,
                                   gst_rate_percent=0.0)]), CALLER)["data"]

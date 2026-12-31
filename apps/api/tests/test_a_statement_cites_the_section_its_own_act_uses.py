@@ -46,6 +46,7 @@ from __future__ import annotations
 import pytest
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_payments as pp
 import services.tds_return_service as trs
 from domain.tds import vocabulary as v
@@ -79,7 +80,7 @@ def db(monkeypatch):
 
 
 def _bill(db, no, on, taxable=5_00_000_00):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="RES", bill_date=on, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Advice",
                                   hsn_sac="9982", quantity=1, rate_paise=taxable,

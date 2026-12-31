@@ -77,7 +77,7 @@ def _norm_name(v: Optional[str]) -> str:
 
 def _service_owner(current_user: dict, service_id: str) -> tuple[bool, Optional[str]]:
     """(row_exists, client_id) — the resolver's own row lookup, mirrors
-    sales_invoices.py's _invoice_owner / credit_notes.py's _cn_owner."""
+    services/sales_invoices/invoice_scope.py's _invoice_owner / credit_notes.py's _cn_owner."""
     firm_id = current_user.get("firm_id")
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -282,7 +282,7 @@ def _rank_services(term: str, rows: list[dict]) -> list[dict]:
 
 def _assert_batch_scope(current_user: dict, client_ids) -> None:
     """Every DISTINCT client in a bulk payload, checked before ANY row is
-    processed (mirrors sales_invoices.py's own _assert_batch_scope) — a bulk
+    processed (mirrors services/sales_invoices/invoice_scope.py's own _assert_batch_scope) — a bulk
     import is exactly where someone could slip one foreign client_id in among
     many of their own."""
     for client_id in sorted({c for c in client_ids if c}):

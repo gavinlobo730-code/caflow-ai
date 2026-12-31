@@ -738,7 +738,7 @@ employee leaves early. The settlement names the amount on each and the CA record
 
 Until (1) and (2) exist, the honest behaviour is the one this codebase already
 uses everywhere else: **compute what can be computed, and report the gap by
-name** — the `statutory_gaps` shape in `routers/payroll.py`, so a CA sees which
+name** — the `statutory_gaps` shape in `services/payroll/run_builder.py`, so a CA sees which
 employees have a structure where the add-back could bite rather than getting a
 confident wrong number.
 

@@ -32,9 +32,12 @@ from pathlib import Path
 import pytest
 
 import routers.income_tax as it
+from models import income_tax_requests
+from services.income_tax import gains_register
 import services.capital_gain_exemption_service as cgx
 from domain.income_tax import reinvestment_exemption as rex
 from pydantic import ValidationError
+from tests import seams
 
 _API = Path(__file__).resolve().parent.parent
 _MIG = _API / "migrations"
@@ -608,7 +611,7 @@ def test_the_routers_literal_projection_is_the_services_documented_one():
     reads every `.select()` against the real schema and a constant is
     invisible to it — but CLAIM_COLUMNS is what says WHY each column is
     needed, and the two must not drift."""
-    src = inspect.getsource(it._entry_and_claims)
+    src = inspect.getsource(gains_register._entry_and_claims)
     # The FIRST .select is the register entry's own "*"; the claims are the
     # second, which is the one this is about.
     literal = src.split('capital_gain_reinvestments").select(')[1].split(")")[0]
@@ -731,24 +734,24 @@ def test_the_sections_endpoint_serves_the_engines_own_vocabulary():
 @pytest.mark.parametrize("bad", ["54EE", "80C", "", "54f"])
 def test_an_unknown_section_is_refused_at_the_model(bad):
     with pytest.raises(ValidationError):
-        it.ReinvestmentIn(section=bad, new_asset_description="x")
+        income_tax_requests.ReinvestmentIn(section=bad, new_asset_description="x")
 
 
 @pytest.mark.parametrize("bad", ["gift", "inheritance"])
 def test_an_unknown_acquisition_kind_is_refused_at_the_model(bad):
     with pytest.raises(ValidationError):
-        it.ReinvestmentIn(section="54", new_asset_description="x", acquisition_kind=bad)
+        income_tax_requests.ReinvestmentIn(section="54", new_asset_description="x", acquisition_kind=bad)
 
 
 def test_a_blank_acquisition_kind_is_not_recorded_as_one():
-    assert it.ReinvestmentIn(section="54", new_asset_description="x",
+    assert income_tax_requests.ReinvestmentIn(section="54", new_asset_description="x",
                              acquisition_kind="").acquisition_kind is None
 
 
 @pytest.mark.parametrize("bad", ["house", "shares", "RESIDENTIAL_HOUSE"])
 def test_an_unknown_asset_nature_is_refused_at_the_register_model(bad):
     with pytest.raises(ValidationError):
-        it.CreateCapitalGainsRequest(
+        income_tax_requests.CreateCapitalGainsRequest(
             client_id="C1", asset_description="x", asset_type="property",
             purchase_date=date(2020, 1, 1), sale_date=TRANSFER,
             purchase_cost_paise=1, sale_value_paise=2,
@@ -756,7 +759,7 @@ def test_an_unknown_asset_nature_is_refused_at_the_register_model(bad):
 
 
 def test_an_omitted_nature_is_stored_as_none_rather_than_defaulted():
-    req = it.CreateCapitalGainsRequest(
+    req = income_tax_requests.CreateCapitalGainsRequest(
         client_id="C1", asset_description="x", asset_type="property",
         purchase_date=date(2020, 1, 1), sale_date=TRANSFER,
         purchase_cost_paise=1, sale_value_paise=2)
@@ -764,7 +767,7 @@ def test_an_omitted_nature_is_stored_as_none_rather_than_defaulted():
 
 
 def test_the_create_path_persists_the_nature():
-    src = inspect.getsource(it.create_capital_gains)
+    src = inspect.getsource(gains_register.create_capital_gains)
     assert '"transferred_asset_nature": req.transferred_asset_nature,' in src
 
 
@@ -772,8 +775,8 @@ def test_every_reinvestment_endpoint_resolves_the_entry_before_touching_a_claim(
     """Scope-checked through the ENTRY, which is what carries the client_id."""
     for fn in (it.get_capital_gain_exemption, it.add_capital_gain_reinvestment,
                it.delete_capital_gain_reinvestment):
-        assert "_entry_and_claims(" in inspect.getsource(fn), fn.__name__
-    resolver = inspect.getsource(it._entry_and_claims)
+        assert "_entry_and_claims(" in seams.of(fn), fn.__name__
+    resolver = inspect.getsource(gains_register._entry_and_claims)
     assert "can_access_client(current_user, entry.get(\"client_id\"))" in resolver
     assert 'eq("firm_id", current_user["firm_id"])' in resolver
 
@@ -782,7 +785,7 @@ def test_a_claim_is_recorded_even_when_it_does_not_yet_qualify():
     """A claim refused for a missing fact is the ordinary state of one entered
     before the CA has asked the client — refusing the WRITE would leave them
     nowhere to put what they do know."""
-    src = inspect.getsource(it.add_capital_gain_reinvestment)
+    src = inspect.getsource(gains_register.add_capital_gain_reinvestment)
     assert "compute_exemption" not in src
     assert "RECORDED WHETHER OR NOT IT QUALIFIES" in src
 

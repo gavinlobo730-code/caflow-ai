@@ -32,6 +32,7 @@ import pathlib
 import pytest
 
 from tests.test_a_client_table_a_migration_creates_is_assignment_scoped import client_tables_created_by
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 ROUTERS = API / "routers"
@@ -67,7 +68,7 @@ def client_tables() -> set[str]:
     tables = {t for t, cols in snap.items() if isinstance(cols, dict) and "client_id" in cols}
     for path in (API / "migrations").glob("*.sql"):
         if not path.name.endswith("_rollback.sql"):
-            tables |= set(client_tables_created_by(path.read_text(encoding="utf-8")))
+            tables |= set(client_tables_created_by(seams.text(path)))
     return tables
 
 
@@ -134,7 +135,7 @@ def _function_index() -> dict[str, list[tuple[str, ast.AST]]]:
     index: dict[str, list[tuple[str, ast.AST]]] = {}
     for directory in CALLEE_DIRS:
         for path in directory.rglob("*.py"):
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            tree = ast.parse(seams.text(path))
             for node in tree.body:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     index.setdefault(node.name, []).append((path.relative_to(API).as_posix(), node))
@@ -186,7 +187,7 @@ def _fired(world) -> set[tuple[str, str]]:
     tables, index = world
     fired = set()
     for path in sorted(ROUTERS.glob("*.py")):
-        for handler, _ in handlers_that_fire(path.read_text(encoding="utf-8"), str(path), tables, index):
+        for handler, _ in handlers_that_fire(seams.text(path), str(path), tables, index):
             fired.add((path.name, handler))
     return fired
 
@@ -211,7 +212,7 @@ def test_the_scan_is_not_vacuous(world):
     assert len(tables) >= 200, f"only {len(tables)} tables carry client_id: the snapshot or the migration scan moved"
     handlers = 0
     for path in ROUTERS.glob("*.py"):
-        for fn in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        for fn in ast.walk(ast.parse(seams.text(path))):
             if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
                     isinstance(n, ast.Call) and (_call_name(n) or "").startswith("assert_client_access") for n in ast.walk(fn)):
                 handlers += 1

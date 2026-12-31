@@ -18,6 +18,8 @@ import pytest
 
 from domain.income_tax import book_to_tax_bridge as bridge
 from routers import income_tax as it
+from models import income_tax_requests
+from tests import seams
 from services import book_to_tax_service as b2t
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
@@ -45,14 +47,14 @@ def _ledger(monkeypatch, *, net: int, tax_lines=(), where="operating_expenses"):
     monkeypatch.setattr(b2t, "gratuity_provided", lambda *a: b2t.DerivedInput(0, "none", True))
     monkeypatch.setattr(b2t, "fixed_assets_in_the_profit", lambda *a: dict.fromkeys(b2t._ON_ASSETS, b2t.DerivedInput(0, "none", True)))
     monkeypatch.setattr(b2t, "depreciation_per_books", lambda *a: b2t.DerivedInput(0, "none", True))
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(it, "_db", lambda: object())
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: object())
     monkeypatch.setattr("services.section_32_service.section_32_service.assemble", lambda *a, **k: {"is_complete": True, "allowance_paise": 0})
     return reads
 
 
 def _bridge(fy="2025-26", **supplied):
-    return it.book_to_tax_bridge(req=it.BookToTaxBridgeRequest(client_id="C1", fy=fy, **supplied), current_user=USER)["data"]
+    return it.book_to_tax_bridge(req=income_tax_requests.BookToTaxBridgeRequest(client_id="C1", fy=fy, **supplied), current_user=USER)["data"]
 
 
 def _tax_line(answer):

@@ -33,6 +33,7 @@ from tests import stores
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_direct_write_tables_are_role_guarded import WEB, _chains, _strip_comments  # noqa: E402
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 
@@ -48,7 +49,7 @@ def _web_chain_verbs(table: str) -> dict[str, set[str]]:
         if set(path.parts) & {"node_modules", ".next", "out", ".vercel"}:
             continue
         try:
-            src = path.read_text(encoding="utf-8")
+            src = seams.text(path)
         except (UnicodeDecodeError, OSError):
             continue
         for name, tail in _chains(_strip_comments(src)):
@@ -143,7 +144,7 @@ def _body(**kw):
 
 def test_a_row_of_three_empty_boxes_is_refused(leave, monkeypatch):
     payroll, _ = leave
-    monkeypatch.setattr(payroll, "_db", lambda: _Db(payroll_employees=[{"client_id": "C-MINE"}], leave_balances=[]))
+    seams.put(monkeypatch, "payroll", "_db", lambda: _Db(payroll_employees=[{"client_id": "C-MINE"}], leave_balances=[]))
     body = _body(casual_leave_balance=None)
     with pytest.raises(HTTPException) as e:
         payroll.put_leave_balance(body, USER)
@@ -159,9 +160,9 @@ def test_a_negative_fractional_or_absurd_value_never_reaches_the_database(bad):
 
 def test_an_employee_of_another_client_answers_as_a_missing_one(leave, monkeypatch):
     payroll, _ = leave
-    monkeypatch.setattr(payroll, "_db", lambda: _Db(payroll_employees=[]))
+    seams.put(monkeypatch, "payroll", "_db", lambda: _Db(payroll_employees=[]))
     missing = _detail(lambda: payroll.put_leave_balance(_body(), USER))
-    monkeypatch.setattr(payroll, "_db", lambda: _Db(payroll_employees=[{"client_id": "C-OTHER"}]))
+    seams.put(monkeypatch, "payroll", "_db", lambda: _Db(payroll_employees=[{"client_id": "C-OTHER"}]))
     hidden = _detail(lambda: payroll.put_leave_balance(_body(), USER))
     assert missing == hidden == (404, "Employee not found")
 
@@ -175,7 +176,7 @@ def _detail(call):
 def test_a_new_allotment_is_written_for_the_callers_firm_and_audited(leave, monkeypatch):
     payroll, audit = leave
     db = _Db(payroll_employees=[{"client_id": "C-MINE"}], leave_balances=[])
-    monkeypatch.setattr(payroll, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     res = payroll.put_leave_balance(_body(sick_leave_balance=None, earned_leave_balance=15), USER)
     assert res["success"] is True
     [(table, row, conflict)] = db.upserts
@@ -191,7 +192,7 @@ def test_a_changed_allotment_records_what_it_replaced(leave, monkeypatch):
     payroll, audit = leave
     before = {"id": "lb-1", "casual_leave_balance": 10, "sick_leave_balance": 10, "earned_leave_balance": 10}
     db = _Db(payroll_employees=[{"client_id": "C-MINE"}], leave_balances=[before])
-    monkeypatch.setattr(payroll, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     payroll.put_leave_balance(_body(casual_leave_balance=14), USER)
     [(args, kwargs)] = audit
     assert args[3] == "update"
@@ -204,7 +205,7 @@ def test_the_route_asks_payroll_write():
     from routers import payroll
     route = next(r for r in payroll.router.routes if getattr(r, "path", "") == "/api/payroll/leave-balance")
     assert route.methods == {"PUT"}
-    fn = next(n for n in ast.walk(ast.parse((API / "routers" / "payroll.py").read_text(encoding="utf-8")))
+    fn = next(n for n in ast.walk(ast.parse(seams.text(API / "routers" / "payroll.py")))
               if isinstance(n, ast.FunctionDef) and n.name == "put_leave_balance")
     defaults = {a.arg: d for a, d in zip(fn.args.args[-len(fn.args.defaults):], fn.args.defaults, strict=True)}
     assert ast.unparse(defaults["current_user"]) == "Depends(rbac('payroll', 'write'))"
@@ -366,7 +367,7 @@ def test_nothing_else_in_the_api_inserts_into_the_feed():
         rel = path.relative_to(API).as_posix()
         if rel.startswith(("tests/", "migrations/", "scripts/")) or rel == "services/timeline_service.py":
             continue
-        src = path.read_text(encoding="utf-8")
+        src = seams.text(path)
         for m in re.finditer(r'client_timeline_events"\s*\)([^;]*)', src):
             if re.search(r"\.\s*(insert|upsert)\s*\(", m.group(1)[:200]):
                 offenders.append(rel)

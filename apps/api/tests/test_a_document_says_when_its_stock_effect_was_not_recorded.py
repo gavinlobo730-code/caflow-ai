@@ -21,6 +21,7 @@ import routers.sales_invoices as si
 from domain.inventory import stock_effect as se
 from models.invoices import InvoiceLineIn, SalesInvoiceIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests import seams
 
 FIRM = "firm-stock-effect"
 CLIENT = "client-stock-effect"
@@ -439,7 +440,7 @@ def test_a_route_that_moves_stock_runs_it_through_guarded_and_attaches_what_it_d
     """A route that called the function and dropped its return would leave the failure where it was, in Sentry alone. The call
     sits inside `stock_effects.guarded(<kind>, <number>, lambda: <function>(...), <log>)`, whose result is bound and attached."""
     function, kind = ROUTES[router]
-    text = (API / "routers" / router).read_text()
+    text = seams.text(API / "routers" / router)
     tree = ast.parse(text)
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", None) == function]
     assert len(calls) == 1, f"{router} calls {function} {len(calls)} times"
@@ -457,8 +458,9 @@ def test_a_route_that_moves_stock_runs_it_through_guarded_and_attaches_what_it_d
                 and ast.unparse(n.value.func) == "stock_effects.attach"]
     assert len(attaches) == 1, router
     assert attaches[0].lineno > bound[0].lineno, router
-    success_returns = [n for n in ast.walk(handler) if isinstance(n, ast.Return) and "api_response(True" in ast.unparse(n)
-                       and n.lineno > bound[0].lineno]
+    # A route answers `api_response(True, ...)`; where the work is in a package its route wraps the document the work returns (POST-A-039).
+    success_returns = [n for n in ast.walk(handler) if isinstance(n, ast.Return) and n.lineno > bound[0].lineno
+                       and ("api_response(True" in ast.unparse(n) or (router[:-3] in seams.PACKAGES and n.value is not None))]
     assert success_returns and all(n.lineno > attaches[0].lineno for n in success_returns), (
         f"{router}: a success return sits between the call and the attach")
 

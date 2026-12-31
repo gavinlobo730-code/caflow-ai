@@ -620,10 +620,10 @@ def test_a_claim_that_won_the_race_before_we_looked_is_not_released_either(monke
     db.table("client_sales_invoices").update({"status": "cancelled"}).eq(
         "id", dead["invoice_id"]).execute()
     dead_charge, = _the_charges(db)
-    real_create, rival = si.create_invoice, {}
+    real_create, rival = invoice_creation.create_invoice, {}
 
-    def rival_claims_while_we_draft(inv_in, actor):
-        resp = real_create(inv_in, actor)
+    def rival_claims_while_we_draft(*, data, current_user):
+        resp = real_create(data=data, current_user=current_user)
         db.table("late_interest_charges").delete().eq("id", dead_charge["id"]).execute()
         rival_draft = db.seed("client_sales_invoices", {
             "firm_id": FIRM, "client_id": CLIENT, "customer_id": CUST,
@@ -636,7 +636,7 @@ def test_a_claim_that_won_the_race_before_we_looked_is_not_released_either(monke
             "day_count": "actual/365", "interest_paise": 157_808}]).execute().data[0])
         return resp
 
-    monkeypatch.setattr(si, "create_invoice", rival_claims_while_we_draft)
+    monkeypatch.setattr(invoice_creation, "create_invoice", rival_claims_while_we_draft)
     with pytest.raises(HTTPException) as e:
         svc.prepare_drafts(db, FIRM, CLIENT, CUST, AS_OF, CALLER)
     assert e.value.status_code == 409
@@ -655,10 +655,10 @@ def test_a_claim_written_for_a_group_is_all_or_nothing(monkeypatch):
     rival_draft = db.seed("client_sales_invoices", {
         "firm_id": FIRM, "client_id": CLIENT, "customer_id": CUST,
         "invoice_no": "DRAFT-RIVAL", "status": "draft", "total_paise": 1})
-    real_create = si.create_invoice
+    real_create = invoice_creation.create_invoice
 
-    def rival_claims_the_second_invoice(inv_in, actor):
-        resp = real_create(inv_in, actor)
+    def rival_claims_the_second_invoice(*, data, current_user):
+        resp = real_create(data=data, current_user=current_user)
         db.table("late_interest_charges").insert([{
             "firm_id": FIRM, "client_id": CLIENT, "customer_id": CUST,
             "sales_invoice_id": invoices[1]["id"], "interest_invoice_id": rival_draft["id"],
@@ -667,7 +667,7 @@ def test_a_claim_written_for_a_group_is_all_or_nothing(monkeypatch):
             "day_count": "actual/365", "interest_paise": 157_808}]).execute()
         return resp
 
-    monkeypatch.setattr(si, "create_invoice", rival_claims_the_second_invoice)
+    monkeypatch.setattr(invoice_creation, "create_invoice", rival_claims_the_second_invoice)
     with pytest.raises(HTTPException):
         svc.prepare_drafts(db, FIRM, CLIENT, CUST, AS_OF, CALLER)
     claimed = {r["sales_invoice_id"] for r in _the_charges(db)}
@@ -817,6 +817,7 @@ from fastapi.testclient import TestClient                 # noqa: E402
 
 import routers.late_interest as door                      # noqa: E402
 from core.auth import get_current_user                    # noqa: E402
+from services.sales_invoices import invoice_creation
 
 ITS_CLIENTS = {FIRM: [CLIENT]}
 
@@ -921,7 +922,7 @@ def test_interest_reaches_no_posting_issuing_or_mailing_path(path):
 
 def test_the_draft_goes_through_the_one_sales_engine():
     src = (API / "services" / "late_interest_service.py").read_text()
-    assert "from routers.sales_invoices import create_invoice" in src
+    assert "from services.sales_invoices import invoice_creation" in src and "invoice_creation.create_invoice(" in src
     # And it does not write an invoice row itself.
     tree = ast.parse(src)
     inserted = {ast.unparse(n.func.value.args[0]) for n in ast.walk(tree)

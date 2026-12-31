@@ -34,6 +34,7 @@ from pathlib import Path
 import pytest
 
 import routers.banking as bank
+from services.banking import bank_account_desk, statement_desk
 import services.bank_register_service as brs
 from domain.banking import account_kind as ak
 from domain.banking.account_category import category_for_account
@@ -68,7 +69,7 @@ def test_the_five_kinds_of_account():
 def test_each_kind_gets_the_right_ledger(account_type, shape):
     assert ak.ledger_shape_for(account_type) == shape
     # The router re-exports it, so the old import still resolves.
-    assert bank.ledger_shape_for_bank(account_type) == shape
+    assert bank_account_desk.ledger_shape_for_bank(account_type) == shape
 
 
 def test_the_card_subtype_presents_where_the_overdraft_one_does():
@@ -283,7 +284,7 @@ def test_the_patch_door_validates_too():
 # ══ the router's two boundaries ══════════════════════════════════════════════
 
 def test_the_opening_balance_is_stored_in_ledger_sign():
-    src = inspect.getsource(bank.create_bank_account)
+    src = inspect.getsource(bank_account_desk.create_bank_account)
     assert 'account_kind.to_ledger_sign(' in src
     assert 'account_kind.to_statement_sign(' in src
 
@@ -292,18 +293,18 @@ def test_a_patch_reads_the_type_the_request_leaves_the_account_in():
     """A PATCH may carry a new opening balance, a new account_type, or both;
     reading the STORED type while the request changes it would store the
     figure under the old convention."""
-    src = inspect.getsource(bank.update_bank_account)
+    src = inspect.getsource(bank_account_desk.update_bank_account)
     assert 'effective_type = update.get("account_type", prior.get("account_type"))' in src
     assert "account_kind.to_ledger_sign(\n            effective_type" in src
 
 
 def test_changing_the_type_re_signs_the_balance_already_stored():
-    src = inspect.getsource(bank.update_bank_account)
+    src = inspect.getsource(bank_account_desk.update_bank_account)
     assert '-int(prior.get("opening_balance_paise") or 0)' in src
 
 
 def test_the_account_list_hands_back_the_statements_sign():
-    src = inspect.getsource(bank._annotate_accounts)
+    src = inspect.getsource(bank_account_desk._annotate_accounts)
     assert 'r["opening_balance_paise"] = account_kind.to_statement_sign(' in src
     assert 'r["balance_label"]' in src
 
@@ -367,7 +368,7 @@ def test_a_bank_statement_is_handed_back_untouched():
 
 
 def test_the_mirror_runs_before_the_check_in_the_router():
-    src = inspect.getsource(bank.upload_statement)
+    src = inspect.getsource(statement_desk.upload_statement)
     mirror = src.index("account_kind.mirror_imported_statement(")
     check = src.index("check = statement_check(")
     assert mirror < check, "the mirror must happen BEFORE the check"
@@ -378,8 +379,8 @@ def test_an_unreadable_account_takes_the_ordinary_path():
     un-mirrored and its own balance check then says so loudly, where a bank
     account wrongly treated as a card would silently invert every figure on a
     statement that was right."""
-    assert bank._bank_account_type(None, "F1", "acct") is None
-    assert bank._bank_account_type(object(), "F1", None) is None
+    assert bank_account_desk._bank_account_type(None, "F1", "acct") is None
+    assert bank_account_desk._bank_account_type(object(), "F1", None) is None
     assert ak.is_credit_card(None) is False
     raw = _statement_rows()
     rows, _, _ = ak.mirror_imported_statement(None, raw, None, None)

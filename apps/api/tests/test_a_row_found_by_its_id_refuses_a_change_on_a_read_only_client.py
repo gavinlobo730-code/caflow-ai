@@ -29,6 +29,7 @@ import core.permissions as perms
 from core.auth import get_current_user
 from services.internal_client_service import require_client_access
 from tests import stores
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "firm-ro"
@@ -173,7 +174,8 @@ def test_a_bulk_import_says_it_on_the_read_only_clients_rows_and_takes_the_rest(
 #: Who may ask a question that answers REACH alone, and why that is not the gap again. Anything else asks `can_access_client`.
 ASKS_REACH_ONLY = {
     "routers/lifecycle.py": "linking a lead's signed letter to the client just made: a letter of another client is left alone and said, never a 404",
-    "routers/gst_workspace.py": "the bulk GSTR-2B upload: each file's row says the member may only read the client",
+    "routers/gst_workspace.py": "the bulk GSTR-2B upload's own door, which hands the question on to the desk below",
+    "services/gst_workspace/portal_credit.py": "the bulk GSTR-2B upload: each file's row says the member may only read the client",
     "services/knowledge_service.py": "the knowledge base's own role rules; it asks about changing after them",
     "services/trusted_rule_authority.py": "whether the person who trusted a bank rule still reaches the client; no request is being made",
 }
@@ -184,7 +186,7 @@ ASKS_CHANGE = re.compile(r"\b(change_refusal|assert_may_change_client|row_refusa
 def _sources():
     for folder in ("routers", "services", "domain", "jobs"):
         for path in sorted((API / folder).rglob("*.py")):
-            yield path.relative_to(API).as_posix(), path.read_text(encoding="utf-8")
+            yield path.relative_to(API).as_posix(), seams.text(path)
 
 
 def test_only_a_named_few_ask_whether_a_client_is_reached_without_asking_whether_it_may_be_changed():

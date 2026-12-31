@@ -35,6 +35,9 @@ import inspect
 
 
 import routers.income_tax as it
+from models import income_tax_requests
+from services.income_tax import tax_audit_desk
+from tests import seams
 import services.book_to_tax_service as b2t
 from tests._python_source import blank_python_docstrings
 
@@ -169,7 +172,7 @@ def test_the_three_derivable_inputs_are_optional_on_the_request():
     """An omitted field is what tells the server to derive. Required-with-a-
     default-of-zero would make every blank box a claim that the figure is nil.
     """
-    fields = it.BookToTaxBridgeRequest.model_fields
+    fields = income_tax_requests.BookToTaxBridgeRequest.model_fields
     for name in ("book_profit_paise", "disallowances_paise",
                  "depreciation_per_books_paise"):
         assert fields[name].default is None, f"{name} must default to None"
@@ -186,15 +189,15 @@ def _endpoint_with(monkeypatch, resolved, *, section_32_complete: bool):
     what is being tested -- which is exactly what the first draft did, and the
     negative control PASSED because of it.
     """
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(it, "_db", lambda: object())
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: object())
     monkeypatch.setattr(b2t, "resolve_inputs", lambda *a, **k: resolved)
     monkeypatch.setattr(
         "services.section_32_service.section_32_service.assemble",
         lambda *a, **k: {"is_complete": section_32_complete,
                          "allowance_paise": 4_00_000})
     return it.book_to_tax_bridge(
-        req=it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY),
+        req=income_tax_requests.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY),
         current_user=USER)["data"]
 
 
@@ -249,8 +252,8 @@ def test_one_unreadable_figure_is_enough(monkeypatch):
 
 
 def test_the_endpoint_reports_where_every_input_came_from(monkeypatch):
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    req = it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY,
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
+    req = income_tax_requests.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY,
                                     book_profit_paise=10_00_000)
     out = it.book_to_tax_bridge(req=req, current_user=USER)
     inputs = out["data"]["inputs"]
@@ -261,24 +264,24 @@ def test_the_endpoint_reports_where_every_input_came_from(monkeypatch):
 
 
 def test_the_set_off_refusal_is_on_every_answer(monkeypatch):
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    req = it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
+    req = income_tax_requests.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY)
     out = it.book_to_tax_bridge(req=req, current_user=USER)
     assert b2t.BF_LOSS_IS_NOT_DERIVED in out["data"]["reasons"]
 
 
 def test_the_endpoint_is_client_scoped(monkeypatch):
     seen = {}
-    monkeypatch.setattr(it, "assert_client_access",
+    seams.put(monkeypatch, "income_tax", "assert_client_access",
                         lambda user, cid: seen.setdefault("cid", cid))
     it.book_to_tax_bridge(
-        req=it.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY),
+        req=income_tax_requests.BookToTaxBridgeRequest(client_id=CLIENT, fy=FY),
         current_user=USER)
     assert seen["cid"] == CLIENT
 
 
 def test_the_endpoint_says_it_files_nothing():
-    src = inspect.getsource(it.book_to_tax_bridge)
+    src = inspect.getsource(tax_audit_desk.book_to_tax_bridge)
     assert "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT" in src
 
 

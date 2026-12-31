@@ -34,6 +34,8 @@ from datetime import datetime, timezone
 import core.ist_clock as ist_clock
 import routers.sales_invoices as si
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
+from tests import seams
 import routers.credit_notes as cn
 import routers.sales_debit_notes as sdn
 import routers.purchase_credit_notes as pcn
@@ -66,7 +68,7 @@ def _setup(monkeypatch):
 
 
 def _receive_bill(db, no, rate, date):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date=date, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="mat",
                                   rate_paise=rate, quantity=1, gst_rate_percent=18.0)],
@@ -84,7 +86,7 @@ def _cancel_on(monkeypatch, bill_id, when: str):
         def now(cls, tz=None):
             return datetime(int(when[:4]), int(when[5:7]), int(when[8:10]),
                             tzinfo=tz or timezone.utc)
-    monkeypatch.setattr(pb, "datetime", _Clock)           # cancelled_at, a stored instant
+    seams.put(monkeypatch, "purchase_bills", "datetime", _Clock)           # cancelled_at, a stored instant
     monkeypatch.setattr(ist_clock, "datetime", _Clock)    # the reversal's date: the Indian day since POST-A-048
     res = pb.cancel_purchase_bill(bill_id, CALLER)
     assert res["success"] is True
@@ -100,7 +102,7 @@ def _cancel_at_utc(monkeypatch, bill_id, utc_iso: str):
         def now(cls, tz=None):
             return fixed.astimezone(tz) if tz is not None else fixed
 
-    monkeypatch.setattr(pb, "datetime", _Clock)
+    seams.put(monkeypatch, "purchase_bills", "datetime", _Clock)
     monkeypatch.setattr(ist_clock, "datetime", _Clock)
     assert pb.cancel_purchase_bill(bill_id, CALLER)["success"] is True
 

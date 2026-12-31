@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_payments as pp
 import services.receipt_service as rsvc
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn
@@ -77,7 +78,7 @@ def _setup(monkeypatch, *, customer_active=True, vendor_active=True):
 def test_inactive_vendor_bill_rejected(monkeypatch):
     _setup(monkeypatch, vendor_active=False)
     with pytest.raises(HTTPException) as ex:
-        pb.create_purchase_bill(PurchaseBillIn(
+        bill_creation.create_purchase_bill(PurchaseBillIn(
             client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B1",
             lines=[PurchaseBillLineIn(description="m", rate_paise=1000, quantity=1, gst_rate_percent=18.0, service_catalogue_id="SVC-1")],
         ), CALLER)
@@ -103,7 +104,7 @@ def test_inactive_vendor_payment_rejected(monkeypatch):
 
 def test_active_masters_still_work(monkeypatch):
     _setup(monkeypatch)                      # both active
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B-OK",
         lines=[PurchaseBillLineIn(description="m", rate_paise=1000, quantity=1, gst_rate_percent=18.0, service_catalogue_id="SVC-1")],
     ), CALLER)

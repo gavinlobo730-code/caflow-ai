@@ -35,6 +35,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll_mod
+from services.payroll import attendance_sheet
 from core.permissions import PERMISSIONS, Role
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -206,7 +207,7 @@ def test_a_failed_read_is_not_a_decision(db, monkeypatch):
 
     monkeypatch.setattr(db, "table", _boom)
     with pytest.raises(HTTPException) as e:
-        payroll_mod.assert_payroll_enabled(db, FIRM, "CLI")
+        attendance_sheet.assert_payroll_enabled(db, FIRM, "CLI")
     assert e.value.status_code == 503
     assert "nothing was written" in str(e.value.detail)
 

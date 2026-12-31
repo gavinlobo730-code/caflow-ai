@@ -38,6 +38,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll_mod
+from services.payroll import run_builder
+from tests import seams
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-PAY21"
@@ -74,7 +76,7 @@ def _employee(db, name="Asha", emp_id="e-1", **kw):
 
 def _run(db, month="2026-06"):
     out = payroll_mod.create_run(
-        payroll_mod.PayrollRunIn(client_id="CLI", month=month), CALLER)
+        run_builder.PayrollRunIn(client_id="CLI", month=month), CALLER)
     assert out["success"] is True
     return out["data"]["id"]
 
@@ -220,9 +222,8 @@ def test_one_computation_serves_both_doors():
     """Copying two hundred lines would be two payrolls that agree until the day
     one of them is changed."""
     import ast
-    import inspect
 
-    src = inspect.getsource(payroll_mod)
+    src = seams.source("payroll")
     tree = ast.parse(src)
     fns = {n.name: n for n in ast.walk(tree)
            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
@@ -237,9 +238,8 @@ def test_nothing_tells_a_ca_to_regenerate_a_run_that_cannot_be_regenerated():
     """The attendance-gap sentence said "Regenerate the run to find out" while
     no such action existed. It may say it now — and if the endpoint is ever
     removed, this fails rather than the sentence quietly becoming a lie."""
-    import inspect
 
-    src = inspect.getsource(payroll_mod)
+    src = seams.source("payroll")
     if "egenerate" in src or "ecompute the run" in src:
         assert "/runs/{run_id}/recompute" in src, (
             "the product tells a CA to regenerate a run and offers no way to")

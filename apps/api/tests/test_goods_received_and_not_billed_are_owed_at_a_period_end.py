@@ -19,6 +19,7 @@ from domain.purchases import order_cycle as oc
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchaseBillUpdateIn
 from models.purchase_cycle import BilledOnIn, GoodsNotBilledIn, GoodsReceiptIn, GoodsReceiptUpdateIn, PurchaseOrderIn, PurchaseOrderUpdateIn
 from routers import purchase_bills as bills
+from services.purchase_bills import bill_creation
 from routers import purchase_cycle as R
 from services import goods_accrual_service as svc
 from tests.e2e_harness import FakeDB, account_balance, coa_id, seed_standard_coa, trial_balance, wire_e2e
@@ -129,7 +130,7 @@ def _arrives(order=None, line=None, quantity=10, on="2026-03-28", number="GRN/1"
 
 
 def _bill(line, quantity=10, day="2026-04-05", number="S/77", rate=52_00, vendor=SUPPLIER, item=STEEL, receive=True):
-    made = bills.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id=vendor, bill_date=day, bill_no=number, lines=[
+    made = bill_creation.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id=vendor, bill_date=day, bill_no=number, lines=[
         PurchaseBillLineIn(description="Steel rod", hsn_sac="7214", quantity=quantity, rate_paise=rate, gst_rate_percent=18, unit="KGS", service_catalogue_id=item,
                            purchase_order_line_id=line)]), PARTNER)["data"]
     if receive:
@@ -188,7 +189,7 @@ def test_a_bill_for_two_orders_names_neither_on_its_header_and_is_matched_with_b
     second, _ = _order(db, number="PO/2")
     two = LINE.replace("9999-4", "8888-4")
     db.rows("purchase_order_lines")[1]["id"] = two
-    made = bills.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id=SUPPLIER, bill_date="2026-04-05", bill_no="S/1", lines=[
+    made = bill_creation.create_purchase_bill(PurchaseBillIn(client_id=CLIENT, vendor_id=SUPPLIER, bill_date="2026-04-05", bill_no="S/1", lines=[
         PurchaseBillLineIn(description="Steel rod", hsn_sac="7214", quantity=1, rate_paise=50_00, gst_rate_percent=18, service_catalogue_id=STEEL, purchase_order_line_id=i)
         for i in (LINE, two)]), PARTNER)["data"]
     assert made["purchase_order_id"] is None

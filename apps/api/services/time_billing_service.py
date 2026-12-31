@@ -8,7 +8,7 @@ WHAT IT IS FOR
     invoice that bills it.
 
 IT REUSES THE SALES ENGINE AND WRITES NO INVOICE OF ITS OWN
-    The draft is made by the function a billing schedule's draft is made by (`routers.sales_invoices.create_invoice`), for
+    The draft is made by the function a billing schedule's draft is made by (`services/sales_invoices/invoice_creation.create_invoice`), for
     the customer that stands for the client in the practice's books (`billing_service.ensure_customer_link`, guardrail
     G3), under the service code (SAC) the Partner chose on the request (POST-A-606; there is no default). So the tax, the
     place of supply, the draft's placeholder number, the journal on issue and the GSTR-1 line are the sales engine's, and a
@@ -335,8 +335,8 @@ def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: s
         notes=f"Time billed: {len(entries)} time entr{'y' if len(entries) == 1 else 'ies'}, {_hours_text(sum(e['minutes'] for e in entries))}.",
     )
     # REUSE the sales engine (GST, place of supply, insert, timeline), as a billing schedule's draft does.
-    from routers.sales_invoices import create_invoice
-    resp = create_invoice(inv_in, current_user)
+    from services.sales_invoices import invoice_creation
+    resp = invoice_creation.create_invoice(data=inv_in, current_user=current_user)
     invoice = resp["data"]
 
     ids = [e["id"] for e in entries]

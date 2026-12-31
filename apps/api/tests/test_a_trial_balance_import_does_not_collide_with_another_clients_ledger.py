@@ -3,7 +3,7 @@
 THE DEFECT
     `_resolve_or_create_accounts` read `chart_of_accounts` for "this client OR firm-level" and built both its name map and its set
     of used codes from that. But the table was unique on (firm_id, account_code) and on (firm_id, account_name), whichever client an
-    account belongs to (a firm-level account, which is what this import creates, still is, since migration 819), and a client can own a ledger (the per-bank ledgers `routers/banking._ensure_bank_ledger` creates carry the
+    account belongs to (a firm-level account, which is what this import creates, still is, since migration 819), and a client can own a ledger (the per-bank ledgers `services/banking/bank_account_desk._ensure_bank_ledger` creates carry the
     client's id, codes from 1101 up, names such as "HDFC Bank - 7890"). Another client's ledger was invisible to the import, so a
     trial-balance row that slugged or was numbered to the same code, or was named the same, answered 23505 at the insert and the
     endpoint (which turns only `TrialBalanceError` and `ValueError` into a 422) answered a generic 500. The filter was the

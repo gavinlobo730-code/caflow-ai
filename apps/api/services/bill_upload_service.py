@@ -3,7 +3,7 @@
 A CA drops up to MAX_FILES supplier bills for one client. Each file is checked (size, kind, its bytes), stored in the client's own
 folder where a bill's attachment already lives, and queued (`bill_upload_items`, migration 831). Each is then READ in the
 background, one at a time, by the same reading the single-bill editor uses (`document_intelligence_v1._run_extraction`), and
-becomes a DRAFT bill through the one door that makes a draft from a reading (`purchase_bills.create_bill_from_document`). Nothing
+becomes a DRAFT bill through the one door that makes a draft from a reading (`services/purchase_bills/bill_from_papers.create_bill_from_document`). Nothing
 posts: a person opens each draft, checks it and receives it.
 
 What the queue shows for each file, and why:
@@ -35,6 +35,7 @@ from fastapi import HTTPException
 from core.exceptions import refusal_sentence
 from domain.day_text import day_text
 from domain.purchases import supplier_date
+from services.purchase_bills import bill_from_papers
 
 if TYPE_CHECKING:
     from core.uploads import AcceptedUpload
@@ -257,26 +258,20 @@ def near_duplicates(firm_id: str, client_id: str, bill: dict) -> list[str]:
     return out
 
 
-def _bill_door():
-    """The router whose two functions a reading goes through: the one that finds its supplier and the one that makes the draft."""
-    from routers import purchase_bills
-    return purchase_bills
-
-
 def _make_draft(current_user: dict, item: dict, extracted: dict, vendor_id: Optional[str] = None) -> dict:
     """The draft, through the one door that makes a draft from a reading. Raises HTTPException as that door does."""
     from models.invoices import BillFromDocumentIn
     body = BillFromDocumentIn(client_id=item["client_id"],
                               extracted_data={**extracted, "document_url": item.get("storage_path")},
                               vendor_id=vendor_id)
-    answer = _bill_door().create_bill_from_document(body, current_user)
+    answer = bill_from_papers.create_bill_from_document(data=body, current_user=current_user)
     return answer.get("data") or {}
 
 
 def _supplier_of(firm_id: str, client_id: str, extracted: dict) -> Optional[str]:
     """The client's vendor the draft door would match this reading to, or None. The door's own rule, asked before it."""
     from core import db_provider
-    return _bill_door()._match_extracted_vendor(db_provider.request_db(), firm_id, client_id, extracted)
+    return bill_from_papers._match_extracted_vendor(db_provider.request_db(), firm_id, client_id, extracted)
 
 
 def _finish(current_user: dict, item: dict, extracted: dict, reading: dict, vendor_id: Optional[str] = None,

@@ -35,6 +35,7 @@ import ast
 import re
 from pathlib import Path
 from core.migration_files import in_order
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 MIGRATION = next((API / "migrations").glob("524_the_database_asks_the_banking_tier_*_read.sql"))
@@ -57,6 +58,9 @@ BANKING_MODULE = {
     "services/bank_line_document_service.py", "services/bank_posting_service.py", "services/bank_reconciliation_service.py", "services/bank_register_service.py",
     "services/bank_split_service.py", "services/bank_tie_service.py", "services/bank_transfer_service.py",
     "services/banking_service.py",
+    # What `routers/banking.py` itself read until POST-A-039 moved it: the desks its routes call, and nothing else calls.
+    "services/banking/bank_account_desk.py", "services/banking/bank_scope.py", "services/banking/rule_desk.py",
+    "services/banking/statement_desk.py",
 }
 SERVICE_CLIENT = {
     "jobs/bank_trusted_rules_job.py",        # the nightly sweep, a job of the firm and not of a person
@@ -92,7 +96,7 @@ def _readers() -> dict[str, set[str]]:
         if rel.startswith(("tests/", "scripts/", "venv/", ".venv/")) or "/site-packages/" in rel:
             continue
         try:
-            tree = ast.parse(path.read_text())
+            tree = ast.parse(seams.text(path))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
@@ -119,7 +123,7 @@ def test_the_invoker_rights_functions_exist_and_read_the_tables():
     files = [p for p in in_order(API / "migrations", rollbacks=True) if not p.name.endswith("_rollback.sql")]
     for name in INVOKER_RIGHTS_FUNCTIONS:
         pattern = re.compile(rf"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.{name}\s*\(", re.I)
-        defining = [p for p in files if pattern.search(p.read_text())]
+        defining = [p for p in files if pattern.search(seams.text(p))]
         assert defining, f"no migration defines public.{name}: remove it from INVOKER_RIGHTS_FUNCTIONS"
         text = defining[-1].read_text()
         start = [m.start() for m in pattern.finditer(text)][-1]
@@ -161,7 +165,7 @@ def test_the_banking_router_asks_the_banking_tier_on_every_route():
     is the Partner-only reopen of a completed reconciliation, gated by `accounting:approve`; the router-level
     `banking:read` dependency still sits in front of it, so a Partner who has blocked THEIR OWN Banking read is refused
     at the door, a refusal and not a wrong figure."""
-    tree = ast.parse((API / "routers" / "banking.py").read_text())
+    tree = ast.parse(seams.text(API / "routers" / "banking.py"))
     ungated: list[str] = []
     routes = 0
     for fn in ast.walk(tree):

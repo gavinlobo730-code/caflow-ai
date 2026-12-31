@@ -11,6 +11,8 @@ import pytest
 from domain.payroll import one_time_earnings as ote
 from domain.payroll import wage_base
 from routers import payroll
+from services.payroll import contributions, slip_engine
+from tests import seams
 from tests import stores
 
 FIRM, CLIENT = "f1", "c1"
@@ -20,7 +22,7 @@ EMP = {"id": "e1", "name": "Asha", "basic_paise": 10_000_00, "hra_percent": 90, 
 
 
 def _slip(counted=False, emp=EMP, fy="2026-27", month=6, **kw):
-    return payroll._compute_slip(emp, None, fy=fy, pt_month=month, client_pf=payroll.ClientPf(counted), **kw)
+    return slip_engine._compute_slip(emp, None, fy=fy, pt_month=month, client_pf=contributions.ClientPf(counted), **kw)
 
 
 def test_the_contribution_raises_the_wage_by_half_of_it_past_the_half():
@@ -54,7 +56,7 @@ def test_the_ministrys_reading_moves_pf_and_esi_together():
 def test_nothing_is_said_where_the_two_readings_agree(emp):
     slip = _slip(emp=emp)
     assert slip["pf_wages_other_reading_paise"] is None and slip["pf_wages_employer_pf_counted"] is None
-    assert payroll._half_test_gap([{**slip, "employee_id": "e1"}], {"e1": "Asha"}, None) == []
+    assert contributions._half_test_gap([{**slip, "employee_id": "e1"}], {"e1": "Asha"}, None) == []
 
 
 def test_a_month_before_the_code_is_untouched():
@@ -71,16 +73,16 @@ def test_a_one_off_commission_and_the_contribution_are_counted_together():
 
 def test_the_run_names_the_question_once_until_it_is_answered():
     slips = [{**_slip(), "employee_id": "e1"}, {**_slip(), "employee_id": "e2"}]
-    gap = payroll._half_test_gap(slips, {"e1": "Asha", "e2": "Ravi"}, None)
+    gap = contributions._half_test_gap(slips, {"e1": "Asha", "e2": "Ravi"}, None)
     assert len(gap) == 1
     assert "Asha and 1 other" in gap[0] and "10,000" in gap[0] and "10,100" in gap[0] and "16-03-2026" in gap[0]
-    assert payroll._half_test_gap(slips, {}, False) == []
-    stale = payroll._half_test_gap(slips, {}, True)
+    assert contributions._half_test_gap(slips, {}, False) == []
+    stale = contributions._half_test_gap(slips, {}, True)
     assert len(stale) == 1 and "Recompute" in stale[0]
 
 
 def test_the_employers_answer_is_recorded_read_back_and_cleared(monkeypatch):
-    monkeypatch.setattr(payroll, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     stores.CLIENT_PAYROLL_SETTINGS.hold({})
     user = {"firm_id": FIRM, "id": "u1", "role": "Partner"}
     from models.payroll import PayrollSettingsIn

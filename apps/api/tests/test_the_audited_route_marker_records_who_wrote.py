@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
 import services.audit_service as audit
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 USER = {"id": "internal-1", "auth_user_id": "auth-1", "firm_id": "firm-1", "email": "p@firm.test", "role": "Partner"}
@@ -127,7 +128,7 @@ def test_every_route_that_carries_the_marker_can_name_the_person_and_is_register
     the signed-in person as `current_user` (or `user`), or there is no one to name."""
     seen = 0
     for path in sorted((API / "routers").glob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = ast.parse(seams.text(path))
         for fn in ast.walk(tree):
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue

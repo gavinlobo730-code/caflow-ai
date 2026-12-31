@@ -19,6 +19,7 @@ import pytest
 
 from domain.income_tax import act_2025_places as places
 from domain.income_tax.act_2025_places import in_act_words, say
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 ACT = API.parents[1] / "docs/compliance/sources/income-tax/income-tax-act-2025.txt"
@@ -127,7 +128,7 @@ def _sentences():
     for path in [*sorted((API / "domain/income_tax").glob("*.py")), *(API / f for f in ALSO_SPEAK)]:
         if path.name in NOT_ASKED:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = ast.parse(seams.text(path))
         docstrings = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings and places._CITED.search(node.value):
@@ -218,7 +219,7 @@ DOORS = {
 
 def test_the_doors_a_years_answer_leaves_by_say_it_for_the_year():
     for rel, _names in DOORS.items():
-        tree = ast.parse((API / rel).read_text(encoding="utf-8"))
+        tree = ast.parse(seams.text(API / rel))
         said = {f.name for f in ast.walk(tree) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef)) and f.decorator_list
                 for c in ast.walk(f) if isinstance(c, ast.Call)
                 and ((isinstance(c.func, ast.Name) and c.func.id == "_about_year") or (isinstance(c.func, ast.Attribute) and c.func.attr == "say"))}
@@ -226,7 +227,8 @@ def test_the_doors_a_years_answer_leaves_by_say_it_for_the_year():
 
 
 def _compute(fy: str):
-    from routers.income_tax import ComputeITRRequest, compute_itr
+    from models.income_tax_requests import ComputeITRRequest
+    from routers.income_tax import compute_itr
     asked = ComputeITRRequest(
         fy=fy, use_new_regime=False, gross_salary_paise=18_00_000_00, business_income_paise=6_00_000_00, capital_gains_stcg_paise=3_00_000_00,
         capital_gains_ltcg_paise=4_00_000_00, s80c={"ppf_paise": 1_50_000_00}, house_property_income_paise=-3_00_000_00)

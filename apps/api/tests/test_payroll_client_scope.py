@@ -23,6 +23,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pr
+from services.payroll import payroll_scope
+from tests import seams
 
 FIRM, OTHER_FIRM = "firm-1", "firm-2"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -79,7 +81,7 @@ def deny(monkeypatch):
         if client_id == THEIRS:
             raise HTTPException(status_code=404, detail=detail)
 
-    monkeypatch.setattr(pr, "assert_client_access", _check)
+    seams.put(monkeypatch, "payroll", "assert_client_access", _check)
     return seen
 
 
@@ -89,13 +91,13 @@ def deny(monkeypatch):
 
 def test_another_clients_payroll_run_is_refused(db, deny):
     with pytest.raises(HTTPException) as e:
-        pr._assert_run_scope(db, USER, "RUN-THEIRS")
+        payroll_scope._assert_run_scope(db, USER, "RUN-THEIRS")
     assert e.value.status_code == 404
     assert deny == [THEIRS]
 
 
 def test_your_own_run_resolves_to_its_client(db, deny):
-    assert pr._assert_run_scope(db, USER, "RUN-MINE") == MINE
+    assert payroll_scope._assert_run_scope(db, USER, "RUN-MINE") == MINE
     assert deny == [MINE]
 
 
@@ -103,7 +105,7 @@ def test_the_run_lookup_is_still_firm_scoped(db, deny):
     """Assignment scope is an ADDITION to tenant scope, not a replacement."""
     other = {"id": "u2", "firm_id": OTHER_FIRM, "role": "partner"}
     with pytest.raises(HTTPException) as e:
-        pr._assert_run_scope(db, other, "RUN-MINE")
+        payroll_scope._assert_run_scope(db, other, "RUN-MINE")
     assert e.value.status_code == 404
     assert db.log == [("payroll_runs", {"id": "RUN-MINE", "firm_id": OTHER_FIRM})]
     assert deny == []
@@ -111,9 +113,9 @@ def test_the_run_lookup_is_still_firm_scoped(db, deny):
 
 def test_an_unknown_run_is_the_same_404_as_a_forbidden_one(db, deny):
     with pytest.raises(HTTPException) as missing:
-        pr._assert_run_scope(_DB(), USER, "no-such-run")
+        payroll_scope._assert_run_scope(_DB(), USER, "no-such-run")
     with pytest.raises(HTTPException) as hidden:
-        pr._assert_run_scope(_DB(), USER, "RUN-THEIRS")
+        payroll_scope._assert_run_scope(_DB(), USER, "RUN-THEIRS")
     assert missing.value.status_code == hidden.value.status_code == 404
 
 
@@ -122,7 +124,7 @@ def test_every_run_endpoint_refuses_before_it_acts(fn, deny, monkeypatch):
     """`disburse_run` moves money and `reverse_run` writes a reversing journal.
     A refusal after the fact is not a refusal, so the guard has to be the first
     thing each of these does."""
-    monkeypatch.setattr(pr, "_db", lambda: _DB())
+    seams.put(monkeypatch, "payroll", "_db", lambda: _DB())
     handler = getattr(pr, fn)
     kwargs = {"current_user": USER}
     # Supply whatever body each handler declares — the point is the guard, not
@@ -143,7 +145,7 @@ def test_every_run_endpoint_refuses_before_it_acts(fn, deny, monkeypatch):
 
 def test_another_clients_employee_is_refused(db, deny):
     with pytest.raises(HTTPException) as e:
-        pr._assert_employee_scope(db, USER, "E-THEIRS")
+        payroll_scope._assert_employee_scope(db, USER, "E-THEIRS")
     assert e.value.status_code == 404
     assert deny == [THEIRS]
 
@@ -152,8 +154,8 @@ def test_the_employee_roster_is_narrowed_when_no_client_is_named(monkeypatch, de
     """The firm-wide branch is exactly why this needs narrowing and not just a
     check: without it an Executive assigned to two clients gets every employee
     in the firm — salary and PAN included — in one call."""
-    monkeypatch.setattr(pr, "_db", lambda: _DB())
-    monkeypatch.setattr(pr, "filter_by_client",
+    seams.put(monkeypatch, "payroll", "_db", lambda: _DB())
+    seams.put(monkeypatch, "payroll", "filter_by_client",
                         lambda _u, rows: [r for r in rows if r.get("client_id") == MINE])
     out = pr.list_employees(client_id=None, include_inactive=False, current_user=USER)
     assert [e["id"] for e in out["data"]] == ["E-MINE"]
@@ -162,8 +164,8 @@ def test_the_employee_roster_is_narrowed_when_no_client_is_named(monkeypatch, de
 def test_naming_a_client_checks_it_instead_of_narrowing(monkeypatch, deny):
     """A named request gets a refusal, not a silently empty roster — an empty
     roster reads as "this client has no employees"."""
-    monkeypatch.setattr(pr, "_db", lambda: _DB())
-    monkeypatch.setattr(pr, "filter_by_client",
+    seams.put(monkeypatch, "payroll", "_db", lambda: _DB())
+    seams.put(monkeypatch, "payroll", "filter_by_client",
                         lambda *_a: pytest.fail("should not narrow a named request"))
     with pytest.raises(HTTPException):
         pr.list_employees(client_id=THEIRS, include_inactive=False, current_user=USER)
@@ -171,8 +173,8 @@ def test_naming_a_client_checks_it_instead_of_narrowing(monkeypatch, deny):
 
 
 def test_the_runs_list_is_narrowed_too(monkeypatch, deny):
-    monkeypatch.setattr(pr, "_db", lambda: _DB())
-    monkeypatch.setattr(pr, "filter_by_client",
+    seams.put(monkeypatch, "payroll", "_db", lambda: _DB())
+    seams.put(monkeypatch, "payroll", "filter_by_client",
                         lambda _u, rows: [r for r in rows if r.get("client_id") == MINE])
     out = pr.list_runs(client_id=None, current_user=USER)
     assert [r["id"] for r in out["data"]] == ["RUN-MINE"]
@@ -185,20 +187,20 @@ def test_the_runs_list_is_narrowed_too(monkeypatch, deny):
 def test_another_clients_payslip_is_refused(db, deny):
     """One named person's salary, in a PDF."""
     with pytest.raises(HTTPException) as e:
-        pr._assert_slip_scope(db, USER, "S-THEIRS")
+        payroll_scope._assert_slip_scope(db, USER, "S-THEIRS")
     assert e.value.status_code == 404
     assert deny == [THEIRS]
 
 
 def test_your_own_payslip_resolves(db, deny):
-    assert pr._assert_slip_scope(db, USER, "S-MINE") == MINE
+    assert payroll_scope._assert_slip_scope(db, USER, "S-MINE") == MINE
 
 
 def test_the_slip_guard_goes_through_the_run_for_BOTH_boundaries(db, deny):
     """payroll_slips has no firm_id, so the slip lookup CANNOT be firm-scoped —
     the run hop is what establishes the firm as well as the client. A guard that
     stopped at the slip row would have neither."""
-    pr._assert_slip_scope(db, USER, "S-MINE")
+    payroll_scope._assert_slip_scope(db, USER, "S-MINE")
     tables = [t for t, _f in db.log]
     assert tables == ["payroll_slips", "payroll_runs"]
     slip_filters, run_filters = (f for _t, f in db.log)
@@ -209,13 +211,13 @@ def test_the_slip_guard_goes_through_the_run_for_BOTH_boundaries(db, deny):
 def test_a_payslip_from_another_firm_is_refused_by_the_run_hop(db, deny):
     other = {"id": "u2", "firm_id": OTHER_FIRM, "role": "partner"}
     with pytest.raises(HTTPException) as e:
-        pr._assert_slip_scope(db, other, "S-MINE")
+        payroll_scope._assert_slip_scope(db, other, "S-MINE")
     assert e.value.status_code == 404
 
 
 def test_an_unknown_slip_is_a_404(db, deny):
     with pytest.raises(HTTPException) as e:
-        pr._assert_slip_scope(db, USER, "no-such-slip")
+        payroll_scope._assert_slip_scope(db, USER, "no-such-slip")
     assert e.value.status_code == 404
     assert deny == []
 

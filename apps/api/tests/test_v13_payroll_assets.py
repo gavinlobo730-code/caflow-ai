@@ -4,13 +4,9 @@ All financial calculations use integer paise arithmetic — no floating point.
 IT Act §192, EPF Act, ESI Act, Companies Act 2013 Schedule II.
 """
 import math
-from routers.payroll import (
-    _compute_pf,
-    _compute_esi,
-    _compute_pt,
-    _compute_tds_192,
-    _compute_slip,
-)
+from services.payroll.contributions import _compute_pf, _compute_esi
+from services.payroll.pt_schedule import _compute_pt
+from services.payroll.slip_engine import _compute_tds_192, _compute_slip
 from routers.fixed_assets import _compute_annual_depreciation
 
 

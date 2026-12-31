@@ -59,9 +59,9 @@ def test_both_spellings_of_the_field_reach_the_same_resolution():
     test suite structurally cannot see, so the router now reads one value and
     the model refuses a request whose two disagree."""
     import inspect
-    import routers.sales_invoices as si
+    from services.sales_invoices import invoice_creation
 
-    src = inspect.getsource(si._create_invoice_core)
+    src = inspect.getsource(invoice_creation._create_invoice_core)
     src_no_comments = re.sub(r"#[^\n]*", "", src)
     assert 'data.get("place_of_supply")' in src_no_comments, (
         "the real create path is ignoring `place_of_supply` again — a caller "

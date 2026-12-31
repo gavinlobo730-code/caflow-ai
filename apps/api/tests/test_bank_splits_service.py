@@ -411,8 +411,9 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 @pytest.fixture
 def routed(monkeypatch):
     import routers.banking as br
+    from tests import seams
     db = _db(); _txn(db)
-    monkeypatch.setattr(br, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     return db, br
 
 

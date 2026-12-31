@@ -67,7 +67,6 @@ repositories/workflow_repository.py | WorkflowRepository.list_schedules_due | wo
 repositories/workflow_repository.py | WorkflowRepository.list_steps | workflow_steps | read | 1 | child-by-parent | source=repositories/workflow_repository.py::_assert_owns_template chain=f8ffd5afff
 repositories/workflow_repository.py | WorkflowRepository.list_waiting_delays | workflow_instances | read | 1 | repository-contract | chain=a5306861af
 repositories/workflow_repository.py | WorkflowRepository.log_action | workflow_action_logs | insert | 1 | child-by-parent | source=repositories/workflow_repository.py::_assert_owns_run chain=fd8388b28e
-routers/banking.py | _delete_blockers._rows | <dynamic> | read | 1 | from-scoped-row | source=routers/banking.py::delete_bank_account chain=d11c62ac74
 routers/bills_of_entry.py | update_bill_of_entry | call:lines_name_the_bills_own_lines | read | 1 | from-scoped-row | source=routers/bills_of_entry.py::update_bill_of_entry chain=48762407f9
 routers/credit_notes.py | create_credit_note | call:put_on | read | 1 | from-scoped-row | source=routers/credit_notes.py::create_credit_note chain=0c1e303265
 routers/credit_notes.py | create_credit_note_keyed | call:create_credit_note | read | 1 | from-scoped-row | source=routers/credit_notes.py::create_credit_note chain=93c7deb636
@@ -80,11 +79,6 @@ routers/identity.py | _live_invitation | repo:user_repo.find_by_invite_token | r
 routers/identity.py | accept_invite | call:_already_joined | read | 1 | principal-lookup | chain=a9773370db
 routers/identity.py | accept_invite | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=eba3cfce3b
 routers/onboarding.py | create_firm | users | read | 1 | principal-lookup | chain=36c73feada
-routers/payroll.py | _assert_slip_scope | payroll_slips | read | 1 | child-by-parent | source=routers/payroll.py::_run_client_id chain=66acc8e9f3
-routers/payroll.py | _compute_and_store_slips | payroll_slips | insert | 1 | child-by-parent | source=routers/payroll.py::_compute_and_store_slips chain=03f45a5ff9
-routers/payroll.py | download_salary_slip_pdf | call:_assert_slip_scope | read | 1 | from-scoped-row | source=routers/payroll.py::_run_client_id chain=bedf274253
-routers/payroll.py | get_year_end_summary | call:employee_year_totals | read | 1 | from-scoped-row | source=routers/payroll.py::get_year_end_summary chain=7a122b3a38
-routers/payroll.py | payroll_month_on_month._slips | payroll_slips | read | 1 | child-by-parent | source=routers/payroll.py::payroll_month_on_month._run chain=1434c2154c
 routers/platform.py | _carry_out | call:_tell_closed_and_remove_sign_ins | read | 1 | platform-admin | chain=9f85935fb1
 routers/platform.py | _count | <dynamic> | read | 1 | platform-admin | chain=c28397f261
 routers/platform.py | _tell_closed_and_remove_sign_ins | call:sign_ins_to_remove | read | 1 | platform-admin | chain=0a9fbf8f7f
@@ -96,25 +90,22 @@ routers/portal_employee.py | employee_portal_access | call:get_current_portal_em
 routers/portal_self.py | _is_a_staff_sign_in | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=2159616477
 routers/portal_self.py | portal_memberships | call:list_portal_memberships | read | 1 | principal-lookup | chain=169d79b984
 routers/proposal_public.py | _load | proposals | read | 1 | bearer-token | token=sign_token chain=175075c9e0
-routers/purchase_bills.py | _create_purchase_bill_core | purchase_bill_lines | insert | 1 | child-by-parent | source=routers/purchase_bills.py::_create_purchase_bill_core chain=d620c66893
 routers/purchase_payments.py | _allocations_for_bill | purchase_payment_allocations | read | 1 | child-by-parent | source=routers/purchase_payments.py::list_purchase_payments chain=522751cb18
 routers/purchase_payments.py | list_purchase_payments | call:_allocations_for_bill | read | 1 | from-scoped-row | source=routers/purchase_payments.py::list_purchase_payments chain=32d879f20e
 routers/rcm_documents.py | issue_document | call:issue | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=9f31dae681
-routers/sales_invoices.py | _invoices_totals_in_rupees | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::_create_invoice_core chain=a9bc62a5a0
-routers/sales_invoices.py | _reprice_the_edited_lines | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::update_invoice chain=533ad5c20d
-routers/sales_invoices.py | _write_the_invoices_lines | client_sales_invoice_lines | insert | 1 | child-by-parent | source=routers/sales_invoices.py::_create_invoice_core chain=a8bf875e29
 routers/service_catalogue.py | bulk_create_services | clients | read | 1 | gated-in-function | gate=_assert_batch_scope chain=6bfb04569a
 routers/tally_migration.py | rollback_import | call:imported_parties_with_records | read | 1 | from-scoped-row | source=services/party_dependencies.py::recorded_against chain=3848166d35
+services/banking/bank_account_desk.py | _delete_blockers._rows | <dynamic> | read | 1 | from-scoped-row | source=services/banking/bank_account_desk.py::delete_bank_account chain=d11c62ac74
 services/bill_of_entry_service.py | lines_name_the_bills_own_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/named_row_ownership.py::purchase_bill_is_the_clients chain=54f121cfd9
 services/bill_payments.py | paid_by_bill | purchase_payment_allocations | read | 1 | child-by-parent | source=services/bill_payments.py::paid_by_bill chain=104cfb4ec7
 services/bill_payments.py | paid_or_deducted_by_bill | call:paid_by_bill | read | 1 | from-scoped-row | source=services/bill_payments.py::paid_by_bill chain=39e6443009
 services/document_acceptance_service.py | by_token | document_acceptance_requests | read | 1 | bearer-token | token=token_hash chain=7a817cb16b
-services/draft_document_lines.py | <module> | client_sales_invoice_lines | read | 1 | child-by-parent | source=routers/sales_invoices.py::update_invoice chain=03f2c261c1
-services/draft_document_lines.py | <module> | credit_note_lines | read | 1 | child-by-parent | source=routers/sales_invoices.py::update_invoice chain=4f610cdb0b
-services/draft_document_lines.py | <module> | debit_note_lines | read | 1 | child-by-parent | source=routers/sales_invoices.py::update_invoice chain=6022883202
-services/draft_document_lines.py | <module> | purchase_bill_lines | read | 1 | child-by-parent | source=routers/sales_invoices.py::update_invoice chain=28a605da15
-services/draft_document_lines.py | <module> | purchase_credit_note_lines | read | 1 | child-by-parent | source=routers/sales_invoices.py::update_invoice chain=4dc2b7efb7
-services/draft_document_lines.py | <module> | sales_debit_note_lines | read | 1 | child-by-parent | source=routers/sales_invoices.py::update_invoice chain=20c7f61598
+services/draft_document_lines.py | <module> | client_sales_invoice_lines | read | 1 | child-by-parent | source=services/sales_invoices/invoice_edits.py::update_invoice chain=03f2c261c1
+services/draft_document_lines.py | <module> | credit_note_lines | read | 1 | child-by-parent | source=services/sales_invoices/invoice_edits.py::update_invoice chain=4f610cdb0b
+services/draft_document_lines.py | <module> | debit_note_lines | read | 1 | child-by-parent | source=services/sales_invoices/invoice_edits.py::update_invoice chain=6022883202
+services/draft_document_lines.py | <module> | purchase_bill_lines | read | 1 | child-by-parent | source=services/sales_invoices/invoice_edits.py::update_invoice chain=28a605da15
+services/draft_document_lines.py | <module> | purchase_credit_note_lines | read | 1 | child-by-parent | source=services/sales_invoices/invoice_edits.py::update_invoice chain=4dc2b7efb7
+services/draft_document_lines.py | <module> | sales_debit_note_lines | read | 1 | child-by-parent | source=services/sales_invoices/invoice_edits.py::update_invoice chain=20c7f61598
 services/draft_integrity_service.py | <module> | client_sales_invoice_lines | read | 1 | child-by-parent | source=routers/credit_notes.py::issue_credit_note chain=da2b960cdc
 services/draft_integrity_service.py | <module> | credit_note_lines | read | 1 | child-by-parent | source=routers/credit_notes.py::issue_credit_note chain=44087d2d3a
 services/draft_integrity_service.py | <module> | debit_note_lines | read | 1 | child-by-parent | source=routers/credit_notes.py::issue_credit_note chain=6022883202
@@ -212,18 +203,24 @@ services/payment_service.py | _resolve_payment | call:_find_link | read | 1 | pr
 services/payment_service.py | _resolve_payment | customer_payments | read | 1 | provider-callback | signature=process_webhook chain=df3160aa6f
 services/payment_service.py | process_webhook | call:_event_seen | read | 1 | provider-callback | signature=process_webhook chain=b6e608e728
 services/payment_service.py | process_webhook | call:_resolve_payment | read | 1 | provider-callback | signature=process_webhook chain=e166a7af51
+services/payroll/pay_reports.py | payroll_month_on_month._slips | payroll_slips | read | 1 | child-by-parent | source=services/payroll/pay_reports.py::payroll_month_on_month._run chain=1434c2154c
+services/payroll/payroll_scope.py | _assert_slip_scope | payroll_slips | read | 1 | child-by-parent | source=services/payroll/payroll_scope.py::_run_client_id chain=66acc8e9f3
+services/payroll/run_builder.py | _compute_and_store_slips | payroll_slips | insert | 1 | child-by-parent | source=services/payroll/run_builder.py::_compute_and_store_slips chain=03f45a5ff9
+services/payroll/slip_reads.py | download_salary_slip_pdf | call:_assert_slip_scope | read | 1 | from-scoped-row | source=services/payroll/payroll_scope.py::_run_client_id chain=8d76dbbdd9
+services/payroll/slip_reads.py | get_year_end_summary | call:employee_year_totals | read | 1 | from-scoped-row | source=services/payroll/slip_reads.py::get_year_end_summary chain=7a122b3a38
 services/payroll_report_service.py | employee_year_totals | payroll_slips | read | 1 | child-by-parent | source=services/payroll_report_service.py::employee_year_totals._runs chain=74126082b9
 services/period_lock_service.py | reason_from_tables | filings | read | 1 | gated-by-route | route=routers/debit_notes.py::create_debit_note_keyed via=create_debit_note chain=0ba6d36b11
 services/person_answer_service.py | <module> | payroll_slips | read | 1 | child-by-parent | source=services/person_answer_service.py::<module> chain=29039159b9
-services/phase2_journal_service.py | Phase2JournalService._payroll_by_centre | payroll_slips | read | 1 | child-by-parent | source=routers/payroll.py::_run_client_id chain=c7d372eea5
-services/phase2_journal_service.py | Phase2JournalService._payroll_employer_contribution | payroll_slips | read | 1 | child-by-parent | source=routers/payroll.py::_run_client_id chain=2d3be4f370
-services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_by_centre | read | 1 | from-scoped-row | source=routers/payroll.py::_run_client_id chain=3d0c116e9f
-services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_employer_contribution | read | 1 | from-scoped-row | source=routers/payroll.py::_run_client_id chain=34b87f8b40
+services/phase2_journal_service.py | Phase2JournalService._payroll_by_centre | payroll_slips | read | 1 | child-by-parent | source=services/payroll/payroll_scope.py::_run_client_id chain=c7d372eea5
+services/phase2_journal_service.py | Phase2JournalService._payroll_employer_contribution | payroll_slips | read | 1 | child-by-parent | source=services/payroll/payroll_scope.py::_run_client_id chain=2d3be4f370
+services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_by_centre | read | 1 | from-scoped-row | source=services/payroll/payroll_scope.py::_run_client_id chain=3d0c116e9f
+services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_employer_contribution | read | 1 | from-scoped-row | source=services/payroll/payroll_scope.py::_run_client_id chain=34b87f8b40
 services/portal_access_service.py | _bind | client_portal_users | update | 1 | helper-of-allowlisted-call | chain=c02e1e9400
 services/portal_access_service.py | _find_all_active_by_auth | client_portal_users | read | 1 | helper-of-allowlisted-call | chain=fcff8b79ef
 services/portal_access_service.py | _find_by_invite_token | client_portal_users | read | 1 | bearer-token | token=invite_token chain=f899e520df
 services/portal_access_service.py | accept_portal_invite | call:_bind | update | 1 | bearer-token | token=invite_token chain=83c30bd24b
 services/portal_access_service.py | list_portal_memberships | call:_find_all_active_by_auth | read | 1 | principal-lookup | chain=8810e42703
+services/purchase_bills/bill_creation.py | _create_purchase_bill_core | purchase_bill_lines | insert | 1 | child-by-parent | source=services/purchase_bills/bill_creation.py::_create_purchase_bill_core chain=d620c66893
 services/rcm_document_service.py | _bill_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/rcm_document_service.py::_bill_or_none chain=402389b4b6
 services/rcm_document_service.py | issue | call:preview_self_invoice | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=66249d9d13
 services/rcm_document_service.py | preview_self_invoice | call:_bill_lines | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=cd11655fc9
@@ -234,3 +231,6 @@ services/recurring_journal_service.py | list_templates | recurring_journal_templ
 services/recurring_purchase_bill_service.py | _insert_lines | recurring_purchase_bill_template_lines | insert | 1 | child-by-parent | source=services/recurring_purchase_bill_service.py::get_template chain=43b25ea925
 services/sales_cycle_service.py | invoice_lines_naming | client_sales_invoice_lines | read | 1 | child-by-parent | source=services/sales_cycle_service.py::order_open_position chain=48e6fb52bc
 services/sales_cycle_service.py | update_order | call:invoice_lines_naming | read | 1 | from-scoped-row | source=services/sales_cycle_service.py::update_order chain=484378b5c1
+services/sales_invoices/invoice_creation.py | _write_the_invoices_lines | client_sales_invoice_lines | insert | 1 | child-by-parent | source=services/sales_invoices/invoice_creation.py::_create_invoice_core chain=a8bf875e29
+services/sales_invoices/invoice_edits.py | _reprice_the_edited_lines | call:put_on | read | 1 | from-scoped-row | source=services/sales_invoices/invoice_edits.py::update_invoice chain=533ad5c20d
+services/sales_invoices/invoice_pricing.py | _invoices_totals_in_rupees | call:put_on | read | 1 | from-scoped-row | source=services/sales_invoices/invoice_creation.py::_create_invoice_core chain=a9bc62a5a0

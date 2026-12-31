@@ -18,6 +18,7 @@ from fastapi import HTTPException
 
 import routers.credit_notes as cn
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_creation
 import services.gst_return_service as grs
 from domain.gst import ecommerce_operator as eco, exception_report, gstr1_3b_tie_out as tie, gstr1_operator_tables as tables, gstr9_builder as g9, iff
 from domain.gst.amendment_proposal import propose
@@ -25,6 +26,7 @@ from domain.gst.gstin import checksum_char
 from models.invoices import EcommerceSupply, InvoiceLineIn, SalesInvoiceIn, SalesInvoiceUpdateIn
 from services import invoice_pdf_service, operator_supply_service
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests import seams
 
 FIRM, CLIENT, PERIOD, GSTIN = "FIRM-7", "CLI-7", "062025", "27AAAAA0000A1Z2"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -284,7 +286,7 @@ def _new(no, kind=None, number=None, rate=5):
 
 
 def test_an_invoice_is_marked_changed_and_unmarked_while_it_is_a_draft(db):
-    made = si._create_invoice_core(_new("INV-1", "operator_pays_tax", APP.lower(), rate=0).model_dump(), CALLER)
+    made = invoice_creation._create_invoice_core(_new("INV-1", "operator_pays_tax", APP.lower(), rate=0).model_dump(), CALLER)
     stored = lambda: next(r for r in db.rows("client_sales_invoices") if r["id"] == made["id"])   # noqa: E731
     assert (stored()["ecommerce_supply"], stored()["ecommerce_gstin"]) == (eco.PAYS_TAX, APP)
     with pytest.raises(HTTPException) as refused:
@@ -296,7 +298,7 @@ def test_an_invoice_is_marked_changed_and_unmarked_while_it_is_a_draft(db):
 
 def test_creating_one_that_contradicts_itself_is_a_422(db):
     with pytest.raises(HTTPException) as refused:
-        si._create_invoice_core(_new("INV-2", "operator_pays_tax", APP, rate=5).model_dump(), CALLER)
+        invoice_creation._create_invoice_core(_new("INV-2", "operator_pays_tax", APP, rate=5).model_dump(), CALLER)
     assert refused.value.status_code == 422 and "₹50.00 of GST" in refused.value.detail
     assert not db.rows("client_sales_invoices")
 
@@ -317,7 +319,7 @@ def test_a_note_with_tax_on_a_sale_the_operator_pays_the_tax_on_is_not_issued(db
 
 @pytest.mark.parametrize("module", ["credit_notes", "sales_debit_notes"])
 def test_both_note_doors_ask_before_they_post(module):
-    text = (Path(__file__).resolve().parents[1] / "routers" / f"{module}.py").read_text(encoding="utf-8")
+    text = seams.text(Path(__file__).resolve().parents[1] / "routers" / f"{module}.py")
     asked, posted = text.index("refuse_tax_the_operator_pays(db"), text.index("note_settlement_service.issue(")
     assert asked < posted
 

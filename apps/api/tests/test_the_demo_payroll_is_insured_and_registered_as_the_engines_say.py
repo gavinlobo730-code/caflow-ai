@@ -48,7 +48,7 @@ def test_the_fixture_has_somebody_the_esi_engine_reaches_and_somebody_it_does_no
 def test_an_employee_is_insured_exactly_when_the_engine_deducts_esi_from_a_full_month(client, employee):
     """Asked of the engine with the employee flagged as insured: it deducts nothing from wages above the ceiling for somebody not
     covered at the start of the period, which is the only state an employee who joined on the first day of the year can be in."""
-    from routers.payroll import _compute_slip
+    from services.payroll.slip_engine import _compute_slip
     slip = _compute_slip({**_as_stored(employee, 0), "esi_applicable": True}, None, fy=FY)
     engine_says = int(slip["esi_employee_paise"]) > 0
     assert employee.esi_applicable is engine_says
@@ -71,7 +71,7 @@ def test_the_ip_numbers_are_distinct():
 
 @pytest.mark.parametrize("client", PAYROLL_CLIENTS, ids=[c.name for c in PAYROLL_CLIENTS])
 def test_the_esic_return_carries_every_insured_employee_and_names_no_problem(client):
-    from routers.payroll import _compute_slip
+    from services.payroll.slip_engine import _compute_slip
     employees = {f"emp-{n}": _as_stored(e, n) for n, e in enumerate(client.employees)}
     slips = []
     for eid, emp in employees.items():

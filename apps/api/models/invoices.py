@@ -35,7 +35,7 @@ from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_day_that_h
 # 2026-09-12 (SALES-12) the firm's own invoice_settings suggest the next number
 # and services/sales_numbering_service.py serves it; what is written is still
 # whatever the request carries, so this validator's job is unchanged.
-# Per-client uniqueness is checked separately in routers/sales_invoices.py,
+# Per-client uniqueness is checked separately in services/sales_invoices,
 # which needs DB access this pure model layer doesn't have.
 
 
@@ -114,7 +114,7 @@ class InvoiceLineIn(BaseModel):
     quantity: float = 1.0
     # Unit of measure (UQC), e.g. "NOS", "KGS", "HRS" — CGST Rule 46(i). The
     # client_sales_invoice_lines column and the create/update insert path
-    # (routers/sales_invoices.py: `ln.get("unit", "NOS")`) already existed;
+    # (services/sales_invoices: `ln.get("unit", "NOS")`) already existed;
     # this field was the missing link — without it Pydantic silently dropped
     # any `unit` the frontend sent, so every line fell back to "NOS".
     unit: Optional[str] = None
@@ -568,7 +568,7 @@ class SalesInvoiceUpdateIn(_ASalesInvoicesLinesAndDocuments):
     """Partial update of a sales invoice.
 
     Draft invoices: every field below is editable. Once issued, the router
-    (routers/sales_invoices.py: update_invoice) only accepts reference_no,
+    (services/sales_invoices: update_invoice) only accepts reference_no,
     notes, due_date/credit_days and line_units — CGST Rule 46 tax-invoice
     content (invoice_no, dates, customer, line qty/rate/HSN/GST,
     is_inter_state) is locked post-issue; a correction to those must go
@@ -725,7 +725,7 @@ class PurchaseBillLineIn(NamesACostCentre):
     # CGST Act §17(5): blocked input tax credit. CA-set only, never inferred
     # (HSN/expense_account_id are not a reliable proxy for §17(5) eligibility
     # — see migration 240). False excludes this line's GST from the GSTR-3B
-    # ITC claim (routers/purchase_bills.py._compute_bill_lines_and_totals).
+    # ITC claim (services/purchase_bills/bill_figures.py._compute_bill_lines_and_totals).
     itc_eligible: bool = True
     blocked_credit_reason: Optional[str] = None
     # Why a line at 0% bears no GST, for GSTR-3B Table 5 (POST-A-059): exempt, nil_rated, composition or non_gst. None is "not said".
@@ -939,11 +939,11 @@ class PurchaseBillUpdateIn(BaseModel):
     """Partial update of a purchase bill.
 
     Draft bills: every field below is editable. Once received (or later),
-    the router (routers/purchase_bills.py: update_purchase_bill) only
+    the router (services/purchase_bills: update_purchase_bill) only
     accepts our_reference, notes, due_date, credit_days, document_url and
     line_units — bill_no, bill_date, lines and is_inter_state are locked
     post-receipt, matching the same rule applied to sales invoices
-    (routers/sales_invoices.py).
+    (services/sales_invoices).
 
     THE TWO FREE-TEXT PARTICULARS CAN BE CLEARED (POST-A-399): our reference and the note. NOT the due date or the credit days (every bill made here
     carries a due date, so the screen refuses to empty one that is on file and a null for either still reads "not sent"), and NOT the bill number,

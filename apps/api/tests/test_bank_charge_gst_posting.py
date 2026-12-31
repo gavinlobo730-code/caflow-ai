@@ -513,9 +513,10 @@ def test_the_entries_ROUTE_runs_end_to_end_with_a_database(monkeypatch):
         /entries now (the queue was retired 2026-09-03); the property is the same.
     """
     import routers.banking as banking_router
+    from tests import seams
     db = _db()
     _seed(db, debit=59000, credit=0, category="Expense", id="row-1")
-    monkeypatch.setattr(banking_router, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
 
     # EVERY parameter is passed explicitly, including the ones with defaults.
     # Calling a route function directly is what gets past the `if not db`
@@ -650,8 +651,9 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 @pytest.fixture
 def rules_db(monkeypatch):
     import routers.banking as banking_router
+    from tests import seams
     db = _db()
-    monkeypatch.setattr(banking_router, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     db.store["bank_matching_rules"] = [_rule(created_at="2026-01-01")]
     return db, banking_router
 

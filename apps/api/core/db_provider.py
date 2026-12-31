@@ -24,7 +24,7 @@ WHICH ONE
                           rbac() and a client-scope check, and for jobs, auth and audit writes.
                           The two are not interchangeable: a request-scoped client downgraded to
                           `authenticated` lacks the write grant some privileged paths need
-                          (routers/payroll's `_db` says so), and a privileged one where RLS was
+                          (`services/payroll`'s `_db` is one), and a privileged one where RLS was
                           wanted is a quiet widening of access.
     request_db_or_none()  / service_db_or_none()
                           the same, or None where SUPABASE_URL is unset. No route has a second answer

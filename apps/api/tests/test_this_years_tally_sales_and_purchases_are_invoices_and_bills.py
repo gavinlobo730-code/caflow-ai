@@ -24,6 +24,9 @@ from domain.tally import documents, export_reader, settlements
 from services import opening_balance_service as obs
 from services.coa_seed_service import STANDARD_COA, standard_key
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import seams
+from services.sales_invoices import invoice_issue
+from services.purchase_bills import bill_receipt
 
 FIRM, CLIENT = "11111111-1111-1111-1111-111111111111", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
@@ -237,7 +240,7 @@ def world(monkeypatch):
     wire_e2e(monkeypatch, db, [obs, tos, tbi, tls, tds, si, pb, inv, grs])
     monkeypatch.setattr(svc, "_supabase", lambda: db)
     monkeypatch.setattr(svc, "_service_supabase", lambda: db)
-    for mod in (db_provider, pd, tos, obs, tls, tvs, tds, si, pb):
+    for mod in (db_provider, pd, tos, obs, tls, tvs, tds, *(m for m in (*seams.modules("sales_invoices"), *seams.modules("purchase_bills")) if hasattr(m, "privileged_for"))):
         monkeypatch.setattr(mod, "privileged_for", lambda _db: db)
     monkeypatch.setattr(tos.period_lock_service, "assert_not_closed", lambda *a, **k: None)
     monkeypatch.setattr(tm, "_assert_job_scope", lambda _u, job_id: next(j for j in db.rows("tally_migration_jobs") if j["id"] == job_id))
@@ -328,8 +331,8 @@ def test_a_purchase_goes_in_before_a_sale_of_the_same_day(world, monkeypatch):
     same_day = _buy()
     job, *_ = _import(world, _sale(), same_day)
     order = []
-    monkeypatch.setattr(si, "issue_invoice", lambda i, by: order.append("sale"))
-    monkeypatch.setattr(pb, "receive_purchase_bill", lambda i, by: order.append("purchase"))
+    monkeypatch.setattr(invoice_issue, "issue_invoice", lambda **_: order.append("sale"))
+    monkeypatch.setattr(bill_receipt, "receive_purchase_bill", lambda **_: order.append("purchase"))
     _put_in_the_books(world, job)
     assert order == ["purchase", "sale"]
 
@@ -337,9 +340,9 @@ def test_a_purchase_goes_in_before_a_sale_of_the_same_day(world, monkeypatch):
 def test_one_the_books_refuse_stays_a_draft_with_why_and_the_rest_go_in(world, monkeypatch):
     job, *_ = _import(world, SALE, PURCHASE)
 
-    def refuse(_id, _by):
+    def refuse(**_):
         raise tm.HTTPException(status_code=422, detail="The month is filed.")
-    monkeypatch.setattr(pb, "receive_purchase_bill", refuse)
+    monkeypatch.setattr(bill_receipt, "receive_purchase_bill", refuse)
     assert _put_in_the_books(world, job) == ("1 invoice and 0 bills went in the books. 1 is still a draft: Purchase 1 of 15 Apr 2025. The month is filed. "
                                            + UNPAID)
 
@@ -548,9 +551,9 @@ def test_money_waits_for_its_bank_account_and_for_a_document_that_is_still_a_dra
     world.rows("bank_accounts")[0]["coa_account_id"] = "00000000-0000-4000-8000-000000000000"
     assert _put_in_the_books(world, job) == "1 receipt went in, against the invoices and bills Tally set them off to."
 
-    def refuse(_id, _by):
+    def refuse(**_):
         raise tm.HTTPException(status_code=422, detail="The month is filed.")
-    monkeypatch.setattr(si, "issue_invoice", refuse)
+    monkeypatch.setattr(invoice_issue, "issue_invoice", refuse)
     second = _sale(_item("Bolt", "1 nos", "100.00/nos", "100.00"), _entry("Asha Traders", "-118.00", ("9", "New Ref")), _entry("CGST", "9.00"), _entry("SGST", "9.00"))
     job, *_ = _import(world, second, _money("Receipt", "8", "20250602", "Asha Traders", 118, ("9", "Agst Ref", 118)))
     assert "Receipt 8 of 02 Jun 2025. It settles 9, which is not in the books yet." in _put_in_the_books(world, job)

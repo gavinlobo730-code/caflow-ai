@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import { TZ_MATRIX, pick, until } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
 import { VENDOR } from "../fixtures.mjs";
-/** What the bill TDS preview door says when it fails in a way nobody anticipated (routers/purchase_bills.py `preview_purchase_bill_tds`, `document_failure_detail`). */
+/** What the bill TDS preview door says when it fails in a way nobody anticipated (services/purchase_bills/bill_tds.py `preview_purchase_bill_tds`, `document_failure_detail`). */
 const TDS_PREVIEW_FAILED_SENTENCE = "Could not preview the TDS on this bill. Please try again.";
 
 export const group = "dates";

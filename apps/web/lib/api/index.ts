@@ -5146,7 +5146,7 @@ export interface TreatyArticleRead {
 }
 
 /**
- * PATCH body for a GST return's status route (routers/gst_workspace.py's
+ * PATCH body for a GST return's status route (services/gst_workspace's
  * UpdateStatusRequest).
  *
  * `ca_approved` is NOT a convenience flag: the backend refuses `ca_approved`

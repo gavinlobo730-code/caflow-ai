@@ -10,7 +10,7 @@
 //
 //     Exactly one thing writes that table: `record_filing`
 //     (apps/api/services/gst_filing_record_service.py), called from
-//     routers/gst_workspace.py when a return's status moves to "submitted".
+//     services/gst_workspace when a return's status moves to "submitted".
 //
 //     lib/data/gst.ts's markGSTR3BFiled and markGSTR1Filed did not call it.
 //     They wrote `status: "submitted"` straight into gstr3b_returns /
@@ -140,7 +140,7 @@ test("markGSTR1Filed PATCHes the backend GSTR-1 status route", () => {
 
 for (const fn of MARKERS) {
   test(`${fn} sends the CA's explicit confirmation`, () => {
-    // routers/gst_workspace.py refuses "submitted" outright without it:
+    // services/gst_workspace refuses "submitted" outright without it:
     // "Explicit ca_approved=true required ... CA must confirm." A call that
     // omits it is refused every time, which is a broken button, not a safe one.
     assert.match(body(read(GST_DATA), fn), /ca_approved:\s*true/);
@@ -203,7 +203,7 @@ for (const [fn, route] of APPROVERS) {
 //
 // THE SAVE IS THE SERVER'S SINCE POST-A-619 (12-12-2026, IST). The browser used to write the rebuilt row itself, and this
 // block held its refusal of a filed return, its sentence for an approved one and its voiding of the approval. Those rules
-// are now the server's build-and-keep (`routers/gst_workspace._keep_built_return`) and are held there by
+// are now the server's build-and-keep (`services/gst_workspace/return_desk._keep_built_return`) and are held there by
 // `apps/api/tests/test_a_gst_return_is_built_and_kept_by_the_server.py`. What is left to hold here is that the browser
 // sends the build to that door and writes neither table itself.
 
@@ -236,7 +236,7 @@ test("the browser writes neither GST return table over PostgREST", () => {
 
 test("the API client exposes the GST status routes at the paths the backend serves", () => {
   const src = read(API_CLIENT);
-  // routers/gst_workspace.py: APIRouter(prefix="/api/gst-workspace") with
+  // services/gst_workspace: APIRouter(prefix="/api/gst-workspace") with
   // @router.patch("/gstr1/{return_id}/status") and the gstr3b twin.
   assert.match(src, /setGstr1Status:/);
   assert.match(src, /setGstr3bStatus:/);

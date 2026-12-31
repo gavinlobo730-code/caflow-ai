@@ -47,7 +47,7 @@ WHAT A STANDING CHARGE IS
 
 WHAT A DRAFT IS
 
-    `routers.sales_invoices.create_invoice` — the existing engine, the same call
+    `services/sales_invoices/invoice_creation.create_invoice` — the existing engine, the same call
     `recurring_invoice_service` makes — with ONE line per overdue invoice at the
     GST rate of the invoice it relates to (s.15(2)(d) puts the interest in that
     supply's value). It is a DRAFT: no journal, no number the CA has not typed
@@ -503,9 +503,9 @@ def _prepared_note(as_of: date, statement: str) -> str:
 
 def _draft_an_invoice(db, client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:
     from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
-    from routers.sales_invoices import create_invoice
+    from services.sales_invoices import invoice_creation
     from services.numbering import draft_placeholder_invoice_no
-    return create_invoice(SalesInvoiceIn(
+    return invoice_creation.create_invoice(data=SalesInvoiceIn(
         client_id=client_id, customer_id=customer_id,
         # The CA types the real number; the engine refuses to issue a
         # placeholder (services/numbering.draft_placeholder_invoice_no).
@@ -515,7 +515,7 @@ def _draft_an_invoice(db, client_id: str, customer_id: str, group: L.DraftGroup,
                                   gst_rate_percent=group.gst_rate_bps / 100.0, service_catalogue_id=item_id) for doc in group.documents],
         is_inter_state=group.is_interstate,
         supply_state_code=group.supply_state_code,
-        notes=_prepared_note(as_of, statement)), actor)
+        notes=_prepared_note(as_of, statement)), current_user=actor)
 
 
 def _draft_a_debit_note(db, client_id: str, customer_id: str, group: L.DraftGroup, as_of: date, item_id: str, statement: str, actor: dict) -> dict:

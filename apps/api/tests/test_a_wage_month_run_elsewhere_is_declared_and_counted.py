@@ -10,6 +10,9 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import routers.payroll as pr
+from models import payroll_requests
+from services.payroll import attendance_sheet
+from tests import seams
 from domain.payroll import ecr_sequence as seq
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -72,7 +75,7 @@ def db(monkeypatch):
 def _declare(**over):
     body = dict(wage_month="2026-07", kind="run_elsewhere", done=True, done_on="2026-08-12", return_file_id="25010", trrn=" ")
     body.update(over)
-    return pr.declare_ecr_month("CLI", pr.DeclaredMonthIn(**body), CALLER)["data"]
+    return pr.declare_ecr_month("CLI", payroll_requests.DeclaredMonthIn(**body), CALLER)["data"]
 
 
 def _order():
@@ -125,7 +128,7 @@ def test_a_month_that_is_not_one_is_refused_before_anything_is_read(db):
 
 def test_a_day_that_has_not_come_is_refused():
     with pytest.raises(ValidationError):
-        pr.DeclaredMonthIn(wage_month="2026-07", kind="run_elsewhere", done=True, done_on="2099-01-01")
+        payroll_requests.DeclaredMonthIn(wage_month="2026-07", kind="run_elsewhere", done=True, done_on="2099-01-01")
 
 
 def test_withdrawing_it_takes_it_out_of_the_order(db):
@@ -139,14 +142,14 @@ def test_a_return_prepared_here_is_not_recorded_over_a_declaration(db):
     from services import epfo_ecr_filing_service as svc
     _declare(wage_month="2026-06")
     with pytest.raises(svc.ECRFilingError, match="Withdraw that declaration"):
-        svc.record_filing(pr._db(), firm_id=FIRM, client_id="CLI", wage_month="2026-06", return_type="regular", status="approved",
+        svc.record_filing(attendance_sheet._db(), firm_id=FIRM, client_id="CLI", wage_month="2026-06", return_type="regular", status="approved",
                           submitted_on="2026-07-10", approved_on="2026-07-11", members=[], run_id="R6", recorded_by=None)
 
 
 def test_another_clients_order_is_not_reached(db, monkeypatch):
     def refuse(_user, client_id):
         raise HTTPException(status_code=404, detail="Client not found")
-    monkeypatch.setattr(pr, "assert_client_access", refuse)
+    seams.put(monkeypatch, "payroll", "assert_client_access", refuse)
     with pytest.raises(HTTPException) as refused:
         _declare()
     assert refused.value.status_code == 404 and db.rows("epfo_ecr_filings") == []

@@ -12,6 +12,7 @@ from fastapi import HTTPException
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.sales_invoices as si
 import routers.vendors as ve
 from domain import inventory_service
@@ -66,7 +67,7 @@ def _invoice(db):
 
 
 def _bill(db):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no=f"BILL-{next(_COUNTER)}",
         lines=[PurchaseBillLineIn(description="mat", rate_paise=100000, quantity=1, gst_rate_percent=18.0, service_catalogue_id="GOOD")],
     ), CALLER)

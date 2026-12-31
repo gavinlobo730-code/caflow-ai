@@ -156,7 +156,7 @@ def analyse(sources: dict[str, str]) -> Analysis:
 
 
 def _tree() -> Analysis:
-    sources = {p.stem: p.read_text(encoding="utf-8") for p in sorted(SERVICES.glob("*_pdf_service.py"))}
+    sources = {p.stem: p.read_text(encoding="utf-8") for p in sorted(SERVICES.rglob("*_pdf_service.py"))}
     return analyse(sources)
 
 

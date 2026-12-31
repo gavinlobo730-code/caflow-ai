@@ -18,13 +18,29 @@ export function routePair(src: string, method: string, path: string): string {
   return `${m[1]}:${m[2]}`;
 }
 
+/** The function of a service a route hands its work to: `gstr1_desk.update_gstr1_status(...)`. */
+function calledBy(block: string): string {
+  const m = block.match(/\b[a-z_0-9]+_desk\.([a-z_0-9]+)\(/);
+  assert.ok(m, "the route calls no function of a service");
+  return m[1];
+}
+
+function functionIn(src: string, name: string): string {
+  const at = src.indexOf(`\ndef ${name}(`);
+  assert.ok(at >= 0, `${name} is not in the source given`);
+  const end = src.slice(at + 1).search(/\n(?:def |class |@|[A-Z_]+ = )/);
+  return src.slice(at, end < 0 ? undefined : at + 1 + end);
+}
+
 /**
  * The pair a route asks of the person INSIDE its handler (a `can_user` call on the current user), for a route whose
  * decorator admits more people than one of its steps does (a GST return's status route takes `gst` `compute` and asks
- * `gst` `approve` before an approval or a filing).
+ * `gst` `approve` before an approval or a filing). Where the route's work is a function of a service, `work` is that service's source and the
+ * function the route calls is the one read, so a pair asked beside it for something else does not answer for it.
  */
-export function innerPair(src: string, method: string, path: string): string {
-  const m = routeBlock(src, method, path).match(/can_user\(current_user, "([a-z_]+)", "([a-z_]+)"\)/);
+export function innerPair(src: string, method: string, path: string, work = ""): string {
+  const block = routeBlock(src, method, path);
+  const m = (work ? functionIn(work, calledBy(block)) : block).match(/can_user\(current_user, "([a-z_]+)", "([a-z_]+)"\)/);
   assert.ok(m, `${method.toUpperCase()} ${path} asks no pair of the person inside it`);
   return `${m[1]}:${m[2]}`;
 }

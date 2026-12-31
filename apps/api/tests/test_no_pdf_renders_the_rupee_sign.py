@@ -49,7 +49,7 @@ _STRIPS_IT = re.compile(
 
 
 def _pdf_services() -> list[pathlib.Path]:
-    return sorted(SERVICES.glob("*pdf*.py"))
+    return sorted(SERVICES.rglob("*pdf*.py"))
 
 
 def _code(path: pathlib.Path) -> str:

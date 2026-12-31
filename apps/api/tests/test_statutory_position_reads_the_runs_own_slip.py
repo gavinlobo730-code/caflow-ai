@@ -38,6 +38,8 @@ from datetime import date
 import pytest
 
 import routers.payroll as pr
+from services.payroll import contributions
+from tests import seams
 from tests.test_payroll_reports_what_it_deducted import _DB, USER, FIRM, CLIENT
 
 ITS_CLIENTS = {"firm-1": ["client-1"]}
@@ -82,7 +84,7 @@ def _db_with_run(slip: dict | None, run_status: str = "draft") -> _DB:
 
 
 def _rows(db, monkeypatch, month=MONTH):
-    monkeypatch.setattr(pr, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     resp = pr.statutory_position(client_id=CLIENT, month=month, current_user=USER)
     assert resp["success"] is True
     return resp["data"]["rows"]
@@ -166,7 +168,7 @@ def test_gratuity_years_floors_like_the_reason_sentence_does(monkeypatch):
     # The bug: service_years_counted rounds this same employee up to 5 for the
     # (unreachable, since ineligible) payable formula. gratuity_years must not
     # read that number.
-    grat = pr.gratuity_domain.compute(
+    grat = contributions.gratuity_domain.compute(
         basic_plus_da_paise=NEARLY_FIVE_YEARS["basic_paise"], code_wages_paise=NEARLY_FIVE_YEARS["basic_paise"],
         joining=date(2021, 12, 1), leaving=date(2026, 9, 30), covered_by_the_act=True)
     assert grat.service_years_counted == 5, "fixture no longer exercises the rounding case"

@@ -25,6 +25,7 @@ endpoints did not exist.
 import pytest
 
 import routers.income_tax as it
+from models import income_tax_requests
 from pydantic import ValidationError
 
 CALLER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1",
@@ -37,7 +38,7 @@ L = 1_00_000_00        # one lakh, in paise
 def _234ab(**kw):
     body = {"fy": "2025-26", "tax_on_total_income_paise": 10 * L}
     body.update(kw)
-    return it.compute_234ab_interest(it.ComputeSection234ABRequest(**body), CALLER)
+    return it.compute_234ab_interest(income_tax_requests.ComputeSection234ABRequest(**body), CALLER)
 
 
 def test_both_sections_come_back_and_neither_is_the_other():
@@ -123,7 +124,7 @@ def test_assessed_tax_is_its_own_field_and_defaults_to_the_tax_on_total_income()
 
 def test_a_date_that_is_not_a_date_is_refused():
     with pytest.raises(ValidationError):
-        it.ComputeSection234ABRequest(fy="2025-26", tax_on_total_income_paise=0,
+        income_tax_requests.ComputeSection234ABRequest(fy="2025-26", tax_on_total_income_paise=0,
                                       return_furnished_on="15-11-2026")
 
 
@@ -132,10 +133,10 @@ def test_a_date_that_is_not_a_date_is_refused():
 def test_44ad_reaches_the_engine_and_the_digital_split_changes_the_answer():
     """The split is not cosmetic: the ceiling and the rate both turn on how
     much came through a bank."""
-    cash = it.compute_presumptive_44ad(it.Compute44ADRequest(
+    cash = it.compute_presumptive_44ad(income_tax_requests.Compute44ADRequest(
         fy="2025-26", assessee_kind="individual",
         turnover_paise=50_00_000_00), CALLER)["data"]
-    digital = it.compute_presumptive_44ad(it.Compute44ADRequest(
+    digital = it.compute_presumptive_44ad(income_tax_requests.Compute44ADRequest(
         fy="2025-26", assessee_kind="individual", turnover_paise=50_00_000_00,
         digital_turnover_paise=50_00_000_00), CALLER)["data"]
     assert cash["section"] == "44AD"
@@ -144,7 +145,7 @@ def test_44ad_reaches_the_engine_and_the_digital_split_changes_the_answer():
 
 
 def test_44ada_reaches_the_engine():
-    res = it.compute_presumptive_44ada(it.Compute44ADARequest(
+    res = it.compute_presumptive_44ada(income_tax_requests.Compute44ADARequest(
         fy="2025-26", assessee_kind="individual",
         gross_receipts_paise=40_00_000_00), CALLER)
     assert res["success"] is True
@@ -155,15 +156,15 @@ def test_44ada_reaches_the_engine():
 def test_44ae_charges_a_heavy_vehicle_by_its_weight():
     """1,000 rupees per ton is exactly 1 rupee per kilogram, so a 16,500 kg
     vehicle earns 16,500 rupees a month."""
-    res = it.compute_presumptive_44ae(it.Compute44AERequest(
+    res = it.compute_presumptive_44ae(income_tax_requests.Compute44AERequest(
         fy="2025-26",
-        vehicles=[it.GoodsCarriageInput(gross_vehicle_weight_kg=16_500, months_owned=12)]),
+        vehicles=[income_tax_requests.GoodsCarriageInput(gross_vehicle_weight_kg=16_500, months_owned=12)]),
         CALLER)
     assert res["data"]["presumptive_income_paise"] == 16_500 * 12 * 100
 
 
 def test_a_turnover_over_the_ceiling_is_refused_with_the_reason():
-    res = it.compute_presumptive_44ad(it.Compute44ADRequest(
+    res = it.compute_presumptive_44ad(income_tax_requests.Compute44ADRequest(
         fy="2025-26", assessee_kind="individual",
         turnover_paise=5_00_00_000_00), CALLER)
     assert res["data"]["eligible"] is False
@@ -175,18 +176,18 @@ def test_a_year_not_held_says_its_figures_are_another_years():
     latest verified year's limits. The answer names the year used and says so
     in words; a held year says nothing (POST-A-732)."""
     for call, body in (
-        (it.compute_presumptive_44ad, it.Compute44ADRequest(
+        (it.compute_presumptive_44ad, income_tax_requests.Compute44ADRequest(
             fy="2020-21", assessee_kind="individual", turnover_paise=50_00_000_00)),
-        (it.compute_presumptive_44ada, it.Compute44ADARequest(
+        (it.compute_presumptive_44ada, income_tax_requests.Compute44ADARequest(
             fy="2020-21", assessee_kind="individual", gross_receipts_paise=40_00_000_00)),
-        (it.compute_presumptive_44ae, it.Compute44AERequest(
-            fy="2020-21", vehicles=[it.GoodsCarriageInput(gross_vehicle_weight_kg=16_500,
+        (it.compute_presumptive_44ae, income_tax_requests.Compute44AERequest(
+            fy="2020-21", vehicles=[income_tax_requests.GoodsCarriageInput(gross_vehicle_weight_kg=16_500,
                                                           months_owned=12)])),
     ):
         data = call(body, CALLER)["data"]
         assert data["rates_verified"] is False and data["fy"] != "2020-21"
         assert "2020-21" in data["rate_gap"] and "No section 44AD" in data["rate_gap"]
-    held = it.compute_presumptive_44ada(it.Compute44ADARequest(
+    held = it.compute_presumptive_44ada(income_tax_requests.Compute44ADARequest(
         fy="2025-26", assessee_kind="individual", gross_receipts_paise=40_00_000_00), CALLER)["data"]
     assert held["rates_verified"] is True and held["rate_gap"] is None and held["fy"] == "2025-26"
 
@@ -205,7 +206,7 @@ def test_the_compute_endpoint_can_be_told_a_presumptive_figure():
     compute the presumptive figure on the endpoint above and had no way to feed
     it into the return it belongs in.
     """
-    presumptive = it.compute_itr(it.ComputeITRRequest(
+    presumptive = it.compute_itr(income_tax_requests.ComputeITRRequest(
         fy="2025-26", business_income_paise=30_00_000_00,
         presumptive_income_paise=8_00_000_00), CALLER)["data"]
     assert presumptive["income"]["gross_total_paise"] == 8_00_000_00, (
@@ -214,6 +215,6 @@ def test_the_compute_endpoint_can_be_told_a_presumptive_figure():
 
 def test_without_the_field_the_book_figure_stands():
     """The negative control for the test above: absent the field, nothing moves."""
-    book = it.compute_itr(it.ComputeITRRequest(
+    book = it.compute_itr(income_tax_requests.ComputeITRRequest(
         fy="2025-26", business_income_paise=30_00_000_00), CALLER)["data"]
     assert book["income"]["gross_total_paise"] == 30_00_000_00

@@ -20,6 +20,8 @@ from pydantic import ValidationError
 
 from domain.payroll import contribution_rate as R
 from routers import payroll as P
+from services.payroll import contributions, fund_returns, run_builder, run_release
+from tests import seams
 from routers import payroll_pf_rate as doors
 from services import pf_rate_service as service
 from services import voluntary_pf_service
@@ -52,12 +54,12 @@ def test_the_texts_say_what_the_module_says_they_say():
 # ── the rate ─────────────────────────────────────────────────────────────────
 
 def test_both_contributions_are_ten_and_the_pension_still_comes_out_of_the_employers():
-    ten = P._compute_pf(40_000_00, "2026-27", month=10, reduced=JUTE)
-    twelve = P._compute_pf(40_000_00, "2026-27", month=10)
+    ten = contributions._compute_pf(40_000_00, "2026-27", month=10, reduced=JUTE)
+    twelve = contributions._compute_pf(40_000_00, "2026-27", month=10)
     assert (ten["employee"], ten["employer"], ten["employer_eps"], ten["employer_epf"]) == (2_500_00, 2_500_00, 2_083_00, 417_00)
     assert (twelve["employee"], twelve["employer"], twelve["employer_eps"], twelve["employer_epf"]) == (3_000_00, 3_000_00, 2_083_00, 917_00)
     assert (ten["edli"], ten["admin"]) == (twelve["edli"], twelve["admin"]) == (125_00, 125_00), "neither is part of the contribution"
-    assert P._compute_pf(40_000_00, "2026-27", month=10, reduced=JUTE, on_actual_wages=True)["employee"] == 4_000_00
+    assert contributions._compute_pf(40_000_00, "2026-27", month=10, reduced=JUTE, on_actual_wages=True)["employee"] == 4_000_00
 
 
 @pytest.mark.parametrize("fy, month, bps", [("2026-27", 7, 1200), ("2026-27", 8, 1000), ("2026-27", 11, 1000), ("2026-27", 12, 1200), ("2026-27", None, 1200)])
@@ -69,16 +71,16 @@ def test_the_rate_is_ten_only_in_the_months_recorded(fy, month, bps):
 
 def test_the_month_the_ceiling_changed_in_is_ten_of_the_two_part_wage():
     # EPFO's own working of September 2026: 15,000 x 16/30 + 25,000 x 14/30 = Rs 19,666.67, and ten per cent. of it is Rs 1,967.
-    assert P._compute_pf(40_000_00, "2026-27", month=9, reduced=JUTE)["employee"] == 1_967_00
+    assert contributions._compute_pf(40_000_00, "2026-27", month=9, reduced=JUTE)["employee"] == 1_967_00
 
 
 def test_an_employee_paid_more_voluntarily_starts_from_ten_there():
     slip = {"gross_paise": 40_000_00, "pf_wages_paise": 40_000_00, "pf_employee_paise": 2_500_00, "net_paise": 37_500_00, "pf_admin_paise": 125_00}
     from domain.payroll.voluntary_pf import Choice
     fixed = Choice("2026-10", None, None, 1_500_00)
-    _, said = P._with_voluntary_pf(slip, fixed, who="Asha", month="2026-10", fy="2026-27", pf_applicable=True, reduced=JUTE)
+    _, said = contributions._with_voluntary_pf(slip, fixed, who="Asha", month="2026-10", fy="2026-27", pf_applicable=True, reduced=JUTE)
     assert not said, "Rs 1,500 is ten per cent. of the Rs 15,000 above the ceiling"
-    _, said = P._with_voluntary_pf(slip, fixed, who="Asha", month="2026-10", fy="2026-27", pf_applicable=True)
+    _, said = contributions._with_voluntary_pf(slip, fixed, who="Asha", month="2026-10", fy="2026-27", pf_applicable=True)
     assert "less than 12%" in said[0]
 
 
@@ -86,7 +88,7 @@ def test_gratuity_wages_count_the_ten_where_the_employer_counts_its_own_contribu
     # Basic Rs 20,000 and house rent Rs 24,000: Rs 2,000 is over the half, so the wage is Rs 22,000. The employer's own contribution on that, counted in the
     # test, adds half of itself: Rs 2,200 at ten and Rs 2,640 at twelve.
     emp = {"basic_paise": 20_000_00, "hra_percent": 120, "pf_applicable": True, "eps_eligible": True}
-    counted = [P._gratuity_wages(emp, date(2026, 12, 31), R.ClientPf(True, reduced))["code_wages_paise"] for reduced in (JUTE, None)]
+    counted = [contributions._gratuity_wages(emp, date(2026, 12, 31), R.ClientPf(True, reduced))["code_wages_paise"] for reduced in (JUTE, None)]
     assert counted == [23_100_00, 23_320_00]
 
 
@@ -121,11 +123,10 @@ def world(monkeypatch):
     from tests.e2e_harness import FakeDB, wire_e2e
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P, doors])
-    for module in (P, doors):
-        monkeypatch.setattr(module, "_db", lambda: db)
-        monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, (P, doors), "_db", lambda: db)
+    seams.put(monkeypatch, (P, doors), "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
     monkeypatch.setattr(service, "privileged_for", lambda _db: db)
     monkeypatch.setattr(service, "service_db_or_503", lambda _what: db)
     monkeypatch.setattr(voluntary_pf_service.db_provider, "privileged_for", lambda _db: db)
@@ -153,7 +154,7 @@ def _record(kind="jute", first="2026-08", last=None):
 
 
 def _run(month="2026-10"):
-    return P.create_run(P.PayrollRunIn(client_id=CLIENT, month=month), USER)["data"]
+    return P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month=month), USER)["data"]
 
 
 def test_the_run_deducts_ten_and_the_return_and_the_hand_off_follow_it(world):
@@ -163,9 +164,9 @@ def test_the_run_deducts_ten_and_the_return_and_the_hand_off_follow_it(world):
     assert (slip["pf_employee_paise"], slip["pf_employer_paise"], slip["pf_employer_eps_paise"], slip["pf_employer_epf_paise"]) == \
         (2_500_00, 2_500_00, 2_083_00, 417_00)
     row = next(r for r in world.rows("payroll_runs") if r["id"] == run["id"])
-    assert not [g for g in P._release_gaps(world, FIRM, row) if "rate" in g], "nothing to say of a run that followed the record"
+    assert not [g for g in run_release._release_gaps(world, FIRM, row) if "rate" in g], "nothing to say of a run that followed the record"
     row["status"] = "finalized"
-    _run_row, _month, file = P._build_run_ecr(world, USER, run["id"])
+    _run_row, _month, file = fund_returns._build_run_ecr(world, USER, run["id"])
     assert file.problems == []
     line = file.to_text().splitlines()[0].split("#~#")
     assert (int(line[6]), int(line[7]), int(line[8])) == (2_500, 2_083, 417)
@@ -178,9 +179,9 @@ def test_a_rate_recorded_after_the_draft_is_said_at_the_release_until_it_is_reco
     run = _run()
     row = next(r for r in world.rows("payroll_runs") if r["id"] == run["id"])
     _record()
-    assert any("not worked out at 10%" in g for g in P._release_gaps(world, FIRM, row))
+    assert any("not worked out at 10%" in g for g in run_release._release_gaps(world, FIRM, row))
     P.recompute_run(run["id"], USER)
-    assert not any("not worked out at" in g for g in P._release_gaps(world, FIRM, row))
+    assert not any("not worked out at" in g for g in run_release._release_gaps(world, FIRM, row))
 
 
 def test_the_statutory_position_before_a_run_is_the_figure_the_run_will_have(world):
@@ -194,7 +195,7 @@ def test_a_failed_read_of_the_settings_stops_the_run(world, monkeypatch):
         raise RuntimeError("no route to the database")
     monkeypatch.setattr(service, "privileged_for", away)
     with pytest.raises(RuntimeError):
-        P._client_pf(world, FIRM, CLIENT)
+        contributions._client_pf(world, FIRM, CLIENT)
 
 
 def test_a_voluntary_rate_of_ten_is_taken_there_and_refused_at_a_client_on_twelve(world):

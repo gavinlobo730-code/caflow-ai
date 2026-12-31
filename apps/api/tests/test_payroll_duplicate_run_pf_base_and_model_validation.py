@@ -13,7 +13,7 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-import routers.payroll as pr
+from services.payroll import attendance_sheet, contributions, slip_engine
 from tests import stores
 from tests.e2e_harness import FakeDB
 from models.payroll import EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn
@@ -29,7 +29,7 @@ def test_compute_pf_uses_basic_plus_da_not_basic_alone():
            "pf_applicable": True, "esi_applicable": False, "pt_applicable": False}
     # basic=10,000 da=2,000 -> PF wages 12,000 (below the 15,000 ceiling), so
     # the old basic-only bug (PF on 10,000) and the fix (PF on 12,000) differ.
-    slip = pr._compute_slip(emp)
+    slip = slip_engine._compute_slip(emp)
     assert slip["basic_paise"] == 1000000
     assert slip["da_paise"] == 200000
     pf_wages = slip["basic_paise"] + slip["da_paise"]
@@ -49,7 +49,7 @@ def test_compute_pf_ceiling_still_applies_to_basic_plus_da():
     # statutory 15,000 ceiling -> 12% of 15,000 = 1,800, not 12% of 24,000.
     emp = {"basic_paise": 2000000, "da_percent": 20.0, "hra_percent": 0.0,
            "pf_applicable": True, "esi_applicable": False, "pt_applicable": False}
-    slip = pr._compute_slip(emp)
+    slip = slip_engine._compute_slip(emp)
     assert slip["pf_employee_paise"] == 180000
     assert slip["pf_employer_paise"] == 180000
 
@@ -59,7 +59,7 @@ def test_compute_pf_zero_da_matches_basic_only_pf():
     # change behaviour for the (still very common) zero-DA case.
     emp = {"basic_paise": 1000000, "da_percent": 0.0, "hra_percent": 0.0,
            "pf_applicable": True, "esi_applicable": False, "pt_applicable": False}
-    slip = pr._compute_slip(emp)
+    slip = slip_engine._compute_slip(emp)
     assert slip["pf_employee_paise"] == math.floor(1000000 * 12 / 100)
 
 
@@ -68,10 +68,10 @@ def test_compute_pf_helper_accepts_wages_directly():
     # _compute_pf also returns the EPS/EPF split of the employer's share plus
     # EDLI and admin — see tests/test_pf_eps_split.py. Both values below are
     # unchanged by that work; only the dict grew.
-    at_12k = pr._compute_pf(1200000)
+    at_12k = contributions._compute_pf(1200000)
     assert at_12k["employee"] == 144000
     assert at_12k["employer"] == 144000
-    at_ceiling = pr._compute_pf(2400000)
+    at_ceiling = contributions._compute_pf(2400000)
     assert at_ceiling["employee"] == 180000
     assert at_ceiling["employer"] == 180000
 
@@ -107,7 +107,7 @@ USER = {"firm_id": FIRM, "auth_user_id": "u1", "id": "u1", "role": "Partner"}
 
 @pytest.fixture(autouse=True)
 def _no_side_effects(monkeypatch):
-    monkeypatch.setattr(pr.timeline_service, "log", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: None)
     yield
 
 

@@ -64,7 +64,7 @@ def validate_gstin(value: Optional[str]) -> Optional[str]:
     CGST Act §25. Delegates to `domain/gst/gstin.problem_with`, the one
     implementation that computes the CHECK DIGIT (GST-29). This was a shape
     regex plus a state-code lookup, so `27AAPFU0939F1ZX` — one character off
-    the real `…1ZV` — passed, and `routers/gst_workspace.py` accepted it on the
+    the real `…1ZV` — passed, and `services/gst_workspace` accepted it on the
     three paths that record a return.
 
     The REQUIRED-on-empty behaviour is this function's own and is kept:

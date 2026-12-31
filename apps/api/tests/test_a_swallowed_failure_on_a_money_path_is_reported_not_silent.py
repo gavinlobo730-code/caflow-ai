@@ -35,6 +35,7 @@ import logging
 from pathlib import Path
 
 import pytest
+from tests import seams
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -69,7 +70,7 @@ def reporter_calls(source: str) -> list[ast.Call]:
 
 
 def _read(relative: str) -> str:
-    return (API_ROOT / relative).read_text(encoding="utf-8")
+    return seams.text(API_ROOT / relative)
 
 
 # ── the rule over the tree ──────────────────────────────────────────────────────────────────────────

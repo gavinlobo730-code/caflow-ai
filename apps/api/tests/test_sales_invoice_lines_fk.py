@@ -19,6 +19,8 @@ import pytest
 from fastapi import HTTPException
 
 from routers import sales_invoices
+from services.sales_invoices import invoice_creation
+from tests import seams
 from models.invoices import SalesInvoiceIn, SalesInvoiceUpdateIn, InvoiceLineIn
 from tests._route_answer import answer
 
@@ -160,11 +162,11 @@ def fake_db(monkeypatch):
     monkeypatch.setattr("core.supabase_client.get_supabase", _get_supabase)
     # Neutralise side-effects unrelated to the line insert.
     monkeypatch.setattr(
-        sales_invoices.period_validation_service, "validate_posting_date",
+        invoice_creation.period_validation_service, "validate_posting_date",
         lambda *a, **k: None,
     )
-    monkeypatch.setattr(sales_invoices, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr(sales_invoices.timeline_service, "log", lambda *a, **k: None)
+    seams.put(monkeypatch, "sales_invoices", "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(invoice_creation.timeline_service, "log", lambda *a, **k: None)
 
     return recorder, holder
 

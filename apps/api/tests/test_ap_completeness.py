@@ -10,6 +10,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_payments as pp
 import routers.vendors as ve
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn
@@ -39,7 +40,7 @@ def _bill(db, bid):
 
 
 def _received_bill(db, no="B1", rate=1_00000):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no=no,
         lines=[PurchaseBillLineIn(description="m", rate_paise=rate, quantity=1, gst_rate_percent=18.0,
                                   service_catalogue_id="SVC-1")],
@@ -97,7 +98,7 @@ def test_per_line_expense_accounts(monkeypatch):
                                              "name": "Rent", "kind": "service"})["id"]
     svc_cons = db.seed("service_catalogue", {"firm_id": FIRM, "client_id": "CLI",
                                              "name": "Consumables", "kind": "good"})["id"]
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B-2LINE",
         lines=[
             PurchaseBillLineIn(description="rent", rate_paise=60000, quantity=1, gst_rate_percent=18.0, expense_account_id=a, service_catalogue_id=svc_rent),
@@ -134,7 +135,7 @@ def test_draft_bill_excluded_from_ap_aging(monkeypatch):
     db = _setup(monkeypatch)
     bid, net = _received_bill(db, no="B1", rate=1_00000)   # received, unpaid -> a real payable
 
-    draft = pb.create_purchase_bill(PurchaseBillIn(
+    draft = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B2-DRAFT",
         lines=[PurchaseBillLineIn(description="m", rate_paise=50000, quantity=1, gst_rate_percent=18.0,
                                   service_catalogue_id="SVC-1")],

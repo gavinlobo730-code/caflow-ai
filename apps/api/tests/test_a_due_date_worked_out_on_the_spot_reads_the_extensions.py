@@ -164,11 +164,11 @@ NOV, MOVED = date(2026, 11, 1), date(2026, 12, 31)
 
 
 def test_the_gst_workspace_shows_the_dates_in_force(monkeypatch):
-    from routers import gst_workspace as W
+    from services.gst_workspace import return_desk
     _extend(monkeypatch, _ext("GSTR1", NOV, MOVED), _ext("GSTR3B", NOV, MOVED))
-    assert W._gstr1_due_date("112026") == MOVED.isoformat()
-    assert W._gstr3b_due_date("112026") == MOVED.isoformat()
-    assert W._gstr1_due_date("122026") == "2027-01-11", "a period no extension covers keeps the rule's date"
+    assert return_desk._gstr1_due_date("112026") == MOVED.isoformat()
+    assert return_desk._gstr3b_due_date("112026") == MOVED.isoformat()
+    assert return_desk._gstr1_due_date("122026") == "2027-01-11", "a period no extension covers keeps the rule's date"
 
 
 class _Result:

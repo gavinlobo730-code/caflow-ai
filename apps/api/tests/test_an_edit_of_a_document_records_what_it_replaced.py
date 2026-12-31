@@ -28,6 +28,8 @@ import pytest
 import routers.credit_notes as cn
 import routers.debit_notes as dn
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
+from tests import seams
 import routers.purchase_credit_notes as pcn
 import routers.sales_debit_notes as sdn
 import routers.sales_invoices as si
@@ -210,7 +212,7 @@ def _bill_db(monkeypatch):
 
 
 def _new_bill():
-    return pb.create_purchase_bill(PurchaseBillIn(
+    return bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND", bill_date="2026-04-10", bill_no="B-001", our_reference="OUR-1", notes="Received with the goods",
         document_url="path/to/scan.pdf",
         lines=[PurchaseBillLineIn(description="X", hsn_sac="9982", quantity=1, rate_paise=1_000_000, gst_rate_percent=18.0, service_catalogue_id="SVC-1")],
@@ -401,7 +403,7 @@ def test_every_caller_of_the_door_says_whose_edit_it_is():
     routers = Path(__file__).resolve().parents[1] / "routers"
     seen = 0
     for path in routers.glob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        for node in ast.walk(ast.parse(seams.text(path))):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "replace_draft_lines"):
                 seen += 1
                 assert any(k.arg == "edited_by" for k in node.keywords), f"{path.name}:{node.lineno} replaces a draft's lines and says nobody did"
@@ -482,7 +484,7 @@ def test_an_invoice_whose_update_matched_no_row_records_nothing(monkeypatch):
     db = _invoice_db(monkeypatch)
     inv = _new_invoice()
     db.rows("audit_log").clear()
-    monkeypatch.setattr(si, "privileged_for", lambda d: _GhostWrites(d, "client_sales_invoices"))
+    seams.put(monkeypatch, "sales_invoices", "privileged_for", lambda d: _GhostWrites(d, "client_sales_invoices"))
     out = si.update_invoice(inv["id"], SalesInvoiceUpdateIn(notes="ghost"), CALLER)
     assert out["success"] is True, out
     assert not _audit(db), "an edit that never reached the database was recorded as one"
@@ -492,7 +494,7 @@ def test_a_bill_whose_update_matched_no_row_records_nothing(monkeypatch):
     db = _bill_db(monkeypatch)
     bill = _new_bill()
     db.rows("audit_log").clear()
-    monkeypatch.setattr(pb, "privileged_for", lambda d: _GhostWrites(d, "purchase_bills"))
+    seams.put(monkeypatch, "purchase_bills", "privileged_for", lambda d: _GhostWrites(d, "purchase_bills"))
     out = pb.update_purchase_bill(bill["id"], PurchaseBillUpdateIn(notes="ghost"), CALLER)
     assert out["success"] is True, out
     assert not _audit(db), "an edit that never reached the database was recorded as one"

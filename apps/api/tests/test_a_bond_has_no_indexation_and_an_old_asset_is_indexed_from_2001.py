@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-import routers.income_tax as it
+from services.income_tax import gains_register
 import services.capital_gain_exemption_service as cgx
 from domain.income_tax import capital_gains_engine as cg
 from domain.income_tax.capital_gains_engine import CII_BY_FY, compute_capital_gains
@@ -140,8 +140,8 @@ def test_a_transfer_the_act_indexed_is_exempted_on_the_indexed_gain_and_a_later_
 
 
 def test_the_register_list_serves_the_same_gain():
-    assert it._entry_gain(_entry()) == 20 * L
-    assert it._entry_gain({"asset_type": "equity_shares"}) is None
+    assert gains_register._entry_gain(_entry()) == 20 * L
+    assert gains_register._entry_gain({"asset_type": "equity_shares"}) is None
 
 
 def test_the_screen_subtracts_nothing_and_looks_up_no_index():

@@ -45,7 +45,7 @@ test("the sentences are the server's, not the browser's", () => {
   // judgement that lives in apps/api, next to the rules it is judging against.
   const s = page();
   assert.doesNotMatch(s, /no attendance entered for this month/,
-    "the sentence belongs to routers/payroll.py::_attendance_gap");
+    "the sentence belongs to services/payroll/slip_gaps.py::_attendance_gap");
   assert.doesNotMatch(s, /26-day default/,
     "the browser must not restate the rule it is reporting");
 });

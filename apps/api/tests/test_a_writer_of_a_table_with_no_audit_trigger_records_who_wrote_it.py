@@ -16,6 +16,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 
@@ -32,7 +33,7 @@ CASES = [(m, f) for m, fs in ROUTES.items() for f in fs]
 
 
 def _fn(module: str, name: str) -> ast.FunctionDef:
-    tree = ast.parse((API / "routers" / f"{module}.py").read_text())
+    tree = ast.parse(seams.text(API / "routers" / f"{module}.py"))
     return next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == name)
 
 
@@ -52,7 +53,7 @@ def test_the_route_records_who_wrote(module, name):
 @pytest.mark.parametrize("module", sorted(ROUTES))
 def test_every_audit_call_names_the_actor_by_the_auth_id(module):
     """`log_event(...)` takes the AUTH id as `actor_id`; the internal id belongs to `created_by` columns, not this log."""
-    tree = ast.parse((API / "routers" / f"{module}.py").read_text())
+    tree = ast.parse(seams.text(API / "routers" / f"{module}.py"))
     seen = 0
     for n in ast.walk(tree):
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "log_event":
