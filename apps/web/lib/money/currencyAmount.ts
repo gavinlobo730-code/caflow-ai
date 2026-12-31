@@ -19,6 +19,14 @@ export function minorFromCurrencyInput(raw: string, minorUnit: number): number |
   return Number.isSafeInteger(minor) ? minor : null;
 }
 
+/** The same for a figure that may be below nil, such as a reserve that is an accumulated loss: one minus sign ahead of the amount, and nothing else is different. */
+export function signedMinorFromCurrencyInput(raw: string, minorUnit: number): number | null {
+  const text = raw.trim();
+  if (!text.startsWith("-")) return minorFromCurrencyInput(text, minorUnit);
+  const minor = minorFromCurrencyInput(text.slice(1), minorUnit);
+  return minor === null || text.slice(1).trimStart() !== text.slice(1) ? null : 0 - minor;
+}
+
 /** A stored amount in the currency's minor unit as the text of an amount box: 1234 dinars' thousandths is "1.234", 1000 yen is "1000". */
 export function currencyInputFromMinor(minor: number, minorUnit: number): string {
   const digits = String(Math.abs(Math.trunc(minor))).padStart(minorUnit + 1, "0");

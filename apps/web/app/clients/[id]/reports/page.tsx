@@ -173,6 +173,9 @@ const FinalAccountsReport = dynamic(() => import("@/components/reports/FinalAcco
 const CostCentresReport = dynamic(() => import("@/components/accounting/CostCentresTab").then((m) => m.CostCentresTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the cost centres"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const ConsolidatedAccounts = dynamic(() => import("@/components/accounting/consolidation/ConsolidatedAccounts").then((m) => m.ConsolidatedAccounts), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the consolidated accounts"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const EwayBillRegister = dynamic(() => import("@/components/gst/EwayBillRegister"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the e-way bills"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -504,6 +507,14 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
             <FinancialYearPicker value={financialYear} onChange={setFinancialYear} ariaLabel="Cost centre financial year" />
             <CostCentresReport clientId={clientId} financialYear={financialYear} />
           </div>
+        </ReadOnlyHere>
+      );
+      break;
+    case "consolidated":
+      body = (
+        <ReadOnlyHere before="To add a company to the group, state its year or take something out between the companies," link="open Consolidated Accounts in Accounting"
+          href={`/clients/${clientId}/accounting?tab=consolidated`}>
+          <ConsolidatedAccounts clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} />
         </ReadOnlyHere>
       );
       break;

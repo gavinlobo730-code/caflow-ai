@@ -110,6 +110,16 @@ export type AdjustmentCreateIn = {
   adjustment_date: string;
   reference_no?: string | null;
 };
+export type AdjustmentIn = {
+  client_id: string;
+  financial_year: string;
+  kind: "balance" | "transaction" | "unrealised_profit" | "dividend" | "policy" | "other";
+  debit: string;
+  credit: string;
+  amount_paise: number;
+  words: string;
+  shared_by?: string | null;
+};
 export type AdjustmentRejectIn = {
   reason: string;
 };
@@ -539,6 +549,11 @@ export type BatchIn = {
   manufactured_on?: string | null;
   expiry_date?: string | null;
   notes?: string | null;
+};
+export type Between = {
+  financial_year: string;
+  pairs: PairBetween[];
+  notes: string[];
 };
 export type BillFrom2BIn = {
   client_id: string;
@@ -2817,10 +2832,98 @@ export type GoodsReceiptUpdateIn = {
   notes?: string | null;
   lines?: unknown[] | null;
 };
+export type GroupAdjustment = {
+  id: string;
+  firm_id: string;
+  client_id: string;
+  financial_year: string;
+  kind: "balance" | "transaction" | "unrealised_profit" | "dividend" | "policy" | "other";
+  debit: string;
+  credit: string;
+  amount_paise: number;
+  words: string;
+  shared_by: string | null;
+  created_at?: string;
+  updated_by: string | null;
+  updated_at: string;
+};
+export type GroupBalanceSheet = {
+  equity_and_liabilities: StatementSection[];
+  assets: StatementSection[];
+  total_equity_and_liabilities: StatementRow;
+  total_assets: StatementRow;
+  out_of_balance_paise: number;
+};
+export type GroupLines = {
+  balance_sheet: StatementLine[];
+  profit_and_loss: StatementLine[];
+  goodwill: string;
+};
+export type GroupMember = {
+  id: string;
+  firm_id: string;
+  client_id: string;
+  name: string;
+  kind: "subsidiary" | "branch";
+  member_client_id: string | null;
+  country: string;
+  currency: string;
+  operation: "integral" | "non_integral" | null;
+  holding_bps: number;
+  voting_bps: number | null;
+  control_nature: string | null;
+  control_from: string;
+  control_to: string | null;
+  investment_account_id: string | null;
+  investment_paise: number | null;
+  capital_at_control: number;
+  reserves_at_control: number;
+  preference_at_control: number;
+  rate_at_control: number | string | null;
+  minority_bears_losses: boolean;
+  left_out: "temporary" | "restricted" | null;
+  left_out_reason: string | null;
+  created_at?: string;
+  updated_by: string | null;
+  updated_at: string;
+};
 export type GroupMemberIn = {
   client_id: string;
   customer_id: string;
   customer_group_id?: string | null;
+};
+export type GroupOf = {
+  members: GroupMember[];
+  years: MemberYear[];
+  lines: GroupLines;
+  currencies: KnownCurrency[];
+};
+export type GroupProfitAndLoss = {
+  sections: StatementSection[];
+  results: StatementRow[];
+};
+export type GroupStatement = {
+  columns: StatementColumn[];
+  balance_sheet: GroupBalanceSheet;
+  profit_and_loss: GroupProfitAndLoss;
+  translation_reserve: TranslationReserve | null;
+  by_enterprise: OfEachEnterprise[];
+};
+export type GroupYear = {
+  financial_year: string;
+  from: string;
+  to: string;
+  parent: TheParent;
+  ready: boolean;
+  no_members: boolean;
+  problems: WhatIsMissing[];
+  statements: GroupStatement | null;
+  no_year_before: string | null;
+  notes: string[];
+  members: MemberInTheYear[];
+  left_out: MemberLeftOut[];
+  adjustments: GroupAdjustment[];
+  not_in_it: string[];
 };
 export type GstReferencesIn = {
   text: string;
@@ -3367,6 +3470,12 @@ export type InterStateValue = {
   txval: number;
   iamt: number;
 };
+export type InterestAtControl = {
+  as_on: string;
+  capital_paise: number;
+  reserves_paise: number;
+  nothing_posted: boolean;
+};
 export type InterestStep = {
   from: string;
   to: string;
@@ -3546,6 +3655,11 @@ export type KeptPaper = {
   name: string;
   url?: string;
   document_id?: string;
+};
+export type KnownCurrency = {
+  code: string;
+  name: string;
+  minor_unit: number;
 };
 export type LandedCostBasisIn = {
   client_id: string;
@@ -3963,6 +4077,92 @@ export type McaReferencesIn = {
   text: string;
   financial_year: string;
 };
+export type MemberIn = {
+  client_id: string;
+  name: string;
+  kind: "subsidiary" | "branch";
+  member_client_id?: string | null;
+  country?: string;
+  currency?: string;
+  operation?: "integral" | "non_integral" | null;
+  holding_bps?: number;
+  voting_bps?: number | null;
+  control_nature?: string | null;
+  control_from: string;
+  control_to?: string | null;
+  investment_account_id?: string | null;
+  investment_paise?: number | null;
+  capital_at_control?: number;
+  reserves_at_control?: number;
+  preference_at_control?: number;
+  rate_at_control?: string | null;
+  minority_bears_losses?: boolean;
+  left_out?: "temporary" | "restricted" | null;
+  left_out_reason?: string | null;
+};
+export type MemberInTheYear = {
+  id: string;
+  name: string;
+  kind: string;
+  country: string;
+  currency: string;
+  operation: string | null;
+  holding_bps: number;
+  voting_bps: number | null;
+  control_nature: string | null;
+  control_from: string;
+  control_to: string | null;
+  left_out: boolean;
+  goodwill_paise: number | null;
+  capital_reserve_paise: number | null;
+  minority_paise: number | null;
+  minority_profit_paise: number | null;
+  earned_since_control_paise: number | null;
+  translation_reserve_paise: number | null;
+};
+export type MemberLeftOut = {
+  id: string;
+  name: string;
+  ground: string;
+  reason: string;
+};
+export type MemberYear = {
+  id: string;
+  firm_id: string;
+  client_id: string;
+  member_id: string;
+  financial_year: string;
+  closing_rate: number | string | null;
+  average_rate: number | string | null;
+  rate_source: string | null;
+  statement: StatedStatement | null;
+  statement_to: string | null;
+  brought_forward_paise: number | null;
+  other_movement_paise: number | null;
+  stated_figures: Record<string, number>;
+  preference_amount: number;
+  preference_dividend: number;
+  absorbed_before_paise: number | null;
+  policy_note: string | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+export type MemberYearIn = {
+  client_id: string;
+  financial_year: string;
+  closing_rate?: string | null;
+  average_rate?: string | null;
+  rate_source?: string | null;
+  statement?: StatementIn | null;
+  statement_to?: string | null;
+  brought_forward_paise?: number | null;
+  other_movement_paise?: number | null;
+  stated_figures?: Record<string, number>;
+  preference_amount?: number;
+  preference_dividend?: number;
+  absorbed_before_paise?: number | null;
+  policy_note?: string | null;
+};
 export type MessageIn = {
   content: string;
   context_type?: "global" | "client" | "compliance" | "workflow" | null;
@@ -4138,6 +4338,14 @@ export type NrvWritedownPreviewIn = {
 export type ObligationEstimateIn = {
   compliance_type: string;
   estimated_minutes: number;
+};
+export type OfEachEnterprise = {
+  name: string;
+  kind: string;
+  net_assets_paise: number;
+  net_assets_bps: number | null;
+  profit_paise: number;
+  profit_bps: number | null;
 };
 export type OnboardingIn = {
   client_id: string;
@@ -4322,6 +4530,16 @@ export type PTSlabSetIn = {
   notification_date: string;
   bands: PTSlabBandIn[];
   note?: string | null;
+};
+export type PairBetween = {
+  seller: string;
+  buyer: string;
+  seller_has_it: boolean;
+  buyer_has_it: boolean;
+  sold_paise: number;
+  bought_paise: number;
+  owed_to_the_seller_paise: number;
+  owed_by_the_buyer_paise: number;
 };
 export type PapersBehindCredit = {
   to_issue: SelfInvoiceToIssue[];
@@ -5730,6 +5948,9 @@ export type RemittanceIn = {
 export type RemittancePaymentIn = {
   journal_entry_id: string;
 };
+export type Removed = {
+  id: string;
+};
 export type RenewalIn = {
   client_id: string;
   financial_year: string;
@@ -5923,6 +6144,11 @@ export type ReviewActionIn = {
 };
 export type RoleBody = {
   role: string;
+};
+export type RowPart = {
+  label: string;
+  amount_paise: number;
+  before_paise: number | null;
 };
 export type Rule364Document = {
   allowed_igst_paise: number;
@@ -6730,6 +6956,14 @@ export type StatedFigure = {
   current?: number | null;
   previous?: number | null;
 };
+export type StatedStatement = {
+  balance_sheet: Record<string, number>;
+  profit_and_loss: Record<string, number>;
+};
+export type StatementColumn = {
+  key: string;
+  name: string;
+};
 export type StatementEmailIn = {
   client_id: string;
   customer_id: string;
@@ -6747,6 +6981,15 @@ export type StatementFileRequest = {
   deductor_moved?: boolean | null;
   responsible_moved?: boolean | null;
 };
+export type StatementIn = {
+  balance_sheet?: Record<string, number>;
+  profit_and_loss?: Record<string, number>;
+};
+export type StatementLine = {
+  line: string;
+  side: "equity_and_liabilities" | "assets" | "income" | "expenses";
+  at_the_day_bought: boolean;
+};
 export type StatementOpeningIn = {
   client_id: string;
   period: string;
@@ -6762,6 +7005,17 @@ export type StatementReading = {
   caption: string;
   accounts: string[];
   sentence: string;
+};
+export type StatementRow = {
+  label: string;
+  amounts: Record<string, number>;
+  before_paise: number | null;
+  parts?: RowPart[];
+};
+export type StatementSection = {
+  title: string;
+  rows: StatementRow[];
+  total: StatementRow | null;
 };
 export type StatutoryIdentityIn = {
   client_id: string;
@@ -7039,6 +7293,10 @@ export type TemplateUpdateIn = {
   status?: string | null;
   lines?: TemplateLineIn[] | null;
 };
+export type TheParent = {
+  client_id: string;
+  name: string;
+};
 export type TickIn = {
   done: boolean;
 };
@@ -7211,6 +7469,11 @@ export type TransitionBody = {
 export type TransitionFilingRequest = {
   new_status: string;
   notes?: string | null;
+};
+export type TranslationReserve = {
+  opening_paise: number | null;
+  movement_paise: number | null;
+  closing_paise: number;
 };
 export type TreatyRateIn = {
   country_code: string;
@@ -7525,6 +7788,11 @@ export type VoucherLegIn = {
 };
 export type WeekIn = {
   week_start: string;
+};
+export type WhatIsMissing = {
+  member_id: string;
+  name: string;
+  words: string;
 };
 export type WhereIn = {
   question: string;
@@ -8012,6 +8280,8 @@ export interface RouteBodies {
   "POST /api/compliance/obligations/{record_id}/reopen": ReopenBody;
   "POST /api/compliance/obligations/{record_id}/required-again": ReopenBody;
   "POST /api/compliance/obligations/{record_id}/transition": TransitionBody;
+  "POST /api/consolidation/adjustments": AdjustmentIn;
+  "POST /api/consolidation/members": MemberIn;
   "POST /api/copilot/conversations": ConversationCreateIn;
   "POST /api/copilot/conversations/{conversation_id}/messages": MessageIn;
   "POST /api/copilot/messages/{message_id}/feedback": FeedbackIn;
@@ -8460,6 +8730,9 @@ export interface RouteBodies {
   "PUT /api/client-gst-registrations/turnover": TurnoverIn;
   "PUT /api/client-reminders/rule": ReminderRuleIn;
   "PUT /api/compliance/obligation-stages/{obligation_type}": StageListIn;
+  "PUT /api/consolidation/adjustments/{adjustment_id}": AdjustmentIn;
+  "PUT /api/consolidation/members/{member_id}": MemberIn;
+  "PUT /api/consolidation/members/{member_id}/year": MemberYearIn;
   "PUT /api/cost-centres/{centre_id}/budget": CentreBudgetIn;
   "PUT /api/cost-centres/{centre_id}/parent": CentreParentIn;
   "PUT /api/currencies/entitlement": Body_set_firm_entitlement_api_currencies_entitlement_put;
@@ -8558,6 +8831,8 @@ export interface RouteBodies {
 }
 
 export interface RouteAnswers {
+  "DELETE /api/consolidation/adjustments/{adjustment_id}": Removed;
+  "DELETE /api/consolidation/members/{member_id}": Removed;
   "GET /api/accounting/balance-sheet": BalanceSheet;
   "GET /api/accounting/cash-flow": CashFlow;
   "GET /api/accounting/journal/{entry_id}": JournalEntryDetail;
@@ -8565,6 +8840,10 @@ export interface RouteAnswers {
   "GET /api/accounting/ledger": LedgerAccount;
   "GET /api/accounting/profit-loss": ProfitLoss;
   "GET /api/accounting/trial-balance": TrialBalance;
+  "GET /api/consolidation/between": Between;
+  "GET /api/consolidation/interest-at-control": InterestAtControl;
+  "GET /api/consolidation/members": GroupOf;
+  "GET /api/consolidation/statements": GroupYear;
   "GET /api/credits-held/{party}/{party_id}": CreditsHeld | null;
   "GET /api/gstr5": Gstr5Month;
   "GET /api/note-currency/{kind}": NoteCurrencyQuestion | null;
@@ -8574,6 +8853,8 @@ export interface RouteAnswers {
   "GET /api/receipts/": ReceiptRow[];
   "GET /api/sales-invoices/": SalesInvoiceWithLines[];
   "GET /api/sales-invoices/{invoice_id}": SalesInvoiceDetail;
+  "POST /api/consolidation/adjustments": GroupAdjustment;
+  "POST /api/consolidation/members": GroupMember;
   "POST /api/credits-held/applications/{kind}/{allocation_id}/take-back": ApplicationTakenBack | null;
   "POST /api/credits-held/refunds/{refund_id}/undo": RefundUndone | null;
   "POST /api/credits-held/{party}/{party_id}/refund": RefundRecorded | null;
@@ -8586,4 +8867,7 @@ export interface RouteAnswers {
   "POST /api/gstr5/filed": Gstr5Recorded;
   "POST /api/gstr5/filed/take-back": Gstr5TakenBack;
   "PUT /api/banking/transactions/{txn_id}/cost-centre": BankLineCostCentre;
+  "PUT /api/consolidation/adjustments/{adjustment_id}": GroupAdjustment;
+  "PUT /api/consolidation/members/{member_id}": GroupMember;
+  "PUT /api/consolidation/members/{member_id}/year": MemberYear;
 }

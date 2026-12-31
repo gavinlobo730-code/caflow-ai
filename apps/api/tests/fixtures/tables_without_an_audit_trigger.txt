@@ -59,6 +59,9 @@ client_timeline_events
 client_year_locks
 closed_account_markers
 compliance_effort_estimates
+consolidation_adjustments
+consolidation_member_years
+consolidation_members
 cost_centre_budgets
 cost_centre_parents
 cost_centre_split_rules

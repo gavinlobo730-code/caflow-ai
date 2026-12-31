@@ -4,12 +4,13 @@
 
 - **Gated OFF by default.** A foreign-currency transaction needs all three gates: the environment kill switch `MULTI_CURRENCY_ENABLED`, `firms.multi_currency_entitled` and `clients.multi_currency_enabled`. The two database gates are writable since 13-09-2026 (`PUT /api/currencies/entitlement` and `PUT /api/currencies/policy`, screen `/settings/multi-currency`); before that only a manual UPDATE could set them.
 - **The AS 11 year-end revaluation has a door**: `routers/fx_revaluation.py` (`POST /api/fx-revaluation/preview` and `/run`), over `services/fx_revaluation_service.py`. Nothing schedules it.
-- **Not built.** Capability B (presentation-currency translation, FCTR/OCI, consolidation): a non-INR functional currency is refused by `domain/currency/policy.py`. Foreign credit and debit notes: those four tables carry no currency columns. Foreign TDS on a receipt is refused (`services/receipt_service.create_foreign_receipt`).
+- **Translation of a foreign operation, and consolidation, are built beside this and not inside it** (POST-B-191, migration 1015, 31-12-2026): a subsidiary or a branch whose books are in another currency is stated by its own statements each year and brought into rupees by AS 11, paragraphs 17 to 32, in `domain/consolidation/translation.py`, for the group's statements only (`docs/architecture/08-reporting-engine.md`). Nothing of it is posted.
+- **Not built.** Books KEPT HERE in another currency: a non-INR functional currency is refused by `domain/currency/policy.py`. Foreign credit and debit notes: those four tables carry no currency columns. Foreign TDS on a receipt is refused (`services/receipt_service.create_foreign_receipt`).
 
 ## Scope decision
 
 - **Capability A only** — INR-functional books that *transact* in foreign currency; FX differences → P&L (IAS 21 remeasurement). This is the enterprise-common case (exporters/importers).
-- **Deferred (Capability B)** — presentation-currency translation (functional ≠ presentation → FCTR/OCI in equity) and consolidation. A future, separately-scoped track.
+- **Capability B** — presentation-currency translation and consolidation were deferred here and built on 31-12-2026 as the group's own statements (POST-B-191), over statements and not over this ledger.
 
 ## Principle
 
@@ -62,7 +63,7 @@ Rate exact `NUMERIC(18,8)` (never float); `base_paise = round(txn_minor × rate)
 - **Phase 4 — FX accounting (done):** realized FX on settlement (receipts/payments at a rate ≠ the document's booked rate → Realized FX Gain/Loss; partial/multiple/over-payment; `paid_txn` tracks foreign settled so no drift) and unrealized period-end revaluation of open foreign AR/AP at the closing rate (`FXRevaluationService` — idempotent/self-healing delta, auto-reversed on day 1 of the next period). All FX posts append-only through the kernel; documents/rates never modified; full audit in `fx_adjustments`. Migration 149. See `06d-multi-currency-phase4-implementation.md`.
 - **Phase 5 — Reporting, financial statements & production validation (done):** read-only FX reporting and dual-currency visibility on top of the Phase 1–4 engine. General Ledger gains optional transaction-currency visibility (per foreign line); TB/BS/P&L/Cash-Flow stay base-authoritative and reconcile with the GL (absorbing the realized/unrealized FX P&L accounts). Customer/vendor statements + AR/AP aging show foreign + base outstanding by currency. Five FX reports (`/api/fx-reports/*`): realized, unrealized, currency exposure, exchange-rate audit, open foreign balances — all derived from posted data. Foreign-currency bank accounts (`bank_accounts.currency`, migration 150) with period-end revaluation integrated into `FXRevaluationService` (keyed by `fx_revaluations.item_ref`). Frontend FX Reports tab (policy-gated, so INR-only clients see no change). Additive; INR path byte-for-byte unchanged. See `06e-multi-currency-phase5-implementation.md`.
 - **Foreign correction documents (done, 30-12-2026, migration 1006):** a credit or debit note is in the currency of the document it corrects.
-- **Future:** Capability B (presentation-currency translation / FCTR/OCI / consolidation).
+- **Translation and consolidation (done, 31-12-2026, migration 1015):** the group's statements, worked from each company's own.
 
 ## Guarantees preserved
 

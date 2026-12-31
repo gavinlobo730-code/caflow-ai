@@ -107,6 +107,15 @@ The base (INR) amount stays in `debit_paise`/`credit_paise`, so **every report k
 
 **The two forward hooks this section used to describe did not happen, and are not needed.** Period-end FX revaluation shipped as ordinary posted journals that auto-reverse on day 1 of the next period (`services/fx_revaluation_service.py`, door `routers/fx_revaluation.py`), written through the posting kernel. A revalued figure therefore reaches every report as posted lines and as buckets, with nothing injected into `ReportingService._lines` or `_cash_balance`, and no as-of or rate dimension was added to any cache key: a report is the posted ledger as at its date, revaluation entry included. What is **not** built is Cash Flow's "effect of exchange-rate changes on cash" line; `builders.cash_flow` has none.
 
+## A group's statements (POST-B-191, migration 1015)
+
+`routers/consolidation.py` under `/api/consolidation`, over `services/consolidation/` and the pure rules in `domain/consolidation/`. The parent's figures, and those of a
+member whose books are kept here, are this engine's own balance sheet and profit and loss under the caller's reach, put on Schedule III's lines by
+`schedule_iii.bucket_amounts`; any other member's are stated for the year, and brought into rupees where they are in another currency (AS 11). `group.consolidate`
+adds them line by line (AS 21) and keeps a column for each, and `schedule_iii.lay_out` lays the result out in the form a company's own statements take. Nothing is
+stored but the facts: the three `consolidation_` tables hold who the members are, what is stated for each year and what is taken out between them. Not in it:
+associates and joint ventures (AS 23, AS 27), a consolidated cash flow statement, more shares bought or some sold while control goes on.
+
 ## Tests
 
 `tests/test_reporting_snapshot_cache.py` (memoization), plus the e2e suites (TB/BS/P&L balanced, integer paise, cumulative running balances). The parity tests named in the tables hold each SQL path identical to its Python twin. `tests/test_the_reporting_doc_names_the_read_paths_the_code_uses.py` fails when the code reads through a SQL function or switch this document does not name.

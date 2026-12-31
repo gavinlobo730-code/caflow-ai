@@ -3,8 +3,8 @@
 `tests/test_a_bare_person_column_takes_the_id_it_holds.py` proves the writers of the columns it maps, and fails the day a person is written
 into a column it lists as not yet decided. What it cannot see from the code is a NEW column: a migration that adds `approved_by uuid` with no
 key would be on no list, and nothing would ask which id its first writer puts there. This reads the migration-built schema: every uuid
-column named for a person (`*_by`, `*_by_id`, `user_id`, `*_user_id`, `actor_id`, and the assignment names) that has no single-column
-foreign key must be on exactly one list, and every listed column must still be such a column, so a list cannot keep a column that was
+column named for a person (`*_by`, `*_by_id`, `user_id`, `*_user_id`, `actor_id`, and the assignment names) that no foreign
+key says the table of (one keyed together with its client names its table too) must be on exactly one list, and every listed column must still be such a column, so a list cannot keep a column that was
 dropped or given a key.
 """
 from __future__ import annotations
@@ -28,7 +28,10 @@ where n.nspname = 'public' and c.relkind in ('r', 'p') and a.attnum > 0 and not 
   and format_type(a.atttypid, a.atttypmod) = 'uuid'
   and a.attname ~ '{PERSON_NAMES}'
   and not exists (select 1 from pg_constraint k
-                  where k.conrelid = c.oid and k.contype = 'f' and k.conkey = array[a.attnum]::smallint[])
+                  where k.conrelid = c.oid and k.contype = 'f'
+                    and exists (select 1 from unnest(k.conkey, k.confkey) as pair(own, theirs)
+                                join pg_attribute t on t.attrelid = k.confrelid and t.attnum = pair.theirs
+                                where pair.own = a.attnum and t.attname = 'id'))
 """
 
 

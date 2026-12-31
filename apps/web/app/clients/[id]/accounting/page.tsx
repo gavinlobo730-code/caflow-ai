@@ -40,6 +40,9 @@ const AccountGroups = dynamic(() => import("@/components/accounting/AccountGroup
 const CostCentresTab = dynamic(() => import("@/components/accounting/CostCentresTab").then((m) => m.CostCentresTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the cost centres"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const ConsolidatedAccounts = dynamic(() => import("@/components/accounting/consolidation/ConsolidatedAccounts").then((m) => m.ConsolidatedAccounts), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the consolidated accounts"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const LoansAndDeposits = dynamic(() => import("@/components/accounting/LoansAndDeposits"), {
   ssr: false, loading: () => <LoadingRegion label="Opening loans and deposits"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -56,6 +59,7 @@ type AccountingTab =
   | "approvals"
   | "opening-balances"
   | "cost-centres"
+  | "consolidated"
   | "loans"
   | "recurring";
 
@@ -73,6 +77,7 @@ const TABS: { id: AccountingTab; label: string; requires?: readonly [string, str
   // bound, before 19-12-2026) — and it belongs here because a cost centre is
   // a dimension of the LEDGER, not a report of its own.
   { id: "cost-centres", label: "Cost Centres" },
+  { id: "consolidated", label: "Consolidated Accounts" },
   // POST-A-678: two tools that were firm pages with a client picker. Each tab is that client's; the firm's lists across
   // clients stay at /accounting/loans and /accounting/recurring.
   { id: "loans", label: "Loans & FD" },
@@ -189,6 +194,7 @@ export default function AccountingPage() {
         {tab === "cost-centres" && (
           <CostCentresTab clientId={clientId} financialYear={financialYear} />
         )}
+        {tab === "consolidated" && <ConsolidatedAccounts clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} />}
         {tab === "loans" && <LoansAndDeposits clientId={clientId} />}
         {tab === "recurring" && <RecurringJournals clientId={clientId} />}
       </div>

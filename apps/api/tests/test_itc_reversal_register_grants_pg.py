@@ -160,6 +160,7 @@ NOT_FOR_THE_API = {
     "gstr2b_variance_reviews",   # migration 972
     "gstr1a_statements",   # migration 974
     "gstr5_returns",   # migration 1010
+    "consolidation_members", "consolidation_member_years", "consolidation_adjustments",   # migration 1015
     "gst_rate_list",   # migration 976
     "tds_challan_statement_payees",   # migration 977
     "tds_challan_statements",   # migration 977

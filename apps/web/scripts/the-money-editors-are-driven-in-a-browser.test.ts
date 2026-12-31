@@ -465,6 +465,9 @@ const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   // POST-A-207: the day a client is asked to answer by, and a day the client answers with.
   "components/client-portal/QuestionsTab.tsx": { scenario: "clientQuestions.mjs", names: "#questions-due" },
   "components/portal/MyQuestionsTab.tsx": { scenario: "clientQuestions.mjs", names: "[data-question=on] input" },
+  // The days control of a company of the group began and ended, and the day its own balance sheet is drawn up to (POST-B-191).
+  "components/accounting/consolidation/GroupMemberForm.tsx": { scenario: "consolidatedAccounts.mjs", names: 'name: "Until"' },
+  "components/accounting/consolidation/GroupMemberYear.tsx": { scenario: "consolidatedAccounts.mjs", names: "Date of its balance sheet" },
   "components/banking/ChequeReturnedModal.tsx": { scenario: "bankingRecords.mjs", names: "#cheque-returned-on" },
   "components/banking/ForeignEntryModal.tsx": { scenario: "bankingRecords.mjs", names: "#foreign-entry-date" },
   "components/fixed-assets/AssetMovements.tsx": { scenario: "assetMovements.mjs", names: "#asset-moved-on-" },
