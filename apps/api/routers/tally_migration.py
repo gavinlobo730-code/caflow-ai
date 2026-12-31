@@ -8,7 +8,7 @@ Never imports without explicit CA confirmation.
 """
 from __future__ import annotations
 import logging
-from typing import Any, Optional
+from typing import Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from core.db_provider import privileged_for
@@ -230,20 +230,12 @@ def preview_import(
         raise HTTPException(500, detail=str(e)) from e
 
 
-def _doors() -> Any:
-    """What the sales and the purchase screens make, post and delete a document with, for the import's service, which may not import a router."""
-    from routers import purchase_bills, sales_invoices
-    from services.tally_documents_service import Doors
-    return Doors(sales_invoices._create_invoice_core, purchase_bills._create_purchase_bill_core, sales_invoices.issue_invoice, purchase_bills.receive_purchase_bill,
-                 sales_invoices.delete_invoice, purchase_bills.delete_purchase_bill)
-
-
 def _openings_writer(current_user: dict):
     """How the import brings in balances, unpaid bills and stock, as this person: the ledger entry names the internal id and a document the
     sign-in id."""
     from services import tally_import_writer
     return lambda db, client_id, year, items: tally_import_writer.write(
-        db, firm_id=current_user["firm_id"], client_id=client_id, financial_year=year, items=items, actor=current_user, doors=_doors())
+        db, firm_id=current_user["firm_id"], client_id=client_id, financial_year=year, items=items, actor=current_user)
 
 
 @router.post("/jobs/{job_id}/import")
@@ -419,7 +411,7 @@ def post_documents(
                                         "nothing to put in the books.")
     background.add_task(post_documents_detached, current_user["firm_id"], job_id, waiting,
                         lambda rows, told: tally_import_writer.put_all_in_the_books(migration_service._supabase(), firm_id=current_user["firm_id"], client_id=job["client_id"],
-                                                                    waiting=rows, actor=current_user, doors=_doors(), told=told))
+                                                                    waiting=rows, actor=current_user, told=told))
     return api_response(True, {"job_id": job_id, "status": "importing", "drafts": len(waiting), "poll": f"/api/tally-migration/jobs/{job_id}"})
 
 
@@ -451,7 +443,7 @@ def rollback_import(
             current_user["firm_id"], job_id, current_user["id"],
             lambda db, table, ids: imported_parties_with_records(db, current_user["firm_id"], table, ids),
             lambda db, client_id, items: tally_import_writer.take_back(
-                db, firm_id=current_user["firm_id"], client_id=str(client_id), items=items, actor=current_user, doors=_doors()))
+                db, firm_id=current_user["firm_id"], client_id=str(client_id), items=items, actor=current_user))
         return api_response(True, result)
     except HTTPException:
         raise                       # a closed opening day, in its own words

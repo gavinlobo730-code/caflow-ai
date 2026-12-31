@@ -13,6 +13,7 @@ from domain.banking import ofx
 from domain.banking.normalizer import StatementParseError, inspect_statement, parse_statement_detailed
 from main import app
 from routers import banking
+from tests import seams
 from tests.e2e_harness import FakeDB
 
 ITS_CLIENTS = {"F": ["CLI"]}
@@ -118,8 +119,8 @@ def world(monkeypatch):
     db = FakeDB()
     db.seed("bank_accounts", {"id": "B1", "firm_id": "F", "client_id": "CLI", "account_no": "50100012344321", "currency": "INR",
                               "coa_account_id": "L1", "bank_name": "HDFC", "is_active": True})
-    monkeypatch.setattr(banking, "_db", lambda: db)
-    monkeypatch.setattr(banking, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "assert_client_access", lambda *a, **k: None)
     return db
 
 

@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from domain.payroll import identity as ident
 from models.payroll import StatutoryIdentityIn
 from routers import payroll as pr
+from tests import seams
 from tests._split_screens import read_screen
 from tests import stores
 
@@ -25,8 +26,8 @@ GOOD = "31000123450001099"
 
 @pytest.fixture()
 def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", lambda *a, **k: None)
     stores.CLIENT_STATUTORY_IDENTITY.clear()
     yield
     stores.CLIENT_STATUTORY_IDENTITY.clear()

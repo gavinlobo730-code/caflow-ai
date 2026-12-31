@@ -24,7 +24,9 @@ import re
 import pytest
 
 from routers import banking
+from services.banking import line_desk
 from services.bank_transfer_service import bank_transfer_service
+from tests import seams
 
 FIRM = "firm-1"
 
@@ -82,12 +84,12 @@ def test_the_premise_a_callers_own_client_is_refused_the_function():
 @pytest.mark.parametrize("fn,name", [(banking.pair_transfer, "pair_transfer"),
                                      (banking.unpair_transfer, "unpair_transfer")])
 def test_both_routes_hand_the_service_client_in(fn, name):
-    src = inspect.getsource(fn)
+    src = seams.of(fn)
     assert re.search(r"rpc_db\s*=\s*_service_db\(\)", src), f"{name} calls the function with the caller's own client"
 
 
 def test_the_pair_route_checks_the_callers_reach_of_both_transactions():
-    src = inspect.getsource(banking.pair_transfer)
+    src = inspect.getsource(line_desk.pair_transfer)
     assert "_assert_txn_scope(db, current_user, txn_id)" in src
     assert "_assert_txn_scope(db, current_user, data.counterpart_id)" in src, \
         "the counterpart is a row id in the BODY: without this check the function would pair a line of a client the " \

@@ -31,7 +31,7 @@ They are not two rates for one calculation, they are two systems.
 NOT.** `domain/income_tax/section_32.py` computes block depreciation —
 §2(11)'s block definition, §43(6)(c)'s written-down value, the second proviso
 to §32(1)'s half-rate on an asset put to use for under 180 days — and
-`routers/income_tax.py`'s bridge endpoint FETCHES it and feeds it into this
+`services/income_tax`'s bridge endpoint FETCHES it and feeds it into this
 very module rather than asking the caller for it. The sentence stayed as
 written and was the module's central claim, which is the kind of prose that
 sends the next reader off to rebuild something that exists.

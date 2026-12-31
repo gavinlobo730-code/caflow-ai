@@ -1093,7 +1093,7 @@ def _parties(rng: random.Random, names: list[str], state: str, count: int,
 
 def esi_wages_paise(basic_paise: int, hra_percent: float, special_paise: int) -> int:
     """A full month's ESI wages for the salary structure this fixture gives an employee: basic, the HRA as a percentage of it
-    (half-rounded up, as `routers/payroll._percent_of` does) and the special allowance. Nothing else is paid to a seeded employee
+    (half-rounded up, as `services/payroll/contributions._percent_of` does) and the special allowance. Nothing else is paid to a seeded employee
     and no one-time earning is seeded, so this is the figure `_compute_slip` tests the ceiling against in a month with no loss of
     pay. A test holds it to the engine."""
     hra = int((Decimal(basic_paise) * Decimal(str(hra_percent)) / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))

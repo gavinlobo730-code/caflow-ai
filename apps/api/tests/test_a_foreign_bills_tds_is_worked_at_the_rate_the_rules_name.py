@@ -20,6 +20,7 @@ from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchaseBillUpda
 from services import tds_register_service
 from tests.e2e_harness import account_balance, coa_id, trial_balance
 from tests.test_multi_currency_phase3 import CALLER, FIRM, _setup
+from services.purchase_bills import bill_creation
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 ABROAD = {"tds_applicable": True, "residential_status": "non_resident"}
@@ -86,7 +87,7 @@ SBI = {"tds_exchange_rate": "83", "tds_exchange_rate_date": "2025-06-10"}
 
 
 def _save(world, **over):
-    return world.pb.create_purchase_bill(_bill(**over), CALLER)["data"]
+    return bill_creation.create_purchase_bill(_bill(**over), CALLER)["data"]
 
 
 def _preview(world, **over):

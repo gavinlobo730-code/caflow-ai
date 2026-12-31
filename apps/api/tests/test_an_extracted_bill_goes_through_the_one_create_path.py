@@ -57,6 +57,8 @@ from core.ist_clock import ist_today
 from models.invoices import BillFromDocumentIn
 from models.parties import VendorIn
 import tests.test_receivables_and_payables_resolve_a_party_of_the_same_client as H
+from services.purchase_bills import bill_creation
+from services.purchase_bills import bill_from_papers
 
 CALLER = H.CALLER
 FIRM = H.FIRM
@@ -87,7 +89,7 @@ def _extract(**over):
 
 
 def _make(pb, **over):
-    return pb.create_bill_from_document(
+    return bill_from_papers.create_bill_from_document(
         BillFromDocumentIn(client_id="CLI-A", extracted_data=_extract(**over)), CALLER)
 
 
@@ -222,7 +224,7 @@ def test_an_ordinary_bill_is_not_marked_ai_extracted(env):
     from models.invoices import PurchaseBillIn, PurchaseBillLineIn
     pb, _ve, db = env
     vend = next(v for v in db.rows("vendors") if v.get("gstin") == "27CCCCC2222C1Z8")
-    out = pb.create_purchase_bill(PurchaseBillIn(
+    out = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI-A", vendor_id=vend["id"], bill_date="2026-06-01",
         bill_no="TYPED-1",
         lines=[PurchaseBillLineIn(description="x", rate_paise=1_00_000,

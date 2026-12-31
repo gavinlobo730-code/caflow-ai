@@ -19,6 +19,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pr
+from services.payroll import attendance_sheet
+from tests import seams
 import tests.e2e_harness as harness
 from models.payroll import DeclarationIn, DeclarationItemIn
 from tests.e2e_harness import FakeDB, wire_e2e
@@ -39,11 +41,11 @@ def world(monkeypatch):
     db.seed("payroll_employees", {"id": EMP, "firm_id": FIRM, "client_id": CLIENT, "name": "Asha"})
     db.seed("payroll_employees", {"id": OTHER_EMP, "firm_id": FIRM, "client_id": OTHER_CLIENT, "name": "Bala"})
     wire_e2e(monkeypatch, db, [pr])
-    monkeypatch.setattr(pr, "_db", lambda: db)
-    monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *a, **k: None)
-    monkeypatch.setattr(pr, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     logged: list = []
-    monkeypatch.setattr(pr.timeline_service, "log", lambda *a, **k: logged.append((a, k)))
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: logged.append((a, k)))
     db.logged = logged
     return db
 
@@ -152,10 +154,10 @@ def test_the_door_hands_the_function_the_routers_own_server_client_and_never_the
     monkeypatch.setattr(sc, "get_supabase", TheRequestsOwn)
     monkeypatch.setattr(dbp, "request_db", TheRequestsOwn)
     monkeypatch.setattr(dbp, "_configured", lambda: True)
-    monkeypatch.setattr(pr, "_db", dbp.service_db)          # the router's own binding, as it is in production
-    monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *a, **k: None)
-    monkeypatch.setattr(pr, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
-    monkeypatch.setattr(pr.timeline_service, "log", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "_db", dbp.service_db)          # the router's own binding, as it is in production
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: None)
     out = pr.upsert_declaration(_body(), current_user=USER)
     assert out["success"] is True and len(server.rows("payroll_it_declarations")) == 1
 

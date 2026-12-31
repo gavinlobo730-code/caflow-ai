@@ -78,7 +78,7 @@ OBLIGATION_TYPE = "ESI_DEPOSIT"
 RETRACT_AND_RECORD = ("Retract this entry and record it again with the total that left the bank (a second entry for the same "
                       "month replaces the first and does not add to it), or mark the obligation filed from Compliance.")
 
-#: The run statuses whose slips are final (`routers/payroll._finalised_run_inputs`).
+#: The run statuses whose slips are final (`services/payroll/fund_returns._finalised_run_inputs`).
 FINAL_RUN_STATUSES = ("finalized", "paid")
 
 _MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",

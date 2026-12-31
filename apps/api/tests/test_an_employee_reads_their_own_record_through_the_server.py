@@ -24,7 +24,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-import routers.payroll as payroll_mod
+from tests import seams
 import routers.portal_employee as portal_mod
 from core.auth import get_jwt_user
 from core.portal_auth import get_current_portal_employee
@@ -45,7 +45,8 @@ ME_CTX = {
 @pytest.fixture
 def world(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    monkeypatch.setattr(portal_mod, "_db", lambda: db)
     monkeypatch.setattr(portal_mod, "ist_today", lambda: date(2026, 10, 25))
     for emp, firm, client, name in ((ME, FIRM, CLIENT, "Me"), (COLLEAGUE, FIRM, CLIENT, "Colleague"),
                                     (STRANGER, OTHER_FIRM, OTHER_CLIENT, "Stranger")):

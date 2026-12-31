@@ -181,8 +181,8 @@ def _module(dotted: str):
 ALIASES = [
     ("services.collections_service", "_db", "REQUEST"),            # was get_supabase()
     ("core.authz", "_db", "SERVICE"),                              # was get_service_supabase()
-    ("routers.banking", "_db", "REQUEST"),                          # env-guarded, request-scoped
-    ("routers.payroll", "_db", "SERVICE"),                          # env-guarded, privileged
+    ("services.banking.statement_desk", "_db", "REQUEST"),          # was routers.banking: env-guarded, request-scoped
+    ("services.payroll.run_builder", "_db", "SERVICE"),             # privileged (was routers.payroll)
     ("services.hub_service", "_db", "SERVICE"),                    # imported the getter at module level
     ("repositories.assignment_repository", "_db", "REQUEST"),
     ("domain.compliance_record_service", "_filing_db", "REQUEST"),

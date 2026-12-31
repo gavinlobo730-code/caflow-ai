@@ -446,7 +446,7 @@ def _generate_one(firm_id: str, template: dict, actor: dict,
             f"Enter the supplier's own bill number before receiving."),
     )
 
-    from routers.purchase_bills import create_purchase_bill
+    from services.purchase_bills.bill_creation import create_purchase_bill
     try:
         resp = create_purchase_bill(bill_in, actor)
     except Exception as refused:

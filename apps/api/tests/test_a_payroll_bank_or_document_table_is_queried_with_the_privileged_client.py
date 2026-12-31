@@ -45,6 +45,7 @@ import pytest
 
 from tests import _table_uses as tu
 from tests._sensitive_tables import SENSITIVE_RPCS, is_sensitive
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 
@@ -57,7 +58,8 @@ REQUEST_GETTERS = {"get_supabase", "request_db", "get_user_client", "get_request
 
 #: module -> why the shape check replaces the per-query check.
 WHOLLY_PRIVILEGED = {
-    "routers/payroll.py": "`_db = db_provider.service_db_or_none`, no request-scoped getter anywhere, every `db` assigned from `_db()`",
+    "routers/payroll.py": "`_db = db_provider.service_db`, no request-scoped getter anywhere, every `db` assigned from `_db()`; read with the modules of "
+                          "`services/payroll/`, which do its work and hand each other the client (`tests/seams.text`, POST-A-039)",
 }
 
 
@@ -286,8 +288,8 @@ def shape_problems(rel: str, source: str) -> list[str]:
 
 def _runtime_sources():
     for rel, text in tu.sources():
-        if not rel.startswith("scripts/"):
-            yield rel, text
+        if not rel.startswith(("scripts/", *(f"{package.replace('.', '/')}/" for package in seams.PACKAGES.values()))):
+            yield rel, seams.text(API / rel) if rel.startswith("routers/") else text
 
 
 def test_every_query_on_a_payroll_bank_or_document_table_starts_at_the_privileged_client():
@@ -310,14 +312,14 @@ def test_every_query_on_a_payroll_bank_or_document_table_starts_at_the_privilege
 
 def test_the_wholly_privileged_modules_keep_their_shape():
     for rel, why in WHOLLY_PRIVILEGED.items():
-        problems = shape_problems(rel, (API / rel).read_text(encoding="utf-8"))
+        problems = shape_problems(rel, seams.text(API / rel))
         assert not problems, f"{rel} is exempt because of {why}, and: {problems}"
 
 
 def test_the_exemption_list_names_a_module_that_still_queries_a_sensitive_table():
     """An exemption nothing needs is a hole nobody is looking at."""
     for rel in WHOLLY_PRIVILEGED:
-        text = (API / rel).read_text(encoding="utf-8")
+        text = seams.text(API / rel)
         assert any(f'"{t}"' in text for t in ("payroll_runs", "payroll_slips", "payroll_employees")), rel
 
 
@@ -404,6 +406,6 @@ def test_the_shape_check_names_each_way_a_wholly_privileged_module_could_stop_be
 
 @pytest.mark.parametrize("rel", sorted(WHOLLY_PRIVILEGED))
 def test_the_exempt_module_is_read_by_the_shape_check_and_not_by_the_per_query_one(rel):
-    text = (API / rel).read_text(encoding="utf-8")
+    text = seams.text(API / rel)
     assert violations(rel, text) == []
     assert violations("services/not_exempt.py", text), "the same source in a module that is not exempt must be flagged"

@@ -109,11 +109,11 @@ def test_save_gstr1_propagates_locked_period_rejection(client, monkeypatch):
     of the service module) — some other test in the suite reloads
     services.period_validation_service, which would otherwise leave a
     monkeypatch on the stale pre-reload singleton the router never calls."""
-    import routers.gst_workspace as gw
+    from services.gst_workspace import annual_desk
 
     def _locked(firm_id, date_str):
         raise HTTPException(status_code=422, detail="Financial year 2025-26 is locked for posting.")
-    monkeypatch.setattr(gw.period_validation_service, "validate_posting_date", _locked)
+    monkeypatch.setattr(annual_desk.period_validation_service, "validate_posting_date", _locked)
 
     resp = client.post("/api/gst-workspace/gstr1", json={
         "client_id": _CLIENT_ID, "period": "042025", "gstin": "27AABCU9603R1ZN",
@@ -124,11 +124,11 @@ def test_save_gstr1_propagates_locked_period_rejection(client, monkeypatch):
 
 def test_save_gstr3b_propagates_locked_period_rejection(client, monkeypatch):
     """Same task #97 fix, applied to GSTR-3B (CGST §39)."""
-    import routers.gst_workspace as gw
+    from services.gst_workspace import annual_desk
 
     def _locked(firm_id, date_str):
         raise HTTPException(status_code=422, detail="Financial year 2025-26 is locked for posting.")
-    monkeypatch.setattr(gw.period_validation_service, "validate_posting_date", _locked)
+    monkeypatch.setattr(annual_desk.period_validation_service, "validate_posting_date", _locked)
 
     resp = client.post("/api/gst-workspace/gstr3b", json={
         "client_id": _CLIENT_ID, "period": "042025", "gstin": "27AABCU9603R1ZN",

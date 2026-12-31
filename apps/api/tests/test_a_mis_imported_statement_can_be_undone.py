@@ -18,6 +18,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.banking as bank
+from tests import seams
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-A"
@@ -109,7 +110,7 @@ def test_the_whole_statement_and_every_line_reach_the_audit_log(monkeypatch):
     wire_e2e(monkeypatch, db, [bank])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
     logged = {}
-    monkeypatch.setattr(bank, "log_event",
+    seams.put(monkeypatch, "banking", "log_event",
                         lambda *a, **k: logged.update({"args": a, "kw": k}))
     db.seed("clients", {"id": "CLI", "firm_id": FIRM})
     stmt = db.seed("bank_statements", {"firm_id": FIRM, "client_id": "CLI",
@@ -142,7 +143,7 @@ def test_an_unassigned_caller_cannot_reach_it(monkeypatch):
 
     def _refuse(user, client_id, *, detail="Not found"):
         raise HTTPException(status_code=404, detail=detail)
-    monkeypatch.setattr(bank, "assert_client_access", _refuse)
+    seams.put(monkeypatch, "banking", "assert_client_access", _refuse)
 
     with pytest.raises(HTTPException) as exc:
         bank.delete_statement(stmt_id, CALLER)

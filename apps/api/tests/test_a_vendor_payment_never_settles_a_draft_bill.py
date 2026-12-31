@@ -20,6 +20,7 @@ from fastapi import HTTPException
 from models.parties import VendorIn
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-R227-4"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -45,7 +46,7 @@ def _setup(monkeypatch):
 
 
 def _draft_bill(pb, vendor_id, bill_no="BILL-DRAFT-1", **kwargs):
-    return pb.create_purchase_bill(PurchaseBillIn(
+    return bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vendor_id, bill_date="2026-04-01", bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Supplies", hsn_sac="9982",
                                   quantity=1, rate_paise=100000, gst_rate_percent=18.0)],

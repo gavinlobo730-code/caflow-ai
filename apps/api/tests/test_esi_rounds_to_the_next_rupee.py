@@ -30,7 +30,7 @@ import math
 
 import pytest
 
-from routers.payroll import _compute_esi, _esi_share_paise
+from services.payroll.contributions import _compute_esi, _esi_share_paise
 
 FY = "2026-27"
 

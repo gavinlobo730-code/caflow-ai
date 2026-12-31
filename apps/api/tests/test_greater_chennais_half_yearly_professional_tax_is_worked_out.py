@@ -21,6 +21,7 @@ from pathlib import Path
 import pytest
 
 import routers.payroll as payroll
+from services.payroll import run_builder, run_release, slip_engine
 from domain import compliance_engine as ce
 from domain.payroll import employee_import as imp
 from domain.payroll import greater_chennai as gc
@@ -137,8 +138,8 @@ def test_tamil_nadu_alone_does_not_say_whose_tax_it_is():
     assert unsaid.is_gap and "Say on the employee" in unsaid.note and elsewhere.is_gap and "that council's notice" in elsewhere.note
     assert not inside.is_gap
     for body in (None, "elsewhere"):
-        assert payroll._compute_slip(_emp(pt_local_body=body), fy="2026-27", pt_month=8, pt_on=AUG)["pt_paise"] == 0
-    assert payroll._compute_slip(_emp(), fy="2026-27", pt_month=8, pt_on=AUG, chennai=_position(stated_paise=80_000_00))["pt_paise"] == 1250_00
+        assert slip_engine._compute_slip(_emp(pt_local_body=body), fy="2026-27", pt_month=8, pt_on=AUG)["pt_paise"] == 0
+    assert slip_engine._compute_slip(_emp(), fy="2026-27", pt_month=8, pt_on=AUG, chennai=_position(stated_paise=80_000_00))["pt_paise"] == 1250_00
 
 
 def test_the_form_and_the_file_record_the_place_and_an_income_with_its_year():
@@ -253,7 +254,7 @@ def test_no_pay_in_august_moves_the_tax_to_the_next_pay_drawn_and_it_is_taken_on
 def _run(monkeypatch, db, month):
     wire_e2e(monkeypatch, db, [payroll])
     db.seed("payroll_runs", {"id": "RUN", "firm_id": FIRM, "client_id": CLIENT, "month": month, "status": "draft"})
-    done = payroll._compute_and_store_slips(db, FIRM, CLIENT, month, "RUN")
+    done = run_builder._compute_and_store_slips(db, FIRM, CLIENT, month, "RUN")
     return {s["employee_id"]: s["pt_paise"] for s in db.rows("payroll_slips") if s["run_id"] == "RUN"}, done
 
 
@@ -270,9 +271,9 @@ def test_the_release_asks_again_and_names_a_payslip_that_no_longer_agrees(monkey
     db = _db()
     _run(monkeypatch, db, "2026-08")
     run = {"id": "RUN", "client_id": CLIENT, "month": "2026-08"}
-    assert not [g for g in payroll._release_gaps(db, FIRM, run) if "Chennai" in g]
+    assert not [g for g in run_release._release_gaps(db, FIRM, run) if "Chennai" in g]
     db.rows("payroll_employees")[0].update(pt_half_yearly_income_paise=80_000_00, pt_half_yearly_income_fy="2025-26")
-    [said] = [g for g in payroll._release_gaps(db, FIRM, run) if "Chennai" in g]
+    [said] = [g for g in run_release._release_gaps(db, FIRM, run) if "Chennai" in g]
     assert "takes ₹930.00" in said and "works out to ₹1,250.00" in said and "Recompute" in said
 
 

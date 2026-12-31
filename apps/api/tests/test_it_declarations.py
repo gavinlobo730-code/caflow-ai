@@ -10,10 +10,7 @@ import pytest
 
 from domain.payroll import declarations as D
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
-from routers.payroll import (
-    _monthly_tds, _months_remaining_for_spread, _verified_only_from_month,
-    PROOF_CUTOFF_MONTH_OF_FY,
-)
+from services.payroll.slip_engine import _monthly_tds, _months_remaining_for_spread, _verified_only_from_month, PROOF_CUTOFF_MONTH_OF_FY
 
 FY = "2025-26"
 
@@ -376,7 +373,8 @@ def test_a_mid_year_joiner_is_projected_over_the_months_they_will_work():
     ₹12,00,000 in the year and owes nothing after the §16(ia) deduction and the
     §87A rebate, had ₹1,46,250 withheld.
     """
-    from routers.payroll import _months_employed_in_fy, _compute_slip
+    from services.payroll.slip_inputs import _months_employed_in_fy
+    from services.payroll.slip_engine import _compute_slip
 
     assert _months_employed_in_fy("2025-10-01", "2025-26") == 6
     assert _months_employed_in_fy("2025-04-01", "2025-26") == 12
@@ -400,7 +398,7 @@ def test_what_is_already_paid_this_year_is_a_fact_not_a_projection():
     """The estimate is what HAS been paid plus what is still to come, so a
     mid-year raise is picked up for the remaining months without rewriting the
     months already paid."""
-    from routers.payroll import _compute_slip
+    from services.payroll.slip_engine import _compute_slip
     emp = {"id": "e", "basic_paise": 3_00_000 * 100, "hra_percent": 0,
            "da_percent": 0, "pf_applicable": False, "esi_applicable": False,
            "pt_applicable": False}

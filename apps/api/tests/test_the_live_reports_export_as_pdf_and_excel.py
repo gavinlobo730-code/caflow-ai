@@ -617,7 +617,7 @@ def test_no_rupee_sign_reaches_a_page_or_a_sheet_cell_as_text():
 # ── 5. NO REPORT IS READ A SECOND WAY ────────────────────────────────────────
 
 def _called_names(path: Path) -> set[str]:
-    return {n.func.attr for n in ast.walk(ast.parse(path.read_text()))
+    return {n.func.attr for n in ast.walk(ast.parse(seams.text(path)))
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
 
 
@@ -659,7 +659,7 @@ def test_the_pdf_service_is_named_so_the_one_style_guards_scan_it():
     """`test_one_pdf_style_and_every_document_shares_it` and the two-page guard
     find PDF services by glob; a renderer outside the glob is a palette nobody
     checks."""
-    names = {p.name for p in (API / "services").glob("*_pdf_service.py")}
+    names = {p.name for p in (API / "services").rglob("*_pdf_service.py")}
     assert "report_pdf_service.py" in names
 
 
@@ -670,6 +670,7 @@ from fastapi.testclient import TestClient              # noqa: E402
 
 import routers.report_exports as door                  # noqa: E402
 from core.auth import get_current_user                 # noqa: E402
+from tests import seams
 
 ITS_CLIENTS = {FIRM: [CLIENT]}
 
@@ -958,7 +959,7 @@ def test_no_screen_builds_a_report_workbook_in_the_browser_any_more():
     for rel in ("app/clients/[id]/reports/trend/page.tsx", "components/reports/ExportAndShare.tsx",
                 "components/accounting/BudgetVsActuals.tsx", "components/accounting/ScheduleIIIStatements.tsx",
                 "components/tax/Msme43bh.tsx", "components/tax/AisReview.tsx"):
-        src = (WEB / rel).read_text()
+        src = seams.text(WEB / rel)
         assert "buildWorkbook" not in src and 'import("xlsx")' not in src, f"{rel} still builds a workbook in the browser"
 
 
@@ -1015,7 +1016,7 @@ def test_the_two_working_routes_ask_their_screens_permissions():
     import ast as _ast
     for rel, func, perm in (("routers/income_tax.py", "msme_section_43bh_export", '"income_tax", "compute"'),
                             ("routers/ais.py", "export_statement", '"income_tax", "read"')):
-        src = (API / rel).read_text()
+        src = seams.text(API / rel)
         fn = next(n for n in _ast.walk(_ast.parse(src)) if isinstance(n, _ast.FunctionDef) and n.name == func)
         body = _ast.get_source_segment(src, fn)
         assert f"rbac({perm})" in body and "assert_client_access(current_user, client_id)" in body

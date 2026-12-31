@@ -23,7 +23,7 @@ export const group = "compliance-answers";
 /** What the MCA doors say when their body fails (routers/mca_workspace.py): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 /** What an MCA door says when its write fails in a way nobody anticipated: `_could_not` in routers/mca_workspace.py, naming the door's own action (POST-A-392). */
 const MCA_COULD_NOT_SENTENCE = (action) => `Could not ${action}. The cause has been logged; please try again, and report it if it keeps failing.`;
-/** What the GST doors say when their body fails (routers/gst_workspace.py): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
+/** What the GST doors say when their body fails (services/gst_workspace): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 const GST_COULD_NOT_SENTENCE = "Unable to complete GST operation. Please try again.";
 /** What the TDS doors say for a failure nobody anticipated (routers/tds_workspace.py `_could_not`): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 const TDS_COULD_NOT_STATUS_SENTENCE = "Could not update the TDS return status. The cause has been logged; please try again, and report it if it keeps failing.";

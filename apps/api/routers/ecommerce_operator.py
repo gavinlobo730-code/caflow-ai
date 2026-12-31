@@ -1,7 +1,7 @@
 """What an e-commerce operator's sellers supplied through it (GST-25, GSTR-8).
 
 WRITES ARE `gst.compute` (the tier every recording endpoint in
-`routers/gst_workspace.py` — the ITC register reversal/reclaim, for instance —
+`services/gst_workspace` — the ITC register reversal/reclaim, for instance —
 already uses; there is no `gst.write` action), READS `gst.read`. Nothing here
 transmits anything to any portal; `services.gst_return_service
 .gstr8_statement` is the only reader that turns these rows into a statement.

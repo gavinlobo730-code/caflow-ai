@@ -11,7 +11,7 @@ Locked product decisions (do not revisit):
      after CA review via the existing manual send flow.
 
 This service owns NO GST / journal / ledger / statement / reminder logic. It
-calls the EXISTING invoice engine (routers.sales_invoices.create_invoice) so a
+calls the EXISTING invoice engine (services/sales_invoices/invoice_creation.create_invoice) so a
 generated invoice is byte-for-byte an ordinary draft (GST, numbering, FY-lock
 all reused). It is kept separate from billing_service (the practice's own fee
 billing); the two only share cadence-style helper code.
@@ -403,9 +403,9 @@ def _generate_one(firm_id: str, template: dict, actor: dict, occurrence_iso: str
 
     # REUSE the existing invoice engine — identical to a manually created invoice
     # (GST, FY-lock). It creates the invoice as a DRAFT; we never issue.
-    from routers.sales_invoices import create_invoice
+    from services.sales_invoices import invoice_creation
     try:
-        resp = create_invoice(inv_in, actor)
+        resp = invoice_creation.create_invoice(data=inv_in, current_user=actor)
     except Exception as refused:
         # Kept in the template's history, where the screen sends a person to look; the next run that succeeds writes over it.
         _record_run(firm_id, template["id"], occurrence_iso, None, "failed", {"error": failure_sentence(refused, action="make this draft")}, db)

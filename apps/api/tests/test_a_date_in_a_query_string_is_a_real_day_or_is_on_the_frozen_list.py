@@ -28,6 +28,7 @@ import ast
 import functools
 import re
 from pathlib import Path
+from tests import seams
 
 API = Path(__file__).resolve().parent.parent
 LIST = API / "tests" / "fixtures" / "bare_date_query_params.txt"
@@ -159,7 +160,7 @@ def scan() -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
         if rel.split("/")[0] in SKIP_DIRS:
             continue
         try:
-            b, j, m = scan_source(rel, path.read_text(encoding="utf-8"))
+            b, j, m = scan_source(rel, seams.text(path))
         except (SyntaxError, UnicodeDecodeError):
             continue
         bare |= b

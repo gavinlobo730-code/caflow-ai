@@ -84,7 +84,7 @@ test("the data layer declares the key on both shapes and carries it across", () 
 
 test("the coverage decides no status: the readiness test does not read it", () => {
   // The readiness test is the server's since POST-A-619 (12-12-2026, IST): its build-and-keep decides a GSTR-1's status.
-  const server = readFileSync(path.resolve(WEB, "..", "api", "routers", "gst_workspace.py"), "utf8");
+  const server = readFileSync(path.resolve(WEB, "..", "api", "services", "gst_workspace", "gstr1_desk.py"), "utf8");
   const ready = server.match(/ready = .*/);
   assert.ok(ready, "the readiness test was not found");
   assert.ok(!ready![0].includes("table_13_coverage"), "a sentence true of every return must not make every return a draft");

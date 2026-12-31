@@ -335,9 +335,10 @@ def _call(br, **kw):
 
 def test_the_endpoint_returns_the_standard_envelope(monkeypatch):
     import routers.banking as br
+    from tests import seams
     db = _db()
     _txn(db, "a", "2026-04-01", credit=10000)
-    monkeypatch.setattr(br, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     res = _call(br, bank_account_id="ba-1", client_id=CLIENT)
     assert res["success"] is True and res["error"] is None
     assert res["data"]["lines"][0]["balance_paise"] == 110000
@@ -346,10 +347,11 @@ def test_the_endpoint_returns_the_standard_envelope(monkeypatch):
 def test_the_endpoint_is_read_only(monkeypatch):
     """A register must not mutate anything — it is a view over the statement."""
     import routers.banking as br
+    from tests import seams
     db = _db()
     _txn(db, "a", "2026-04-01", credit=10000)
     before = [dict(r) for r in db.store["bank_transactions"]]
-    monkeypatch.setattr(br, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     _call(br, bank_account_id="ba-1")
     assert db.store["bank_transactions"] == before
 

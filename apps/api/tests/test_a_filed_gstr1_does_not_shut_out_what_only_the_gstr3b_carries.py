@@ -19,10 +19,13 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_edits
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_edits
 from services import gst_filing_record_service as filing
 from services import period_lock_service as lock
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 FIRM, CLIENT = "firm-1", "client-1"
@@ -31,10 +34,10 @@ USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test",
 
 #: (file, function) -> why no GSTR-1 reports what it writes. A path is added by naming the box of the GSTR-3B that carries it.
 ONLY_IN_GSTR3B = {
-    ("routers/purchase_bills.py", "_create_purchase_bill_core"): "Input tax credit, Table 4(A); tax payable on reverse charge, Table 3.1(d).",
-    ("routers/purchase_bills.py", "_assert_the_edited_days_are_open"): "The same bill, corrected or moved to another date.",
-    ("routers/purchase_bills.py", "_dated_for_the_books"): "Asks which day a bill made from a document can be booked on, before the door above asks it again.",
-    ("routers/purchase_bills.py", "receive_purchase_bill"): "The same bill, put on the books.",
+    ("services/purchase_bills/bill_creation.py", "_create_purchase_bill_core"): "Input tax credit, Table 4(A); tax payable on reverse charge, Table 3.1(d).",
+    ("services/purchase_bills/bill_dates.py", "_assert_the_edited_days_are_open"): "The same bill, corrected or moved to another date.",
+    ("services/purchase_bills/bill_dates.py", "_dated_for_the_books"): "Asks which day a bill made from a document can be booked on, before the door above asks it again.",
+    ("services/purchase_bills/bill_receipt.py", "receive_purchase_bill"): "The same bill, put on the books.",
     ("routers/purchase_credit_notes.py", "create_purchase_credit_note"): "More credit on a bill, Table 4(A).",
     ("routers/purchase_credit_notes.py", "update_purchase_credit_note"): "The same note, corrected or moved.",
     ("routers/purchase_credit_notes.py", "issue_purchase_credit_note"): "The same note, put on the books.",
@@ -57,7 +60,7 @@ ONLY_IN_GSTR3B = {
 def _callers() -> dict[tuple[str, str], list[str]]:
     """Every function that passes `only_in_gstr3b`, with the expression it passes."""
     found: dict[tuple[str, str], list[str]] = {}
-    for path in [*sorted((API / "routers").glob("*.py")), *sorted((API / "services").glob("*.py"))]:
+    for path in [*sorted((API / "routers").glob("*.py")), *sorted((API / "services").rglob("*.py"))]:
         text = path.read_text(encoding="utf-8")
         if path.name == "period_lock_service.py" or "only_in_gstr3b" not in text:
             continue
@@ -117,9 +120,9 @@ def test_a_bill_is_edited_and_an_invoice_is_refused_on_the_same_day(db):
     _filed(db, "GSTR-1", "2026-07-11")
     db.seed("purchase_bills", {"id": "B1", "firm_id": FIRM, "client_id": CLIENT, "status": "draft", "bill_date": "2026-06-15", "bill_no": "S-1"})
     db.seed("client_sales_invoices", {"id": "I1", "firm_id": FIRM, "client_id": CLIENT, "status": "draft", "invoice_date": "2026-06-15", "invoice_no": "INV-1"})
-    assert pb.update_purchase_bill("B1", pb.PurchaseBillUpdateIn(notes="checked"), current_user=USER)["success"] is True
+    assert pb.update_purchase_bill("B1", bill_edits.PurchaseBillUpdateIn(notes="checked"), current_user=USER)["success"] is True
     with pytest.raises(HTTPException) as e:
-        si.update_invoice("I1", si.SalesInvoiceUpdateIn(notes="checked"), current_user=USER)
+        si.update_invoice("I1", invoice_edits.SalesInvoiceUpdateIn(notes="checked"), current_user=USER)
     assert e.value.status_code == 422 and "GSTR-1" in e.value.detail
 
 
@@ -135,7 +138,7 @@ def test_every_path_that_asks_the_narrower_question_is_on_the_list_with_its_box(
                                   "services/manual_journal_service.py", "services/journal_posting_service.py", "services/voucher_import_service.py", "services/rcm_document_service.py",
                                   "services/fixed_asset_disposal_undo.py"])
 def test_an_outward_document_a_journal_and_a_numbered_document_keep_the_wider_lock(path):
-    text = (API / path).read_text(encoding="utf-8")
+    text = seams.text(API / path)
     assert "assert_open(" in text and "only_in_gstr3b" not in text, path
 
 

@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from domain.payroll import gratuity_provision as G
 from routers import payroll as P
+from tests import seams
 from routers import year_end as ye
 from routers import year_end_reviews as reviews
 from routers import year_end_gratuity as doors
@@ -104,9 +105,8 @@ def world(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P, doors, ye, reviews])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    for module in (P, doors):
-        monkeypatch.setattr(module, "_db", lambda: db)
-        monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, (P, doors), "_db", lambda: db)
+    seams.put(monkeypatch, (P, doors), "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     monkeypatch.setattr(service, "privileged_for", lambda _db: db)
     monkeypatch.setattr("core.db_provider.privileged_for", lambda _db: db)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)

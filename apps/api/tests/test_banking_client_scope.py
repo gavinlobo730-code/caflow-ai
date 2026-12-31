@@ -20,12 +20,13 @@ There are two things to prove and they need different tests:
      `test_every_row_addressed_banking_endpoint_asserts_client_scope` walks the
      REGISTERED ROUTES and fails for any new one that skips the guard.
 """
-import inspect
 
 import pytest
 from fastapi import HTTPException
 
 import routers.banking as rb
+from services.banking import bank_scope
+from tests import seams
 
 
 FIRM, CLIENT = "firm-1", "client-1"
@@ -72,7 +73,7 @@ def test_every_row_addressed_banking_endpoint_asserts_client_scope(path, method,
     """Source-level, deliberately: the point is to fail on the NEXT endpoint
     somebody adds, before it ever reaches a database. A runtime test would only
     cover the ones we thought to enumerate."""
-    src = inspect.getsource(endpoint)
+    src = seams.of(endpoint)
     guard = "_assert_txn_scope" if "{txn_id}" in path else "_assert_recon_scope"
     assert guard in src, (
         f"{method} {path} is addressed by a row id and never calls {guard}(). "
@@ -122,14 +123,14 @@ def deny(monkeypatch):
         asked.append((user.get("id"), client_id))
         raise HTTPException(status_code=404, detail=detail)
 
-    monkeypatch.setattr(rb, "assert_client_access", _deny)
+    seams.put(monkeypatch, "banking", "assert_client_access", _deny)
     return asked
 
 
 def test_a_transaction_outside_the_callers_book_is_refused(deny):
     db = _db_with("bank_transactions", "t1")
     with pytest.raises(HTTPException) as e:
-        rb._assert_txn_scope(db, USER, "t1")
+        bank_scope._assert_txn_scope(db, USER, "t1")
     assert e.value.status_code == 404          # not 403 — existence is not disclosed
     assert deny == [("u1", CLIENT)]
 
@@ -137,14 +138,14 @@ def test_a_transaction_outside_the_callers_book_is_refused(deny):
 def test_a_reconciliation_outside_the_callers_book_is_refused(deny):
     db = _db_with("bank_reconciliations", "r1")
     with pytest.raises(HTTPException) as e:
-        rb._assert_recon_scope(db, USER, "r1")
+        bank_scope._assert_recon_scope(db, USER, "r1")
     assert e.value.status_code == 404
     assert deny == [("u1", CLIENT)]
 
 
 def test_a_permitted_row_returns_its_client_id_so_callers_need_not_re_read():
     db = _db_with("bank_transactions", "t1")
-    assert rb._assert_txn_scope(db, USER, "t1") == CLIENT
+    assert bank_scope._assert_txn_scope(db, USER, "t1") == CLIENT
 
 
 def test_the_lookup_is_still_firm_scoped():
@@ -153,7 +154,7 @@ def test_the_lookup_is_still_firm_scoped():
     would otherwise sail through."""
     db = _db_with("bank_transactions", "t1", firm_id="firm-2")
     with pytest.raises(HTTPException) as e:
-        rb._assert_txn_scope(db, USER, "t1")
+        bank_scope._assert_txn_scope(db, USER, "t1")
     assert e.value.status_code == 404
     assert db.log == [("bank_transactions", {"id": "t1", "firm_id": FIRM})]
 
@@ -163,17 +164,17 @@ def test_a_row_that_does_not_exist_is_the_same_404_as_one_you_may_not_see():
     becomes an oracle for which transaction ids are real."""
     db = FakeDB({"bank_transactions": []})
     with pytest.raises(HTTPException) as missing:
-        rb._assert_txn_scope(db, USER, "nope")
+        bank_scope._assert_txn_scope(db, USER, "nope")
     denied_db = _db_with("bank_transactions", "t1", firm_id="firm-2")
     with pytest.raises(HTTPException) as hidden:
-        rb._assert_txn_scope(denied_db, USER, "t1")
+        bank_scope._assert_txn_scope(denied_db, USER, "t1")
     assert missing.value.status_code == hidden.value.status_code == 404
 
 
 def test_the_guard_reads_one_row_and_only_the_column_it_needs():
     """It runs ahead of every one of these endpoints, so it must stay cheap."""
     db = _db_with("bank_transactions", "t1")
-    rb._assert_txn_scope(db, USER, "t1")
+    bank_scope._assert_txn_scope(db, USER, "t1")
     assert len(db.log) == 1
 
 
@@ -188,8 +189,8 @@ def test_posting_refuses_before_it_can_write_a_journal(deny, monkeypatch):
             reached.append(a)
             return {}
 
-    monkeypatch.setattr(rb, "bank_entry_service", _Spy())
-    monkeypatch.setattr(rb, "_db", lambda: _db_with("bank_transactions", "t1"))
+    seams.put(monkeypatch, "banking", "bank_entry_service", _Spy())
+    seams.put(monkeypatch, "banking", "_db", lambda: _db_with("bank_transactions", "t1"))
     with pytest.raises(HTTPException) as e:
         rb.pass_entry("t1", None, current_user=USER)
 

@@ -15,7 +15,10 @@ import pytest
 
 from domain.payroll import opening_position as O
 from routers import payroll as P
+from services.payroll import attendance_sheet, contributions, run_builder, slip_engine, slip_gaps, slip_inputs
+from tests import seams
 from tests.e2e_harness import FakeDB as SharedDB
+from services.payroll import opening_figures
 
 ITS_CLIENTS = {"F1": ["C1"]}
 
@@ -99,8 +102,8 @@ def position(**over):
 
 def test_the_ytd_reads_the_position_for_a_run_on_or_after_the_first_month_only():
     db = _DB(payroll_runs=[], payroll_slips=[], payroll_opening_positions=[position()])
-    assert P._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-10", "2026-27") == {EMP: (120_000, 6, 6_000_000)}
-    assert P._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-09", "2026-27") == {}
+    assert slip_inputs._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-10", "2026-27") == {EMP: (120_000, 6, 6_000_000)}
+    assert slip_inputs._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-09", "2026-27") == {}
 
 
 def test_released_months_here_add_to_the_position():
@@ -108,7 +111,7 @@ def test_released_months_here_add_to_the_position():
     slips = [{"run_id": "r1", "employee_id": EMP, "tds_paise": 20_000, "gross_paise": 1_000_000}]
     db = _DB(payroll_runs=[{**r, "firm_id": FIRM, "client_id": CLIENT} for r in runs], payroll_slips=slips,
              payroll_opening_positions=[position()])
-    assert P._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-11", "2026-27") == {EMP: (140_000, 7, 7_000_000)}
+    assert slip_inputs._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-11", "2026-27") == {EMP: (140_000, 7, 7_000_000)}
 
 
 _SLIP_EMP = {"id": EMP, "name": "Asha", "basic_paise": 10_00_000, "hra_percent": 0, "da_percent": 0, "lta_paise": 0,
@@ -124,10 +127,10 @@ def _slip_through_the_run_path(db, monkeypatch, annual_tax=600_000):
     def fixed(**kw):
         seen["annual_salary"] = kw["projected_annual_salary_paise"]
         return annual_tax
-    monkeypatch.setattr(P.decl_domain, "withholding_tax_paise", fixed)
-    ytd = P._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-10", "2026-27")
+    monkeypatch.setattr(attendance_sheet.decl_domain, "withholding_tax_paise", fixed)
+    ytd = slip_inputs._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-10", "2026-27")
     tds, months, gross = ytd.get(EMP, (0, 0, 0))
-    slip = P._compute_slip(dict(_SLIP_EMP), None, fy="2026-27", pt_month=10, tds_already_deducted_paise=tds,
+    slip = slip_engine._compute_slip(dict(_SLIP_EMP), None, fy="2026-27", pt_month=10, tds_already_deducted_paise=tds,
                            months_already_paid=months, gross_already_paid_paise=gross)
     return slip, seen["annual_salary"]
 
@@ -154,7 +157,7 @@ def test_a_failed_position_read_leaves_the_ytd_as_it_was_and_does_not_fail_the_r
                 raise RuntimeError("down")
             return super().table(n)
     db = Boom(payroll_runs=[], payroll_slips=[])
-    assert P._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-10", "2026-27") == {}
+    assert slip_inputs._tds_already_deducted_this_fy(db, FIRM, CLIENT, "2026-10", "2026-27") == {}
 
 
 def test_esi_coverage_counts_an_explicit_yes_in_the_same_contribution_period_and_never_an_unknown():
@@ -163,9 +166,9 @@ def test_esi_coverage_counts_an_explicit_yes_in_the_same_contribution_period_and
     db = _DB(payroll_runs=[], payroll_slips=[], payroll_opening_positions=[yes, unknown])
     # ESI periods are Apr-Sep and Oct-Mar: a position starting in November (October behind it) covers a November and a
     # December run, and not a run before its first month.
-    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
-    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-12") == {EMP}
-    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-10") == set()
+    assert contributions._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
+    assert contributions._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-12") == {EMP}
+    assert contributions._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-10") == set()
 
 
 def test_a_yes_on_a_position_that_opens_its_esi_period_is_not_a_contribution():
@@ -173,8 +176,8 @@ def test_a_yes_on_a_position_that_opens_its_esi_period_is_not_a_contribution():
     October, so the Yes can only be about April to September, and continuation does not cross the period boundary."""
     db = _DB(payroll_runs=[], payroll_slips=[],
              payroll_opening_positions=[position(esi_contributed_earlier_in_period=True)])
-    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-10") == set()
-    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == set()
+    assert contributions._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-10") == set()
+    assert contributions._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == set()
 
 
 def test_a_failed_position_read_keeps_the_coverage_the_released_runs_establish():
@@ -187,7 +190,7 @@ def test_a_failed_position_read_keeps_the_coverage_the_released_runs_establish()
             return super().table(n)
     db = Boom(payroll_runs=[{"id": "r10", "month": "2026-10", "status": "finalized", "firm_id": FIRM, "client_id": CLIENT}],
               payroll_slips=[{"run_id": "r10", "employee_id": EMP, "esi_employee_paise": 15_000}])
-    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
+    assert contributions._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
 
 
 def test_somebody_whose_own_share_the_law_leaves_out_is_covered_by_the_employers():
@@ -196,13 +199,13 @@ def test_somebody_whose_own_share_the_law_leaves_out_is_covered_by_the_employers
     db = _DB(payroll_runs=[{"id": "r10", "month": "2026-10", "status": "finalized", "firm_id": FIRM, "client_id": CLIENT}],
              payroll_slips=[{"run_id": "r10", "employee_id": EMP, "esi_employee_paise": 0, "esi_employer_paise": 14_900},
                             {"run_id": "r10", "employee_id": "e2", "esi_employee_paise": 0, "esi_employer_paise": 0}])
-    assert P._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
+    assert contributions._members_contributing_earlier_this_period(db, FIRM, CLIENT, "2026-11") == {EMP}
 
 
 # ── the gap ───────────────────────────────────────────────────────────────────
 
 def test_an_employee_with_no_earlier_month_and_no_position_is_named():
-    gap = P._opening_position_gap({"id": EMP, "name": "Asha", "joining_date": "2020-01-01"}, "2026-10", "2026-27", {})
+    gap = slip_gaps._opening_position_gap({"id": EMP, "name": "Asha", "joining_date": "2020-01-01"}, "2026-10", "2026-27", {})
     assert len(gap) == 1 and "Asha" in gap[0] and "opening position" in gap[0]
 
 
@@ -223,32 +226,29 @@ def test_a_failed_read_is_named_as_one_and_never_as_nothing_on_file():
     runs = [{"id": "r10", "month": "2026-10", "status": "finalized", "firm_id": FIRM, "client_id": CLIENT}]
     slips = [{"run_id": "r10", "employee_id": EMP, "tds_paise": 20_000, "gross_paise": 1_000_000}]
     for broken in ("payroll_runs", "payroll_opening_positions"):
-        ytd = P._tds_already_deducted_this_fy(Boom(broken, payroll_runs=runs, payroll_slips=slips), FIRM, CLIENT, "2026-11",
+        ytd = slip_inputs._tds_already_deducted_this_fy(Boom(broken, payroll_runs=runs, payroll_slips=slips), FIRM, CLIENT, "2026-11",
                                               "2026-27")
-        gap = P._opening_position_gap(e, "2026-11", "2026-27", ytd)
+        gap = slip_gaps._opening_position_gap(e, "2026-11", "2026-27", ytd)
         assert len(gap) == 1 and "could not be read" in gap[0] and "no opening position is recorded" not in gap[0], (broken, gap)
         # April and a joiner of the month still have nothing to name.
-        assert P._opening_position_gap(e, "2026-04", "2026-27", ytd) == []
-        assert P._opening_position_gap({**e, "joining_date": "2026-11-02"}, "2026-11", "2026-27", ytd) == []
-    readable = P._tds_already_deducted_this_fy(_DB(payroll_runs=runs, payroll_slips=slips), FIRM, CLIENT, "2026-11", "2026-27")
-    assert P._opening_position_gap(e, "2026-11", "2026-27", readable) == []
+        assert slip_gaps._opening_position_gap(e, "2026-04", "2026-27", ytd) == []
+        assert slip_gaps._opening_position_gap({**e, "joining_date": "2026-11-02"}, "2026-11", "2026-27", ytd) == []
+    readable = slip_inputs._tds_already_deducted_this_fy(_DB(payroll_runs=runs, payroll_slips=slips), FIRM, CLIENT, "2026-11", "2026-27")
+    assert slip_gaps._opening_position_gap(e, "2026-11", "2026-27", readable) == []
 
 
 def test_no_gap_in_april_for_a_joiner_this_month_for_one_with_history_or_with_a_nil_position():
     e = {"id": EMP, "name": "Asha", "joining_date": "2020-01-01"}
-    assert P._opening_position_gap(e, "2026-04", "2026-27", {}) == []
-    assert P._opening_position_gap({**e, "joining_date": "2026-10-05"}, "2026-10", "2026-27", {}) == []
-    assert P._opening_position_gap(e, "2026-10", "2026-27", {EMP: (0, 0, 0)}) == []
-    assert P._opening_position_gap({**e, "joining_date": None}, "2026-10", "2026-27", {})   # unreadable: cannot be ruled out
+    assert slip_gaps._opening_position_gap(e, "2026-04", "2026-27", {}) == []
+    assert slip_gaps._opening_position_gap({**e, "joining_date": "2026-10-05"}, "2026-10", "2026-27", {}) == []
+    assert slip_gaps._opening_position_gap(e, "2026-10", "2026-27", {EMP: (0, 0, 0)}) == []
+    assert slip_gaps._opening_position_gap({**e, "joining_date": None}, "2026-10", "2026-27", {})   # unreadable: cannot be ruled out
 
 
 # ── a record, not a run ──────────────────────────────────────────────────────────────
 
 def test_the_module_and_its_endpoints_post_nothing():
-    src = (pathlib.Path(P.__file__).read_text())
-    start = src.index('@router.get("/opening-positions")')
-    end = src.index('@router.get("/one-time-earnings")')
-    block = src[start:end]
+    block = pathlib.Path(opening_figures.__file__).read_text(encoding="utf-8")
     assert not re.search(r"journal|_create_journal|payroll_slips\"\)\.(insert|update)", block)
     assert "payroll_slips" in block        # it READS slips, to refuse a month counted twice
 
@@ -273,7 +273,7 @@ def rel_db(monkeypatch):
     wire_e2e(monkeypatch, d, [P])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
     # The year's rate gap is held off so the release measured is the overlap rule alone.
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
     d.seed("clients", {"id": _REL_CLIENT, "firm_id": _REL_FIRM, "financial_year_start": "2026-04-01"})
     d.seed("client_payroll_settings", {"id": "cps", "firm_id": _REL_FIRM, "client_id": _REL_CLIENT, "payroll_enabled": True})
     for name in ("Salaries Expense", "Net Salary Payable", "PF Payable", "ESI Payable", "PT Payable", "TDS Payable - Salary"):
@@ -297,7 +297,7 @@ def rel_db(monkeypatch):
 
 
 def _rel_run(month):
-    out = P.create_run(P.PayrollRunIn(client_id=_REL_CLIENT, month=month), _REL_CALLER)
+    out = P.create_run(run_builder.PayrollRunIn(client_id=_REL_CLIENT, month=month), _REL_CALLER)
     assert out["success"] is True
     return out["data"]["id"]
 
@@ -328,7 +328,7 @@ def test_a_projected_month_inside_the_opening_position_carries_no_figure_of_its_
     from core.auth import get_current_user
     from tests.e2e_harness import FakeDB
     db = FakeDB()
-    monkeypatch.setattr(P, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     app = FastAPI()
     app.include_router(P.router)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test"}

@@ -21,6 +21,7 @@ from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentI
 from tests.e2e_harness import (
     FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id,
 )
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -53,7 +54,7 @@ def _pay(pp, amount_paise, *, on="2026-04-10", bill_id=None):
 
 
 def _bill(pb, taxable_paise, *, bill_no, on="2026-05-05", gst=0.0):
-    resp = pb.create_purchase_bill(PurchaseBillIn(
+    resp = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND", bill_date=on, bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Civil works",
                                   hsn_sac="9954", quantity=1, rate_paise=taxable_paise,

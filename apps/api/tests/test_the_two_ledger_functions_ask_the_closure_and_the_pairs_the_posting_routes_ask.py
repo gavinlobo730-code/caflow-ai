@@ -26,6 +26,7 @@ from fastapi import HTTPException
 
 from core.permissions import PERMISSIONS, ROLE_HIERARCHY
 from services import period_lock_service, receipt_service
+from tests import seams
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = next(p for p in (API_ROOT / "migrations").glob("533_a_posting_into_a_closed_year_is_refused_by_the_two_ledger_functions*.sql")
@@ -213,7 +214,7 @@ def _posting_modules() -> set[str]:
     mods: dict[str, str] = {}
     for base in ("services", "domain"):
         for path in (API_ROOT / base).rglob("*.py"):
-            mods[".".join(path.relative_to(API_ROOT).with_suffix("").parts)] = path.read_text()
+            mods[".".join(path.relative_to(API_ROOT).with_suffix("").parts)] = seams.text(path)
     first = {m for m, text in mods.items() if POSTING_PRIMITIVES.search(text)}
     return first | {m for m, text in mods.items() if _imports(ast.parse(text)) & first}
 
@@ -223,7 +224,7 @@ def test_every_router_that_reaches_a_posting_module_has_a_pair_the_database_admi
     posting = _posting_modules()
     reaching, unclassified = 0, []
     for path in sorted((API_ROOT / "routers").glob("*.py")):
-        text = path.read_text()
+        text = seams.text(path)
         tree = ast.parse(text)
         if not (POSTING_PRIMITIVES.search(text) or _imports(tree) & posting):
             continue
@@ -242,7 +243,7 @@ def test_every_router_that_reaches_a_posting_module_has_a_pair_the_database_admi
 
 def test_a_router_reviewed_as_posting_nothing_does_not_name_a_posting_primitive_itself():
     for name in REVIEWED_NOT_POSTING:
-        text = (API_ROOT / "routers" / f"{name}.py").read_text()
+        text = seams.text(API_ROOT / "routers" / f"{name}.py")
         assert not POSTING_PRIMITIVES.search(text), f"routers/{name}.py now names a posting primitive: review it again"
 
 
@@ -253,7 +254,7 @@ def test_the_posting_routers_this_audit_was_made_from_are_all_still_covered():
              "sales_invoices", "year_end_adjustments", "banking", "customers", "vendors"}
     union = {(r, a) for r, a, _ in _pairs()}
     for name in sorted(named):
-        pairs = _non_read_pairs(ast.parse((API_ROOT / "routers" / f"{name}.py").read_text()))
+        pairs = _non_read_pairs(ast.parse(seams.text(API_ROOT / "routers" / f"{name}.py")))
         assert pairs & union, name
 
 

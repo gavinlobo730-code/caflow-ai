@@ -197,8 +197,8 @@ def test_a_fee_invoice_with_no_wording_or_no_value_for_a_field_is_the_built_in_m
 
 
 def test_only_an_invoice_of_the_practice_itself_is_sent_in_the_practices_words():
-    import routers.sales_invoices as si
-    src = inspect.getsource(si._do_send_invoice)
+    from services.sales_invoices import invoice_mail
+    src = inspect.getsource(invoice_mail._do_send_invoice)
     fork = src[src.index('if supplier_row.get("is_internal"):'):]
     assert fork.index("send_fee_invoice_to_client") < fork.index("else:") < fork.index("send_invoice_to_customer")
 

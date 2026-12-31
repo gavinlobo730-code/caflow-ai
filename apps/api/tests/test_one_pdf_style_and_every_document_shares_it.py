@@ -39,7 +39,7 @@ TAILWIND = WEB / "tailwind.config.ts"
 
 #: Every service that renders a PDF with reportlab.
 PDF_SERVICES = sorted(
-    p for p in (API / "services").glob("*_pdf_service.py")
+    p for p in (API / "services").rglob("*_pdf_service.py")
 )
 
 #: Allowed to name a colour without going through the palette, each with its

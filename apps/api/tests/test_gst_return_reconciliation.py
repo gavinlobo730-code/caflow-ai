@@ -8,6 +8,7 @@ credit movement and its ITC == GL gst_input debit movement.
 
 import routers.sales_invoices as si
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.credit_notes as cn
 import routers.sales_debit_notes as sdn
 import routers.purchase_credit_notes as pcn
@@ -53,7 +54,7 @@ def _issue_invoice(db, no, taxable, cgst, sgst, igst=0, date="2025-06-10"):
 
 
 def _receive_bill(db, no, rate, date="2025-06-12", rcm=False):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date=date, bill_no=no,
         is_reverse_charge=rcm,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="mat", rate_paise=rate, quantity=1, gst_rate_percent=18.0)],

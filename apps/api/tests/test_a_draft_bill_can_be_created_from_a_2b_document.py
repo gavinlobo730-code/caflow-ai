@@ -31,7 +31,11 @@ from tests import _gstr2b_replaced
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
+from tests import seams
 import routers.purchase_bills as pb
+from models import purchase_bill_requests
+from services.purchase_bills import bill_creation, bill_from_papers
 from domain.gst import draft_bill_from_2b
 from domain.gst.gstr2b import parse_gstr2b
 from services import gst_2b_reconciliation_service as svc
@@ -189,20 +193,20 @@ def live(monkeypatch):
     def build(store):
         db = _DB(store)
         monkeypatch.setattr(sc, "get_supabase", lambda: db)
-        monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
-        monkeypatch.setattr(pb, "assert_client_access", lambda *_a, **_k: None)
-        monkeypatch.setattr(gw, "timeline_service", _Timeline())
-        monkeypatch.setattr(pb, "timeline_service", _Timeline())
-        monkeypatch.setattr(pb, "period_validation_service", _Open())
-        monkeypatch.setattr(pb.period_lock_service, "assert_open",
+        seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *_a, **_k: None)
+        seams.put(monkeypatch, "purchase_bills", "assert_client_access", lambda *_a, **_k: None)
+        seams.put(monkeypatch, "gst_workspace", "timeline_service", _Timeline())
+        seams.put(monkeypatch, "purchase_bills", "timeline_service", _Timeline())
+        seams.put(monkeypatch, "purchase_bills", "period_validation_service", _Open())
+        monkeypatch.setattr(bill_creation.period_lock_service, "assert_open",
                             lambda *_a, **_k: None)
-        monkeypatch.setattr(pb, "log_event", lambda *_a, **_k: None)
+        seams.put(monkeypatch, "purchase_bills", "log_event", lambda *_a, **_k: None)
         return db
     return build
 
 
 def _upload(raw):
-    return gw.upload_gstr2b(gw.GSTR2BUploadRequest(client_id=CLIENT, raw_data=raw), USER)
+    return gw.upload_gstr2b(gst_workspace_requests.GSTR2BUploadRequest(client_id=CLIENT, raw_data=raw), USER)
 
 
 def _draft(**over):
@@ -210,7 +214,7 @@ def _draft(**over):
                 document_type="invoice", supplier_gstin=SUPPLIER,
                 document_number=NUMBER)
     body.update(over)
-    return pb.create_bill_from_2b(pb.BillFrom2BIn(**body), USER)
+    return pb.create_bill_from_2b(purchase_bill_requests.BillFrom2BIn(**body), USER)
 
 
 def _setup(live, raw=None, **world):
@@ -503,7 +507,7 @@ def test_a_locked_period_refuses_the_draft_through_the_ordinary_bill_engine(live
     def locked(*_a, **_k):
         raise HTTPException(status_code=422, detail="April 2025's GSTR-3B has been filed.")
 
-    monkeypatch.setattr(pb.period_lock_service, "assert_open", locked)
+    monkeypatch.setattr(bill_creation.period_lock_service, "assert_open", locked)
     _refused(422, "GSTR-3B has been filed")
     assert store["purchase_bills"] == [], "the lock is the bill engine's, and it applies"
 
@@ -523,7 +527,7 @@ def test_a_row_of_another_firm_is_not_found(live):
 
 def test_the_request_names_the_document_and_never_an_amount():
     """A caller cannot draft a bill for a figure the portal never carried."""
-    assert set(pb.BillFrom2BIn.model_fields) == {
+    assert set(purchase_bill_requests.BillFrom2BIn.model_fields) == {
         "client_id", "period", "section", "document_type",
         "supplier_gstin", "document_number"}
 
@@ -539,7 +543,7 @@ def test_a_period_that_is_not_a_month_is_refused_at_the_door(live):
 
 def test_the_route_needs_the_accounting_write_permission_and_the_client_scope():
     import inspect
-    src = inspect.getsource(pb.create_bill_from_2b)
+    src = inspect.getsource(bill_from_papers.create_bill_from_2b)
     assert "assert_client_access(current_user, data.client_id)" in src
     dep = inspect.signature(pb.create_bill_from_2b).parameters["current_user"].default
     assert dep.dependency.__qualname__.startswith("rbac"), dep.dependency

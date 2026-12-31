@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-import routers.payroll as P
+from services.payroll import slip_engine
 from domain import compliance_engine as ce
 from domain.payroll import esic_mapped_ips, handoff, statutory
 
@@ -83,7 +83,7 @@ def test_no_payroll_screen_works_the_date_out_itself(page):
 def _slip(basic_paise: int, fy: str, month: int, *, days_present: int | None = None, **over):
     emp = {"id": "e1", "name": "Asha", "basic_paise": basic_paise, "hra_percent": 0, "da_percent": 0, "esi_applicable": True, **over}
     att = None if days_present is None else {"working_days": 26, "days_present": days_present, "lop_days": 26 - days_present}
-    return P._compute_slip(emp, att, fy=fy, pt_month=month)
+    return slip_engine._compute_slip(emp, att, fy=fy, pt_month=month)
 
 
 @pytest.mark.parametrize("fy, month", [("2025-26", 6), ("2025-26", 12), ("2026-27", 4)])

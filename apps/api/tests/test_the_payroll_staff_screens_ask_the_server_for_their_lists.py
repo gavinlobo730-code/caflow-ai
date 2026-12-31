@@ -24,6 +24,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import routers.payroll as pr
+from tests import seams
 from tests._capped_postgrest import DB_MAX_ROWS, CappedDB
 
 FIRM, OTHER_FIRM = "firm-001", "firm-002"
@@ -45,7 +46,7 @@ def _att(i, employee, *, month=8, year=2026, casual=0, sick=0, earned=0, firm=FI
 def wire(monkeypatch):
     def use(**tables):
         db = CappedDB(tables)
-        monkeypatch.setattr(pr, "_db", lambda: db)
+        seams.put(monkeypatch, "payroll", "_db", lambda: db)
         return db
     return use
 

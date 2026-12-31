@@ -25,6 +25,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pay
+from models import payroll_requests
+from tests import seams
 from services import statutory_remittance_service as svc
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -38,7 +40,7 @@ def world(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [pay])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(pay, "assert_client_access", lambda user, client_id: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda user, client_id: None)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "client_name": "Acme"})
     for aid, name in ((ESI_ACC, "ESI Payable"), (BANK_ACC, "Bank - Current")):
         db.seed("chart_of_accounts", {"id": aid, "firm_id": FIRM, "client_id": "CLI", "account_name": name, "account_type": "Liability",
@@ -109,7 +111,7 @@ def test_the_route_answers_a_refusal_as_a_422_with_the_sentence(world):
     r = remit(world)
     entry(world, "JE1", reversed_=True)
     with pytest.raises(HTTPException) as e:
-        pay.link_remittance_payment("CLI", r["id"], pay.RemittancePaymentIn(journal_entry_id="JE1"), CALLER)
+        pay.link_remittance_payment("CLI", r["id"], payroll_requests.RemittancePaymentIn(journal_entry_id="JE1"), CALLER)
     assert e.value.status_code == 422 and "was reversed" in e.value.detail
 
 
@@ -264,7 +266,7 @@ def test_a_link_changed_under_the_call_is_not_taken_back(world, monkeypatch):
 def test_linking_and_unlinking_are_audited_as_the_person_with_the_auth_id(world):
     r = remit(world)
     entry(world, "JE1")
-    pay.link_remittance_payment("CLI", r["id"], pay.RemittancePaymentIn(journal_entry_id="JE1"), CALLER)
+    pay.link_remittance_payment("CLI", r["id"], payroll_requests.RemittancePaymentIn(journal_entry_id="JE1"), CALLER)
     pay.unlink_remittance_payment("CLI", r["id"], CALLER)
     rows = [a for a in world.rows("audit_log") if a.get("entity_type") == "statutory_remittance"]
     assert [(a["metadata"]["change"], a["actor_id"], a["old_data"]["journal_entry_id"], a["new_data"]["journal_entry_id"]) for a in rows] == [
@@ -273,10 +275,9 @@ def test_linking_and_unlinking_are_audited_as_the_person_with_the_auth_id(world)
 
 
 def test_the_unlink_route_is_a_delete_at_the_payroll_write_tier_and_checks_the_client():
-    import inspect
     routes = [r for r in pay.router.routes if getattr(r, "path", "").endswith("/remittances/{remittance_id}/payment")]
     assert sorted(m for r in routes for m in r.methods) == ["DELETE", "PATCH"]
-    src = inspect.getsource(pay.unlink_remittance_payment)
+    src = seams.handler("payroll", "unlink_remittance_payment")
     assert 'rbac("payroll", "write")' in src and "assert_client_access(current_user, client_id)" in src
 
 

@@ -24,6 +24,8 @@ from __future__ import annotations
 import pytest
 
 import routers.payroll as pr
+from services.payroll import contributions, salary_statement, slip_engine, slip_inputs
+from tests import seams
 from domain.payroll import declarations as decl_domain
 
 FIRM = "firm-1"
@@ -72,7 +74,7 @@ class _DB:
 
 @pytest.fixture(autouse=True)
 def _allow_every_client(monkeypatch):
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -96,7 +98,7 @@ LOW_BASIC = dict(id="e1", client_id=CLIENT, firm_id=FIRM, name="Asha Kumar",
 
 def _position_rows(emp: dict, month: str, monkeypatch) -> list[dict]:
     db = _DB({"payroll_employees": [emp], "payroll_runs": [], "payroll_slips": []})
-    monkeypatch.setattr(pr, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     resp = pr.statutory_position(client_id=CLIENT, month=month, current_user=USER)
     assert resp["success"] is True
     return resp["data"]["rows"]
@@ -109,7 +111,7 @@ def test_the_projection_and_the_run_produce_the_same_pf(month, fy, pf_month,
     """A parity test, in the shape this repo already uses for cash flow and the
     Schedule III ageing: every field of the split, on both sides of the Labour
     Codes' commencement, through the two code paths that used to disagree."""
-    slip = pr._compute_slip(LOW_BASIC, fy=fy, pt_month=pf_month)
+    slip = slip_engine._compute_slip(LOW_BASIC, fy=fy, pt_month=pf_month)
     row = _position_rows(LOW_BASIC, month, monkeypatch)[0]
 
     for field in ("pf_employee_paise", "pf_employer_paise",
@@ -143,10 +145,10 @@ def test_gratuity_follows_the_codes_wages_as_the_pf_base_does(monkeypatch):
     """It was pinned to basic and DA until somebody decided otherwise; the Ministry's answers decided it (POST-C-132). Basic 10,000 and
     house rent 18,000: half of 28,000 is 14,000, so 4,000 of the house rent is wages. Eleven years and nine months count as twelve."""
     row = _position_rows(LOW_BASIC, "2026-12", monkeypatch)[0]
-    assert row["gratuity_wages_paise"] == 14_000_00 and row["gratuity_basis"] == pr.gratuity_domain.BASIS_CODE
+    assert row["gratuity_wages_paise"] == 14_000_00 and row["gratuity_basis"] == contributions.gratuity_domain.BASIS_CODE
     assert row["gratuity_payable_paise"] == 14_000_00 * 15 * 12 // 26
     before = _position_rows(LOW_BASIC, "2025-10", monkeypatch)[0]
-    assert before["gratuity_wages_paise"] == 10_000_00 and before["gratuity_basis"] == pr.gratuity_domain.BASIS_REPEALED_ACT
+    assert before["gratuity_wages_paise"] == 10_000_00 and before["gratuity_basis"] == contributions.gratuity_domain.BASIS_REPEALED_ACT
     assert before["gratuity_payable_paise"] == 10_000_00 * 15 * 11 // 26
 
 
@@ -196,7 +198,7 @@ def _annual_tax_for(months_employed: int) -> int:
     employed. It multiplied by twelve until 25-12-2026 (POST-A-876): the year's
     tax was right and half of it was never deducted from an October joiner.
     """
-    slip = pr._compute_slip(
+    slip = slip_engine._compute_slip(
         OCTOBER_JOINER, fy="2026-27", pt_month=10,
         declaration=_metro_renter(20_000_00, months_employed),
         months_employed_in_fy=months_employed)
@@ -207,7 +209,7 @@ def test_an_october_joiners_hra_is_annualised_over_the_months_they_work():
     """Six months of ₹1,00,000 basic and ₹50,000 HRA against ₹20,000 a month of
     metro rent. Treating the salary and the HRA as twelve months' worth costs
     the employee ₹12,480 of tax across the half-year they are employed."""
-    assert pr._months_employed_in_fy("2026-10-01", "2026-27") == 6
+    assert slip_inputs._months_employed_in_fy("2026-10-01", "2026-27") == 6
     assert _annual_tax_for(6) == 73_320_00
 
 
@@ -215,8 +217,8 @@ def test_a_whole_year_employee_is_completely_unaffected():
     """months_employed_in_fy is 12 for anyone employed from 1 April, and an
     unknown joining date also returns 12 — so the overwhelmingly common case
     computes exactly as it did."""
-    assert pr._months_employed_in_fy("2020-04-01", "2026-27") == 12
-    assert pr._months_employed_in_fy(None, "2026-27") == 12
+    assert slip_inputs._months_employed_in_fy("2020-04-01", "2026-27") == 12
+    assert slip_inputs._months_employed_in_fy(None, "2026-27") == 12
 
 
 def test_professional_tax_is_annualised_over_the_months_it_is_levied_in():
@@ -241,13 +243,13 @@ def test_professional_tax_is_annualised_over_the_months_it_is_levied_in():
         captured.update(kwargs)
         return 0
 
-    original = pr._monthly_tds
+    original = slip_engine._monthly_tds
     try:
-        pr._monthly_tds = _spy                        # type: ignore[assignment]
-        slip = pr._compute_slip(emp, fy="2026-27", pt_month=10,
+        slip_engine._monthly_tds = _spy                        # type: ignore[assignment]
+        slip = slip_engine._compute_slip(emp, fy="2026-27", pt_month=10,
                                 months_employed_in_fy=6)
     finally:
-        pr._monthly_tds = original                    # type: ignore[assignment]
+        slip_engine._monthly_tds = original                    # type: ignore[assignment]
 
     assert slip["pt_paise"] == 200_00, "October is an ordinary month at the top tier"
     assert captured["professional_tax_paise"] == 300_00 + 200_00 * 5
@@ -262,8 +264,8 @@ def test_professional_tax_is_annualised_over_the_months_it_is_levied_in():
 def test_someone_whose_joining_date_falls_after_this_year_gets_no_relief():
     """months_employed_in_fy is 0 there, the projected salary is nothing, and a
     relief against nothing is nothing — not a negative multiplier."""
-    assert pr._months_employed_in_fy("2027-06-01", "2026-27") == 0
-    slip = pr._compute_slip(OCTOBER_JOINER, fy="2026-27", pt_month=10,
+    assert slip_inputs._months_employed_in_fy("2027-06-01", "2026-27") == 0
+    slip = slip_engine._compute_slip(OCTOBER_JOINER, fy="2026-27", pt_month=10,
                             declaration=_metro_renter(20_000_00, 6),
                             months_employed_in_fy=0)
     assert slip["tds_paise"] == 0
@@ -294,7 +296,7 @@ def test_a_declarations_read_failure_does_not_become_a_500(monkeypatch):
     undefined name inside it turned the graceful path into the only path that
     fails — and only on a real failure, which is why it survived."""
     db = _DB(EXCEPTION_TABLES, raise_on="payroll_it_declarations")
-    monkeypatch.setattr(pr, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
 
     resp = pr.payroll_employee_exceptions(financial_year="2026-27",
                                           current_user=USER)
@@ -307,7 +309,7 @@ def test_a_declarations_read_failure_does_not_become_a_500(monkeypatch):
 
 def test_the_same_call_succeeds_when_the_table_reads_normally(monkeypatch):
     """The control: nothing about the fix depends on the read failing."""
-    monkeypatch.setattr(pr, "_db", lambda: _DB(EXCEPTION_TABLES))
+    seams.put(monkeypatch, "payroll", "_db", lambda: _DB(EXCEPTION_TABLES))
     resp = pr.payroll_employee_exceptions(financial_year="2026-27",
                                           current_user=USER)
     assert resp["success"] is True
@@ -325,14 +327,14 @@ def test_the_annexure_endpoint_passes_both_standard_deductions(monkeypatch):
     from domain.income_tax.statutory_rates import rates_for
 
     captured: dict = {}
-    real = pr.build_annexure_ii
+    real = salary_statement.build_annexure_ii
 
     def _spy(**kwargs):
         captured.update(kwargs)
         return real(**kwargs)
 
-    monkeypatch.setattr(pr, "_db", lambda: _DB({}))
-    monkeypatch.setattr(pr, "build_annexure_ii", _spy)
+    seams.put(monkeypatch, "payroll", "_db", lambda: _DB({}))
+    seams.put(monkeypatch, "payroll", "build_annexure_ii", _spy)
 
     pr.form_24q_annexure_ii(client_id=CLIENT, financial_year="2026-27",
                             current_user=USER)

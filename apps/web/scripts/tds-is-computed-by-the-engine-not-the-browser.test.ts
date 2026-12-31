@@ -63,7 +63,7 @@ const RATE_HOLDERS: Record<string, string> = {};
 test("the §192 browser estimator is gone, and stays gone", () => {
   assert.equal(fs.existsSync(path.join(WEB, "lib/services/payrollTdsEstimate.ts")), false,
     "lib/services/payrollTdsEstimate.ts is back — §192 is computed in " +
-    "routers/payroll.py::_compute_slip and served by /api/payroll/tds-projection");
+    "services/payroll/slip_engine.py::_compute_slip and served by /api/payroll/tds-projection");
   assert.equal("lib/services/payrollTdsEstimate.ts" in RATE_HOLDERS, false,
     "the allowlist may only shrink");
 });

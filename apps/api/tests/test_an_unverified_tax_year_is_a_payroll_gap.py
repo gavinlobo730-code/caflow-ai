@@ -19,6 +19,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll_mod
+from services.payroll import run_builder, run_release, slip_gaps
+from tests import seams
 from domain.income_tax import statutory_rates as sr
 from tests._an_unverified_year import an_unverified_2026_27
 from tests.e2e_harness import FakeDB, wire_e2e
@@ -74,7 +76,7 @@ def _attend(db, month: str):
 def _draft(db, month: str) -> dict:
     _attend(db, month)
     out = payroll_mod.create_run(
-        payroll_mod.PayrollRunIn(client_id="CLI", month=month), CALLER)
+        run_builder.PayrollRunIn(client_id="CLI", month=month), CALLER)
     assert out["success"] is True
     return out["data"]
 
@@ -133,7 +135,7 @@ def test_a_written_reason_releases_it_and_the_gap_is_on_the_log(db):
     fy = UNVERIFIED[0]
     run = _draft(db, _first_month_of(fy))
     out = payroll_mod.finalize_run(run["id"], CALLER,
-                                   payroll_mod.ReleaseIn(override_reason=REASON))
+                                   run_release.ReleaseIn(override_reason=REASON))
     assert out["success"] is True
     [row] = [t for t in db.rows("payroll_run_transitions") if t["run_id"] == run["id"]]
     assert row["override_reason"] == REASON
@@ -155,7 +157,7 @@ def test_verifying_the_year_clears_the_gap_without_touching_the_run(db, monkeypa
     run = _draft(db, _first_month_of(fy))
     with pytest.raises(HTTPException):
         payroll_mod.finalize_run(run["id"], CALLER)
-    monkeypatch.setattr(payroll_mod, "income_tax_rate_gap", lambda _fy: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda _fy: None)
     assert payroll_mod.finalize_run(run["id"], CALLER)["success"] is True
 
 
@@ -164,10 +166,10 @@ def test_verifying_the_year_clears_the_gap_without_touching_the_run(db, monkeypa
 def test_the_sentence_is_the_registrys_own_under_a_prefix_saying_what_rests_on_it():
     from domain.income_tax.statutory_rates import fy_rate_gap
     fy = UNVERIFIED[0]
-    [line] = payroll_mod._withholding_rate_gap(fy)
+    [line] = slip_gaps._withholding_rate_gap(fy)
     assert fy_rate_gap(fy) in line
     assert "Income tax withheld under" in line and "nobody has confirmed" in line
 
 
 def test_a_verified_year_adds_nothing():
-    assert payroll_mod._withholding_rate_gap(VERIFIED) == []
+    assert slip_gaps._withholding_rate_gap(VERIFIED) == []

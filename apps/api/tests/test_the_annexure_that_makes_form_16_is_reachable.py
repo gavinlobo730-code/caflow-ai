@@ -34,6 +34,8 @@ from domain.payroll.annexure2 import (
     AnnexureII, AnnexureIIRow, annexure_columns, to_csv,
 )
 import routers.payroll as pay
+from services.payroll import salary_statement
+from tests import seams
 
 ITS_CLIENTS = {"F1": ["C1"]}
 
@@ -129,9 +131,8 @@ def test_an_empty_year_has_a_header_and_no_total():
 def test_both_endpoints_read_the_same_assembler():
     """Not "they agree" — the same function. Two assemblies would be two
     answers, and this is the document Form 16 is built from."""
-    import inspect
-    for fn in (pay.form_24q_annexure_ii, pay.form_24q_annexure_ii_csv):
-        assert "_assemble_annexure_ii(" in inspect.getsource(fn), fn.__name__
+    for name in ("form_24q_annexure_ii", "form_24q_annexure_ii_csv"):
+        assert "_assemble_annexure_ii(" in seams.handler("payroll", name), name
 
 
 def test_the_csv_endpoint_is_mounted_and_scoped():
@@ -141,16 +142,16 @@ def test_the_csv_endpoint_is_mounted_and_scoped():
     # The client is named and checked in the assembler, which is where both
     # endpoints reach the database from.
     import inspect
-    src = inspect.getsource(pay._assemble_annexure_ii)
+    src = inspect.getsource(salary_statement._assemble_annexure_ii)
     assert "assert_client_access(current_user, client_id)" in src
 
 
 def test_nothing_here_issues_a_form_16():
     """The refusal is the point. There is no Part B generator and there must
     not be one — CBDT Notification 09/2019."""
-    src = open(pay.__file__).read()
+    src = seams.source("payroll")
     assert "build_form_16" not in src
-    assert not hasattr(pay, "generate_form_16")
+    assert not [m for m in seams.modules("payroll") if hasattr(m, "generate_form_16")]
 
 
 # ───────────────────────── through the endpoint ─────────────────────────

@@ -1382,7 +1382,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 />
                 {/* NO TDS RATE INPUT (PUR-06).
                     The field was collected here, shown in the vendor list, and
-                    read by nothing: routers/purchase_bills.py resolves the rate
+                    read by nothing: services/purchase_bills resolves the rate
                     from the SECTION through the FY registry and never looks at
                     vendors.tds_rate_bps. A CA with a §197 lower-deduction
                     certificate could type 1%, see "1.0%" in the list, and have

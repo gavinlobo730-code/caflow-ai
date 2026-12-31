@@ -12,22 +12,24 @@ the revaluation and the FX report answered an empty list on any error and so ski
 from __future__ import annotations
 
 import ast
-import inspect
 import pathlib
 
 import pytest
 from fastapi import HTTPException
 
 import routers.banking as bank
+from tests import seams
 import routers.bills_of_entry as boe_router
 import routers.credit_notes as credit_notes
 import routers.cwip as cwip_router
 import routers.debit_notes as debit_notes
 import routers.fixed_assets as fa
 import routers.purchase_bills as pb
+from models import purchase_bill_requests
 import routers.purchase_credit_notes as purchase_credit_notes
 import routers.sales_debit_notes as sales_debit_notes
 import routers.sales_invoices as sales_invoices
+from services.sales_invoices import invoice_edits
 from models.accounting import FixedAssetIn
 from services import itc_register_service as itc
 from services import landed_cost_service as lcs
@@ -179,7 +181,7 @@ def bills(monkeypatch):
 
 
 def test_a_charge_cannot_be_recorded_under_one_client_against_anothers_bill(bills):
-    body = pb.LandedCostIn(client_id=A, description="Freight", amount_paise=1_000_00)
+    body = purchase_bill_requests.LandedCostIn(client_id=A, description="Freight", amount_paise=1_000_00)
     with pytest.raises(HTTPException) as e:
         pb.add_landed_cost("bill-b", body, USER)
     assert (e.value.status_code, e.value.detail) == (404, "Purchase bill bill-b not found")
@@ -191,7 +193,7 @@ def test_a_charge_cannot_be_recorded_under_one_client_against_anothers_bill(bill
 def test_a_charge_cannot_be_removed_under_one_client_from_anothers_bill(bills):
     """The delete door asks what the add door asks (POST-A-008): the charge is removed with the privileged client under the client the
     caller named, so that client must be the bill's own."""
-    body = pb.LandedCostIn(client_id=A, description="Freight", amount_paise=1_000_00)
+    body = purchase_bill_requests.LandedCostIn(client_id=A, description="Freight", amount_paise=1_000_00)
     charge = pb.add_landed_cost("bill-a", body, USER)["data"]
     with pytest.raises(HTTPException) as e:
         pb.delete_landed_cost("bill-a", charge["id"], B, USER)
@@ -203,12 +205,12 @@ def test_a_charge_cannot_be_removed_under_one_client_from_anothers_bill(bills):
 
 def test_a_bills_landed_cost_basis_override_is_the_bills_own_clients(bills):
     with pytest.raises(HTTPException) as e:
-        pb.put_landed_cost_basis(pb.LandedCostBasisIn(client_id=A, bill_id="bill-b", basis="value"), USER)
+        pb.put_landed_cost_basis(purchase_bill_requests.LandedCostBasisIn(client_id=A, bill_id="bill-b", basis="value"), USER)
     assert e.value.status_code == 404
     with pytest.raises(HTTPException) as e:
-        pb.put_landed_cost_basis(pb.LandedCostBasisIn(client_id=A, bill_id="no-such-bill", basis="value"), USER)
+        pb.put_landed_cost_basis(purchase_bill_requests.LandedCostBasisIn(client_id=A, bill_id="no-such-bill", basis="value"), USER)
     assert e.value.status_code == 404, "an invented bill was answered as a success that changed nothing"
-    assert pb.put_landed_cost_basis(pb.LandedCostBasisIn(client_id=A, bill_id="bill-a", basis="value"), USER)["success"] is True
+    assert pb.put_landed_cost_basis(purchase_bill_requests.LandedCostBasisIn(client_id=A, bill_id="bill-a", basis="value"), USER)["success"] is True
     assert {r["id"]: r.get("landed_cost_basis") for r in bills.rows("purchase_bills")} == {"bill-a": "value", "bill-b": None}
 
 
@@ -320,7 +322,7 @@ def test_a_challan_cannot_be_re_pointed_at_a_sibling_clients_invoice():
 def _lines_of(fn, predicate) -> list[int]:
     """The source lines (inside `fn`) of every call that `predicate(called_name, call_node)` accepts."""
     out = []
-    for node in ast.walk(ast.parse(inspect.getsource(fn))):
+    for node in ast.walk(ast.parse(seams.of(fn))):
         if isinstance(node, ast.Call):
             called = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", None)
             if called and predicate(called, node):
@@ -421,10 +423,10 @@ def rule_world(monkeypatch):
     db.seed("bank_transactions", {"id": "TXN-1", "firm_id": FIRM, "client_id": A, "posted_by_rule_id": "RULE-1", "transaction_date": "2026-04-10"})
     wire_e2e(monkeypatch, db, [bank])
     wrapped = _CountFails(db)
-    monkeypatch.setattr(bank, "_db", lambda: wrapped)
-    monkeypatch.setattr(bank, "privileged_for", lambda d: d)
+    seams.put(monkeypatch, "banking", "_db", lambda: wrapped)
+    seams.put(monkeypatch, "banking", "privileged_for", lambda d: d)
     seen = []
-    monkeypatch.setattr(bank, "log_event", lambda *a, **k: seen.append(k))
+    seams.put(monkeypatch, "banking", "log_event", lambda *a, **k: seen.append(k))
     return db, seen
 
 
@@ -446,7 +448,7 @@ def test_someone_who_may_delete_it_whatever_the_count_is_not_held_up_and_the_ans
 
 def test_a_count_that_can_be_read_still_decides_as_before(rule_world, monkeypatch):
     db, _ = rule_world
-    monkeypatch.setattr(bank, "_db", lambda: _CountFails(db, fails=False))
+    seams.put(monkeypatch, "banking", "_db", lambda: _CountFails(db, fails=False))
     with pytest.raises(HTTPException) as e:
         bank.delete_rule("RULE-1", EXEC)
     assert e.value.status_code == 403 and "1 bank line " in e.value.detail
@@ -515,7 +517,7 @@ def test_a_draft_invoice_cannot_be_re_pointed_at_a_sibling_clients_customer(monk
     db = _world()
     db.rows("client_sales_invoices")[0].update({"status": "draft", "invoice_date": "2026-04-01", "customer_id": "customer-a"})
     wire_e2e(monkeypatch, db, [sales_invoices])
-    body = sales_invoices.SalesInvoiceUpdateIn
+    body = invoice_edits.SalesInvoiceUpdateIn
     with pytest.raises(HTTPException) as e:
         sales_invoices.update_invoice("invoice-a", body(customer_id="customer-b"), USER)
     assert (e.value.status_code, e.value.detail) == (404, "That customer was not found.")
@@ -610,7 +612,7 @@ class _NoCount:
 
 def test_a_count_response_without_a_count_is_unknown_and_not_zero(rule_world, monkeypatch):
     db, _ = rule_world
-    monkeypatch.setattr(bank, "_db", lambda: _NoCount(db))
+    seams.put(monkeypatch, "banking", "_db", lambda: _NoCount(db))
     with pytest.raises(HTTPException) as e:
         bank.delete_rule("RULE-1", EXEC)
     assert e.value.status_code == 503 and [r["id"] for r in db.rows("bank_matching_rules")] == ["RULE-1"]

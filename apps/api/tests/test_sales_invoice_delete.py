@@ -15,6 +15,7 @@ import pytest
 from fastapi import HTTPException
 
 from routers import sales_invoices
+from tests import seams
 
 
 # ---------------------------------------------------------------------------
@@ -90,8 +91,7 @@ def fake_db(monkeypatch):
 
     monkeypatch.setattr("core.supabase_client.get_supabase",
                         lambda: _FakeDB(recorder, holder["controller"]))
-    monkeypatch.setattr(
-        sales_invoices, "log_event",
+    seams.put(monkeypatch, "sales_invoices", "log_event",
         lambda *a, **k: audit.append({"args": a, "kwargs": k}),
     )
     return recorder, holder, audit

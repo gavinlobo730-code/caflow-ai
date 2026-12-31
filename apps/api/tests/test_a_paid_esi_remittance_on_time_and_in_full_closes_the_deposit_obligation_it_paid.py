@@ -30,6 +30,9 @@ from datetime import date
 import pytest
 
 import routers.payroll as payroll
+from models import payroll_requests
+from services.payroll import fund_returns
+from tests import seams
 from repositories.compliance_records_repository import compliance_records_repo
 from services import esi_deposit_closes_obligation as closes
 from services.esi_deposit_closes_obligation import Decision, decide
@@ -330,9 +333,9 @@ def door(world, monkeypatch):
     db = _db()
     GRANTS.clear()
     GRANTS.update({("compliance", "write"): True, ("payroll", "read"): True})
-    monkeypatch.setattr(payroll, "_db", lambda: db)
-    monkeypatch.setattr(payroll, "assert_client_access", lambda user, client_id: None)
-    monkeypatch.setattr(payroll.remittances, "record", lambda db, **kw: _remittance(
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda user, client_id: None)
+    monkeypatch.setattr(fund_returns.remittances, "record", lambda db, **kw: _remittance(
         amount=kw["amount_paise"], paid_on=kw["paid_on"], status=kw["status"], challan=kw["challan_number"], month=kw["wage_month"]))
     monkeypatch.setattr("core.permissions.can_user", lambda user, resource, action: GRANTS.get((resource, action), False))
     return db
@@ -342,7 +345,7 @@ def _body(**kw):
     base = dict(scheme="esic", wage_month=MONTH, status="paid", submitted_on="2026-07-09", paid_on="2026-07-10",
                 challan_number="CH-77", amount_paise=OWED)
     base.update(kw)
-    return payroll.RemittanceIn(**base)
+    return payroll_requests.RemittanceIn(**base)
 
 
 def test_recording_the_remittance_answers_the_row_and_what_became_of_the_obligation(door):

@@ -58,7 +58,7 @@ class PurchaseTransaction:
     is_reverse_charge: bool
     # CGST Act §17(5): the portion of cgst/sgst/igst/cess_paise above that is
     # BLOCKED input tax credit (CA-flagged at the purchase-bill-line level —
-    # see routers/purchase_bills.py._compute_bill_lines_and_totals). Always
+    # see services/purchase_bills/bill_figures.py._compute_bill_lines_and_totals). Always
     # <= the corresponding *_paise field. Defaulted so existing call sites
     # (no §17(5) lines) are unaffected.
     ineligible_igst_paise: int = 0

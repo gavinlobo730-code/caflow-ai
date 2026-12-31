@@ -33,6 +33,8 @@ from __future__ import annotations
 
 
 import routers.payroll as pr
+from services.payroll import pay_revisions, slip_engine, statutory_standing
+from tests import seams
 from tests.payroll_create_path import create_path_source
 from tests.test_payroll_reports_what_it_deducted import (   # noqa: F401
     CLIENT, FIRM, LOW_BASIC, USER, _DB, _allow_every_client,
@@ -52,7 +54,7 @@ REVISION = {"employee_id": "e1", "firm_id": FIRM, "client_id": CLIENT,
 def _position(revisions, monkeypatch, month=MONTH, emp=None):
     db = _DB({"payroll_employees": [emp or LOW_BASIC], "payroll_runs": [],
               "payroll_slips": [], "payroll_salary_revisions": revisions})
-    monkeypatch.setattr(pr, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     resp = pr.statutory_position(client_id=CLIENT, month=month, current_user=USER)
     assert resp["success"] is True
     return resp["data"]["rows"][0]
@@ -72,8 +74,8 @@ def test_the_projection_and_the_run_agree_on_the_revised_pay(monkeypatch):
     """The parity that matters: the figure the screen shows and the figure the
     run will deduct are the same figure, computed on the same employee."""
     revised = _position([REVISION], monkeypatch)
-    merged = pr._pay_in_force(dict(LOW_BASIC), {"e1": REVISION})
-    slip = pr._compute_slip(merged, fy="2026-27", pt_month=12)
+    merged = pay_revisions._pay_in_force(dict(LOW_BASIC), {"e1": REVISION})
+    slip = slip_engine._compute_slip(merged, fy="2026-27", pt_month=12)
     assert revised["pf_employee_paise"] == slip["pf_employee_paise"]
     assert revised["gross_paise"] == slip["gross_paise"]
 
@@ -91,7 +93,7 @@ def test_the_merge_replaces_only_what_a_revision_carries():
     """A revision records PAY. PF applicability, EPS eligibility, the PT state
     and the joining date are facts about the employment and stay on the
     master — substituting the revision for the row would drop them."""
-    merged = pr._pay_in_force(dict(LOW_BASIC), {"e1": REVISION})
+    merged = pay_revisions._pay_in_force(dict(LOW_BASIC), {"e1": REVISION})
     assert merged["basic_paise"] == 20_000_00
     assert merged["pf_applicable"] is True
     assert merged["eps_eligible"] is True
@@ -102,21 +104,21 @@ def test_the_merge_replaces_only_what_a_revision_carries():
 def test_a_component_the_revision_omits_keeps_the_masters_value():
     partial = {"employee_id": "e1", "effective_from": "2026-12-01",
                "basic_paise": 20_000_00}
-    merged = pr._pay_in_force(dict(LOW_BASIC), {"e1": partial})
+    merged = pay_revisions._pay_in_force(dict(LOW_BASIC), {"e1": partial})
     assert merged["basic_paise"] == 20_000_00
     assert merged["hra_percent"] == LOW_BASIC["hra_percent"]
 
 
 def test_an_employee_with_no_revision_is_untouched():
     row = dict(LOW_BASIC)
-    assert pr._pay_in_force(row, {}) == row
+    assert pay_revisions._pay_in_force(row, {}) == row
 
 
 def test_the_revisable_set_is_pay_and_nothing_else():
     """Pinned, because the harm runs the other way too: adding a column here
     that a revision does not actually record would let one blank field on the
     revisions form wipe a fact off the master for that month."""
-    assert pr._REVISABLE_COMPONENTS == (
+    assert pay_revisions._REVISABLE_COMPONENTS == (
         "basic_paise", "hra_percent", "da_percent", "lta_paise",
         "medical_paise", "special_allowance_paise", "other_allowances_paise",
     )
@@ -131,7 +133,7 @@ def test_both_readers_go_through_the_one_merge():
     # The CREATE PATH for the run (PAY-21 split it in two), and the one
     # function for the projection.
     for name, src in (("create_run", create_path_source()),
-                      ("statutory_position", inspect.getsource(pr.statutory_position))):
+                      ("statutory_position", inspect.getsource(statutory_standing.statutory_position))):
         assert "_pay_in_force(" in src, (
             f"{name} must merge the month's revision through the shared "
             f"helper — the run and the projection have to describe one employee")

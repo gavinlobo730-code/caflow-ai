@@ -60,7 +60,7 @@ def test_no_pdf_service_groups_money_in_threes():
     comma applied to a name that says rupees or paise."""
     WESTERN = re.compile(r"\{[^{}]*\b(?:rupees?|paise|amount|total)\w*[^{}]*:,[^{}]*\}", re.I)
     offenders = []
-    for p in sorted((API / "services").glob("*pdf*.py")):
+    for p in sorted((API / "services").rglob("*pdf*.py")):
         for m in WESTERN.finditer(_code(p)):
             offenders.append(f"{p.name}: {m.group(0)}")
     assert not offenders, (

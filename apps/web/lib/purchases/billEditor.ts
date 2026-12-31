@@ -5,7 +5,7 @@
  *
  * GST math reuses dnLineGst (debitNoteGst.ts) rather than re-deriving it —
  * that function already mirrors the backend's floor-based
- * `_compute_line_gst` (routers/purchase_bills.py) exactly. A bill's round-off
+ * `_compute_line_gst` (services/purchase_bills) exactly. A bill's round-off
  * is the supplier's own and not a rule (POST-A-948), so nothing here works one
  * out: lib/purchases/printedFigures.ts holds what the person typed and the
  * server's preview says what it comes to.
@@ -228,7 +228,7 @@ export function previewBillTotals(lines: PurchaseBillLine[], isInterstate: boole
 // could read the numbers as settled when the head was a default.
 //
 // The default is not the browser's invention: `_resolve_vendor_and_interstate`
-// in routers/purchase_bills.py books the bill intra-state whenever either
+// in services/purchase_bills books the bill intra-state whenever either
 // side's state is unknown (`vendor_state and client_state and …`), so the
 // figures ARE what the save will write. What was wrong was the sentence. It
 // now says which side is unknown and what that means.

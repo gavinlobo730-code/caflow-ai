@@ -1033,7 +1033,7 @@ def test_the_chains_that_rested_on_a_gate_in_a_branch_are_cleared_by_something_e
         by_key.setdefault((ch.file, ch.function, ch.table), []).append(
             ch.scoped_by or ("listed" if (ch.file, ch.function, ch.table) in listed else ""))
     expected = {
-        ("routers/purchase_bills.py", "receive_purchase_bill", "call:journal_for_purchase_bill"),
+        ("services/purchase_bills/bill_receipt.py", "receive_purchase_bill", "call:journal_for_purchase_bill"),
         ("services/stock_count_service.py", "post_session", "call:resolve_costing_policy"),
     }
     for key in expected:

@@ -19,6 +19,7 @@ import pytest
 
 from core.auth import get_current_user
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 # A PDF WITH a text layer: bare "%PDF-1.4 fake bytes" has none, so it is a scan now and
@@ -193,19 +194,19 @@ def _bill(**over):
 
 def test_create_bill_persists_document_url(monkeypatch):
     _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill(document_url="FIRM-A/CLI/purchase_bill/xyz_invoice.pdf"), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(document_url="FIRM-A/CLI/purchase_bill/xyz_invoice.pdf"), CALLER)["data"]
     assert bill["document_url"] == "FIRM-A/CLI/purchase_bill/xyz_invoice.pdf"
 
 
 def test_create_bill_without_attachment_leaves_document_url_none(monkeypatch):
     _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
     assert bill.get("document_url") is None
 
 
 def test_document_url_endpoint_mints_fresh_signed_url(monkeypatch):
     _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill(document_url="FIRM-A/CLI/purchase_bill/xyz_invoice.pdf"), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(document_url="FIRM-A/CLI/purchase_bill/xyz_invoice.pdf"), CALLER)["data"]
 
     resp = pb.get_purchase_bill_document_url(bill["id"], CALLER)
     assert resp["success"] is True
@@ -214,7 +215,7 @@ def test_document_url_endpoint_mints_fresh_signed_url(monkeypatch):
 
 def test_document_url_endpoint_404s_when_nothing_attached(monkeypatch):
     _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
 
     with pytest.raises(HTTPException) as ei:
         pb.get_purchase_bill_document_url(bill["id"], CALLER)
@@ -232,7 +233,7 @@ def test_document_url_endpoint_firm_scoped(monkeypatch):
     """A different firm's caller must not be able to fetch this bill's
     attachment — same tenant-isolation rule as every other bill endpoint."""
     _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill(document_url="FIRM-A/CLI/purchase_bill/xyz_invoice.pdf"), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(document_url="FIRM-A/CLI/purchase_bill/xyz_invoice.pdf"), CALLER)["data"]
 
     other_firm_caller = {"firm_id": "FIRM-B", "auth_user_id": "u2", "email": "ca@firmb.test", "role": "Partner"}
     with pytest.raises(HTTPException) as ei:
@@ -245,7 +246,7 @@ def test_attachment_editable_post_receipt_as_soft_field(monkeypatch):
     still attach it — document_url is in _SOFT_BILL_UPDATE_FIELDS."""
     from models.invoices import PurchaseBillUpdateIn
     db = _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill(), CALLER)["data"]
 
     for row in db.rows("purchase_bills"):
         if row["id"] == bill["id"]:

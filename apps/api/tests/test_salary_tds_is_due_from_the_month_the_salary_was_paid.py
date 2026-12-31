@@ -167,6 +167,6 @@ def test_both_payroll_calendars_say_their_salary_date_assumes_payment_within_the
 def test_the_payment_and_the_reversal_both_redate_the_deposit():
     import inspect
 
-    import routers.payroll as rp
-    assert "_redate_the_salary_deposit(run, payment_date)" in inspect.getsource(rp.disburse_run)
-    assert "_redate_the_salary_deposit(run, None)" in inspect.getsource(rp._reverse_a_claimed_run)
+    from services.payroll import run_release
+    assert "_redate_the_salary_deposit(run, payment_date)" in inspect.getsource(run_release.disburse_run)
+    assert "_redate_the_salary_deposit(run, None)" in inspect.getsource(run_release._reverse_a_claimed_run)

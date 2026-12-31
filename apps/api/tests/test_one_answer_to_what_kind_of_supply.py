@@ -34,6 +34,7 @@ from domain.gst.treatment import (
     DEEMED_EXPORT, EXPORT_WITH_PAYMENT, EXPORT_WITHOUT_PAYMENT, REGULAR,
     SEZ_WITH_PAYMENT, SEZ_WITHOUT_PAYMENT, TREATMENTS, treatment_for_invoice,
 )
+from tests import seams
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
@@ -41,7 +42,7 @@ WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
 
 def _code(path: Path) -> str:
     """Comments and docstrings stripped — the prose below quotes the defect."""
-    src = path.read_text()
+    src = seams.text(path)
     src = re.sub(r"/\*[\s\S]*?\*/", "", src)
     src = re.sub(r"^\s*//.*$", "", src, flags=re.M)
     src = re.sub(r"#[^\n]*", "", src)

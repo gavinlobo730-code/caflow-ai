@@ -31,6 +31,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pr
+from services.payroll import payroll_scope
+from tests import seams
 import services.internal_client_service as ics
 from models.payroll import EmployeeIn
 
@@ -40,7 +42,7 @@ MANAGER = {"id": "u-m", "firm_id": FIRM, "role": "Manager", "auth_user_id": "a-m
 
 
 def _route_handlers():
-    tree = ast.parse(inspect.getsource(pr))
+    tree = ast.parse(seams.joined("payroll"))
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any("router." in ast.unparse(d) for d in node.decorator_list):
             yield node
@@ -70,8 +72,8 @@ def test_every_payroll_door_that_asks_the_per_client_switch_asks_the_practice_ch
 @pytest.fixture()
 def door(monkeypatch):
     """`POST /employees` with a database present and the two outer layers removed, so the door's own check is what answers."""
-    monkeypatch.setattr(pr, "_db", lambda: object())
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: object())
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: PRACTICE if firm_id == FIRM else None)
     reached = []
 
@@ -79,7 +81,7 @@ def door(monkeypatch):
         reached.append(client_id)
         raise RuntimeError("past the practice check")
 
-    monkeypatch.setattr(pr, "assert_payroll_enabled", next_step)
+    seams.put(monkeypatch, "payroll", "assert_payroll_enabled", next_step)
     return reached
 
 
@@ -126,16 +128,16 @@ def firm(monkeypatch):
         "payroll_employees": [_emp(1, A_CLIENT), _emp(2, A_CLIENT), _emp(3, THE_PRACTICE)],
         "attendance": [_att(1, "e000001"), _att(2, "e000002"), _att(3, "e000003")],
     })
-    monkeypatch.setattr(pr, "_db", lambda: db)
-    monkeypatch.setattr(pr, "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     return db
 
 
 def test_a_list_across_clients_leaves_the_practices_own_staff_out_even_for_a_partner(firm):
     rows = [{"client_id": A_CLIENT, "n": 1}, {"client_id": THE_PRACTICE, "n": 2}, {"client_id": None, "n": 3}, {"n": 4}]
-    kept = pr._the_firms_clients_only(PARTNER, rows)
+    kept = payroll_scope._the_firms_clients_only(PARTNER, rows)
     assert [r["n"] for r in kept] == [1, 3, 4], "a row of the practice is among the clients', or a firm-level row was dropped"
     roster = pr.list_employees(client_id=None, include_inactive=False, current_user=PARTNER)["data"]
     assert sorted(r["id"] for r in roster) == ["e000001", "e000002"]
@@ -256,12 +258,12 @@ def year(monkeypatch):
         "payroll_runs": [_run(1, A_CLIENT), _run(2, B_CLIENT), _run(3, THE_PRACTICE)],
         "payroll_slips": [_slip(1, "r1", "e1", "Asha"), _slip(2, "r2", "e2", "Bhaskar"), _slip(3, "r3", "e3", "A Colleague")],
     })
-    monkeypatch.setattr(pr, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     monkeypatch.setattr(prs, "privileged_for", lambda d: d)
-    monkeypatch.setattr(pr, "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
+    seams.put(monkeypatch, "payroll", "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
     # The assignment narrowing, stated: a Partner is firm-wide, the Manager is assigned to A_CLIENT alone.
-    monkeypatch.setattr(pr, "filter_by_client", lambda user, rows: rows if user["role"] == "Partner"
+    seams.put(monkeypatch, "payroll", "filter_by_client", lambda user, rows: rows if user["role"] == "Partner"
                         else [r for r in rows if r.get("client_id") == A_CLIENT])
     return db
 
@@ -282,7 +284,7 @@ def test_the_years_on_file_are_of_the_callers_clients(monkeypatch, year):
         seen["called_with"] = [r.get("client_id") for r in rows]
         return [r for r in rows if r.get("client_id") == A_CLIENT]
 
-    monkeypatch.setattr(pr, "filter_by_client", narrow_spy)
+    seams.put(monkeypatch, "payroll", "filter_by_client", narrow_spy)
     data = pr.get_year_end_summary(financial_year="2026-27", client_id=None, current_user=MANAGER)["data"]
     assert data["financial_years"] == ["2026-27"]
     assert seen["called_with"], "the list of years was not narrowed: the runs it is read from carry no client"
@@ -303,7 +305,7 @@ def test_a_stale_client_on_a_firm_wide_list_is_ignored_and_not_refused(firm, mon
     check is not even asked, so a bookmarked address naming a client the caller has lost does not 404 the whole sheet."""
     def refuse(*a, **k):
         raise AssertionError("the scope check was asked about an id that is not the practice")
-    monkeypatch.setattr(pr, "assert_client_access", refuse)
+    seams.put(monkeypatch, "payroll", "assert_client_access", refuse)
     board = pr.attendance_board(month="2026-08", client_id="not-a-client-of-anyone", current_user=MANAGER)["data"]
     assert sorted(e["id"] for e in board["employees"]) == ["e000001", "e000002"] and board["practice_client_id"] is None
 
@@ -329,10 +331,10 @@ def test_the_practices_own_payroll_page_reads_its_own_line(monkeypatch):
         "clients": [{"id": A_CLIENT, "firm_id": FIRM, "client_name": "A Client"},
                     {"id": THE_PRACTICE, "firm_id": FIRM, "client_name": "The Practice"}],
     })
-    monkeypatch.setattr(pr, "_db", lambda: db)
-    monkeypatch.setattr(pr, "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: THE_PRACTICE if firm_id == FIRM else None)
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     queue = pr.payroll_client_states(month="2026-08", current_user=PARTNER)["data"]["clients"]
     assert [c["client_id"] for c in queue] == [A_CLIENT], "the firm's queue lists the practice among its clients"
     own = pr.payroll_client_states(month="2026-08", client_id=THE_PRACTICE, current_user=PARTNER)["data"]["clients"]

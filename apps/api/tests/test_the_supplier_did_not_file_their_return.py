@@ -32,6 +32,7 @@ import pytest
 
 from domain.gst import rule_37a as rule
 from tests.e2e_harness import FakeDB as SharedDB
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
@@ -377,7 +378,7 @@ def test_the_endpoint_is_mounted_and_typed():
     import main
     paths = [r.path for r in main.app.routes if getattr(r, "path", "")]
     assert "/api/gst-workspace/itc/rule37a" in paths
-    src = (API / "routers" / "gst_workspace.py").read_text(encoding="utf-8")
+    src = seams.text(API / "routers" / "gst_workspace.py")
     block = src[src.index("def rule37a_supplier_not_filed"):]
     block = block[:block.index("@router")]
     assert "Annotated[FYLabel, Query(" in block

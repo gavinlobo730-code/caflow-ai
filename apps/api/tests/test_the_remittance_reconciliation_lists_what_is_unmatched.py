@@ -12,6 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pay
+from tests import seams
 from services import statutory_remittance_service as svc
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -152,7 +153,7 @@ def test_the_endpoint_goes_through_the_scope_helper(monkeypatch):
 
     def _refuse(user, client_id):
         raise HTTPException(status_code=404, detail="Not found")
-    monkeypatch.setattr(pay, "assert_client_access", _refuse)
+    seams.put(monkeypatch, "payroll", "assert_client_access", _refuse)
 
     with pytest.raises(HTTPException) as exc:
         pay.remittance_reconciliation("CLI", CALLER)
@@ -170,7 +171,7 @@ def test_no_remittance_crosses_a_firm_boundary(monkeypatch):
     with pytest.raises(HTTPException) as refused:
         pay.remittance_reconciliation("CLI", {**CALLER, "firm_id": "FIRM-B"})
     assert refused.value.status_code == 404
-    monkeypatch.setattr(pay, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     assert pay.remittance_reconciliation("CLI", {**CALLER, "firm_id": "FIRM-B"})["data"]["unmatched"] == []
 
 

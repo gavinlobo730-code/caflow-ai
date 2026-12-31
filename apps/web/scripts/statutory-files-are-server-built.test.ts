@@ -202,7 +202,7 @@ test("the CTC report reads the employer's cost rather than re-deriving it", () =
 });
 
 test("the CTC report says the admin charge it totals is not the challan", () => {
-  // The floor is a property of the ESTABLISHMENT (routers/payroll.py applies
+  // The floor is a property of the ESTABLISHMENT (services/payroll/ applies
   // `payroll_admin_charge` to the RUN), so a sum of member shares under-states
   // it — silently, by up to the floor. The CTC table legitimately shows each
   // employee's own share, which is their cost; what it may not do is let that

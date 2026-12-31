@@ -47,7 +47,7 @@ def _emp(**kw):
 
 
 def test_the_slip_charges_no_employer_share_in_a_relieved_month_and_keeps_the_employees():
-    from routers.payroll import _compute_slip
+    from services.payroll.slip_engine import _compute_slip
     relieved = _compute_slip(_emp(esi_disability_relief_from="2026-10-01"), fy="2026-27", pt_month=11)
     ordinary = _compute_slip(_emp(), fy="2026-27", pt_month=11)
     assert ordinary["esi_employer_paise"] > 0
@@ -56,18 +56,18 @@ def test_the_slip_charges_no_employer_share_in_a_relieved_month_and_keeps_the_em
 
 
 def test_a_month_before_the_start_is_charged_as_before():
-    from routers.payroll import _compute_slip
+    from services.payroll.slip_engine import _compute_slip
     before = _compute_slip(_emp(esi_disability_relief_from="2026-10-01"), fy="2026-27", pt_month=9)
     assert before["esi_employer_paise"] == _compute_slip(_emp(), fy="2026-27", pt_month=9)["esi_employer_paise"] > 0
 
 
 def test_the_run_names_the_end_of_the_three_years_once_for_an_insured_employee():
-    from routers import payroll
+    from services.payroll import contributions
     emps = [_emp(esi_disability_relief_from="2026-10-01"), _emp(id="E2", name="Not insured", esi_applicable=False,
                                                               esi_disability_relief_from="2026-10-01"), _emp(id="E3", name="Asha")]
-    (gap,) = payroll._esi_disability_gaps(emps, "2029-10")
+    (gap,) = contributions._esi_disability_gaps(emps, "2029-10")
     assert gap.startswith("Meera: ")
-    assert payroll._esi_disability_gaps(emps, "2029-09") == []
+    assert contributions._esi_disability_gaps(emps, "2029-09") == []
 
 
 def test_the_employee_models_take_the_date_and_an_edit_may_clear_it():

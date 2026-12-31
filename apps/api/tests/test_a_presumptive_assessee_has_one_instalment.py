@@ -172,20 +172,21 @@ def test_the_general_basis_names_the_other_limb():
 # ══════════════════════════════════════════════════════════════════════════════
 
 def test_the_compute_endpoint_carries_the_flag_and_names_the_limb():
-    import routers.income_tax as it
-    body = it.ComputeAdvanceTaxRequest(
+    from models import income_tax_requests
+    from services.income_tax import advance_tax_desk
+    body = income_tax_requests.ComputeAdvanceTaxRequest(
         fy=FY, estimated_tax_paise=LAKH,
-        installments=[it.AdvanceTaxInstallmentInput(
+        installments=[income_tax_requests.AdvanceTaxInstallmentInput(
             installment_number=4, paid_amount_paise=LAKH, paid_date=date(2026, 3, 15))],
         is_presumptive_44ad_44ada=True)
-    got = it._at_response(body.estimated_tax_paise, body.installments, body.fy,
+    got = advance_tax_desk._at_response(body.estimated_tax_paise, body.installments, body.fy,
                           is_presumptive_44ad_44ada=body.is_presumptive_44ad_44ada)
     assert got["total_interest_paise"] == 0
     assert got["section_ref"] == "Section 234C(1)(b)"
     assert got["is_presumptive_44ad_44ada"] is True
     assert len(got["installments"]) == 1
 
-    ordinary = it._at_response(body.estimated_tax_paise, body.installments, body.fy)
+    ordinary = advance_tax_desk._at_response(body.estimated_tax_paise, body.installments, body.fy)
     assert ordinary["total_interest_paise"] == 4_050_00
     assert ordinary["section_ref"] == "Section 234C(1)(a)"
 
@@ -193,8 +194,8 @@ def test_the_compute_endpoint_carries_the_flag_and_names_the_limb():
 def test_the_flag_defaults_to_the_general_schedule():
     """Nobody's interest changes because a field was added. The presumptive
     scheme is opted into, so the default has to be the other one."""
-    import routers.income_tax as it
-    assert it.ComputeAdvanceTaxRequest(
+    from models import income_tax_requests
+    assert income_tax_requests.ComputeAdvanceTaxRequest(
         fy=FY, estimated_tax_paise=LAKH).is_presumptive_44ad_44ada is False
     assert compute_234c_interest(FY, LAKH, []).is_presumptive_44ad_44ada is False
 
@@ -205,6 +206,7 @@ def test_the_save_endpoint_writes_one_row_and_clears_the_other_three(monkeypatch
     upsert alone would leave the §208 rows behind, where a real paid_date reads
     as a payment against a live obligation."""
     import routers.income_tax as it
+    from models import income_tax_requests
     from tests.e2e_harness import FakeDB, wire_e2e
 
     db = FakeDB()
@@ -214,12 +216,12 @@ def test_the_save_endpoint_writes_one_row_and_clears_the_other_three(monkeypatch
     caller = {"firm_id": "firm-1", "id": "u-1", "auth_user_id": "auth-1",
               "role": "Partner"}
 
-    general = it.SaveAdvanceTaxRequest(client_id="cli-1", fy=FY,
+    general = income_tax_requests.SaveAdvanceTaxRequest(client_id="cli-1", fy=FY,
                                        estimated_tax_paise=LAKH, installments=[])
     it.save_advance_tax(req=general, current_user=caller)
     assert sorted(r["installment_number"] for r in db.rows("advance_tax_payments")) == [1, 2, 3, 4]
 
-    presumptive = it.SaveAdvanceTaxRequest(client_id="cli-1", fy=FY,
+    presumptive = income_tax_requests.SaveAdvanceTaxRequest(client_id="cli-1", fy=FY,
                                            estimated_tax_paise=LAKH, installments=[],
                                            is_presumptive_44ad_44ada=True)
     it.save_advance_tax(req=presumptive, current_user=caller)

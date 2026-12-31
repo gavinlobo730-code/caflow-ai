@@ -202,7 +202,7 @@ export function PurchaseBillEditor({
   const [billNo, setBillNo] = useState(existing?.bill_no ?? "");
   const [ourReference, setOurReference] = useState(existing?.our_reference ?? "");
   // THE RULE 37BB PAPERWORK, WHICH THE PLATFORM ASKED FOR AND COULD NOT TAKE
-  // (TDS-25). Migration 311 added all three columns, `routers/purchase_bills.py`
+  // (TDS-25). Migration 311 added all three columns, `services/purchase_bills`
   // accepts them on create AND on the soft-update allowlist (they are filed
   // after the bill, so they must stay editable on a received one), and
   // `tds_register_service` raises a gap on every §195 bill whose
@@ -230,7 +230,7 @@ export function PurchaseBillEditor({
   const [printed, setPrinted] = useState(() => printedOnFile(existing));
   const [printedOpen, setPrintedOpen] = useState(() => printedOnFile(existing) !== NOTHING_PRINTED);
   // Once a bill is received/partially-paid/paid, the backend only accepts
-  // our_reference/notes/due_date/document_url on PATCH (routers/purchase_bills.py
+  // our_reference/notes/due_date/document_url on PATCH (services/purchase_bills
   // _SOFT_BILL_UPDATE_FIELDS) — bill_no/bill_date/lines are frozen; a correction
   // to those needs a Debit Note instead (CGST Act §34). Locking them here too
   // (not just server-side) means the CA never fills in a full edit only to have
@@ -584,7 +584,7 @@ export function PurchaseBillEditor({
 
   const validation = validateBillEditor({ vendorId, billDate, lines: linesRead, isForeign, exchangeRate });
   // What the save stores as the bill's INR total: each head converted at the typed rate and added, and under reverse charge
-  // the taxable value alone (routers/purchase_bills.py), through the save's own rule (lib/services/currencyPreview).
+  // the taxable value alone (services/purchase_bills), through the save's own rule (lib/services/currencyPreview).
   const baseTotal = isForeign
     ? baseTotalOfHeads(
         isReverseCharge
@@ -907,7 +907,7 @@ export function PurchaseBillEditor({
         // then the name, compared EXACTLY after trimming and lower-casing (it
         // said "fuzzy" here for a long time; it never was, and a near-miss
         // spelling is left for the CA to pick) — mirrors bill_from_document's
-        // own server-side matching (routers/purchase_bills.py). Previously this extraction
+        // own server-side matching (services/purchase_bills). Previously this extraction
         // path never attempted a vendor match at all, so the Vendor field
         // silently stayed empty even on a successful extraction.
         const gstin = ex.vendor_gstin?.trim().toUpperCase();
@@ -984,7 +984,7 @@ export function PurchaseBillEditor({
 
       if (isEdit && existing) {
         // Once received, the backend only accepts our_reference/notes/due_date/
-        // document_url (routers/purchase_bills.py's _SOFT_BILL_UPDATE_FIELDS) —
+        // document_url (services/purchase_bills/bill_edits.py's _SOFT_BILL_UPDATE_FIELDS) —
         // sending bill_date/bill_no/lines at all (even unchanged) gets the whole
         // PATCH rejected with 422, since the check is "was the key present",
         // not "did the value change". isLocked mirrors that exactly so a

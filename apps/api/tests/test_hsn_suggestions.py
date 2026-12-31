@@ -13,7 +13,7 @@ only reduce manual entry — never used in any GST/journal computation.
 """
 import pytest
 
-from routers import sales_invoices
+from services.sales_invoices import line_memory
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +85,7 @@ class TestNormalizeDesc:
         (None, ""),
     ])
     def test_normalise(self, raw, expected):
-        assert sales_invoices._normalize_desc(raw) == expected
+        assert line_memory._normalize_desc(raw) == expected
 
 
 # ---------------------------------------------------------------------------
@@ -102,7 +102,7 @@ class TestRecordPreferences:
         holder["controller"] = lambda e: _Resp(data=[])  # nothing exists yet
 
         from core.supabase_client import get_supabase
-        sales_invoices._record_hsn_preferences(
+        line_memory._record_hsn_preferences(
             get_supabase(), "F1", "C1",
             [{"description": "GST Filing", "hsn_sac": "998221", "gst_rate_bps": 1800}],
         )
@@ -124,7 +124,7 @@ class TestRecordPreferences:
 
         holder["controller"] = _ctl
         from core.supabase_client import get_supabase
-        sales_invoices._record_hsn_preferences(
+        line_memory._record_hsn_preferences(
             get_supabase(), "F1", "C1",
             [{"description": "GST Filing", "hsn_sac": "998221", "gst_rate_bps": 1800}],
         )
@@ -137,7 +137,7 @@ class TestRecordPreferences:
     def test_skips_lines_without_description_or_hsn(self, fake_db):
         recorder, holder = fake_db
         from core.supabase_client import get_supabase
-        sales_invoices._record_hsn_preferences(
+        line_memory._record_hsn_preferences(
             get_supabase(), "F1", "C1",
             [
                 {"description": "No HSN here", "hsn_sac": "", "gst_rate_bps": 1800},

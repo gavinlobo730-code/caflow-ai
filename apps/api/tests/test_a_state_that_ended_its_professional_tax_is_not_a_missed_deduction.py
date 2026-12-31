@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 from domain.payroll import firm_rates, professional_tax as pt
-from routers.payroll import _compute_pt, _states_pt_is_deducted_in, _statutory_gaps
+from services.payroll.pt_schedule import _compute_pt, _states_pt_is_deducted_in
+from services.payroll.slip_gaps import _statutory_gaps
 from services import compliance_obligation_service as ob
 
 TEXTS = Path(__file__).resolve().parents[3] / "docs/compliance/sources/state-professional-tax"

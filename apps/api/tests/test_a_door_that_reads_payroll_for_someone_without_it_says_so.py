@@ -17,7 +17,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import routers.banking as rb
+from services.banking import bank_account_desk
+from tests import seams
 from core.auth import get_current_user
 from main import app
 from tests.e2e_harness import FakeDB
@@ -55,21 +56,21 @@ def _service_db_with_a_run() -> FakeDB:
 
 
 def test_an_account_that_paid_payroll_is_blocked_even_when_the_caller_cannot_see_the_run(monkeypatch):
-    monkeypatch.setattr(rb, "_service_db", lambda: _service_db_with_a_run())
-    blockers, _latest = rb._delete_blockers(_bank_db(), FIRM, CLIENT, [{"id": "A1", "coa_account_id": None}])
+    seams.put(monkeypatch, "banking", "_service_db", lambda: _service_db_with_a_run())
+    blockers, _latest = bank_account_desk._delete_blockers(_bank_db(), FIRM, CLIENT, [{"id": "A1", "coa_account_id": None}])
     assert any("payroll" in reason for reason in blockers["A1"]), blockers
 
 
 def test_the_negative_control_the_callers_own_sign_in_alone_says_deletable(monkeypatch):
     """Without the service read the probe sees nothing and the account is offered for deletion: the defect."""
-    monkeypatch.setattr(rb, "_service_db", lambda: None)
-    blockers, _latest = rb._delete_blockers(_bank_db(), FIRM, CLIENT, [{"id": "A1", "coa_account_id": None}])
+    seams.put(monkeypatch, "banking", "_service_db", lambda: None)
+    blockers, _latest = bank_account_desk._delete_blockers(_bank_db(), FIRM, CLIENT, [{"id": "A1", "coa_account_id": None}])
     assert blockers["A1"] == []
 
 
 def test_another_firms_run_is_not_a_blocker(monkeypatch):
     other = FakeDB()
     other.seed("payroll_runs", {"id": "PR9", "firm_id": "FIRM-B", "client_id": "X", "paid_from_account_id": "A1"})
-    monkeypatch.setattr(rb, "_service_db", lambda: other)
-    blockers, _latest = rb._delete_blockers(_bank_db(), FIRM, CLIENT, [{"id": "A1", "coa_account_id": None}])
+    seams.put(monkeypatch, "banking", "_service_db", lambda: other)
+    blockers, _latest = bank_account_desk._delete_blockers(_bank_db(), FIRM, CLIENT, [{"id": "A1", "coa_account_id": None}])
     assert not any("payroll" in reason for reason in blockers["A1"]), blockers

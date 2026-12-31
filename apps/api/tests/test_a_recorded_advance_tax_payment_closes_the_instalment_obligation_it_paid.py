@@ -28,6 +28,8 @@ from datetime import date
 import pytest
 
 import routers.income_tax as it
+from models import income_tax_requests
+from tests import seams
 from repositories.compliance_records_repository import compliance_records_repo
 from services import advance_tax_closes_obligation as closes
 from services.advance_tax_closes_obligation import Decision, Payment, decide_instalment
@@ -264,18 +266,18 @@ def test_an_empty_register_answers_nothing(world):
 # ── the door ────────────────────────────────────────────────────────────────
 
 def _request(installments=(), estimate=LAKH, **kw):
-    return it.SaveAdvanceTaxRequest(client_id=CLIENT, fy=FY, estimated_tax_paise=estimate,
+    return income_tax_requests.SaveAdvanceTaxRequest(client_id=CLIENT, fy=FY, estimated_tax_paise=estimate,
                                     installments=list(installments), **kw)
 
 
 def _inst(n, paid, on, challan):
-    return it.AdvanceTaxInstallmentInput(installment_number=n, paid_amount_paise=paid, paid_date=on, challan_number=challan)
+    return income_tax_requests.AdvanceTaxInstallmentInput(installment_number=n, paid_amount_paise=paid, paid_date=on, challan_number=challan)
 
 
 @pytest.fixture
 def door(world, monkeypatch):
-    monkeypatch.setattr(it, "assert_client_access", lambda user, client_id: None)
-    monkeypatch.setattr(it, "can_user", lambda user, resource, action: True)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda user, client_id: None)
+    seams.put(monkeypatch, "income_tax", "can_user", lambda user, resource, action: True)
 
 
 def test_saving_the_register_answers_the_installments_and_what_became_of_the_obligations(door):

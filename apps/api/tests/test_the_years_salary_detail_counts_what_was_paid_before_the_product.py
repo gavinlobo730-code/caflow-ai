@@ -10,7 +10,8 @@ import pathlib
 
 import pytest
 
-import routers.payroll as pay
+from services.payroll import opening_figures, salary_statement
+from tests import seams
 from domain.payroll.annexure2 import build_annexure_ii, months_not_run_gaps, to_csv
 
 _FORMAT = (pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "protean"
@@ -141,11 +142,11 @@ def _db(positions):
 
 @pytest.fixture()
 def assembled(monkeypatch):
-    monkeypatch.setattr(pay, "assert_client_access", lambda *_a, **_k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *_a, **_k: None)
 
     def run(positions):
-        monkeypatch.setattr(pay, "_db", lambda: _db(positions))
-        return pay._assemble_annexure_ii({"firm_id": FIRM, "id": "u1"}, CLIENT, FY)
+        seams.put(monkeypatch, "payroll", "_db", lambda: _db(positions))
+        return salary_statement._assemble_annexure_ii({"firm_id": FIRM, "id": "u1"}, CLIENT, FY)
     return run
 
 
@@ -161,11 +162,11 @@ def test_a_failed_read_of_the_positions_stops_the_annexure_and_is_not_half_a_yea
 
 
 def test_a_quarters_statement_names_its_months_the_position_covers():
-    assert pay._quarter_months_paid_before_the_product([{**POSITION, "first_month_here": "2025-11-01"}], ["2025-10", "2025-11", "2025-12"]) == ["2025-10"]
-    assert pay._quarter_months_paid_before_the_product([POSITION], ["2025-10", "2025-11", "2025-12"]) == []
+    assert salary_statement._quarter_months_paid_before_the_product([{**POSITION, "first_month_here": "2025-11-01"}], ["2025-10", "2025-11", "2025-12"]) == ["2025-10"]
+    assert salary_statement._quarter_months_paid_before_the_product([POSITION], ["2025-10", "2025-11", "2025-12"]) == []
     nil = {**POSITION, "first_month_here": "2025-12-01", "months_paid": 0}
-    assert pay._quarter_months_paid_before_the_product([nil], ["2025-10", "2025-11", "2025-12"]) == []
+    assert salary_statement._quarter_months_paid_before_the_product([nil], ["2025-10", "2025-11", "2025-12"]) == []
 
 
 def test_the_opening_tab_no_longer_says_the_annexure_leaves_it_out():
-    assert "not yet printed" not in pay._OPENING_DOES_NOT_CARRY and "Annexure II" in pay._OPENING_DOES_NOT_CARRY
+    assert "not yet printed" not in opening_figures._OPENING_DOES_NOT_CARRY and "Annexure II" in opening_figures._OPENING_DOES_NOT_CARRY

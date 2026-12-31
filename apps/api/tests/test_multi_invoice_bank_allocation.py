@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from models.parties import CustomerIn, VendorIn
 from models.invoices import SalesInvoiceIn, InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-MULTI"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -58,7 +59,7 @@ def _invoice(si, cust_id, amount_paise, invoice_no):
 
 
 def _bill(pb, vend_id, amount_paise, bill_no):
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend_id, bill_date="2026-06-01", bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=amount_paise,
                                   quantity=1, gst_rate_percent=0.0)]), CALLER)["data"]
@@ -79,7 +80,7 @@ def _enable_multi_currency(db, monkeypatch):
 
 
 def _usd_bill(pb, vend_id, rate, cents, bill_no):
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI2", vendor_id=vend_id, bill_date="2025-06-01", bill_no=bill_no,
         currency="USD", exchange_rate=str(rate),
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-FX", description="svc", rate_paise=cents,

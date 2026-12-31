@@ -31,6 +31,7 @@ import re
 import tokenize
 
 import pytest
+from tests import seams
 
 
 # router prefix → the names that count as a client-scope check in it.
@@ -1860,7 +1861,7 @@ def _reachable_source(prefix: str, endpoint, depth: int = 2) -> str:
     Only for prefixes in FOLLOW, only into the one module named there, and only
     `depth` levels deep — enough for endpoint → service → helper, and no more.
     """
-    src = inspect.getsource(endpoint)
+    src = seams.of(endpoint)
     module_name = FOLLOW.get(prefix)
     if not module_name:
         return src
@@ -1946,8 +1947,8 @@ def test_the_payroll_list_narrowing_is_the_assignment_narrowing_first():
     else, and returns nothing wider than that answer."""
     import ast
     import textwrap
-    from routers import payroll
-    fn = ast.parse(textwrap.dedent(inspect.getsource(payroll._the_firms_clients_only))).body[0]
+    from services.payroll import payroll_scope
+    fn = ast.parse(textwrap.dedent(inspect.getsource(payroll_scope._the_firms_clients_only))).body[0]
     stmts = [s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
     first = stmts[0]
     assert isinstance(first, ast.Assign) and isinstance(first.value, ast.Call)
@@ -1955,7 +1956,7 @@ def test_the_payroll_list_narrowing_is_the_assignment_narrowing_first():
     assert [getattr(a, "id", None) for a in first.value.args] == ["current_user", "rows"]
     assert [t.id for t in first.targets] == ["rows"], "the narrowed rows must replace what came in"
     # Behaviour: it never returns a row the assignment narrowing dropped.
-    kept = payroll._the_firms_clients_only({"firm_id": "f", "role": "Partner", "id": "u"}, [{"client_id": "c1"}])
+    kept = payroll_scope._the_firms_clients_only({"firm_id": "f", "role": "Partner", "id": "u"}, [{"client_id": "c1"}])
     assert kept == [{"client_id": "c1"}]
 
 
@@ -1981,7 +1982,7 @@ def test_no_exemption_covers_a_resource_that_does_carry_a_client():
     and the exemption has to go."""
     by_path = {p: e for _prefix, p, _m, e in ROUTES}
     for path in EXEMPT:
-        src = inspect.getsource(by_path[path])
+        src = seams.of(by_path[path])
         # Strip the @router decorator lines before checking. The decorator
         # carries the URL, and a URL may legitimately contain {client_id} while
         # the handler reads nothing — a withdrawn endpoint that 410s on its
@@ -2017,7 +2018,7 @@ def test_a_row_addressed_endpoint_is_not_satisfied_by_a_bare_client_check():
             continue
         if not re.search(r"\{(txn|recon|invoice|bill|engagement|instance|approval|failure)_id\}", path):
             continue
-        src = inspect.getsource(endpoint)
+        src = seams.of(endpoint)
         assert any(r in src for r in resolvers), (
             f"{method} {path} is addressed by a row id but only checks a "
             f"client_id it was handed — there isn't one.")
@@ -2056,6 +2057,7 @@ def test_every_audited_router_actually_imports_the_authz_engine():
                    "routers.purchase_payments", "routers.document_intelligence_v2", "routers.assignments", "routers.risks",
                    "routers.notifications",
                    "routers.workload", "routers.team",):
-        src = inspect.getsource(importlib.import_module(module))
+        stem = module.rpartition(".")[2]
+        src = seams.source(stem) if stem in seams.PACKAGES else inspect.getsource(importlib.import_module(module))
         assert re.search(r"^from core\.authz import", src, re.M), \
             f"{module} does not import core.authz"

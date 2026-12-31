@@ -57,6 +57,8 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import routers.income_tax as it
+from models import income_tax_requests
+from tests import seams
 from domain.income_tax import advance_tax_interest_engine as eng
 from domain.income_tax.advance_tax_interest_engine import (
     InstallmentPayment, UnforeseenIncome, compute_234c_interest,
@@ -280,13 +282,13 @@ def test_the_proviso_is_read_against_the_acts_text_and_holds_its_four_limbs():
 def _req(**over):
     base = dict(
         fy=FY, estimated_tax_paise=T,
-        installments=[it.AdvanceTaxInstallmentInput(
+        installments=[income_tax_requests.AdvanceTaxInstallmentInput(
             installment_number=1, paid_amount_paise=U, paid_date=date(2026, 3, 12))],
-        unforeseen_income=[it.UnforeseenIncomeInput(
+        unforeseen_income=[income_tax_requests.UnforeseenIncomeInput(
             kind="capital_gain", arose_on=date(2026, 3, 10), tax_paise=U,
             description="Equity shares")])
     base.update(over)
-    return it.ComputeAdvanceTaxRequest(**base)
+    return income_tax_requests.ComputeAdvanceTaxRequest(**base)
 
 
 def test_the_endpoint_serves_the_working_beside_the_figure():
@@ -308,10 +310,10 @@ def test_the_endpoint_without_the_input_answers_exactly_as_before():
 
 def test_the_endpoint_refuses_an_unknown_kind_and_an_income_outside_the_year():
     with pytest.raises(ValidationError, match="kind must be one of"):
-        it.UnforeseenIncomeInput(kind="gift", arose_on=date(2026, 3, 10), tax_paise=1)
+        income_tax_requests.UnforeseenIncomeInput(kind="gift", arose_on=date(2026, 3, 10), tax_paise=1)
     with pytest.raises(HTTPException) as e:
         it.compute_advance_tax_interest(
-            _req(unforeseen_income=[it.UnforeseenIncomeInput(
+            _req(unforeseen_income=[income_tax_requests.UnforeseenIncomeInput(
                 kind="winnings", arose_on=date(2027, 1, 1), tax_paise=1)]),
             current_user={"firm_id": "F"})
     assert e.value.status_code == 422 and "FY 2025-26" in e.value.detail
@@ -323,8 +325,8 @@ def test_the_endpoint_refuses_an_unknown_kind_and_an_income_outside_the_year():
 def register(monkeypatch):
     from tests.e2e_harness import FakeDB
     db = FakeDB()
-    monkeypatch.setattr(it, "_db", lambda: db)
-    monkeypatch.setattr(it, "assert_client_access", lambda u, c: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda u, c: None)
     base = {"firm_id": "F", "client_id": "C", "asset_type": "equity_shares",
             "improvement_cost_paise": 0, "is_listed_security": True}
     # A long-term equity gain in the year, one outside it, and a loss.

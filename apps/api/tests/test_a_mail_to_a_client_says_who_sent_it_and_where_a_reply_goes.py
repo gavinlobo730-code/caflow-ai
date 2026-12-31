@@ -42,7 +42,9 @@ import pytest
 
 import routers.customer_statements as cs_router
 import routers.engagement_letters as el
-import routers.sales_invoices as si
+from models import sales_invoice_requests
+from services.sales_invoices import invoice_mail
+from tests import seams
 import services.collections_service as coll
 import services.email_service as es
 from tests.e2e_harness import FakeDB
@@ -389,7 +391,7 @@ def test_the_invoice_send_hands_over_the_clients_name_and_address(monkeypatch):
                         lambda **kw: (captured.update(kw) or (True, "p")))
     import services.invoice_pdf_service as pdf
     monkeypatch.setattr(pdf, "get_sales_invoice_pdf", lambda iid, fid: (b"%PDF", "i.pdf"))
-    monkeypatch.setattr(si, "log_event", lambda *a, **k: None)
+    seams.put(monkeypatch, "sales_invoices", "log_event", lambda *a, **k: None)
     invoice = {"id": "I1", "firm_id": "F1", "client_id": "CL-1", "status": "issued",
                "invoice_no": "INV/1", "invoice_date": "2026-06-01", "due_date": None,
                "total_paise": 118000, "customers": {"id": "CU-1", "name": "Buyer",
@@ -399,7 +401,7 @@ def test_the_invoice_send_hands_over_the_clients_name_and_address(monkeypatch):
              firms=[{"name": FIRM_NAME, "email": FIRM_EMAIL}],
              invoice_deliveries=[])
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    si._do_send_invoice("I1", si._SendInvoiceBody(),
+    invoice_mail._do_send_invoice("I1", sales_invoice_requests._SendInvoiceBody(),
                         {"firm_id": "F1", "auth_user_id": "a1", "email": "staff@gupta-ca.in"})
     assert captured["sender_name"] == CLIENT_NAME
     assert captured["reply_to"] == CLIENT_EMAIL

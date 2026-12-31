@@ -27,6 +27,7 @@ WHAT IS ASSERTED
 """
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_payments as pp
 import services.tds_return_service as trs
 from models.invoices import (
@@ -73,7 +74,7 @@ def _non_resident(db, **extra):
 
 
 def _bill(db, vendor_id, no, taxable, on):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vendor_id, bill_date=on, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Work",
                                   hsn_sac="9954", quantity=1, rate_paise=taxable,

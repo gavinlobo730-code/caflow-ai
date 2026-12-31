@@ -129,7 +129,7 @@ def prepare_invoice(db, *, actor: dict, client_id: str, supply_id: str, basis: s
                     gst_rate_bps: Optional[int], income_account_id: Optional[str], invoice_date: Optional[str] = None) -> dict:
     """The draft tax invoice for one transfer, at the value the way chosen gives. A transfer that has one is refused."""
     from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
-    from routers.sales_invoices import create_invoice
+    from services.sales_invoices import invoice_creation
     from services.late_interest_service import _delete_draft
     from services.numbering import draft_placeholder_invoice_no
 
@@ -160,14 +160,14 @@ def prepare_invoice(db, *, actor: dict, client_id: str, supply_id: str, basis: s
         db, firm_id=firm_id, client_id=client_id, name=ITEM_NAME, subject="A transfer between registrations",
         notes="Created for tax invoices between this client's own GST registrations (CGST Act s.25(4)). The line on each names the goods; this item is never stocked.")
     said = rule_28.working(basis, stated_text=rupee_text(int(stated_paise or 0)), rate_text=rupee_text(a_unit))
-    invoice = create_invoice(SalesInvoiceIn(
+    invoice = invoice_creation.create_invoice(data=SalesInvoiceIn(
         client_id=client_id, customer_id=_receiving_registration(db, firm_id, client_id, supply["to_gstin"], actor),
         invoice_no=draft_placeholder_invoice_no(), invoice_date=invoice_date or moved_on, registration_gstin=supply["from_gstin"],
         supply_state_code=supply["to_gstin"][:2], is_inter_state=False,
         notes=f"Goods sent to this client's own registration {supply['to_gstin']} (CGST Act s.25(4) and Schedule I paragraph 2). {said}",
         lines=[SalesInvoiceLineIn(service_catalogue_id=line_item, description=item["name"], hsn_sac=item.get("hsn_sac") or "", quantity=quantity, unit=item.get("unit"),
                                   rate_paise=a_unit, gst_rate_percent=int(rate_bps) / 100.0, is_service=False, income_account_id=income_account_id)],
-    ), actor)
+    ), current_user=actor)
     draft = invoice["data"]
     try:
         # Conditional on the invoice this request read, so two clicks leave one draft: the second finds the row moved and takes its own back.

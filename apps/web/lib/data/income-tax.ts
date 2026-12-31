@@ -701,7 +701,7 @@ export async function listUnforeseenIncomeCandidates(
   };
 }
 
-/** One section's interest, as apps/api/routers/income_tax._section_interest_payload
+/** One section's interest, as apps/api/services/income_tax/late_interest_desk._section_interest_payload
  *  serves it. `reasons` is shown rather than summarised: each sentence names
  *  the rule applied and the figures it was applied to, which is what a CA
  *  checks. */

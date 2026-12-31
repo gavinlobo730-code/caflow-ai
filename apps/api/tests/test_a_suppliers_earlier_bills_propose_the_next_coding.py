@@ -31,6 +31,7 @@ from domain.banking import history as bank_history
 from domain.purchases import bill_history as bh
 from services import purchase_history_service as svc
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 API = Path(__file__).resolve().parent.parent
 FIRM = "11111111-1111-4111-8111-111111111111"
@@ -453,7 +454,7 @@ def test_more_hsns_than_a_bill_has_lines_is_refused(world):
 
 def _columns_named(path: Path) -> dict[str, set[str]]:
     """table -> every column its query chains name (select, eq, neq, is_, in_, order)."""
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(path))
     out: dict[str, set[str]] = {}
 
     def chain_table(node):
@@ -513,11 +514,12 @@ def api(monkeypatch, world):
     import core.supabase_client as sc
     from core.auth import get_current_user
     from routers import purchase_bills as pb
+    from tests import seams
 
     db, supplier, rent = world
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     seen: list[str] = []
-    monkeypatch.setattr(pb, "assert_client_access", lambda user, cid: seen.append(cid))
+    seams.put(monkeypatch, "purchase_bills", "assert_client_access", lambda user, cid: seen.append(cid))
 
     app = FastAPI()
     app.include_router(pb.router)
@@ -550,12 +552,12 @@ def test_the_route_is_not_swallowed_by_the_bill_id_route(api):
 
 def test_a_client_the_caller_may_not_see_reads_nothing(api, monkeypatch):
     client, supplier, rent, seen, user, app = api
-    from routers import purchase_bills as pb
+    from tests import seams
 
     def refuse(user, cid):
         raise HTTPException(status_code=404, detail="Not found")
 
-    monkeypatch.setattr(pb, "assert_client_access", refuse)
+    seams.put(monkeypatch, "purchase_bills", "assert_client_access", refuse)
     called = []
     monkeypatch.setattr(svc, "vendor_history", lambda *a, **k: called.append(a))
     r = client.get("/api/purchase-bills/vendor-history",
@@ -575,7 +577,7 @@ def test_a_role_without_accounting_read_is_refused(api):
 def test_the_route_is_a_get_that_writes_nothing_and_calls_no_model():
     """No `ai_limit` is needed because there is no model here, and a test says so
     rather than leaving it to look like an omission."""
-    src = (API / "routers/purchase_bills.py").read_text(encoding="utf-8")
+    src = seams.text(API / "routers/purchase_bills.py")
     start = src.index('@router.get("/vendor-history")')
     end = src.index('@router.post("/tds-preview")')
     body = src[start:end]
@@ -583,7 +585,7 @@ def test_the_route_is_a_get_that_writes_nothing_and_calls_no_model():
         assert banned not in body.lower(), banned
     assert "ai_limit" not in body
     for module in ("domain/purchases/bill_history.py", "services/purchase_history_service.py"):
-        text = (API / module).read_text(encoding="utf-8")
+        text = seams.text(API / module)
         assert "httpx" not in text and "groq_text" not in text, module
         for write in (".insert(", ".update(", ".upsert(", ".delete("):
             assert write not in text, (module, write)

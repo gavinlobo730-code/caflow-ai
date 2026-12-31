@@ -43,7 +43,7 @@ _logger = logging.getLogger("caflow.vendor_tds")
 # NO MOCK-MODE FLAG HERE, DELIBERATELY. The routers carry one because they
 # decide whether to touch a database at all; by the time this module is called
 # the decision is already made and arrives as `db`, which is None with no database
-# (routers/purchase_bills._resolve_vendor_and_interstate sets it that way). A
+# (services/purchase_bills/bill_figures._resolve_vendor_and_interstate sets it that way). A
 # second flag would be a second answer to the same question, and the test
 # harness flips the routers' flag one module at a time — so a copy here would
 # read "mock" while its caller was reading a real FakeDB, and the year's

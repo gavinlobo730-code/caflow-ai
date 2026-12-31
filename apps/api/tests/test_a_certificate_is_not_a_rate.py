@@ -27,6 +27,7 @@ WHY A BARE PERCENTAGE COULD NEVER HAVE DONE IT
 """
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.purchase_payments as pp
 from domain.tds import lower_deduction
 from models.invoices import (
@@ -67,7 +68,7 @@ def _certificate(db, *, no="197/2025/00042", section="194C", rate_bps=50,
 
 
 def _bill(db, no, taxable, on="2025-06-10"):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND", bill_date=on, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Freight",
                                   hsn_sac="9965", quantity=1, rate_paise=taxable,

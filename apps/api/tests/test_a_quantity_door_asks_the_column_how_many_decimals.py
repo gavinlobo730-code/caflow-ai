@@ -144,8 +144,19 @@ def test_a_bool_that_mentions_quantity_is_not_a_quantity():
     assert not any(f == "quantity_is_provisional" for _, _, f, _ in _doors())
 
 
+#: A quantity that is stored nowhere: a price including GST is worked back for it, by the one function both bodies go to, which asks the rule itself.
+WORKED_WITH_AND_NOT_STORED = {("sales_invoice_requests.py", "InclusiveRateIn", "quantity"), ("purchase_bill_requests.py", "BillInclusiveRateIn", "quantity")}
+
+
+def test_the_working_back_of_a_price_asks_the_rule_itself():
+    from domain.sales import inclusive_price
+    assert WORKED_WITH_AND_NOT_STORED <= {(m, c, f) for m, c, f, _ in _doors()}
+    with pytest.raises(inclusive_price.CannotWorkBack):
+        inclusive_price.rate_for_inclusive(inclusive_paise=11_800, basis="unit", quantity=1.2345, gst_rate_bps=1800)
+
+
 @pytest.mark.parametrize("module,cls,field", [
-    (m, c, f) for m, c, f, _ in _doors()
+    (m, c, f) for m, c, f, _ in _doors() if (m, c, f) not in WORKED_WITH_AND_NOT_STORED
 ])
 def test_every_quantity_door_asks_the_rule(module, cls, field):
     ok = {(m, c, f) for m, c, f, v in _doors() if v}

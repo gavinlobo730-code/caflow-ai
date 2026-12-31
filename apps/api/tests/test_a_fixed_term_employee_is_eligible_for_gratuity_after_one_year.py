@@ -215,7 +215,10 @@ def test_the_update_model_carries_both_fields():
 
 # ═══ THE ROUTES: create, update and the settlement ══════════════════════════════════════════════════════════════════════════════
 
-import routers.payroll as pr                                      # noqa: E402
+import routers.payroll as pr
+from models import payroll_requests
+from services.payroll import leaver_settlement
+from tests import seams                                      # noqa: E402
 from fastapi import HTTPException                                 # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e                    # noqa: E402
 
@@ -272,8 +275,8 @@ def test_an_end_date_sent_alone_lands_only_on_an_employee_who_is_on_a_fixed_term
 
 
 def _settle(emp: dict, leaving: str, **body_kw):
-    body = pr.SettlementIn(client_id="CLI", leaving_date=leaving, **body_kw)
-    settlement, grat, _leaving = pr._compose_settlement(emp, body)
+    body = payroll_requests.SettlementIn(client_id="CLI", leaving_date=leaving, **body_kw)
+    settlement, grat, _leaving = leaver_settlement._compose_settlement(emp, body)
     return settlement, grat
 
 
@@ -306,7 +309,7 @@ def test_a_recorded_end_date_that_has_been_reached_is_the_expiry_without_anybody
 
 def test_an_unreadable_end_date_is_not_an_expiry():
     emp = {"fixed_term_employment": True, "fixed_term_end_date": "garbage"}
-    assert pr._fixed_term_for_gratuity(emp, date(2032, 1, 1)) == {"fixed_term": True, "fixed_term_expired": False}
+    assert leaver_settlement._fixed_term_for_gratuity(emp, date(2032, 1, 1)) == {"fixed_term": True, "fixed_term_expired": False}
 
 
 def test_a_withdrawn_or_never_recorded_fixed_term_is_the_ordinary_rule():
@@ -330,7 +333,7 @@ def _position_row(monkeypatch, **employee):
                 pf_applicable=False, eps_eligible=True, esi_applicable=False, pt_applicable=False,
                 joining_date="2025-06-01", gratuity_act_covered=True)
     db = _DB({"payroll_employees": [{**base, **employee}], "payroll_runs": [], "payroll_slips": []})
-    monkeypatch.setattr(pr, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     resp = pr.statutory_position(client_id=POS_CLIENT, month="2026-09", current_user=USER)
     assert resp["success"] is True
     return resp["data"]["rows"][0]
@@ -356,7 +359,6 @@ def test_the_statutory_deductions_position_honours_the_record_and_the_recorded_e
 def test_both_places_the_gratuity_is_computed_pass_the_record():
     """The settlement and the Statutory Deductions position: a third caller of `gratuity.compute` that forgot it would answer the
     five-year rule for a fixed-term employee."""
-    import inspect
-    src = inspect.getsource(pr)
+    src = seams.joined("payroll")
     assert src.count("gratuity_domain.compute(") == 2
     assert src.count("**_fixed_term_for_gratuity(emp,") == 2

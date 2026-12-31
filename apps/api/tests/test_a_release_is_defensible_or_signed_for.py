@@ -43,6 +43,8 @@ from __future__ import annotations
 import pytest
 
 import routers.payroll as payroll_mod
+from services.payroll import run_builder, run_release
+from tests import seams
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-REL"
@@ -63,7 +65,7 @@ def db(monkeypatch):
     # registry's state is held fixed here; otherwise "a clean run" would stop
     # meaning clean the day somebody verifies a year and start again the next
     # April, and every test below would be measuring the calendar.
-    monkeypatch.setattr(payroll_mod, "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
     d.seed("clients", {"id": "CLI", "firm_id": FIRM,
                        "financial_year_start": "2026-04-01"})
     # Payroll is switched ON for this client (migration 332). A firm that
@@ -104,7 +106,7 @@ def _attendance(db, emp_id="e-1", month=6, year=2026):
 
 def _run(db, month="2026-06"):
     out = payroll_mod.create_run(
-        payroll_mod.PayrollRunIn(client_id="CLI", month=month), CALLER)
+        run_builder.PayrollRunIn(client_id="CLI", month=month), CALLER)
     assert out["success"] is True
     return out["data"]["id"]
 
@@ -172,7 +174,7 @@ def test_an_unregistered_pt_state_blocks_the_release_too(db):
 def test_a_partner_may_release_with_a_written_reason(db):
     _employee(db)
     out = payroll_mod.finalize_run(
-        _run(db), CALLER, payroll_mod.ReleaseIn(override_reason=GOOD_REASON))
+        _run(db), CALLER, run_release.ReleaseIn(override_reason=GOOD_REASON))
     assert out["success"] is True
     assert out["data"]["status"] == "finalized"
     assert len(out["data"]["overridden_gaps"]) == 1
@@ -186,7 +188,7 @@ def test_a_reason_of_substance_is_required(db):
     from fastapi import HTTPException
     with pytest.raises(HTTPException) as e:
         payroll_mod.finalize_run(
-            _run(db), CALLER, payroll_mod.ReleaseIn(override_reason="ok"))
+            _run(db), CALLER, run_release.ReleaseIn(override_reason="ok"))
     assert e.value.status_code == 422
     assert "at least 20 characters" in e.value.detail
 
@@ -196,7 +198,7 @@ def test_whitespace_is_not_a_reason(db):
     from fastapi import HTTPException
     with pytest.raises(HTTPException) as e:
         payroll_mod.finalize_run(
-            _run(db), CALLER, payroll_mod.ReleaseIn(override_reason="   " * 20))
+            _run(db), CALLER, run_release.ReleaseIn(override_reason="   " * 20))
     assert e.value.status_code == 409, "a blank reason is no reason at all"
 
 
@@ -206,7 +208,7 @@ def test_a_reason_on_a_clean_run_is_harmless(db):
     _employee(db)
     _attendance(db)
     out = payroll_mod.finalize_run(
-        _run(db), CALLER, payroll_mod.ReleaseIn(override_reason=GOOD_REASON))
+        _run(db), CALLER, run_release.ReleaseIn(override_reason=GOOD_REASON))
     assert out["success"] is True and out["data"]["overridden_gaps"] == []
 
 
@@ -253,7 +255,7 @@ def test_an_overridden_release_records_the_gaps_and_the_reason(db):
     _employee(db)
     run_id = _run(db)
     payroll_mod.finalize_run(run_id, CALLER,
-                             payroll_mod.ReleaseIn(override_reason=GOOD_REASON))
+                             run_release.ReleaseIn(override_reason=GOOD_REASON))
     [row] = [t for t in db.rows("payroll_run_transitions") if t["run_id"] == run_id]
     assert row["override_reason"] == GOOD_REASON
     assert len(row["gaps"]) == 1 and "no attendance entered" in row["gaps"][0]
@@ -274,8 +276,8 @@ def test_the_log_is_written_after_the_transition_it_records():
     swallowed: a run that finalised HAS finalised, and a 500 at that point
     invites the re-finalisation the immutability guards exist to prevent."""
     import inspect
-    src = inspect.getsource(payroll_mod._log_transition)
+    src = inspect.getsource(run_release._log_transition)
     assert "except Exception:" in src
     assert "_logger.exception" in src
-    fin = inspect.getsource(payroll_mod.finalize_run)
+    fin = inspect.getsource(run_release.finalize_run)
     assert fin.index('"status":          "finalized"') < fin.index("_log_transition(")

@@ -22,7 +22,7 @@ director's KYC due date is the one the CA records on the director.
 """
 from datetime import date
 
-from routers.gst_workspace import _gstr1_due_date, _gstr3b_due_date
+from services.gst_workspace.return_desk import _gstr1_due_date, _gstr3b_due_date
 from services.compliance_engine import mca_due_date, MCA_AGM_OFFSET_DAYS
 from services.compliance_obligation_service import _roc_obligations
 

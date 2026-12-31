@@ -20,7 +20,7 @@ from decimal import Decimal
 
 import pytest
 
-from routers.sales_invoices import _compute_line_gst, _round_off_paise
+from services.sales_invoices.invoice_pricing import _compute_line_gst, _round_off_paise
 from domain.gst import discount as gst_discount
 from domain.gst import compensation_cess
 

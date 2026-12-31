@@ -161,7 +161,7 @@ def test_a_bill_of_the_same_supplier_with_the_same_number_is_flagged(monkeypatch
 
 
 def test_the_draft_door_attaches_a_stored_file_only_from_the_clients_own_folder():
-    from routers.purchase_bills import _own_document_path
+    from services.purchase_bills.bill_from_papers import _own_document_path
     assert _own_document_path("f/c/purchase_bill/x.pdf", "f", "c") == "f/c/purchase_bill/x.pdf"
     assert _own_document_path("f/other/purchase_bill/x.pdf", "f", "c") is None
     assert _own_document_path("f/c/../other/x.pdf", "f", "c") is None
@@ -169,12 +169,12 @@ def test_the_draft_door_attaches_a_stored_file_only_from_the_clients_own_folder(
 
 
 def test_the_draft_door_takes_a_chosen_supplier_only_when_it_is_the_clients(monkeypatch):
-    from routers import purchase_bills as pb
+    from services.purchase_bills import bill_from_papers
     saved = list(stores.VENDORS)
     stores.VENDORS[:] = [{"id": "v-mine", "firm_id": "f", "client_id": "c"}, {"id": "v-theirs", "firm_id": "f", "client_id": "other"}]
     try:
-        assert pb._chosen_vendor("f", "c", "v-mine") == "v-mine"
-        assert pb._chosen_vendor("f", "c", "v-theirs") is None
+        assert bill_from_papers._chosen_vendor("f", "c", "v-mine") == "v-mine"
+        assert bill_from_papers._chosen_vendor("f", "c", "v-theirs") is None
     finally:
         stores.VENDORS[:] = saved
 

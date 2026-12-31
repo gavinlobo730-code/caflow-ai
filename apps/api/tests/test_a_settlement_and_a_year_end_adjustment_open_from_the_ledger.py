@@ -18,6 +18,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll
+from tests import seams
 import routers.year_end_adjustments as yea
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests import stores
@@ -33,7 +34,7 @@ PARTNER = {"id": "u-int-1", "firm_id": FIRM, "auth_user_id": "auth-1", "role": "
 @pytest.fixture
 def settlements(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(payroll, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     db.seed("users", {"id": "u-int-1", "firm_id": FIRM, "full_name": "Asha Rao", "email": "asha@f.test"})
     db.seed("payroll_employees", {"id": "E1", "firm_id": FIRM, "client_id": MINE, "name": "Ravi Kumar",
                                   "employee_code": "EMP-7", "status": "resigned"})
@@ -110,8 +111,8 @@ def test_the_caller_must_reach_the_client_before_anything_is_read(monkeypatch):
 
     def untouchable():
         raise AssertionError("the database was asked before the client was")
-    monkeypatch.setattr(payroll, "assert_client_access", refuse)
-    monkeypatch.setattr(payroll, "_db", untouchable)
+    seams.put(monkeypatch, "payroll", "assert_client_access", refuse)
+    seams.put(monkeypatch, "payroll", "_db", untouchable)
     with pytest.raises(HTTPException) as e:
         payroll.get_settlement("S1", client_id=MINE, current_user=PARTNER)
     assert e.value.status_code == 404

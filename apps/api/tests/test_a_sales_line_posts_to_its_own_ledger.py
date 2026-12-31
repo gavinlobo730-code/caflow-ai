@@ -13,6 +13,8 @@ from fastapi import HTTPException
 
 import core.supabase_client as sc
 import routers.sales_invoices as si
+from models import sales_invoice_requests
+from services.sales_invoices import invoice_creation, invoice_scope
 import routers.service_catalogue as cat
 import services.phase2_journal_service as pjs
 from models.invoices import PurchaseNoteLineIn, SalesInvoiceLineIn, SalesNoteLineIn
@@ -121,10 +123,10 @@ def test_a_bulk_import_reads_each_item_and_each_ledger_once():
 
 def test_the_bulk_route_hands_every_invoice_the_same_memory(monkeypatch):
     seen = []
-    monkeypatch.setattr(si, "_create_invoice_core", lambda data, user, bulk_cache=None: seen.append(bulk_cache["income_ledgers"]) or {"id": data["invoice_no"], "lines": []})
+    monkeypatch.setattr(invoice_creation, "_create_invoice_core", lambda data, user, bulk_cache=None: seen.append(bulk_cache["income_ledgers"]) or {"id": data["invoice_no"], "lines": []})
     rows = [{"client_id": CLIENT, "customer_id": "cu1", "invoice_no": f"INV-{n}", "invoice_date": "2026-06-01", "lines": [{"description": "x", "rate_paise": 1, "service_catalogue_id": "i"}]} for n in (1, 2)]
-    monkeypatch.setattr(si, "_assert_batch_scope", lambda user, clients: None)
-    si.bulk_create_invoices(si._BulkInvoicesIn(invoices=rows), current_user={"id": "u", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a", "email": "p@firm.test"})
+    monkeypatch.setattr(invoice_scope, "_assert_batch_scope", lambda user, clients: None)
+    si.bulk_create_invoices(sales_invoice_requests._BulkInvoicesIn(invoices=rows), current_user={"id": "u", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a", "email": "p@firm.test"})
     assert len(seen) == 2 and seen[0] is seen[1]
 
 

@@ -22,6 +22,7 @@ import pathlib
 
 import pytest
 from fastapi import HTTPException
+from tests import seams
 
 ROUTERS = pathlib.Path(__file__).resolve().parent.parent / "routers"
 
@@ -87,7 +88,7 @@ def offenders(source: str, filename: str = "<src>") -> list[tuple[str, int]]:
 def test_every_router_says_the_same_words_for_a_missing_row_and_a_hidden_one():
     found = []
     for path in sorted(ROUTERS.glob("*.py")):
-        for name, line in offenders(path.read_text(), str(path)):
+        for name, line in offenders(seams.text(path), str(path)):
             if (path.name, name) not in EXEMPT:
                 found.append(f"{path.name}:{line} {name}")
     assert not found, (
@@ -100,7 +101,7 @@ def test_the_rule_is_not_vacuous_it_sees_the_helpers_that_were_fixed():
     # The rule only means something if it has looked at handlers that carry both a custom 404 and an assertion.
     seen = 0
     for path in ROUTERS.glob("*.py"):
-        tree = ast.parse(path.read_text())
+        tree = ast.parse(seams.text(path))
         for fn in ast.walk(tree):
             if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 has_assert = any(isinstance(n, ast.Call) and _call_name(n) == "assert_client_access"
@@ -113,7 +114,7 @@ def test_the_rule_is_not_vacuous_it_sees_the_helpers_that_were_fixed():
 def test_the_exemptions_still_exist_and_still_need_exempting():
     flagged = set()
     for path in sorted(ROUTERS.glob("*.py")):
-        for name, _ in offenders(path.read_text(), str(path)):
+        for name, _ in offenders(seams.text(path), str(path)):
             flagged.add((path.name, name))
     assert flagged == set(EXEMPT), (
         "an exemption that no longer fires should be deleted, and one that fires should be fixed or justified; "
@@ -168,20 +169,20 @@ def _detail_of(call):
 
 
 def test_an_invoice_that_is_missing_and_one_in_an_unassigned_client_say_the_same(as_a_scoped_manager, monkeypatch):
-    from routers import sales_invoices as si
-    monkeypatch.setattr(si, "_invoice_owner", lambda user, invoice_id: (False, None))
-    missing = _detail_of(lambda: si._assert_invoice_scope(as_a_scoped_manager, "INV-1"))
-    monkeypatch.setattr(si, "_invoice_owner", lambda user, invoice_id: (True, "C-OTHER"))
-    hidden = _detail_of(lambda: si._assert_invoice_scope(as_a_scoped_manager, "INV-1"))
+    from services.sales_invoices import invoice_scope
+    monkeypatch.setattr(invoice_scope, "_invoice_owner", lambda user, invoice_id: (False, None))
+    missing = _detail_of(lambda: invoice_scope._assert_invoice_scope(as_a_scoped_manager, "INV-1"))
+    monkeypatch.setattr(invoice_scope, "_invoice_owner", lambda user, invoice_id: (True, "C-OTHER"))
+    hidden = _detail_of(lambda: invoice_scope._assert_invoice_scope(as_a_scoped_manager, "INV-1"))
     assert missing == hidden == "Invoice INV-1 not found"
 
 
 def test_a_bill_that_is_missing_and_one_in_an_unassigned_client_say_the_same(as_a_scoped_manager, monkeypatch):
-    from routers import purchase_bills as pb
-    monkeypatch.setattr(pb, "_bill_owner", lambda user, bill_id: (False, None))
-    missing = _detail_of(lambda: pb._assert_bill_scope(as_a_scoped_manager, "B-1"))
-    monkeypatch.setattr(pb, "_bill_owner", lambda user, bill_id: (True, "C-OTHER"))
-    hidden = _detail_of(lambda: pb._assert_bill_scope(as_a_scoped_manager, "B-1"))
+    from services.purchase_bills import bill_scope
+    monkeypatch.setattr(bill_scope, "_bill_owner", lambda user, bill_id: (False, None))
+    missing = _detail_of(lambda: bill_scope._assert_bill_scope(as_a_scoped_manager, "B-1"))
+    monkeypatch.setattr(bill_scope, "_bill_owner", lambda user, bill_id: (True, "C-OTHER"))
+    hidden = _detail_of(lambda: bill_scope._assert_bill_scope(as_a_scoped_manager, "B-1"))
     assert missing == hidden == "Purchase bill B-1 not found"
 
 
@@ -210,16 +211,16 @@ class _Rows:
 
 
 def test_a_bank_row_that_is_missing_and_one_in_an_unassigned_client_say_the_same(as_a_scoped_manager):
-    from routers import banking
-    missing = _detail_of(lambda: banking._assert_row_scope(_Rows([]), as_a_scoped_manager, "bank_transactions", "T-1", "Bank transaction"))
-    hidden = _detail_of(lambda: banking._assert_row_scope(
+    from services.banking import bank_scope
+    missing = _detail_of(lambda: bank_scope._assert_row_scope(_Rows([]), as_a_scoped_manager, "bank_transactions", "T-1", "Bank transaction"))
+    hidden = _detail_of(lambda: bank_scope._assert_row_scope(
         _Rows([{"client_id": "C-OTHER"}]), as_a_scoped_manager, "bank_transactions", "T-1", "Bank transaction"))
     assert missing == hidden == "Bank transaction not found."
 
 
 def test_an_assigned_clients_row_is_still_reachable(as_a_scoped_manager):
-    from routers import banking
-    got = banking._assert_row_scope(_Rows([{"client_id": "C-MINE"}]), as_a_scoped_manager, "bank_transactions", "T-1", "Bank transaction")
+    from services.banking import bank_scope
+    got = bank_scope._assert_row_scope(_Rows([{"client_id": "C-MINE"}]), as_a_scoped_manager, "bank_transactions", "T-1", "Bank transaction")
     assert got == "C-MINE"
 
 

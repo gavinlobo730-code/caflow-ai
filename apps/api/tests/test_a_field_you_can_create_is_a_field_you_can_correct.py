@@ -278,7 +278,7 @@ def test_the_form_15ca_and_15cb_references_can_be_recorded_after_receipt():
     has been filed. Locked at receipt, there would be no moment at which either
     could be recorded."""
     from models.invoices import PurchaseBillUpdateIn
-    from routers.purchase_bills import _SOFT_BILL_UPDATE_FIELDS
+    from services.purchase_bills.bill_edits import _SOFT_BILL_UPDATE_FIELDS
     for f in ("form_15ca_ack_no", "form_15ca_filed_on", "form_15cb_udin"):
         assert f in PurchaseBillUpdateIn.model_fields
         assert f in _SOFT_BILL_UPDATE_FIELDS, (
@@ -288,7 +288,7 @@ def test_the_form_15ca_and_15cb_references_can_be_recorded_after_receipt():
 def test_the_bill_is_otherwise_still_frozen_at_receipt():
     """The exception is exactly those three wide. Any wider and it is a hole in
     CGST s.34 rather than an accommodation of when the paperwork arrives."""
-    from routers.purchase_bills import _SOFT_BILL_UPDATE_FIELDS
+    from services.purchase_bills.bill_edits import _SOFT_BILL_UPDATE_FIELDS
     for locked in ("bill_no", "bill_date", "lines", "is_inter_state",
                    "vendor_id", "is_reverse_charge"):
         assert locked not in _SOFT_BILL_UPDATE_FIELDS

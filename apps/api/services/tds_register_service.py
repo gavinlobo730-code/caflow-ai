@@ -47,7 +47,7 @@ WHICH RETURN THE ROW BELONGS IN
     assumption rather than a fact.
 
     A vendor who IS a non-resident cannot reach this function with a resident
-    section on it at all: routers/purchase_bills.py refuses the bill's TDS
+    section on it at all: services/purchase_bills refuses the bill's TDS
     computation first, because s.194C and its neighbours charge only payments
     "to a resident" and s.195 — which this codebase does not rate — is what
     applies instead. So a 27Q row here comes from a bill booked before the
@@ -90,7 +90,7 @@ _logger = logging.getLogger("caflow.tds_register")
 
 # A bill is "in the books" — the vendor's account has been credited — in these
 # states. A draft has posted no journal entry; a cancelled bill's credit is
-# undone. Transcribed from routers/purchase_bills.py's own status vocabulary.
+# undone. Transcribed from services/purchase_bills's own status vocabulary.
 IN_THE_BOOKS = frozenset({"received", "partially_paid", "paid", "overdue"})
 
 

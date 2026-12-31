@@ -9,7 +9,7 @@ WHAT WAS MISSING
     what routes the supplier's tax to the right registration. The extraction
     path was the one door that did not ask: `document_intelligence_v1` imported
     nothing from `domain/gst/gstin`, so a misread digit arrived looking exactly
-    like a read one, and `PurchaseBillEditor` and `routers/purchase_bills`'
+    like a read one, and `PurchaseBillEditor` and `services/purchase_bills`'
     `_match_extracted_vendor` then matched a vendor on a GSTIN nobody had
     verified.
 
@@ -25,7 +25,7 @@ WHAT THIS IS
     Two checks, both calling the rule rather than restating it:
     `gstin.problem_with` for the check digit and
     `place_of_supply.supplier_state_code` for the client's State (the same chain
-    `routers/purchase_bills` resolves it through, GSTIN first and the recorded
+    `services/purchase_bills` resolves it through, GSTIN first and the recorded
     column second). Both REPORT and neither refuses, rewrites or blocks: a CA
     holds the paper. Both name what they could not do — an unregistered supplier
     has no GSTIN to test, and a client with no State recorded has nothing to

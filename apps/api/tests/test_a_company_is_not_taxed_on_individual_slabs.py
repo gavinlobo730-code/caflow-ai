@@ -294,7 +294,7 @@ CALLER = {"firm_id": "firm-1", "id": "u1"}
 
 def _post(**payload):
     import routers.income_tax as it_router
-    from routers.income_tax import ComputeITRRequest
+    from models.income_tax_requests import ComputeITRRequest
 
     payload.setdefault("fy", FY)
     return it_router.compute_itr(ComputeITRRequest(**payload), CALLER)

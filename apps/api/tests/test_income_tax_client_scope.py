@@ -18,6 +18,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.income_tax as it
+from services.income_tax import gains_register
+from tests import seams
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -40,8 +42,8 @@ def deny(monkeypatch):
         seen.append(client_id)
         return client_id != THEIRS
 
-    monkeypatch.setattr(it, "assert_client_access", _assert)
-    monkeypatch.setattr(it, "can_access_client", _can)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", _assert)
+    seams.put(monkeypatch, "income_tax", "can_access_client", _can)
     return seen
 
 
@@ -111,14 +113,14 @@ class _FakeDb:
 def test_capital_gains_scope_refuses_another_clients_record(deny):
     db = _FakeDb([{"id": "CG-THEIRS", "client_id": THEIRS}])
     with pytest.raises(HTTPException) as e:
-        it._assert_capital_gains_scope(USER, "CG-THEIRS", db)
+        gains_register._assert_capital_gains_scope(USER, "CG-THEIRS", db)
     assert e.value.status_code == 404
     assert deny == [THEIRS]
 
 
 def test_capital_gains_scope_allows_your_own_record(deny):
     db = _FakeDb([{"id": "CG-MINE", "client_id": MINE}])
-    it._assert_capital_gains_scope(USER, "CG-MINE", db)   # does not raise
+    gains_register._assert_capital_gains_scope(USER, "CG-MINE", db)   # does not raise
     assert deny == [MINE]
 
 
@@ -126,23 +128,23 @@ def test_missing_and_hidden_capital_gains_use_the_identical_message(deny):
     db_missing = _FakeDb([])
     db_hidden = _FakeDb([{"id": "CG-THEIRS", "client_id": THEIRS}])
     with pytest.raises(HTTPException) as missing:
-        it._assert_capital_gains_scope(USER, "CG-NOPE", db_missing)
+        gains_register._assert_capital_gains_scope(USER, "CG-NOPE", db_missing)
     with pytest.raises(HTTPException) as hidden:
-        it._assert_capital_gains_scope(USER, "CG-THEIRS", db_hidden)
+        gains_register._assert_capital_gains_scope(USER, "CG-THEIRS", db_hidden)
     assert missing.value.status_code == hidden.value.status_code == 404
     assert missing.value.detail == hidden.value.detail == "Capital gains record not found"
 
 
 def test_deleting_another_clients_capital_gains_record_is_refused(deny, monkeypatch):
     db = _FakeDb([{"id": "CG-THEIRS", "client_id": THEIRS}])
-    monkeypatch.setattr(it, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     with pytest.raises(HTTPException):
         it.delete_capital_gains("CG-THEIRS", current_user=USER)
 
 
 def test_deleting_your_own_capital_gains_record_still_works(deny, monkeypatch):
     db = _FakeDb([{"id": "CG-MINE", "client_id": MINE}])
-    monkeypatch.setattr(it, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     out = it.delete_capital_gains("CG-MINE", current_user=USER)
     assert out["data"]["id"] == "CG-MINE"
 

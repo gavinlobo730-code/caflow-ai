@@ -27,6 +27,7 @@ import ast
 import importlib
 import inspect
 from pathlib import Path
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 LIST = API / "tests" / "fixtures" / "patch_handlers_that_cannot_clear.txt"
@@ -75,7 +76,7 @@ def _patch_handlers():
     """{"routers/x.py::handler": (drops_nulls, reads_patch_dict)} for every function decorated `@router.patch(...)` or `@router.put(...)`."""
     out = {}
     for path in sorted((API / "routers").glob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = ast.parse(seams.text(path))
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue

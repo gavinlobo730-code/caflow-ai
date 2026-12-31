@@ -266,7 +266,7 @@ def test_a_newline_in_a_name_cannot_split_one_member_into_two():
 # The module's own comment two lines above the derivation already said to read
 # the stored figure and not re-derive; only the code disagreed.
 
-from routers.payroll import _compute_slip            # noqa: E402
+from services.payroll.slip_engine import _compute_slip            # noqa: E402
 
 LOW_BASIC = dict(id="e1", name="Asha Kumar", uan="100200300400",
                  pf_applicable=True, eps_eligible=True,

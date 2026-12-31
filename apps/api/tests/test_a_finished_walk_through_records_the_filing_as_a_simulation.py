@@ -18,9 +18,9 @@ import pytest
 from fastapi import HTTPException
 
 import routers.filing_demo as fd
-import routers.gst_workspace as gw
 from core.ist_clock import ist_today
 from services.filing_demo.common import honest_reference
+from services.gst_workspace import gstr1_desk, gstr3b_desk
 from tests._route_answer import answer
 
 PARTNER = {"id": "u1", "auth_user_id": "a1", "firm_id": "F", "role": "Partner"}
@@ -35,10 +35,10 @@ def door(monkeypatch):
     def fake(name):
         def _door(*, return_id, current_user, body):
             calls.append((name, return_id, body))
-            return {"success": True, "data": {"id": return_id, "status": body.status, "arn": body.arn}, "error": None}
+            return {"id": return_id, "status": body.status, "arn": body.arn}
         return _door
-    monkeypatch.setattr(gw, "update_gstr3b_status", fake("gstr3b"))
-    monkeypatch.setattr(gw, "update_gstr1_status", fake("gstr1"))
+    monkeypatch.setattr(gstr3b_desk, "update_gstr3b_status", fake("gstr3b"))
+    monkeypatch.setattr(gstr1_desk, "update_gstr1_status", fake("gstr1"))
     monkeypatch.setattr(fd, "_the_record", lambda flow, rid, firm: dict(RETURN, id=rid) if rid == RETURN["id"] else {})
     monkeypatch.setattr(fd, "assert_client_access", lambda user, cid: None)
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", "true")
@@ -106,7 +106,7 @@ def test_only_an_approved_return_of_the_named_client_is_recorded(door, monkeypat
 def test_a_refusal_from_the_door_is_the_answer(door, monkeypatch):
     def refuses(**_asked):
         raise HTTPException(status_code=422, detail="The filing date is before the period ends.")
-    monkeypatch.setattr(gw, "update_gstr3b_status", refuses)
+    monkeypatch.setattr(gstr3b_desk, "update_gstr3b_status", refuses)
     _refused(422, "The filing date is before the period ends.")
 
 

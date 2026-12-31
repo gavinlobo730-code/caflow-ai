@@ -20,6 +20,7 @@ from fastapi import HTTPException
 from models.parties import CustomerUpdateIn, VendorUpdateIn
 from models.invoices import PurchaseBillUpdateIn
 from tests.e2e_harness import FakeDB as SharedDB
+from tests import seams
 
 ITS_CLIENTS = {"F": ["A"]}
 
@@ -42,7 +43,7 @@ def _wire(monkeypatch, router_mod, db):
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     # Silence audit side-effects so same-firm success paths don't hit real services.
-    monkeypatch.setattr(router_mod, "log_event", lambda *a, **k: None)
+    seams.put(monkeypatch, [router_mod], "log_event", lambda *a, **k: None)
 
 
 # ==========================================================================
@@ -132,8 +133,9 @@ def test_oos5_vendor_delete_same_firm_ok(monkeypatch):
 # ==========================================================================
 def _seed_bill(monkeypatch, firm, status="draft"):
     import routers.purchase_bills as pb
+    from services.purchase_bills import bill_creation
     db = FakeDB(); _wire(monkeypatch, pb, db)
-    monkeypatch.setattr(pb.timeline_service, "log_timeline_event", lambda *a, **k: None)
+    monkeypatch.setattr(bill_creation.timeline_service, "log_timeline_event", lambda *a, **k: None)
     import services.phase2_journal_service as pjs
     import services.period_validation_service as pvs
     monkeypatch.setattr(pjs.phase2_journal_service, "journal_for_purchase_bill", lambda **k: "JID")

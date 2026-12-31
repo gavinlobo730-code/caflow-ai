@@ -47,7 +47,8 @@ import pytest
 
 import routers.filing_demo as fd_router
 import services.filing_demo as fd
-from routers import gst_workspace as gw
+from services.gst_workspace import gstr3b_desk, return_desk
+from tests import seams
 from services.filing_demo import common, gstr3b
 from tests.e2e_harness import FakeDB
 from tests._route_answer import answer
@@ -95,7 +96,7 @@ def _gstr3b_demo() -> dict:
 
 def test_it_is_on_unless_switched_off(monkeypatch):
     monkeypatch.delenv("ENABLE_FILING_SIMULATION", raising=False)
-    assert gw.filing_simulation_enabled() is True
+    assert return_desk.filing_simulation_enabled() is True
 
 
 @pytest.mark.parametrize("value", ["false", "0", "no", "off", "", "  ", "maybe"])
@@ -103,20 +104,20 @@ def test_the_kill_switch_kills_it(monkeypatch, value):
     """Anything that is not an explicit yes disables. On a deployment with real
     filings, `false` must reliably remove every demo affordance."""
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", value)
-    assert gw.filing_simulation_enabled() is False
+    assert return_desk.filing_simulation_enabled() is False
 
 
 @pytest.mark.parametrize("value", ["true", "1", "yes", "on", "TRUE", " True "])
 def test_the_usual_yeses_all_work(monkeypatch, value):
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", value)
-    assert gw.filing_simulation_enabled() is True
+    assert return_desk.filing_simulation_enabled() is True
 
 
 def test_there_is_exactly_one_reading_of_the_switch(monkeypatch):
     """The GST dashboard's capability flag and the filing-demo endpoints must
     never be able to disagree about whether demos are on — a screen that shows
     a button the preview endpoint refuses is the dead-control fault."""
-    assert gw.filing_simulation_enabled is common.filing_simulation_enabled
+    assert return_desk.filing_simulation_enabled is common.filing_simulation_enabled
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", "false")
     assert fd_router.capabilities({"role": "Partner", "firm_id": FIRM})[
         "data"]["enabled"] is False
@@ -226,7 +227,7 @@ def test_the_deleted_endpoint_has_not_come_back():
     served by the shared preview endpoint. A second one in the GST router is
     what this change removed, and re-adding it would put two demos — with two
     safety arguments — against one return."""
-    src = inspect.getsource(gw)
+    src = seams.source("gst_workspace")
     assert "simulate-filing" not in src.replace(
         "# GSTR-3B used to carry its own walk-through — POST "
         "/gstr3b/{id}/simulate-filing", ""), (
@@ -259,7 +260,7 @@ def test_the_demo_writes_nothing_at_all():
 def test_that_write_detector_would_catch_a_real_write():
     """A guard on absence passes against an empty string. This pins the detector
     against the function that legitimately DOES write."""
-    real = inspect.getsource(gw.update_gstr3b_status)
+    real = inspect.getsource(gstr3b_desk.update_gstr3b_status)
     assert any(w in real for w in (".update(", "record_filing", "return_status_patch")), (
         "the detector found no write in the endpoint that certainly has one, so "
         "the assertion above proves nothing")
@@ -283,7 +284,7 @@ def test_the_demo_cannot_move_a_returns_status():
 def test_the_real_filing_path_still_demands_an_explicit_ca_confirmation():
     """CLAUDE.md: never auto-submit to a government portal. Replacing the
     simulation must not have loosened the thing it sat next to."""
-    src = inspect.getsource(gw.update_gstr3b_status)
+    src = inspect.getsource(gstr3b_desk.update_gstr3b_status)
     assert "ca_approved" in src
     assert "DO NOT AUTO-SUBMIT" in src
 

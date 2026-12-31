@@ -447,7 +447,7 @@ export function computeGst(
   // off before the tax. Resolved for the whole document at once because a
   // document-level discount is allocated pro-rata and a line cannot know its
   // own share until every line's own discount is settled — the same reason,
-  // and the same module, as apps/api/routers/sales_invoices.py.
+  // and the same module, as apps/api/services/sales_invoices/invoice_pricing.py.
   const gross = lines.map((l) =>
     taxablePaise(quantityFromInput(l.qty), ratePaiseFromRupees(l.rate)));
   const resolved = applyDiscountsToLines(

@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-import routers.payroll as pr
+from services.payroll import attendance_sheet, pay_revisions, slip_engine, staff_loans
 
 
 class _Rows:
@@ -42,12 +42,12 @@ def test_the_module_logger_exists():
     real read failure would have raised NameError from inside the except —
     turning a graceful degradation into a 500, on the one day something was
     already going wrong."""
-    assert isinstance(pr._logger, logging.Logger)
+    assert isinstance(attendance_sheet._logger, logging.Logger)
 
 
 @pytest.mark.parametrize("helper,tables", [
-    (lambda db: pr._salary_in_force(db, "f", "c", "2026-07"), REV),
-    (lambda db: pr._loan_instalments_for_run(db, "f", "c"), LOANS),
+    (lambda db: pay_revisions._salary_in_force(db, "f", "c", "2026-07"), REV),
+    (lambda db: staff_loans._loan_instalments_for_run(db, "f", "c"), LOANS),
 ])
 def test_a_failed_read_degrades_instead_of_raising(helper, tables):
     assert helper(_DB({tables: _Rows([], fail=True)})) == {}
@@ -65,21 +65,21 @@ def _rev(emp, date, basic):
 def test_the_latest_revision_on_or_before_the_month_wins():
     db = _DB({REV: _Rows([_rev("e1", "2026-04-01", 50_000_00),
                           _rev("e1", "2026-10-01", 60_000_00)])})
-    assert pr._salary_in_force(db, "f", "c", "2026-07")["e1"]["basic_paise"] == 50_000_00
-    assert pr._salary_in_force(db, "f", "c", "2026-10")["e1"]["basic_paise"] == 60_000_00
-    assert pr._salary_in_force(db, "f", "c", "2027-01")["e1"]["basic_paise"] == 60_000_00
+    assert pay_revisions._salary_in_force(db, "f", "c", "2026-07")["e1"]["basic_paise"] == 50_000_00
+    assert pay_revisions._salary_in_force(db, "f", "c", "2026-10")["e1"]["basic_paise"] == 60_000_00
+    assert pay_revisions._salary_in_force(db, "f", "c", "2027-01")["e1"]["basic_paise"] == 60_000_00
 
 
 def test_a_future_revision_does_not_apply_yet():
     """The point of entering one in advance: someone whose raise takes effect
     on 1 January must not be paid it in December."""
     db = _DB({REV: _Rows([_rev("e1", "2027-01-01", 60_000_00)])})
-    assert pr._salary_in_force(db, "f", "c", "2026-12") == {}
+    assert pay_revisions._salary_in_force(db, "f", "c", "2026-12") == {}
 
 
 def test_a_revision_effective_on_the_first_of_the_month_applies_that_month():
     db = _DB({REV: _Rows([_rev("e1", "2026-07-01", 60_000_00)])})
-    assert "e1" in pr._salary_in_force(db, "f", "c", "2026-07")
+    assert "e1" in pay_revisions._salary_in_force(db, "f", "c", "2026-07")
 
 
 def test_an_employee_with_no_revision_is_absent_rather_than_defaulted():
@@ -87,7 +87,7 @@ def test_an_employee_with_no_revision_is_absent_rather_than_defaulted():
     the pay someone happens to be on today would put a fact in the record that
     nobody established."""
     db = _DB({REV: _Rows([_rev("e1", "2026-04-01", 50_000_00)])})
-    assert "e2" not in pr._salary_in_force(db, "f", "c", "2026-07")
+    assert "e2" not in pay_revisions._salary_in_force(db, "f", "c", "2026-07")
 
 
 # ── Loan recovery ────────────────────────────────────────────────────────────
@@ -101,18 +101,18 @@ def test_the_instalment_is_capped_at_what_is_still_owed():
     """An instalment larger than the balance would over-recover — the employer
     taking money they are not owed."""
     db = _DB({LOANS: _Rows([_loan("e1", 3_000_00, 10_000_00)])})
-    assert pr._loan_instalments_for_run(db, "f", "c") == {"e1": 3_000_00}
+    assert staff_loans._loan_instalments_for_run(db, "f", "c") == {"e1": 3_000_00}
 
 
 def test_two_loans_for_one_employee_are_added():
     db = _DB({LOANS: _Rows([_loan("e1", 50_000_00, 5_000_00),
                             _loan("e1", 20_000_00, 2_000_00)])})
-    assert pr._loan_instalments_for_run(db, "f", "c") == {"e1": 7_000_00}
+    assert staff_loans._loan_instalments_for_run(db, "f", "c") == {"e1": 7_000_00}
 
 
 def test_a_settled_loan_contributes_nothing():
     db = _DB({LOANS: _Rows([_loan("e1", 0, 5_000_00)])})
-    assert pr._loan_instalments_for_run(db, "f", "c") == {}
+    assert staff_loans._loan_instalments_for_run(db, "f", "c") == {}
 
 
 # ── Recovery never outranks a statutory deduction ────────────────────────────
@@ -122,7 +122,7 @@ def _slip(**kw):
                pf_applicable=True, esi_applicable=True, pt_applicable=False,
                eps_eligible=True)
     emp.update(kw.pop("emp", {}))
-    return pr._compute_slip(emp, fy="2025-26", pt_month=4, **kw)
+    return slip_engine._compute_slip(emp, fy="2025-26", pt_month=4, **kw)
 
 
 def test_a_loan_is_recovered_after_the_statutory_deductions():
@@ -248,7 +248,7 @@ def test_a_recovery_reduces_the_outstanding_balance():
                          "outstanding_paise": 20_000_00}])
     db = _DB({"payroll_slips": slips, "payroll_loans": loans})
 
-    assert pr._apply_loan_recoveries(db, "f", "c", "run1") == 1
+    assert staff_loans._apply_loan_recoveries(db, "f", "c", "run1") == 1
     col, val, payload = loans.updates[0]
     assert (col, val) == ("id", "L1")
     assert payload["outstanding_paise"] == 15_000_00
@@ -261,7 +261,7 @@ def test_a_loan_paid_off_is_closed():
     slips = _Rows([{"employee_id": "e1", "loan_recovery_paise": 20_000_00}])
     loans = _Recording([{"id": "L1", "employee_id": "e1",
                          "outstanding_paise": 20_000_00}])
-    pr._apply_loan_recoveries(_DB({"payroll_slips": slips, "payroll_loans": loans}),
+    staff_loans._apply_loan_recoveries(_DB({"payroll_slips": slips, "payroll_loans": loans}),
                               "f", "c", "run1")
     payload = loans.updates[0][2]
     assert payload["outstanding_paise"] == 0
@@ -272,7 +272,7 @@ def test_a_run_that_recovered_nothing_writes_nothing():
     slips = _Rows([{"employee_id": "e1", "loan_recovery_paise": 0}])
     loans = _Recording([{"id": "L1", "employee_id": "e1",
                          "outstanding_paise": 20_000_00}])
-    assert pr._apply_loan_recoveries(
+    assert staff_loans._apply_loan_recoveries(
         _DB({"payroll_slips": slips, "payroll_loans": loans}), "f", "c", "run1") == 0
     assert loans.updates == []
 
@@ -285,7 +285,7 @@ def test_a_failed_write_down_does_not_raise():
     db = _DB({"payroll_slips": _Rows([], fail=True)})
     # None, not 0 (POST-A-253): "the write-down did not complete" is not "no loan needed one", and the release records
     # the difference on the run so the write-down can be finished instead of looking done.
-    assert pr._apply_loan_recoveries(db, "f", "c", "run1") is None
+    assert staff_loans._apply_loan_recoveries(db, "f", "c", "run1") is None
 
 
 def test_the_payslip_shows_every_deduction_that_reduced_net_pay():

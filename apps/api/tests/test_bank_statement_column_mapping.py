@@ -41,6 +41,7 @@ from domain.banking.normalizer import (
 )
 from main import app
 from services import bank_column_mapping_service as svc
+from tests import seams
 
 ITS_CLIENTS = {"firm-001": ["client-001"]}
 ITS_ROWS = {"bank_accounts": [{"id": "ba-1", "firm_id": "firm-001", "client_id": "client-001"}]}
@@ -379,7 +380,7 @@ def test_the_saved_mapping_records_the_internal_user_id_not_the_auth_id():
     `mapping_saved: false` — the statement imported, the layout was silently
     not learned, and the next month asked again. A live harness surfaced it as
     SQLSTATE 23503. Reading the source is the cheap way to keep it fixed."""
-    src = open("routers/banking.py").read()
+    src = seams.text("routers/banking.py")
     start = src.index("if save_mapping and mapping and bank_account_id:")
     block = src[start:start + 1200]
     assert 'actor_id=current_user.get("id")' in block, (
@@ -392,6 +393,6 @@ def test_a_save_failure_is_reported_rather_than_swallowed():
     """The import legitimately succeeds even when the convenience cannot be
     stored — but silently is how the wrong actor id survived. The response has
     to say which happened."""
-    src = open("routers/banking.py").read()
+    src = seams.text("routers/banking.py")
     assert '"mapping_saved"' in src
     assert 'result["mapping_saved"] = False' in src

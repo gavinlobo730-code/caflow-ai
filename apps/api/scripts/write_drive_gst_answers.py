@@ -6,7 +6,7 @@ hand-typed copies with parts left out (the amendments block, the credit ledger a
 calendar's answer), so those screens were driven in a lighter layout than the one a CA sees (POST-A-396). This writes
 `apps/web/scripts/drive/gst-answers.json` from the builders themselves, run over the in-memory books of
 `tests/test_gst_return_reconciliation.py` with one issued invoice and one received bill in September 2026, and the routes'
-own additions (the amendments block `routers/gst._with_outstanding_amendments` folds in, and the compliance calendar's
+own additions (the amendments block `services/gst_from_books/books_returns._with_outstanding_amendments` folds in, and the compliance calendar's
 answer `services/gst_return_closes_obligation.close_for_filed_return` gives when no obligation is on the calendar).
 A scenario may override a figure; the SHAPE is the routes'. `tests/test_the_drives_gst_answers_have_the_routes_shape.py`
 fails when the two differ; rerun this from `apps/api` to bring the file back:
@@ -34,7 +34,7 @@ PERIOD = "092026"           # the month the drive's GST openers build (the clock
 
 def real_answers(monkeypatch) -> dict:
     """The four answers, computed over a fresh in-memory book. `monkeypatch` is pytest's (a test passes its own)."""
-    import routers.gst as gst
+    from services.gst_from_books import books_returns
     import services.gst_return_service as grs
     from services import gst_iff_service, gst_return_closes_obligation as closes
     from tests import test_gst_return_reconciliation as rec
@@ -45,7 +45,7 @@ def real_answers(monkeypatch) -> dict:
     rec._receive_bill(db, "GS/2026/114", 500000, date="2026-09-12")
     g3 = grs.gstr3b_from_books(db, FIRM, CLIENT, PERIOD, GSTIN)
     g1 = grs.gstr1_from_books(db, FIRM, CLIENT, PERIOD, GSTIN)
-    payload, block = gst._with_outstanding_amendments(db, FIRM, CLIENT, PERIOD, g1)
+    payload, block = books_returns._with_outstanding_amendments(db, FIRM, CLIENT, PERIOD, g1)
     g1 = {**g1, "payload": payload, "amendments": block, **gst_iff_service.quarter_file(db, FIRM, CLIENT, g1, payload)}
     # The client GST tab's openers file August as well as September, so the calendar's answer is kept for both months.
     obligation = {

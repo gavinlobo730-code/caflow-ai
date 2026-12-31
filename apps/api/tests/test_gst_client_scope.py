@@ -20,8 +20,11 @@ THE TWO STATUS ENDPOINTS HAD NO READ AT ALL
 import pytest
 from fastapi import HTTPException
 
-import routers.gst_workspace as gw
 import routers.gst as g
+import routers.gst_workspace as gw
+from models import gst_workspace_requests
+from tests import seams
+from services.gst_from_books import books_registration, books_returns
 from domain.gst import registrations
 from tests import _gst_answers
 from tests._route_answer import answer
@@ -48,9 +51,9 @@ def deny(monkeypatch):
         seen.append(client_id)
         return client_id != THEIRS
 
-    monkeypatch.setattr(gw, "assert_client_access", _assert)
-    monkeypatch.setattr(gw, "can_access_client", _can)
-    monkeypatch.setattr(g, "assert_client_access", _assert)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", _assert)
+    seams.put(monkeypatch, "gst_workspace", "can_access_client", _can)
+    seams.put(monkeypatch, "gst", "assert_client_access", _assert)
     return seen
 
 
@@ -104,13 +107,13 @@ def test_naming_a_client_you_are_on_still_works(fn, kw, deny):
 # ── The four POST bodies that were already guarded — pinned, not assumed ─────
 
 def _gstr1_body(client_id):
-    return gw.SaveGSTR1Request(client_id=client_id, period="012026",
+    return gst_workspace_requests.SaveGSTR1Request(client_id=client_id, period="012026",
                                gstin="27AAPFU0939F1ZV", payload_json={},
                                summary_json={})
 
 
 def _gstr3b_body(client_id):
-    return gw.SaveGSTR3BRequest(client_id=client_id, period="012026",
+    return gst_workspace_requests.SaveGSTR3BRequest(client_id=client_id, period="012026",
                                 gstin="27AAPFU0939F1ZV", payload_json={},
                                 summary_json={})
 
@@ -131,7 +134,7 @@ def test_saving_a_gstr3b_into_another_clients_books_is_refused(deny):
 def test_saving_a_gstr9_into_another_clients_books_is_refused(deny):
     """CGST Act §44 — the annual return."""
     with pytest.raises(HTTPException):
-        gw.save_gstr9(gw.GSTR9In(client_id=THEIRS, financial_year="2025-26",
+        gw.save_gstr9(gst_workspace_requests.GSTR9In(client_id=THEIRS, financial_year="2025-26",
                                  gstin="27AAPFU0939F1ZV", payload_json={},
                                  summary_json={}), current_user=USER)
 
@@ -139,7 +142,7 @@ def test_saving_a_gstr9_into_another_clients_books_is_refused(deny):
 def test_uploading_gstr2b_against_another_client_is_refused(deny):
     """CGST Act §38 — the portal's inward-supply statement."""
     with pytest.raises(HTTPException):
-        gw.upload_gstr2b(gw.GSTR2BUploadRequest(
+        gw.upload_gstr2b(gst_workspace_requests.GSTR2BUploadRequest(
             client_id=THEIRS, period="012026"), current_user=USER)
 
 
@@ -195,7 +198,7 @@ def _submit():
     # January 2026 ended on 31 January. These tests are about WHOSE return may
     # be submitted, so they state one; the date rule itself is asserted in
     # test_a_gst_return_is_filed_on_the_date_the_ca_stated.py.
-    return gw.UpdateStatusRequest(status="submitted", ca_approved=True,
+    return gst_workspace_requests.UpdateStatusRequest(status="submitted", ca_approved=True,
                                   filed_date="2026-02-11")
 
 
@@ -331,7 +334,7 @@ def test_the_live_path_still_submits_your_own_return(live_db, deny, monkeypatch)
 def _from_books(client_id):
     # The GSTR-1 subclass (gst-33) — a FromBooksRequest in every respect the
     # GSTR-3B endpoint reads, plus the amendments switch GSTR-1 takes.
-    return g.GSTR1FromBooksRequest(client_id=client_id, period="012026")
+    return books_returns.GSTR1FromBooksRequest(client_id=client_id, period="012026")
 
 
 # The compute paths resolve the WHOLE registration, not its number alone
@@ -351,9 +354,9 @@ def test_building_a_return_from_another_clients_books_is_refused(fn, service, de
     reached = []
     monkeypatch.setattr("core.supabase_client.get_supabase",
                         lambda: reached.append("db") or object())
-    monkeypatch.setattr(g, "_client_registration",
+    monkeypatch.setattr(books_registration, "_client_registration",
                         lambda *a, **k: reached.append("gstin") or _REGISTRATION)
-    monkeypatch.setattr(g.gst_return_service, service,
+    monkeypatch.setattr(books_returns.gst_return_service, service,
                         lambda *a, **k: reached.append(service) or {})
     with pytest.raises(HTTPException) as e:
         getattr(g, fn)(_from_books(THEIRS), current_user=USER)
@@ -366,13 +369,13 @@ def test_building_a_return_from_another_clients_books_is_refused(fn, service, de
     ("gstr1_from_books_endpoint", "gstr1_from_books"),
 ])
 def test_building_from_your_own_books_still_works(fn, service, deny, monkeypatch):
-    monkeypatch.setattr(g, "_client_registration", lambda *a, **k: _REGISTRATION)
-    monkeypatch.setattr(g.gst_return_service, service, lambda *a, **k: _gst_answers.gstr1() if "gstr1" in service else _gst_answers.gstr3b())
+    monkeypatch.setattr(books_registration, "_client_registration", lambda *a, **k: _REGISTRATION)
+    monkeypatch.setattr(books_returns.gst_return_service, service, lambda *a, **k: _gst_answers.gstr1() if "gstr1" in service else _gst_answers.gstr3b())
     # GSTR-1's default build folds in the outstanding amendments (gst-33). What
     # they are is not this test's question — whose books are read is — so the
     # fold is stubbed; tests/test_the_gstr1_build_carries_the_amendments_it_owes
     # exercises it for real.
-    monkeypatch.setattr(g, "_with_outstanding_amendments",
+    monkeypatch.setattr(books_returns, "_with_outstanding_amendments",
                         lambda *a, **k: ({}, _gst_answers.amendments()))
     out = getattr(g, fn)(_from_books(MINE), current_user=USER)
     assert out["success"] is True

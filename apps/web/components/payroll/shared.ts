@@ -180,7 +180,7 @@ export function apiErr(e: unknown, fallback: string): string {
 }
 
 // Professional Tax states offered on the employee form. The server computes
-// PT (routers/payroll.py; the frontend computes none — see R2.10) for the
+// PT (services/payroll/; the frontend computes none — see R2.10) for the
 // states domain/payroll/professional_tax.MODELLED_STATES names, and a test holds
 // this list to it. Three of them go by the year's salary or income and not the
 // month's (POST-A-935). In Tamil Nadu each city or town charges its own

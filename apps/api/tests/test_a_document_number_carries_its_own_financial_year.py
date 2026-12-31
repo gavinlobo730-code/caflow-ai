@@ -126,7 +126,7 @@ def _code(path: Path) -> str:
 
 _SCANNED = sorted(
     [p for p in (API_ROOT / "routers").glob("*.py")]
-    + [p for p in (API_ROOT / "services").glob("*.py")]
+    + [p for p in (API_ROOT / "services").rglob("*.py")]
 )
 
 

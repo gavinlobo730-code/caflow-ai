@@ -23,6 +23,7 @@ import pathlib
 import pytest
 
 from domain.income_tax import self_assessment as sa
+from tests import seams
 
 
 # ── §140A(1)'s Explanation ───────────────────────────────────────────────────
@@ -138,8 +139,8 @@ def test_more_credit_than_tax_is_a_refund_and_floors_at_nil():
 def test_the_section_140a_figure_is_served_beside_the_interest():
     """It is the API's, not the screen's: the panel passes it straight through
     rather than subtracting TDS and advance tax in the browser."""
-    import routers.income_tax as r
-    src = inspect.getsource(r.compute_234ab_interest)
+    from services.income_tax import late_interest_desk
+    src = inspect.getsource(late_interest_desk.compute_234ab_interest)
     assert "section_140a_tax_due_paise" in src
     assert "tax_payable_on_return" in src
 
@@ -225,14 +226,14 @@ def test_the_three_endpoints_are_mounted_and_client_scoped():
     assert (("DELETE",), "/api/income-tax/self-assessment/{challan_id}") in paths
     for fn in (r.list_self_assessment_challans, r.create_self_assessment_challan,
                r.delete_self_assessment_challan):
-        assert "assert_client_access" in inspect.getsource(fn), fn.__name__
+        assert "assert_client_access" in seams.of(fn), fn.__name__
 
 
 def test_the_delete_resolves_the_client_off_the_row_and_not_the_request():
     """A challan id alone must not authorise a read of somebody else's client,
     and the firm filter is the primary isolation control."""
-    import routers.income_tax as r
-    src = inspect.getsource(r.delete_self_assessment_challan)
+    from services.income_tax import own_tax_challans
+    src = inspect.getsource(own_tax_challans.delete_self_assessment_challan)
     before = src.index('assert_client_access')
     assert src.index('.select("id, client_id")') < before
     assert src.count('.eq("firm_id", current_user["firm_id"])') >= 2
@@ -241,9 +242,9 @@ def test_the_delete_resolves_the_client_off_the_row_and_not_the_request():
 @pytest.mark.parametrize("bad", ["051030", "05103088", "05103O8", "", "abcdefg"])
 def test_a_bsr_code_that_is_not_seven_digits_is_refused(bad):
     from pydantic import ValidationError
-    import routers.income_tax as r
+    from models import income_tax_requests
     with pytest.raises(ValidationError):
-        r.SelfAssessmentChallanIn(
+        income_tax_requests.SelfAssessmentChallanIn(
             client_id="c1", financial_year="2025-26", bsr_code=bad,
             deposit_date="2026-07-28", challan_serial_no="00123",
             total_paise=50_000_00)
@@ -254,18 +255,18 @@ def test_a_bsr_code_that_is_not_seven_digits_is_refused(bad):
 ])
 def test_a_head_outside_challan_280s_own_vocabulary_is_refused(field, bad):
     from pydantic import ValidationError
-    import routers.income_tax as r
+    from models import income_tax_requests
     kw = dict(client_id="c1", financial_year="2025-26", bsr_code="0510308",
               deposit_date="2026-07-28", challan_serial_no="00123",
               total_paise=50_000_00)
     kw[field] = bad
     with pytest.raises(ValidationError):
-        r.SelfAssessmentChallanIn(**kw)
+        income_tax_requests.SelfAssessmentChallanIn(**kw)
 
 
 def test_a_well_formed_challan_defaults_to_self_assessment_tax():
-    import routers.income_tax as r
-    c = r.SelfAssessmentChallanIn(
+    from models import income_tax_requests
+    c = income_tax_requests.SelfAssessmentChallanIn(
         client_id="c1", financial_year="2025-26", bsr_code=" 0510308 ",
         deposit_date="2026-07-28", challan_serial_no=" 00123 ",
         total_paise=50_000_00)

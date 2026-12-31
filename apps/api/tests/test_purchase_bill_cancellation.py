@@ -16,6 +16,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, coa_id, account_balance, trial_balance
 
@@ -40,7 +41,7 @@ def _setup(monkeypatch):
 
 
 def _received_bill(db, bill_no="BILL-1", rate=100000):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no=bill_no,
         lines=[PurchaseBillLineIn(description="raw material", rate_paise=rate,
                                   quantity=1, gst_rate_percent=18.0, service_catalogue_id="SVC-1")],
@@ -116,7 +117,7 @@ def test_cannot_cancel_bill_with_payment(monkeypatch):
 
 def test_cannot_cancel_draft_bill(monkeypatch):
     _setup(monkeypatch)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="BILL-DRAFT",
         lines=[PurchaseBillLineIn(description="x", rate_paise=100000, quantity=1, gst_rate_percent=18.0, service_catalogue_id="SVC-1")],
     ), CALLER)

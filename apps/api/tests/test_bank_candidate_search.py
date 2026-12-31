@@ -586,6 +586,7 @@ def test_the_endpoint_forwards_every_filter_it_accepts(monkeypatch):
     """Eight query parameters is exactly where one gets dropped in the wiring and
     the box silently stops narrowing."""
     import routers.banking as rb
+    from tests import seams
 
     seen = {}
 
@@ -594,9 +595,9 @@ def test_the_endpoint_forwards_every_filter_it_accepts(monkeypatch):
             seen.update(kw, firm_id=firm_id, txn_id=txn_id)
             return {"results": [], "total": 0}
 
-    monkeypatch.setattr(rb, "bank_candidate_search_service", _Spy())
+    seams.put(monkeypatch, "banking", "bank_candidate_search_service", _Spy())
     # the router's scope guard reads _db first
-    monkeypatch.setattr(rb, "_db", lambda: FakeDB(_store()))
+    seams.put(monkeypatch, "banking", "_db", lambda: FakeDB(_store()))
     out = rb.transaction_candidate_search(
         "t1", q="acme", date_from="2026-04-01", date_to="2026-04-30",
         min_amount_paise=100, max_amount_paise=900, entity_type="sales_invoice",

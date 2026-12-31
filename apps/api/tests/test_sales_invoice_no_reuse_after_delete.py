@@ -20,7 +20,7 @@ that _assert_invoice_no_available was called.
 import pytest
 from fastapi import HTTPException
 
-from routers.sales_invoices import _assert_invoice_no_available
+from services.sales_invoices.invoice_numbers import _assert_invoice_no_available
 from tests.e2e_harness import FakeDB
 
 FIRM = "firm-1"

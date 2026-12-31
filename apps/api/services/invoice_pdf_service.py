@@ -16,7 +16,7 @@ chasers in collections_service, and the client portal). The customer then held
 a tax invoice whose stated supplier never made the supply: input tax credit
 claimed against that GSTIN has nothing to match in GSTR-2B, and the claim
 fails — while the same invoice was reported to GSTR-1 under the CLIENT's GSTIN
-(`_client_gstin` in routers/gst.py), so the printed document and the filed
+(`_client_gstin` in services/gst_from_books), so the printed document and the filed
 return disagreed about who made the supply.
 
 The two documents are separated here. The fee invoice keeps its layout, the SAC

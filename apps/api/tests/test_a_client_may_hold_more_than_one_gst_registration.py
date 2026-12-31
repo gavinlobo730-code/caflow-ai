@@ -18,6 +18,7 @@ from tests import stores
 
 from domain.gst import registrations as reg
 from tests.e2e_harness import FakeDB as SharedDB
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 MIGRATION = API / "migrations" / "390_a_client_may_hold_more_than_one_gst_registration.sql"
@@ -334,7 +335,7 @@ def test_the_compute_paths_take_a_gstin_and_default_to_the_primary():
     not touch the rule it was written for. What matters is that every endpoint
     taking a `FromBooksRequest` resolves the registration from the request's
     own optional `gstin`, and that nothing reads `clients.gstin` to do it."""
-    src = (API / "routers" / "gst.py").read_text()
+    src = seams.text(API / "routers" / "gst.py")
     assert "gstin: Optional[str] = None" in src
 
     import ast
@@ -370,13 +371,13 @@ def test_the_compute_paths_take_a_gstin_and_default_to_the_primary():
 def test_the_gstin_resolver_goes_through_the_registration_service():
     """Reading `clients.gstin` directly is what made a second registration
     unreachable. One resolver, and it is the one the screen shows."""
-    import routers.gst as gst_router
-    src = inspect.getsource(gst_router._client_registration)
+    from services.gst_from_books import books_registration
+    src = inspect.getsource(books_registration._client_registration)
     assert "client_gst_registration_service" in src
     assert 'table("clients")' not in src
     # `_client_gstin` survives for callers that want the number alone, and it
     # must go through the same resolver rather than growing a second read.
-    thin = inspect.getsource(gst_router._client_gstin)
+    thin = inspect.getsource(books_registration._client_gstin)
     assert "_client_registration(" in thin
     assert 'table("clients")' not in thin
 
@@ -400,14 +401,14 @@ def test_the_existing_return_lookup_is_keyed_on_the_REGISTRATION():
     matching on (client, period) alone finds the OTHER registration's return
     and revises it — silently replacing one state's figures with another's,
     which is worse than the collision it replaced."""
-    import routers.gst_workspace as ws
-    src = inspect.getsource(ws._existing_return)
+    from services.gst_workspace import return_desk
+    src = inspect.getsource(return_desk._existing_return)
     assert "gstin: str" in src, "the GSTIN is a required parameter, not a default"
     assert '.eq("gstin", wanted)' in src
 
 
 def test_both_save_paths_pass_the_registration_through():
-    src = (API / "routers" / "gst_workspace.py").read_text()
+    src = seams.text(API / "routers" / "gst_workspace.py")
     assert src.count("body.client_id, body.period, gstin)") == 2
 
 
@@ -526,7 +527,7 @@ def test_two_registrations_hold_ONE_PERIOD_EACH_and_the_lookup_tells_them_apart(
     """The defect the narrowed unique key creates if the lookup is not narrowed
     with it: two returns for one client and one period, and a read matching on
     (client, period) alone revises whichever it finds first."""
-    import routers.gst_workspace as ws
+    from services.gst_workspace import return_desk
 
     held = {
         "a": {"id": "a", "firm_id": "F1", "client_id": "C1", "period": "2026-06",
@@ -536,12 +537,12 @@ def test_two_registrations_hold_ONE_PERIOD_EACH_and_the_lookup_tells_them_apart(
     }
     for row in held.values():
         stores.CURRENT.seed("gstr1_returns", row)
-    found = ws._existing_return(
+    found = return_desk._existing_return(
         {"firm_id": "F1"}, "gstr1_returns", "C1", "2026-06", KARNATAKA)
     assert found is not None and found["id"] == "b", (
         "the Karnataka registration's own June return, not Maharashtra's")
 
     # A registration with no return for the period has none — not the other's.
-    assert ws._existing_return(
+    assert return_desk._existing_return(
         {"firm_id": "F1"}, "gstr1_returns", "C1", "2026-06",
         "33AAPFU0939F1Z2") is None

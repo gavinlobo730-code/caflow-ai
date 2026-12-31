@@ -134,15 +134,17 @@ def test_the_answer_carries_no_token_and_no_link(monkeypatch):
     """The hole: the member of staff who invites must never hold the link, because the link signs its holder in as the
     invitation's address. Scanned by VALUE over the service's answer and the route's, so a renamed key is still a leak."""
     import routers.payroll as pr
+    from models import payroll_requests
+    from services.payroll import payroll_scope
     eps, db = _setup(monkeypatch)
     answer = eps.invite_employee(FIRM, EMP, EMP_EMAIL, actor=CALLER)
     token = MAILED[-1][1]
     assert set(answer) == {"employee_id", "email", "mail"}, sorted(answer)
     assert answer["mail"] == {"sent": True, "problem": None}
 
-    monkeypatch.setattr(pr, "_assert_employee_scope", lambda *a, **k: None)
+    monkeypatch.setattr(payroll_scope, "_assert_employee_scope", lambda *a, **k: None)
     # The route's own model refuses a reserved domain, so the route is tried with an ordinary address.
-    routed = pr.invite_employee_portal(EMP, pr.EmployeePortalInviteIn(email="asha@acme-traders.com"), current_user=CALLER)
+    routed = pr.invite_employee_portal(EMP, payroll_requests.EmployeePortalInviteIn(email="asha@acme-traders.com"), current_user=CALLER)
     routed_token = MAILED[-1][1]
     assert routed["success"] is True and set(routed["data"]) == {"employee_id", "email", "mail"}
 

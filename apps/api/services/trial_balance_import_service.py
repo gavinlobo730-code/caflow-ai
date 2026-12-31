@@ -32,7 +32,7 @@ SCOPING
     'client_id = this client OR NULL'. Any account this import has to create is created FIRM-LEVEL, and a firm-level account
     may share its code or name with no other account of the firm: not another firm-level one (819's shared keys) and not any
     client's own ledger (819's trigger, since every client sees the firm-level account). A client can own a ledger (the
-    per-bank ledgers routers/banking creates carry the client's id, with codes from 1101 up and names such as 'HDFC Bank -
+    per-bank ledgers services/banking creates carry the client's id, with codes from 1101 up and names such as 'HDFC Bank -
     7890'), so the NAMES this import may MATCH are this client's and the firm-level ones, while the CODES and NAMES it may not
     COLLIDE with are the whole firm's, another client's included (ledger POST-A-313): a code or a name another client's ledger
     holds answered 23505 at the insert, as a generic 500.

@@ -25,6 +25,7 @@ from fastapi import HTTPException
 from services import idempotency as I
 from tests._schema_checked_db import SchemaCheckedDB
 from tests import stores
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "00000000-0000-4000-8000-0000000000f1"
@@ -154,7 +155,7 @@ CREATES = {
 
 @pytest.mark.parametrize("path, name", sorted(CREATES.items()))
 def test_each_money_create_takes_the_key_and_asks_the_clients_scope_before_it_claims_it(path, name):
-    tree = ast.parse((API / path).read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(API / path))
     [fn] = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name]
     src = ast.unparse(fn)
     assert "idempotency_key" in [a.arg for a in fn.args.args], f"{name} takes no key"
@@ -177,7 +178,7 @@ def test_a_receipt_pressed_twice_with_one_key_is_one_receipt(monkeypatch):
 
 
 @pytest.mark.parametrize("module, inner", [
-    ("routers.purchase_bills", "create_purchase_bill"), ("routers.credit_notes", "create_credit_note"),
+    ("services.purchase_bills.bill_creation", "create_purchase_bill"), ("routers.credit_notes", "create_credit_note"),
     ("routers.debit_notes", "create_debit_note"), ("routers.purchase_credit_notes", "create_purchase_credit_note"),
     ("routers.sales_debit_notes", "create_sales_debit_note"),
 ])
@@ -187,16 +188,16 @@ def test_a_bill_or_a_note_pressed_twice_with_one_key_is_one_document(monkeypatch
     import importlib
     R = importlib.import_module(module)
     made = []
-    monkeypatch.setattr(R, inner, lambda data, user: made.append(data) or {"success": True, "data": {"id": "d-1"}, "error": None})
+    monkeypatch.setattr(R, inner, lambda data, current_user: made.append(data) or {"success": True, "data": {"id": "d-1"}, "error": None})
     monkeypatch.setattr(R, "assert_client_access", lambda user, client_id, **k: None)
     public = getattr(R, inner + "_keyed")
     body = type("Body", (), {"client_id": "00000000-0000-4000-8000-0000000000c1",
                              "model_dump": lambda self: {"client_id": "00000000-0000-4000-8000-0000000000c1", "total_paise": 100}})()
     key = KEY + inner[-6:].replace("_", "y")
-    first = public(body, current_user=ME, idempotency_key=key)
-    second = public(body, current_user=ME, idempotency_key=key)
+    first = public(data=body, current_user=ME, idempotency_key=key)
+    second = public(data=body, current_user=ME, idempotency_key=key)
     assert second == {**first, "data": {**first["data"], "replayed": True}} and len(made) == 1, module
-    public(body, ME)
+    public(data=body, current_user=ME)
     assert len(made) == 2, f"{module}: without a key the create runs as before"
 
 

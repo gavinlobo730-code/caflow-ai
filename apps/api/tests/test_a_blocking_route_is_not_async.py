@@ -51,6 +51,7 @@ import pathlib
 
 from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.testclient import TestClient
+from tests import seams
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
@@ -66,7 +67,7 @@ ALLOWED_ASYNC: dict[str, str] = {}
 
 
 def _routes(path: pathlib.Path):
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(path))
     for node in ast.walk(tree):
         if not isinstance(node, ast.AsyncFunctionDef):
             continue
@@ -150,7 +151,7 @@ def test_an_upload_route_reads_its_file_synchronously():
     import. Pin the spelling that goes with a sync route."""
     for name in ("banking", "branding", "debit_notes", "client_documents",
                  "purchase_credit_notes", "document_intelligence_v1"):
-        src = (API / "routers" / f"{name}.py").read_text(encoding="utf-8")
+        src = seams.text(API / "routers" / f"{name}.py")
         assert "await file.read()" not in src, (
             f"routers/{name}.py still awaits file.read() in a sync route")
 
@@ -161,7 +162,7 @@ def test_the_vision_paths_are_the_ones_this_protects():
     invoice extraction is one — both on the event loop before this."""
     for module, route in (("banking", "def upload_statement("),
                           ("document_intelligence_v1", "def extract_invoice(")):
-        src = (API / "routers" / f"{module}.py").read_text(encoding="utf-8")
+        src = seams.text(API / "routers" / f"{module}.py")
         assert route in src
         assert f"async {route}" not in src
 

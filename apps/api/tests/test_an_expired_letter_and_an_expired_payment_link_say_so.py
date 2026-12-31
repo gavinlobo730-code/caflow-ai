@@ -35,6 +35,7 @@ from domain.engagement import expiry
 from domain.payments import availability
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 from tests import stores
+from tests import seams
 
 API = Path(__file__).resolve().parent.parent
 TODAY = date(2026, 6, 30)
@@ -78,7 +79,7 @@ def test_presenting_a_letter_keeps_the_stored_row_as_it_was():
 
 def test_both_routers_ask_the_one_rule_and_carry_no_date_arithmetic_of_their_own():
     for name in ("engagement_letters", "engagement_sign_public"):
-        source = (API / "routers" / f"{name}.py").read_text()
+        source = seams.text(API / "routers" / f"{name}.py")
         tree = ast.parse(source)
         fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_is_expired")
         body = ast.unparse(fn)

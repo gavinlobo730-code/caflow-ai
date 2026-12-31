@@ -24,6 +24,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests import seams
 
 MIGRATION = (Path(__file__).resolve().parents[1]
              / "migrations" / "313_one_bill_per_vendor_invoice.sql").read_text()
@@ -61,7 +62,7 @@ class _DB:
 
 
 def _dup(rows, bill_no, client="c1", vendor="v1"):
-    from routers.purchase_bills import _duplicate_bill_id
+    from services.purchase_bills.bill_likeness import _duplicate_bill_id
     return _duplicate_bill_id(_DB(rows), client, vendor, bill_no)
 
 
@@ -115,7 +116,7 @@ def test_a_failed_lookup_does_not_block_a_legitimate_bill():
     class _Boom(_DB):
         def execute(self):
             raise RuntimeError("unreachable")
-    from routers.purchase_bills import _duplicate_bill_id
+    from services.purchase_bills.bill_likeness import _duplicate_bill_id
     assert _duplicate_bill_id(_Boom([]), "c1", "v1", "INV-001") is None
 
 
@@ -167,9 +168,8 @@ def test_nothing_upserts_purchase_bills():
 # ── Both insert paths, and the bulk guard, use it ───────────────────────────
 
 def test_the_ordinary_create_path_checks_before_inserting():
-    import inspect
-    from routers import purchase_bills as m
-    src = inspect.getsource(m)
+    from tests import seams
+    src = seams.source("purchase_bills")
     marker = "bill_resp = privileged_for(db).table(\"purchase_bills\").insert"
     core = src[src.index(marker) - 2000:src.index(marker)]
     assert "_duplicate_bill_id(" in core
@@ -187,7 +187,7 @@ def test_the_ai_extraction_draft_checks_too():
     path, and no insert of its own.
     """
     import inspect
-    from routers.purchase_bills import create_bill_from_document
+    from services.purchase_bills.bill_from_papers import create_bill_from_document
     src = inspect.getsource(create_bill_from_document)
     assert "_create_purchase_bill_core(" in src, (
         "the AI extraction path builds the bill itself again — it will drift "
@@ -200,14 +200,13 @@ def test_the_bulk_guard_ignores_cancelled_bills_like_the_index_does():
     """Without this the guard refused the FIX: a CA who cancelled a wrong
     INV-001 and re-uploaded it corrected had the corrected row silently
     skipped."""
-    import inspect
     from routers.purchase_bills import bulk_create_purchase_bills
-    src = inspect.getsource(bulk_create_purchase_bills)
+    src = seams.of(bulk_create_purchase_bills)
     assert '.neq("status", "cancelled")' in src
 
 
 def test_the_refusal_says_what_it_costs_and_what_to_do():
-    from routers.purchase_bills import _duplicate_bill_message
+    from services.purchase_bills.bill_likeness import _duplicate_bill_message
     msg = _duplicate_bill_message("INV-001", "b1")
     assert "INV-001" in msg and "b1" in msg
     assert "s.16" in msg          # names the input-credit consequence

@@ -88,7 +88,8 @@ def test_more_than_the_income_is_shown_as_nil_and_said_and_a_refused_scheme_dedu
 
 def test_the_route_takes_the_partners_and_gives_both_figures():
     from routers import income_tax as router
-    out = router.compute_presumptive_44ae(router.Compute44AERequest(
+    from models import income_tax_requests
+    out = router.compute_presumptive_44ae(income_tax_requests.Compute44AERequest(
         fy="2025-26", vehicles=[{"gross_vehicle_weight_kg": 16_000, "months_owned": 12}], book_profit_paise=-1,
         partners=[{"remuneration_paise": 50_000_00}]), current_user={"firm_id": "f"})["data"]
     assert (out["declared_income_paise"], out["partners_deduction_paise"], out["business_income_paise"]) == (1_92_000_00, 50_000_00, 1_42_000_00)

@@ -27,6 +27,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.banking as bank
+from tests import seams
 import routers.customers as cu
 import routers.vendors as ve
 from models.banking import BankAccountUpdateIn
@@ -210,7 +211,7 @@ def _bank(monkeypatch):
     db = FakeDB()
     db.seed("bank_accounts", {"id": "BA", "firm_id": FIRM, "client_id": "CLI", "bank_name": "HDFC Bank", "ifsc": "HDFC0000123",
                               "account_type": "Current", "opening_balance_paise": 0, "coa_account_id": "COA-1", "is_active": True})
-    monkeypatch.setattr(bank, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     return db
 
 

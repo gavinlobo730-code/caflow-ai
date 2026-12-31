@@ -23,7 +23,10 @@ import pytest
 from fastapi import HTTPException
 
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_creation, invoice_scope
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation, bill_scope
+from tests import seams
 from tests import stores
 
 FIRM, MINE, THEIRS = "firm-1", "client-mine", "client-theirs"
@@ -42,8 +45,8 @@ def deny(monkeypatch):
         if client_id == THEIRS:
             raise HTTPException(status_code=404, detail=detail)
 
-    monkeypatch.setattr(si, "assert_client_access", _check)
-    monkeypatch.setattr(pb, "assert_client_access", _check)
+    seams.put(monkeypatch, "sales_invoices", "assert_client_access", _check)
+    seams.put(monkeypatch, "purchase_bills", "assert_client_access", _check)
     return seen
 
 
@@ -77,7 +80,7 @@ def test_creating_an_invoice_in_another_clients_books_is_refused(deny, monkeypat
     """The check must run BEFORE the row is built — an invoice created and then
     rejected is not the same as one never created."""
     reached = []
-    monkeypatch.setattr(si, "_create_invoice_core",
+    monkeypatch.setattr(invoice_creation, "_create_invoice_core",
                         lambda *a, **k: reached.append(a) or {})
 
     class _Data:
@@ -91,7 +94,7 @@ def test_creating_an_invoice_in_another_clients_books_is_refused(deny, monkeypat
 
 def test_creating_a_bill_in_another_clients_books_is_refused(deny, monkeypatch):
     reached = []
-    monkeypatch.setattr(pb, "_create_purchase_bill_core",
+    monkeypatch.setattr(bill_creation, "_create_purchase_bill_core",
                         lambda *a, **k: reached.append(a) or {})
 
     class _Data:
@@ -99,7 +102,7 @@ def test_creating_a_bill_in_another_clients_books_is_refused(deny, monkeypatch):
         def model_dump(self): return {"client_id": THEIRS}
 
     with pytest.raises(HTTPException):
-        pb.create_purchase_bill(_Data(), current_user=USER)
+        bill_creation.create_purchase_bill(_Data(), current_user=USER)
     assert reached == [], "the bill was created despite the refusal"
 
 
@@ -114,7 +117,7 @@ def test_a_bulk_batch_is_refused_WHOLE_when_one_row_belongs_elsewhere(deny, monk
     row before the foreign one land, and a half-applied batch is how a foreign
     client's books quietly acquire entries."""
     created = []
-    monkeypatch.setattr(si, "_create_invoice_core",
+    monkeypatch.setattr(invoice_creation, "_create_invoice_core",
                         lambda *a, **k: created.append(a) or {})
 
     class _Payload:
@@ -127,7 +130,7 @@ def test_a_bulk_batch_is_refused_WHOLE_when_one_row_belongs_elsewhere(deny, monk
 
 def test_a_bulk_batch_checks_each_distinct_client_once(deny, monkeypatch):
     """Fifty rows for one client is one check, not fifty."""
-    monkeypatch.setattr(si, "_create_invoice_core", lambda *a, **k: {})
+    monkeypatch.setattr(invoice_creation, "_create_invoice_core", lambda *a, **k: {})
 
     class _Payload:
         invoices = [{"client_id": MINE} for _ in range(50)]
@@ -138,7 +141,7 @@ def test_a_bulk_batch_checks_each_distinct_client_once(deny, monkeypatch):
 
 def test_a_bulk_bill_batch_is_refused_whole_too(deny, monkeypatch):
     created = []
-    monkeypatch.setattr(pb, "_create_purchase_bill_core",
+    monkeypatch.setattr(bill_creation, "_create_purchase_bill_core",
                         lambda *a, **k: created.append(a) or {})
 
     class _Payload:
@@ -189,7 +192,7 @@ def test_the_pdf_of_another_clients_invoice_is_refused(deny, seeded):
 
 def test_an_invoice_on_your_own_client_still_resolves(deny, monkeypatch):
     stores.CLIENT_SALES_INVOICES.hold([{"id": "INV-1", "firm_id": FIRM, "client_id": MINE}])
-    assert si._assert_invoice_scope(USER, "INV-1") == MINE
+    assert invoice_scope._assert_invoice_scope(USER, "INV-1") == MINE
     assert deny == [MINE]
 
 
@@ -200,11 +203,11 @@ def test_an_invoice_on_your_own_client_still_resolves(deny, monkeypatch):
 def test_a_row_that_exists_without_a_client_id_is_not_reported_as_missing():
     """"No such invoice" and "a projection that didn't select client_id" are
     different answers. Collapsing them turned a live fake-DB test into a 404."""
-    assert si._invoice_owner(USER, "INV-1") == (False, None)
+    assert invoice_scope._invoice_owner(USER, "INV-1") == (False, None)
 
     stores.CLIENT_SALES_INVOICES.append({"id": "INV-1", "firm_id": FIRM, "invoice_no": "X"})
     try:
-        assert si._invoice_owner(USER, "INV-1") == (True, None)
+        assert invoice_scope._invoice_owner(USER, "INV-1") == (True, None)
     finally:
         stores.CLIENT_SALES_INVOICES.clear()
 
@@ -216,7 +219,7 @@ def test_the_owner_lookup_ignores_soft_deletion():
     stores.CLIENT_SALES_INVOICES.append(
         {"id": "INV-D", "firm_id": FIRM, "client_id": MINE, "deleted_at": "2026-01-01"})
     try:
-        assert si._invoice_owner(USER, "INV-D") == (True, MINE)
+        assert invoice_scope._invoice_owner(USER, "INV-D") == (True, MINE)
     finally:
         stores.CLIENT_SALES_INVOICES.clear()
 
@@ -236,7 +239,7 @@ def test_the_owner_lookup_is_still_firm_scoped(monkeypatch):
         def table(self, _n): return _Q()
 
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: _DB())
-    assert si._invoice_owner(USER, "INV-1") == (True, MINE)
+    assert invoice_scope._invoice_owner(USER, "INV-1") == (True, MINE)
     assert filters == {"id": "INV-1", "firm_id": FIRM}
 
 
@@ -245,7 +248,7 @@ def test_the_firm_wide_unposted_view_is_narrowed_to_your_own_book(monkeypatch):
     checked; without one it would otherwise hand an Executive every client's
     unposted invoices — so the firm-wide branch narrows instead."""
     calls = []
-    monkeypatch.setattr(si, "filter_by_client",
+    seams.put(monkeypatch, "sales_invoices", "filter_by_client",
                         lambda user, rows: calls.append(len(rows)) or [])
     stores.CLIENT_SALES_INVOICES.hold([
         {"id": "A", "firm_id": FIRM, "client_id": MINE, "status": "issued", "journal_entry_id": None},
@@ -259,7 +262,7 @@ def test_the_firm_wide_unposted_view_is_narrowed_to_your_own_book(monkeypatch):
 def test_asking_for_one_client_checks_it_instead_of_narrowing(deny, monkeypatch):
     """Narrowing a single-client request would silently return an empty list
     rather than saying no, which reads as "this client has nothing"."""
-    monkeypatch.setattr(si, "filter_by_client",
+    seams.put(monkeypatch, "sales_invoices", "filter_by_client",
                         lambda *_a: pytest.fail("should not narrow a named request"))
     stores.CLIENT_SALES_INVOICES.hold([])
     with pytest.raises(HTTPException):
@@ -269,7 +272,7 @@ def test_asking_for_one_client_checks_it_instead_of_narrowing(deny, monkeypatch)
 
 def test_an_unknown_id_never_reaches_the_client_check(deny):
     """Nothing to scope, so the client check is never asked: an id that is not there is a 404 of its own."""
-    for ask in (si._assert_invoice_scope, pb._assert_bill_scope):
+    for ask in (invoice_scope._assert_invoice_scope, bill_scope._assert_bill_scope):
         with pytest.raises(HTTPException) as missing:
             ask(USER, "nope")
         assert missing.value.status_code == 404

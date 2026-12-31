@@ -9,7 +9,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import routers.income_tax as rit
+from services.income_tax import other_deductions
+from tests import seams
 from main import app
 from services import section_80jjaa_service as svc
 from tests.test_bank_matching import FakeDB, FIRM, CLIENT
@@ -49,7 +50,7 @@ FY_MONTHS = [f"2025-{m:02d}" for m in range(4, 13)] + [f"2026-{m:02d}" for m in 
 @pytest.fixture
 def db(monkeypatch):
     fake = FakeDB()
-    monkeypatch.setattr(rit, "_db", lambda: fake)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: fake)
     # Ten on the rolls before the year, two of them joining well before it.
     for i in range(10):
         _employee(fake, f"old{i}", "2020-01-01")
@@ -134,7 +135,7 @@ def test_a_bar_in_the_section_gives_nil_with_its_words(db):
 
 
 def test_a_client_whose_payroll_is_not_here_is_told_to_state_the_cost(monkeypatch):
-    monkeypatch.setattr(rit, "_db", lambda: FakeDB())
+    seams.put(monkeypatch, "income_tax", "_db", lambda: FakeDB())
     d = _get({**ALL_YES}).json()["data"]
     assert d["payroll_kept_here"] is False and any("not kept here" in g for g in d["year"]["gaps"])
     d = _get({**ALL_YES, "stated_costs": "2025-26=100,2024-25=0,2023-24=0"}).json()["data"]
@@ -166,7 +167,7 @@ def test_a_leaving_date_from_the_settlement_ends_the_days_and_the_headcount():
 
 def test_the_read_is_recorded_as_a_read_of_payroll_details(db, monkeypatch):
     seen = []
-    monkeypatch.setattr(rit.personal_data_access, "record", lambda *a, **k: seen.append(k))
+    monkeypatch.setattr(other_deductions.personal_data_access, "record", lambda *a, **k: seen.append(k))
     _get({**ALL_YES})
     assert seen and seen[0]["kind"] == "payroll" and seen[0]["route"] == URL
 

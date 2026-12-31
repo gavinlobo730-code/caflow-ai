@@ -10,7 +10,7 @@ THE BULK RUN computes only what the engine can compute from RECORDED inputs. A c
 choices) are typed by the CA on the client's computation screen and are not held anywhere else: the books give no salary and no
 Chapter VI-A claim. So the run takes each selected client's LATEST saved computation for the year, and where that computation kept the
 inputs it was made from (`computation_json.inputs`, kept since this change), runs them through the very function the computation screen
-calls (`routers.income_tax.compute_itr`) at today's rates and records. A result that differs is saved as the next version, DRAFT, and
+calls (`services/income_tax/return_working.compute_itr`) at today's rates and records. A result that differs is saved as the next version, DRAFT, and
 nothing else moves: no return status, no review, nothing filed or sent anywhere. A result that came to the same figures saves nothing and
 says so. A client the run could not compute is answered in words: no saved computation, one saved before inputs were kept, the engine's
 own refusal, a brought-forward loss record that is gone, a client outside the caller's scope. The run states what it did not do.
@@ -154,7 +154,8 @@ def _result(client_id: str, name: Any, state: str, message: str, **extra: Any) -
 
 def bulk_compute(db, current_user: dict, financial_year: str, client_ids: list[str]) -> dict:
     """Run the saved inputs of each selected client's latest computation again, and report one answer per client."""
-    from routers.income_tax import ComputeITRRequest, compute_itr
+    from models.income_tax_requests import ComputeITRRequest
+    from services.income_tax.return_working import compute_itr
     from domain.income_tax.computation_workspace import save_computation_snapshot
     firm_id = current_user["firm_id"]
     ids = list(dict.fromkeys(str(c) for c in client_ids))
@@ -186,7 +187,7 @@ def bulk_compute(db, current_user: dict, financial_year: str, client_ids: list[s
                                    version=snap.get("version")))
             continue
         try:
-            answer = compute_itr(ComputeITRRequest(**inputs), current_user=current_user)
+            answer = compute_itr(req=ComputeITRRequest(**inputs), current_user=current_user)
         except HTTPException as refusal:
             results.append(_result(cid, name, "refused", refusal_sentence(refusal), version=snap.get("version")))
             continue

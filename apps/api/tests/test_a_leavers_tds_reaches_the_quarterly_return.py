@@ -28,6 +28,7 @@ from __future__ import annotations
 import pytest
 
 import routers.payroll as pr
+from services.payroll import salary_statement
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-A"
@@ -68,7 +69,7 @@ def _settlement(db, *, leaving="2026-11-20", taxable=4_00_000_00, tds=40_000_00)
 
 
 def _source(db, quarter="Q3"):
-    src, _months, _deductor = pr._assemble_24q_source(db, CALLER, CLIENT, FY, quarter)
+    src, _months, _deductor = salary_statement._assemble_24q_source(db, CALLER, CLIENT, FY, quarter)
     return src
 
 

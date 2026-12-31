@@ -265,7 +265,7 @@ def _compute(vendor, section="194C"):
     keeps asking the question it was written to ask.
     """
     from domain.currency.document_currency import identity_currency
-    from routers.purchase_bills import _compute_bill_lines_and_totals
+    from services.purchase_bills.bill_figures import _compute_bill_lines_and_totals
     return _compute_bill_lines_and_totals(
         lines_data=[{"description": "Job work", "quantity": 1,
                      "rate_paise": 5_00_000_00, "gst_rate": 18}],
@@ -414,7 +414,7 @@ def test_a_non_resident_with_tds_switched_off_books_normally():
     """The refusal is aimed at an instruction the software cannot carry out,
     not at the bill. A foreign supplier's invoice is ordinary bookkeeping."""
     from domain.currency.document_currency import identity_currency
-    from routers.purchase_bills import _compute_bill_lines_and_totals
+    from services.purchase_bills.bill_figures import _compute_bill_lines_and_totals
     out = _compute_bill_lines_and_totals(
         lines_data=[{"description": "Design retainer", "quantity": 1,
                      "rate_paise": 5_00_000_00, "gst_rate": 0}],

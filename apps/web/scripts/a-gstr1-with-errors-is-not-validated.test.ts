@@ -54,10 +54,10 @@ test("neither list is replaced by an empty array on the way through", () => {
 // build-and-keep does, so the three rules below read that function. Its behaviour is held in Python too, by
 // apps/api/tests/test_a_gst_return_is_built_and_kept_by_the_server.py.
 function keepGstr1(): string {
-  const src = fs.readFileSync(path.resolve(WEB, "..", "api", "routers", "gst_workspace.py"), "utf8");
+  const src = fs.readFileSync(path.resolve(WEB, "..", "api", "services", "gst_workspace", "gstr1_desk.py"), "utf8");
   const start = src.indexOf("def build_and_keep_gstr1(");
   assert.ok(start >= 0, "the server's GSTR-1 build-and-keep is gone — has it been renamed?");
-  const end = src.indexOf("\n@router.", start + 10);
+  const end = src.indexOf("\ndef ", start + 10);
   return src.slice(start, end === -1 ? undefined : end);
 }
 

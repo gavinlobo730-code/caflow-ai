@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 import routers.sales_invoices as mod
+from services.sales_invoices import invoice_reads, invoice_scope
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
            "email": "p@f1.test", "auth_user_id": "auth-p"}
@@ -71,8 +72,8 @@ def _detail(*, gstin="27AAAAA0000A1Z5", invoice_date="2026-06-01",
     import core.supabase_client as sc
     with \
          m.patch.object(sc, "get_supabase", lambda: _DB()), \
-         m.patch.object(mod, "_assert_invoice_scope", lambda *a, **k: None), \
-         m.patch.object(mod, "_resolve_creator_name", lambda *a, **k: None):
+         m.patch.object(invoice_scope, "_assert_invoice_scope", lambda *a, **k: None), \
+         m.patch.object(invoice_reads, "_resolve_creator_name", lambda *a, **k: None):
         res = _client().get("/api/sales-invoices/INV-1")
     assert res.status_code == 200, res.text
     body = res.json()

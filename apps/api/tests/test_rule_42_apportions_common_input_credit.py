@@ -100,8 +100,9 @@ def _declared():
 
 def test_the_period_route_takes_e_and_f_when_sent_and_refuses_one_alone(monkeypatch):
     import routers.gst_workspace as gw
+    from tests import seams
     from models.gst_rule_42 import Rule42PeriodIn
-    monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *a, **k: None)
     out = gw.rule42_inputs(Rule42PeriodIn(client_id="C1", period="062026", declared=_declared(), non_business_common=False,
                                           exempt_turnover_paise=1, total_turnover_paise=4), CALLER)
     assert out["success"] and out["data"]["heads"]["igst"]["d1"] == 12_500_00 and out["data"]["turnover_source"] == "supplied"
@@ -113,9 +114,10 @@ def test_the_period_route_takes_e_and_f_when_sent_and_refuses_one_alone(monkeypa
 
 def test_the_period_route_reads_e_and_f_from_the_books(monkeypatch):
     import routers.gst_workspace as gw
+    from tests import seams
     from models.gst_rule_42 import Rule42PeriodIn
     from services import gst_return_service
-    monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr("services.gst_exempt_turnover_service.recorded", lambda *_a: {})
     monkeypatch.setattr(gst_return_service, "outward_turnover", lambda *a, **k: {"exempt_paise": 1, "total_paise": 2})
     out = gw.rule42_inputs(Rule42PeriodIn(client_id="C1", period="062026", declared=_declared(), non_business_common=False), CALLER)
@@ -128,9 +130,10 @@ def test_how_the_books_measured_f_is_said_on_the_answer(monkeypatch):
     as the Rule 43 one does, so a fraction the CA reads is never measured in a
     way it does not state."""
     import routers.gst_workspace as gw
+    from tests import seams
     from models.gst_rule_42 import Rule42PeriodIn
     from services import gst_return_service
-    monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr("services.gst_exempt_turnover_service.recorded", lambda *_a: {})
     monkeypatch.setattr(gst_return_service, "outward_turnover", lambda *a, **k: {
         "exempt_paise": 1, "total_paise": 2, "caveats": ["the turnover sentence"]})
@@ -140,8 +143,9 @@ def test_how_the_books_measured_f_is_said_on_the_answer(monkeypatch):
 
 def test_the_year_route_says_the_further_reversal_the_interest_and_the_return(monkeypatch):
     import routers.gst_workspace as gw
+    from tests import seams
     from models.gst_rule_42 import Rule42YearIn
-    monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *a, **k: None)
     out = gw.rule42_true_up(Rule42YearIn(client_id="C1", financial_year="2025-26", declared=_declared(), non_business_common=False,
                                          reversed_igst_paise=10_000_00, reversed_cgst_paise=0, reversed_sgst_paise=0,
                                          exempt_turnover_paise=1, total_turnover_paise=4, paid_on="2026-04-30"), CALLER)

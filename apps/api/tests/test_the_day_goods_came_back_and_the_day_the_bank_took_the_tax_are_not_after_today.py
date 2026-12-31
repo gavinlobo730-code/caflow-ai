@@ -40,10 +40,11 @@ import test_itc_04_is_derived_from_the_challans_already_entered as itc_tests
 from core.auth import get_current_user
 from domain.gst import delivery_challan as dc
 from models.sales_cycle import ChallanReturnIn, DeliveryChallanUpdateIn
-from routers.payroll import RemittanceIn
+from models.payroll_requests import RemittanceIn
 from routers.tds_workspace import CreateChallanRequest
 from test_the_sales_cycle_before_the_tax_invoice import _order_db
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 INDIA_TODAY = date(2026, 10, 9)
 TODAY = INDIA_TODAY.isoformat()
@@ -55,7 +56,7 @@ PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test",
 @pytest.fixture(autouse=True)
 def _india_today_is_fixed(monkeypatch):
     """Every module that asks India's day gets the fixed one. raising=False so the same file can be run against the code before this slice (the control for "fails without the change")."""
-    for module in (models.sales_cycle, svc, services.itc_04_service, routers.tds_workspace, routers.payroll):
+    for module in (models.sales_cycle, svc, services.itc_04_service, routers.tds_workspace, *seams.modules("payroll")):
         monkeypatch.setattr(module, "ist_today", lambda: INDIA_TODAY, raising=False)
 
 

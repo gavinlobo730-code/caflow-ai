@@ -38,6 +38,7 @@ import pytest
 
 from core.migration_files import in_order, number_of
 from core.permissions import PERMISSIONS, Role, is_known_permission
+from tests import seams
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -50,7 +51,7 @@ _RANK = {Role.REVIEWER: 0, Role.EXECUTIVE: 1, Role.MANAGER: 2, Role.PARTNER: 3}
 
 
 def _sql(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+    return seams.text(path)
 
 
 def _code(sql: str) -> str:
@@ -149,7 +150,7 @@ def _python_upload_paths() -> list[tuple[str, str]]:
     the template is the folders joined by `/`, `{…}` standing for a value."""
     found: list[tuple[str, str]] = []
     for path in sorted((API_ROOT / "routers").glob("*.py")):
-        src = path.read_text(encoding="utf-8")
+        src = seams.text(path)
         if "storage_folder(" not in src:
             continue
         tree = ast.parse(src)
@@ -193,7 +194,7 @@ def _web_upload_paths() -> list[tuple[str, str]]:
         for path in (WEB_ROOT / "app").rglob(ext):
             if "node_modules" in path.parts:
                 continue
-            src = path.read_text(encoding="utf-8")
+            src = seams.text(path)
             for m in re.finditer(
                     r"\.from\((?:\"Documents\"|STORAGE_BUCKET|VAULT_BUCKET)\)\s*\.upload\(\s*(\w+)", src):
                 var = m.group(1)
@@ -210,7 +211,7 @@ def test_every_browser_upload_path_is_firm_then_client_then_the_rest():
     # the browser makes none and there is nothing left to scan.
     from tests.test_a_sensitive_table_is_not_read_from_the_browser import REMAINING, WEB as _WEB
     uploading = {rel for (rel, name) in REMAINING
-                 if name == "storage" and rel.startswith("app/") and ".upload(" in (_WEB / rel).read_text(encoding="utf-8")}
+                 if name == "storage" and rel.startswith("app/") and ".upload(" in seams.text(_WEB / rel)}
     missed = uploading - {site for site, _ in paths}
     assert not missed, f"the scan no longer sees the browser upload in {sorted(missed)}"
     for site, tmpl in paths:
@@ -227,7 +228,7 @@ def _last_definer(name: str) -> tuple[str, str]:
     for path in in_order(MIGRATIONS, rollbacks=True):
         if path.name.startswith("_") or path.name.endswith("_rollback.sql"):
             continue
-        if pattern.search(path.read_text(encoding="utf-8")):
+        if pattern.search(seams.text(path)):
             last = path
     assert last is not None, f"no migration defines {name}"
     # The BODY of that one function, not the whole file: 468 defines five, and

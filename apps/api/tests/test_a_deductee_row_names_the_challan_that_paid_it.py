@@ -29,6 +29,7 @@ WHAT IS ASSERTED
     reasoning; these drive it through the real return builders.
 """
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.payroll as payroll_mod
 import services.tds_return_service as trs
 from domain.tds import challan_mapping
@@ -59,7 +60,7 @@ def _setup(monkeypatch):
 
 
 def _bill(db, no, rate, on):
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date=on, bill_no=no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="Consulting",
                                   hsn_sac="9982", quantity=1, rate_paise=rate,

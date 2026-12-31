@@ -232,7 +232,7 @@ def test_an_overdraft_ledger_lands_under_short_term_borrowings(bank_type, captio
     'loans repayable on demand from banks' under Short-term borrowings, and a
     drawn overdraft shown as a negative asset both understates borrowings and
     misstates liquidity."""
-    from routers.banking import ledger_shape_for_bank
+    from services.banking.bank_account_desk import ledger_shape_for_bank
     from domain.reporting.schedule_iii import bs_bucket
     typ, sub = ledger_shape_for_bank(bank_type)
     assert bs_bucket(typ, sub) == caption
@@ -241,5 +241,5 @@ def test_an_overdraft_ledger_lands_under_short_term_borrowings(bank_type, captio
 def test_the_overdraft_subtype_is_pinned_to_the_bucketing():
     """If either the subtype or bs_bucket's keyword moves, this fails rather
     than silently re-bucketing every overdraft in the firm."""
-    from routers.banking import ledger_shape_for_bank
+    from services.banking.bank_account_desk import ledger_shape_for_bank
     assert "overdraft" in ledger_shape_for_bank("Overdraft")[1].lower()

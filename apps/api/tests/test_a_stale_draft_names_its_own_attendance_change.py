@@ -24,6 +24,7 @@ WHAT THIS PINS
 from __future__ import annotations
 
 import routers.payroll as pay
+from services.payroll import run_builder
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-STALE"
@@ -58,7 +59,7 @@ def test_attendance_entered_after_the_slip_flags_it(monkeypatch):
     db.seed("attendance", {"employee_id": "E1", "year": 2026, "month": 9,
                           "days_present": 24,
                           "entered_at": "2026-09-05T09:00:00+00:00"})
-    pay._stamp_attendance_staleness(db, run, slips)
+    run_builder._stamp_attendance_staleness(db, run, slips)
     assert slips[0]["attendance_changed_since_compute"] is True
 
 
@@ -69,7 +70,7 @@ def test_attendance_entered_before_the_slip_does_not_flag_it(monkeypatch):
     db.seed("attendance", {"employee_id": "E1", "year": 2026, "month": 9,
                           "days_present": 26,
                           "entered_at": "2026-09-01T09:00:00+00:00"})
-    pay._stamp_attendance_staleness(db, run, slips)
+    run_builder._stamp_attendance_staleness(db, run, slips)
     assert slips[0]["attendance_changed_since_compute"] is False
 
 
@@ -81,7 +82,7 @@ def test_a_row_with_no_entered_at_falls_back_to_created_at(monkeypatch):
     db.seed("attendance", {"employee_id": "E1", "year": 2026, "month": 9,
                           "days_present": 24, "entered_at": None,
                           "created_at": "2026-09-05T09:00:00+00:00"})
-    pay._stamp_attendance_staleness(db, run, slips)
+    run_builder._stamp_attendance_staleness(db, run, slips)
     assert slips[0]["attendance_changed_since_compute"] is True
 
 
@@ -89,7 +90,7 @@ def test_no_attendance_row_at_all_is_not_flagged(monkeypatch):
     db = _db(monkeypatch)
     run = {"month": "2026-09", "status": "draft"}
     slips = [{"employee_id": "E1", "created_at": "2026-09-01T10:00:00+00:00"}]
-    pay._stamp_attendance_staleness(db, run, slips)
+    run_builder._stamp_attendance_staleness(db, run, slips)
     assert slips[0]["attendance_changed_since_compute"] is False
 
 
@@ -103,7 +104,7 @@ def test_a_released_run_is_never_flagged_however_stale_attendance_is(monkeypatch
                           "entered_at": "2026-12-01T09:00:00+00:00"})
     for status in ("finalized", "paid"):
         slips[0].pop("attendance_changed_since_compute", None)
-        pay._stamp_attendance_staleness(db, {"month": "2026-09", "status": status}, slips)
+        run_builder._stamp_attendance_staleness(db, {"month": "2026-09", "status": status}, slips)
         assert slips[0]["attendance_changed_since_compute"] is False, status
 
 
@@ -114,7 +115,7 @@ def test_a_review_run_is_still_asked_since_it_is_not_yet_released(monkeypatch):
     db.seed("attendance", {"employee_id": "E1", "year": 2026, "month": 9,
                           "days_present": 24,
                           "entered_at": "2026-09-05T09:00:00+00:00"})
-    pay._stamp_attendance_staleness(db, run, slips)
+    run_builder._stamp_attendance_staleness(db, run, slips)
     assert slips[0]["attendance_changed_since_compute"] is True
 
 
@@ -125,7 +126,7 @@ def test_another_employees_attendance_does_not_flag_this_one(monkeypatch):
     db.seed("attendance", {"employee_id": "E2", "year": 2026, "month": 9,
                           "days_present": 24,
                           "entered_at": "2026-09-05T09:00:00+00:00"})
-    pay._stamp_attendance_staleness(db, run, slips)
+    run_builder._stamp_attendance_staleness(db, run, slips)
     assert slips[0]["attendance_changed_since_compute"] is False
 
 
@@ -133,7 +134,7 @@ def test_an_unparseable_month_refuses_to_flag_rather_than_crashing(monkeypatch):
     db = _db(monkeypatch)
     run = {"month": "not-a-month", "status": "draft"}
     slips = [{"employee_id": "E1", "created_at": "2026-09-01T10:00:00+00:00"}]
-    pay._stamp_attendance_staleness(db, run, slips)
+    run_builder._stamp_attendance_staleness(db, run, slips)
     assert slips[0]["attendance_changed_since_compute"] is False
 
 

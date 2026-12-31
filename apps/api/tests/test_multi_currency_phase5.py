@@ -544,7 +544,7 @@ def test_currency_exposure_includes_foreign_bank(monkeypatch):
 def test_foreign_bank_account_guard(monkeypatch):
     """A non-INR bank account is allowed only when multi-currency is active AND the
     currency is in the master; otherwise it is rejected (fail-safe to INR-only)."""
-    import routers.banking as bk
+    from services.banking import bank_account_desk
     from tests.e2e_harness import FakeDB
     import pytest
     from fastapi import HTTPException
@@ -556,17 +556,17 @@ def test_foreign_bank_account_guard(monkeypatch):
     # L1 kill switch OFF ⇒ rejected.
     monkeypatch.delenv("MULTI_CURRENCY_ENABLED", raising=False)
     with pytest.raises(HTTPException) as ex:
-        bk._guard_foreign_bank_currency(db, "F", "CLI", "USD")
+        bank_account_desk._guard_foreign_bank_currency(db, "F", "CLI", "USD")
     assert ex.value.status_code == 422 and "multi-currency" in ex.value.detail.lower()
 
     # Policy ON but unsupported currency ⇒ rejected.
     monkeypatch.setenv("MULTI_CURRENCY_ENABLED", "true")
     with pytest.raises(HTTPException) as ex2:
-        bk._guard_foreign_bank_currency(db, "F", "CLI", "ZZZ")
+        bank_account_desk._guard_foreign_bank_currency(db, "F", "CLI", "ZZZ")
     assert ex2.value.status_code == 422 and "unsupported currency" in ex2.value.detail.lower()
 
     # Policy ON + supported currency ⇒ allowed (no raise).
-    bk._guard_foreign_bank_currency(db, "F", "CLI", "USD")
+    bank_account_desk._guard_foreign_bank_currency(db, "F", "CLI", "USD")
 
 
 # ══ Task 6: Production validation — end-to-end through the REAL routers ═════════

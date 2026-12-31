@@ -25,6 +25,7 @@ from domain.income_tax.loss_set_off import (
     apply_brought_forward_losses, BroughtForwardLoss, KNOWN_LOSS_TYPES,
 )
 import routers.income_tax as it
+from models import income_tax_requests
 from pydantic import ValidationError
 
 L = 1_00_000_00        # one lakh, in paise
@@ -202,7 +203,7 @@ def test_a_head_that_is_already_a_loss_is_left_alone():
 # ─────────────────────────── through the API ───────────────────────────
 
 def test_the_endpoint_carries_the_losses_and_shows_the_working():
-    res = it.compute_itr(it.ComputeITRRequest(
+    res = it.compute_itr(income_tax_requests.ComputeITRRequest(
         fy="2025-26", business_income_paise=10 * L,
         brought_forward_losses=[{"loss_type": "business", "amount_paise": 4 * L}]), CALLER)
     bf = res["data"]["brought_forward"]
@@ -215,7 +216,7 @@ def test_the_endpoint_carries_the_losses_and_shows_the_working():
 
 def test_the_endpoint_refuses_a_loss_type_with_no_rule():
     with pytest.raises(ValidationError):
-        it.ComputeITRRequest(fy="2025-26", brought_forward_losses=[
+        income_tax_requests.ComputeITRRequest(fy="2025-26", brought_forward_losses=[
             {"loss_type": "capital", "amount_paise": 1 * L}])
 
 

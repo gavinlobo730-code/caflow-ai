@@ -89,9 +89,9 @@ def test_what_a_new_invoice_may_say():
 
 def test_a_draft_may_take_either_back_and_an_issued_invoice_keeps_both():
     from fastapi import HTTPException
-    from routers import sales_invoices
+    from services.sales_invoices import invoice_edits
     assert draft_only_clears(SalesInvoiceUpdateIn(delivery_address="", destination_country=None)) == {"delivery_address": None, "destination_country": None}
     for field in ("delivery_address", "destination_country"):
         with pytest.raises(HTTPException) as refused:
-            sales_invoices._reject_locked_invoice_fields({field: "AE"})
+            invoice_edits._reject_locked_invoice_fields({field: "AE"})
         assert refused.value.status_code == 422

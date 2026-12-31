@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "firm-1"
@@ -35,7 +36,7 @@ def world(monkeypatch):
 
 
 def _save(gstin: str, taxable_paise: int):
-    return gw.save_gstr9(gw.GSTR9In(client_id=CLIENT, financial_year="2025-26", gstin=gstin,
+    return gw.save_gstr9(gst_workspace_requests.GSTR9In(client_id=CLIENT, financial_year="2025-26", gstin=gstin,
                                     total_taxable_paise=taxable_paise), current_user=PARTNER)
 
 

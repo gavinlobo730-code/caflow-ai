@@ -26,6 +26,7 @@ from fastapi import HTTPException
 
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id
+from services.purchase_bills import bill_creation
 
 
 FIRM = "FIRM-A"
@@ -61,7 +62,7 @@ def test_purchase_cycle_full_lifecycle_reconciles(monkeypatch):
     pb, pp, db = _setup(monkeypatch)
 
     # 1) Create draft bill — ₹1,00,000 @ 18%, vendor TDS 194J @ 10%.
-    resp = pb.create_purchase_bill(_bill_in(), CALLER)
+    resp = bill_creation.create_purchase_bill(_bill_in(), CALLER)
     assert resp["success"] is True, resp
     bill = resp["data"]
     bill_id = bill["id"]
@@ -103,7 +104,7 @@ def test_purchase_cycle_full_lifecycle_reconciles(monkeypatch):
 
 def test_purchase_cycle_no_tds_when_vendor_not_applicable(monkeypatch):
     pb, pp, db = _setup(monkeypatch, tds_applicable=False)
-    bill = pb.create_purchase_bill(_bill_in(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill_in(), CALLER)["data"]
     assert bill["tds_paise"] == 0
     assert bill["net_payable_paise"] == bill["total_paise"] == 11_800_000
 
@@ -111,7 +112,7 @@ def test_purchase_cycle_no_tds_when_vendor_not_applicable(monkeypatch):
 def test_purchase_cycle_interstate_uses_igst(monkeypatch):
     pb, pp, db = _setup(monkeypatch)
     db.table("vendors").update({"state_code": "29"}).eq("id", "VEND").execute()  # vendor 29 vs client 27
-    bill = pb.create_purchase_bill(_bill_in(), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill_in(), CALLER)["data"]
     assert bill["igst_paise"] == 1_800_000
     assert bill["cgst_paise"] == 0 and bill["sgst_paise"] == 0
 
@@ -121,7 +122,7 @@ def test_purchase_cycle_interstate_uses_igst(monkeypatch):
 # --------------------------------------------------------------------------- #
 def test_purchase_cycle_foreign_firm_cannot_receive(monkeypatch):
     pb, pp, db = _setup(monkeypatch)
-    bill_id = pb.create_purchase_bill(_bill_in(), CALLER)["data"]["id"]
+    bill_id = bill_creation.create_purchase_bill(_bill_in(), CALLER)["data"]["id"]
 
     with pytest.raises(HTTPException) as ei:
         pb.receive_purchase_bill(bill_id, OTHER)
@@ -134,7 +135,7 @@ def test_purchase_cycle_foreign_firm_cannot_receive(monkeypatch):
 
 def test_purchase_cycle_foreign_firm_cannot_cancel(monkeypatch):
     pb, pp, db = _setup(monkeypatch)
-    bill_id = pb.create_purchase_bill(_bill_in(), CALLER)["data"]["id"]
+    bill_id = bill_creation.create_purchase_bill(_bill_in(), CALLER)["data"]["id"]
     pb.receive_purchase_bill(bill_id, CALLER)
 
     with pytest.raises(HTTPException) as ei:

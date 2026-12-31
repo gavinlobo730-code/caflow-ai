@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-import routers.payroll as pr
+from tests import seams
 from domain.payroll import handoff as h
 from domain.payroll.statutory import ADMIN_CHARGE_SCHEME_SUPERSEDED_ON, ADMIN_CHARGE_STATED_FROM, admin_charge_caveat, admin_charge_for_establishment
 
@@ -67,8 +67,7 @@ def test_the_hand_off_names_it_beside_the_figure_from_june_to_august_2026_only()
 
 
 def test_the_run_is_not_held_for_it():
-    import inspect
-    src = inspect.getsource(pr)
+    src = seams.source("payroll")
     assert "admin_charge_caveat" not in src and "admin_charge_gap" not in src, (
         "the open point is a caveat beside the figure, not a run gap every release would have to answer")
 

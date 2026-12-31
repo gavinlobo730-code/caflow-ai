@@ -158,9 +158,9 @@ def test_the_report_service_sends_no_request_of_its_own():
 
 
 def test_the_route_that_lists_the_runs_sends_no_request_of_its_own():
-    from routers import payroll
+    from services.payroll import slip_reads
     import textwrap
-    assert _own_requests(textwrap.dedent(inspect.getsource(payroll.get_run_summaries))) == []
+    assert _own_requests(textwrap.dedent(inspect.getsource(slip_reads.get_run_summaries))) == []
 
 
 def test_the_rule_reader_sees_a_request():

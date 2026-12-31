@@ -44,6 +44,8 @@ from datetime import date
 import pytest
 
 import routers.payroll as payroll_mod
+from services.payroll import attendance_sheet
+from tests import seams
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-REV"
@@ -81,7 +83,7 @@ def _no_side_effects(monkeypatch):
                         lambda *a, **k: reversed_entries.append((a, k)))
     monkeypatch.setattr(period_validation_service, "validate_posting_date",
                         lambda *a, **k: None)
-    monkeypatch.setattr(payroll_mod.timeline_service, "log", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: None)
     yield reversed_entries
 
 
@@ -133,7 +135,7 @@ def test_a_reversal_posts_on_the_indian_business_day(db, monkeypatch, _no_side_e
     year, which a CA may have just locked. The reversal must post on the Indian
     business day."""
     import core.ist_clock as clock
-    monkeypatch.setattr(payroll_mod, "ist_today", lambda: date(2027, 4, 1))
+    seams.put(monkeypatch, "payroll", "ist_today", lambda: date(2027, 4, 1))
     payroll_mod.reverse_run("RUN-1", PARTNER)
     # reverse_entry(db, firm_id, entry_id, reversal_date, ...) — positional.
     dates = {call[0][3] for call in _no_side_effects}
@@ -176,6 +178,6 @@ def test_reversing_makes_the_month_editable_again(db):
     """The whole point of the refusals that say "Reverse the run first":
     attendance and one-time earnings are locked while a run is released, and
     reversing is what unlocks them."""
-    assert payroll_mod._attendance_is_locked(db, FIRM, "CLI", "2026-08") == "paid"
+    assert attendance_sheet._attendance_is_locked(db, FIRM, "CLI", "2026-08") == "paid"
     payroll_mod.reverse_run("RUN-1", PARTNER)
-    assert payroll_mod._attendance_is_locked(db, FIRM, "CLI", "2026-08") is None
+    assert attendance_sheet._attendance_is_locked(db, FIRM, "CLI", "2026-08") is None

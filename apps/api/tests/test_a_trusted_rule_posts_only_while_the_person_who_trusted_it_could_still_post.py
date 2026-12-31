@@ -26,6 +26,7 @@ from services.bank_entry_service import bank_entry_service as svc
 from tests.e2e_harness import FakeDB
 from tests.test_bank_entry_service import _db, _line, _Poster, _row, _rule, _state
 from tests.test_bank_matching import CLIENT, FIRM
+from tests import seams
 
 ITS_CLIENTS = {"firm-1": ["client-1"]}
 ITS_MEMBERS = {"firm-1": ["mgr-1", "mgr-2", "exe-1", "exe-2"]}
@@ -382,8 +383,8 @@ def test_every_read_of_the_trusted_flag_is_one_of_the_four_that_cannot_post_with
                 found.add((path.relative_to(API).as_posix(), fn.name))
     assert found == {("jobs/bank_trusted_rules_job.py", "_clients_with_trusted_rules"),
                      ("services/bank_entry_service.py", "_trusted_rules"),
-                     ("routers/banking.py", "list_rules"),
-                     ("routers/banking.py", "update_rule")}, sorted(found)
+                     ("services/banking/rule_desk.py", "list_rules"),
+                     ("services/banking/rule_desk.py", "update_rule")}, sorted(found)
 
 
 def test_counts_and_pass_ready_both_ask_through_trusted_rules():
@@ -475,7 +476,8 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 
 def _banking_router(monkeypatch, db):
     import routers.banking as banking_router
-    monkeypatch.setattr(banking_router, "_db", lambda: db)
+    from tests import seams
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     return banking_router
 
 
@@ -539,7 +541,7 @@ def test_the_promotion_door_asks_the_per_person_grid_as_the_sweep_does(monkeypat
 def test_no_door_in_the_banking_router_asks_the_role_template_for_the_approval():
     """`can(role, ...)` is the template, not the person; the grid governs every request through `can_user`. Both doors that turn on
     the approval (promote a rule, delete one that posted lines) ask the person."""
-    tree = ast.parse((API / "routers/banking.py").read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(API / "routers/banking.py"))
     templated = [ast.unparse(c) for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "can"]
     assert templated == [], templated
     asked = [c for c in ast.walk(tree) if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "can_user"
@@ -551,7 +553,7 @@ def test_the_rules_screen_reads_the_key_the_list_serves_and_says_it_is_waiting()
     """The badge used to say 'Trusted — passes without a click' of every trusted rule, true or not. The screen reads
     `trusted_waiting` and `trusted_waiting_reason`, which the list serves under exactly those names."""
     tab = (API.parents[1] / "apps/web/components/banking/RulesTab.tsx").read_text(encoding="utf-8")
-    router = (API / "routers/banking.py").read_text(encoding="utf-8")
+    router = seams.text(API / "routers/banking.py")
     for key in ("trusted_waiting", "trusted_waiting_reason"):
         assert key in tab and f'"{key}"' in router, key
     assert "Trusted — waiting" in tab and "passes without a click" in tab

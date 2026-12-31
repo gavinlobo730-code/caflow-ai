@@ -31,6 +31,7 @@ from __future__ import annotations
 import pytest
 
 import routers.sales_invoices as si
+from services.sales_invoices import invoice_edits
 import services.gst_return_service as grs
 from models.invoices import SalesInvoiceIn, InvoiceLineIn
 from domain.gst.classifier import classify_transaction, TransactionForClassification
@@ -310,9 +311,9 @@ def test_the_classification_cannot_be_changed_on_an_issued_invoice():
     """These are CGST Rule 46 tax-invoice content, not soft fields. Changing
     which GSTR-1 table an issued invoice belongs to needs a credit note
     (CGST §34), not a silent edit — so they must stay outside the soft set."""
-    assert "supply_type" not in si._SOFT_UPDATE_FIELDS
-    assert "invoice_type" not in si._SOFT_UPDATE_FIELDS
-    assert "is_reverse_charge" not in si._SOFT_UPDATE_FIELDS
+    assert "supply_type" not in invoice_edits._SOFT_UPDATE_FIELDS
+    assert "invoice_type" not in invoice_edits._SOFT_UPDATE_FIELDS
+    assert "is_reverse_charge" not in invoice_edits._SOFT_UPDATE_FIELDS
 
 
 

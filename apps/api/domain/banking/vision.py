@@ -15,7 +15,7 @@ at reconciliation, months later, if at all.
 So the arithmetic is the control, and on this path it is NOT OPTIONAL. A model
 cannot fake a sum by being confident — it either read every line or the figures
 do not land. That is the whole reason this path is allowed to exist; see
-routers/banking.py, where it is enforced, and domain/banking/tie_out.py for the
+services/banking, where it is enforced, and domain/banking/tie_out.py for the
 arithmetic.
 
 There are two things the reading can be checked against, and EITHER will do:

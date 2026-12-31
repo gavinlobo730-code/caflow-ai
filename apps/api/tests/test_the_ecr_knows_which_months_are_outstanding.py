@@ -36,6 +36,7 @@ from domain.payroll.ecr_sequence import (
     FiledMember, RecordedFiling, decide_returns, outstanding_months,
     outstanding_note, sequence_for,
 )
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 
@@ -357,7 +358,7 @@ def test_the_interest_note_names_epfo_as_the_computer():
 
 
 PAYROLL_SOURCES = sorted((API / "domain" / "payroll").glob("*.py")) + [
-    API / "routers" / "payroll.py",
+    API / "routers" / "payroll.py", *sorted((API / "services" / "payroll").glob("*.py")),
     API / "services" / "epfo_ecr_filing_service.py",
 ]
 
@@ -373,7 +374,7 @@ def test_nothing_in_payroll_computes_7q_or_14b():
     assert PAYROLL_SOURCES, "no payroll sources found — the glob is wrong"
     offenders = []
     for path in PAYROLL_SOURCES:
-        src = path.read_text()
+        src = seams.text(path)
         for tok in tokenize.generate_tokens(io.StringIO(src).readline):
             if tok.type in (tokenize.STRING, tokenize.COMMENT):
                 continue

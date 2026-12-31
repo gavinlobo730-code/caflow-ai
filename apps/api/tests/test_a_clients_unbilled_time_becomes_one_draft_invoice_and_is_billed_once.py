@@ -58,15 +58,16 @@ def world(monkeypatch):
     db.seed("service_catalogue", {"id": "svc-of-a-client", "firm_id": FIRM, "client_id": CLIENT, "name": "Somebody's product"})
     made = []
 
-    def create_invoice(inv_in, current_user):
+    def create_invoice(*, data, current_user):
+        inv_in = data
         row = {"id": f"inv-{len(made) + 1}", "firm_id": FIRM, "client_id": inv_in.client_id, "customer_id": inv_in.customer_id,
                "invoice_no": inv_in.invoice_no, "status": "draft"}
         db.seed("client_sales_invoices", row)
         made.append(inv_in)
         return {"success": True, "data": row, "error": None}
 
-    import routers.sales_invoices as si
-    monkeypatch.setattr(si, "create_invoice", create_invoice)
+    from services.sales_invoices import invoice_creation
+    monkeypatch.setattr(invoice_creation, "create_invoice", create_invoice)
     monkeypatch.setattr(tb, "_db", lambda: db)
     monkeypatch.setattr(tb, "privileged_for", lambda d: d)
     monkeypatch.setattr(tb, "get_internal_client_id", lambda firm_id: PRACTICE)
@@ -277,9 +278,9 @@ def test_a_cancelled_time_invoice_releases_its_entries_and_no_others(world):
 def test_the_cancel_route_releases_time_after_the_cancellation_and_a_billed_entry_cannot_be_deleted():
     import ast
     import inspect
-    import routers.sales_invoices as si
+    from services.sales_invoices import invoice_issue
     import routers.time_tracking as tt
-    cancel = inspect.getsource(si.cancel_invoice)
+    cancel = inspect.getsource(invoice_issue.cancel_invoice)
     assert '_release_billed_time(db, firm_id or "", invoice_id, inv.get("client_id"))' in cancel
     assert cancel.index("update_header(") < cancel.index("_release_billed_time("), "time is released before the cancellation is committed"
     delete = inspect.getsource(tt.delete_entry)
@@ -292,16 +293,16 @@ def test_a_release_that_fails_is_reported_and_never_raised_because_the_cancellat
     """Driven, not read: the first version of this step named its reporter without importing it, so a failed release would have raised
     a NameError inside the handler and answered an error for a cancellation that had been committed."""
     import core.observability as obs
-    import routers.sales_invoices as si
+    from services.sales_invoices import invoice_issue
     reported = []
     monkeypatch.setattr(obs, "capture_soft_failure", lambda exc, **ctx: reported.append((type(exc).__name__, ctx)))
     monkeypatch.setattr(tb, "release_for_invoice", lambda db, firm_id, invoice_id: 3)
-    assert si._release_billed_time(object(), FIRM, "inv-1", CLIENT) == 3 and reported == []
+    assert invoice_issue._release_billed_time(object(), FIRM, "inv-1", CLIENT) == 3 and reported == []
 
     def boom(db, firm_id, invoice_id):
         raise RuntimeError("the database did not answer")
     monkeypatch.setattr(tb, "release_for_invoice", boom)
-    assert si._release_billed_time(object(), FIRM, "inv-1", CLIENT) is None
+    assert invoice_issue._release_billed_time(object(), FIRM, "inv-1", CLIENT) is None
     assert reported == [("RuntimeError", {"operation": "sales_invoice.cancel.release_time", "firm_id": FIRM, "client_id": CLIENT})]
 
 

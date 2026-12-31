@@ -326,8 +326,9 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 
 def test_the_batch_endpoint_returns_the_standard_envelope(monkeypatch):
     import routers.banking as br
+    from tests import seams
     db = _db(); _txn(db, "t1")
-    monkeypatch.setattr(br, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     res = br.batch_exclude(BankBatchIn(transaction_ids=["t1"]), current_user=PARTNER)
     assert res["success"] is True and res["error"] is None
     assert res["data"]["applied"] == 1
@@ -335,9 +336,10 @@ def test_the_batch_endpoint_returns_the_standard_envelope(monkeypatch):
 
 def test_the_attachment_endpoints_round_trip(monkeypatch):
     import routers.banking as br
+    from tests import seams
     from models.banking import BankAttachmentIn, BankAttachmentRemoveIn
     db = _db(); _txn(db, "t1")
-    monkeypatch.setattr(br, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     br.add_transaction_attachment(
         "t1", BankAttachmentIn(name="r.pdf", url="https://e.com/r.pdf"), current_user=PARTNER)
     got = br.list_transaction_attachments("t1", current_user=PARTNER)

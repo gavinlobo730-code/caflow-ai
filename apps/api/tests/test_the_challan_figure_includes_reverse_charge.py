@@ -120,7 +120,7 @@ def test_the_ledger_comparator_counts_zero_rated_igst_as_output_tax(july):
 # moved since the return was filed.
 
 def test_the_save_request_accepts_the_cash_figure():
-    from routers.gst_workspace import SaveGSTR3BRequest
+    from models.gst_workspace_requests import SaveGSTR3BRequest
 
     fields = SaveGSTR3BRequest.model_fields
     assert "cash_payable_paise" in fields, (
@@ -141,7 +141,7 @@ def test_the_save_request_accepts_the_cash_figure():
 def test_a_stored_row_without_a_cash_figure_falls_back_to_the_residual():
     """0 is "not stated". Reading it as "nothing to pay" would report a zero
     challan for every return saved before migration 339."""
-    from routers.gst_workspace import _cash_payable
+    from services.gst_workspace.gstr3b_desk import _cash_payable
 
     assert _cash_payable(0, 1_79_500) == 1_79_500
     assert _cash_payable(None, 1_79_500) == 1_79_500
@@ -157,9 +157,9 @@ def test_the_filings_row_records_what_was_paid_not_what_was_set_off():
     is the wrong figure for it whenever 3.1(d) is non-zero."""
     import inspect
 
-    from routers import gst_workspace
+    from services.gst_workspace import gstr3b_desk
 
-    src = inspect.getsource(gst_workspace.update_gstr3b_status)
+    src = inspect.getsource(gstr3b_desk.update_gstr3b_status)
     i = src.index("record_filing(")
     call = src[i:src.index(")\n", i)]
     assert "_cash_payable(" in call, (

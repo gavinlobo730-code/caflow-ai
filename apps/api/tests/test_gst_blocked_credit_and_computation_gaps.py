@@ -21,6 +21,7 @@ import pytest
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 from pydantic import ValidationError
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-A"
 ITS_ROWS = {"clients": [{"id": "C1", "firm_id": FIRM, "client_name": "A client", "gstin": "27AAACX1234C1ZP"}]}
@@ -176,7 +177,7 @@ def _pb_setup(monkeypatch):
 
 def test_create_purchase_bill_computes_ineligible_itc_totals(monkeypatch):
     pb, db = _pb_setup(monkeypatch)
-    result = pb.create_purchase_bill(PurchaseBillIn(
+    result = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND", bill_date="2026-06-01", bill_no="B-1",
         lines=[
             PurchaseBillLineIn(description="Stationery", rate_paise=100_00000, quantity=1,
@@ -206,7 +207,7 @@ def test_create_purchase_bill_computes_ineligible_itc_totals(monkeypatch):
 
 def test_create_purchase_bill_all_eligible_has_zero_ineligible_totals(monkeypatch):
     pb, db = _pb_setup(monkeypatch)
-    result = pb.create_purchase_bill(PurchaseBillIn(
+    result = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND", bill_date="2026-06-01", bill_no="B-2",
         lines=[PurchaseBillLineIn(description="Stationery", rate_paise=100_00000, quantity=1,
                                   gst_rate_percent=18.0, service_catalogue_id="SVC-1")],
@@ -319,7 +320,7 @@ def test_parse_amount_empty_and_malformed():
 # =============================================================================
 
 def test_txval_to_paise_decimal_precision():
-    from routers.gst_workspace import _txval_to_paise
+    from services.gst_workspace.portal_credit import _txval_to_paise
     assert _txval_to_paise(19999.99) == 1_999_999
     assert _txval_to_paise("19999.99") == 1_999_999
     assert _txval_to_paise(0) == 0
@@ -332,13 +333,14 @@ def test_upload_gstr2b_converts_the_rate_lines_with_decimal(monkeypatch):
     the portal never emits — so it proved the conversion on a file that could
     not exist."""
     import routers.gst_workspace as m
+    from models import gst_workspace_requests
     from domain.gst.gstr2b import parse_gstr2b
     raw = {"data": {"gstin": "27AAACX1234C1ZP", "rtnprd": "042026", "docdata": {"b2b": [
         {"ctin": "27PQRST9012K1Z8", "inv": [
             {"inum": "INV-1", "dt": "05-04-2026", "val": 23599.99, "itcavl": "Y",
              "items": [{"num": 1, "rt": 18.0, "txval": 19999.99,
                         "igst": 3600.0, "cgst": 0, "sgst": 0}]}]}]}}}
-    body = m.GSTR2BUploadRequest(client_id="C1", period="042026", raw_data=raw)
+    body = gst_workspace_requests.GSTR2BUploadRequest(client_id="C1", period="042026", raw_data=raw)
     resp = m.upload_gstr2b(body, CALLER)
     assert resp["success"] is True
     assert resp["data"]["portal_document_count"] == 1

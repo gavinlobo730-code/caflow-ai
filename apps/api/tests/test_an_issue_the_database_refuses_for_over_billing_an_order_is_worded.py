@@ -47,14 +47,14 @@ def test_another_check_violation_is_not_read_as_over_billing(monkeypatch):
 
 
 def test_the_issue_route_words_the_refusal_and_posts_nothing(monkeypatch):
-    from routers import sales_invoices as si
+    from services.sales_invoices import invoice_issue
 
     def refused(*_a, **_k):
         raise journal_figures.InvoiceBillsMoreThanItsOrder("order_line_over_billed")
 
     monkeypatch.setattr(pjs.phase2_journal_service, "journal_for_sales_invoice", refused)
     with pytest.raises(HTTPException) as refused_with:
-        si._post_and_mark_issued(object(), {"firm_id": "f", "id": "u"}, {"client_id": "c"}, "i")
+        invoice_issue._post_and_mark_issued(object(), {"firm_id": "f", "id": "u"}, {"client_id": "c"}, "i")
     assert refused_with.value.status_code == 409
     assert "another invoice billing the same sales order line was issued a moment ago" in refused_with.value.detail
     assert "remains a draft" in refused_with.value.detail

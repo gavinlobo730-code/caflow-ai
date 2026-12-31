@@ -13,7 +13,10 @@ from hypothesis import given, settings, strategies as st
 
 from domain.payroll import pay_formula as F, pay_heads as H
 from routers import payroll as P, payroll_pay_heads as doors
+from models import payroll_requests
+from services.payroll import pay_revisions, run_builder, slip_engine, slip_gaps
 from services import pay_head_formula_service, pay_head_service
+from tests import seams
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM, CLIENT, EMP, HEAD = "F1", "C1", "e1", "h1"
@@ -85,13 +88,13 @@ def _emp(text, head=None, **over):
 
 
 def _slip(emp, **attendance):
-    return P._compute_slip(emp, attendance or None, fy=FY, pt_month=10)
+    return slip_engine._compute_slip(emp, attendance or None, fy=FY, pt_month=10)
 
 
 def test_the_payslip_works_it_out_on_the_pay_in_force_and_cuts_it_by_unpaid_days():
     whole, cut = _slip(_emp("5% of basic")), _slip(_emp("5% of basic"), working_days=26, lop_days=13)
     assert (whole["own_heads"][0]["amount_paise"], cut["own_heads"][0]["amount_paise"], cut["own_heads"][0]["recorded_paise"]) == (2_000_00, 1_000_00, 2_000_00)
-    assert _slip(P._pay_in_force(_emp("5% of basic"), {EMP: {"basic_paise": 60_000_00}}))["own_heads"][0]["amount_paise"] == 3_000_00
+    assert _slip(pay_revisions._pay_in_force(_emp("5% of basic"), {EMP: {"basic_paise": 60_000_00}}))["own_heads"][0]["amount_paise"] == 3_000_00
     assert whole["gross_paise"] == 67_000_00
 
 
@@ -104,10 +107,10 @@ def test_a_deduction_by_a_formula_reads_the_months_own_days_and_a_broken_one_is_
     canteen = _head(side="deduction", nature="amenity", name="Canteen", pf_wages=False, esi_wages=False)
     gaps: list[str] = []
     emp = _emp("40 * days_paid", canteen)
-    out = P._with_own_deductions(_slip(emp, working_days=26, lop_days=1), emp, OCT, gaps)
+    out = run_builder._with_own_deductions(_slip(emp, working_days=26, lop_days=1), emp, OCT, gaps)
     assert out["own_deductions_paise"] == 1_000_00 and gaps == []
     emp = _emp("basic * 9000", canteen)
-    out = P._with_own_deductions(_slip(emp), emp, OCT, gaps)
+    out = run_builder._with_own_deductions(_slip(emp), emp, OCT, gaps)
     assert out["own_deductions_paise"] == 0 and len(gaps) == 1 and "Asha, October 2026: Canteen is nil on the payslip" in gaps[0]
 
 
@@ -121,10 +124,9 @@ def world(monkeypatch):
     db.seed("payroll_employees", {"id": EMP, "name": "Asha", **PAY, "firm_id": FIRM, "client_id": CLIENT, "status": "active", "joining_date": "2024-04-01"})
     db.seed("payroll_pay_heads", _head())
     wire_e2e(monkeypatch, db, [doors, P])
-    for module in (doors, P):
-        monkeypatch.setattr(module, "_db", lambda: db)
-        monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
-        monkeypatch.setattr(module.personal_data_access, "record", lambda *a, **k: None)
+    seams.put(monkeypatch, (doors, P), "_db", lambda: db)
+    seams.put(monkeypatch, (doors, P), "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    monkeypatch.setattr(doors.personal_data_access, "record", lambda *a, **k: None)
     for service in (pay_head_service, pay_head_formula_service):
         monkeypatch.setattr(service, "service_db_or_503", lambda what: db)
     monkeypatch.setattr(pay_head_service, "privileged_for", lambda d: d)
@@ -194,7 +196,7 @@ def test_it_is_tried_on_everybody_before_it_is_saved_on_the_pay_of_that_month(wo
     world.seed("payroll_salary_revisions", {"id": "v1", "firm_id": FIRM, "client_id": CLIENT, "employee_id": EMP, "effective_from": "2026-11-01", "basic_paise": 60_000_00})
 
     def ask(month):
-        return P.try_a_pay_head_formula(HEAD, P.PayHeadFormulaTryIn(client_id=CLIENT, formula="5% of basic", month=month), current_user=USER)["data"]
+        return P.try_a_pay_head_formula(HEAD, payroll_requests.PayHeadFormulaTryIn(client_id=CLIENT, formula="5% of basic", month=month), current_user=USER)["data"]
     assert ask(OCT)["people"] == [{"employee_id": EMP, "name": "Asha", "amount_paise": 2_000_00, "problem": None}] and ask("2026-11")["total_paise"] == 3_000_00
     assert world.rows("payroll_pay_head_formulas") == []
 
@@ -204,7 +206,7 @@ def test_a_formula_changed_after_the_draft_is_said_at_the_release(world):
     held = pay_head_service.held_for(world, FIRM, CLIENT, OCT)
     slip = {**_slip(_emp("5% of basic"), working_days=26, lop_days=2), "employee_id": EMP}
     row = world.rows("payroll_employees")[0]
-    assert P._own_head_gaps([slip], {EMP: row}, OCT, held) == []
+    assert slip_gaps._own_head_gaps([slip], {EMP: row}, OCT, held) == []
     world.rows("payroll_pay_head_formulas")[0]["formula"] = "6% of basic"
-    (said,) = P._own_head_gaps([slip], {EMP: row}, OCT, pay_head_service.held_for(world, FIRM, CLIENT, OCT))
+    (said,) = slip_gaps._own_head_gaps([slip], {EMP: row}, OCT, pay_head_service.held_for(world, FIRM, CLIENT, OCT))
     assert "Recompute the run" in said

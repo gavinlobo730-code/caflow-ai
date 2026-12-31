@@ -31,6 +31,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routers.payroll as payroll_mod
+from tests import seams
 import routers.portal_employee as portal_mod
 from core.auth import get_current_user
 from core.portal_auth import get_current_portal_employee
@@ -52,7 +53,8 @@ EMPLOYEE_CTX = {
 @pytest.fixture
 def app_db(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    monkeypatch.setattr(portal_mod, "_db", lambda: db)
     app = FastAPI()
     app.include_router(portal_mod.router)
     app.include_router(payroll_mod.router)

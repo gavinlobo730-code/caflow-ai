@@ -23,6 +23,7 @@ from fastapi import HTTPException
 
 import routers.accounting as acc
 import routers.banking as bank
+from tests import seams
 import routers.bills_of_entry as boe_router
 import routers.scheduler_status as sched
 from models.banking import BankAccountUpdateIn
@@ -139,7 +140,7 @@ def test_reversing_a_journal_that_is_not_there_is_a_404_before_the_kernel_is_ask
 # ── the bank account PATCH ───────────────────────────────────────────────────────────────────────────────────────────
 def test_patching_a_bank_account_that_is_not_there_is_a_404_and_not_a_success(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(bank, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     with pytest.raises(HTTPException) as e:
         bank.update_bank_account("d0000000-0000-0000-0000-00000000000d", BankAccountUpdateIn(bank_name="X"), current_user=USER)
     assert (e.value.status_code, e.value.detail) == (404, "Bank account not found.")
@@ -149,7 +150,7 @@ def test_patching_a_bank_account_that_is_there_still_works(monkeypatch):
     db = FakeDB()
     db.seed("bank_accounts", {"id": "d0000000-0000-0000-0000-00000000000d", "firm_id": FIRM, "client_id": CLIENT_A,
                               "bank_name": "Old", "account_type": "current", "opening_balance_paise": 0})
-    monkeypatch.setattr(bank, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     out = bank.update_bank_account("d0000000-0000-0000-0000-00000000000d", BankAccountUpdateIn(bank_name="New"), current_user=USER)
     assert out["success"] is True and db.rows("bank_accounts")[0]["bank_name"] == "New"
 

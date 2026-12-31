@@ -113,7 +113,7 @@ def test_a_stored_tds_rate_that_cannot_be_read_keeps_zero_and_is_reported(report
 
 
 def test_a_joining_date_that_cannot_be_read_keeps_twelve_months_and_is_reported(reports):
-    from routers.payroll import _months_employed_in_fy
+    from services.payroll.slip_inputs import _months_employed_in_fy
 
     assert _months_employed_in_fy(None, "2026-27") == 12 and _months_employed_in_fy("2026-10-01", "2026-27") == 6
     assert reports() == ""
@@ -124,7 +124,7 @@ def test_a_joining_date_that_cannot_be_read_keeps_twelve_months_and_is_reported(
 # ── the handlers the widened ratchet newly saw (an independent read of this branch, 20-11-2026) ──────────────────────────────────────────
 
 def test_a_wage_month_that_cannot_be_read_names_no_ceiling_gap_and_says_so(reports):
-    from routers.payroll import _wage_ceiling_gap
+    from services.payroll.slip_gaps import _wage_ceiling_gap
 
     assert _wage_ceiling_gap([], {}, "garbled") == []
     assert "payroll.wage_ceiling_gap_month_unreadable" in reports()

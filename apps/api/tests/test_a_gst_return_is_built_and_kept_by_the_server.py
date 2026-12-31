@@ -17,11 +17,11 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
-import routers.gst as gst_router
 import routers.gst_workspace as gw
+from services.gst_workspace import annual_desk, gstr1_desk, gstr3b_desk
 from domain.gst import credit_ledger as cl
 from domain.gst.credit_ledger import CreditBalance
-from models.common import api_response
+from services.gst_from_books import books_returns
 from tests import _answers_checked, _gst_answers
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -40,7 +40,7 @@ def db(monkeypatch):
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     wire_e2e(monkeypatch, d, [gw])
-    monkeypatch.setattr(gw.period_validation_service, "validate_posting_date", lambda *a, **k: None)
+    monkeypatch.setattr(annual_desk.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     return d
 
 
@@ -59,21 +59,21 @@ def _stub_3b(monkeypatch, period="042026", ledger=None, net_tax=1000):
         tax_liability_paise=5000, itc_claimed_paise=4000, net_tax_paise=net_tax,
         rcm_cash_paise=250, cash_payable_paise=net_tax + 250,
         credit_ledger=_ledger() if ledger is None else ledger)
-    monkeypatch.setattr(gst_router, "gstr3b_from_books_endpoint", lambda req, current_user: api_response(True, built))
+    monkeypatch.setattr(books_returns, "gstr3b_from_books_endpoint", lambda *, req, current_user: built)
     return built
 
 
 def _stub_1(monkeypatch, errors=(), gaps=()):
     built = _gst_answers.gstr1(period="042026", gstin=GSTIN, payload={"b2b": []}, validation_errors=list(errors), validation_warnings=[], payload_gaps=list(gaps))
-    monkeypatch.setattr(gst_router, "gstr1_from_books_endpoint", lambda req, current_user: api_response(True, built))
+    monkeypatch.setattr(books_returns, "gstr1_from_books_endpoint", lambda *, req, current_user: built)
 
 
 def _build_3b(user=PARTNER, period="052026"):
-    return gw.build_and_keep_gstr3b(gw.FromBooksRequest(client_id=CLIENT, period=period), current_user=user)
+    return gw.build_and_keep_gstr3b(gstr3b_desk.FromBooksRequest(client_id=CLIENT, period=period), current_user=user)
 
 
 def _build_1(user=PARTNER):
-    return gw.build_and_keep_gstr1(gw.GSTR1FromBooksRequest(client_id=CLIENT, period="042026"), current_user=user)
+    return gw.build_and_keep_gstr1(gstr1_desk.GSTR1FromBooksRequest(client_id=CLIENT, period="042026"), current_user=user)
 
 
 def test_a_gstr3b_build_is_kept_as_a_draft_under_the_period_the_build_answers(db, monkeypatch):

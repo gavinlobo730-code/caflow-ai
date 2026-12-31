@@ -67,7 +67,7 @@ class EwayLine:
     igst_paise: int = 0
     #: GST compensation cess. Explanation 2 includes it expressly. Live since
     #: migration 374 gave `client_sales_invoice_lines` a cess column
-    #: (SALES-20); `routers/sales_invoices._eway_assessment` populates it, so a
+    #: (SALES-20); `services/sales_invoices/supply_treatment._eway_assessment` populates it, so a
     #: cess-bearing consignment is measured at what the document actually
     #: charges rather than short of the limit by the cess.
     cess_paise: int = 0

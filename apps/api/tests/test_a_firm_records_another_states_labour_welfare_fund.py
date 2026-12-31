@@ -10,6 +10,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll
+from services.payroll import run_builder
 from domain import compliance_engine as ce
 from domain.compliance_names import OBLIGATION_NAMES
 from domain.payroll import handoff, lwf, lwf_recorded
@@ -99,7 +100,7 @@ def test_the_pay_by_day_is_the_one_recorded(after, day, due):
 
 def _run(monkeypatch, fake, month="2026-12"):
     wire_e2e(monkeypatch, fake, [payroll])
-    done = payroll._compute_and_store_slips(fake, FIRM, CLIENT, month, "RUN")
+    done = run_builder._compute_and_store_slips(fake, FIRM, CLIENT, month, "RUN")
     return fake.rows("payroll_slips")[-1], [g for g in done["statutory_gaps"] if "Welfare" in g]
 
 

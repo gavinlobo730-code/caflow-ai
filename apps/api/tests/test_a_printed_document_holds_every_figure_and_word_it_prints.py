@@ -13,6 +13,7 @@ import json
 
 import pdfplumber
 import pytest
+from fastapi import HTTPException
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import SimpleDocTemplate, TableStyle
 
@@ -213,7 +214,7 @@ def test_an_invoice_with_a_line_that_says_nothing_is_saved_as_a_draft_and_not_is
     lines = [InvoiceLineIn(description=d, quantity=1, rate_paise=100_000, gst_rate_percent=18.0, service_catalogue_id="SVC-CLI") for d in ("Rods", "")]
     invoice = _new_invoice(lines=lines)
     assert _codes(_preflight(invoice)) == [ir.LINE_NOT_DESCRIBED]
-    with pytest.raises(si.HTTPException) as refused:
+    with pytest.raises(HTTPException) as refused:
         si.issue_invoice(invoice, CALLER)
     assert refused.value.status_code == 422 and "Line 2 has no description" in json.dumps(refused.value.detail)
     assert not db.rows("journal_entries"), "nothing was posted"

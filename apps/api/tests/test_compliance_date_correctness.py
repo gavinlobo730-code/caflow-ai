@@ -25,7 +25,7 @@ import domain.compliance_record_service as crs
 import domain.income_tax.statutory_rates as statutory_rates
 import routers.gst_workspace as gst_workspace
 import routers.mca_workspace as mca_workspace
-import routers.income_tax as income_tax_router
+from models import income_tax_requests
 from repositories.compliance_records_repository import compliance_records_repo
 
 CLIENT = "CLIENT-COMPLIANCE-TEST"
@@ -166,7 +166,7 @@ def test_advance_tax_paid_date_accepts_same_day_ist_payment(monkeypatch):
     # 1 Apr IST has already arrived; a payment dated 1 Apr is NOT in the
     # future, even though the server's bare UTC clock still reads 31 Mar.
     _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
-    payload = income_tax_router.AdvanceTaxInstallmentInput(
+    payload = income_tax_requests.AdvanceTaxInstallmentInput(
         installment_number=1, paid_amount_paise=100000, paid_date="2026-04-01")
     assert payload.paid_date.isoformat() == "2026-04-01"
 
@@ -174,5 +174,5 @@ def test_advance_tax_paid_date_accepts_same_day_ist_payment(monkeypatch):
 def test_advance_tax_paid_date_still_rejects_genuine_future_date(monkeypatch):
     _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
     with pytest.raises(ValueError):
-        income_tax_router.AdvanceTaxInstallmentInput(
+        income_tax_requests.AdvanceTaxInstallmentInput(
             installment_number=1, paid_amount_paise=100000, paid_date="2026-04-02")

@@ -13,6 +13,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 import routers.payroll as payroll_mod
+from services.payroll import attendance_sheet, slip_engine
+from tests import seams
 from tests.e2e_harness import FakeDB
 from core.auth import get_current_user
 
@@ -30,8 +32,8 @@ def _client_for(app: FastAPI, user: dict) -> TestClient:
 @pytest.fixture
 def payroll_app(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
-    monkeypatch.setattr(payroll_mod.timeline_service, "log", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: None)
     app = FastAPI()
     app.include_router(payroll_mod.router)
     return app, db
@@ -148,7 +150,7 @@ def test_hra_da_matches_exact_decimal_not_float():
     paise from the mathematically correct Decimal result."""
     emp = {"basic_paise": 815000, "hra_percent": 64.1, "da_percent": 0,
            "pf_applicable": False, "esi_applicable": False, "pt_applicable": False}
-    slip = payroll_mod._compute_slip(emp, attendance=None, fy="2025-26", pt_month=6)
+    slip = slip_engine._compute_slip(emp, attendance=None, fy="2025-26", pt_month=6)
     exp_basic, exp_hra, exp_da = _exact_decimal_slip_expectation(815000, 26, 26, 64.1, 0)
     assert slip["basic_paise"] == exp_basic
     assert slip["hra_paise"] == exp_hra
@@ -160,7 +162,7 @@ def test_lop_proration_is_exact_integer_division():
            "other_allowances_paise": 0,
            "pf_applicable": False, "esi_applicable": False, "pt_applicable": False}
     attendance = {"working_days": 26, "days_present": 20, "lop_days": 6}
-    slip = payroll_mod._compute_slip(emp, attendance=attendance, fy="2025-26", pt_month=6)
+    slip = slip_engine._compute_slip(emp, attendance=attendance, fy="2025-26", pt_month=6)
     exp_basic = (1000000 * 20) // 26
     assert slip["basic_paise"] == exp_basic
 
@@ -173,7 +175,7 @@ def test_negative_lop_days_does_not_inflate_pay_above_full_salary():
            "other_allowances_paise": 0,
            "pf_applicable": False, "esi_applicable": False, "pt_applicable": False}
     attendance = {"working_days": 26, "days_present": 30, "lop_days": -5}
-    slip = payroll_mod._compute_slip(emp, attendance=attendance, fy="2025-26", pt_month=6)
+    slip = slip_engine._compute_slip(emp, attendance=attendance, fy="2025-26", pt_month=6)
     # Clamped to lop_days=0 -> full basic, never more than the declared salary.
     assert slip["basic_paise"] == 1000000
 
@@ -184,7 +186,7 @@ def test_lop_days_exceeding_working_days_floors_pay_at_zero_not_negative():
            "other_allowances_paise": 0,
            "pf_applicable": False, "esi_applicable": False, "pt_applicable": False}
     attendance = {"working_days": 26, "days_present": 0, "lop_days": 40}
-    slip = payroll_mod._compute_slip(emp, attendance=attendance, fy="2025-26", pt_month=6)
+    slip = slip_engine._compute_slip(emp, attendance=attendance, fy="2025-26", pt_month=6)
     assert slip["basic_paise"] == 0
 
 

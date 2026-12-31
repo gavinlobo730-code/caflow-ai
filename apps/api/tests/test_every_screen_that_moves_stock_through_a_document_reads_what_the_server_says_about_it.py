@@ -16,6 +16,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import re
+from tests import seams
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 WEB = REPO / "apps" / "web"
@@ -31,7 +32,7 @@ def _routes_that_attach_the_answer() -> list[tuple[str, str]]:
     """(router file, URL regex) for every route whose function calls `stock_effects.attach`."""
     found: list[tuple[str, str]] = []
     for path in sorted(ROUTERS.glob("*.py")):
-        text = path.read_text()
+        text = seams.text(path)
         if "stock_effects.attach(" not in text:
             continue
         tree = ast.parse(text)
@@ -78,7 +79,7 @@ def test_every_place_that_posts_to_one_of_them_reads_the_answer():
     sites = 0
     unread = []
     for path in _web_sources():
-        text = path.read_text()
+        text = seams.text(path)
         starts = sorted(m.start() for pattern in patterns for m in pattern.finditer(text))
         for n, start in enumerate(starts):
             sites += 1

@@ -54,7 +54,7 @@ def tearDownModule():
     import phase2_journal_service`, module-level) still sees the ORIGINAL
     object either way, since reload mutates the SAME module namespace in
     place. But a caller that re-imports the singleton FRESH at CALL TIME —
-    `routers/sales_invoices.issue_invoice` does exactly this, inside the
+    `services/sales_invoices/invoice_issue.issue_invoice` does exactly this, inside the
     function body, so a later test can `monkeypatch.setattr` the module-level
     name and have it take effect on the next request — picks up whichever
     instance is CURRENTLY on the module when it runs. Leaving the reload's new

@@ -564,7 +564,7 @@ def test_a_client_with_losses_and_a_return_is_refused_because_no_loss_is_set_off
 
 
 def test_the_register_is_asked_in_the_registers_vocabulary_and_with_the_fixtures_own_asset_type(monkeypatch):
-    from routers.income_tax import REGISTER_ASSET_TYPES
+    from domain.income_tax.capital_gains_engine import REGISTER_ASSET_TYPES
     assert PRIYA.income_tax.capital_gain.asset_type in REGISTER_ASSET_TYPES
     api = FakeApi()
     _run(api, PRIYA, monkeypatch=monkeypatch)

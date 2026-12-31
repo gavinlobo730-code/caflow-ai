@@ -1,5 +1,5 @@
 """Whose payroll a request may touch, asked by every payroll route: the employee is one of the client the caller named, and the firm runs payroll for that
-client. Both stood in `routers/payroll` until 26-12-2026 and moved down when a second router needed them (POST-A-806); the router keeps their names."""
+client. Both stood in `routers/payroll` until 26-12-2026 and moved down when a second router needed them (POST-A-806)."""
 from __future__ import annotations
 
 import logging

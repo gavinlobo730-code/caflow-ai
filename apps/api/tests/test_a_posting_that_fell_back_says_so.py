@@ -46,6 +46,7 @@ from pathlib import Path
 import pytest
 
 from domain.accounting import payment_account as PA
+from tests import seams
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -162,7 +163,7 @@ def test_stamp_all_survives_a_row_that_is_not_a_dict():
 def test_the_router_stamps_every_document_it_serves(router, served):
     """Counted rather than matched: a response added later without the stamp
     raises the api_response count without raising the stamp count."""
-    src = (REPO / "apps" / "api" / "routers" / f"{router}.py").read_text()
+    src = seams.text(REPO / "apps" / "api" / "routers" / f"{router}.py")
     tree = ast.parse(src)
     stamps = sum(1 for n in ast.walk(tree)
                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)

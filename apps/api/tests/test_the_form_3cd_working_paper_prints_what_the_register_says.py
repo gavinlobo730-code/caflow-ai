@@ -268,11 +268,12 @@ def test_a_client_that_is_not_the_firms_is_not_given_a_letterhead(register):
 @pytest.fixture()
 def route(monkeypatch):
     import routers.income_tax as it
+    from tests import seams
     db = FakeDB()
     _seed_books(db)
-    monkeypatch.setattr(it, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     asked = []
-    monkeypatch.setattr(it, "assert_client_access", lambda user, client_id: asked.append(client_id))
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda user, client_id: asked.append(client_id))
     user = {"id": str(uuid.uuid4()), "firm_id": FIRM, "role": "Executive", "permission_overrides": {}}
 
     def call(**kw):
@@ -293,10 +294,10 @@ def test_the_route_returns_the_file_with_a_download_name(route):
 
 
 def test_the_route_builds_from_the_function_the_registers_endpoint_calls():
-    import routers.income_tax as it
-    assert "from services.form_3cd_service import build" in inspect.getsource(it.form_3cd_working_paper)
-    assert "build(" in inspect.getsource(it.form_3cd_working_paper)
-    assert "from services.form_3cd_service import build" in inspect.getsource(it.form_3cd_register)
+    from services.income_tax import tax_audit_desk
+    assert "from services.form_3cd_service import build" in inspect.getsource(tax_audit_desk.form_3cd_working_paper)
+    assert "build(" in inspect.getsource(tax_audit_desk.form_3cd_working_paper)
+    assert "from services.form_3cd_service import build" in inspect.getsource(tax_audit_desk.form_3cd_register)
 
 
 def test_the_route_asks_the_read_permission_and_not_a_write():

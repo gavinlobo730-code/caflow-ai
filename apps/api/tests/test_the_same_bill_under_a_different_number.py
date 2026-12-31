@@ -20,6 +20,7 @@ from domain.purchases.near_duplicate import (
     near_duplicates,
     normalise_number,
 )
+from services.purchase_bills import bill_creation
 
 
 def _bill(bill_no, bill_date, total_paise, **kw):
@@ -202,7 +203,7 @@ CALLER = {"firm_id": "FIRM-PUR32", "id": "u1", "auth_user_id": "u1",
 
 def _create(pb, bill_no, bill_date="2026-06-01", rate_paise=1_000_000):
     from models.invoices import PurchaseBillIn, PurchaseBillLineIn
-    return pb.create_purchase_bill(PurchaseBillIn(
+    return bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND-1", bill_date=bill_date, bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc",
                                   rate_paise=rate_paise, quantity=1,
@@ -241,9 +242,8 @@ def test_the_router_carries_the_rule_rather_than_a_second_copy():
     """One implementation. A duplicate check written again inside the router
     is how the exact guard and the index came to need a test holding them
     together in the first place."""
-    import inspect
-    from routers import purchase_bills as pb
-    src = inspect.getsource(pb)
+    from tests import seams
+    src = seams.source("purchase_bills")
     assert "near_duplicate.near_duplicates(" in src
     assert "_CONFUSABLE" not in src, "the confusion set belongs in the domain module"
 
@@ -252,9 +252,9 @@ def test_the_bulk_path_does_not_pay_for_the_warning():
     """400 imported bills must not become 400 extra reads for a warning
     nobody is watching while a CSV uploads."""
     import inspect
-    from routers import purchase_bills as pb
-    src = inspect.getsource(pb._create_purchase_bill_core)
-    assert "bulk_cache is not None else _near_duplicates(" in src
+    from services.purchase_bills import bill_creation
+    src = inspect.getsource(bill_creation._create_purchase_bill_core)
+    assert "bulk_cache is not None else bill_likeness._near_duplicates(" in src
 
 
 def test_the_preflight_endpoint_is_mounted_and_is_a_post():

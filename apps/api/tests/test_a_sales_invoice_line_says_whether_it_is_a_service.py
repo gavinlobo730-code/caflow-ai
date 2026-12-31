@@ -41,6 +41,7 @@ import pytest
 
 from models.invoices import InvoiceLineIn, PurchaseBillLineIn, SalesInvoiceIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "FIRM-A"
@@ -147,7 +148,7 @@ def test_the_INSERT_names_the_column(monkeypatch):
     The stored-row test above would still pass if the harness were lenient
     about an absent key, and the original defect was exactly an absent key.
     """
-    src = (API / "routers/sales_invoices.py").read_text()
+    src = seams.text(API / "routers/sales_invoices.py")
     tree = ast.parse(src)
     payload_keys = set()
     for node in ast.walk(tree):
@@ -164,7 +165,7 @@ def test_the_INSERT_names_the_column(monkeypatch):
 def test_nothing_COERCES_it_on_the_way_through(monkeypatch):
     """`bool(ln.get("is_service"))` would fold the third state into False as
     surely as the model default did, one line further on."""
-    src = (API / "routers/sales_invoices.py").read_text()
+    src = seams.text(API / "routers/sales_invoices.py")
     assert 'bool(ln.get("is_service"))' not in src
     assert 'ln.get("is_service", False)' not in src
 

@@ -27,6 +27,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll_router
+from models import payroll_requests
+from tests import seams
 import routers.purchase_cycle as pc
 import routers.sales_cycle as sc
 from services import purchase_cycle_service as pcs
@@ -62,7 +64,7 @@ def world(monkeypatch):
     wire_e2e(monkeypatch, db, [sc, pc])
     for mod in (sc, pc):
         monkeypatch.setattr(mod, "_db", lambda: db)
-    monkeypatch.setattr(payroll_router, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)
     return db
@@ -109,7 +111,7 @@ def _calls():
         ("purchase order send", lambda: pc.send_order(PO, pc.SendTradeDocumentIn(to_email="x@example.test"), client_id=A, current_user=USER),
          "That purchase order was not found."),
         ("bill match", lambda: pc.match_bill(PB, client_id=A, current_user=USER), "That bill was not found."),
-        ("remittance link", lambda: payroll_router.link_remittance_payment(A, RM, payroll_router.RemittancePaymentIn(journal_entry_id=JE),
+        ("remittance link", lambda: payroll_router.link_remittance_payment(A, RM, payroll_requests.RemittancePaymentIn(journal_entry_id=JE),
                                                                            current_user=USER), "Remittance not found"),
         ("remittance retract", lambda: payroll_router.retract_remittance(A, RM, current_user=USER), "Remittance not found"),
     ]
@@ -142,7 +144,7 @@ def test_the_clients_own_documents_are_still_served(world):
 
 def test_a_remittance_is_linked_and_retracted_by_its_own_client(world):
     world.rows("journal_entries")[0]["client_id"] = B
-    out = payroll_router.link_remittance_payment(B, RM, payroll_router.RemittancePaymentIn(journal_entry_id=JE), current_user=USER)
+    out = payroll_router.link_remittance_payment(B, RM, payroll_requests.RemittancePaymentIn(journal_entry_id=JE), current_user=USER)
     assert out["success"] is True and world.rows("statutory_remittances")[0]["journal_entry_id"] == JE
     out = payroll_router.retract_remittance(B, RM, current_user=USER)
     assert out["success"] is True and world.rows("statutory_remittances")[0]["deleted_at"]
@@ -151,7 +153,7 @@ def test_a_remittance_is_linked_and_retracted_by_its_own_client(world):
 def test_a_payment_cannot_be_linked_to_a_journal_entry_of_another_client(world):
     """The remittance is client B's and the entry is client A's: naming B (so the remittance is found) must not accept A's entry."""
     with pytest.raises(HTTPException) as e:
-        payroll_router.link_remittance_payment(B, RM, payroll_router.RemittancePaymentIn(journal_entry_id=JE), current_user=USER)
+        payroll_router.link_remittance_payment(B, RM, payroll_requests.RemittancePaymentIn(journal_entry_id=JE), current_user=USER)
     assert e.value.status_code == 422 and "not an entry of this client" in e.value.detail
     assert world.rows("statutory_remittances")[0]["journal_entry_id"] is None
 

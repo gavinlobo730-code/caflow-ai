@@ -23,7 +23,8 @@ Every figure here is arrived at from the state Act and the FY 2025-26 rates,
 not read back off the implementation.
 """
 
-from routers.payroll import _annual_pt_paise, _compute_slip, _compute_pt
+from services.payroll.pt_schedule import _annual_pt_paise, _compute_pt
+from services.payroll.slip_engine import _compute_slip
 
 FY = "2025-26"
 
@@ -44,7 +45,7 @@ def test_tamil_nadu_deducts_nothing_and_says_so():
     """Its amounts were marked pending confirmation in the code, and each local
     body sets its own. It is a levying state whose slabs a firm records."""
     from domain.payroll import professional_tax as pt
-    from routers.payroll import _statutory_gaps
+    from services.payroll.slip_gaps import _statutory_gaps
     for code in ("TN",):
         assert code not in pt.MODELLED_STATES and code in pt.LEVYING_STATES
         assert _compute_pt(50_000 * 100, code, month=9) == 0

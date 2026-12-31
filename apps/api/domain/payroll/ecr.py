@@ -395,7 +395,7 @@ def build_ecr(
         # definition of wages (s.2(88)), which caps the listed exclusions at half of total
         # remuneration and deems the excess to be wages — so the base the
         # contribution is actually deducted on can be well above basic + DA.
-        # routers/payroll.py computes it through domain/payroll/wage_base.py and
+        # services/payroll/slip_engine.py computes it through domain/payroll/wage_base.py and
         # stores it as pf_wages_paise (migration 334).
         #
         # This module re-derived basic + DA instead, and that is the one figure

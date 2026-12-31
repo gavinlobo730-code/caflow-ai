@@ -173,8 +173,8 @@ def test_the_answer_fields_kept_are_the_answers_own():
 
 
 def test_the_route_records_on_the_privileged_client_and_asks_the_drop_first():
-    from routers import gst_workspace
-    src = inspect.getsource(gst_workspace.bulk_gstr2b)
+    from services.gst_workspace import portal_credit
+    src = inspect.getsource(portal_credit.bulk_gstr2b)
     assert "get_service_supabase()" in src
     assert src.index("open_drop") < src.index("gst_2b_bulk_service.process(")
     assert src.index("gst_2b_bulk_service.process(") < src.index("gst_2b_drop_record.record(")
@@ -257,8 +257,8 @@ def test_a_drop_whose_only_request_failed_is_listed_with_its_count(db):
 
 
 def test_the_route_counts_a_request_that_failed_after_its_drop_opened():
-    from routers import gst_workspace
-    src = inspect.getsource(gst_workspace.bulk_gstr2b)
+    from services.gst_workspace import portal_credit
+    src = inspect.getsource(portal_credit.bulk_gstr2b)
     body = src.split("gst_2b_bulk_service.process(", 1)[1].split("gst_2b_drop_record.record(", 1)[0]
     assert "count_unrecorded(record_db, firm_id=firm_id, drop_id=drop_id, n=len(files))" in body
     assert "raise" in body

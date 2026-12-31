@@ -206,9 +206,10 @@ ITS_MEMBERS = {_FIRM: ["u1"]}
 
 def _rule_setup(monkeypatch, *, posted: int = 0, role: str = "Executive"):
     import routers.banking as bk
+    from tests import seams
     db = E2EFakeDB()
     wire_e2e(monkeypatch, db, [bk])
-    monkeypatch.setattr(bk, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     db.seed("clients", {"id": "CLI", "firm_id": _FIRM})
     db.seed("users", {"id": "u1", "firm_id": _FIRM, "role": role, "is_active": True})
     db.seed("user_client_assignments", {"firm_id": _FIRM, "user_id": "u1", "client_id": "CLI"})
@@ -252,10 +253,10 @@ def test_a_manager_may_delete_it_and_the_count_comes_back(monkeypatch):
 def test_the_deletion_is_written_to_the_audit_log_with_the_whole_rule(monkeypatch):
     # AFTER the delete there is nothing left to read, so the audit entry is the
     # only record the rule ever existed.
-    import routers.banking as bk_mod
+    from tests import seams
     seen = {}
     bk, db, caller = _rule_setup(monkeypatch, posted=2, role="Partner")
-    monkeypatch.setattr(bk_mod, "log_event",
+    seams.put(monkeypatch, "banking", "log_event",
                         lambda *a, **k: seen.update({"args": a, "kw": k}))
     bk.delete_rule("RULE-1", caller)
     assert seen["args"][1] == "bank_matching_rule" and seen["args"][3] == "delete"

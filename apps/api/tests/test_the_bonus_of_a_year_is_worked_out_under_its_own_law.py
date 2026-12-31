@@ -159,7 +159,7 @@ def test_one_off_pay_the_slip_cannot_place_is_named():
 
 
 def test_the_requests_refuse_what_the_year_cannot_have():
-    from routers.payroll import BonusDeclarationIn, BonusDisqualificationIn
+    from models.payroll_requests import BonusDeclarationIn, BonusDisqualificationIn
     with pytest.raises(ValueError, match="either law"):
         BonusDeclarationIn(client_id="c", accounting_year="2026-27", governing_law=ACT)
     assert BonusDeclarationIn(client_id="c", accounting_year="2025-26", governing_law=ACT).governing_law == ACT
@@ -170,11 +170,11 @@ def test_the_requests_refuse_what_the_year_cannot_have():
 def test_a_leavers_bonus_follows_the_year_and_names_the_other_law(monkeypatch):
     from types import SimpleNamespace
 
-    from routers import payroll
+    from services.payroll import leaver_settlement
     emp = {"basic_paise": 5_000_00, "da_percent": 0, "hra_percent": 0, "special_allowance_paise": 1_500_00}
 
     def ask(year):
-        return payroll._leavers_bonus(emp, SimpleNamespace(bonus_accounting_year=year, bonus_months_worked=12, bonus_working_days=250,
+        return leaver_settlement._leavers_bonus(emp, SimpleNamespace(bonus_accounting_year=year, bonus_months_worked=12, bonus_working_days=250,
                                                           bonus_rate_bps=833, minimum_wage_monthly_paise=7_000_00))
     assert ask("2024-25").payable_paise == 4_998_00
     assert ask("2026-27").payable_paise == 6_500_00

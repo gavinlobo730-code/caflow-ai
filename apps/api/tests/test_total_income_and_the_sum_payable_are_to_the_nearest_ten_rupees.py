@@ -24,7 +24,8 @@ from domain.income_tax import rounding, self_assessment as sa
 from domain.income_tax.itr_engine import ITRComputeRequest, ITREngine
 from domain.payroll import declarations
 from domain.reporting import computation_sheet as sheet
-from routers.income_tax import ComputeITRRequest, compute_itr
+from models.income_tax_requests import ComputeITRRequest
+from routers.income_tax import compute_itr
 
 RS = 100
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"

@@ -23,6 +23,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll_mod
+from services.payroll import run_builder, staff_loans
+from tests import seams
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 
@@ -36,7 +38,7 @@ def db(monkeypatch):
     d = FakeDB()
     wire_e2e(monkeypatch, d, [payroll_mod])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(payroll_mod, "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
     d.seed("clients", {"id": "CLI", "firm_id": FIRM, "financial_year_start": "2026-04-01"})
     d.seed("client_payroll_settings", {"id": "cps-1", "firm_id": FIRM, "client_id": "CLI", "payroll_enabled": True})
     for name in ("Salaries Expense", "Net Salary Payable", "PF Payable", "ESI Payable", "PT Payable",
@@ -54,7 +56,7 @@ def db(monkeypatch):
 
 
 def _run(db) -> str:
-    out = payroll_mod.create_run(payroll_mod.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
+    out = payroll_mod.create_run(run_builder.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
     assert out["success"] is True
     return out["data"]["id"]
 
@@ -146,7 +148,7 @@ def test_a_write_down_whose_history_row_cannot_be_written_puts_the_balance_back(
     run_id = _run(db)
     _a_loan(db)
     _recovering(db, run_id)
-    monkeypatch.setattr(payroll_mod, "_record_loan_movement", lambda *a, **k: False)
+    monkeypatch.setattr(staff_loans, "_record_loan_movement", lambda *a, **k: False)
 
     out = payroll_mod.finalize_run(run_id, CALLER)
 
@@ -374,14 +376,14 @@ def test_a_reversal_whose_claim_was_taken_over_stops_without_logging_a_reopen(db
 
 def _release_lands_after_the_check(monkeypatch, db, run_id):
     """The status check passes, then the other request releases the run."""
-    real = payroll_mod._assert_run_is_unreleased
+    real = run_builder._assert_run_is_unreleased
 
     def check_then_get_released(db_, rid, firm_id, verb):
         found = real(db_, rid, firm_id, verb)
         _row(db, run_id).update({"status": "finalized", "journal_entry_id": "J-1"})
         return found
 
-    monkeypatch.setattr(payroll_mod, "_assert_run_is_unreleased", check_then_get_released)
+    monkeypatch.setattr(run_builder, "_assert_run_is_unreleased", check_then_get_released)
 
 
 def test_a_run_released_after_the_check_is_not_deleted(db, monkeypatch):
@@ -425,7 +427,7 @@ def test_the_totals_of_a_run_released_while_its_slips_were_rebuilt_are_not_overw
     _row(db, run_id).update({"status": "finalized", "journal_entry_id": "J-1", "total_gross_paise": before})
 
     with pytest.raises(HTTPException) as refused:
-        payroll_mod._compute_and_store_slips(db, FIRM, "CLI", "2026-06", run_id)
+        run_builder._compute_and_store_slips(db, FIRM, "CLI", "2026-06", run_id)
 
     assert refused.value.status_code == 409
     assert "reverse the run" in refused.value.detail

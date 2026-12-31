@@ -7,7 +7,7 @@
  * figure the server will not save.
  *
  * It mirrors, operation for operation, what the API does with the payload the
- * frontend sends (apps/api/routers/sales_invoices.py — and identically in
+ * frontend sends (apps/api/services/sales_invoices — and identically in
  * credit_notes.py, debit_notes.py, purchase_bills.py):
  *
  *     gst_rate_bps = int(round(gst_rate_percent * 100))

@@ -21,6 +21,7 @@ from datetime import date
 import pytest
 
 import routers.income_tax as it
+from tests import seams
 from domain.income_tax import statutory_rates as sr
 from domain.income_tax import unforeseen_offer as uo
 from domain.income_tax.capital_gains_engine import compute_capital_gains
@@ -159,8 +160,8 @@ def test_a_held_but_unverified_year_applies_the_registry_and_says_it_is_unverifi
 def register(monkeypatch):
     from tests.e2e_harness import FakeDB
     db = FakeDB()
-    monkeypatch.setattr(it, "_db", lambda: db)
-    monkeypatch.setattr(it, "assert_client_access", lambda u, c: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda u, c: None)
     base = {"firm_id": "F", "client_id": "C", "asset_type": "equity_shares", "improvement_cost_paise": 0,
             "is_listed_security": True, "purchase_date": "2021-01-10", "purchase_cost_paise": 1_00_000_00}
     db.seed("clients", {"id": "C", "firm_id": "F", "entity_type": "Individual"})

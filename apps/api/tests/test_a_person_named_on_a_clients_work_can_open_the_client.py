@@ -40,6 +40,7 @@ from core.auth import get_current_user
 from services import named_row_ownership as nro
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests import stores
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "11111111-1111-1111-1111-111111111111"
@@ -106,7 +107,7 @@ def test_the_door_refuses_in_a_sentence_after_the_strangers_404_and_asks_nothing
 # ── the rule over the routers ────────────────────────────────────────────────────────────────────────────────────────────────
 def _route_functions():
     for path in sorted((API / "routers").glob("*.py")):
-        tree = ast.parse(path.read_text())
+        tree = ast.parse(seams.text(path))
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 yield path.name, node

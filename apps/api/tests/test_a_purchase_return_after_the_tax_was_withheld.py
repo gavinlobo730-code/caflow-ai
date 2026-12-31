@@ -23,6 +23,7 @@ from domain.tds.purchase_return import (
     GAP_CREDIT_MOVED_AFTER_DEDUCTION, credit_moved_after_deduction,
 )
 from domain.tds.residency import GAP_MESSAGES, describe_gaps
+from services.purchase_bills import bill_creation
 
 
 # ── the rule ──────────────────────────────────────────────────────────────────
@@ -528,7 +529,7 @@ def _e2e(monkeypatch):
 
 def _e2e_bill(pb, rate_paise=5_00_000_00, bill_no="BILL-E2E"):
     from models.invoices import PurchaseBillIn, PurchaseBillLineIn
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-10-25", bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc",
                                   rate_paise=rate_paise, quantity=1,

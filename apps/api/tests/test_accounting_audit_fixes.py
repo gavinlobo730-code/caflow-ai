@@ -19,6 +19,7 @@ Covers, end-to-end through the real routers + posting kernel:
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from services.phase2_journal_service import purchase_bill_journal_ref
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-AUDIT"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "id": "u1", "email": "ca@firm.test", "role": "Partner"}
@@ -54,7 +55,7 @@ def _bill_in(vendor_id="VEND-A", bill_no="INV-101", rate_paise=10_000_000, gst=1
 
 def test_rcm_bill_vendor_payable_excludes_self_assessed_gst(monkeypatch):
     pb, db = _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill_in(rcm=True), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill_in(rcm=True), CALLER)["data"]
     # GST is computed (drives 3B/ITC) but the vendor is owed the taxable only.
     assert bill["taxable_amount_paise"] == 10_000_000
     assert bill["cgst_paise"] == 900_000 and bill["sgst_paise"] == 900_000
@@ -65,7 +66,7 @@ def test_rcm_bill_vendor_payable_excludes_self_assessed_gst(monkeypatch):
 
 def test_rcm_receive_posts_output_liability_and_balances(monkeypatch):
     pb, db = _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill_in(rcm=True), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill_in(rcm=True), CALLER)["data"]
     resp = pb.receive_purchase_bill(bill["id"], CALLER)
     assert resp["success"] is True, resp
 
@@ -83,7 +84,7 @@ def test_rcm_receive_posts_output_liability_and_balances(monkeypatch):
 
 def test_normal_bill_unchanged_by_rcm_support(monkeypatch):
     pb, db = _setup(monkeypatch)
-    bill = pb.create_purchase_bill(_bill_in(rcm=False), CALLER)["data"]
+    bill = bill_creation.create_purchase_bill(_bill_in(rcm=False), CALLER)["data"]
     assert bill["total_paise"] == 11_800_000
     assert bill["net_payable_paise"] == 11_800_000
     pb.receive_purchase_bill(bill["id"], CALLER)
@@ -95,8 +96,8 @@ def test_normal_bill_unchanged_by_rcm_support(monkeypatch):
 
 def test_two_vendors_same_bill_no_same_date_post_two_separate_journals(monkeypatch):
     pb, db = _setup(monkeypatch)
-    bill_a = pb.create_purchase_bill(_bill_in(vendor_id="VEND-A", bill_no="INV-101", rate_paise=5_000_000), CALLER)["data"]
-    bill_b = pb.create_purchase_bill(_bill_in(vendor_id="VEND-B", bill_no="INV-101", rate_paise=10_000_000), CALLER)["data"]
+    bill_a = bill_creation.create_purchase_bill(_bill_in(vendor_id="VEND-A", bill_no="INV-101", rate_paise=5_000_000), CALLER)["data"]
+    bill_b = bill_creation.create_purchase_bill(_bill_in(vendor_id="VEND-B", bill_no="INV-101", rate_paise=10_000_000), CALLER)["data"]
     pb.receive_purchase_bill(bill_a["id"], CALLER)
     pb.receive_purchase_bill(bill_b["id"], CALLER)
 
@@ -117,8 +118,8 @@ def test_two_vendors_same_bill_no_same_date_post_two_separate_journals(monkeypat
 
 def test_cancelling_same_numbered_bills_same_day_reverses_each_own_journal(monkeypatch):
     pb, db = _setup(monkeypatch)
-    bill_a = pb.create_purchase_bill(_bill_in(vendor_id="VEND-A", bill_no="INV-101", rate_paise=5_000_000), CALLER)["data"]
-    bill_b = pb.create_purchase_bill(_bill_in(vendor_id="VEND-B", bill_no="INV-101", rate_paise=10_000_000), CALLER)["data"]
+    bill_a = bill_creation.create_purchase_bill(_bill_in(vendor_id="VEND-A", bill_no="INV-101", rate_paise=5_000_000), CALLER)["data"]
+    bill_b = bill_creation.create_purchase_bill(_bill_in(vendor_id="VEND-B", bill_no="INV-101", rate_paise=10_000_000), CALLER)["data"]
     pb.receive_purchase_bill(bill_a["id"], CALLER)
     pb.receive_purchase_bill(bill_b["id"], CALLER)
 
@@ -141,8 +142,8 @@ def test_cancelling_same_numbered_bills_same_day_reverses_each_own_journal(monke
 # ── 3. Intrastate GST split parity with the sales side ───────────────────────
 
 def test_intrastate_split_matches_sales_side_for_odd_amounts_and_rates():
-    from routers.sales_invoices import _compute_line_gst as sales_gst
-    from routers.purchase_bills import _compute_line_gst as pb_gst
+    from services.sales_invoices.invoice_pricing import _compute_line_gst as sales_gst
+    from services.purchase_bills.bill_figures import _compute_line_gst as pb_gst
     from routers.credit_notes import _compute_line_gst as cn_gst
     from routers.debit_notes import _compute_line_gst as dn_gst
 

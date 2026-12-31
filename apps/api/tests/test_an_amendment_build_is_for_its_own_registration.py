@@ -46,7 +46,7 @@ def test_each_registrations_amendments_come_from_its_own_filed_returns(db, monke
 
 def test_the_routes_pass_the_registration_through():
     import inspect
-    import routers.gst as gst
-    import routers.gst_workspace as gw
-    assert "gstin=base.get(\"gstin\")" in inspect.getsource(gst._with_outstanding_amendments)
-    assert "gstin=gstin" in inspect.getsource(gw.gstr1_outstanding_amendments)
+    from services.gst_from_books import books_returns
+    from services.gst_workspace import gstr1_desk
+    assert "gstin=base.get(\"gstin\")" in inspect.getsource(books_returns._with_outstanding_amendments)
+    assert "gstin=gstin" in inspect.getsource(gstr1_desk.gstr1_outstanding_amendments)

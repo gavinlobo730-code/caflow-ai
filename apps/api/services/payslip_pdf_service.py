@@ -2,7 +2,7 @@
 Payslip PDF generation.
 
 A salary slip / payslip is the statutory wage statement issued to an employee.
-Components shown follow the payroll computation in routers/payroll.py:
+Components shown follow the payroll computation in services/payroll/slip_engine.py:
   - Earnings: Basic, HRA, DA, LTA, Medical, Special Allowance (IT Act §17 'salary')
   - Deductions: Provident Fund and ESI (Code on Social Security, 2020),
     Professional Tax (IT Act §16(iii)), TDS on salary (IT Act §192)

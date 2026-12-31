@@ -2,7 +2,7 @@
 
 WHAT THE EXACT CHECK ALREADY DOES, AND WHERE IT STOPS
 
-`routers/purchase_bills._duplicate_bill_id`, with migration 313's unique
+`services/purchase_bills/bill_likeness._duplicate_bill_id`, with migration 313's unique
 index behind it, refuses a second live bill carrying the same vendor's same
 invoice number — case- and whitespace-insensitively. That closes the retry, the
 re-uploaded CSV and the double-click.
@@ -152,7 +152,7 @@ def normalise_number(bill_no: Optional[str]) -> str:
 
 def _same_to_the_index(a: Optional[str], b: Optional[str]) -> bool:
     """The exact-duplicate test, spelled the way migration 313's unique index
-    and `routers/purchase_bills._duplicate_bill_id` spell it: strip, lower.
+    and `services/purchase_bills/bill_likeness._duplicate_bill_id` spell it: strip, lower.
     A pair this returns True for has already been refused with a 409."""
     ka, kb = (a or "").strip().lower(), (b or "").strip().lower()
     return bool(ka) and ka == kb

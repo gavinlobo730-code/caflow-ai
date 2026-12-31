@@ -10,7 +10,7 @@ WHAT WAS WRONG
         retry." after the journal had been posted and compensated, and each time the person retried it recomputed the same
         number, because their own maximum never passes the numbers they cannot see (the single-bill route and the multi-bill
         path behind the bank match queue both do this);
-      * the next free bank-account ledger code (`routers/banking._next_bank_account_code`, scanned "across the whole firm"
+      * the next free bank-account ledger code (`services/banking/bank_account_desk._next_bank_account_code`, scanned "across the whole firm"
         with the caller's client while `chart_of_accounts` is unique on (firm_id, account_code) and assignment-scoped), so
         the five attempts of `_ensure_bank_ledger` proposed the same taken code and the account was saved unlinked;
       * the proposal number (`routers/lifecycle._next_proposal_no`), which has no unique key, so the result was a duplicate
@@ -39,7 +39,8 @@ import inspect
 
 import pytest
 
-import routers.banking as banking
+from services.banking import bank_account_desk
+from tests import seams
 import routers.lifecycle as lc
 from core import db_provider
 from core.ist_clock import ist_today
@@ -216,8 +217,8 @@ def _chart(*codes, firm="F1", start=0):
 def test_the_bank_ledger_code_is_scanned_across_the_firm_and_the_row_is_inserted_by_the_caller(monkeypatch):
     caller = _Db({"chart_of_accounts": _chart("1101")})                          # a Manager's view: their client's ledger
     server = _Db({"chart_of_accounts": _chart("1101", "1102", "1103") + _chart("1104", firm="F2", start=50)})
-    monkeypatch.setattr(banking, "_service_db", lambda: server)
-    ledger_id = banking._ensure_bank_ledger(caller, "F1", "C1", "HDFC Bank", "000012347890")
+    seams.put(monkeypatch, "banking", "_service_db", lambda: server)
+    ledger_id = bank_account_desk._ensure_bank_ledger(caller, "F1", "C1", "HDFC Bank", "000012347890")
     assert ledger_id == "NEW"
     assert [row["account_code"] for _t, row in caller.inserted] == ["1104"], caller.inserted     # F2's 1104 is not F1's
     assert server.inserted == [], "the ledger row was inserted with the privileged client"
@@ -229,8 +230,8 @@ def test_the_function_itself_asks_for_the_whole_firm_whatever_client_it_is_hande
     """The swap is inside `_next_bank_account_code`, so a second caller passing the request client cannot bring the defect back."""
     caller = _Db({"chart_of_accounts": _chart("1101")})
     server = _Db({"chart_of_accounts": _chart("1101", "1102")})
-    monkeypatch.setattr(banking, "_service_db", lambda: server)
-    assert banking._next_bank_account_code(caller, "F1") == "1103"
+    seams.put(monkeypatch, "banking", "_service_db", lambda: server)
+    assert bank_account_desk._next_bank_account_code(caller, "F1") == "1103"
     assert caller.reads == []
 
 
@@ -238,8 +239,8 @@ def test_read_as_the_caller_the_bank_ledger_code_is_a_taken_one_and_every_attemp
     """The control, with an insert that refuses a taken code the way the unique key does: five attempts, one code, and the
     account is saved unlinked."""
     caller = _Db({"chart_of_accounts": _chart("1101")}, refuses=("1102", "1103"))      # 1102 and 1103 are other clients' ledgers
-    monkeypatch.setattr(banking, "_service_db", lambda: None)
-    assert banking._ensure_bank_ledger(caller, "F1", "C1", "HDFC Bank", "000012347890") is None
+    seams.put(monkeypatch, "banking", "_service_db", lambda: None)
+    assert bank_account_desk._ensure_bank_ledger(caller, "F1", "C1", "HDFC Bank", "000012347890") is None
     assert caller.inserted == [], "an insert the double refuses was recorded"
     assert len(caller.reads) == 5, "the scan did not run once per attempt"
 
@@ -247,24 +248,24 @@ def test_read_as_the_caller_the_bank_ledger_code_is_a_taken_one_and_every_attemp
 def test_with_the_whole_firm_in_view_the_first_attempt_takes(monkeypatch):
     caller = _Db({"chart_of_accounts": _chart("1101")}, refuses=("1102", "1103"))
     server = _Db({"chart_of_accounts": _chart("1101", "1102", "1103")})
-    monkeypatch.setattr(banking, "_service_db", lambda: server)
-    assert banking._ensure_bank_ledger(caller, "F1", "C1", "HDFC Bank", "000012347890") == "NEW"
+    seams.put(monkeypatch, "banking", "_service_db", lambda: server)
+    assert bank_account_desk._ensure_bank_ledger(caller, "F1", "C1", "HDFC Bank", "000012347890") == "NEW"
     assert [row["account_code"] for _t, row in caller.inserted] == ["1104"]
     assert len(server.reads) == 1, "more than one attempt was needed"
 
 
 def test_a_bank_ledger_code_fills_the_first_gap_and_skips_codes_that_are_not_numbers(monkeypatch):
     server = _Db({"chart_of_accounts": _chart("1101", "1102", "abc", None, "1104")})
-    monkeypatch.setattr(banking, "_service_db", lambda: server)
-    assert banking._next_bank_account_code(server, "F1") == "1103"
+    seams.put(monkeypatch, "banking", "_service_db", lambda: server)
+    assert bank_account_desk._next_bank_account_code(server, "F1") == "1103"
 
 
 def test_the_bank_code_scan_reads_past_the_thousand_rows_a_response_is_cut_at(monkeypatch):
     """PostgREST answers at most a thousand rows and says nothing; the codes 1101 to 3600 are all taken, so a scan that stopped
     at the first page would propose 2101, which is taken."""
     server = _Db({"chart_of_accounts": _chart(*[str(c) for c in range(1101, 3601)])})
-    monkeypatch.setattr(banking, "_service_db", lambda: server)
-    assert banking._next_bank_account_code(server, "F1") == "3601"
+    seams.put(monkeypatch, "banking", "_service_db", lambda: server)
+    assert bank_account_desk._next_bank_account_code(server, "F1") == "3601"
     assert len(server.reads) == 3, "the scan did not page"
 
 
@@ -301,6 +302,6 @@ def test_the_first_proposal_of_a_firm_is_number_one(monkeypatch):
 
 def test_each_function_that_finds_a_firm_wide_number_asks_for_the_privileged_client_itself():
     """The rule is in the function and not at one call site, so a second caller cannot hand it the request's client."""
-    assert "_service_db()" in inspect.getsource(banking._next_bank_account_code)
+    assert "_service_db()" in inspect.getsource(bank_account_desk._next_bank_account_code)
     assert "service_db_or_none()" in inspect.getsource(lc._next_proposal_no)
     assert "_firm_wide_db(" in inspect.getsource(numbering.next_sequence)

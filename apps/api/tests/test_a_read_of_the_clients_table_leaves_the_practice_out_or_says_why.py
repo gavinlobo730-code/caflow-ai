@@ -47,9 +47,9 @@ PRACTICE_IN_ON_PURPOSE: dict[tuple[str, str], str] = {
     ("services/data_export_job_service.py", "_firm_clients"):
         "the whole firm's books export takes every client's books, the firm's own practice included: a firm leaving with its data must "
         "not leave its own books behind, and the export is a Partner's alone (POST-A-205)",
-    ("routers/payroll.py", "payroll_client_states"):
+    ("services/payroll/client_payroll.py", "payroll_client_states"):
         "names for the clients payroll settings and runs already chose; the answer goes through `_the_firms_clients_only`, which leaves the practice out unless a Partner names it (POST-A-532)",
-    ("routers/payroll.py", "payroll_employee_exceptions"):
+    ("services/payroll/client_payroll.py", "payroll_employee_exceptions"):
         "names for the clients whose employees are listed; the list goes through `_the_firms_clients_only`, which leaves the practice's own staff out (POST-A-532)",
     ("services/balance_cache_service.py", "audit_and_heal_firm"):
         "the nightly balance heal covers every set of books, and the practice keeps books",

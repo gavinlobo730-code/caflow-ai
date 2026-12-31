@@ -242,9 +242,10 @@ def test_a_month_is_reckoned_from_the_day_the_period_commences(due, furnished, m
 # ── the endpoints ─────────────────────────────────────────────────────────────────────────────────
 
 def _compute(**body):
-    import routers.income_tax as it
-    req = it.ComputeAdvanceTaxRequest(fy=FY, estimated_tax_paise=10 * L, installments=[], **body)
-    return it._at_response(req.estimated_tax_paise, req.installments, req.fy,
+    from models import income_tax_requests
+    from services.income_tax import advance_tax_desk
+    req = income_tax_requests.ComputeAdvanceTaxRequest(fy=FY, estimated_tax_paise=10 * L, installments=[], **body)
+    return advance_tax_desk._at_response(req.estimated_tax_paise, req.installments, req.fy,
                            is_presumptive_44ad_44ada=req.is_presumptive_44ad_44ada,
                            tds_tcs_paise=req.tds_tcs_paise, relief_paise=req.relief_paise, entity_type=req.entity_type)
 
@@ -267,15 +268,16 @@ def test_an_individual_is_told_who_pays_no_advance_tax(entity_type, said):
 
 
 def test_the_door_refuses_a_negative_credit():
-    import routers.income_tax as it
+    from models import income_tax_requests
     from pydantic import ValidationError
     with pytest.raises(ValidationError):
-        it.ComputeAdvanceTaxRequest(fy=FY, estimated_tax_paise=L, tds_tcs_paise=-1)
+        income_tax_requests.ComputeAdvanceTaxRequest(fy=FY, estimated_tax_paise=L, tds_tcs_paise=-1)
 
 
 def test_the_234ab_door_takes_the_relief_off_the_assessed_tax(monkeypatch):
     import routers.income_tax as it
-    req = it.ComputeSection234ABRequest(fy=FY, tax_on_total_income_paise=10 * L, relief_paise=2 * L,
+    from models import income_tax_requests
+    req = income_tax_requests.ComputeSection234ABRequest(fy=FY, tax_on_total_income_paise=10 * L, relief_paise=2 * L,
                                         advance_tax_paid_paise=5 * L, return_furnished_on="2026-07-15",
                                         assessment_date="2026-11-15", entity_type="Individual")
     out = it.compute_234ab_interest(req, current_user={"firm_id": "f", "id": "u", "role": "Partner"})["data"]
@@ -291,9 +293,9 @@ def test_saving_the_register_judges_each_instalment_against_the_tax_due():
     from services import advance_tax_closes_obligation as closes
     src = inspect.getsource(closes.close_for_saved_register)
     assert "tds_tcs_paise=tds_tcs_paise, relief_paise=relief_paise" in src
-    import routers.income_tax as it
+    from services.income_tax import advance_tax_desk
     assert "tds_tcs_paise=req.tds_tcs_paise, relief_paise=req.relief_paise" in inspect.getsource(
-        it._close_the_instalment_obligations)
+        advance_tax_desk._close_the_instalment_obligations)
 
 
 def test_no_sentence_calls_the_presumptive_instalment_a_proviso():

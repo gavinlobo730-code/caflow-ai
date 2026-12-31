@@ -19,6 +19,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.income_tax as it
+from services.income_tax import other_deductions
+from tests import seams
 import services.msme_43bh_service as svc
 
 FIRM, CLIENT, FY = "firm-1", "client-1", "2025-26"
@@ -267,8 +269,8 @@ def test_the_hand_keyed_side_table_is_neither_read_nor_written():
 @pytest.fixture
 def _wired(monkeypatch):
     db = _store()
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(it, "_db", lambda: db)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "income_tax", "_db", lambda: db)
     return db
 
 
@@ -280,7 +282,7 @@ def test_the_endpoint_serves_the_working(_wired):
 
 def test_the_endpoint_is_client_scoped(monkeypatch):
     seen = {}
-    monkeypatch.setattr(it, "assert_client_access",
+    seams.put(monkeypatch, "income_tax", "assert_client_access",
                         lambda user, cid: seen.setdefault("cid", cid))
     it.msme_section_43bh(client_id=CLIENT, fy=FY, current_user=USER)
     assert seen["cid"] == CLIENT
@@ -288,7 +290,7 @@ def test_the_endpoint_is_client_scoped(monkeypatch):
 
 def test_the_endpoint_says_it_files_nothing():
     import inspect
-    src = inspect.getsource(it.msme_section_43bh)
+    src = inspect.getsource(other_deductions.msme_section_43bh)
     assert "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT" in src
     # And the trap that catches CAs out is on the endpoint's own docstring.
     assert "first proviso to" in src
@@ -388,7 +390,7 @@ def test_the_endpoint_answers_section_16_in_mock_mode_too(monkeypatch):
     """A screen reading `msmed_interest` must not have to branch on which
     backend answered — the `capital_wip` shape, where a key present on one
     path and absent on the other is a null nobody can tell from a nil."""
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda *a, **k: None)
     out = it.msme_section_43bh(client_id=CLIENT, fy=FY, current_user=USER)
     assert "msmed_interest" in out["data"]
     # Nothing is late in mock mode, so nothing is owed: a nil, with no rate needed (POST-A-596).

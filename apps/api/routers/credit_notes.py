@@ -123,7 +123,7 @@ _write_db = db_provider.service_db
 def _cn_owner(current_user: dict, cn_id: str) -> tuple[bool, Optional[str]]:
     """`(row_exists, client_id)` for this credit note, firm-scoped.
 
-    Mirrors sales_invoices.py's `_invoice_owner`: returns a pair rather than
+    Mirrors services/sales_invoices/invoice_scope.py's `_invoice_owner`: returns a pair rather than
     just the id so "no such credit note" and "a credit note with no
     client_id" cannot collapse into one answer.
     """

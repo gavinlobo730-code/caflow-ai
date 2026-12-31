@@ -23,7 +23,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from main import app
-import routers.banking as rb
+from tests import seams
 import services.bank_entry_service as bes
 from tests.test_bank_entry_service import _db, _rule, _line, _row, _Poster, CHARGES, RENT
 from tests.test_bank_matching import FIRM, CLIENT
@@ -43,7 +43,7 @@ def _h(role: str) -> dict:
 @pytest.fixture
 def db(monkeypatch):
     fake = _db()
-    monkeypatch.setattr(rb, "_db", lambda: fake)
+    seams.put(monkeypatch, "banking", "_db", lambda: fake)
     return fake
 
 

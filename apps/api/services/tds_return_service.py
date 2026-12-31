@@ -424,7 +424,7 @@ def _as_deduction_event(row: dict, *, kind: str) -> dict:
     part settled bills that were charged when they were credited.
 
     `certificate_no` is the §197 lower-deduction certificate the deduction was
-    made under (migration 359, written by routers/purchase_bills.py on BOTH the
+    made under (migration 359, written by services/purchase_bills on BOTH the
     bill and the advance). It has to travel on the EVENT rather than be fetched
     again at payload time, because the two kinds hold it in the same column but
     are read by two different queries, and the statement needs it per ROW: §197

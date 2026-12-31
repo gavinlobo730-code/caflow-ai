@@ -14,11 +14,13 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst as gst_router
+from services.gst_from_books import books_returns
 import routers.gst_iff as router
 import services.gst_iff_service as svc
 import services.gst_return_service as grs
 from domain.gst import iff_furnished as rule
 from tests.test_gst_return_reconciliation import CALLER, FIRM, GSTIN, _issue_invoice, _setup
+from tests import seams
 
 CLI = "CLI"
 APRIL, MAY, JUNE = "042025", "052025", "062025"
@@ -93,8 +95,8 @@ def books(monkeypatch):
         row["gst_filing_frequency"] = "quarterly"
     monkeypatch.setattr(router, "_db", lambda: db)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    for module in (router, gst_router):
-        monkeypatch.setattr(module, "assert_client_access", lambda *a, **k: None)
+    monkeypatch.setattr(router, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "gst", "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(router, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(svc, "ist_today", lambda: date(2025, 7, 5))
     _issue_invoice(db, "INV-APR", taxable=10_000_00, cgst=900_00, sgst=900_00, date="2025-04-10")
@@ -113,7 +115,7 @@ def _record(db, keys=None, **kw):
 
 
 def _quarterly(include_amendments=False):
-    return gst_router.gstr1_from_books_endpoint(gst_router.GSTR1FromBooksRequest(
+    return gst_router.gstr1_from_books_endpoint(books_returns.GSTR1FromBooksRequest(
         client_id=CLI, period=APRIL, filing_frequency="quarterly", include_amendments=include_amendments), CALLER)["data"]
 
 
@@ -143,7 +145,7 @@ def test_a_recorded_month_leaves_the_file_and_stays_in_the_quarters_return(books
 
 def test_the_amendments_tab_downloads_the_same_file(books):
     _record(books)
-    out = gst_router.gstr1_with_amendments_endpoint(gst_router.FromBooksRequest(client_id=CLI, period=APRIL, filing_frequency="quarterly"), CALLER)["data"]
+    out = gst_router.gstr1_with_amendments_endpoint(books_returns.FromBooksRequest(client_id=CLI, period=APRIL, filing_frequency="quarterly"), CALLER)["data"]
     assert _numbers(out["file_payload"]) == ["INV-JUN"] and out["iff_furnished"]["months"][0]["period"] == APRIL
 
 
@@ -194,7 +196,7 @@ def test_another_registration_and_a_monthly_filer_are_untouched(books):
     _record(books)
     books.rows("gst_iff_furnished")[0]["gstin"] = "29AAAAA0000A1Z0"
     assert _quarterly()["iff_furnished"] is None
-    monthly = gst_router.gstr1_from_books_endpoint(gst_router.GSTR1FromBooksRequest(
+    monthly = gst_router.gstr1_from_books_endpoint(books_returns.GSTR1FromBooksRequest(
         client_id=CLI, period=APRIL, filing_frequency="monthly", include_amendments=False), CALLER)["data"]
     assert monthly["iff_furnished"] is None and monthly["file_payload"] == monthly["payload"]
 

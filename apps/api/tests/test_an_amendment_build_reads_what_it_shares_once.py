@@ -214,7 +214,7 @@ def test_no_consumer_of_the_drift_rebuild_reads_its_ledger_reconciliation():
     """The rule the saving rests on, over the source: a module that calls `drift_since_filing` never subscripts or `.get`s "reconciliation".
     Were one to start, it would read None."""
     offenders = []
-    for path in sorted((API / "services").glob("*.py")) + sorted((API / "routers").glob("*.py")):
+    for path in sorted((API / "services").rglob("*.py")) + sorted((API / "routers").glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         calls_drift = any(isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", None)) == "drift_since_filing"
                           for n in ast.walk(tree))

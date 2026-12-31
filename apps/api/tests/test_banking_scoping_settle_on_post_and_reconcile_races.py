@@ -14,6 +14,7 @@ from fastapi import HTTPException
 
 import core.authz as authz
 import routers.banking as banking_router
+from services.banking import bank_scope
 from models.banking import BankAccountIn, MatchingRuleIn, ReconciliationCreateIn
 
 PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u1", "email": "p1@f1.test"}
@@ -96,9 +97,9 @@ def test_create_rule_accepts_own_firms_client(enforced):
 
 def test_scope_rows_asserts_when_client_id_given(enforced):
     with pytest.raises(HTTPException) as ei:
-        banking_router._scope_rows(PARTNER_F1, "C-OTHER", [{"client_id": "C-OTHER"}])
+        bank_scope._scope_rows(PARTNER_F1, "C-OTHER", [{"client_id": "C-OTHER"}])
     assert ei.value.status_code == 404
-    assert banking_router._scope_rows(PARTNER_F1, "C1", [{"client_id": "C1"}]) == [{"client_id": "C1"}]
+    assert bank_scope._scope_rows(PARTNER_F1, "C1", [{"client_id": "C1"}]) == [{"client_id": "C1"}]
 
 
 def test_scope_rows_filters_by_assignment_when_no_client_id(monkeypatch):
@@ -107,7 +108,7 @@ def test_scope_rows_filters_by_assignment_when_no_client_id(monkeypatch):
     monkeypatch.setattr(authz, "is_firmwide", lambda user: False)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {"C1"})
     rows = [{"client_id": "C1", "id": "a"}, {"client_id": "C-OTHER", "id": "b"}]
-    scoped = banking_router._scope_rows(PARTNER_F1, None, rows)
+    scoped = bank_scope._scope_rows(PARTNER_F1, None, rows)
     assert scoped == [{"client_id": "C1", "id": "a"}]
 
 

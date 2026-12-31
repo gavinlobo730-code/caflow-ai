@@ -16,6 +16,9 @@ import pytest
 from fastapi import HTTPException
 
 import routers.purchase_bills as pb
+from models import purchase_bill_requests
+from services.purchase_bills import bill_creation
+from tests import seams
 import routers.vendors as ve
 from domain.sales import inclusive_price as ip
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
@@ -39,7 +42,7 @@ def _setup(monkeypatch, vendor_state: str = "27") -> FakeDB:
 
 def _stored_line_for(monkeypatch, *, vendor_state, rate_paise, quantity, gst_percent):
     db = _setup(monkeypatch, vendor_state)
-    res = pb.create_purchase_bill(PurchaseBillIn(
+    res = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND", bill_date="2026-06-01", bill_no="BILL-1",
         lines=[PurchaseBillLineIn(description="stationery", quantity=quantity, rate_paise=rate_paise,
                                   gst_rate_percent=gst_percent, service_catalogue_id="SVC")]), CALLER)
@@ -93,7 +96,7 @@ def test_a_rate_one_paisa_off_the_answer_does_not_give_the_line_it_showed(monkey
 def _route(monkeypatch, **kw):
     db = _setup(monkeypatch)
     before = {name: len(db.rows(name)) for name in ("purchase_bills", "purchase_bill_lines", "journal_entries")}
-    body = pb.BillInclusiveRateIn(**{**dict(client_id="CLI", inclusive_paise=1_180_000, basis="line", quantity=1,
+    body = purchase_bill_requests.BillInclusiveRateIn(**{**dict(client_id="CLI", inclusive_paise=1_180_000, basis="line", quantity=1,
                                             gst_rate_bps=1800), **kw})
     try:
         return pb.bill_inclusive_rate(body, CALLER)
@@ -114,7 +117,7 @@ def test_the_route_refuses_in_the_rules_own_sentence(monkeypatch):
 
 
 def test_a_bill_line_has_no_discount_to_send():
-    assert not {"discount_percent_bps", "discount_paise"} & set(pb.BillInclusiveRateIn.model_fields)
+    assert not {"discount_percent_bps", "discount_paise"} & set(purchase_bill_requests.BillInclusiveRateIn.model_fields)
 
 
 def test_the_route_asks_whose_client_it_is_before_it_answers(monkeypatch):
@@ -124,8 +127,8 @@ def test_the_route_asks_whose_client_it_is_before_it_answers(monkeypatch):
         seen.append(client_id)
         raise HTTPException(status_code=404, detail="Client not found")
 
-    monkeypatch.setattr(pb, "assert_client_access", refuse)
-    body = pb.BillInclusiveRateIn(client_id="SOMEBODY-ELSES", inclusive_paise=1_180_000, basis="line", gst_rate_bps=1800)
+    seams.put(monkeypatch, "purchase_bills", "assert_client_access", refuse)
+    body = purchase_bill_requests.BillInclusiveRateIn(client_id="SOMEBODY-ELSES", inclusive_paise=1_180_000, basis="line", gst_rate_bps=1800)
     with pytest.raises(HTTPException) as refused:
         pb.bill_inclusive_rate(body, CALLER)
     assert refused.value.status_code == 404 and seen == ["SOMEBODY-ELSES"]

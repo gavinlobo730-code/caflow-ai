@@ -165,10 +165,11 @@ class _PatchDB:
 
 def _patch(monkeypatch, stored, sent):
     from routers import banking as R
+    from tests import seams
     from models.banking import BankAccountUpdateIn
     db = _PatchDB({"id": "ba-1", "firm_id": FIRM, "client_id": CLIENT, **stored})
-    monkeypatch.setattr(R, "_db", lambda: db)
-    monkeypatch.setattr(R, "assert_client_access", lambda *_a, **_k: None)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "assert_client_access", lambda *_a, **_k: None)
     R.update_bank_account("ba-1", BankAccountUpdateIn(**sent),
                           current_user={"firm_id": FIRM, "id": "u1"})
     return db
@@ -223,7 +224,7 @@ def test_an_account_with_a_date_carries_no_gap():
 
 
 def test_the_account_list_says_it_too_because_that_is_where_it_is_fixed():
-    from routers import banking as R
+    from services.banking import bank_account_desk
 
     rows = [{"id": "ba-1", "opening_balance_paise": 100000, "opening_balance_date": None,
              "coa_account_id": None},
@@ -236,7 +237,7 @@ def test_the_account_list_says_it_too_because_that_is_where_it_is_fixed():
         def table(self, _n):
             raise AssertionError("no ledger ids, so no query should be made")
 
-    out = R._annotate_accounts(_NoCoa(), FIRM, rows)
+    out = bank_account_desk._annotate_accounts(_NoCoa(), FIRM, rows)
     assert [r["opening_balance_gap"] for r in out] == [OPENING_DATE_MISSING, None, None]
 
 

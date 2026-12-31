@@ -21,7 +21,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import routers.income_tax as it_router
-from routers.income_tax import ComputeITRRequest
+from models.income_tax_requests import ComputeITRRequest
 from domain.income_tax.statutory_rates import current_fy, RATES_BY_FY
 
 CALLER = {"firm_id": "firm-1", "id": "u1"}

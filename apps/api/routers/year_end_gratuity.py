@@ -1,6 +1,6 @@
 """Gratuity owed at a year end: payroll's figure, an actuary's, or none and why, and the entry it asks for (POST-B-163, migration 979).
 
-The figure is worked here because the functions that decide a person's wages are payroll's (`routers/payroll`); what is kept, and the refusal to finalise a year that is
+The figure is worked here because the functions that decide a person's wages are payroll's (`services/payroll`); what is kept, and the refusal to finalise a year that is
 silent, are `services/gratuity_provision_service`. The working names people and what they earn, so it is behind the payroll permission; where the year stands is not.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. The entry is a draft year-end adjustment: a person submits, approves and posts it.
@@ -20,7 +20,7 @@ from core.permissions import rbac, can_user
 from domain.payroll import gratuity
 from domain.payroll import gratuity_provision as G
 from models.common import api_response
-from routers import payroll
+from services.payroll import contributions, leaver_settlement, pay_revisions
 from routers.year_end import _assert_engagement_scope, _check_engagement_locked
 from services import gratuity_provision_service, personal_data_access
 from services.internal_client_service import assert_practice_payroll_is_the_partners
@@ -45,17 +45,17 @@ def earned_by_the_staff(db, current_user: dict, client_id: str, financial_year: 
     there, unsure = G.on_the_roll(employees, left, year_end)
     said = G.unplaced_sentence(unsure, year_end)
     out = G.Working(gaps=[said] if said else [])
-    revisions = payroll._salary_in_force(db, firm_id, client_id, month)
-    client_pf = payroll._client_pf(db, firm_id, client_id)
-    for emp in payroll._with_the_months_own_items(db, firm_id, client_id, month, there):
-        emp = payroll._pay_in_force(emp, revisions)
+    revisions = pay_revisions._salary_in_force(db, firm_id, client_id, month)
+    client_pf = contributions._client_pf(db, firm_id, client_id)
+    for emp in pay_revisions._with_the_months_own_items(db, firm_id, client_id, month, there):
+        emp = pay_revisions._pay_in_force(emp, revisions)
         joined = emp.get("joining_date")
         name = str(emp.get("name") or "An employee")
         if not joined:
             out.gaps.append(f"{name}: no joining date is recorded, so their service cannot be counted and nothing is included for them.")
             continue
-        facts = dict(**payroll._gratuity_wages(emp, year_end, client_pf), joining=date.fromisoformat(str(joined)[:10]), leaving=year_end,
-                     covered_by_the_act=bool(emp.get("gratuity_act_covered", True)), **payroll._fixed_term_for_gratuity(emp, year_end))
+        facts = dict(**contributions._gratuity_wages(emp, year_end, client_pf), joining=date.fromisoformat(str(joined)[:10]), leaving=year_end,
+                     covered_by_the_act=bool(emp.get("gratuity_act_covered", True)), **leaver_settlement._fixed_term_for_gratuity(emp, year_end))
         # Death or disablement waives the five years, so it is the formula on the service rendered, whatever its length: AS 15 paragraph 70.
         earned, now = gratuity.compute(**facts, on_death_or_disablement=True), gratuity.compute(**facts)
         if earned.wages_paise <= 0:

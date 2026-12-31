@@ -65,7 +65,7 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 from domain.money_sentence import rupee_text
 
-#: Matches routers/payroll.py::_percent_of exactly. Two derivations of one
+#: Matches services/payroll/contributions.py::_percent_of exactly. Two derivations of one
 #: percentage drift, and this one has to reproduce that one to the paise or the
 #: reproducibility check below is meaningless.
 def percent_of(base_paise: int, percent) -> int:

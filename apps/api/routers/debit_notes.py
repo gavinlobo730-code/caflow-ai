@@ -130,7 +130,7 @@ def _compute_line_gst(taxable: int, gst_rate_bps: int, is_interstate: bool) -> t
     if is_interstate:
         return 0, 0, (taxable * gst_rate_bps) // 10000
     # Full tax first, then split (SGST carries any odd paise) — matches the
-    # sales-side fix in routers/sales_invoices.py; the old floor-each-half
+    # sales-side fix in services/sales_invoices; the old floor-each-half
     # split lost up to 1 paise per line and mis-computed odd-bps rates.
     full_gst = (taxable * gst_rate_bps) // 10000
     cgst = full_gst // 2
@@ -140,7 +140,7 @@ def _compute_line_gst(taxable: int, gst_rate_bps: int, is_interstate: bool) -> t
 def _dn_owner(current_user: dict, dn_id: str) -> tuple[bool, Optional[str]]:
     """`(row_exists, client_id)` for this debit note, firm-scoped.
 
-    Mirrors credit_notes.py's `_cn_owner` / sales_invoices.py's
+    Mirrors credit_notes.py's `_cn_owner` / services/sales_invoices's
     `_invoice_owner`: a pair, so "no such debit note" and "a debit note
     with no client_id" cannot collapse into one answer.
     """
@@ -340,7 +340,7 @@ def update_debit_note(dn_id: str, data: DebitNoteUpdateIn, current_user: dict = 
     debit note is immutable like a Purchase Bill past receipt; the correction
     path is a fresh note, not an edit (CGST Act §34). notes/document_url stay
     editable regardless of status (soft fields — never touch the posted
-    GST/AP figures), mirroring purchase_bills.py's draft/locked split."""
+    GST/AP figures), mirroring services/purchase_bills's draft/locked split."""
     _assert_dn_scope(current_user, dn_id)
     try:
         # What only a draft may take away (the document it is raised against, the reason): held aside until the stored note is read.
@@ -417,7 +417,7 @@ def upload_debit_note_document(
     current_user: dict = Depends(rbac("accounting", "write")),
 ):
     """Plain attachment upload (no AI extraction) — returns a private-bucket
-    storage PATH, the same shape purchase_bills.py's document_url stores.
+    storage PATH, the same shape services/purchase_bills's document_url stores.
     Mirrors document_intelligence_v1.py's _upload_bill_document."""
     assert_client_access(current_user, client_id)
     # OUTSIDE the try: a refusal is an HTTPException (413 / 415 / 422) and the
@@ -445,7 +445,7 @@ def upload_debit_note_document(
 def get_debit_note_document_url(dn_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
     """Mint a fresh signed URL for the note's attachment — document_url is a
     private-bucket storage PATH, not a browser-openable URL. Mirrors
-    purchase_bills.py's get_purchase_bill_document_url."""
+    services/purchase_bills/bill_reads.py's get_purchase_bill_document_url."""
     _assert_dn_scope(current_user, dn_id)
     try:
 

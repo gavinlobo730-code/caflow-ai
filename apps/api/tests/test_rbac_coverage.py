@@ -17,6 +17,7 @@ from core.permissions import (
     _to_role,
     can,
 )
+from tests import seams
 
 ROUTERS_DIR = Path(__file__).resolve().parent.parent / "routers"
 RBAC_CALL = re.compile(r"""rbac\(\s*["']([a-z_]+)["']\s*,\s*["']([a-z_]+)["']\s*\)""")
@@ -25,7 +26,7 @@ RBAC_CALL = re.compile(r"""rbac\(\s*["']([a-z_]+)["']\s*,\s*["']([a-z_]+)["']\s*
 def _all_rbac_pairs():
     pairs = set()
     for py in ROUTERS_DIR.glob("*.py"):
-        for resource, action in RBAC_CALL.findall(py.read_text()):
+        for resource, action in RBAC_CALL.findall(seams.text(py)):
             pairs.add((resource, action, py.name))
     return pairs
 

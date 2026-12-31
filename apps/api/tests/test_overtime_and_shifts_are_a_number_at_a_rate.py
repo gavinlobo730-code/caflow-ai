@@ -13,6 +13,8 @@ from domain.payroll import overtime
 from domain.payroll.wage_base import WAGE_RULE_EFFECTIVE_FROM
 from models.payroll import OneTimeEarningsIn
 from routers import payroll as P
+from services.payroll import attendance_sheet
+from tests import seams
 from services import payslip_pdf_service as pdf
 from tests.e2e_harness import FakeDB
 
@@ -99,10 +101,10 @@ def test_a_shift_is_said_in_shifts():
 @pytest.fixture
 def world(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(P, "_db", lambda: db)
-    monkeypatch.setattr(P.personal_data_access, "record", lambda *a, **k: None)
-    monkeypatch.setattr(P, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
-    monkeypatch.setattr(P.timeline_service, "log", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    monkeypatch.setattr(attendance_sheet.personal_data_access, "record", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    monkeypatch.setattr(attendance_sheet.timeline_service, "log", lambda *a, **k: None)
     db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "client_name": "Kaveri Pumps"})
     db.seed("client_payroll_settings", {"id": "s", "firm_id": FIRM, "client_id": CLIENT, "payroll_enabled": True, "employer_pf_in_half_test": False})
     for i, name, basic in (("e1", "Asha", 20_800_00), ("e2", "Ravi", 15_000_00)):

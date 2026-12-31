@@ -26,7 +26,7 @@ from core.auth import get_current_user
 from domain.payroll import one_time_earnings as ote
 from domain.payroll.esic import build_esic_return
 from routers import payroll as P
-from routers.payroll import _compute_slip
+from services.payroll.slip_engine import _compute_slip
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "labour-codes"
 

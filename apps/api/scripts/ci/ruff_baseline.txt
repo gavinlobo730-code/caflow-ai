@@ -35,9 +35,6 @@ routers/health.py :: C901 :: _dimension_detail_db :: 30
 routers/health.py :: PLR0915 :: _dimension_detail_db :: 78
 routers/hsn.py :: C901 :: search_hsn :: 17
 routers/lifecycle.py :: C901 :: convert_lead :: 18
-routers/payroll.py :: C901 :: _undo_loan_recoveries :: 16
-routers/purchase_bills.py :: C901 :: bulk_create_purchase_bills :: 20
-routers/sales_invoices.py :: C901 :: bulk_create_invoices :: 16
 routers/search.py :: C901 :: global_search :: 26
 routers/service_catalogue.py :: C901 :: bulk_create_services :: 19
 routers/service_catalogue.py :: PLR0915 :: bulk_create_services :: 88
@@ -55,8 +52,11 @@ services/invoice_pdf_service.py :: PLR0915 :: _render_tax_invoice :: 123
 services/irn_worklist_service.py :: C901 :: worklist :: 22
 services/manual_journal_service.py :: C901 :: ManualJournalService.update :: 18
 services/opening_balance_service.py :: C901 :: _plan_opening :: 18
+services/payroll/staff_loans.py :: C901 :: _undo_loan_recoveries :: 16
 services/payslip_pdf_service.py :: C901 :: build_payslip_pdf :: 19
 services/payslip_pdf_service.py :: PLR0915 :: build_payslip_pdf :: 88
 services/phase2_journal_service.py :: C901 :: Phase2JournalService.journal_for_purchase_bill :: 16
+services/purchase_bills/bill_creation.py :: C901 :: bulk_create_purchase_bills :: 20
 services/report_xlsx_service.py :: C901 :: build_report_xlsx :: 19
+services/sales_invoices/invoice_creation.py :: C901 :: bulk_create_invoices :: 16
 services/tds_register_service.py :: C901 :: sync_for_bill :: 16

@@ -35,8 +35,9 @@ EMP = "E1"
 @pytest.fixture
 def app_db(monkeypatch):
     import routers.payroll as payroll_mod
+    from tests import seams
     db = FakeDB()
-    monkeypatch.setattr(payroll_mod, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     app = FastAPI()
     app.include_router(payroll_mod.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER
@@ -144,11 +145,11 @@ def test_a_run_in_a_DIFFERENT_financial_year_is_not_counted(app_db):
 
 def test_the_projected_month_is_exactly_what_compute_slip_would_deduct(app_db):
     """The whole point. Not "a plausible number" — the run's own."""
-    import routers.payroll as payroll_mod
+    from services.payroll import slip_engine
     client, db = app_db
     emp = _employee(db)
     d = _get(client).json()["data"]
-    expected = payroll_mod._compute_slip(
+    expected = slip_engine._compute_slip(
         emp, None, fy=FY, pt_month=4,
         esi_covered_at_period_start=False, declaration=None,
         tds_already_deducted_paise=0, months_already_paid=0,
@@ -202,7 +203,7 @@ def test_the_ytd_figures_reach_the_engine_EXACTLY_as_the_run_passes_them(app_db)
     because the rising figure is the property a CA sees; this one isolates the
     arithmetic behind it.
     """
-    import routers.payroll as payroll_mod
+    from services.payroll import slip_engine
     client, db = app_db
     emp = _employee(db)
     for mo in ["2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"]:
@@ -212,7 +213,7 @@ def test_the_ytd_figures_reach_the_engine_EXACTLY_as_the_run_passes_them(app_db)
     assert d["months_paid"] == 6
     assert d["deducted_so_far_paise"] == 18_000_00
 
-    expected = payroll_mod._compute_slip(
+    expected = slip_engine._compute_slip(
         emp, None, fy=FY, pt_month=10,
         esi_covered_at_period_start=False, declaration=None,
         tds_already_deducted_paise=18_000_00,
@@ -327,7 +328,7 @@ def test_a_mid_year_joiner_is_projected_over_the_months_they_are_employed(app_db
     employment. A twelve-month figure on a six-month employee taxes income
     they will never receive — and the browser copy multiplied the last slip's
     gross by twelve unconditionally."""
-    import routers.payroll as payroll_mod
+    from services.payroll import slip_inputs
     client, db = app_db
     _employee(db, joining_date="2026-10-01")
     joiner = _get(client).json()["data"]["projected_monthly_paise"]
@@ -336,7 +337,7 @@ def test_a_mid_year_joiner_is_projected_over_the_months_they_are_employed(app_db
     _employee(db)
     all_year = _get(client).json()["data"]["projected_monthly_paise"]
 
-    assert payroll_mod._months_employed_in_fy("2026-10-01", FY) == 6
+    assert slip_inputs._months_employed_in_fy("2026-10-01", FY) == 6
     assert joiner < all_year, (
         "a six-month employee on the same salary must be projected less tax "
         "than one employed the whole year")

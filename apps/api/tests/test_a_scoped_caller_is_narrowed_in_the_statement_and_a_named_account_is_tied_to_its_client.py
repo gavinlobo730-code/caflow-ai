@@ -30,6 +30,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.banking as rb
+from services.banking import line_desk, statement_desk
+from tests import seams
 from core.authz import _NO_CLIENT, scope_query_to_clients
 
 FIRM = "firm-1"
@@ -178,10 +180,9 @@ def test_documents_are_narrowed_in_the_statement(monkeypatch):
 
 def test_the_routes_hand_the_callers_clients_to_the_lists(monkeypatch):
     """The service takes the set; the route has to send it. A scoped caller's clients come from `effective_client_ids`."""
-    import inspect as _i
     for fn, needle in ((rb.list_statements, "list_statements"), (rb.list_transactions, "list_transactions"),
                        (rb.list_reconciliations, "list_sessions"), (rb.list_column_mappings, "list_mappings")):
-        src = _i.getsource(fn)
+        src = seams.of(fn)
         assert "allowed_client_ids=effective_client_ids(current_user)" in src, f"{fn.__name__} does not hand its caller's clients to {needle}"
     import routers.client_documents as docs
     assert "effective_client_ids(current_user)" in inspect.getsource(docs.list_firm_documents)
@@ -237,10 +238,10 @@ def test_the_sweep_finds_the_route_the_review_found():
                                                   for m, p, e in _routes_naming_an_account_with_an_optional_client()])
 def test_a_route_that_names_an_account_and_leaves_the_client_optional_asks_the_account_or_is_a_narrowed_list(method, path, endpoint):
     if (method, path) in LISTS:
-        assert "allowed_client_ids=effective_client_ids(current_user)" in inspect.getsource(endpoint), \
+        assert "allowed_client_ids=effective_client_ids(current_user)" in seams.of(endpoint), \
             f"{method} {path} is a list but does not narrow its statement to the caller's clients"
         return
-    src = inspect.getsource(endpoint)
+    src = seams.of(endpoint)
     assert any(g in src for g in ROW_GUARDS), (
         f"{method} {path} names an account or a statement and leaves client_id optional, and never asks the row's own client. "
         "A caller assigned to one client could name another client's account and no client of their own.")
@@ -256,9 +257,9 @@ def test_the_register_refuses_an_account_of_a_client_the_caller_may_not_see_when
             raise HTTPException(status_code=404, detail=detail)
 
     reached = []
-    monkeypatch.setattr(rb, "assert_client_access", deny)
-    monkeypatch.setattr(rb, "_db", lambda: db)
-    monkeypatch.setattr(rb.bank_register_service, "register", lambda *a, **k: reached.append(1) or {})
+    seams.put(monkeypatch, "banking", "assert_client_access", deny)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    monkeypatch.setattr(line_desk.bank_register_service, "register", lambda *a, **k: reached.append(1) or {})
     with pytest.raises(HTTPException) as e:
         rb.bank_register(bank_account_id="acct-b", client_id=None, date_from=None, date_to=None, status="all", q=None,
                          sort="date", desc=False, limit=200, offset=0, current_user=USER)
@@ -267,9 +268,9 @@ def test_the_register_refuses_an_account_of_a_client_the_caller_may_not_see_when
 
 def test_the_register_still_serves_the_callers_own_account(monkeypatch):
     db = FakeDB({"bank_accounts": [{"id": "acct-a", "firm_id": FIRM, "client_id": MINE}]})
-    monkeypatch.setattr(rb, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(rb, "_db", lambda: db)
-    monkeypatch.setattr(rb.bank_register_service, "register", lambda *a, **k: {"lines": []})
+    seams.put(monkeypatch, "banking", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    monkeypatch.setattr(line_desk.bank_register_service, "register", lambda *a, **k: {"lines": []})
     out = rb.bank_register(bank_account_id="acct-a", client_id=None, date_from=None, date_to=None, status="all", q=None,
                            sort="date", desc=False, limit=200, offset=0, current_user=USER)
     assert out["success"] is True
@@ -338,10 +339,10 @@ def test_a_posted_line_past_the_thousandth_stops_the_deletion_of_its_statement(m
 
     db = FakeDB({"bank_statements": [{"id": "s1", "firm_id": FIRM, "client_id": MINE}]})
     deleted = []
-    monkeypatch.setattr(rb, "_db", lambda: db)
-    monkeypatch.setattr(rb, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(rb, "fetch_all", fake_fetch_all)
-    monkeypatch.setattr(rb, "log_event", lambda *a, **k: deleted.append("logged"))
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "banking", "fetch_all", fake_fetch_all)
+    seams.put(monkeypatch, "banking", "log_event", lambda *a, **k: deleted.append("logged"))
     with pytest.raises(HTTPException) as e:
         rb.delete_statement(statement_id="s1", current_user=USER)
     assert e.value.status_code == 422 and "already posted" in e.value.detail
@@ -349,5 +350,5 @@ def test_a_posted_line_past_the_thousandth_stops_the_deletion_of_its_statement(m
 
 
 def test_the_delete_check_reads_the_lines_through_the_pager():
-    src = inspect.getsource(rb.delete_statement)
+    src = inspect.getsource(statement_desk.delete_statement)
     assert "fetch_all(" in src and '.table("bank_transactions").select("*")' in src

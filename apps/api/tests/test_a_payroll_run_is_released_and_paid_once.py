@@ -30,6 +30,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll_mod
+from services.payroll import attendance_sheet, run_builder, run_release, staff_loans
+from tests import seams
 from models.payroll import PayrollDisburseIn
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -43,7 +45,7 @@ def db(monkeypatch):
     d = FakeDB()
     wire_e2e(monkeypatch, d, [payroll_mod])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(payroll_mod, "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
     d.seed("clients", {"id": "CLI", "firm_id": FIRM, "financial_year_start": "2026-04-01"})
     d.seed("client_payroll_settings", {"id": "cps-1", "firm_id": FIRM, "client_id": "CLI", "payroll_enabled": True})
     for name in ("Salaries Expense", "Net Salary Payable", "PF Payable", "ESI Payable", "PT Payable",
@@ -65,7 +67,7 @@ def db(monkeypatch):
 
 
 def _run(db) -> str:
-    out = payroll_mod.create_run(payroll_mod.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
+    out = payroll_mod.create_run(run_builder.PayrollRunIn(client_id="CLI", month="2026-06"), CALLER)
     assert out["success"] is True
     return out["data"]["id"]
 
@@ -270,13 +272,13 @@ def test_a_run_paid_by_another_request_before_this_one_claims_is_not_claimed_aga
     lease is empty again after the payment, so only the status stops a second payment. The flip is staged where the
     router asks for today's date, which is after the read and before the claim."""
     run_id = _a_finalized_run(db)
-    real_today = payroll_mod.ist_today
+    real_today = attendance_sheet.ist_today
 
     def another_request_pays_first():
         _row(db, run_id).update({"status": "paid", "disbursement_claimed_at": None})
         return real_today()
 
-    monkeypatch.setattr(payroll_mod, "ist_today", another_request_pays_first)
+    seams.put(monkeypatch, "payroll", "ist_today", another_request_pays_first)
     with pytest.raises(HTTPException) as refused:
         payroll_mod.disburse_run(run_id, PayrollDisburseIn(bank_account_id="BANK-1"), CALLER)
     assert refused.value.status_code == 409
@@ -410,13 +412,13 @@ def test_a_reversal_that_lands_between_the_release_claim_and_the_loan_write_down
                         lambda *a, **k: None)
     from services.phase2_journal_service import phase2_journal_service
     monkeypatch.setattr(phase2_journal_service, "reverse_entry", lambda db_, firm_id, journal_id, *a, **k: "REV")
-    real = payroll_mod._apply_loan_recoveries
+    real = staff_loans._apply_loan_recoveries
 
     def reverse_first_then_write_down(db_, firm_id, client_id, rid, created_by=None):
         payroll_mod.reverse_run(run_id, CALLER)
         return real(db_, firm_id, client_id, rid, created_by)
 
-    monkeypatch.setattr(payroll_mod, "_apply_loan_recoveries", reverse_first_then_write_down)
+    monkeypatch.setattr(staff_loans, "_apply_loan_recoveries", reverse_first_then_write_down)
     with pytest.raises(HTTPException) as refused:
         payroll_mod.finalize_run(run_id, CALLER)
 
@@ -442,7 +444,7 @@ def test_reversing_a_run_clears_a_payment_lease_left_on_it(db, monkeypatch):
 
 def test_the_finalise_claim_is_a_conditional_update_and_runs_before_the_write_down():
     import inspect
-    src = inspect.getsource(payroll_mod.finalize_run)
+    src = inspect.getsource(run_release.finalize_run)
     assert '.not_.in_("status", ["finalized", "paid"])' in src
     assert src.index("claimed = ") < src.index("_apply_loan_recoveries(")
     assert "if not claimed.data" in src
@@ -450,7 +452,7 @@ def test_the_finalise_claim_is_a_conditional_update_and_runs_before_the_write_do
 
 def test_the_disbursement_claim_comes_before_the_journal_and_the_paid_write_is_conditional():
     import inspect
-    src = inspect.getsource(payroll_mod.disburse_run)
+    src = inspect.getsource(run_release.disburse_run)
     assert src.index("_claim_the_run_for_disbursement(") < src.index("journal_for_payroll_disbursement(")
     assert '.eq("status", "finalized")' in src[src.index("paid = "):]
     assert "_release_disbursement_claim" in src

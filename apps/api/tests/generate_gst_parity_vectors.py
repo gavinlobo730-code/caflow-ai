@@ -23,7 +23,7 @@ from decimal import Decimal
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from routers.sales_invoices import _compute_line_gst, _round_off_paise  # noqa: E402
+from services.sales_invoices.invoice_pricing import _compute_line_gst, _round_off_paise  # noqa: E402
 from domain.gst import discount as gst_discount  # noqa: E402
 from domain.gst import compensation_cess  # noqa: E402
 

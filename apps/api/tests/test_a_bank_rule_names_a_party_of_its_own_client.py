@@ -25,6 +25,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.banking as bank
+from services.banking import entry_desk
+from tests import seams
 from models.banking import MatchingRuleIn, MatchingRuleUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e
 
@@ -44,9 +46,9 @@ def world(monkeypatch):
         db.seed("vendors", {"id": f"vendor-{tag}", "firm_id": FIRM, "client_id": client, "name": f"Vendor {tag}"})
     db.seed("customers", {"id": "customer-x", "firm_id": OTHER_FIRM, "client_id": A, "name": "Another firm's"})
     wire_e2e(monkeypatch, db, [bank])
-    monkeypatch.setattr(bank, "_db", lambda: db)
-    monkeypatch.setattr(bank, "privileged_for", lambda d: d)
-    monkeypatch.setattr(bank.bank_entry_service, "mark_stale", lambda *a, **k: None)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "privileged_for", lambda d: d)
+    monkeypatch.setattr(entry_desk.bank_entry_service, "mark_stale", lambda *a, **k: None)
     return db
 
 
@@ -83,8 +85,8 @@ def test_a_rule_that_tags_nobody_asks_about_no_party(world, monkeypatch):
     def never(*a, **k):
         raise AssertionError("a party was asked about although the rule names none")
 
-    monkeypatch.setattr(bank, "customer_is_the_clients", never)
-    monkeypatch.setattr(bank, "vendor_is_the_clients", never)
+    seams.put(monkeypatch, "banking", "customer_is_the_clients", never)
+    seams.put(monkeypatch, "banking", "vendor_is_the_clients", never)
     assert bank.create_rule(_new(), PARTNER)["success"] is True
 
 

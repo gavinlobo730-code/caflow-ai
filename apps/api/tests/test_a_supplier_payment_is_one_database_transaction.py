@@ -32,6 +32,7 @@ from fastapi import HTTPException
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn
 from models.parties import VendorIn
 from tests.e2e_harness import FakeDB, account_balance, coa_id, seed_standard_coa, trial_balance, wire_e2e
+from services.purchase_bills import bill_creation
 
 FIRM = "FIRM-575"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "auth-u1", "email": "ca@f.test", "role": "Partner"}
@@ -63,7 +64,7 @@ def _vendor(ve, name="Acme Supplies"):
 
 def _bill(pb, vendor, total, no, *, currency=None, rate=None):
     extra = {"currency": currency, "exchange_rate": rate} if currency else {}
-    bill = pb.create_purchase_bill(PurchaseBillIn(
+    bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vendor["id"], bill_date="2026-06-01", bill_no=no, **extra,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="svc", rate_paise=total, quantity=1,
                                   gst_rate_percent=0.0)]), CALLER)["data"]

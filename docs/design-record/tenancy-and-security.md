@@ -98,7 +98,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **`"PortalEmployee"` IS NOT AN RBAC ROLE**: `PERMISSIONS` has no entry for it,
   so `rbac()` denies it everywhere, which is correct and is why no endpoint may
   carry both. **The computation is the payroll module's** —
-  `routers/payroll.compute_tds_projection`, called by both doors, which answer
+  `services/payroll/tax_projection.compute_tds_projection`, called by both doors, which answer
   differently only about WHO may ask (200 with `success: false` for staff, 403
   for an employee whose own principal no longer matches a live row). A second
   withholding engine for the employee's side of the screen is exactly what

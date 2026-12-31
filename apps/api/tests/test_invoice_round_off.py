@@ -18,7 +18,7 @@ of supply or the GST thereon).
 from decimal import Decimal
 import pytest
 
-from routers.sales_invoices import _compute_line_gst, _round_off_paise
+from services.sales_invoices.invoice_pricing import _compute_line_gst, _round_off_paise
 
 
 # ---------------------------------------------------------------------------
@@ -240,6 +240,7 @@ class TestPostingReraise:
 
 from models.invoices import InvoiceLineIn, SalesInvoiceIn, SalesInvoiceUpdateIn  # noqa: E402
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e             # noqa: E402
+from services.sales_invoices import invoice_creation
 
 _FIRM = "FIRM-RO"
 _CALLER = {"firm_id": _FIRM, "auth_user_id": "u1", "email": "ca@firm.test", "role": "Partner"}
@@ -285,7 +286,7 @@ class TestRoundOffIsOptIn:
     def test_default_creates_exact_total_with_no_round_off(self, monkeypatch):
         """The default (flag omitted) must preserve the exact calculated amount."""
         si, _ = _ro_setup(monkeypatch)
-        inv = si._create_invoice_core(_ro_invoice("RO-001"), _CALLER)
+        inv = invoice_creation._create_invoice_core(_ro_invoice("RO-001"), _CALLER)
 
         assert inv["round_off_paise"] == 0
         assert inv["total_paise"] == _EXACT_TOTAL
@@ -297,7 +298,7 @@ class TestRoundOffIsOptIn:
     def test_opt_in_still_rounds(self, monkeypatch):
         """Opting in reproduces the historical behaviour exactly."""
         si, _ = _ro_setup(monkeypatch)
-        inv = si._create_invoice_core(_ro_invoice("RO-002", round_off_enabled=True), _CALLER)
+        inv = invoice_creation._create_invoice_core(_ro_invoice("RO-002", round_off_enabled=True), _CALLER)
 
         assert inv["round_off_paise"] == _ROUND_OFF
         assert inv["total_paise"] == _ROUNDED_TOTAL
@@ -307,8 +308,8 @@ class TestRoundOffIsOptIn:
         """CGST Act §15 — round-off must never move the value of supply or the
         GST on it, so GSTR-1/3B figures are the same either way."""
         si, _ = _ro_setup(monkeypatch)
-        off = si._create_invoice_core(_ro_invoice("RO-003"), _CALLER)
-        on  = si._create_invoice_core(_ro_invoice("RO-004", round_off_enabled=True), _CALLER)
+        off = invoice_creation._create_invoice_core(_ro_invoice("RO-003"), _CALLER)
+        on  = invoice_creation._create_invoice_core(_ro_invoice("RO-004", round_off_enabled=True), _CALLER)
 
         for head in ("taxable_amount_paise", "cgst_paise", "sgst_paise", "igst_paise"):
             assert off[head] == on[head], f"{head} moved between modes"
@@ -332,7 +333,7 @@ class TestRoundOffIsOptIn:
         db.seed("currencies", {"code": "INR", "symbol": "\u20b9", "display_name": "Indian Rupee",
                                "minor_unit": 2, "is_active": True})
 
-        inv = si._create_invoice_core(
+        inv = invoice_creation._create_invoice_core(
             _ro_invoice("RO-005", round_off_enabled=True,
                         currency="USD", exchange_rate=Decimal("83.50")),
             _CALLER,
@@ -345,7 +346,7 @@ class TestRoundOffIsOptIn:
         lines-replace, which would have silently undone the data migration for
         any corrected invoice a CA happened to re-save."""
         si, db = _ro_setup(monkeypatch)
-        inv = si._create_invoice_core(_ro_invoice("RO-006"), _CALLER)
+        inv = invoice_creation._create_invoice_core(_ro_invoice("RO-006"), _CALLER)
         assert inv["round_off_paise"] == 0
 
         # Re-save the draft with the SAME lines and no flag in the payload.
@@ -362,7 +363,7 @@ class TestRoundOffIsOptIn:
     def test_editing_a_rounded_invoice_keeps_its_rounding(self, monkeypatch):
         """The inverse: an invoice that opted IN keeps rounding across an edit."""
         si, db = _ro_setup(monkeypatch)
-        inv = si._create_invoice_core(_ro_invoice("RO-007", round_off_enabled=True), _CALLER)
+        inv = invoice_creation._create_invoice_core(_ro_invoice("RO-007", round_off_enabled=True), _CALLER)
         assert inv["round_off_paise"] == _ROUND_OFF
 
         body = SalesInvoiceUpdateIn(lines=[InvoiceLineIn(
@@ -378,7 +379,7 @@ class TestRoundOffIsOptIn:
         """Flipping the toggle without touching lines must move the payable
         total — otherwise the header would go stale against its own flag."""
         si, db = _ro_setup(monkeypatch)
-        inv = si._create_invoice_core(_ro_invoice("RO-008"), _CALLER)
+        inv = invoice_creation._create_invoice_core(_ro_invoice("RO-008"), _CALLER)
         assert inv["total_paise"] == _EXACT_TOTAL
 
         si.update_invoice(inv["id"], SalesInvoiceUpdateIn(round_off_enabled=True), _CALLER)
@@ -398,8 +399,8 @@ class TestRoundOffIsOptIn:
         from tests.e2e_harness import trial_balance
 
         # A draft posts nothing — the journal is written on ISSUE.
-        a = si._create_invoice_core(_ro_invoice("RO-009"), _CALLER)
-        b = si._create_invoice_core(_ro_invoice("RO-010", round_off_enabled=True), _CALLER)
+        a = invoice_creation._create_invoice_core(_ro_invoice("RO-009"), _CALLER)
+        b = invoice_creation._create_invoice_core(_ro_invoice("RO-010", round_off_enabled=True), _CALLER)
         si.issue_invoice(a["id"], _CALLER)
         si.issue_invoice(b["id"], _CALLER)
 

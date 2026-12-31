@@ -20,6 +20,8 @@ from domain.banking.normalizer import NormalizedTxn
 from models.banking import BankAccountIn, TransactionAccountIn
 from services.phase2_journal_service import phase2_journal_service as js
 from tests.e2e_harness import FakeDB, wire_e2e
+from services.banking import line_desk
+from services.banking import bank_account_desk
 
 
 
@@ -30,10 +32,11 @@ OTHER = {"firm_id": "FIRM-B", "auth_user_id": "u2", "email": "ca@firmb.test", "r
 
 def _setup(monkeypatch):
     import routers.banking as bk
+    from tests import seams
     import services.banking_service as bsvc
     db = FakeDB()
     wire_e2e(monkeypatch, db, [bk, bsvc])
-    monkeypatch.setattr(bk, "_db", lambda: db)           # router uses _db(), not _USE_MOCK
+    seams.put(monkeypatch, "banking", "_db", lambda: db)           # router uses _db(), not _USE_MOCK
     db.seed("clients", {"id": "CLI", "firm_id": FIRM})
     # The account the statement belongs to. Required on the import since
     # BANK-22, and checked for ownership by banking_service._import_core.
@@ -45,7 +48,7 @@ def _setup(monkeypatch):
 
 def _import_two(bk):
     """What the upload door stores once the file has been read."""
-    return bk.banking_service.import_normalized(bk._db(), FIRM, "CLI", "HDFC", "0001", [
+    return line_desk.banking_service.import_normalized(bank_account_desk._db(), FIRM, "CLI", "HDFC", "0001", [
         NormalizedTxn(transaction_date="2026-04-02", description="Client receipt", reference_no="R1",
                       debit_paise=0, credit_paise=500_000, balance_paise=500_000),
         NormalizedTxn(transaction_date="2026-04-03", description="Rent paid", reference_no="P1",

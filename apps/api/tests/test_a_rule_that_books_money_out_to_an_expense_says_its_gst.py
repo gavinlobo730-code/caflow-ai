@@ -21,7 +21,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-import routers.banking as rb
+from tests import seams
 import services.bank_entry_service as bes
 from domain.banking import rules as bank_rules
 from main import app
@@ -49,7 +49,7 @@ def db(monkeypatch):
     fake.store["chart_of_accounts"].append(
         {"id": LOAN, "firm_id": FIRM, "client_id": CLIENT, "account_name": "Term Loan", "account_type": "Liability",
          "account_code": "2101", "is_active": True})
-    monkeypatch.setattr(rb, "_db", lambda: fake)
+    seams.put(monkeypatch, "banking", "_db", lambda: fake)
     return fake
 
 

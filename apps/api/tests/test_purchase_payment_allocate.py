@@ -12,6 +12,7 @@ from models.parties import VendorIn
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 from services import purchase_payment_service as pps
 import routers.purchase_bills as pb
+from services.purchase_bills import bill_creation
 import routers.vendors as ve
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
@@ -31,7 +32,7 @@ def _setup(monkeypatch):
 
 
 def _bill(vend_id, amount_paise, bill_no):
-    b = pb.create_purchase_bill(PurchaseBillIn(
+    b = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=vend_id, bill_date="2026-06-01", bill_no=bill_no,
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-1", description="m", rate_paise=amount_paise,
                                   quantity=1, gst_rate_percent=0.0)]), CALLER)["data"]
@@ -149,7 +150,7 @@ def test_allocate_rejects_bill_from_another_client(monkeypatch):
     seed_standard_coa(db, FIRM, "CLI2")
     db.seed("service_catalogue", {"id": "SVC-2", "firm_id": FIRM, "client_id": "CLI2", "name": "Material", "kind": "service"})
     other_vend = ve.create_vendor(VendorIn(client_id="CLI2", name="Other Vendor", state_code="27"), CALLER)["data"]
-    other_bill = pb.create_purchase_bill(PurchaseBillIn(
+    other_bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI2", vendor_id=other_vend["id"], bill_date="2026-06-01", bill_no="OTHER-1",
         lines=[PurchaseBillLineIn(service_catalogue_id="SVC-2", description="m", rate_paise=50000,
                                   quantity=1, gst_rate_percent=0.0)]), CALLER)["data"]

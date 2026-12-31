@@ -19,11 +19,14 @@ import pytest
 from fastapi import HTTPException
 
 import routers.sales_invoices as sales
+from services.sales_invoices import invoice_numbers
 import services.billing_service as billing
 import services.knowledge_service as kb
 from services import numbering
 from tests import stores
 from tests.e2e_harness import seed_standard_coa
+from tests import seams
+from pathlib import Path
 
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p", "email": "p@f"}
 ITS_ROWS = {"firms": [{"id": "F1", "internal_client_id": "INT"}], "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True, "state_code": "27"}, {"id": "PRACTICE_CLIENT_1", "firm_id": "F1", "client_name": "A client", "state_code": "27"}], "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "INT", "name": "Bookkeeping"}]}
@@ -154,7 +157,7 @@ def test_a_real_number_is_not_a_placeholder(number):
 def test_the_number_the_unattended_process_makes_is_a_placeholder_and_a_legal_one():
     made = numbering.draft_placeholder_invoice_no()
     assert numbering.is_placeholder_invoice_no(made)
-    sales._assert_invoice_no_legal(made)                # Rule 46(b) allows it, which is why a second rule is needed
+    invoice_numbers._assert_invoice_no_legal(made)                # Rule 46(b) allows it, which is why a second rule is needed
 
 
 def test_issuing_a_generated_draft_is_refused_until_the_number_is_replaced():
@@ -172,8 +175,7 @@ def test_issuing_a_generated_draft_is_refused_until_the_number_is_replaced():
 
 def test_the_issue_asks_the_placeholder_question_straight_after_the_legal_one():
     import ast
-    from pathlib import Path
-    tree = ast.parse((Path(sales.__file__)).read_text(encoding="utf-8"))
+    tree = ast.parse(seams.joined("sales_invoices"))
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "issue_invoice")
     calls = [ast.unparse(n.func) for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)]
     assert "_assert_invoice_no_legal" not in calls and "_assert_invoice_no_is_not_a_placeholder" not in calls, "asked once, by the readiness list (POST-A-125)"

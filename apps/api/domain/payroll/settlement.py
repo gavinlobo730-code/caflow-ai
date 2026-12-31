@@ -30,7 +30,7 @@ TWO THINGS IT DELIBERATELY REFUSES TO GUESS
 
   THE TAX ON THE SETTLEMENT ITSELF. §192 withholding on a final payment needs
   the year's earlier salary and the year's earlier TDS, which is the payroll
-  run's job (routers/payroll.py, the §192(3) true-up). This module reports the
+  run's job (services/payroll/slip_engine.py, the §192(3) true-up). This module reports the
   taxable and exempt split per component so that the run can withhold on it,
   and computes no tax of its own.
 

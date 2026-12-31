@@ -32,6 +32,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from models import gst_workspace_requests
+from tests import seams
 from domain.gst import gstr2b_intake
 from domain.gst.gstr2b import parse_gstr2b
 from domain.gst.registrations import Registration
@@ -235,20 +237,20 @@ def live(monkeypatch):
     def build(store):
         db = _DB(store)
         monkeypatch.setattr(sc, "get_supabase", lambda: db)
-        monkeypatch.setattr(gw, "assert_client_access", lambda *_a, **_k: None)
-        monkeypatch.setattr(gw, "timeline_service", _Timeline())
+        seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *_a, **_k: None)
+        seams.put(monkeypatch, "gst_workspace", "timeline_service", _Timeline())
         return db
     return build
 
 
 def _upload(raw, period=None):
     return gw.upload_gstr2b(
-        gw.GSTR2BUploadRequest(client_id=CLIENT, period=period, raw_data=raw), USER)
+        gst_workspace_requests.GSTR2BUploadRequest(client_id=CLIENT, period=period, raw_data=raw), USER)
 
 
 def _inspect(raw, period=None):
     return gw.inspect_gstr2b(
-        gw.GSTR2BUploadRequest(client_id=CLIENT, period=period, raw_data=raw), USER)
+        gst_workspace_requests.GSTR2BUploadRequest(client_id=CLIENT, period=period, raw_data=raw), USER)
 
 
 def test_PREMISE_a_right_file_reconciles_with_no_period_typed(live):
@@ -396,7 +398,7 @@ def test_both_doors_check_the_client_first(monkeypatch, live):
         asked.append(client_id)
         raise HTTPException(status_code=404, detail="Not found")
 
-    monkeypatch.setattr(gw, "assert_client_access", deny)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", deny)
     for door in (_upload, _inspect):
         with pytest.raises(HTTPException) as e:
             door(_raw())

@@ -46,7 +46,7 @@ OWN = {"Paragraph", "Table"}
 
 
 def _pdf_services():
-    return sorted(SERVICES.glob("*pdf*.py"))
+    return sorted(SERVICES.rglob("*pdf*.py"))
 
 
 def _glyph_fallback(pdf: bytes) -> bool:

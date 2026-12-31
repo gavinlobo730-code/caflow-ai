@@ -108,7 +108,7 @@ class PdfPasswordIncorrect(PdfPasswordError):
 
 
 #: The two sentences. Constants, for the reason on PdfPasswordError. Neither
-#: contains the word "scan" — `routers/banking._read_statement_file` decides
+#: contains the word "scan" — `services/banking/statement_desk._read_statement_file` decides
 #: whether a failure is a candidate for the vision model by looking for it in
 #: the message, and a locked PDF is not a picture.
 _PDF_NEEDS_PASSWORD = (

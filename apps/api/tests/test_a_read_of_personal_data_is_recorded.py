@@ -24,6 +24,7 @@ from fastapi import HTTPException
 from services import personal_data_access as P
 from tests._schema_checked_db import SchemaCheckedDB
 from tests import stores
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 ROUTERS = API / "routers"
@@ -70,7 +71,7 @@ NAMED = {
 # ── reading the routers ──────────────────────────────────────────────────────────────────────────────────────────────
 
 def _module(rel: str) -> tuple[ast.Module, str]:
-    tree = ast.parse((API / rel).read_text(encoding="utf-8"))
+    tree = ast.parse(seams.text(API / rel))
     prefix = ""
     for node in ast.walk(tree):
         if (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "APIRouter"):

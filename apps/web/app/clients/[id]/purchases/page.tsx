@@ -111,7 +111,7 @@ const TABS: { id: PurchaseTab; label: string; requires?: readonly [string, strin
   // until a due cheque is converted into a payment.
   { id: "post-dated-cheques", label: "Post-dated Cheques" },
   // POST-A-678: the §43B(h) working is read from this client's purchase ledger, so it is here rather than a firm page with a
-  // client picker. income_tax.py msme_section_43bh → rbac("income_tax", "compute").
+  // client picker. services/income_tax/other_deductions.py msme_section_43bh → rbac("income_tax", "compute").
   { id: "msme", label: "MSME §43B(h)", requires: ["income_tax", "compute"] },
 ];
 

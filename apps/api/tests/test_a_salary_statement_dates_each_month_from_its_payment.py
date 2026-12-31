@@ -12,6 +12,7 @@ from datetime import date
 import pytest
 
 import routers.payroll as pr
+from services.payroll import salary_statement
 from domain.payroll import form24q
 from domain.payroll.form24q import build_24q_from_payroll, to_csv
 from domain.tds.tds_computer import TDSDeducteeRecord
@@ -123,8 +124,8 @@ def test_the_route_puts_december_paid_in_january_in_q4(db, monkeypatch):
     monkeypatch.setattr(spo, "privileged_for", lambda d: d)
     _paid_run(db, "2026-11", "2026-12-01")
     _paid_run(db, "2026-12", "2027-01-02")
-    q3, _m, _d = pr._assemble_24q_source(db, CALLER, CLIENT, "2026-27", "Q3")
+    q3, _m, _d = salary_statement._assemble_24q_source(db, CALLER, CLIENT, "2026-27", "Q3")
     assert [r.payment_date for r in q3.deductees] == ["2026-12-01"]
     assert any("December 2026's salary was paid on 02 Jan 2027" in n for n in q3.notes)
-    q4, _m, _d = pr._assemble_24q_source(db, CALLER, CLIENT, "2026-27", "Q4")
+    q4, _m, _d = salary_statement._assemble_24q_source(db, CALLER, CLIENT, "2026-27", "Q4")
     assert [r.payment_date for r in q4.deductees] == ["2027-01-02"]

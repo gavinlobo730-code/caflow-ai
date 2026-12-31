@@ -24,6 +24,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
+from services.gst_workspace import credit_reversals
+from tests import seams
 import services.gst_rule_43_service as svc
 from domain.gst import rule_43
 from pydantic import ValidationError
@@ -269,7 +271,7 @@ def test_rule_43_is_a_ground_the_register_already_accepts():
 
 @pytest.fixture
 def _wired(monkeypatch, db):
-    monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda *a, **k: None)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     return db
@@ -305,7 +307,7 @@ def test_the_endpoint_turns_a_bad_period_into_422(_wired):
 
 def test_the_endpoint_is_client_scoped(monkeypatch, db):
     called = {}
-    monkeypatch.setattr(gw, "assert_client_access",
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access",
                         lambda user, cid: called.setdefault("cid", cid))
     gw.rule43_capital_goods(client_id=CLIENT, period=PERIOD,
                             exempt_turnover_paise=None,
@@ -315,7 +317,7 @@ def test_the_endpoint_is_client_scoped(monkeypatch, db):
 
 def test_the_endpoint_says_it_files_nothing():
     import inspect
-    src = inspect.getsource(gw.rule43_capital_goods)
+    src = inspect.getsource(credit_reversals.rule43_capital_goods)
     assert "CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT" in src
 
 

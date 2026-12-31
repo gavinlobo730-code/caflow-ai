@@ -14,7 +14,7 @@ const PLANNER = readFileSync("components/tax/DeductionsPlanner.tsx", "utf8");
 const FIELDS = ["self_family_preventive_paise", "parents_preventive_paise", "self_family_medical_paise", "parents_medical_paise"];
 
 test("both screens send the four figures the server's request declares", () => {
-  const model = readFileSync("../api/routers/income_tax.py", "utf8").split("class S80DInput(BaseModel):")[1].split("\nclass ")[0];
+  const model = readFileSync("../api/models/income_tax_requests.py", "utf8").split("class S80DInput(BaseModel):")[1].split("\nclass ")[0];
   for (const field of FIELDS) {
     assert.ok(model.includes(`${field}: int`), `the server no longer takes ${field}`);
     assert.match(PLANNER, new RegExp(`${field}:`), `the planner does not send ${field}`);

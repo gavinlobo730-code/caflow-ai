@@ -222,7 +222,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CREDIT NOTE, A DEBIT NOTE AND A DELIVERY CHALLAN PRINT WITH THE PARTICULARS THEIR RULE LISTS, AND A DRAFT DOES NOT
 - A SUPPLIER'S BILL IS RECORDED WITH THE TAX AND THE TOTAL ON ITS OWN PAPER, AND A RUPEE APART IS NOT ROUNDING
 
-### `docs/design-record/engineering-and-ci.md` (31 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (32 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -255,6 +255,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE CRASH REPORTER NAMES WHAT IT MAY COLLECT, BECAUSE VERSION 11 COLLECTS EVERYTHING IT IS NOT TOLD NOT TO
 - NINE EMPTY TABLES NOTHING READ ARE DROPPED, AND A TEST THAT RUNS AN OLDER ROLLBACK PUTS THEM BACK FIRST
 - THE SERVER HAS ONE VERSION OF ITSELF, AND THE TESTS BRING THE DATABASE
+- A ROUTE READS THE REQUEST, ASKS WHO MAY, CALLS THE SERVICE AND WRAPS THE ANSWER, AND A ROUTER WHOSE WORK MOVED OUT READS NO TABLE
 
 ### `docs/design-record/filing-and-compliance.md` (17 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
@@ -2522,7 +2523,7 @@ than the code does.**
   PAYROLL-09). `statutory_rates.fy_rate_gap` is the one sentence, in two kinds — a
   year the registry does not hold (a substitution) and one it holds but has not read
   against its Finance Act (carried forward) — and `itr_engine._stamp_rate_provenance`
-  and `routers/payroll._withholding_rate_gap` both take it from there. **Consequence
+  and `services/payroll/slip_gaps._withholding_rate_gap` both take it from there. **Consequence
   worth knowing: while a year is unverified, every payroll run for it carries a
   statutory gap, so finalising needs the typed reason the release path demands.**
   By design; verifying the year turns it off (FY 2026-27 was verified on 05-12-2026),

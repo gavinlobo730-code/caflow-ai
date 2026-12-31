@@ -60,7 +60,7 @@ def test_a_received_bill_can_still_take_them(field):
     """`_reject_locked_bill_fields` freezes a received bill's particulars under
     CGST §34. None of these three is a particular of the SUPPLIER's invoice —
     they are this client's own compliance references for the payment."""
-    from routers.purchase_bills import _SOFT_BILL_UPDATE_FIELDS
+    from services.purchase_bills.bill_edits import _SOFT_BILL_UPDATE_FIELDS
     assert field in _SOFT_BILL_UPDATE_FIELDS
 
 

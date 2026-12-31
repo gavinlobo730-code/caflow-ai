@@ -26,7 +26,7 @@ test("intra-state totals split CGST+SGST and round to a whole rupee when opted i
   assert.equal(t.grand_total_paise, t.taxable_paise + t.gst_paise + t.round_off_paise);
 });
 
-test("full tax is computed first, then split — SGST carries any odd paise (matches routers/sales_invoices.py's _compute_line_gst)", () => {
+test("full tax is computed first, then split — SGST carries any odd paise (matches services/sales_invoices/invoice_pricing.py's _compute_line_gst)", () => {
   // taxable = 28 paise, 18% -> full_gst = floor(28*1800/10000) = 5. Splitting
   // the RATE first (half = 9%) and rounding each leg independently gives
   // cgst=Math.round(28*9/1000)=3, sgst=3 -> 6, one paise MORE than the

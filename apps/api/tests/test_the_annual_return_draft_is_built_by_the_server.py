@@ -15,6 +15,9 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as W
+from models import gst_workspace_requests
+from services.gst_workspace import annual_desk
+from tests import seams
 
 USER = {"id": "u-1", "firm_id": "f-1", "role": "Partner", "auth_user_id": "a-1", "email": "p@f.in"}
 ROW_4N = {"code": "4N", "label": "Supplies and advances on which tax is to be paid (H + M above)", "txval_paise": 10_00_000_00,
@@ -28,10 +31,10 @@ class _Reg:
 @pytest.fixture()
 def wired(monkeypatch):
     seen = {}
-    monkeypatch.setattr(W, "assert_client_access", lambda user, cid, **k: seen.setdefault("access", cid))
+    seams.put(monkeypatch, "gst_workspace", "assert_client_access", lambda user, cid, **k: seen.setdefault("access", cid))
     import services.client_gst_registration_service as regs
     monkeypatch.setattr(regs, "resolve", lambda db, firm, client, gstin: seen.setdefault("asked_gstin", gstin) and _Reg() or _Reg())
-    monkeypatch.setattr(W, "save_gstr9", lambda data, user: seen.setdefault("saved", data) and {"success": True})
+    monkeypatch.setattr(annual_desk, "save_gstr9", lambda *, data, current_user: seen.setdefault("saved", data) and {"success": True})
     import services.gstr9_service as svc
     import services.late_credit_service as late
     monkeypatch.setattr(late, "beside_the_figures", lambda db, firm, client, fy, gstin: {"itc_availed_next_fy": f"The books of {gstin} hold a late bill."})
@@ -59,7 +62,7 @@ def test_an_incomplete_year_is_refused_naming_the_months_outstanding(monkeypatch
         "GSTR-1 outstanding: 032026. GSTR-3B outstanding: 022026, 032026. The portal opens FORM GSTR-9 once every one of them is "
         "furnished (CGST Act s.44 with Rule 80(1))."])
     with pytest.raises(HTTPException) as e:
-        W.save_gstr9_working(W.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26"), USER)
+        W.save_gstr9_working(gst_workspace_requests.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26"), USER)
     assert e.value.status_code == 422
     assert "cannot be saved yet" in e.value.detail and "GSTR-1 outstanding: 032026." in e.value.detail
     assert "GSTR-3B outstanding: 022026, 032026." in e.value.detail and "saved" not in wired
@@ -67,7 +70,7 @@ def test_an_incomplete_year_is_refused_naming_the_months_outstanding(monkeypatch
 
 def test_a_complete_year_saves_the_servers_working_with_table_4n_as_its_headline(monkeypatch, wired):
     _working(monkeypatch, complete=True)
-    W.save_gstr9_working(W.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26"), USER)
+    W.save_gstr9_working(gst_workspace_requests.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26"), USER)
     saved = wired["saved"]
     assert wired["access"] == "c-1" and wired["asked_gstin"] is None, "the registration is the server's choice when none is named"
     assert (saved.client_id, saved.financial_year, saved.gstin) == ("c-1", "2025-26", "27AAACA1234A1ZK")
@@ -80,8 +83,8 @@ def test_a_complete_year_saves_the_servers_working_with_table_4n_as_its_headline
 def test_the_route_takes_no_computed_figure_only_the_cas_annual_ones_and_asks_who_may_compute():
     """POST-A-630: the draft's figures are still the server's own working; what a request may add is the CA's annual figures for
     the rows the monthly returns do not carry (6A1, Table 6B's split, 8C, 8H1), which the builder takes as inputs and checks."""
-    assert set(W.GSTR9FromWorkingIn.model_fields) == {"client_id", "financial_year", "gstin", "figures"}
-    assert set(W.GSTR9FiguresIn.model_fields) == {"refund_claimed", "refund_sanctioned", "refund_rejected", "refund_pending", "demand_confirmed", "demand_paid",
+    assert set(gst_workspace_requests.GSTR9FromWorkingIn.model_fields) == {"client_id", "financial_year", "gstin", "figures"}
+    assert set(gst_workspace_requests.GSTR9FiguresIn.model_fields) == {"refund_claimed", "refund_sanctioned", "refund_rejected", "refund_pending", "demand_confirmed", "demand_paid",
                                                      "demand_pending", "itc_inputs", "itc_capital_goods", "itc_input_services", "itc_availed_next_fy",
                                                   "itc_of_preceding_fy", "igst_imports_availed_next_fy", "late_fee_paid",
                                                   "itc_reversed_next_fy", "itc_of_year_availed_next_fy", "differential_tax_paid",
@@ -96,8 +99,8 @@ HEADS = {"igst_paise": 1_000_00, "cgst_paise": 2_000_00, "sgst_paise": 2_000_00,
 
 def test_figures_sent_are_built_into_the_draft_and_kept_on_it(monkeypatch, wired):
     _working(monkeypatch, complete=True)
-    figures = W.GSTR9FiguresIn(itc_of_preceding_fy=W.GSTR9HeadsIn(**HEADS), itc_availed_next_fy=W.GSTR9HeadsIn(cgst_paise=5))
-    W.save_gstr9_working(W.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26", figures=figures), USER)
+    figures = gst_workspace_requests.GSTR9FiguresIn(itc_of_preceding_fy=gst_workspace_requests.GSTR9HeadsIn(**HEADS), itc_availed_next_fy=gst_workspace_requests.GSTR9HeadsIn(cgst_paise=5))
+    W.save_gstr9_working(gst_workspace_requests.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26", figures=figures), USER)
     inputs = _working.inputs
     assert inputs.itc_of_preceding_fy == HEADS and inputs.itc_availed_next_fy["cgst_paise"] == 5
     assert inputs.itc_inputs is None and inputs.igst_imports_availed_next_fy is None, "a figure not sent is not stated, never nil"
@@ -107,7 +110,7 @@ def test_figures_sent_are_built_into_the_draft_and_kept_on_it(monkeypatch, wired
 def test_with_none_sent_the_drafts_own_figures_are_used(monkeypatch, wired):
     _working(monkeypatch, complete=True)
     wired["saved_figures"] = {"itc_inputs": HEADS}
-    W.save_gstr9_working(W.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26"), USER)
+    W.save_gstr9_working(gst_workspace_requests.GSTR9FromWorkingIn(client_id="c-1", financial_year="2025-26"), USER)
     assert _working.inputs.itc_inputs == HEADS and _working.inputs.itc_capital_goods is None
     assert wired["saved"].summary_json["ca_figures"] == {"itc_inputs": HEADS}
     # The draft read is the registration's the return is saved under.
@@ -128,20 +131,20 @@ def test_the_working_tab_reads_the_drafts_figures_with_no_body_to_send(monkeypat
 
 def test_the_working_says_where_its_figures_came_from(monkeypatch, wired):
     _working(monkeypatch, complete=False)
-    sent = W.compute_gstr9_with_figures(W.GSTR9WorkingIn(client_id="c-1", financial_year="2025-26",
-                                                         figures=W.GSTR9FiguresIn(itc_inputs=W.GSTR9HeadsIn(**HEADS))), USER)
+    sent = W.compute_gstr9_with_figures(gst_workspace_requests.GSTR9WorkingIn(client_id="c-1", financial_year="2025-26",
+                                                         figures=gst_workspace_requests.GSTR9FiguresIn(itc_inputs=gst_workspace_requests.GSTR9HeadsIn(**HEADS))), USER)
     assert sent["data"]["figures_from"] == "sent" and sent["data"]["figures"] == {"itc_inputs": HEADS}
-    none = W.compute_gstr9_with_figures(W.GSTR9WorkingIn(client_id="c-1", financial_year="2025-26"), USER)
+    none = W.compute_gstr9_with_figures(gst_workspace_requests.GSTR9WorkingIn(client_id="c-1", financial_year="2025-26"), USER)
     assert none["data"]["figures_from"] == "none" and none["data"]["figures"] == {} and _working.inputs.itc_inputs is None
     wired["saved_figures"] = {"itc_availed_next_fy": HEADS}
-    kept = W.compute_gstr9_with_figures(W.GSTR9WorkingIn(client_id="c-1", financial_year="2025-26"), USER)
+    kept = W.compute_gstr9_with_figures(gst_workspace_requests.GSTR9WorkingIn(client_id="c-1", financial_year="2025-26"), USER)
     assert kept["data"]["figures_from"] == "saved draft" and _working.inputs.itc_availed_next_fy == HEADS
 
 
 def test_a_negative_figure_is_refused_at_the_door():
     from pydantic import ValidationError
     with pytest.raises(ValidationError):
-        W.GSTR9HeadsIn(igst_paise=-1)
+        gst_workspace_requests.GSTR9HeadsIn(igst_paise=-1)
 
 
 def test_the_draft_figures_are_read_from_the_years_gstr9_row():

@@ -113,7 +113,7 @@ def _sum(lines: Iterable[Mapping[str, Any]], column: str) -> int:
 
 def nearest_rupee_delta(amount_paise: int) -> int:
     """What is ADDED to an amount to make it a whole rupee, half up: -49..+50 paise, nil when already whole. The invoice's round-off
-    (`routers/sales_invoices._round_off_paise`, which a test holds equal to this over every remainder)."""
+    (`services/sales_invoices/invoice_pricing._round_off_paise`, which a test holds equal to this over every remainder)."""
     remainder = amount_paise % 100
     if remainder == 0:
         return 0

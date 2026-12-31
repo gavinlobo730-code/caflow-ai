@@ -41,6 +41,7 @@ from fastapi import HTTPException, UploadFile
 from fastapi.testclient import TestClient
 
 from core import uploads as up
+from tests import seams
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MB = 1024 * 1024
@@ -444,7 +445,7 @@ def test_the_limiter_sits_inside_cors(app_client):
 def _upload_routes():
     found = []
     for path in sorted((API_ROOT / "routers").glob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        tree = ast.parse(seams.text(path))
         for fn in ast.walk(tree):
             if not isinstance(fn, ast.FunctionDef):
                 continue

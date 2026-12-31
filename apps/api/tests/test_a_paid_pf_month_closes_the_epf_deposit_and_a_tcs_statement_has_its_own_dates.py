@@ -15,6 +15,8 @@ from pathlib import Path
 import pytest
 
 import routers.payroll as payroll
+from models import payroll_requests
+from tests import seams
 import routers.tds_workspace as tw
 from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
@@ -100,11 +102,11 @@ def _obligation(month="2026-06", otype="EPF_DEPOSIT"):
 
 
 def _record(monkeypatch, db, **over):
-    monkeypatch.setattr(payroll, "_db", lambda: db)
-    monkeypatch.setattr(payroll, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     body = {"scheme": "epf", "wage_month": "2026-06", "status": "paid", "paid_on": "2026-07-10", "challan_number": "TRRN-1", "amount_paise": TOTAL}
     body.update(over)
-    return payroll.record_remittance(CLIENT, payroll.RemittanceIn(**body), USER)
+    return payroll.record_remittance(CLIENT, payroll_requests.RemittanceIn(**body), USER)
 
 
 def test_recording_the_payment_closes_its_month_and_no_other(world, monkeypatch):

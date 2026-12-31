@@ -281,11 +281,13 @@ def test_the_undo_ROUTE_runs_end_to_end_with_a_database(monkeypatch):
     at least once.
     """
     import routers.banking as banking_router
+    from services.banking import bank_scope
+    from tests import seams
     db = _db()
     _txn(db, debit=50000, category="Expense", account_id="acc-exp")
     svc.post(db, FIRM, "t1", actor_id="u1")
-    monkeypatch.setattr(banking_router, "_db", lambda: db)
-    monkeypatch.setattr(banking_router, "_assert_txn_scope", lambda *a, **k: None)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
+    monkeypatch.setattr(bank_scope, "_assert_txn_scope", lambda *a, **k: None)
 
     res = banking_router.undo_transaction(
         "t1", current_user={"firm_id": FIRM, "role": "Partner",

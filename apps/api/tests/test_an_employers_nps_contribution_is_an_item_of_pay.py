@@ -17,6 +17,8 @@ from fastapi import HTTPException
 from domain.payroll import annexure2, department_cost, employer_nps as N, register
 from domain.payroll import declarations as D
 from routers import payroll as P
+from services.payroll import contributions, run_builder, run_release, slip_engine, slip_gaps
+from tests import seams
 from routers import payroll_employer_nps as doors
 from services import employer_nps_service as service
 from services import payslip_pdf_service
@@ -71,7 +73,7 @@ def test_the_years_estimate_counts_what_was_paid_and_the_months_still_to_come(mo
 
 def _slip(emp_nps: dict, **over):
     emp = {**emp_nps, "name": "Asha", "basic_paise": 2 * LAKH, "da_percent": 0, "hra_percent": 0, "pf_applicable": False, "esi_applicable": False, "pt_applicable": False}
-    return P._compute_slip(emp, None, fy=FY, pt_month=10, **over)
+    return slip_engine._compute_slip(emp, None, fy=FY, pt_month=10, **over)
 
 
 def test_within_the_limit_it_moves_no_tax_and_no_take_home_pay():
@@ -91,25 +93,25 @@ def test_a_figure_the_employee_declared_changes_nothing_and_the_run_says_so():
     declared = D.Declaration(employee_id=EMP, fy=FY, regime="new", status="submitted",
                              items=[D.DeclarationItem(section=D.SECTION_80CCD2, amount_declared_paise=2 * LAKH)])
     assert _slip({"id": EMP}, declaration=declared)["tds_paise"] == _slip({"id": EMP})["tds_paise"]
-    said = P._employer_nps_gaps([{"employee_id": EMP}], {EMP: {"id": EMP, "name": "Asha"}}, OCT, FY, {EMP: declared})
+    said = slip_gaps._employer_nps_gaps([{"employee_id": EMP}], {EMP: {"id": EMP, "name": "Asha"}}, OCT, FY, {EMP: declared})
     assert len(said) == 1 and "none is recorded in payroll" in said[0] and "s.124(1)" in said[0]
-    both = P._employer_nps_gaps([{"employee_id": EMP, "nps_employer_paise": 1}], {EMP: {**_emp(rate=1000), "name": "Asha"}}, OCT, FY, {EMP: declared})
+    both = slip_gaps._employer_nps_gaps([{"employee_id": EMP, "nps_employer_paise": 1}], {EMP: {**_emp(rate=1000), "name": "Asha"}}, OCT, FY, {EMP: declared})
     assert len(both) == 1 and "not counted a second time" in both[0]
 
 
 def test_contributions_past_the_years_limit_are_named_and_not_worked():
     row = {"employee_id": EMP, "nps_employer_paise": 80_000_00, "pf_employer_paise": 24_000_00}
     asha = {**_emp(rate=4000, first="2026-04", already_paise=4_80_000_00), "name": "Asha"}
-    (said,) = P._employer_nps_gaps([row], {EMP: asha}, OCT, FY, {})
+    (said,) = slip_gaps._employer_nps_gaps([row], {EMP: asha}, OCT, FY, {})
     assert "₹12,48,000" in said and "₹7,50,000" in said and "s.17(1)(h)" in said, said
-    assert P._employer_nps_gaps([{**row, "nps_employer_paise": 0}], {EMP: {"id": EMP, "name": "Asha"}}, OCT, FY, {}) == []
+    assert slip_gaps._employer_nps_gaps([{**row, "nps_employer_paise": 0}], {EMP: {"id": EMP, "name": "Asha"}}, OCT, FY, {}) == []
 
 
 def test_it_counts_in_the_one_half_only_where_the_employers_provident_fund_does():
     parts = dict(basic_paise=40_000_00, da_paise=0, hra_paise=38_000_00, lta_paise=0, medical_paise=0, special_allowance_paise=0, other_allowances_paise=0,
                  own_wages_paise=0, own_excluded_paise=0, fy=FY, month=10)
     emp = {**_emp(rate=1000), "pf_applicable": True, "eps_eligible": True}
-    counted, left_out = (P._pf_wage(emp, parts, client_pf=P.ClientPf(c)) for c in (True, False))
+    counted, left_out = (contributions._pf_wage(emp, parts, client_pf=contributions.ClientPf(c)) for c in (True, False))
     # Rs 38,000 of HRA, the provident fund's Rs 3,000 and Rs 4,000 here are Rs 45,000 left out of Rs 85,000: Rs 2,500 past the half.
     assert (left_out.base.wages_paise, counted.base.wages_paise) == (40_000_00, 42_500_00)
 
@@ -121,12 +123,11 @@ def world(monkeypatch):
     from tests.e2e_harness import FakeDB, wire_e2e
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P, doors])
-    monkeypatch.setattr(P, "_db", lambda: db)
+    seams.put(monkeypatch, "payroll", "_db", lambda: db)
     monkeypatch.setattr(doors, "_db", lambda: db)
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(P, "income_tax_rate_gap", lambda fy: None)
-    for module in (P, doors):
-        monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "income_tax_rate_gap", lambda fy: None)
+    seams.put(monkeypatch, (P, doors), "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     monkeypatch.setattr(service.db_provider, "privileged_for", lambda _db: db)
     monkeypatch.setattr(service.db_provider, "service_db_or_503", lambda _what: db)
     db.logged = []
@@ -148,7 +149,7 @@ def _recorded(db, **over):
 
 
 def _run(db):
-    made = P.create_run(P.PayrollRunIn(client_id=CLIENT, month=OCT), current_user=USER)
+    made = P.create_run(run_builder.PayrollRunIn(client_id=CLIENT, month=OCT), current_user=USER)
     assert made["success"], made
     return db.rows("payroll_runs")[-1]
 
@@ -170,7 +171,7 @@ def test_the_run_keeps_it_on_the_payslip_and_the_books_owe_it(world):
 def test_a_record_made_or_changed_after_the_draft_is_said_at_the_release_until_it_is_recomputed(world):
     run = _run(world)
     _recorded(world)
-    said = [g for g in P._release_gaps(world, FIRM, run) if "NPS" in g]
+    said = [g for g in run_release._release_gaps(world, FIRM, run) if "NPS" in g]
     assert len(said) == 1 and "Asha, October 2026" in said[0] and "Recompute the run" in said[0]
 
 

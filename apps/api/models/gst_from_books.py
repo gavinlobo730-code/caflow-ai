@@ -1,7 +1,7 @@
 """The two from-books request shapes: build GSTR-1 or GSTR-3B from a client's books for one period and registration.
 
 Moved out of routers/gst.py (POST-A-619, 12-12-2026, IST) so the GST workspace's build-and-keep doors take the same
-shape without one router importing another for a model. routers/gst.py imports them back under the same names.
+shape without one router importing another for a model. `services/gst_from_books/` imports them under the same names.
 """
 from __future__ import annotations
 

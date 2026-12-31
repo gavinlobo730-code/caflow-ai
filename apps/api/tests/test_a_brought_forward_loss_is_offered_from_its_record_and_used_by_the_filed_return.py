@@ -25,6 +25,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.income_tax as it
+from models import income_tax_requests
+from tests import seams
 import routers.itr_workspace as itr
 from domain.income_tax import computation_workspace as workspace
 from services import bf_loss_service as svc
@@ -64,7 +66,7 @@ def loss(loss_id="L1", *, client=MINE, firm=FIRM, kind="business", ay="2024-25",
 
 
 def compute(fy="2025-26", *, business=20 * L, losses, client=MINE):
-    res = it.compute_itr(it.ComputeITRRequest(fy=fy, business_income_paise=business, brought_forward_losses=losses, client_id=client), USER)
+    res = it.compute_itr(income_tax_requests.ComputeITRRequest(fy=fy, business_income_paise=business, brought_forward_losses=losses, client_id=client), USER)
     return res["data"]["brought_forward"]
 
 
@@ -158,7 +160,7 @@ def test_another_clients_record_is_refused_even_when_the_caller_may_use_both_cli
     """A stale tab or a hand-made request: client B's loss id in client A's computation. The caller's scope covers both, so only the client
     on the request can tell."""
     loss(_id(1), client=OTHER, original=10 * L)
-    monkeypatch.setattr(it, "assert_client_access", lambda user, client_id: None)
+    seams.put(monkeypatch, "income_tax", "assert_client_access", lambda user, client_id: None)
     with pytest.raises(HTTPException) as e:
         compute(losses=[{"id": _id(1), "loss_type": "business", "amount_paise": 10 * L}], client=MINE)
     assert e.value.status_code == 404 and e.value.detail == "Loss record not found"
@@ -189,7 +191,7 @@ def test_a_fully_used_loss_the_screen_also_held_at_nothing_is_not_listed():
 
 def test_an_id_that_is_not_a_uuid_is_refused_by_the_model():
     with pytest.raises(ValueError):                      # pydantic's ValidationError is one
-        it.BroughtForwardLossInput(id="L1", loss_type="business", amount_paise=L)
+        income_tax_requests.BroughtForwardLossInput(id="L1", loss_type="business", amount_paise=L)
 
 
 # ───────────────────────────── FILING ─────────────────────────────

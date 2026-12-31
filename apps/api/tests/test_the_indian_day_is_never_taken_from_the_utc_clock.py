@@ -31,6 +31,7 @@ import pytest
 
 import core.ist_clock as ist_clock
 from tests import stores
+from tests import seams
 
 API = Path(__file__).resolve().parents[1]
 SKIP_TOP = {"tests", "migrations", "scripts", "venv", ".venv", "node_modules"}
@@ -236,7 +237,7 @@ def _production_files():
         rel = path.relative_to(API)
         if rel.parts[0] in SKIP_TOP:
             continue
-        yield rel.as_posix(), path.read_text(encoding="utf-8")
+        yield rel.as_posix(), seams.text(path)
 
 
 def _utc_helpers(files) -> frozenset:

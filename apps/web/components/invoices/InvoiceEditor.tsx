@@ -193,7 +193,7 @@ export function InvoiceEditor({
   const today = todayIstISO();
   const isEdit = !!existing;
   // Once an invoice is issued, the backend only accepts reference_no/notes/
-  // due_date/credit_days (+ per-line units) on PATCH (routers/sales_invoices.py
+  // due_date/credit_days (+ per-line units) on PATCH (services/sales_invoices
   // _SOFT_UPDATE_FIELDS) — customer, number, date, supply state and all line
   // amounts are frozen; a correction to those needs a Credit Note (CGST Act
   // §34). isLocked mirrors that here so the full-page editor opens for an

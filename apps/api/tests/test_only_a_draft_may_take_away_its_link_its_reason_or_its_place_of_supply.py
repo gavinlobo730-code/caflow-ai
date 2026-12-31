@@ -41,6 +41,7 @@ from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft,
 from models.invoices import InvoiceLineIn, SalesInvoiceIn, SalesInvoiceUpdateIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 from tests.production_types import ADDED_AFTER_THE_SNAPSHOT
+from tests import seams
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -253,7 +254,7 @@ def test_the_names_held_aside_are_put_back_for_a_draft_and_for_no_other_status()
 
 
 def _source_of(module, name):
-    text = Path(module.__file__).read_text(encoding="utf-8")
+    text = seams.text(module.__file__)
     return ast.get_source_segment(text, next(n for n in ast.parse(text).body if isinstance(n, ast.FunctionDef) and n.name == name))
 
 

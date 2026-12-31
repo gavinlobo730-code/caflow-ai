@@ -52,6 +52,8 @@ import pytest
 
 from domain.payroll import attendance as att
 import routers.payroll as pr
+from services.payroll import attendance_sheet
+from tests import seams
 from tests.payroll_create_path import create_path_source
 from tests import stores
 
@@ -217,7 +219,7 @@ ITS_ROWS = {"payroll_employees": [{"id": e, "firm_id": "f1", "client_id": CLIENT
 
 @pytest.fixture()
 def scoped(monkeypatch):
-    monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, "payroll", "assert_client_access", lambda *a, **k: None)
     yield
 
 
@@ -281,14 +283,14 @@ def test_a_finalised_month_refuses_new_attendance():
     under a posted run makes them stop explaining the output, and the ECR's NCP
     days stop agreeing with the attendance somebody can now read."""
     import inspect
-    src = inspect.getsource(pr.put_attendance)
+    src = inspect.getsource(attendance_sheet.put_attendance)
     assert "_attendance_is_locked" in src
     assert "status_code=409" in src
     # And the lock is the released pair the rest of the codebase already names
     # — the ECR, the ESIC return, Form 16, the 24Q and migration 323's RLS all
     # draw the line in the same place.
-    assert pr._PAYROLL_RELEASED == ("finalized", "paid")
-    assert "_PAYROLL_RELEASED" in inspect.getsource(pr._attendance_is_locked)
+    assert attendance_sheet._PAYROLL_RELEASED == ("finalized", "paid")
+    assert "_PAYROLL_RELEASED" in inspect.getsource(attendance_sheet._attendance_is_locked)
 
 
 def test_the_run_and_the_screen_read_attendance_the_same_way():
@@ -301,4 +303,4 @@ def test_the_run_and_the_screen_read_attendance_the_same_way():
     # into `_compute_and_store_slips` so `recompute` could call the same
     # computation, and this rule is about the PATH.
     assert "_attendance_for(" in create_path_source()
-    assert '.eq("firm_id", firm_id)' in inspect.getsource(pr._attendance_for)
+    assert '.eq("firm_id", firm_id)' in inspect.getsource(attendance_sheet._attendance_for)

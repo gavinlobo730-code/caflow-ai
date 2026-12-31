@@ -369,7 +369,7 @@ test("a grouped rate reaches the payload as the figure typed, and the preview ag
 test("a picked vendor with no state or GSTIN is NOT reported as 'pick a vendor'", () => {
   const p = supplySplitPreview("27", { state_code: null, gstin: null });
   assert.equal(p.basis, "vendor_state_unknown");
-  assert.equal(p.isInterstate, false); // what the server books: routers/purchase_bills.py
+  assert.equal(p.isInterstate, false); // what the server books: services/purchase_bills
   assert.doesNotMatch(p.caption, /Pick a vendor/);
   assert.match(p.caption, /no state or GSTIN recorded/);
   assert.match(p.caption, /CGST \+ SGST/);

@@ -13,7 +13,7 @@ from domain.accounting import draft_integrity
 from domain.currency.document_currency import DocumentCurrency, identity_currency
 from domain.gst.printed_figures import NotRounding, Printed, round_off, tax_as_printed
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
-from routers import purchase_bills
+from services.purchase_bills import bill_edits, bill_figures
 
 INR = identity_currency("2026-06-10")
 VENDOR = {"id": "v1", "client_id": "c1", "tds_applicable": False}
@@ -24,7 +24,7 @@ def _line(rate_paise=100100, qty=1, gst=5.0, **more):
 
 
 def _bill(lines, printed=None, *, interstate=False, dc=INR, **more):
-    return purchase_bills._compute_bill_lines_and_totals(lines, interstate, VENDOR, "2026-06-10", "f1", dc, printed=printed, **more)
+    return bill_figures._compute_bill_lines_and_totals(lines, interstate, VENDOR, "2026-06-10", "f1", dc, printed=printed, **more)
 
 
 # ── the tax ───────────────────────────────────────────────────────────────────
@@ -92,7 +92,7 @@ def test_a_foreign_bill_takes_none_of_it():
     dollars = DocumentCurrency(**{**INR.__dict__, "currency": "USD", "is_foreign": True}) if "is_foreign" in INR.__dict__ else None
     dollars = dollars or type("Dollars", (), {"currency": "USD"})()
     with pytest.raises(HTTPException) as said:
-        purchase_bills._as_the_bill_has_it([], {"total_paise": 100}, dollars, False)
+        bill_figures._as_the_bill_has_it([], {"total_paise": 100}, dollars, False)
     assert "for a bill in rupees" in said.value.detail
 
 
@@ -130,7 +130,7 @@ def test_the_models_take_the_figures_and_refuse_a_negative_one():
 
 def test_the_figures_are_not_changed_without_the_lines_they_are_checked_against():
     with pytest.raises(HTTPException) as said:
-        purchase_bills._reject_an_edit_the_bill_cannot_take("draft", {"printed": {"total_paise": 1}}, {})
+        bill_edits._reject_an_edit_the_bill_cannot_take("draft", {"printed": {"total_paise": 1}}, {})
     assert "send the lines with them" in said.value.detail
 
 

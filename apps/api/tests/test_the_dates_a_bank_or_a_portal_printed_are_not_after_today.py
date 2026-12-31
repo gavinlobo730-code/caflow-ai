@@ -21,14 +21,14 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
+import models.income_tax_requests
 import models.iso_date
 import routers.einvoice
 import routers.eway_bill
-import routers.income_tax
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn, PurchaseBillUpdateIn
 from routers.einvoice import RecordIRNRequest
 from routers.eway_bill import RecordEWBGeneratedRequest
-from routers.income_tax import AdvanceTaxInstallmentInput, ReinvestmentIn, SelfAssessmentChallanIn
+from models.income_tax_requests import AdvanceTaxInstallmentInput, ReinvestmentIn, SelfAssessmentChallanIn
 
 INDIA_TODAY = date(2026, 10, 9)
 TODAY = INDIA_TODAY.isoformat()
@@ -41,7 +41,7 @@ def _india_today_is_fixed(monkeypatch):
     """Every module that asks India's day gets the fixed one. A model that read the UTC clock or `date.today()` would not see it and these tests would fail. raising=False so the
     same file can be run against the code before this slice (the control for "fails without the change")."""
     # `models.iso_date` is the module that asks for a Form 15CA date, a shipping bill date and a no-PE declaration date (the eighteenth slice moved the question there from `models.invoices`).
-    for module in (routers.income_tax, routers.einvoice, routers.eway_bill, models.iso_date):
+    for module in (models.income_tax_requests, routers.einvoice, routers.eway_bill, models.iso_date):
         monkeypatch.setattr(module, "ist_today", lambda: INDIA_TODAY, raising=False)
 
 

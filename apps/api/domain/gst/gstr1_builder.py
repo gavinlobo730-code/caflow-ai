@@ -34,7 +34,7 @@ class InvoiceLine:
     description: str
     quantity: float
     #: Optional deliberately. Two feeders used to substitute a unit for an
-    #: unrecorded one — `gst_return_service` "OTH" and `routers/gst` "NOS" —
+    #: unrecorded one — `gst_return_service` "OTH" and `services/gst_from_books` "NOS" —
     #: which made `uqc.GAP_UQC_NOT_RECORDED` unreachable from either and, in
     #: the second, asserted the goods were counted in NUMBERS. Table 12 still
     #: files a code (see `_hsn_summary_and_gaps`); the substitution happens

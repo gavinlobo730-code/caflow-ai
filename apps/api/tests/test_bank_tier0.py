@@ -324,8 +324,9 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 @pytest.fixture
 def rules_db(monkeypatch):
     import routers.banking as banking_router
+    from tests import seams
     db = FakeDB()
-    monkeypatch.setattr(banking_router, "_db", lambda: db)
+    seams.put(monkeypatch, "banking", "_db", lambda: db)
     db.store.setdefault("bank_matching_rules", []).append(_rule(
         description_pattern="RAZORPAY", suggested_category="Sales Receipt",
         created_at="2026-01-01"))
