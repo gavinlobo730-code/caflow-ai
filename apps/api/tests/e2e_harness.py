@@ -25,6 +25,7 @@ import contextlib
 import functools
 import json
 import re
+import threading
 import uuid
 from types import SimpleNamespace
 from datetime import date, datetime, timezone
@@ -168,6 +169,11 @@ def _apply_generated(table: str, rows: list) -> None:
                 r[name] = fn(r)
             except (TypeError, ValueError):
                 r[name] = 0
+
+
+#: A statement and a function call are each one step to every other session: Postgres never lets two of them both find a unique key free, or a row still
+#: at the value both are asking about, and both write. Here the check and the write are two steps of Python, so two threads of a test could.
+_ONE_STATEMENT = threading.RLock()
 
 
 class _Result:
@@ -623,6 +629,10 @@ class _Query:
         return out
 
     def execute(self) -> _Result:
+        with _ONE_STATEMENT:
+            return self._run()
+
+    def _run(self) -> _Result:
         if self._op != "select":
             self.db.sent.append((self._op, self.table, self._payload))
         # A read leaves no trace of itself: a test that compares the whole store before and after sees only what was written.
@@ -892,7 +902,8 @@ class _Rpc:
         handler = getattr(self, f"_fn_{self.fn}", None)
         if handler is None:
             raise Exception(f"FakeDB: unsupported rpc {self.fn!r}")
-        return _Result(handler())
+        with _ONE_STATEMENT:
+            return _Result(handler())
 
     def _fn_increment_message_count(self) -> Optional[int]:
         """Migration 156: one more message in the conversation, and how many that makes."""
