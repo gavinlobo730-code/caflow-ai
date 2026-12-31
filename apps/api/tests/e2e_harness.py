@@ -2137,9 +2137,13 @@ class _Rpc:
 
         if single and len(by_bill) != 1:
             refuse(f"settle_payment_atomic: the payment names bill {single} and settles nothing against it")
-        if not foreign and int(payment.get("unallocated_paise") or 0) != int(payment.get("amount_paise") or 0) - sum(by_bill.values()):
-            refuse("settle_payment_atomic: the payment says a figure is left of it that its amount less its allocations is not "
-                   f"({payment.get('unallocated_paise')} paise are left of it and {int(payment.get('amount_paise') or 0) - sum(by_bill.values())} are)")
+        discount = int(payment.get("discount_paise") or 0)
+        left = int(payment.get("amount_paise") or 0) + discount - sum(by_bill.values())
+        if not foreign and int(payment.get("unallocated_paise") or 0) != left:
+            refuse("settle_payment_atomic: the payment says a figure is left of it that its amount and discount less its allocations is not "
+                   f"({payment.get('unallocated_paise')} paise are left of it and {left} are)")
+        if discount and (foreign or int(payment.get("unallocated_paise") or 0)):
+            refuse("settle_payment_atomic: a discount received is taken on rupee bills it settles in full")
 
         if foreign and isinstance(fx, dict):
             if fx_delta != 0:

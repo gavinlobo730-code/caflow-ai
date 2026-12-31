@@ -157,6 +157,27 @@ def test_a_discount_must_be_applied_to_the_bills_in_full(monkeypatch):
     assert out["discount_paise"] == 3_000 and out["unallocated_paise"] == 0
 
 
+def test_a_payment_that_takes_a_discount_is_recorded_by_the_database_function(monkeypatch):
+    """The test above hands the service no database, so it never met the function that records a payment, and that function refused every
+    discount (POST-A-979). `test_1014_..._pg` asks the real one; this asks the route."""
+    import routers.purchase_payments as route
+    from models.invoices import PurchasePaymentIn
+    from tests.e2e_harness import FakeDB, account_balance, coa_id, seed_standard_coa, wire_e2e
+    db = FakeDB()
+    wire_e2e(monkeypatch, db, [route])
+    seed_standard_coa(db, FIRM, CLIENT)
+    db.seed("chart_of_accounts", {"firm_id": FIRM, "client_id": CLIENT, "account_code": "4111", "account_name": "Discount Received", "account_type": "Revenue", "is_active": True})
+    db.seed("clients", {"id": CLIENT, "firm_id": FIRM})
+    db.seed("vendors", {"id": "v", "firm_id": FIRM, "client_id": CLIENT, "name": "Shree Steels", "is_active": True})
+    db.seed("purchase_bills", {"id": "b", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": "v", "bill_no": "B-1", "status": "received", "total_paise": 100_000, "net_payable_paise": 100_000})
+    route.create_purchase_payment(PurchasePaymentIn(client_id=CLIENT, vendor_id="v", payment_date="2026-04-05", amount_paise=97_000, discount_paise=3_000,
+                                                    allocations=[{"purchase_bill_id": "b", "allocated_paise": 100_000}]),
+                                  {"id": "u", "auth_user_id": "u", "firm_id": FIRM, "role": "Partner", "email": "p@f.in"})
+    [paid], [bill] = db.rows("purchase_payments"), db.rows("purchase_bills")
+    assert (paid["discount_paise"], paid["unallocated_paise"], bill["paid_paise"], bill["status"]) == (3_000, 0, 100_000, "paid")
+    assert (account_balance(db, coa_id(db, FIRM, "ap")), account_balance(db, coa_id(db, FIRM, "bank"))) == (100_000, -97_000)
+
+
 def test_a_discount_is_refused_on_a_payment_that_names_no_bills_and_on_a_foreign_one(monkeypatch):
     from services import purchase_payment_service as P
     with pytest.raises(HTTPException) as e:
