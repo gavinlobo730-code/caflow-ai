@@ -44,8 +44,8 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
-import type { ApiEnvelope, Asset } from "@/components/fixed-assets/fixedAssetsShared";
-import { assetLifecycle, fmt, grossOf, refusalMessage, standsAt, valueSaid } from "@/components/fixed-assets/fixedAssetsShared";
+import type { ApiEnvelope, Asset, AssetCategory } from "@/components/fixed-assets/fixedAssetsShared";
+import { assetCategoriesOf, assetLifecycle, fmt, grossOf, refusalMessage, scheduleIINote, standsAt, valueSaid } from "@/components/fixed-assets/fixedAssetsShared";
 import { ListSearch, NoMatchRow, SortTh } from "@/components/ui/list-tools";
 import { useList } from "@/lib/table/useList";
 import type { Body } from "@/lib/api/contract";
@@ -83,51 +83,6 @@ const TABS: { id: FATab; label: string }[] = [
   { id: "verification", label: "Physical Verification" },
   { id: "reports",     label: "Reports" },
 ];
-
-// Companies Act 2013, Schedule II Part C — the categories and the useful LIVES
-// the statute prescribes, served by GET /api/fixed-assets/categories and never
-// held here.
-//
-// This page used to carry its own CATEGORIES list and its own WDV_RATES table.
-// The backend carried an identical pair, and both were wrong in the same way:
-// they were mostly INCOME TAX ACT block rates under a "Companies Act 2013 Sch
-// II" label, with the correct ten-year figure sitting against Vehicles, which
-// Schedule II gives eight years. Two copies of a statutory table is how that
-// survives — so there is one now, in apps/api, and this is its shape.
-interface ScheduleIIClass {
-  label: string;
-  /** null where Schedule II prescribes no life (intangibles, "Other", land). */
-  useful_life_years: number | null;
-  /** Derived from the life: R = 1 − (residual/cost)^(1/n). null where there is none. */
-  wdv_rate_percent: number | null;
-}
-
-interface AssetCategory {
-  category: string;
-  depreciable: boolean;
-  residual_value_cap_percent: number;
-  classes: ScheduleIIClass[];
-}
-
-/** What the create form says under the rate (or life) field. It repeats the
- *  class the backend served back to the CA — the life, the rate derived from
- *  it, and the residual cap it came from — and says plainly where Schedule II
- *  prescribes nothing. It computes no rate of its own. */
-function scheduleIINote(cat: AssetCategory | undefined, cls: ScheduleIIClass | undefined, method: "WDV" | "SL"): string {
-  if (!cat || !cls) return "Companies Act 2013, Schedule II Part C.";
-  if (!cat.depreciable) {
-    return `${cat.category} is not depreciated (AS 10 paragraph 60) — Schedule II lists no useful life for it.`;
-  }
-  if (cls.useful_life_years == null) {
-    return `Schedule II prescribes no useful life for ${cat.category}, so there is no rate to pre-fill — `
-      + `record the ${method === "WDV" ? "rate" : "life"} the CA has determined. `
-      + `Intangibles are amortised under AS 26 / Ind AS 38.`;
-  }
-  return `Schedule II Part C: ${cls.label} — ${cls.useful_life_years} years, which is `
-    + `${cls.wdv_rate_percent}% on the written-down value at the `
-    + `${cat.residual_value_cap_percent}% residual cap. Change it where the CA has `
-    + `determined a different life.`;
-}
 
 // ── Main Page ──────────────────────────────────────────────────────────────
 
@@ -739,11 +694,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
     try {
       const j = await request<ApiEnvelope<AssetCategory[]>>(`/api/fixed-assets/categories?client_id=${clientId}`);
       if (!j.success) throw new Error(refusalMessage(j, "Failed to load categories"));
-      // A category without its list of classes keeps its place with none, and a payload that is not a list is no categories
-      // (POST-A-149): the class picker reads `selected.classes.length`.
-      const cats: AssetCategory[] = arrayOrEmpty<AssetCategory>(j.data)
-        .filter((c) => c !== null && typeof c === "object")
-        .map((c) => ({ ...c, classes: arrayOrEmpty(c.classes) }));
+      const cats = assetCategoriesOf(j.data);
       setCategories(cats);
       setCatsFailed(cats.length === 0);
       if (cats.length) applyClass(cats, cats[0].category, 0);

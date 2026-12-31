@@ -27,7 +27,7 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
-from domain.fixed_assets import cwip as cwip_domain
+from domain.fixed_assets import cwip as cwip_domain, schedule_ii
 from services.fixed_asset_accumulated_ledger import birth_pointer_fields
 
 _logger = logging.getLogger("caflow.cwip")
@@ -305,7 +305,7 @@ def capitalise(db, *, firm_id: str, client_id: str, cwip_id: str,
                put_to_use_date: str, asset_name: Optional[str] = None,
                asset_category: Optional[str] = None,
                useful_life_years: Optional[int] = None,
-               depreciation_method: Optional[str] = None,
+               depreciation_method: str = "WDV", wdv_rate_percent: Optional[float] = None,
                actor_id: Optional[str] = None, journal=None) -> dict:
     """The project becomes a fixed asset, and depreciation starts.
 
@@ -340,6 +340,15 @@ def capitalise(db, *, firm_id: str, client_id: str, cwip_id: str,
             "Nothing has been spent on this project, so there is no cost to "
             "capitalise. An asset with no cost is not an asset.")}
 
+    # What kind of asset it is and how it depreciates are the register's own columns and neither may be empty: the project's screen has never asked for
+    # a category, so every capitalisation from it was refused by the database (POST-A-977).
+    category = (asset_category or project.get("asset_category") or "").strip()
+    if not category:
+        return {"ok": False, "refusal": "Choose what kind of asset this is. Its Schedule II life and rate follow from it."}
+    rate, life, no_basis = schedule_ii.depreciation_basis(category, depreciation_method, wdv_rate_percent, useful_life_years)
+    if no_basis:
+        return {"ok": False, "refusal": no_basis}
+
     # THE ASSET'S OWN DATES. `put_to_use_date` is when it became available for
     # use and is what AS-10 paragraph 20 starts depreciation from;
     # `purchase_date` is the same date rather than the project's start, because
@@ -361,18 +370,19 @@ def capitalise(db, *, firm_id: str, client_id: str, cwip_id: str,
         "firm_id": firm_id,
         "client_id": client_id,
         "asset_name": asset_name or project.get("project_name"),
-        "asset_category": asset_category or project.get("asset_category"),
+        "asset_category": category,
         "purchase_date": put_to_use_date,
         "put_to_use_date": put_to_use_date,
         "purchase_cost_paise": cost,
         "current_wdv_paise": cost,
         "accumulated_depreciation_paise": 0,
-        "useful_life_years": useful_life_years,
+        "useful_life_years": life,
         "depreciation_method": depreciation_method,
+        "wdv_rate_percent": float(rate) if rate is not None else None,
         "notes": f"Capitalised from {project.get('project_name') or 'work-in-progress'}",
         # POST-A-345. An asset capitalised into the intangible line is born pointing at its own accumulated ledger, by the same
         # predicate the register's create form asks; the key is absent for every other asset.
-        **birth_pointer_fields(db, firm_id, client_id, asset_category or project.get("asset_category")),
+        **birth_pointer_fields(db, firm_id, client_id, category),
     }).execute().data or []
     asset = asset_rows[0] if asset_rows else {}
 

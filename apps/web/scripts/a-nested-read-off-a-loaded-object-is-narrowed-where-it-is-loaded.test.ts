@@ -119,11 +119,17 @@ test("the capital-gains exemption working needs its three lists", () => {
 });
 
 test("a fixed-asset category with no classes keeps its place with an empty list, and a payload that is not a list is no categories", () => {
-  const src = read("components/fixed-assets/FixedAssetsWorkspace.tsx");
-  assert.match(src, /arrayOrEmpty<AssetCategory>\(\s*j\.data\s*\)/);
-  assert.match(src, /classes:\s*arrayOrEmpty\(\s*c\.classes\s*\)/);
-  const at = src.indexOf("/api/fixed-assets/categories");
-  assert.ok(at > 0 && !/j\.data \?\? \[\]/.test(src.slice(at, at + 900)), "`j.data ?? []` passes a truthy non-list straight through");
+  const shared = read("components/fixed-assets/fixedAssetsShared.tsx");
+  assert.match(shared, /arrayOrEmpty<AssetCategory>\(\s*data\s*\)/);
+  assert.match(shared, /classes:\s*arrayOrEmpty\(\s*c\.classes\s*\)/);
+  // The two screens that read the categories: the Add asset form, and a finished project becoming an asset (POST-A-977).
+  for (const screen of ["components/fixed-assets/FixedAssetsWorkspace.tsx", "components/fixed-assets/CapitaliseProject.tsx"]) {
+    const src = read(screen);
+    const at = src.indexOf("/api/fixed-assets/categories");
+    assert.ok(at > 0, `${screen} no longer reads the categories`);
+    assert.match(src.slice(at, at + 900), /assetCategoriesOf\(\s*j\.data\s*\)/, `${screen} does not read them through the one reader`);
+    assert.ok(!/j\.data \?\? \[\]/.test(src.slice(at, at + 900)), "`j.data ?? []` passes a truthy non-list straight through");
+  }
 });
 
 test("the statement preview needs its balance check", () => {

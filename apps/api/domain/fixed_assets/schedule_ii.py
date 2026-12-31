@@ -26,7 +26,7 @@ WHAT IT IS AND IS NOT
 from __future__ import annotations
 
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Optional
+from typing import Any, Optional
 
 
 # Schedule II, Part A, paragraph 3(i), as substituted by G.S.R. 627(E) of
@@ -152,3 +152,16 @@ def no_statutory_basis(category: str, method: str) -> str:
         f"under AS 26 / Ind AS 38 (Schedule II Part A), which is a judgement the CA makes, "
         f"not a figure this table can supply."
     )
+
+
+def depreciation_basis(category: str, method: str, rate, life: Optional[int]) -> tuple[Any, Optional[int], str]:
+    """(the WDV rate, the useful life, why not) for a new asset: what the CA recorded, else the category's Schedule II default, else a refusal.
+
+    One answer for the doors that put an asset in the register, the Add asset form's and a finished project's (POST-A-977): Schedule II lets a CA
+    use another life, which is then disclosed, and prescribes none for an intangible or an unlisted asset, where nothing is assumed."""
+    default = default_class(category)
+    rate = rate if rate is not None else default["wdv_rate_percent"]
+    life = life or default["useful_life_years"]
+    if category not in NOT_DEPRECIABLE and ((method == "WDV" and rate is None) or (method == "SL" and not life)):
+        return rate, life, no_statutory_basis(category, method)
+    return rate, life, ""
