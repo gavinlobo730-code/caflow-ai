@@ -103,8 +103,8 @@ def test_an_empty_statement_cannot_be_approved():
 
 
 def test_a_return_whose_quarter_has_not_ended_cannot_be_approved():
-    # Q4 of FY2026-27 runs Jan-Mar 2027 — well after "today" in this test run.
-    rid = answer(create_return, _computed(quarter="Q4", financial_year="2026-27"),
+    # A quarter that has not ended whenever this runs.
+    rid = answer(create_return, _computed(quarter="Q4", financial_year="2090-91"),
                         PARTNER)["data"]["id"]
 
     result = _approve(rid)
@@ -115,7 +115,7 @@ def test_a_return_whose_quarter_has_not_ended_cannot_be_approved():
 
 
 def test_filing_is_gated_too_not_only_ca_approved():
-    rid = answer(create_return, _computed(quarter="Q4", financial_year="2026-27"),
+    rid = answer(create_return, _computed(quarter="Q4", financial_year="2090-91"),
                         PARTNER)["data"]["id"]
 
     result = _approve(rid, status="filed", prn="123456789012345")

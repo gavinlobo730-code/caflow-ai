@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import routers.income_tax as it_router
 from models.income_tax_requests import ComputeITRRequest
-from domain.income_tax.statutory_rates import current_fy, RATES_BY_FY
+from domain.income_tax.statutory_rates import LATEST_VERIFIED_FY, RATES_BY_FY, current_fy
 
 CALLER = {"firm_id": "firm-1", "id": "u1"}
 
@@ -33,9 +33,20 @@ def _compute(**overrides):
     return it_router.compute_itr(ComputeITRRequest(**payload), CALLER)
 
 
-def test_omitted_fy_defaults_to_current_fy():
+def test_omitted_fy_defaults_to_current_fy(monkeypatch):
+    for module in ("domain.income_tax.statutory_rates", "domain.income_tax.itr_engine"):
+        monkeypatch.setattr(f"{module}.current_fy", lambda: LATEST_VERIFIED_FY)
     result = _compute()
-    assert result["data"]["fy"] == current_fy()
+    assert (result["data"]["fy"], result["data"]["rates_verified"]) == (LATEST_VERIFIED_FY, True)
+
+
+def test_an_omitted_year_the_registry_does_not_hold_yet_is_said_and_never_called_checked(monkeypatch):
+    """1 April of a year whose Finance Act has not been entered: the rates used are last year's, and the answer says so as it does when the year is named."""
+    for module in ("domain.income_tax.statutory_rates", "domain.income_tax.itr_engine"):
+        monkeypatch.setattr(f"{module}.current_fy", lambda: "2041-42")
+    omitted, named = _compute()["data"], _compute(fy="2041-42")["data"]
+    assert (omitted["fy"], omitted["rates_verified"]) == (named["fy"], named["rates_verified"]) == (LATEST_VERIFIED_FY, False)
+    assert omitted["warnings"] == named["warnings"] and any("2041-42" in w for w in omitted["warnings"])
 
 
 def test_explicit_previous_fy_is_respected():

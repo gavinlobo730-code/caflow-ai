@@ -180,8 +180,14 @@ def test_no_slab_table_is_labelled_with_an_unverified_forward_year():
         "the slab table is not headed with the year the registry verified"
     assert RATES_BY_FY[LATEST_VERIFIED_FY].verified
 
-    # A year the registry has not held at all is never named as one it has.
-    assert "FY 2027-28" not in prompt and "AY 2028-29" not in prompt
+    # A year the registry has not held at all is never named as one it has: before 1 April 2027 it is not named, and from that day only where the
+    # prompt says that its rates are not held, or in the heading of the line that says it.
+    assert "AY 2028-29" not in prompt
+    lines = [ln for ln in prompt.splitlines() if ln.strip()]
+    for ln, after in zip(lines, [*lines[1:], ""], strict=True):
+        if "FY 2027-28" in ln:
+            says = after if ln.startswith("TDS, FY 2027-28") else ln
+            assert "FY 2027-28" in says and ("No rates are held" in says or "are not held" in says), ln[:160]
 
     # The current year is named WITH what the registry says about it.
     for gap in (fy_rate_gap(current_fy()), section_rates.fy_rate_gap(current_fy())):
