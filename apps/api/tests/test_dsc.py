@@ -22,7 +22,7 @@ from routers.dsc import (
     create_dsc, list_dsc, update_dsc, renew_dsc, delete_dsc,
     DSCCreate, DSCUpdate, DSCRenew,
 )
-from repositories.dsc_repository import _MOCK_DSC
+from tests import stores
 
 FIRM_A = "firm-aaaa-0001"
 FIRM_B = "firm-bbbb-0002"
@@ -48,7 +48,7 @@ USER_MANAGER_B = {
 
 
 def _clear():
-    _MOCK_DSC.clear()
+    stores.DSC_RECORDS.clear()
 
 
 def _valid_body(**overrides):

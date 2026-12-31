@@ -6,12 +6,15 @@ Covers: archive, restore, soft-delete, is_test filtering,
 import pytest
 from fastapi import HTTPException
 from unittest.mock import patch
+from tests import stores
 
 FIRM_A = "firm-aaa"
+ITS_CLIENTS = {FIRM_A: ["c-active", "c-archived"]}
+ITS_MEMBERS = {FIRM_A: ["u1", "u2"]}
 FIRM_B = "firm-bbb"
 
-USER_PARTNER_A = {"auth_user_id": "u1", "firm_id": FIRM_A, "role": "Partner"}
-USER_MANAGER_A = {"auth_user_id": "u2", "firm_id": FIRM_A, "role": "Manager"}
+USER_PARTNER_A = {"id": "u1", "auth_user_id": "u1", "firm_id": FIRM_A, "role": "Partner"}
+USER_MANAGER_A = {"id": "u2", "auth_user_id": "u2", "firm_id": FIRM_A, "role": "Manager"}
 
 ACTIVE_CLIENT = {
     "id": "c-active", "firm_id": FIRM_A, "client_name": "Active Corp",
@@ -263,10 +266,10 @@ class TestIsTestFiltering:
         )
 
 
-# ── Repository mock-mode soft delete ─────────────────────────────────────────
+# ── Repository soft delete ─────────────────────────────────────────
 
-class TestRepositorySoftDeleteMockMode:
-    """Verify mock-mode soft_delete actually sets deleted_at and hides the row."""
+class TestRepositorySoftDelete:
+    """Verify soft_delete actually sets deleted_at and hides the row."""
 
     def test_soft_delete_sets_deleted_at(self):
         from repositories.client_repository import ClientRepository
@@ -278,10 +281,9 @@ class TestRepositorySoftDeleteMockMode:
         index = {"c-temp": client}
         clients_list = [client]
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.CLIENT_INDEX", index), \
-             patch("repositories.client_repository.MOCK_CLIENTS", clients_list):
-            result = repo.soft_delete("c-temp")
+        with stores.CLIENTS.holding(index), \
+             stores.CLIENTS_ROWS.holding(clients_list):
+            result = repo.soft_delete("c-temp", firm_id=FIRM_A)
 
         assert result is True
         assert client["deleted_at"] is not None
@@ -295,9 +297,8 @@ class TestRepositorySoftDeleteMockMode:
         }
         index = {"c-gone": client}
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.CLIENT_INDEX", index):
-            result = repo.find_by_id("c-gone")
+        with stores.CLIENTS.holding(index):
+            result = repo.find_by_id("c-gone", firm_id=FIRM_A)
 
         assert result is None
 
@@ -306,9 +307,8 @@ class TestRepositorySoftDeleteMockMode:
         repo = ClientRepository()
         clients_list = [ACTIVE_CLIENT, DELETED_CLIENT]
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.MOCK_CLIENTS", clients_list):
-            results = repo.find_all()
+        with stores.CLIENTS_ROWS.holding(clients_list):
+            results = repo.find_all(firm_id=FIRM_A)
 
         ids = [c["id"] for c in results]
         assert "c-active" in ids
@@ -319,9 +319,8 @@ class TestRepositorySoftDeleteMockMode:
         repo = ClientRepository()
         clients_list = [ACTIVE_CLIENT, ARCHIVED_CLIENT]
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.MOCK_CLIENTS", clients_list):
-            results = repo.find_all(include_archived=False)
+        with stores.CLIENTS_ROWS.holding(clients_list):
+            results = repo.find_all(firm_id=FIRM_A, include_archived=False)
 
         ids = [c["id"] for c in results]
         assert "c-active" in ids
@@ -332,9 +331,8 @@ class TestRepositorySoftDeleteMockMode:
         repo = ClientRepository()
         clients_list = [ACTIVE_CLIENT, ARCHIVED_CLIENT]
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.MOCK_CLIENTS", clients_list):
-            results = repo.find_all(include_archived=True)
+        with stores.CLIENTS_ROWS.holding(clients_list):
+            results = repo.find_all(firm_id=FIRM_A, include_archived=True)
 
         ids = [c["id"] for c in results]
         assert "c-active" in ids
@@ -345,9 +343,8 @@ class TestRepositorySoftDeleteMockMode:
         repo = ClientRepository()
         clients_list = [ACTIVE_CLIENT, TEST_CLIENT]
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.MOCK_CLIENTS", clients_list):
-            results = repo.find_all(include_test=False)
+        with stores.CLIENTS_ROWS.holding(clients_list):
+            results = repo.find_all(firm_id=FIRM_A, include_test=False)
 
         ids = [c["id"] for c in results]
         assert "c-active" in ids
@@ -370,9 +367,8 @@ class TestArchiveRestoreMirrorConsistency:
         }
         index = {"c-rt": client}
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.CLIENT_INDEX", index):
-            archived = repo.archive("c-rt", actor_id="u1")
+        with stores.CLIENTS.holding(index):
+            archived = repo.archive("c-rt", firm_id=FIRM_A, actor_id="u1")
             # Canonical + mirror both reflect archived state.
             assert archived["status"] == "archived"
             assert archived["is_archived"] is True
@@ -381,7 +377,7 @@ class TestArchiveRestoreMirrorConsistency:
             assert client["status"] == "archived"
             assert client["is_archived"] is True
 
-            restored = repo.restore("c-rt", actor_id="u1")
+            restored = repo.restore("c-rt", firm_id=FIRM_A, actor_id="u1")
             # Canonical + mirror both reflect active state again.
             assert restored["status"] == "active"
             assert restored["is_archived"] is False
@@ -400,10 +396,9 @@ class TestArchiveRestoreMirrorConsistency:
         }
         index = {"c-actor": client}
 
-        with patch("repositories.client_repository._USE_MOCK", True), \
-             patch("repositories.client_repository.CLIENT_INDEX", index):
+        with stores.CLIENTS.holding(index):
             # Must accept actor_id for audit symmetry without raising.
-            result = repo.restore("c-actor", actor_id="u-auditor")
+            result = repo.restore("c-actor", firm_id=FIRM_A, actor_id="u-auditor")
         assert result is not None
         assert result["status"] == "active"
         assert result["is_archived"] is False
@@ -528,7 +523,7 @@ class TestDeleteBlockerLogic:
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
              patch("routers.clients._document_count") as doc, \
-             patch("routers.engagement_letters._MOCK_ENGAGEMENTS", [active_letter]):
+             stores.ENGAGEMENTS.holding([active_letter]):
             cr.find_all.return_value = []
             tk.find_all.return_value = []
             doc.return_value = 0
@@ -546,7 +541,7 @@ class TestDeleteBlockerLogic:
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
              patch("routers.clients._document_count") as doc, \
-             patch("routers.engagement_letters._MOCK_ENGAGEMENTS", [rejected_letter]):
+             stores.ENGAGEMENTS.holding([rejected_letter]):
             cr.find_all.return_value = []
             tk.find_all.return_value = []
             doc.return_value = 0
@@ -563,7 +558,7 @@ class TestDeleteBlockerLogic:
         with patch("routers.clients.compliance_records_repo") as cr, \
              patch("routers.clients.task_repo") as tk, \
              patch("routers.clients._document_count") as doc, \
-             patch("routers.engagement_letters._MOCK_ENGAGEMENTS", [other_firm_letter]):
+             stores.ENGAGEMENTS.holding([other_firm_letter]):
             cr.find_all.return_value = []
             tk.find_all.return_value = []
             doc.return_value = 0

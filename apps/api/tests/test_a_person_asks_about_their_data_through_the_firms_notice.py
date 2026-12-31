@@ -44,15 +44,11 @@ AFTER = date(2027, 6, 1)
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
-    for rows in D._MOCK.values():
-        rows.clear()
     events = []
     monkeypatch.setattr(D, "log_event", lambda *a, **k: events.append((a, k)))
     monkeypatch.setattr(S, "log_event", lambda *a, **k: events.append((a, k)))
     monkeypatch.setattr(D, "assert_client_access", lambda user, cid, **k: None)
     yield events
-    for rows in D._MOCK.values():
-        rows.clear()
 
 
 def _today(monkeypatch, day: date) -> None:

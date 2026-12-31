@@ -32,7 +32,6 @@ the refusals are the domain service's; the gates are `resolve_currency_policy`'s
 the period lock is `period_validation_service`'s.
 """
 import logging
-import os
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
@@ -45,7 +44,6 @@ from models.common import api_response
 from services.audit_service import log_event
 
 _logger = logging.getLogger("caflow.fx_revaluation")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 router = APIRouter(prefix="/api/fx-revaluation", tags=["fx-revaluation"])
 
@@ -106,11 +104,6 @@ def preview_revaluation(
     if not isinstance(rates, dict):
         raise HTTPException(status_code=422,
                             detail="closing_rates must be an object of {currency: rate}.")
-
-    if _USE_MOCK:
-        return api_response(True, {"active": False, "refusal": _NOT_ACTIVE,
-                                   "period_end": period_end, "rows": [],
-                                   "currencies": [], "rate_gaps": [], "would_post": 0})
 
     db, firm_id, policy = _db_and_policy(current_user, client_id)
     if not policy.active:
@@ -177,9 +170,6 @@ def run_revaluation(
             detail=("closing_rates is required — AS 11 retranslates at the "
                     "closing rate, and a rate nobody recorded cannot be "
                     "guessed. Run the preview to see which currencies need one."))
-
-    if _USE_MOCK:
-        raise HTTPException(status_code=409, detail=_NOT_ACTIVE)
 
     db, firm_id, policy = _db_and_policy(current_user, client_id)
     if not policy.active:

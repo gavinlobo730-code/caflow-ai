@@ -19,6 +19,7 @@ from fastapi import HTTPException
 
 import routers.year_end as ye
 import routers.year_end_reviews as yer
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -45,7 +46,7 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_store():
-    ye._MOCK_ENGAGEMENTS.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
 
 
 def _seed(engagement_id, client_id, status, firm_id=FIRM, **extra):
@@ -53,7 +54,7 @@ def _seed(engagement_id, client_id, status, firm_id=FIRM, **extra):
         "id": engagement_id, "firm_id": firm_id, "client_id": client_id,
         "financial_year": "2024-25", "status": status, **extra,
     }
-    ye._MOCK_ENGAGEMENTS[engagement_id] = row
+    stores.YEAR_END_ENGAGEMENTS[engagement_id] = row
     return row
 
 
@@ -67,7 +68,7 @@ def test_submitting_a_hidden_clients_engagement_is_refused(deny):
         yer.submit_for_review("E-THEIRS", yer.ReviewActionIn(),
                                current_user=EXEC_USER)
     assert exc.value.status_code == 404
-    assert ye._MOCK_ENGAGEMENTS["E-THEIRS"]["status"] == "draft"
+    assert stores.YEAR_END_ENGAGEMENTS["E-THEIRS"]["status"] == "draft"
 
 
 def test_submitting_an_own_clients_engagement_is_allowed(deny):
@@ -87,7 +88,7 @@ def test_approving_a_hidden_clients_engagement_is_refused(deny):
         yer.approve_review("E-THEIRS", yer.ReviewActionIn(),
                             current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert ye._MOCK_ENGAGEMENTS["E-THEIRS"]["status"] == "in_review"
+    assert stores.YEAR_END_ENGAGEMENTS["E-THEIRS"]["status"] == "in_review"
 
 
 def test_approving_an_own_clients_engagement_is_allowed(deny):
@@ -107,7 +108,7 @@ def test_requesting_revision_on_a_hidden_clients_engagement_is_refused(deny):
         yer.request_revision("E-THEIRS", yer.ReviewActionIn(),
                               current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert ye._MOCK_ENGAGEMENTS["E-THEIRS"]["status"] == "in_review"
+    assert stores.YEAR_END_ENGAGEMENTS["E-THEIRS"]["status"] == "in_review"
 
 
 def test_requesting_revision_on_an_own_clients_engagement_is_allowed(deny):
@@ -127,7 +128,7 @@ def test_final_approving_a_hidden_clients_engagement_is_refused(deny):
         yer.final_approve("E-THEIRS", yer.ReviewActionIn(),
                            current_user=PARTNER_USER)
     assert exc.value.status_code == 404
-    assert ye._MOCK_ENGAGEMENTS["E-THEIRS"]["status"] == "approved"
+    assert stores.YEAR_END_ENGAGEMENTS["E-THEIRS"]["status"] == "approved"
 
 
 def test_final_approving_an_own_clients_engagement_is_allowed(deny, monkeypatch):

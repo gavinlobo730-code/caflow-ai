@@ -47,6 +47,9 @@ from services import workflow_service as starters
 from tests.e2e_harness import FakeDB
 
 FIRM, CLIENT = "firm-cap-1", "client-cap-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u-old", "u-new", "u2"]}
+ITS_ROWS = {"users": [{"id": u, "firm_id": FIRM} for u in ("u-old", "u-new", "u2")]}
 PARTNER = {"id": "u-ptr", "firm_id": FIRM, "role": "Partner", "email": "p@f.in", "auth_user_id": "a-ptr"}
 MONDAY = date(2026, 9, 28)
 

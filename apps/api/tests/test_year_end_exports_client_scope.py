@@ -23,9 +23,11 @@ from fastapi import HTTPException
 import routers.year_end as ye
 import routers.year_end_exports as yee
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_CLIENTS = {FIRM: [MINE]}
 EXEC_USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Executive"}
 MANAGER_USER = {"id": "u2", "firm_id": FIRM, "auth_user_id": "u2", "role": "Manager"}
 
@@ -47,8 +49,8 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    ye._MOCK_ENGAGEMENTS.clear()
-    yee._MOCK_EXPORTS.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
+    stores.YEAR_END_EXPORTS.clear()
 
 
 def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
@@ -57,7 +59,7 @@ def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
         "financial_year": "2024-25", "fy_start": "2024-04-01",
         "fy_end": "2025-03-31", "status": "approved", **extra,
     }
-    ye._MOCK_ENGAGEMENTS[engagement_id] = row
+    stores.YEAR_END_ENGAGEMENTS[engagement_id] = row
     return row
 
 
@@ -70,7 +72,7 @@ def test_exporting_statements_for_a_hidden_clients_engagement_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         yee.export_financial_statements("E-THEIRS", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert "E-THEIRS" not in yee._MOCK_EXPORTS
+    assert "E-THEIRS" not in stores.YEAR_END_EXPORTS
 
 
 def test_exporting_statements_for_an_own_clients_engagement_is_allowed(deny):
@@ -119,7 +121,7 @@ def test_exporting_complete_pack_for_an_own_clients_engagement_is_allowed(deny):
 
 def test_listing_exports_for_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yee._MOCK_EXPORTS["E-THEIRS"] = [{"id": "x1", "engagement_id": "E-THEIRS"}]
+    stores.YEAR_END_EXPORTS["E-THEIRS"] = [{"id": "x1", "firm_id": FIRM, "engagement_id": "E-THEIRS"}]
     with pytest.raises(HTTPException) as exc:
         yee.list_exports("E-THEIRS", current_user=EXEC_USER)
     assert exc.value.status_code == 404
@@ -127,7 +129,7 @@ def test_listing_exports_for_a_hidden_clients_engagement_is_refused(deny):
 
 def test_listing_exports_for_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yee._MOCK_EXPORTS["E-MINE"] = [{"id": "x1", "engagement_id": "E-MINE"}]
+    stores.YEAR_END_EXPORTS["E-MINE"] = [{"id": "x1", "firm_id": FIRM, "engagement_id": "E-MINE"}]
     resp = yee.list_exports("E-MINE", current_user=EXEC_USER)
     assert len(resp["data"]) == 1
 
@@ -138,7 +140,7 @@ def test_listing_exports_for_an_own_clients_engagement_is_allowed(deny):
 
 def test_downloading_an_export_on_a_hidden_clients_engagement_is_refused(deny):
     _seed_engagement("E-THEIRS", THEIRS)
-    yee._MOCK_EXPORTS["E-THEIRS"] = [{"id": "x1", "engagement_id": "E-THEIRS"}]
+    stores.YEAR_END_EXPORTS["E-THEIRS"] = [{"id": "x1", "firm_id": FIRM, "engagement_id": "E-THEIRS"}]
     with pytest.raises(HTTPException) as exc:
         yee.get_download_url("E-THEIRS", "x1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
@@ -146,7 +148,10 @@ def test_downloading_an_export_on_a_hidden_clients_engagement_is_refused(deny):
 
 def test_downloading_an_export_on_an_own_clients_engagement_is_allowed(deny):
     _seed_engagement("E-MINE", MINE)
-    yee._MOCK_EXPORTS["E-MINE"] = [{"id": "x1", "engagement_id": "E-MINE"}]
+    at = yee._storage_path(FIRM, MINE, "2024-25", "pack.pdf")
+    stores.CURRENT.storage.from_(yee._STORAGE_BUCKET).upload(at, b"%PDF")
+    stores.YEAR_END_EXPORTS["E-MINE"] = [{"id": "x1", "firm_id": FIRM, "engagement_id": "E-MINE",
+                                          "storage_path": at}]
     resp = yee.get_download_url("E-MINE", "x1", current_user=EXEC_USER)
     assert resp["data"]["download_url"]
 

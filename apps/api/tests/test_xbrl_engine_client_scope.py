@@ -21,9 +21,11 @@ from fastapi import HTTPException
 
 import routers.xbrl_engine as xe
 from services import xbrl_package_service as xbrl_svc
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_CLIENTS = {FIRM: [MINE]}
 EXEC_USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "e@f.test", "role": "Executive"}
 MANAGER_USER = {"id": "u2", "firm_id": FIRM, "auth_user_id": "u2", "email": "m@f.test", "role": "Manager"}
 
@@ -58,9 +60,9 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_packages():
-    xbrl_svc._MOCK_PACKAGES.clear()
+    stores.XBRL_PACKAGES.clear()
     yield
-    xbrl_svc._MOCK_PACKAGES.clear()
+    stores.XBRL_PACKAGES.clear()
 
 
 def _package(package_id, client_id, firm_id=FIRM, **extra):
@@ -70,7 +72,7 @@ def _package(package_id, client_id, firm_id=FIRM, **extra):
         "status": "draft", "balance_sheet_json": {"current": {}, "previous": None}, "pnl_json": {"current": {}, "previous": None},
         "notes_json": {}, **extra,
     }
-    xbrl_svc._MOCK_PACKAGES[package_id] = row
+    stores.XBRL_PACKAGES[package_id] = row
     return row
 
 
@@ -85,7 +87,7 @@ def test_creating_a_package_for_a_hidden_client_is_refused(deny):
             current_user=EXEC_USER,
         )
     assert exc.value.status_code == 404
-    assert xbrl_svc._MOCK_PACKAGES == {}
+    assert stores.XBRL_PACKAGES == {}
 
 
 def test_creating_a_package_for_an_own_client_is_allowed(deny):
@@ -124,7 +126,7 @@ def test_updating_a_hidden_clients_package_is_refused(deny):
         xe.update_package_data("P1", xe.AnswersRequest(answers={"csr": {"current": 100}}),
                                current_user=EXEC_USER)
     assert exc.value.status_code == 404
-    assert xbrl_svc._MOCK_PACKAGES["P1"]["notes_json"] == {}
+    assert stores.XBRL_PACKAGES["P1"]["notes_json"] == {}
 
 
 def test_updating_an_own_clients_package_is_allowed(deny):
@@ -132,7 +134,7 @@ def test_updating_an_own_clients_package_is_allowed(deny):
     resp = xe.update_package_data("P1", xe.AnswersRequest(answers={"csr": {"current": 100}}),
                                   current_user=EXEC_USER)
     assert resp["success"] is True
-    assert xbrl_svc._MOCK_PACKAGES["P1"]["notes_json"]["answers"]["csr"]["current"] == 100
+    assert stores.XBRL_PACKAGES["P1"]["notes_json"]["answers"]["csr"]["current"] == 100
 
 
 def test_validating_a_hidden_clients_package_is_refused(deny):
@@ -153,7 +155,7 @@ def test_generating_xml_for_a_hidden_clients_package_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         xe.generate_xml("P1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert xbrl_svc._MOCK_PACKAGES["P1"].get("xbrl_xml") is None
+    assert stores.XBRL_PACKAGES["P1"].get("xbrl_xml") is None
 
 
 def test_generating_xml_for_an_own_clients_package_is_allowed(deny, monkeypatch):
@@ -169,14 +171,14 @@ def test_reviewing_a_hidden_clients_package_is_refused(deny):
     with pytest.raises(HTTPException) as exc:
         xe.review_package("P1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert xbrl_svc._MOCK_PACKAGES["P1"]["status"] == "validated"
+    assert stores.XBRL_PACKAGES["P1"]["status"] == "validated"
 
 
 def test_reviewing_an_own_clients_package_is_allowed(deny):
     _package("P1", MINE, status="validated")
     resp = xe.review_package("P1", current_user=MANAGER_USER)
     assert resp["success"] is True
-    assert xbrl_svc._MOCK_PACKAGES["P1"]["status"] == "reviewed"
+    assert stores.XBRL_PACKAGES["P1"]["status"] == "reviewed"
 
 
 def test_missing_and_hidden_package_errors_match(deny):

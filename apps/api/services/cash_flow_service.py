@@ -164,7 +164,7 @@ def forecast_for_client(svc, db, firm_id: str, client_id: str, *,
                         months: int = 6,
                         as_at: Optional[date] = None) -> rule.Forecast:
     """The whole answer. `svc` is a `ReportingService` built for the caller's
-    own scope; `db` may be None in mock mode, where there are no documents to
+    own scope; `db` may be None with no database, where there are no documents to
     read and the answer is the opening position and the named gaps."""
     today = as_at or ist_today()
     opening, gaps = opening_cash_paise(svc, firm_id, client_id, today)
@@ -172,58 +172,52 @@ def forecast_for_client(svc, db, firm_id: str, client_id: str, *,
     flows: list[rule.ExpectedFlow] = []
     undated: list[rule.UndatedFlow] = []
 
-    if db is not None:
-        sales, sales_undated = _collect(
-            _receivables(db, firm_id, client_id),
-            kind="receivable", ref_keys=("invoice_no",))
-        bills, bills_undated = _collect(
-            _payables(db, firm_id, client_id),
-            kind="payable", ref_keys=("bill_no", "our_reference"))
-        flows.extend(sales)
-        flows.extend(bills)
-        undated.extend(sales_undated)
-        undated.extend(bills_undated)
+    sales, sales_undated = _collect(
+        _receivables(db, firm_id, client_id),
+        kind="receivable", ref_keys=("invoice_no",))
+    bills, bills_undated = _collect(
+        _payables(db, firm_id, client_id),
+        kind="payable", ref_keys=("bill_no", "our_reference"))
+    flows.extend(sales)
+    flows.extend(bills)
+    undated.extend(sales_undated)
+    undated.extend(bills_undated)
 
-        # ⚠️ THIS MONTH'S EMI IS REPORTED, NOT COUNTED, AND THAT IS THE ONE
-        # PLACE THE FORECAST REFUSES TO CHOOSE. Nothing records the DAY of the
-        # month an EMI falls, and the opening position above is the bank
-        # balance as it stands today — so an EMI already paid this month is
-        # in that balance, and adding it again would charge it twice; while
-        # one still to come is a real outflow the month needs. Both readings
-        # are given, the way `late_filing.interest_on_rule_37_reversal` gives
-        # both readings of a clock the rule does not settle. Every LATER month
-        # is counted normally: nothing has been paid for those.
-        this_month_emi = 0
-        for loan in _loans(db, firm_id, client_id):
-            emi = int(loan.get("emi_paise") or 0)
-            disbursed = _as_date(loan.get("disbursement_date"))
-            if emi <= 0 or disbursed is None:
+    # ⚠️ THIS MONTH'S EMI IS REPORTED, NOT COUNTED, AND THAT IS THE ONE
+    # PLACE THE FORECAST REFUSES TO CHOOSE. Nothing records the DAY of the
+    # month an EMI falls, and the opening position above is the bank
+    # balance as it stands today — so an EMI already paid this month is
+    # in that balance, and adding it again would charge it twice; while
+    # one still to come is a real outflow the month needs. Both readings
+    # are given, the way `late_filing.interest_on_rule_37_reversal` gives
+    # both readings of a clock the rule does not settle. Every LATER month
+    # is counted normally: nothing has been paid for those.
+    this_month_emi = 0
+    for loan in _loans(db, firm_id, client_id):
+        emi = int(loan.get("emi_paise") or 0)
+        disbursed = _as_date(loan.get("disbursement_date"))
+        if emi <= 0 or disbursed is None:
+            continue
+        lender = str(loan.get("lender_name") or "Loan")
+        for due in rule.emi_months(
+            as_at=today, months=months,
+            disbursed_on=disbursed,
+            matures_on=_as_date(loan.get("maturity_date")),
+        ):
+            if (due.year, due.month) == (today.year, today.month):
+                this_month_emi += emi
                 continue
-            lender = str(loan.get("lender_name") or "Loan")
-            for due in rule.emi_months(
-                as_at=today, months=months,
-                disbursed_on=disbursed,
-                matures_on=_as_date(loan.get("maturity_date")),
-            ):
-                if (due.year, due.month) == (today.year, today.month):
-                    this_month_emi += emi
-                    continue
-                flows.append(rule.ExpectedFlow(
-                    due_on=due, amount_paise=emi,
-                    kind="loan_emi", reference="EMI", party=lender))
-        if this_month_emi:
-            gaps.append(
-                f"{rupee_text(this_month_emi)} of loan EMI falls in the current "
-                "month. Whether it has already gone out is not recorded — the "
-                "loan carries no EMI date — and the opening position above "
-                "already reflects anything paid, so it is NOT in the figures "
-                "below. If it is still to come, this month's closing and every "
-                "one after it is lower by that much."
-            )
-    else:
+            flows.append(rule.ExpectedFlow(
+                due_on=due, amount_paise=emi,
+                kind="loan_emi", reference="EMI", party=lender))
+    if this_month_emi:
         gaps.append(
-            "No database is configured, so no document was read — the figures "
-            "below are the opening position alone."
+            f"{rupee_text(this_month_emi)} of loan EMI falls in the current "
+            "month. Whether it has already gone out is not recorded — the "
+            "loan carries no EMI date — and the opening position above "
+            "already reflects anything paid, so it is NOT in the figures "
+            "below. If it is still to come, this month's closing and every "
+            "one after it is lower by that much."
         )
 
     return rule.build(as_at=today, opening_paise=opening, flows=flows,

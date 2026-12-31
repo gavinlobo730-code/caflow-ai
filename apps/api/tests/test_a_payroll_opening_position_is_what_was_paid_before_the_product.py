@@ -17,6 +17,8 @@ from domain.payroll import opening_position as O
 from routers import payroll as P
 from tests.e2e_harness import FakeDB as SharedDB
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 FIRM, CLIENT, EMP = "f1", "c1", "e1"
 
 
@@ -87,6 +89,7 @@ class _DB:
 
     def table(self, n):
         return SharedDB.over(self.t).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.t).rpc(fn, params)
 
 
 def position(**over):

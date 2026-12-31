@@ -33,6 +33,7 @@ from fastapi import HTTPException
 
 import routers.customers as cu
 from models.parties import CustomerUpdateIn
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -84,8 +85,7 @@ def test_the_refusal_is_not_swallowed_into_a_200(deny):
 
 
 def test_listing_your_own_customers_still_works(deny, monkeypatch):
-    monkeypatch.setattr(cu, "MOCK_CUSTOMERS",
-                        [{"id": "C1", "firm_id": FIRM, "client_id": MINE,
+    stores.CUSTOMERS.hold([{"id": "C1", "firm_id": FIRM, "client_id": MINE,
                           "is_active": True}])
     out = cu.list_customers(client_id=MINE, include_inactive=False,
                             current_user=USER)
@@ -117,8 +117,8 @@ CUSTOMERS = {
 
 @pytest.fixture
 def customers(monkeypatch):
-    monkeypatch.setattr(cu, "MOCK_CUSTOMERS", [dict(c) for c in CUSTOMERS.values()])
-    return cu.MOCK_CUSTOMERS
+    stores.CUSTOMERS.hold([dict(c) for c in CUSTOMERS.values()])
+    return stores.CUSTOMERS
 
 
 def test_load_refuses_another_clients_customer(deny, customers):
@@ -288,7 +288,6 @@ def test_live_load_refuses_another_firms_customer_before_the_client_check(deny,
     reachable if BOTH the firm filter on the query and the client check hold —
     this is what confirms the firm filter is not decorative."""
     db = _ScopeFakeDb([{"id": "C-ALIEN", "firm_id": "firm-2", "client_id": "c-x"}])
-    monkeypatch.setattr(cu, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     with pytest.raises(HTTPException) as e:
         cu._load_customer_or_404(USER, "C-ALIEN")

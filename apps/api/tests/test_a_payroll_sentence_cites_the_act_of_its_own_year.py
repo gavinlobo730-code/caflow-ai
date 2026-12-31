@@ -90,9 +90,8 @@ def test_the_salary_details_columns_are_headed_in_the_acts_own_words():
 
 
 def test_the_declarations_list_names_each_claim_for_its_year(monkeypatch):
-    monkeypatch.setattr(payroll_mod, "_db", lambda: None)
     monkeypatch.setattr(payroll_mod, "assert_client_access", lambda *_a: None)
-    ask = lambda fy: payroll_mod.list_declarations("c", fy=fy, current_user={"firm_id": "f"})["data"]["provisions"]  # noqa: E731
+    ask = lambda fy: payroll_mod.list_declarations("c", fy=fy, current_user={"id": "u", "auth_user_id": "u", "firm_id": "f", "role": "Partner"})["data"]["provisions"]  # noqa: E731
     old, new = ask("2025-26"), ask("2026-27")
     assert set(old) == set(new) and set(d.VALID_SECTIONS) <= set(new)
     assert old["rent_allowance"] == "§10(13A)" and new["rent_allowance"] == "Schedule III, Table Sl. No. 11"

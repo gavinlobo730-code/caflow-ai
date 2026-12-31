@@ -60,9 +60,7 @@ def trigger_data_for(row: dict) -> dict:
 
 
 def _open_obligations(firm_id: str, start: date, end: date) -> list[dict]:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return []
+    db = db_provider.service_db()
 
     return fetch_all(
         lambda: db.table("compliance_records").select("id, client_id, compliance_type, obligation_type, period_label, due_date, status")

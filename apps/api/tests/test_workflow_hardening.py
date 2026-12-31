@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 from domain.workflow_engine_v2 import WorkflowEngineV2
 from repositories.workflow_repository import WorkflowRepository
+from tests import stores
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -39,6 +40,11 @@ def _make_template(repo, firm_id, name, **extra):
     })
 
 
+def _step(repo, template, data):
+    """A step of a template, added under the template's own firm (a step names no firm, so the write names one)."""
+    return repo._create_step(template["id"], data, template["firm_id"])
+
+
 def _make_instance(repo, firm_id, template_id):
     """Helper: create a running instance."""
     return repo.create_instance(firm_id, template_id, "client_created", {})
@@ -50,17 +56,17 @@ class TestBranchExecution:
     def test_branch_takes_true_path(self, engine, repo):
         """When branch condition is true, branch_taken == 'true' in the action log."""
         template = _make_template(repo, "firm-brt", "Branch True Test")
-        step_true = repo._create_step(template["id"], {
+        step_true = _step(repo, template, {
             "step_order": 3, "step_type": "action", "name": "True Path",
             "config": {"action_type": "send_notification", "message": "true"},
             "next_step_id": None,
         })
-        step_false = repo._create_step(template["id"], {
+        step_false = _step(repo, template, {
             "step_order": 4, "step_type": "action", "name": "False Path",
             "config": {"action_type": "send_notification", "message": "false"},
             "next_step_id": None,
         })
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "branch", "name": "Health Check",
             "config": {"condition": {"logic": "AND", "rules": [
                 {"field": "health_score", "operator": ">", "value": "50", "value_type": "number"},
@@ -82,12 +88,12 @@ class TestBranchExecution:
     def test_branch_takes_false_path(self, engine, repo):
         """When branch condition is false, branch_taken == 'false' in the action log."""
         template = _make_template(repo, "firm-brf", "Branch False Test")
-        step_false = repo._create_step(template["id"], {
+        step_false = _step(repo, template, {
             "step_order": 2, "step_type": "action", "name": "False Path",
             "config": {"action_type": "send_notification", "message": "false"},
             "next_step_id": None,
         })
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "branch", "name": "Score Check",
             "config": {"condition": {"logic": "AND", "rules": [
                 {"field": "score", "operator": ">", "value": "90", "value_type": "number"},
@@ -112,13 +118,13 @@ class TestCycleDetection:
     def test_cycle_detected_and_fails_instance(self, engine, repo):
         """A self-referencing step is detected by the visited-set and stops as failed."""
         template = _make_template(repo, "firm-cyc", "Cycle Test")
-        step = repo._create_step(template["id"], {
+        step = _step(repo, template, {
             "step_order": 1, "step_type": "action", "name": "Loop Step",
             "config": {"action_type": "send_notification", "message": "looping"},
             "next_step_id": None,
         })
         # Create a circular reference — step points back to itself
-        repo._update_step(step["id"], {"next_step_id": step["id"]})
+        repo._update_step(step["id"], {"next_step_id": step["id"]}, "firm-cyc")
 
         instance = _make_instance(repo, "firm-cyc", template["id"])
         result = engine._execute_steps(template, instance, {}, "firm-cyc")
@@ -134,14 +140,14 @@ class TestCycleDetection:
         # Build chain of MAX_STEPS + 5 steps, all unique (no cycles)
         steps = []
         for i in range(MAX_STEPS + 5):
-            s = repo._create_step(template["id"], {
+            s = _step(repo, template, {
                 "step_order": i + 1, "step_type": "action", "name": f"Step {i}",
                 "config": {"action_type": "send_notification", "message": f"step {i}"},
                 "next_step_id": None,
             })
             steps.append(s)
         for i in range(len(steps) - 1):
-            repo._update_step(steps[i]["id"], {"next_step_id": steps[i + 1]["id"]})
+            repo._update_step(steps[i]["id"], {"next_step_id": steps[i + 1]["id"]}, "firm-mxs")
 
         instance = _make_instance(repo, "firm-mxs", template["id"])
         result = engine._execute_steps(template, instance, {}, "firm-mxs")
@@ -188,7 +194,7 @@ class TestApprovalWorkflow:
     def test_approval_step_pauses_workflow(self, engine, repo):
         """Workflow with an approval step returns waiting_approval status."""
         template = _make_template(repo, "firm-apr", "Approval Test")
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "approval", "name": "Partner Approval",
             "config": {
                 "approver_role": "Partner",
@@ -216,12 +222,12 @@ class TestApprovalWorkflow:
     def test_approval_resume_approved_completes_workflow(self, engine, repo):
         """Approving an instance resumes execution and reaches completion."""
         template = _make_template(repo, "firm-rsr", "Resume Test")
-        step_post = repo._create_step(template["id"], {
+        step_post = _step(repo, template, {
             "step_order": 2, "step_type": "action", "name": "Post Approval",
             "config": {"action_type": "send_notification", "message": "Approved!"},
             "next_step_id": None,
         })
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "approval", "name": "Approval Step",
             "config": {
                 "approver_role": "Partner", "title": "Approve",
@@ -242,7 +248,7 @@ class TestApprovalWorkflow:
     def test_approval_rejected_cancels_workflow(self, engine, repo):
         """Rejecting an approval transitions instance to cancelled."""
         template = _make_template(repo, "firm-rej", "Reject Test")
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "approval", "name": "Approval Step",
             "config": {
                 "approver_role": "Partner", "title": "Approve",
@@ -266,7 +272,7 @@ class TestRetryResilience:
     def test_step_failure_returns_failed_status(self, engine, repo):
         """When a step permanently fails, _execute_steps returns status=failed."""
         template = _make_template(repo, "firm-sfail", "Fail Test")
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "action", "name": "Flaky Step",
             "config": {"action_type": "send_notification", "message": "test"},
             "next_step_id": None,
@@ -283,7 +289,7 @@ class TestRetryResilience:
     def test_step_failure_transitions_instance_to_failed(self, engine, repo):
         """Instance status is set to failed after a step error."""
         template = _make_template(repo, "firm-sinst", "Instance Fail Test")
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "action", "name": "Error Step",
             "config": {"action_type": "send_notification", "message": "boom"},
             "next_step_id": None,
@@ -300,7 +306,7 @@ class TestRetryResilience:
     def test_step_failure_creates_failure_log(self, engine, repo):
         """Failed step creates a failure record queryable via list_failures."""
         template = _make_template(repo, "firm-flog", "Fail Log Test")
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "action", "name": "Error Step",
             "config": {"action_type": "send_notification", "message": "boom"},
             "next_step_id": None,
@@ -317,7 +323,7 @@ class TestRetryResilience:
     def test_retry_executes_step_multiple_times_before_success(self, engine, repo):
         """_execute_step_with_retry retries a failing step."""
         template = _make_template(repo, "firm-retry", "Retry Test")
-        repo._create_step(template["id"], {
+        _step(repo, template, {
             "step_order": 1, "step_type": "action", "name": "Flaky Step",
             "config": {"action_type": "send_notification", "message": "test"},
             "next_step_id": None,
@@ -368,13 +374,12 @@ class TestScheduler:
     def test_run_due_schedules_fires_and_updates_metadata(self, repo):
         """A schedule with next_run_at in the past is fired and last_run_at is set."""
         from jobs.scheduler import run_due_schedules
-        from repositories.workflow_repository import MOCK_SCHEDULES
 
         past = (datetime.now(timezone.utc) - timedelta(hours=2)).isoformat()
         schedule = repo.create_schedule(
-            "firm-sched-fire", None, "Due Schedule", "0 9 * * *",
+            "firm-sched-fire", _make_template(repo, "firm-sched-fire", "Runs on days")["id"], "Due Schedule", "0 9 * * *",
         )
-        for s in MOCK_SCHEDULES:
+        for s in stores.WORKFLOW_SCHEDULES:
             if s["id"] == schedule["id"]:
                 s["next_run_at"] = past
                 s["is_active"] = True
@@ -390,10 +395,10 @@ class TestScheduler:
     def test_update_schedule_run_sets_metadata(self, repo):
         """update_schedule_run sets last_run_status, next_run_at, increments run_count."""
         schedule = repo.create_schedule(
-            "firm-sr-update", None, "Update Test", "0 0 * * *",
+            "firm-sr-update", _make_template(repo, "firm-sr-update", "Runs on days")["id"], "Update Test", "0 0 * * *",
         )
         future = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-        updated = repo.update_schedule_run(schedule["id"], "success", future)
+        updated = repo.update_schedule_run(schedule["id"], "success", future, firm_id="firm-sr-update")
 
         assert updated is not None
         assert updated["last_run_status"] == "success"
@@ -403,16 +408,15 @@ class TestScheduler:
 
     def test_list_schedules_due_filters_by_next_run_at(self, repo):
         """list_schedules_due returns only active schedules past their due time."""
-        from repositories.workflow_repository import MOCK_SCHEDULES
 
         future = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
         past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
         now_iso = datetime.now(timezone.utc).isoformat()
 
-        due_sched = repo.create_schedule("firm-lsd", None, "Due", "0 9 * * *")
-        not_due_sched = repo.create_schedule("firm-lsd", None, "Not Due Yet", "0 9 * * *")
+        due_sched = repo.create_schedule("firm-lsd", _make_template(repo, "firm-lsd", "Runs on days")["id"], "Due", "0 9 * * *")
+        not_due_sched = repo.create_schedule("firm-lsd", _make_template(repo, "firm-lsd", "Runs on days")["id"], "Not Due Yet", "0 9 * * *")
 
-        for s in MOCK_SCHEDULES:
+        for s in stores.WORKFLOW_SCHEDULES:
             if s["id"] == due_sched["id"]:
                 s["next_run_at"] = past
                 s["is_active"] = True
@@ -428,13 +432,12 @@ class TestScheduler:
 
     def test_inactive_schedule_not_returned_as_due(self, repo):
         """Inactive schedules with past next_run_at are not returned by list_schedules_due."""
-        from repositories.workflow_repository import MOCK_SCHEDULES
 
         past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
         now_iso = datetime.now(timezone.utc).isoformat()
 
-        inactive = repo.create_schedule("firm-lsd-inactive", None, "Inactive", "0 9 * * *")
-        for s in MOCK_SCHEDULES:
+        inactive = repo.create_schedule("firm-lsd-inactive", _make_template(repo, "firm-lsd-inactive", "Runs on days")["id"], "Inactive", "0 9 * * *")
+        for s in stores.WORKFLOW_SCHEDULES:
             if s["id"] == inactive["id"]:
                 s["next_run_at"] = past
                 s["is_active"] = False
@@ -447,7 +450,7 @@ class TestScheduler:
         """R2.7 adversarial-review finding: create_schedule used to leave
         next_run_at NULL forever — list_schedules_due only matches non-NULL
         next_run_at, so a freshly created schedule could never become due."""
-        schedule = repo.create_schedule("firm-seed", None, "Nightly", "0 2 * * *")
+        schedule = repo.create_schedule("firm-seed", _make_template(repo, "firm-seed", "Runs on days")["id"], "Nightly", "0 2 * * *")
         assert schedule["next_run_at"] is not None
         assert schedule["next_run_at"] > datetime.now(timezone.utc).isoformat()
 
@@ -458,7 +461,6 @@ class TestScheduler:
         whose target has any OTHER trigger_type, fires nothing at all while
         still recording the run as a success)."""
         from jobs.scheduler import run_due_schedules
-        from repositories.workflow_repository import MOCK_SCHEDULES
 
         firm_id = "firm-sched-scoped"
         target = _make_template(repo, firm_id, "Target template", trigger_type="scheduled")
@@ -466,7 +468,7 @@ class TestScheduler:
 
         schedule = repo.create_schedule(firm_id, target["id"], "Runs target only", "0 9 * * *")
         past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-        for s in MOCK_SCHEDULES:
+        for s in stores.WORKFLOW_SCHEDULES:
             if s["id"] == schedule["id"]:
                 s["next_run_at"] = past
                 break
@@ -482,13 +484,12 @@ class TestScheduler:
         """A schedule fires its target template directly — the target's own
         trigger_type (e.g. 'gst_due', not 'scheduled') must not block it."""
         from jobs.scheduler import run_due_schedules
-        from repositories.workflow_repository import MOCK_SCHEDULES
 
         firm_id = "firm-sched-anytype"
         target = _make_template(repo, firm_id, "GST due template", trigger_type="gst_due")
         schedule = repo.create_schedule(firm_id, target["id"], "Runs regardless", "0 9 * * *")
         past = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
-        for s in MOCK_SCHEDULES:
+        for s in stores.WORKFLOW_SCHEDULES:
             if s["id"] == schedule["id"]:
                 s["next_run_at"] = past
                 break

@@ -40,6 +40,7 @@ SOURCES = API.parent.parent / "docs" / "compliance" / "sources" / "gst-offline-u
 FIRM = "11111111-1111-1111-1111-111111111111"
 A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+ITS_CLIENTS = {FIRM: [A, B]}
 OPERATOR = "27AAACA1234C1ZG"          # the three are valid GSTINs: the check digit is asked at the door
 SELLER = "29AABCU9603R1ZJ"
 OTHER_SELLER = "07AAACN2345C1ZZ"
@@ -309,17 +310,6 @@ def test_an_amendment_of_a_sibling_client_is_not_reached_under_this_one(world):
     assert world.rows("ecommerce_operator_supply_amendments")[0]["deleted_at"] is None
     assert _client().delete("/api/ecommerce-operator/amendments/row-b", params={"client_id": B}).status_code == 200
     assert world.rows("ecommerce_operator_supply_amendments")[0]["deleted_at"] is not None
-
-
-def test_in_mock_mode_the_refusals_still_apply_and_nothing_is_stored(monkeypatch):
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    app = FastAPI()
-    app.include_router(eco_router.router)
-    app.dependency_overrides[get_current_user] = lambda: PARTNER
-    monkeypatch.setattr(eco_router, "assert_client_access", lambda *_a, **_k: None)
-    client = TestClient(app, raise_server_exceptions=False)
-    assert client.post("/api/ecommerce-operator/amendments", json=_body(original_period="062026")).status_code == 422
-    assert client.post("/api/ecommerce-operator/amendments", json=_body()).json()["data"]["id"] == "mock-amendment"
 
 
 # ── the statement ───────────────────────────────────────────────────────────────────────────────────────────────────

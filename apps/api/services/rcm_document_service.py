@@ -93,7 +93,7 @@ def _numbers_in_series(db, firm_id: str, client_id: str, kind: str,
     service-role key bypasses RLS — the `.eq("firm_id", …)` is the primary
     isolation control, not a convenience.
     """
-    if db is None or not head:
+    if not head:
         return []
     try:
         resp = (db.table("rcm_documents").select("document_no")

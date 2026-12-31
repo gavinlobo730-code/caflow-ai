@@ -28,7 +28,7 @@ from . import schedule_iii as schedule_iii_builder
 from .model import ProjectedLine
 from .projector import CashBasisProjector
 from .resolver import AccountResolver
-from .sources import InMemoryLedgerSource, LedgerSource, SupabaseLedgerSource
+from .sources import LedgerSource, SupabaseLedgerSource
 
 _logger = logging.getLogger("caflow.reporting.service")
 
@@ -485,7 +485,7 @@ class ReportingService:
         slices afterwards.
 
         builders.ledger remains the implementation for anything without a
-        database — mock mode, local dev, the in-memory source the unit suite
+        database — the in-memory source the unit suite
         runs on — and tests/test_account_ledger_sql_parity_pg.py runs every
         scenario through both and asserts they are identical, so the two cannot
         drift.
@@ -708,7 +708,7 @@ class ReportingService:
             however many years, is two round trips.
 
         THE LEGACY PATH HOLDS THE SAME LINE, and it has to
-            "Passbook off" is not a niche: it is mock mode, local dev, and every
+            "Passbook off" is not a niche: it is and every
             deployment that has not turned the buckets on. Calling profit_loss()
             and balance_sheet() per year there would be TWO snapshots a year, and
             a balance-sheet snapshot is already unbounded (None..as_of) — so ten
@@ -969,7 +969,7 @@ class ReportingService:
         # are and returns the finished document. One row instead of 32,936.
         #
         # builders.cash_flow remains the implementation for anything without a
-        # database — mock mode, local dev, the in-memory source the unit suite
+        # database — the in-memory source the unit suite
         # runs on — and tests/test_cash_flow_sql_parity_pg.py runs every scenario
         # through both and asserts they are identical, so the two cannot drift.
         db = getattr(self.source, "db", None)
@@ -1012,45 +1012,3 @@ class ReportingService:
         agree; computing on the requested basis keeps the tie-out exact."""
         snap = self.source.snapshot(firm_id, client_id, None, as_of)
         return _bank_total(self._lines(snap, basis), AccountResolver(snap.accounts).bank_ids)
-
-
-def mock_ledger_source(allowed_client_ids: Optional[set] = None) -> InMemoryLedgerSource:
-    """
-    Build a LedgerSource from the legacy in-memory seed (accounting_service)
-    for dev/demo and no-DB environments. The seed has no sales/purchase
-    documents, so cash basis equals accrual there (honest: with no allocation
-    data, nothing can be reclassified) while still exercising the real engine.
-
-    `allowed_client_ids` is accepted so the caller's scope is threaded the same
-    way on both sources. In practice `core.authz.effective_client_ids` returns
-    None in mock mode — there are no assignments to enforce without a database —
-    so this is the shape being consistent rather than a control doing work.
-    """
-    from domain.accounting_service import MOCK_ACCOUNTS, MOCK_JOURNAL_ENTRIES
-    from .model import Account, JournalEntry, JournalLine
-
-    accounts = [
-        Account(id=a["id"], code=a.get("account_code", ""), name=a.get("account_name", ""),
-                type=a.get("account_type", ""), subtype=a.get("account_subtype"))
-        for a in MOCK_ACCOUNTS
-    ]
-    entries = []
-    for e in MOCK_JOURNAL_ENTRIES:
-        if e.get("status") != "posted":
-            continue
-        lines = tuple(
-            JournalLine(ln["account_id"], int(ln.get("debit_paise", 0)), int(ln.get("credit_paise", 0)))
-            for ln in e["lines"]
-        )
-        entries.append(JournalEntry(
-            id=e["id"], entry_date=e["entry_date"], client_id=e.get("client_id", ""),
-            firm_id=e.get("firm_id", ""), entry_type=e.get("entry_type", ""), lines=lines,
-            reference_no=e.get("reference_no"), voucher_no=e.get("voucher_no"), narration=e.get("narration"),
-            # The demo seed carries no documents, so most of these are None and
-            # the ledger's drill-through offers nothing — which is the honest
-            # answer, not a defect: there is no invoice to open.
-            source_type=e.get("source_type"),
-            source_id=(str(e["source_id"]) if e.get("source_id") is not None else None),
-        ))
-    return InMemoryLedgerSource(accounts=accounts, entries=entries,
-                                allowed_client_ids=allowed_client_ids)

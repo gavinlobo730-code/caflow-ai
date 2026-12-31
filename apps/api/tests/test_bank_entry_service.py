@@ -42,6 +42,16 @@ from services.bank_entry_service import bank_entry_service as svc
 import services.bank_matching_service as bms
 from tests.test_bank_matching import FakeDB, _Q, FIRM, CLIENT, _seed_txn
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+ITS_MEMBERS = {"firm-1": ["mgr-1"]}
+ITS_ROWS = {"users": [{"id": "mgr-1", "auth_user_id": "mgr-1", "firm_id": "firm-1", "role": "Manager"}]}
+
+
+
+
+
+
+
 CHARGES, RENT = "acc-charges", "acc-rent"
 
 # The trigger's twin, applied by the fake the way the database applies the

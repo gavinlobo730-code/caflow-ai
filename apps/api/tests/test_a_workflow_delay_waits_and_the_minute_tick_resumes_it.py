@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
+from tests import stores as tables
 
 _USER = {"auth_user_id": "u-partner", "id": "u-partner", "firm_id": "firm-1", "email": "partner@test.example", "role": "Partner"}
 FIRM = _USER["firm_id"]
@@ -38,7 +39,7 @@ def client():
 @pytest.fixture(autouse=True)
 def _clients_belong_to_the_firm(monkeypatch):
     from repositories import client_repository
-    monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, fid=None: {"id": cid, "firm_id": FIRM})
+    monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, firm_id=None: {"id": cid, "firm_id": FIRM})
 
 
 @pytest.fixture(autouse=True)
@@ -48,21 +49,19 @@ def _no_sleeping_between_retries(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def isolated_stores():
-    from repositories import workflow_repository as wr
-    from repositories.task_repository import MOCK_TASKS, TASK_INDEX
-    stores = (wr.MOCK_TEMPLATES, wr.MOCK_STEPS, wr.MOCK_INSTANCES, wr.MOCK_ACTION_LOGS, wr.MOCK_EXECUTIONS, wr.MOCK_FAILURES,
-              wr.MOCK_APPROVALS, wr.MOCK_SCHEDULES, MOCK_TASKS)
+    stores = (tables.WORKFLOW_TEMPLATES, tables.WORKFLOW_STEPS, tables.WORKFLOW_INSTANCES, tables.WORKFLOW_ACTION_LOGS, tables.WORKFLOW_EXECUTIONS, tables.WORKFLOW_FAILURES,
+              tables.WORKFLOW_APPROVALS, tables.WORKFLOW_SCHEDULES, tables.TASKS_ROWS)
     snapshots = [list(s) for s in stores]
-    index_snapshot = dict(TASK_INDEX)
+    index_snapshot = dict(tables.TASKS)
     for s in stores:
         s.clear()
-    TASK_INDEX.clear()
+    tables.TASKS.clear()
     yield
     for s, snap in zip(stores, snapshots, strict=True):
         s.clear()
         s.extend(snap)
-    TASK_INDEX.clear()
-    TASK_INDEX.update(index_snapshot)
+    tables.TASKS.clear()
+    tables.TASKS.update(index_snapshot)
 
 
 @pytest.fixture
@@ -101,8 +100,7 @@ def press(client, template) -> dict:
 
 
 def titles() -> list[str]:
-    from repositories.task_repository import MOCK_TASKS
-    return [t["title"] for t in MOCK_TASKS]
+    return [t["title"] for t in tables.TASKS_ROWS]
 
 
 def _waiting(client, repo, steps):
@@ -193,9 +191,8 @@ def test_a_waiting_run_is_in_flight_so_its_steps_are_not_replaced_under_it(clien
 
 
 def test_a_run_whose_workflow_is_gone_fails_in_words(client, repo, engine):
-    from repositories import workflow_repository as wr
     tpl, inst, _ = _waiting(client, repo, [task_step("Remind"), delay_step(2), task_step("Escalate")])
-    wr.MOCK_TEMPLATES[:] = [t for t in wr.MOCK_TEMPLATES if t["id"] != tpl["id"]]
+    tables.WORKFLOW_TEMPLATES[:] = [t for t in tables.WORKFLOW_TEMPLATES if t["id"] != tpl["id"]]
     later = datetime.fromisoformat(inst["context_data"]["_resume_at"]) + timedelta(minutes=1)
     engine.resume_due_delays(repo.list_waiting_delays(), now=later)
     gone = repo.get_instance(FIRM, inst["id"])
@@ -221,7 +218,7 @@ def test_a_waiting_run_whose_moment_cannot_be_read_is_stopped_in_words_not_left_
     """The delay step writes the moment itself, so an unreadable one is a damaged row; every tick skipping it would leave the run
     waiting for ever with nothing said."""
     _tpl, inst, _ = _waiting(client, repo, [task_step("Remind"), delay_step(2), task_step("Escalate")])
-    stored = repo.get_instance(FIRM, inst["id"])
+    stored = next(r for r in tables.WORKFLOW_INSTANCES if r["id"] == inst["id"])
     stored["context_data"] = {**stored["context_data"], "_resume_at": "not a moment"}
     out = engine.resume_due_delays(repo.list_waiting_delays())
     assert out == [{"status": "failed", "instance_id": inst["id"]}]

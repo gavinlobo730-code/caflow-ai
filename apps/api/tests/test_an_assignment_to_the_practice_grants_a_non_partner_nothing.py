@@ -75,7 +75,6 @@ WHO_HAS_WHAT = [{"user_id": "U-mgr", "firm_id": FIRM, "client_id": CLIENT, "acce
 def enforced(monkeypatch):
     """The enforced path: a stand-in for the view the API asks."""
     log: list = []
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: _DB(log, who_has_a_client=WHO_HAS_WHAT))
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: firm_id == FIRM)
     return log
@@ -125,7 +124,6 @@ ENGAGEMENT = {"id": "E-practice", "firm_id": FIRM, "client_id": PRACTICE, "statu
 def test_the_year_end_resolver_refuses_a_manager_assigned_to_the_practice_in_the_missing_engagements_words(monkeypatch, enforced):
     import core.supabase_client as supabase_client
     import routers.year_end as year_end
-    monkeypatch.setattr(year_end, "_USE_MOCK", False)
     monkeypatch.setattr(supabase_client, "get_supabase", lambda: _DB([], year_end_engagements=[ENGAGEMENT]))
     with pytest.raises(HTTPException) as e:
         year_end._assert_engagement_scope(MANAGER, "E-practice")

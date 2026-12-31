@@ -159,10 +159,10 @@ def create_notification(body: NotificationCreate, current_user: dict = Depends(r
     # A no-op when client_id is None (a firm-level notification).
     assert_client_access(current_user, body.client_id)
     # A notification is delivered to the member it names: a stranger of another firm would be sent this firm's title, body and link.
-    named_row_ownership.member_is_the_firms(db_provider.request_db_or_none(), firm_id, body.user_id)
+    named_row_ownership.member_is_the_firms(db_provider.request_db(), firm_id, body.user_id)
     # And, for a notification about a client, can open it (POST-A-451): the list would hide it from them and the count no longer
     # counts it, so it would be a notice nobody can read, about a client their assignments keep from them.
-    named_row_ownership.member_reaches_client(db_provider.request_db_or_none(), firm_id, body.user_id, body.client_id)
+    named_row_ownership.member_reaches_client(db_provider.request_db(), firm_id, body.user_id, body.client_id)
     notif = notifications_repo.create({
         "firm_id": firm_id,
         "type": body.type,

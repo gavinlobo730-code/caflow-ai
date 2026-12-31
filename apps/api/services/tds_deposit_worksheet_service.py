@@ -4,7 +4,7 @@ WHY THIS IS A SERVICE. The worksheet used to be assembled inside `GET /api/tds-w
 now needs the same answer: a challan recorded for a quarter closes the monthly deposit obligation of every month it paid in
 full (`services/tds_deposit_closes_obligation`), and that decision must be the worksheet's own ("every section of the month
 deposited in full") and not a second reading of the same rows. The reads and the call to `domain/tds/deposit_due` are here,
-once; the route keeps only the HTTP, the in-memory mock mode and the answer's envelope.
+once; the route keeps only the HTTP and the answer's envelope.
 
 WHAT WAS DEPOSITED IS THE CHALLAN REGISTER'S ANSWER, for the QUARTER the month is in: the deductions from the quarter's first
 day to the end of the month asked about and the challans recorded for that financial year and quarter, matched first in first

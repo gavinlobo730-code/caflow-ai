@@ -35,7 +35,6 @@ import pytest
 from fastapi import HTTPException
 
 import routers.currencies as cur
-import services.phase2_journal_service as pjs
 from domain.accounting import line_order
 from services.manual_journal_service import manual_journal_service as svc
 from core.migration_files import in_order, number_of
@@ -270,15 +269,6 @@ def test_an_edited_draft_is_renumbered_from_the_array_the_ca_saved():
     assert [r["account_id"] for r in inserted] == ["cr", "dr1", "dr2"]
 
 
-def test_the_non_rpc_posting_fallback_stamps_the_same_column():
-    """A database double without `rpc` must produce the rows the real one does,
-    or every mock-mode voucher falls back to the derived order and no test can
-    see the column working."""
-    src = inspect.getsource(pjs.Phase2JournalService._create_journal)
-    assert '"line_order": i' in src, (
-        "the non-RPC insert in _create_journal no longer stamps line_order")
-
-
 # ══ ACC-16 — migration 384 ═══════════════════════════════════════════════════
 
 def _mig(name: str) -> str:
@@ -500,7 +490,6 @@ def live(monkeypatch):
     """Out of mock mode, on a database double. The mock branch answers a fixed
     policy and would pin nothing about the gates."""
     def _wire(db, platform=True):
-        monkeypatch.setattr(cur, "_USE_MOCK", False)
         monkeypatch.setattr(cur, "assert_client_access", lambda *_a, **_k: None)
         import core.supabase_client as sc
         monkeypatch.setattr(sc, "get_supabase", lambda: db)
@@ -551,7 +540,6 @@ def test_the_gates_report_the_clients_real_functional_currency():
 def test_the_mock_branch_answers_the_same_shape(monkeypatch):
     """A mock reply missing `gates` renders an undefined gate as 'off' in dev
     and as something else in production."""
-    monkeypatch.setattr(cur, "_USE_MOCK", True)
     monkeypatch.setattr(cur, "assert_client_access", lambda *_a, **_k: None)
     body = cur.get_currency_policy(client_id=CLIENT, current_user=CALLER)
     assert set(body["data"]) == {"active", "functional_currency", "gates"}
@@ -651,7 +639,7 @@ def test_the_firm_level_answer_never_reports_a_client_gate(live, monkeypatch, mo
     anything with no client in the request — a `client: {on: false}` here would
     read as "this client is switched off" when no client was named at all."""
     if mock:
-        monkeypatch.setattr(cur, "_USE_MOCK", True)
+        pass
     else:
         live(_CurDB(firm=_firm(entitled=True)))
     body = cur.get_firm_entitlement(current_user=CALLER)

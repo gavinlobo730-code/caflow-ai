@@ -14,7 +14,6 @@ own portal auth), exactly like portal_self / portal_access.
 
 All monetary values are integer paise — never float.
 """
-import os
 import logging
 from typing import Optional
 
@@ -32,7 +31,6 @@ from services.payments import availability as online_payment
 
 router = APIRouter(prefix="/api/portal/self", tags=["portal_data"])
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.portal_data_router")
 
 
@@ -59,8 +57,6 @@ def portal_invoice_pdf(invoice_id: str, portal: dict = Depends(get_current_porta
     # Ownership gate FIRST — a client may only ever fetch their own fee invoices.
     if not portal_data_service.invoice_in_scope(portal["firm_id"], portal["client_id"], invoice_id):
         raise HTTPException(status_code=404, detail="Invoice not found.")
-    if _USE_MOCK:
-        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
     from core import db_provider
     from services.invoice_pdf_service import get_sales_invoice_pdf
     try:
@@ -91,8 +87,6 @@ def portal_pay_invoice(invoice_id: str, portal: dict = Depends(get_current_porta
     # is a 409 with the server's own words ("Online payment is coming soon. ..."), and no link row is written
     # (PRE-B-002 part 2). Asked here and not inside create_link, which the tests drive with the test double.
     online_payment.require_online_payment("portal")
-    if _USE_MOCK:
-        raise HTTPException(status_code=501, detail="Online payments not available in mock mode")
     from core.supabase_client import get_supabase
     from services import payment_service
     link = payment_service.create_link(
@@ -137,8 +131,6 @@ def portal_statement_pdf(
     end = query_day(end, "end")
     if not start or not end:
         start, end = portal_data_service.current_fy_range()
-    if _USE_MOCK:
-        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
     try:
         pdf_bytes, filename = portal_data_service.statement_pdf(
             portal["firm_id"], portal["client_id"], start, end)
@@ -224,8 +216,6 @@ def portal_document_download(document_id: str,
         portal["firm_id"], portal["client_id"], document_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found.")
-    if _USE_MOCK:
-        raise HTTPException(status_code=501, detail="Download not available in mock mode")
 
     # SERVICE ROLE, as the docstring says and as it did not do: a portal
     # principal has no `users` row, so get_my_firm_id() is NULL for it and

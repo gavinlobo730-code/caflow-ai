@@ -20,7 +20,7 @@ from routers.engagement_letters import send_engagement, SendIn
 from tests._route_answer import answer
 
 FIRM = "firm-aaa"
-USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
+USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Partner", "email": "mgr@firm.in"}
 
 
 # ── Minimal fake Supabase client ──────────────────────────────────────────────
@@ -53,6 +53,8 @@ class _Q:
     def order(self, *a, **k): return self
     def is_(self, *a, **k): return self
     def limit(self, *a, **k): return self
+    def in_(self, *a, **k): return self
+    def range(self, *a, **k): return self
     def single(self): self._single = True; return self
     def maybe_single(self): self._single = True; return self
 

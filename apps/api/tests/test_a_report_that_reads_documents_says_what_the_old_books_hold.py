@@ -168,4 +168,3 @@ def test_a_register_says_what_it_does_not_list(db, kind, base, noun):
     _voucher(db, "2026-05-10", base=base)
     _voucher(db, "2026-05-11", base=base)
     assert f"the 2 {noun} of the year that came from the client's old books" in document_register_service._old_books(db, FIRM, CLIENT, kind, "2026-04-01", "2027-03-31")
-    assert document_register_service._old_books(None, FIRM, CLIENT, kind, "2026-04-01", "2027-03-31") == ""

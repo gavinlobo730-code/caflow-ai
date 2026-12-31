@@ -14,6 +14,7 @@ import pytest
 from routers import relationships as rel
 
 FIRM = "f0000000-0000-4000-8000-000000000001"
+ITS_CLIENTS = {FIRM: ["c1", "c2"]}
 PARTNER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "a1", "role": "Partner", "email": "p@example.com"}
 REPO = Path(__file__).resolve().parents[3]
 

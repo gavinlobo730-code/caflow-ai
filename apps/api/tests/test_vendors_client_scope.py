@@ -23,6 +23,7 @@ from fastapi import HTTPException
 
 import routers.vendors as ve
 from models.parties import VendorUpdateIn
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -74,8 +75,7 @@ def test_the_refusal_is_not_swallowed_into_a_200(deny):
 
 
 def test_listing_your_own_vendors_still_works(deny, monkeypatch):
-    monkeypatch.setattr(ve, "MOCK_VENDORS",
-                        [{"id": "V1", "firm_id": FIRM, "client_id": MINE,
+    stores.VENDORS.hold([{"id": "V1", "firm_id": FIRM, "client_id": MINE,
                           "is_active": True}])
     out = ve.list_vendors(client_id=MINE, include_inactive=False,
                           current_user=USER)
@@ -93,7 +93,6 @@ def test_ap_aging_refuses_another_client(deny, monkeypatch):
 
 
 def test_ap_aging_still_works_for_your_own_client(deny, monkeypatch):
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr("services.vendor_statement_service.vendor_statement_service.ap_aging",
                         lambda *a, **k: {"buckets": {}})
     out = ve.ap_aging(client_id=MINE, as_of=None, current_user=USER)
@@ -171,8 +170,8 @@ VENDORS = {
 
 @pytest.fixture
 def vendors(monkeypatch):
-    monkeypatch.setattr(ve, "MOCK_VENDORS", [dict(v) for v in VENDORS.values()])
-    return ve.MOCK_VENDORS
+    stores.VENDORS.hold([dict(v) for v in VENDORS.values()])
+    return stores.VENDORS
 
 
 def test_load_refuses_another_clients_vendor(deny, vendors):
@@ -362,7 +361,6 @@ def test_live_load_refuses_another_firms_vendor_before_the_client_check(deny,
     reachable if BOTH the firm filter on the query and the client check hold —
     this is what confirms the firm filter is not decorative."""
     db = _ScopeFakeDb([{"id": "V-ALIEN", "firm_id": "firm-2", "client_id": "c-x"}])
-    monkeypatch.setattr(ve, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     with pytest.raises(HTTPException) as e:
         ve._load_vendor_or_404(USER, "V-ALIEN")

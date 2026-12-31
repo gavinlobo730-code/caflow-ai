@@ -34,6 +34,9 @@ from domain.reporting.export_document import ExportRefused
 from domain.reporting.form_3cd_document import describe, form_3cd_document, percent_from_bps
 from tests.e2e_harness import FakeDB
 
+ITS_CLIENTS = {"ff0f8976-22c2-4247-8ca7-3aeac5dfc655": ["678e93b6-ad7f-4a3d-8944-ab552de638b9"], "6beb75ef-7fd5-42e7-aa9b-05c259c8b614": ["1fe80519-3dee-44d0-9cab-e3c1009b7506"]}
+
+
 FIRM = str(uuid.uuid4())
 CLIENT = str(uuid.uuid4())
 FY = "2025-26"
@@ -306,17 +309,6 @@ def test_a_format_the_route_does_not_know_is_not_accepted_by_its_signature():
     import routers.income_tax as it
     annotation = inspect.signature(it.form_3cd_working_paper).parameters["format"].annotation
     assert "pdf" in str(annotation) and "xlsx" in str(annotation) and "csv" not in str(annotation)
-
-
-def test_without_a_database_the_route_says_so(monkeypatch):
-    import routers.income_tax as it
-    from fastapi import HTTPException
-    monkeypatch.setattr(it, "_db", lambda: None)
-    monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    with pytest.raises(HTTPException) as err:
-        it.form_3cd_working_paper(client_id=CLIENT, fy=FY, format="pdf", nature=None, bank_rate_bps=None,
-                                  current_user={"id": "u", "firm_id": FIRM, "role": "Partner"})
-    assert err.value.status_code == 503 and "without the database" in err.value.detail
 
 
 def test_a_refusal_is_a_422_in_words(route, monkeypatch):

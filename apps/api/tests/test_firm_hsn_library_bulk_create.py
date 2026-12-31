@@ -11,8 +11,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from routers.firm_hsn_library import router as hsn_router, MOCK_LIBRARY
+from routers.firm_hsn_library import router as hsn_router
 from core.auth import get_current_user
+from tests import stores
 
 USER = {"id": "u-1", "firm_id": "firm-hsn-1", "role": "Partner"}
 
@@ -27,9 +28,9 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_store():
-    MOCK_LIBRARY.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
     yield
-    MOCK_LIBRARY.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
 
 
 def _item(**over):
@@ -94,7 +95,7 @@ def test_bulk_create_duplicate_code_within_batch(client):
 
 
 def test_bulk_create_duplicate_code_against_existing_active_row(client):
-    MOCK_LIBRARY.append({
+    stores.FIRM_HSN_LIBRARY.append({
         "id": "existing-1", "firm_id": USER["firm_id"], "hsn_code": "998221",
         "description": "Already here", "hsn_type": "services", "is_active": True,
     })
@@ -107,7 +108,7 @@ def test_bulk_create_duplicate_code_against_existing_active_row(client):
 
 
 def test_bulk_create_reactivates_retired_code(client):
-    MOCK_LIBRARY.append({
+    stores.FIRM_HSN_LIBRARY.append({
         "id": "retired-1", "firm_id": USER["firm_id"], "hsn_code": "998221",
         "description": "Old description", "hsn_type": "services", "is_active": False,
     })
@@ -122,7 +123,7 @@ def test_bulk_create_reactivates_retired_code(client):
 
 
 def test_bulk_create_ignores_other_firms_codes(client):
-    MOCK_LIBRARY.append({
+    stores.FIRM_HSN_LIBRARY.append({
         "id": "other-firm-1", "firm_id": "some-other-firm", "hsn_code": "998221",
         "description": "Belongs to a different firm", "hsn_type": "services", "is_active": True,
     })

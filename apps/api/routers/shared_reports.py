@@ -20,7 +20,6 @@ first.
 """
 from __future__ import annotations
 
-import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -37,8 +36,6 @@ from services.audit_service import log_event
 from services import personal_data_access
 
 router = APIRouter(prefix="/api/accounting", tags=["accounting"])
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 @router.post("/shared-reports")
@@ -111,9 +108,6 @@ def share_report_to_portal(
         "file_size_bytes": len(content),
         "shared_by": current_user.get("id"),
     }
-
-    if _USE_MOCK:
-        return api_response(True, {"shared_report": row})
 
     from core.supabase_client import get_service_supabase
 
@@ -203,8 +197,6 @@ def shared_report_link(
             status_code=403,
             detail="A report shared with a client is its Profit & Loss, Balance Sheet or Trial Balance, and your access to "
                    "the books (Accounting) is switched off, so no link was made. A Partner can change this on the Team screen.")
-    if _USE_MOCK:
-        return api_response(True, {"download_url": None})
     from core.supabase_client import get_supabase
 
     found = (get_supabase().table("shared_reports").select("id, client_id, firm_id, storage_path")

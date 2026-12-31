@@ -28,7 +28,7 @@ deployment up for a week nothing ever crossed. `automation_engine`'s
 
 **THE RULE THIS GUARD STATES IS ABOUT THE NAME, NOT ABOUT THE BINDING.** A
 fixture list built at import legitimately wants the day it was built on —
-`mock_data`, `notification_fixtures` and the seed script all do, and every one of their readers is called at module level
+the seed script does, and every one of its readers is called at module level
 directly beneath the definition, which a test below proves. Banning the
 binding would break them for no gain. What cannot survive is calling it
 `today`, because the next author reads that as the current day and writes
@@ -40,13 +40,9 @@ exactly the four sites above. So:
      whatever it is called, because a function is the thing that runs later.
 
 Rule 2 is the one with teeth and rule 1 is what keeps rule 2 readable.
-`mock_data.py` and `seed/` are outside rule 2 with their reason recorded and
+`seed/` is outside rule 2 with its reason recorded and
 ASSERTED rather than asserted-by-allowlist: a third test proves every reader in
-them is invoked at module level, so the exemption cannot quietly widen.
-
-`mock_data.py` carried the other half of the same clock defect as well —
-`date.today()`, the SERVER's day, on a Singapore box, which is the previous day
-throughout 00:00–05:30 IST. It asks `ist_today()` now.
+it is invoked at module level, so the exemption cannot quietly widen.
 """
 from __future__ import annotations
 
@@ -66,13 +62,12 @@ _CLOCK_CALLS = {"ist_today", "ist_now", "today", "now", "utcnow"}
 # after stripping a leading underscore, so `TODAY`, `_today` and `Now` all fail.
 _NAMES_THAT_CLAIM_NOW = {"today", "now", "date_today", "current_date", "current_day"}
 
-# The directories a request actually runs through. `mock_data.py`, `seed/` and
+# The directories a request actually runs through. `seed/` and
 # `tests/` are outside it — see the module docstring and
 # `test_the_exempt_modules_read_their_constant_only_at_import`.
 _LIVE_DIRS = ("domain", "services", "routers", "jobs", "repositories", "core", "models")
 
 _EXEMPT_FROM_RULE_2 = {
-    "mock_data.py": "the in-memory database: both readers run at import, proved below",
     "seed/seed_data.py": "a CLI script: imported and run in one breath, proved below",
 }
 
@@ -118,8 +113,9 @@ def test_the_probe_still_reads_a_real_tree():
     """Vacuity floor. Every assertion below is 'nothing found', which is what a
     probe that has stopped matching also reports."""
     assert len(_PARSED) > 400, f"only {len(_PARSED)} modules parsed — the walk is broken"
-    with_bindings = [p for p, t in _PARSED if _module_level_clock_bindings(t)]
-    assert with_bindings, "no module-level clock binding found at all — the detector is broken"
+    # The server has none since its made-up rows went (POST-A-043), so the detector is asked about one it must see.
+    planted = ast.parse("BUILT_ON = ist_today()\nfrom datetime import date\nSEEDED_ON = date.today()\ndef f():\n    today = ist_today()\n")
+    assert _module_level_clock_bindings(planted) == {"BUILT_ON": 1, "SEEDED_ON": 3}, "the detector is broken"
 
 
 def test_no_module_level_clock_is_named_for_now():
@@ -162,7 +158,7 @@ def test_no_live_function_reads_a_date_bound_at_import():
 
 @pytest.mark.parametrize("rel", sorted(_EXEMPT_FROM_RULE_2))
 def test_the_exempt_modules_read_their_constant_only_at_import(rel: str):
-    """The exemption is PROVED, not asserted. Every function in these two that
+    """The exemption is PROVED, not asserted. Every function in this one that
     reads the constant must itself be called at module level — which is what
     makes reading an import-time date sound there. A reader that stops being
     called at import fails here rather than silently joining the exemption."""
@@ -193,21 +189,6 @@ def test_the_exempt_modules_read_their_constant_only_at_import(rel: str):
         "level, so they can run arbitrarily later. Either call ist_today() inside "
         "them or move the call site back to module level."
     )
-
-
-def test_mock_data_asks_the_indian_clock():
-    """The other half of the same defect. `date.today()` is the SERVER's day and
-    this one runs in Singapore, so every fixture date was a day behind the
-    firm's own throughout 00:00–05:30 IST."""
-    src = (API / "mock_data.py").read_text(encoding="utf-8")
-    assert "from core.ist_clock import ist_today" in src
-    assert "_FIXTURES_BUILT_ON = ist_today()" in src
-    # COMMENTS STRIPPED FIRST. The line this guard exists for is explained in a
-    # comment directly above the fix, which names the very call it forbids —
-    # this assertion failed on its own explanation the first time it was run.
-    # Stripping is this repository's standing rule for every source scan.
-    code = "\n".join(line.split("#", 1)[0] for line in src.splitlines())
-    assert "date.today()" not in code, "mock_data must not read the server's own day"
 
 
 def test_the_writer_of_insights_asks_the_clock_at_call_time():

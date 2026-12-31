@@ -22,8 +22,7 @@ from fastapi.testclient import TestClient
 import routers.search as search_mod
 from routers.search import router as search_router
 from core.auth import get_current_user
-from routers.lifecycle import _MOCK_LEADS
-from routers.engagement_letters import _MOCK_ENGAGEMENTS
+from tests import stores
 
 FIRM_ID = "firm-search-0001"
 
@@ -68,15 +67,15 @@ def client(monkeypatch):
     # Partner is firm-wide regardless, but pin it for clarity/robustness.
     monkeypatch.setattr(search_mod, "effective_client_ids", lambda u: None)
 
-    _MOCK_LEADS.append(dict(SEEDED_LEAD))
-    _MOCK_ENGAGEMENTS.append(dict(SEEDED_ENGAGEMENT))
+    stores.LEADS.append(dict(SEEDED_LEAD))
+    stores.ENGAGEMENTS.append(dict(SEEDED_ENGAGEMENT))
     try:
         yield _make_client()
     finally:
         # Remove exactly what we appended; leave any pre-existing rows intact.
         for store, seeded in (
-            (_MOCK_LEADS, SEEDED_LEAD),
-            (_MOCK_ENGAGEMENTS, SEEDED_ENGAGEMENT),
+            (stores.LEADS, SEEDED_LEAD),
+            (stores.ENGAGEMENTS, SEEDED_ENGAGEMENT),
         ):
             for row in [r for r in store if r.get("id") == seeded["id"]]:
                 store.remove(row)

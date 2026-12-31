@@ -51,8 +51,6 @@ def list_challans(db, *, firm_id: str, client_id: str,
     under the wrong head, and a projection omitting it would make that check a
     silent no-op — the `is_opening` trap.
     """
-    if not db:
-        return []
     res = (db.table("self_assessment_challans").select(
         "id, client_id, financial_year, bsr_code, deposit_date, "
         "challan_serial_no, tax_paise, surcharge_paise, cess_paise, "

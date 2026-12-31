@@ -88,7 +88,8 @@ def _letters(*rows):
 
 def test_every_row_is_served_with_its_letter_and_none_is_changed(monkeypatch):
     db = _Db(engagements=_letters({}))
-    monkeypatch.setattr(link.db_provider, "service_db_or_none", lambda: db)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(link.db_provider, name, lambda: db)
     rows = [{"id": "s1", "engagement_letter_id": "L1", "amount_paise": 30_000_00, "cadence": "monthly"},
             {"id": "s2", "engagement_letter_id": "L1", "amount_paise": 25_000_00, "cadence": "monthly"},
             {"id": "s3", "engagement_letter_id": None, "amount_paise": 1, "cadence": "monthly"},

@@ -19,6 +19,7 @@ from domain.gst import eway_upload_file as rule, uqc
 from domain.gst.irp_upload_file import Party
 from services import eway_upload_service as service
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "e-way-bill"
 TODAY = "2026-12-20"
@@ -512,25 +513,23 @@ def test_the_routes_ask_whose_client_it_is(monkeypatch, ask):
 
 
 def test_a_draft_is_completed_and_a_numbered_bill_is_not(monkeypatch):
-    from domain.income_tax import eway_service
-    monkeypatch.setattr(eway_service, "_USE_MOCK", True)
-    monkeypatch.setattr(eway_service, "_MOCK_RECORDS", {})
+    stores.EWAY_BILL_RECORDS.hold({})
     monkeypatch.setattr(router, "can_access_client", lambda *_a, **_k: True)
     monkeypatch.setattr(router, "assert_client_access", lambda *_a, **_k: None)
     made = router.create_eway_bill(router.CreateEWayBillRequest(
         client_id=CLIENT, invoice_number="INV/1", dispatch_from="27", ship_to="33", goods_description="Brackets", taxable_value_paise=100, ship_to_pincode=" 635109 ",
         ship_to_place="  ", transport_doc_date="2026-12-15"), CALLER)["data"]
-    assert (made["ship_to_pincode"], made["transport_doc_date"]) == ("635109", "2026-12-15") and "ship_to_place" not in made
+    assert (made["ship_to_pincode"], made["transport_doc_date"]) == ("635109", "2026-12-15") and not made.get("ship_to_place")
     done = router.complete_a_draft(made["id"], router.CompleteEWayBillRequest(vehicle_number="MH12AB1234", transport_doc_date=None), CALLER)["data"]
     assert (done["vehicle_number"], done["transport_doc_date"], done["ship_to_pincode"]) == ("MH12AB1234", None, "635109"), "only what was sent moves"
     for sent, code in ((router.CompleteEWayBillRequest(), 422), (router.CompleteEWayBillRequest(ship_to=None), 422)):
         with pytest.raises(HTTPException) as e:
             router.complete_a_draft(made["id"], sent, CALLER)
         assert e.value.status_code == code
-    eway_service._MOCK_RECORDS[made["id"]]["status"] = "generated"
+    stores.EWAY_BILL_RECORDS[made["id"]]["status"] = "generated"
     with pytest.raises(HTTPException) as e:
         router.complete_a_draft(made["id"], router.CompleteEWayBillRequest(vehicle_number="MH12AB9999"), CALLER)
-    assert e.value.status_code == 409 and eway_service._MOCK_RECORDS[made["id"]]["vehicle_number"] == "MH12AB1234"
+    assert e.value.status_code == 409 and stores.EWAY_BILL_RECORDS[made["id"]]["vehicle_number"] == "MH12AB1234"
 
 
 @pytest.mark.parametrize("wrong", [{"ship_to_pincode": "0635"}, {"sub_supply_type": 1}, {"transport_doc_no": "X" * 16}])

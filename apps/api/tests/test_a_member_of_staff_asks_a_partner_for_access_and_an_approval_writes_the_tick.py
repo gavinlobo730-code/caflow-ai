@@ -22,12 +22,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 import main
-import repositories.approval_repository as arepo
 import services.access_request_service as access
 import services.approval_service as svc
 from core.auth import get_current_user
 from core.permissions import PERMISSIONS, PRIVILEGE_CHANGING
 from routers.approvals import router as approvals_router
+from tests import stores
 
 FIRM = "F1"
 
@@ -62,7 +62,7 @@ class _Notes:
 
 @pytest.fixture
 def world(monkeypatch):
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
     audit, saved, notes = [], [], _Notes()
     for mod in (svc, access):
         monkeypatch.setattr(mod, "log_event", lambda *a, **k: audit.append({"a": a, "k": k}))
@@ -80,10 +80,8 @@ def world(monkeypatch):
         saved.append({"firm_id": firm_id, "member": member["id"], "changes": dict(changes), "granted_by": actor_id})
         return {}
     monkeypatch.setattr(ups, "set_permissions", set_permissions)
-    import core.supabase_client as sb
-    monkeypatch.setattr(sb, "get_service_supabase", lambda: object())
     yield {"users": users, "audit": audit, "saved": saved, "notes": notes}
-    arepo._MOCK_REQUESTS.clear()
+    stores.APPROVAL_REQUESTS.clear()
 
 
 def _who(world, uid, **over):
@@ -119,7 +117,7 @@ def test_a_partner_is_told_to_use_the_team_screen_and_raises_nothing(world):
     with pytest.raises(HTTPException) as exc:
         _ask(world, "p1", "payroll", "read")
     assert exc.value.status_code == 409 and "Team, under Permissions" in exc.value.detail
-    assert arepo._MOCK_REQUESTS == []
+    assert stores.APPROVAL_REQUESTS == []
 
 
 @pytest.mark.parametrize("resource,action", [("practice", "read"), ("practice", "write"), ("billing", "read"), ("billing", "write")])
@@ -127,7 +125,7 @@ def test_my_practice_cannot_be_asked_for(world, resource, action):
     with pytest.raises(HTTPException) as exc:
         _ask(world, "m1", resource, action)
     assert exc.value.status_code == 403 and "Partners only" in exc.value.detail
-    assert arepo._MOCK_REQUESTS == []
+    assert stores.APPROVAL_REQUESTS == []
 
 
 def test_a_permission_that_changes_what_others_may_do_is_not_given_through_a_request(world):
@@ -137,7 +135,7 @@ def test_a_permission_that_changes_what_others_may_do_is_not_given_through_a_req
             _ask(world, "e1", resource, action)
         assert exc.value.status_code == 403, f"{resource}:{action} was accepted"
         assert access.requestable(resource, action) is False
-    assert arepo._MOCK_REQUESTS == []
+    assert stores.APPROVAL_REQUESTS == []
 
 
 def test_every_other_permission_the_server_knows_may_be_asked_for_and_an_unknown_one_may_not(world):
@@ -221,9 +219,9 @@ def test_only_a_partner_decides_and_never_the_asker(world):
         with pytest.raises(HTTPException) as exc:
             svc.approve(FIRM, row["id"], _who(world, not_a_partner))
         assert exc.value.status_code == 403
-    assert arepo._MOCK_REQUESTS[0]["status"] == "pending" and world["saved"] == []
+    assert stores.APPROVAL_REQUESTS[0]["status"] == "pending" and world["saved"] == []
     # A request somehow recorded as a Partner's own is not theirs to approve.
-    arepo._MOCK_REQUESTS[0]["requested_by"] = "p1"
+    stores.APPROVAL_REQUESTS[0]["requested_by"] = "p1"
     with pytest.raises(HTTPException) as exc:
         svc.approve(FIRM, row["id"], _who(world, "p1"))
     assert exc.value.status_code == 403 and "your own access" in exc.value.detail
@@ -236,7 +234,7 @@ def test_a_person_who_left_or_was_suspended_since_is_not_changed_and_the_request
     with pytest.raises(HTTPException) as exc:
         svc.approve(FIRM, row["id"], _who(world, "p1"))
     assert exc.value.status_code == 409 and "suspended" in exc.value.detail
-    assert world["saved"] == [] and arepo._MOCK_REQUESTS[0]["status"] == "pending"
+    assert world["saved"] == [] and stores.APPROVAL_REQUESTS[0]["status"] == "pending"
     del world["users"].rows["e1"]
     with pytest.raises(HTTPException) as exc:
         svc.approve(FIRM, row["id"], _who(world, "p1"))

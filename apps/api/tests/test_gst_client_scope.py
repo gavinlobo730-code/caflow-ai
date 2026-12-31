@@ -25,9 +25,11 @@ import routers.gst as g
 from domain.gst import registrations
 from tests import _gst_answers
 from tests._route_answer import answer
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_ROWS = {"clients": [{"id": MINE, "firm_id": "firm-1", "client_name": "Mine", "gstin": "27AAPFU0939F1ZV", "is_internal": False}]}
 USER = {"id": "u1", "firm_id": FIRM, "role": "Executive"}
 
 
@@ -117,7 +119,7 @@ def test_saving_a_gstr1_into_another_clients_books_is_refused(deny):
     """CGST Act §37."""
     with pytest.raises(HTTPException):
         gw.save_gstr1(_gstr1_body(THEIRS), current_user=USER)
-    assert not [r for r in gw._MOCK_GSTR1.values() if r["client_id"] == THEIRS]
+    assert not [r for r in stores.GSTR1_RETURNS.values() if r["client_id"] == THEIRS]
 
 
 def test_saving_a_gstr3b_into_another_clients_books_is_refused(deny):
@@ -147,13 +149,13 @@ def test_uploading_gstr2b_against_another_client_is_refused(deny):
 
 @pytest.fixture
 def rows(monkeypatch):
-    for store, prefix in ((gw._MOCK_GSTR1, "G1"), (gw._MOCK_GSTR3B, "G3"),
-                          (gw._MOCK_GSTR2B, "B2")):
+    for store, prefix in ((stores.GSTR1_RETURNS, "G1"), (stores.GSTR3B_RETURNS, "G3"),
+                          (stores.GSTR2B_RECONCILIATIONS, "B2")):
         monkeypatch.setitem(store, f"{prefix}-MINE",
-                            {"id": f"{prefix}-MINE", "client_id": MINE,
+                            {"id": f"{prefix}-MINE", "firm_id": USER["firm_id"], "client_id": MINE,
                              "status": "draft", "period": "012026"})
         monkeypatch.setitem(store, f"{prefix}-THEIRS",
-                            {"id": f"{prefix}-THEIRS", "client_id": THEIRS,
+                            {"id": f"{prefix}-THEIRS", "firm_id": USER["firm_id"], "client_id": THEIRS,
                              "status": "draft", "period": "012026"})
 
 
@@ -197,8 +199,8 @@ def _submit():
                                   filed_date="2026-02-11")
 
 
-STATUS = [("update_gstr1_status", gw._MOCK_GSTR1, "G1"),
-          ("update_gstr3b_status", gw._MOCK_GSTR3B, "G3")]
+STATUS = [("update_gstr1_status", stores.GSTR1_RETURNS, "G1"),
+          ("update_gstr3b_status", stores.GSTR3B_RETURNS, "G3")]
 
 
 @pytest.mark.parametrize("fn,store,pfx", STATUS, ids=[s[0] for s in STATUS])
@@ -289,7 +291,6 @@ def live_db(monkeypatch):
         {"id": "G1-OTHER-FIRM", "firm_id": "firm-2", "client_id": "c-x",
          "status": "draft"},
     ])
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     return db
 
@@ -365,7 +366,6 @@ def test_building_a_return_from_another_clients_books_is_refused(fn, service, de
     ("gstr1_from_books_endpoint", "gstr1_from_books"),
 ])
 def test_building_from_your_own_books_still_works(fn, service, deny, monkeypatch):
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(g, "_client_registration", lambda *a, **k: _REGISTRATION)
     monkeypatch.setattr(g.gst_return_service, service, lambda *a, **k: _gst_answers.gstr1() if "gstr1" in service else _gst_answers.gstr3b())
     # GSTR-1's default build folds in the outstanding amendments (gst-33). What

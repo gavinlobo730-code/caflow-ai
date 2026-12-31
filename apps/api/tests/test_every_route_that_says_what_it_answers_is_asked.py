@@ -65,9 +65,9 @@ ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.gst_workspace.build_and_keep_gstr3b": lambda c, at: c.post("/api/gst-workspace/gstr3b/build", json=MONTH),
     "routers.banking.set_bank_transaction_cost_centre": lambda c, at: c.put(f"/api/banking/transactions/{at['bank_line']}/cost-centre", json={"cost_centre_id": None}),
 }
-#: The statements are read off the product's own in-memory ledger: its database half is a set of SQL functions, which the double does not run and
-#: `tests/test_cash_flow_sql_parity_pg.py` and its neighbours hold to this one.
-OF_THE_SEED: dict[str, Callable[[TestClient], object]] = {
+#: The statements are read off an in-memory ledger: their database half is a set of SQL functions, which the double does not run and
+#: `tests/test_cash_flow_sql_parity_pg.py` and its neighbours hold to it.
+OF_THE_LEDGER: dict[str, Callable[[TestClient], object]] = {
     "routers.accounting.get_trial_balance": lambda c: c.get("/api/accounting/trial-balance", params={"as_of_date": "2026-03-31"}),
     "routers.accounting.get_profit_loss": lambda c: c.get("/api/accounting/profit-loss", params={"start_date": "2025-04-01", "end_date": "2026-03-31"}),
     "routers.accounting.get_balance_sheet": lambda c: c.get("/api/accounting/balance-sheet", params={"as_of_date": "2026-03-31"}),
@@ -77,7 +77,7 @@ OF_THE_SEED: dict[str, Callable[[TestClient], object]] = {
 
 
 def _an_account(client: TestClient) -> str:
-    """The first ledger of the seed's own trial balance with something in it."""
+    """The first ledger of the trial balance with something in it."""
     return client.get("/api/accounting/trial-balance", params={"as_of_date": "2026-03-31"}).json()["data"]["lines"][0]["account_id"]
 
 
@@ -136,8 +136,18 @@ def client():
 
 
 @pytest.fixture
-def of_the_seeds_firm():
-    yield from _signed_in("firm-001")
+def over_a_ledger(monkeypatch):
+    """Capital brought in, a sale, its receipt and an expense, in the year the statements are asked for."""
+    from domain.reporting import Account, InMemoryLedgerSource, JournalEntry, JournalLine, ReportingService
+    from routers import accounting
+    ledgers = [Account("bank", "1000", "Bank", "Asset", "Bank", system_key="bank"), Account("ar", "1100", "Trade Receivables", "Asset", "Receivable", system_key="ar"),
+               Account("cap", "3000", "Capital", "Equity", "Capital"), Account("rev", "4000", "Sales", "Revenue"), Account("rent", "5000", "Rent", "Expense")]
+    entries = [JournalEntry(id=f"e{n}", entry_date=day, client_id="CLI", firm_id=rec.FIRM, entry_type="Journal", created_at=f"{day}T00:00:00", reference_no=f"V/{n}", narration="n",
+                            lines=(JournalLine(into, paise, 0), JournalLine(out_of, 0, paise)))
+               for n, (day, into, out_of, paise) in enumerate([("2025-04-02", "bank", "cap", 5_000_000), ("2025-06-10", "ar", "rev", 1_180_000),
+                                                               ("2025-07-01", "bank", "ar", 1_180_000), ("2025-08-01", "rent", "bank", 100_000)])]
+    monkeypatch.setattr(accounting, "_reporting_service", lambda user=None: ReportingService(InMemoryLedgerSource(accounts=ledgers, entries=entries)))
+    yield from _signed_in(rec.FIRM)
 
 
 @pytest.fixture
@@ -189,9 +199,9 @@ def test_a_declared_route_answers_what_it_says(name, client, books):
     _read(name, lambda: ASKS[name](client, books))
 
 
-@pytest.mark.parametrize("name", sorted(OF_THE_SEED))
-def test_a_statement_answers_what_it_says(name, of_the_seeds_firm):
-    _read(name, lambda: OF_THE_SEED[name](of_the_seeds_firm))
+@pytest.mark.parametrize("name", sorted(OF_THE_LEDGER))
+def test_a_statement_answers_what_it_says(name, over_a_ledger):
+    _read(name, lambda: OF_THE_LEDGER[name](over_a_ledger))
 
 
 @pytest.mark.parametrize("name", sorted(OF_A_NON_RESIDENT))
@@ -200,7 +210,7 @@ def test_the_return_of_a_non_resident_answers_what_it_says(name, for_a_non_resid
 
 
 def test_every_declared_route_is_asked():
-    asked = set(ASKS) | set(OF_THE_SEED) | set(OF_A_NON_RESIDENT)
+    asked = set(ASKS) | set(OF_THE_LEDGER) | set(OF_A_NON_RESIDENT)
     declared = _declared()
     assert len(declared) >= 20
     assert declared == asked, f"say how a screen asks: {sorted(declared - asked)}; says nothing of its answer any more: {sorted(asked - declared)}"

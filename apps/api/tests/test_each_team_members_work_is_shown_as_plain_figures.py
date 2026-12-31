@@ -13,7 +13,6 @@ from __future__ import annotations
 import inspect
 
 import pytest
-from fastapi import HTTPException
 
 import routers.team as T
 from core.ist_clock import ist_today
@@ -48,7 +47,8 @@ def _member(uid, *, active=True, **figures):
 
 def test_the_figures_are_the_databases_for_the_years_days_on_the_indian_day(monkeypatch):
     db = _Db([_member("asha", tasks_due=3)])
-    monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: db)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(T.db_provider, name, lambda: db)
     monkeypatch.setattr(T, "effective_client_ids", lambda user: None)
     out = T.team_performance(financial_year="2026-27", current_user=PARTNER)["data"]
     name, params = db.calls[0]
@@ -61,7 +61,8 @@ def test_the_figures_are_the_databases_for_the_years_days_on_the_indian_day(monk
 
 def test_a_scoped_caller_asks_for_their_own_clients_only(monkeypatch):
     db = _Db([])
-    monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: db)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(T.db_provider, name, lambda: db)
     monkeypatch.setattr(T, "effective_client_ids", lambda user: {"c2", "c1"})
     out = T.team_performance(financial_year="2026-27", current_user=MANAGER)["data"]
     assert db.calls[0][1]["p_client_ids"] == ["c1", "c2"] and out["scoped"] is True
@@ -69,14 +70,16 @@ def test_a_scoped_caller_asks_for_their_own_clients_only(monkeypatch):
 
 def test_a_member_who_has_left_is_listed_only_where_the_year_holds_something_of_theirs(monkeypatch):
     db = _Db([_member("here"), _member("gone-quiet", active=False), _member("gone-busy", active=False, minutes_logged=30)])
-    monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: db)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(T.db_provider, name, lambda: db)
     monkeypatch.setattr(T, "effective_client_ids", lambda user: None)
     out = T.team_performance(financial_year="2026-27", current_user=PARTNER)["data"]
     assert [m["user_id"] for m in out["members"]] == ["here", "gone-busy"]
 
 
 def test_a_year_that_began_before_the_count_says_from_when_work_sent_back_is_counted(monkeypatch):
-    monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: _Db([_member("a")]))
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(T.db_provider, name, lambda: _Db([_member("a")]))
     monkeypatch.setattr(T, "effective_client_ids", lambda user: None)
     note = T.team_performance(financial_year="2026-27", current_user=PARTNER)["data"]["sent_back_note"]
     assert note.startswith("Work sent back from review is counted from 27 Dec 2026.")
@@ -112,13 +115,6 @@ def test_an_obligation_sent_back_from_review_is_counted_each_time_and_no_other_m
     move("Ready For Review")
     move("Ready To File")
     assert row["review_returns"] == 2
-
-
-def test_with_no_database_it_says_so_in_words(monkeypatch):
-    monkeypatch.setattr(T.db_provider, "service_db_or_none", lambda: None)
-    with pytest.raises(HTTPException) as e:
-        T.team_performance(financial_year="2026-27", current_user=PARTNER)
-    assert e.value.status_code == 503 and "database" in e.value.detail
 
 
 def test_whoever_may_manage_the_team_reads_it():

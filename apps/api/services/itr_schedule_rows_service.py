@@ -98,8 +98,6 @@ def for_filing(db: Any, *, firm_id: str, filing: dict, computation: Optional[dic
         houses = {"title": "House property", "blocks": [], "to_key": [], "says": [f"The house property worksheet could not be worked: {why}"]}
     if houses:
         out.append(houses)
-    if db is None:
-        return out
     entries = _register(db, firm_id=firm_id, client_id=client_id, fy=fy)
     claims = _claims(db, firm_id=firm_id, gain_ids=[str(e["id"]) for e in entries]) if entries else {}
     sales, unread = [], []

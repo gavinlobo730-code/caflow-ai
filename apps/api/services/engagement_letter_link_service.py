@@ -13,9 +13,9 @@ from domain.practice import letter_fee
 def with_letters(firm_id: str, rows: list[dict], amount_key: str, how_often_key: str) -> list[dict]:
     """Each row with `letter`: None, or {id, number, title, fee_paise, difference}. Rows are copied, never changed in place."""
     ids = sorted({str(r["engagement_letter_id"]) for r in rows if r.get("engagement_letter_id")})
-    db = db_provider.service_db_or_none()
+    db = db_provider.service_db()
     letters: dict[str, dict] = {}
-    if ids and db is not None:
+    if ids:
         found = fetch_all_in(
             lambda: db.table("engagements").select("id, engagement_number, title, fee_amount_paise").eq("firm_id", firm_id),
             "id", ids, key="id", label="engagement_letter_link_service.letters")

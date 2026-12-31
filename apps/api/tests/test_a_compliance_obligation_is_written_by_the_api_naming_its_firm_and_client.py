@@ -48,7 +48,6 @@ class _Chain:
 @pytest.fixture
 def live(monkeypatch):
     log: list = []
-    monkeypatch.setattr(crr, "_USE_MOCK", False)
     monkeypatch.setattr(crr, "_writer", lambda: _Chain(log))
     monkeypatch.setattr(crr, "_get_db", lambda: (_ for _ in ()).throw(AssertionError("a write used the caller's own client")))
     return log
@@ -92,8 +91,8 @@ def test_an_insert_goes_on_the_privileged_client(live):
     assert [n for n, *_r in live][:2] == ["table", "insert"]
 
 
-def test_in_mock_mode_a_named_client_holds_the_write_to_that_clients_row():
-    rec = crr.compliance_records_repo.create({"firm_id": "F-461", "client_id": "C-A", "compliance_type": "GST", "status": "Not Started"})
+def test_a_named_client_holds_the_write_to_that_clients_row():
+    rec = crr.compliance_records_repo.create({"firm_id": "F-461", "client_id": "C-A", "compliance_type": "GST", "obligation_type": "GSTR3B", "period_label": "June 2026", "period_start": "2026-06-01", "period_end": "2026-06-30", "due_date": "2026-07-20", "status": "Not Started"})
     assert crr.compliance_records_repo.update(rec["id"], {"status": "Filed"}, firm_id="F-461", client_id="C-B") is None
     assert crr.compliance_records_repo.update(rec["id"], {"status": "Filed"}, firm_id="F-OTHER", client_id="C-A") is None
     assert crr.compliance_records_repo.soft_delete(rec["id"], firm_id="F-461", client_id="C-B") is False

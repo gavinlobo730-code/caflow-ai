@@ -8,7 +8,6 @@ All monetary amounts in integer paise — never float.
 """
 from __future__ import annotations
 
-import os
 import uuid
 import logging
 from datetime import datetime
@@ -53,13 +52,6 @@ from domain.spreadsheet_file import safe_writer
 
 router = APIRouter(prefix="/api/gst-workspace", tags=["gst_workspace"])
 _logger = logging.getLogger("caflow.gst_workspace")
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# ── Mock stores ───────────────────────────────────────────────────────────────
-_MOCK_GSTR1: dict[str, dict] = {}
-_MOCK_GSTR3B: dict[str, dict] = {}
-_MOCK_GSTR2B: dict[str, dict] = {}
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -252,7 +244,7 @@ def _visible_or_none(current_user: dict, rec: Optional[dict]) -> Optional[dict]:
     return rec
 
 
-def _existing_return(current_user: dict, table: str, mock_store: dict,
+def _existing_return(current_user: dict, table: str, 
                      client_id: str, period: str, gstin: str) -> Optional[dict]:
     """The return already on file for this (client, period, REGISTRATION), if any.
 
@@ -270,12 +262,6 @@ def _existing_return(current_user: dict, table: str, mock_store: dict,
     registration it means has not decided what it is saving.
     """
     wanted = (gstin or "").strip().upper()
-    if _USE_MOCK:
-        for rec in mock_store.values():
-            if (rec.get("client_id") == client_id and rec.get("period") == period
-                    and (rec.get("gstin") or "").strip().upper() == wanted):
-                return rec
-        return None
     from core.supabase_client import get_supabase
     rows = (get_supabase().table(table).select("*")
             .eq("firm_id", current_user["firm_id"])
@@ -285,7 +271,7 @@ def _existing_return(current_user: dict, table: str, mock_store: dict,
     return rows[0] if rows else None
 
 
-def _load_return_or_none(current_user: dict, table: str, mock_store: dict,
+def _load_return_or_none(current_user: dict, table: str, 
                          return_id: str) -> Optional[dict]:
     """Read a GST return the caller may see, or None.
 
@@ -294,14 +280,11 @@ def _load_return_or_none(current_user: dict, table: str, mock_store: dict,
     the row is in hand the return has already been moved to "submitted". So the
     read is added, and the refusal happens before the write.
     """
-    if _USE_MOCK:
-        rec = mock_store.get(return_id)
-    else:
-        from core.supabase_client import get_supabase
-        rows = (get_supabase().table(table).select("*")
-                .eq("id", return_id).eq("firm_id", current_user.get("firm_id"))
-                .execute().data)
-        rec = rows[0] if rows else None
+    from core.supabase_client import get_supabase
+    rows = (get_supabase().table(table).select("*")
+            .eq("id", return_id).eq("firm_id", current_user.get("firm_id"))
+            .execute().data)
+    rec = rows[0] if rows else None
     return _visible_or_none(current_user, rec)
 
 
@@ -317,7 +300,7 @@ def _return_writer():
     signed-in person for the row-level edit log (core.db_provider.privileged_for, migration 547), so no write leans on the
     signed-in role's grant on gstr1_returns or gstr3b_returns, which a later migration takes away. Every writer keeps its own
     firm filter, its permission check and the approver-only rule (`_approval_needed_to_change`), which is what migration 491's
-    policy duplicated; mock mode keeps the request client."""
+    policy duplicated."""
     from core.supabase_client import get_supabase
     return db_provider.privileged_for(get_supabase())
 
@@ -359,18 +342,12 @@ def _write_gstr1_status(firm_id: str, return_id: str, patch: dict) -> Optional[d
     rows without an error, and reading that as success would tell the CA a return was approved or filed when it
     declined to move). Written out per table, not `.table(name)`: a dynamic table name is invisible to
     tests/test_backend_columns_exist_pg.py."""
-    if _USE_MOCK:
-        _MOCK_GSTR1[return_id].update(patch)
-        return _MOCK_GSTR1[return_id]
     rows = _return_writer().table("gstr1_returns").update(patch).eq("id", return_id).eq("firm_id", firm_id).execute().data
     return rows[0] if rows else None
 
 
 def _write_gstr3b_status(firm_id: str, return_id: str, patch: dict) -> Optional[dict]:
     """The GSTR-3B twin of `_write_gstr1_status`."""
-    if _USE_MOCK:
-        _MOCK_GSTR3B[return_id].update(patch)
-        return _MOCK_GSTR3B[return_id]
     rows = _return_writer().table("gstr3b_returns").update(patch).eq("id", return_id).eq("firm_id", firm_id).execute().data
     return rows[0] if rows else None
 
@@ -382,11 +359,8 @@ def _close_the_obligation(current_user: dict, obligation_type: str, rec: dict,
 
     NEVER FAILS THE FILING: the return is filed and the CA has said so. Whatever stops the obligation closing comes
     back in the answer for the screen to show, and goes to the error reporter, so a failure is seen twice and lost
-    never. Mock mode has no calendar to close.
+    never.
     """
-    if _USE_MOCK:
-        return {"state": "not_closed", "closed": False, "obligation_id": None,
-                "message": "There is no compliance calendar in this mode."}
     from core.observability import capture_soft_failure
     from core.supabase_client import get_supabase
     from services import gst_return_closes_obligation as closes
@@ -437,14 +411,13 @@ def _filed_date_or_refusal(status: str, firm_id: str, filing_type: str,
     The registration is resolved once and handed back, because its filing
     frequency decides whether the period the date is judged against is a month
     or a QRMP quarter (Rule 61A with the proviso to CGST s.39(1)), and the
-    filing record that follows needs the same answer. None in mock mode, which
+    filing record that follows needs the same answer. None with no database, which
     has no registrations table."""
     if status != "submitted":
         return None, None, None
     reg = None
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        reg = _registration_for(get_supabase(), firm_id, rec)
+    from core.supabase_client import get_supabase
+    reg = _registration_for(get_supabase(), firm_id, rec)
     try:
         filed = checked_filed_date(
             filing_type, filed_date, period=rec.get("period") or "",
@@ -467,7 +440,7 @@ def _registration_refusal(status: str, firm_id: str, rec: dict) -> Optional[str]
     back for update_gstr3b_status to refuse with, rather than the generic message there.
     (Moved out of that function unchanged, because it may not grow: the lint
     ratchet holds a function already over the complexity limit to its size.)"""
-    if status not in ("ca_approved", "submitted") or _USE_MOCK:
+    if status not in ("ca_approved", "submitted"):
         return None
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
@@ -523,14 +496,10 @@ def gst_dashboard(
         current_period = f"{today.month:02d}{today.year}"
         regime = _gst_regime(client_id, firm_id)
 
-        if _USE_MOCK:
-            gstr1_list = [r for r in _MOCK_GSTR1.values() if r["client_id"] == client_id]
-            gstr3b_list = [r for r in _MOCK_GSTR3B.values() if r["client_id"] == client_id]
-        else:
-            from core.supabase_client import get_supabase
-            sb = get_supabase()
-            gstr1_list = sb.table("gstr1_returns").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
-            gstr3b_list = sb.table("gstr3b_returns").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
+        from core.supabase_client import get_supabase
+        sb = get_supabase()
+        gstr1_list = sb.table("gstr1_returns").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
+        gstr3b_list = sb.table("gstr3b_returns").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
 
         return api_response(True, {
             "gstr1_returns": gstr1_list,
@@ -658,32 +627,19 @@ def list_returns(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            g1 = [r for r in _MOCK_GSTR1.values() if r["client_id"] == client_id]
-            if return_type:
-                # A row saved before migration 053 carries no return_type;
-                # the column's DB default is 'gstr1', so absence means the
-                # same thing here as it does in Postgres.
-                g1 = [r for r in g1
-                      if (r.get("return_type") or "gstr1") == return_type]
-            g3b = [r for r in _MOCK_GSTR3B.values() if r["client_id"] == client_id]
-            g1, g3b = _latest_first(g1), _latest_first(g3b)
-            n1, n3b = len(g1), len(g3b)
-            g1, g3b = g1[offset:offset + limit], g3b[offset:offset + limit]
-        else:
-            from core.supabase_client import get_supabase
-            sb = get_supabase()
-            # Ordered and windowed here and not by the database's `.range()`, which on an unordered query returned the
-            # rows in physical order: each status change rewrites the row and moves it to the end, so a return list
-            # showed April after November the moment either was approved. The page size is applied to the ANSWER.
-            g1, n1 = _window_of_returns(
-                lambda: _gstr1_keys(sb, firm_id, client_id, return_type=return_type),
-                lambda ids: _gstr1_rows(sb, firm_id, client_id, ids),
-                offset, limit, "gst_workspace.returns.gstr1")
-            g3b, n3b = _window_of_returns(
-                lambda: _gstr3b_keys(sb, firm_id, client_id),
-                lambda ids: _gstr3b_rows(sb, firm_id, client_id, ids),
-                offset, limit, "gst_workspace.returns.gstr3b")
+        from core.supabase_client import get_supabase
+        sb = get_supabase()
+        # Ordered and windowed here and not by the database's `.range()`, which on an unordered query returned the
+        # rows in physical order: each status change rewrites the row and moves it to the end, so a return list
+        # showed April after November the moment either was approved. The page size is applied to the ANSWER.
+        g1, n1 = _window_of_returns(
+            lambda: _gstr1_keys(sb, firm_id, client_id, return_type=return_type),
+            lambda ids: _gstr1_rows(sb, firm_id, client_id, ids),
+            offset, limit, "gst_workspace.returns.gstr1")
+        g3b, n3b = _window_of_returns(
+            lambda: _gstr3b_keys(sb, firm_id, client_id),
+            lambda ids: _gstr3b_rows(sb, firm_id, client_id, ids),
+            offset, limit, "gst_workspace.returns.gstr3b")
 
         # The totals are the client's, not the page's: a screen that shows `limit` rows must be able to say "of N".
         return api_response(True, {"gstr1": _ranked(g1), "gstr3b": _ranked(g3b),
@@ -742,7 +698,7 @@ def save_gstr1(
         # corrections are declared in a later period's amendment tables. A
         # payload that could still change after filing would also make the
         # exception report compare the books against a moving target.
-        existing = _existing_return(current_user, "gstr1_returns", _MOCK_GSTR1,
+        existing = _existing_return(current_user, "gstr1_returns", 
                                     body.client_id, body.period, gstin)
         if existing:
             if existing.get("status") == "submitted":
@@ -752,18 +708,11 @@ def save_gstr1(
                            "changed. Corrections are declared as an amendment in a later return.")
             _revise_in_place(current_user, existing, record)
 
-        if _USE_MOCK:
-            if existing:
-                _MOCK_GSTR1[record["id"]].update(record)
-                record = _MOCK_GSTR1[record["id"]]
-            else:
-                _MOCK_GSTR1[record["id"]] = record
+        sb = _return_writer()
+        if existing:
+            sb.table("gstr1_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
         else:
-            sb = _return_writer()
-            if existing:
-                sb.table("gstr1_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
-            else:
-                sb.table("gstr1_returns").insert(record).execute()
+            sb.table("gstr1_returns").insert(record).execute()
 
         log_event(firm_id, "gstr1_return", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -813,7 +762,7 @@ def update_gstr1_status(
         # Read first. Moving a return to "submitted" is the write this router
         # exists to gate (CGST §37/§39) — a check that happens after it has
         # already moved is not a check.
-        existing = _load_return_or_none(current_user, "gstr1_returns", _MOCK_GSTR1, return_id)
+        existing = _load_return_or_none(current_user, "gstr1_returns", return_id)
         if existing is None:
             raise HTTPException(status_code=404, detail="Not found")
         # Moving an approved or filed return to ANY status, draft included, is a reopening.
@@ -844,7 +793,7 @@ def update_gstr1_status(
         # The filings row. This is what journal_period_lock_reason (migration
         # 266) reads to refuse an edit inside a filed period — and until now
         # nothing anywhere wrote that table, so the lock could never fire.
-        if body.status == "submitted" and not _USE_MOCK:
+        if body.status == "submitted":
             from core.supabase_client import get_supabase
             try:
                 _db = get_supabase()
@@ -910,13 +859,10 @@ def save_gstr3b(
         # client_gst_registration_service before building anything off it;
         # this save path only ever checked the checksum, so a CA could save a
         # GSTR-3B under a registration belonging to somebody else — correctable
-        # afterwards only by an amendment inside the s.37(3) window. Skipped in
-        # mock mode, which has no client_gst_registrations table to resolve
-        # against, matching every other resolve() call site in this file.
-        if not _USE_MOCK:
-            from core.supabase_client import get_supabase
-            from services import client_gst_registration_service as regs
-            regs.resolve(get_supabase(), firm_id, body.client_id, gstin)
+        # afterwards only by an amendment inside the s.37(3) window.
+        from core.supabase_client import get_supabase
+        from services import client_gst_registration_service as regs
+        regs.resolve(get_supabase(), firm_id, body.client_id, gstin)
 
         period_date = f"{body.period[2:]}-{body.period[:2]}-01"
         period_validation_service.validate_posting_date(firm_id, period_date)
@@ -953,21 +899,20 @@ def save_gstr3b(
                 record.update(credit_ledger.statement_columns(body.credit_ledger))
             except credit_ledger.CreditLedgerError as e:
                 raise HTTPException(status_code=422, detail=str(e)) from e
-            if not _USE_MOCK:
-                from core.supabase_client import get_supabase
-                from services import client_gst_registration_service as _regs
-                _reg = _regs.resolve(get_supabase(), firm_id, body.client_id, gstin)
-                try:
-                    _window = return_period.resolve(body.period, _reg.filing_frequency)
-                except ValueError as e:
-                    raise HTTPException(status_code=422, detail=str(e)) from e
-                if record["credit_closing_as_of"] != _window.end:
-                    raise HTTPException(
-                        status_code=422,
-                        detail=f"The credit-ledger statement is dated "
-                               f"{day_text(record['credit_closing_as_of'])}, but the return for "
-                               f"{_window.key} ends on {day_text(_window.end)}. Compute the return "
-                               "again and save that.")
+            from core.supabase_client import get_supabase
+            from services import client_gst_registration_service as _regs
+            _reg = _regs.resolve(get_supabase(), firm_id, body.client_id, gstin)
+            try:
+                _window = return_period.resolve(body.period, _reg.filing_frequency)
+            except ValueError as e:
+                raise HTTPException(status_code=422, detail=str(e)) from e
+            if record["credit_closing_as_of"] != _window.end:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"The credit-ledger statement is dated "
+                           f"{day_text(record['credit_closing_as_of'])}, but the return for "
+                           f"{_window.key} ends on {day_text(_window.end)}. Compute the return "
+                           "again and save that.")
 
         # One return per (client, period) — the table says so (UNIQUE, migration
         # 036), and so does the law: there is one GSTR-3B for a month. So a second
@@ -979,7 +924,7 @@ def save_gstr3b(
         # corrections are declared in a later period's amendment tables. A
         # payload that could still change after filing would also make the
         # exception report compare the books against a moving target.
-        existing = _existing_return(current_user, "gstr3b_returns", _MOCK_GSTR3B,
+        existing = _existing_return(current_user, "gstr3b_returns", 
                                     body.client_id, body.period, gstin)
         if existing:
             if existing.get("status") == "submitted":
@@ -989,19 +934,12 @@ def save_gstr3b(
                            "changed. Corrections are declared as an amendment in a later return.")
             _revise_in_place(current_user, existing, record)
 
-        if _USE_MOCK:
-            if existing:
-                _MOCK_GSTR3B[record["id"]].update(record)
-                record = _MOCK_GSTR3B[record["id"]]
-            else:
-                _MOCK_GSTR3B[record["id"]] = record
+        from core.supabase_client import get_supabase
+        sb = _return_writer()
+        if existing:
+            sb.table("gstr3b_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
         else:
-            from core.supabase_client import get_supabase
-            sb = _return_writer()
-            if existing:
-                sb.table("gstr3b_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
-            else:
-                sb.table("gstr3b_returns").insert(record).execute()
+            sb.table("gstr3b_returns").insert(record).execute()
 
         log_event(firm_id, "gstr3b_return", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -1015,7 +953,7 @@ def save_gstr3b(
         raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
-def _keep_built_return(current_user: dict, table: str, mock_store: dict, label: str,
+def _keep_built_return(current_user: dict, table: str, label: str,
                        client_id: str, record: dict) -> dict:
     """Keep a return the server has just built from the books as the period's draft, and say which row it is in
     (POST-A-619, 12-12-2026, IST). The browser used to write this row itself over PostgREST after asking the server to
@@ -1028,7 +966,7 @@ def _keep_built_return(current_user: dict, table: str, mock_store: dict, label: 
     firm_id = current_user["firm_id"]
     period = record["period"]
     period_validation_service.validate_posting_date(firm_id, f"{period[2:]}-{period[:2]}-01")
-    existing = _existing_return(current_user, table, mock_store, client_id, period, record["gstin"])
+    existing = _existing_return(current_user, table, client_id, period, record["gstin"])
     if existing:
         if existing.get("status") == "submitted":
             raise HTTPException(
@@ -1041,23 +979,17 @@ def _keep_built_return(current_user: dict, table: str, mock_store: dict, label: 
         # errors and no gaps is validated), not what the earlier ones had; `_revise_in_place` has already voided any
         # approval and refused a caller who may not touch an approved return.
         record["status"] = kept_status
-    if _USE_MOCK:
+    sb = _return_writer()
+    if table == "gstr1_returns":
         if existing:
-            mock_store[record["id"]].update(record)
+            sb.table("gstr1_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
         else:
-            mock_store[record["id"]] = record
+            sb.table("gstr1_returns").insert(record).execute()
     else:
-        sb = _return_writer()
-        if table == "gstr1_returns":
-            if existing:
-                sb.table("gstr1_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
-            else:
-                sb.table("gstr1_returns").insert(record).execute()
+        if existing:
+            sb.table("gstr3b_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
         else:
-            if existing:
-                sb.table("gstr3b_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
-            else:
-                sb.table("gstr3b_returns").insert(record).execute()
+            sb.table("gstr3b_returns").insert(record).execute()
     log_event(firm_id, f"{table[:-8]}_return", record["id"], "update" if existing else "create",
               actor_id=current_user.get("auth_user_id"),
               old_data={"status": existing.get("status")} if existing else None,
@@ -1112,7 +1044,7 @@ def build_and_keep_gstr3b(req: FromBooksRequest, current_user: dict = Depends(rb
     except credit_ledger.CreditLedgerError as e:
         _logger.warning("GSTR-3B %s for client %s kept without its credit-ledger columns: %s", record["period"],
                         req.client_id, e)
-    saved = _keep_built_return(current_user, "gstr3b_returns", _MOCK_GSTR3B, "GSTR-3B", req.client_id, record)
+    saved = _keep_built_return(current_user, "gstr3b_returns", "GSTR-3B", req.client_id, record)
     return api_response(True, {**data, "saved": saved})
 
 
@@ -1145,7 +1077,7 @@ def build_and_keep_gstr1(req: GSTR1FromBooksRequest, current_user: dict = Depend
         "created_at": now,
         "updated_at": now,
     }
-    saved = _keep_built_return(current_user, "gstr1_returns", _MOCK_GSTR1, "GSTR-1", req.client_id, record)
+    saved = _keep_built_return(current_user, "gstr1_returns", "GSTR-1", req.client_id, record)
     return api_response(True, {**data, "saved": saved})
 
 
@@ -1154,12 +1086,9 @@ def get_gstr3b(return_id: str, current_user: dict = Depends(rbac("gst", "read"))
     """Get GSTR-3B return by ID."""
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            rec = _MOCK_GSTR3B.get(return_id)
-        else:
-            from core.supabase_client import get_supabase
-            rows = get_supabase().table("gstr3b_returns").select("*").eq("id", return_id).eq("firm_id", firm_id).execute().data
-            rec = rows[0] if rows else None
+        from core.supabase_client import get_supabase
+        rows = get_supabase().table("gstr3b_returns").select("*").eq("id", return_id).eq("firm_id", firm_id).execute().data
+        rec = rows[0] if rows else None
         rec = _visible_or_none(current_user, rec)
         if not rec:
             raise HTTPException(status_code=404, detail="Not found")
@@ -1206,7 +1135,7 @@ def update_gstr3b_status(
         # Read first. Moving a return to "submitted" is the write this router
         # exists to gate (CGST §37/§39) — a check that happens after it has
         # already moved is not a check.
-        existing = _load_return_or_none(current_user, "gstr3b_returns", _MOCK_GSTR3B, return_id)
+        existing = _load_return_or_none(current_user, "gstr3b_returns", return_id)
         if existing is None:
             raise HTTPException(status_code=404, detail="Not found")
         # PRE-A-007: the date it was filed on the portal is the CA's to state
@@ -1236,7 +1165,7 @@ def update_gstr3b_status(
         # A stale submitted return is reported instead, in stale_at_submission,
         # so the difference is on the record rather than lost.
         stale_state = None
-        if body.status in ("ca_approved", "submitted") and not _USE_MOCK:
+        if body.status in ("ca_approved", "submitted"):
             try:
                 stale_state = _staleness(existing, _books_now(current_user, existing))
             except Exception:  # noqa: BLE001
@@ -1270,7 +1199,7 @@ def update_gstr3b_status(
         # The filings row. This is what journal_period_lock_reason (migration
         # 266) reads to refuse an edit inside a filed period — and until now
         # nothing anywhere wrote that table, so the lock could never fire.
-        if body.status == "submitted" and not _USE_MOCK:
+        if body.status == "submitted":
             from core.supabase_client import get_supabase
             try:
                 _db = get_supabase()
@@ -1339,27 +1268,18 @@ def filing_history(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            g1 = _latest_first([r for r in _MOCK_GSTR1.values()
-                                if r["client_id"] == client_id and r.get("status") == "submitted"])
-            g3b = _latest_first([r for r in _MOCK_GSTR3B.values()
-                                 if r["client_id"] == client_id and r.get("status") == "submitted"])
-            n1, n3b = len(g1), len(g3b)
-            g1 = g1[offset:offset + limit]
-            g3b = g3b[offset:offset + limit]
-        else:
-            from core.supabase_client import get_supabase
-            sb = get_supabase()
-            # The same ordered window as the return list: an unordered `.range()` gave a client with more filed returns
-            # than the window an arbitrary slice of them, in the order the rows happened to be stored.
-            g1, n1 = _window_of_returns(
-                lambda: _gstr1_keys(sb, firm_id, client_id, status="submitted"),
-                lambda ids: _gstr1_rows(sb, firm_id, client_id, ids),
-                offset, limit, "gst_workspace.filing_history.gstr1")
-            g3b, n3b = _window_of_returns(
-                lambda: _gstr3b_keys(sb, firm_id, client_id, status="submitted"),
-                lambda ids: _gstr3b_rows(sb, firm_id, client_id, ids),
-                offset, limit, "gst_workspace.filing_history.gstr3b")
+        from core.supabase_client import get_supabase
+        sb = get_supabase()
+        # The same ordered window as the return list: an unordered `.range()` gave a client with more filed returns
+        # than the window an arbitrary slice of them, in the order the rows happened to be stored.
+        g1, n1 = _window_of_returns(
+            lambda: _gstr1_keys(sb, firm_id, client_id, status="submitted"),
+            lambda ids: _gstr1_rows(sb, firm_id, client_id, ids),
+            offset, limit, "gst_workspace.filing_history.gstr1")
+        g3b, n3b = _window_of_returns(
+            lambda: _gstr3b_keys(sb, firm_id, client_id, status="submitted"),
+            lambda ids: _gstr3b_rows(sb, firm_id, client_id, ids),
+            offset, limit, "gst_workspace.filing_history.gstr3b")
 
         return api_response(True, {"gstr1_filed": _ranked(g1), "gstr3b_filed": _ranked(g3b),
                                    "gstr1_filed_total": n1, "gstr3b_filed_total": n3b})
@@ -1388,18 +1308,17 @@ def _2b_intake(current_user: dict, body: "GSTR2BUploadRequest"):
     is the upload's own walk, not a second composition of the same rule.
 
     The registrations are fetched here because this is where the firm and the
-    database are. Mock mode has no `client_gst_registrations` table to read, so
+    database are. Where they cannot be read
     it passes None and the rule says the GSTIN was not checked rather than
     saying it matched — the same carve-out every `regs.resolve` call in this
     file takes.
     """
     parsed = parse_gstr2b(body.raw_data)
     registrations = None
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        from services import client_gst_registration_service as regs
-        registrations = regs.held(get_supabase(), current_user["firm_id"],
-                                  body.client_id)
+    from core.supabase_client import get_supabase
+    from services import client_gst_registration_service as regs
+    registrations = regs.held(get_supabase(), current_user["firm_id"],
+                              body.client_id)
     return parsed, gstr2b_intake.assess(
         parsed, typed_period=body.period, registrations=registrations)
 
@@ -1448,27 +1367,6 @@ def upload_gstr2b(
         period = intake.period or (body.period or "")
         extra_problems = list(intake.notes) + (
             [intake.registration_caveat] if intake.registration_caveat else [])
-
-        if _USE_MOCK:
-            # Mock mode has no purchase ledger to read, so the parse is real and
-            # the match is against nothing. Reported as such rather than shown
-            # as a clean reconciliation, which is the defect this replaces.
-            return api_response(True, {
-                "period": period,
-                "period_source": intake.period_source,
-                "gstin": parsed.gstin,
-                "return_period_in_file": parsed.return_period,
-                "generated_on": parsed.generated_on,
-                "sections_seen": parsed.sections_seen,
-                "problems": parsed.problems + extra_problems + [
-                    "Running without a database: the file was parsed and NOT "
-                    "matched against any purchase bill."],
-                "registration_caveat": intake.registration_caveat,
-                "persisted": False,
-                "portal_document_count": len(parsed.documents),
-                "summary": None, "matches": [], "defaulters": [],
-                "probable_matches": [],
-            })
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1585,9 +1483,6 @@ def bulk_gstr2b(
         firm_id = current_user["firm_id"]
         files = [{"name": f.name, "raw": f.raw_data} for f in body.files]
 
-        if _USE_MOCK:
-            return api_response(True, gst_2b_bulk_service.without_a_database(files))
-
         from core.supabase_client import get_service_supabase, get_supabase
         # WHAT THE DROP DID IS KEPT (POST-A-057, migration 715), on the
         # privileged client naming the firm: nothing signed in reaches the two
@@ -1636,11 +1531,6 @@ def read_gstr2b_bulk_drops(current_user: dict = Depends(rbac("gst", "read"))):
     file the browser could not read never reached the server and is not here;
     the answer says so. Reads only; reconciles nothing again.
     """
-    if _USE_MOCK:
-        return api_response(True, {
-            "drops": [], "limited_to": gst_2b_drop_record.READ_BACK_DROPS, "more": False,
-            "browser_only": gst_2b_drop_record.BROWSER_ONLY, "recorded": False,
-            "not_recorded": "Running without a database: no drop is recorded."})
     try:
         from core.supabase_client import get_service_supabase
         return api_response(True, gst_2b_drop_record.read_back(
@@ -1670,9 +1560,6 @@ def read_gstr2b_reconciliation(
     a bill had been filed by its supplier.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"period": period, "record_count": 0,
-                                   "by_status": {}, "records": []})
     from core.supabase_client import get_supabase
     return api_response(True, gst_2b_reconciliation_service.read_reconciliation(
         get_supabase(), firm_id=current_user["firm_id"],
@@ -1682,8 +1569,6 @@ def read_gstr2b_reconciliation(
 def _ims_sheet(current_user: dict, client_id: str, period: str, gstin: Optional[str]) -> dict:
     """The stored reconciliation for the period and registration, turned into the IMS worksheet (POST-B-092)."""
     from domain.gst import ims_worksheet
-    if _USE_MOCK:
-        return {**ims_worksheet.worksheet([]), "period": period, "reconciled": False, "gstin": gstin}
     from core.supabase_client import get_supabase
     saved = gst_2b_reconciliation_service.read_reconciliation(
         get_supabase(), firm_id=current_user["firm_id"], client_id=client_id, period=period, gstin=gstin)
@@ -1783,11 +1668,6 @@ def compute_iff(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"period": period, "available": True,
-                                   "payload": {}, "summary": {}, "notes": [],
-                                   "not_carried": [], "document_count": 0,
-                                   "cap_exceeded": False, "documents": [], "furnished": None})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import gst_iff_service
@@ -1823,26 +1703,6 @@ def compute_cmp08(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        from domain.gst import composition as cmp
-        from domain.gst.late_filing import CMP08_LATE_FEE_NOTE
-        return api_response(True, {
-            "period": period, "gstin": gstin, "financial_year": None,
-            "quarter": None, "category": None, "rate_bps": None,
-            "outward_supplies": {"taxable_value_paise": 0, "igst_paise": 0,
-                                 "cgst_paise": 0, "sgst_paise": 0,
-                                 "cess_paise": 0, "tax_paise": 0},
-            "inward_rcm_supplies": {"taxable_value_paise": 0, "igst_paise": 0,
-                                    "cgst_paise": 0, "sgst_paise": 0,
-                                    "cess_paise": 0, "tax_paise": 0},
-            "tax_paid": {"taxable_value_paise": 0, "igst_paise": 0,
-                        "cgst_paise": 0, "sgst_paise": 0, "cess_paise": 0,
-                        "tax_paise": 0},
-            "interest_paise": interest_paise, "gaps": [],
-            "composition_rates_verified": cmp.rates_read(gstin),
-            "composition_rates_note": cmp.rate_note(gstin),
-            "late_fee_note": CMP08_LATE_FEE_NOTE,
-        })
     from core.supabase_client import get_supabase
     from services import gst_return_service
     db = get_supabase()
@@ -1878,20 +1738,6 @@ def compute_gstr8(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        from domain.gst import gstr8
-        return api_response(True, {
-            "period": period, "period_window": None, "gstin": gstin,
-            "registration_type": None, "financial_year": None,
-            "pos_required": False, "rate_band_bps": [50, 100],
-            "total_net_liable_paise": 0, "total_igst_paise": 0,
-            "total_cgst_paise": 0, "total_sgst_paise": 0,
-            "total_unregistered_net_paise": 0, "supplier_count": 0,
-            "unregistered_supplier_count": 0, "findings": [],
-            "supplies": [], "unregistered_supplies": [],
-            "gstr8_rates_verified": gstr8.rates_read(gstin),
-            "gstr8_rates_note": gstr8.rate_note(gstin),
-        })
     from core.supabase_client import get_supabase
     from services import gst_return_service
     db = get_supabase()
@@ -1926,19 +1772,6 @@ def compute_gstr4_annual(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {
-            "financial_year": financial_year, "gstin": gstin,
-            "registration_type": None,
-            "b2b_supplies": [], "b2b_rc_supplies": [], "urp_supplies": [],
-            "import_of_services": [],
-            "b2b_total_taxable_paise": 0, "liability_taxable_paise": 0,
-            "liability_tax_paise": 0, "findings": [],
-            "table_5": {"outward_taxable_paise": 0, "outward_tax_paise": 0,
-                       "inward_rcm_taxable_paise": 0, "inward_rcm_tax_paise": 0,
-                       "tax_paid_paise": 0, "interest_paise": 0, "gaps": []},
-            "gaps": [], "gstr4_annual_verified": False,
-        })
     from core.supabase_client import get_supabase
     from services import gstr4_annual_service
     db = get_supabase()
@@ -1988,10 +1821,6 @@ def _gstr9_working(current_user: dict, client_id: str, financial_year: str, gsti
                    sent: Optional[dict]) -> dict:
     """The year's working, built with the figures sent or, none sent, the year's draft's own (POST-A-630), saying which."""
     from services import gstr9_service
-    if _USE_MOCK:
-        return api_response(True, {"financial_year": financial_year, "tables": {}, "hsn": [], "months": [],
-                                   "gaps": [], "is_complete": False, "figures": {}, "figures_from": "none",
-                                   "figure_rows": gstr9_service.figure_rows(financial_year)})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import late_credit_service
@@ -2060,36 +1889,6 @@ def compute_gstr9c(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {
-            "financial_year": financial_year, "gstin": gstin,
-            "registration_type": None, "reconciliation_id": None, "act_name": None,
-            "table5": {"audited_turnover_paise": None, "adjustments_total_paise": None,
-                      "turnover_after_adjustments_paise": None, "worked_paise": None,
-                      "declared_turnover_paise": 0, "unreconciled_paise": None,
-                      "reasons": []},
-            "table7": {"taxable_turnover_after_adjustments_paise": None, "worked_paise": None,
-                      "declared_taxable_turnover_paise": 0, "unreconciled_paise": None,
-                      "reasons": []},
-            "table9": {"lines": [], "total_payable_paise": {}, "declared": {},
-                      "declared_tax_paid_paise": 0},
-            "table11": {"lines": [], "total_paise": {}},
-            "table12": {"itc_per_audited_fs_paise": None,
-                       "booked_earlier_claimed_this_fy_paise": None,
-                       "booked_this_fy_claimed_later_fy_paise": None,
-                       "audited_adjusted_paise": None, "itc_claim_paise": 0,
-                       "itc_claim_alternate_paise": 0, "unreconciled_paise": None,
-                       "reasons": []},
-            "table14": {"lines": [], "total_value_paise": 0, "total_itc_paise": 0,
-                       "total_eligible_itc_availed_paise": 0, "itc_claim_paise": 0,
-                       "unreconciled_paise": 0},
-            "table16": {"tax_igst_paise": None, "tax_cgst_paise": None,
-                       "tax_sgst_paise": None, "tax_cess_paise": None,
-                       "interest_paise": None, "penalty_paise": None, "reasons": []},
-            "part_v": {"lines": [], "total_paise": {}},
-            "gaps": [], "threshold_table": [], "self_certification_from_fy": "2020-21",
-            "gstr9c_verified": False,
-        })
     from core.supabase_client import get_supabase
     from services import gstr9c_service
     db = get_supabase()
@@ -2146,11 +1945,6 @@ def save_gstr9(
             "total_tax_paise":      data.total_tax_paise,
             "created_at":           datetime.utcnow().isoformat(),
         }
-
-        if _USE_MOCK:
-            rec = {**payload, "id": str(uuid.uuid4())}
-            _MOCK_GSTR1[rec["id"]] = rec  # reuse same mock store
-            return api_response(True, rec)
 
         db = _return_writer()
         # CGST Act §44: GSTR-9 unique per client, registration and FY. F4 fix: also scope by
@@ -2278,8 +2072,6 @@ def save_gstr9_working(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, data.client_id)
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="The annual return is built from the database; mock mode holds none.")
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import gstr9_service
@@ -2328,16 +2120,6 @@ def get_gstr9(
     assert_client_access(current_user, client_id)
     wanted = gstin.strip().upper() if gstin else None
     try:
-        if _USE_MOCK:
-            rec = next(
-                (v for v in _MOCK_GSTR1.values()
-                 if v.get("client_id") == client_id
-                 and v.get("financial_year") == financial_year
-                 and v.get("return_type") == "gstr9"
-                 and (wanted is None or v.get("gstin") == wanted)),
-                None,
-            )
-            return api_response(True, rec)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -2401,14 +2183,6 @@ def gstr1_outstanding_amendments(
     # return until the CA confirms it.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {
-            "period": period, "source_periods": [], "proposals": [], "sections": {},
-            "carry_forward": [], "needs_decision": [],
-            "counts": {"amendments": 0, "carry_forward": 0, "needs_decision": 0,
-                       "source_periods": 0},
-            "ca_review_required": True,
-        })
     from core.supabase_client import get_supabase
     from services.gst_amendment_service import outstanding_amendments
     return api_response(True, outstanding_amendments(
@@ -2440,12 +2214,6 @@ def gstr1_exception_report(
     # amendment, touches no invoice and alters no return.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {
-            "status": "not_filed", "period": period,
-            "message": "This period's GSTR-1 has not been filed, so there is nothing "
-                       "to compare the books against.",
-        })
     from core.supabase_client import get_supabase
     from services.gst_exception_service import gstr1_exceptions
     return api_response(True, gstr1_exceptions(
@@ -2488,9 +2256,6 @@ def itc_paid_without_credit(
     assert_client_access(current_user, client_id)
     if not can_user(current_user, "accounting", "read"):
         raise HTTPException(status_code=403, detail=f"This report shows what suppliers were paid. {refused_sentence('accounting', 'read')}")
-    if _USE_MOCK:
-        from domain.gst import paid_without_credit as rule
-        return api_response(True, rule.report([], financial_year=financial_year, unpaid={"count": 0, "credit_paise": 0}, not_compared=[], unexamined=0))
     from core.supabase_client import get_supabase
     from services import paid_without_credit_service
     return api_response(True, paid_without_credit_service.for_year(get_supabase(), current_user["firm_id"], client_id, financial_year, as_of=ist_today()))
@@ -2516,13 +2281,6 @@ def itc_time_bar(
     "Today" is the Indian date.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {
-            "items": [], "periods_not_reconciled": [], "by_financial_year": [],
-            "notes": ["Running without a database: no bill or GSTR-2B was read."],
-            "totals": {"credit_at_risk_paise": 0, "open_paise": 0,
-                       "closing_soon_paise": 0, "lapsed_paise": 0},
-        })
     from core.supabase_client import get_supabase
     from services import itc_time_bar_service
     try:
@@ -2545,10 +2303,6 @@ def itc_register_for_period(
 ):
     """What this period's GSTR-3B declares in Table 4(B)(2) and Table 4(D)(1)."""
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {
-            "period": period, "reversals": [], "reclaims": [],
-            "reversal_totals": {}, "reclaim_totals": {}, "ca_review_required": True})
     from core.supabase_client import get_supabase
     from services.itc_register_service import for_period
     return api_response(True, for_period(
@@ -2639,15 +2393,6 @@ def gstr1_advances(
     # and files nothing.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        # Mock mode has no clients table to read the flag from, so the honest
-        # answer is the off one — not a leftover of the constant this field
-        # used to be on the real path.
-        return api_response(True, {
-            "period": period, "unadjusted_advances": [], "count": 0,
-            "total_unadjusted_paise": 0, "table_11_computed": False,
-            "ca_review_required": True,
-        })
     from core.supabase_client import get_supabase
     from services.gst_advance_service import advances_report
     return api_response(True, advances_report(
@@ -2714,17 +2459,6 @@ def rule43_capital_goods(
                    "or neither. One alone is not a turnover fraction.")
     override = ({"exempt_paise": exempt_turnover_paise,
                  "total_paise": total_turnover_paise} if supplied else None)
-    if _USE_MOCK:
-        return api_response(True, {
-            "period": period, "te_paise": {"igst": 0, "cgst": 0, "sgst": 0},
-            "te_total_paise": 0,
-            "common_credit_paise": {"igst": 0, "cgst": 0, "sgst": 0},
-            "exempt_turnover_paise": None, "total_turnover_paise": None,
-            "useful_life_months": 60, "assets": [], "gaps": [],
-            "caveats": [], "refused": False, "refusal": "",
-            "turnover_source": "mock", "turnover_breakdown": None,
-            "how_to_declare": "", "ca_review_required": True,
-        })
     from core.supabase_client import get_supabase
     from services.gst_rule_43_service import Rule43Error, for_period
     try:
@@ -2756,8 +2490,6 @@ def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst
     turnover_caveats: list[str] = []
     if body.exempt_turnover_paise is not None and body.total_turnover_paise is not None:
         e_paise, f_paise, source = int(body.exempt_turnover_paise), int(body.total_turnover_paise), "supplied"
-    elif _USE_MOCK:
-        raise HTTPException(status_code=503, detail="No database is configured, so the period's turnover cannot be read. Send E and F.")
     else:
         from core.supabase_client import get_supabase
         from services import gst_exempt_turnover_service
@@ -2844,13 +2576,6 @@ def rule37_itc_reversal(
     """
     assert_client_access(current_user, client_id)
     as_of = query_day(as_of, "as_of")
-    if _USE_MOCK:
-        return api_response(True, {
-            "as_of": as_of or "", "rule": "CGST Act §16(2) second proviso; CGST Rule 37",
-            "bills": [], "bill_count": 0,
-            "totals": {"cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0, "total_paise": 0},
-            "ca_review_required": True,
-        })
     from core.supabase_client import get_supabase
     from services.itc_reversal_service import rule37_report
     return api_response(True, rule37_report(
@@ -2886,20 +2611,6 @@ def rule37a_supplier_not_filed(
     # journal and files nothing.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        from domain.gst import rule_37a as _r
-        return api_response(True, {
-            "financial_year": financial_year, "as_of": "",
-            "rule": _r.RULE,
-            "supplier_deadline": _r.supplier_deadline(financial_year).isoformat(),
-            "recipient_deadline": _r.recipient_deadline(financial_year).isoformat(),
-            "supplier_deadline_passed": False,
-            "recipient_deadline_passed": False,
-            "suppliers": [], "totals": {}, "gaps": [],
-            "caveats": [_r.SUPPLIER_FILING_NOT_HELD, _r.RE_AVAILMENT,
-                        _r.INTEREST_FROM_1_DECEMBER, _r.POSTS_NOTHING],
-            "ca_review_required": True,
-        })
     from core.supabase_client import get_supabase
     from services.rule_37a_service import build as rule37a_build
     return api_response(True, rule37a_build(
@@ -2933,7 +2644,7 @@ def rule37a_supplier_not_filed(
 _DELETABLE_STATUSES = ("draft", "validated", "ca_approved")
 
 
-def _delete_return(current_user: dict, table: str, mock_store: dict,
+def _delete_return(current_user: dict, table: str, 
                    return_id: str, kind: str, rec: Optional[dict] = None):
     """Delete an unfiled return, writing what it held to the audit log first.
 
@@ -2944,7 +2655,7 @@ def _delete_return(current_user: dict, table: str, mock_store: dict,
     that owns the route owns the question of who may reach the row.
     """
     if rec is None:
-        rec = _load_return_or_none(current_user, table, mock_store, return_id)
+        rec = _load_return_or_none(current_user, table, return_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="Not found")
 
@@ -2970,25 +2681,22 @@ def _delete_return(current_user: dict, table: str, mock_store: dict,
                   "reason": "unfiled return deleted by user"},
     )
 
-    if _USE_MOCK:
-        mock_store.pop(return_id, None)
+    db = _return_writer()
+    # Written out per table rather than `.table(table)`. The same reason as
+    # _customer_names in gst_return_service: a dynamic table name is
+    # invisible to tests/test_backend_columns_exist_pg.py, and this one
+    # DELETES — the reference the schema check would least like to lose
+    # sight of.
+    if table == "gstr3b_returns":
+        db.table("gstr3b_returns").delete().eq("id", return_id).eq("firm_id", firm_id).execute()
+    elif table == "gstr1_returns":
+        db.table("gstr1_returns").delete().eq("id", return_id).eq("firm_id", firm_id).execute()
     else:
-        db = _return_writer()
-        # Written out per table rather than `.table(table)`. The same reason as
-        # _customer_names in gst_return_service: a dynamic table name is
-        # invisible to tests/test_backend_columns_exist_pg.py, and this one
-        # DELETES — the reference the schema check would least like to lose
-        # sight of.
-        if table == "gstr3b_returns":
-            db.table("gstr3b_returns").delete().eq("id", return_id).eq("firm_id", firm_id).execute()
-        elif table == "gstr1_returns":
-            db.table("gstr1_returns").delete().eq("id", return_id).eq("firm_id", firm_id).execute()
-        else:
-            # Refused rather than executed: reaching here means a caller passed
-            # a table this helper has never been reviewed against, and a delete
-            # is not the operation to be permissive about.
-            _logger.error("refusing to delete from unexpected table %r", table)
-            raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.")
+        # Refused rather than executed: reaching here means a caller passed
+        # a table this helper has never been reviewed against, and a delete
+        # is not the operation to be permissive about.
+        _logger.error("refusing to delete from unexpected table %r", table)
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.")
     return api_response(True, {"deleted": True, "id": return_id,
                                "period": rec.get("period")})
 
@@ -3062,10 +2770,10 @@ def _staleness(rec: dict, fresh: dict) -> dict:
 def delete_gstr3b(return_id: str,
                   current_user: dict = Depends(rbac("gst", "compute"))):
     """Delete an unfiled GSTR-3B. Refused once submitted — see the block above."""
-    rec = _load_return_or_none(current_user, "gstr3b_returns", _MOCK_GSTR3B, return_id)
+    rec = _load_return_or_none(current_user, "gstr3b_returns", return_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="Not found")
-    return _delete_return(current_user, "gstr3b_returns", _MOCK_GSTR3B,
+    return _delete_return(current_user, "gstr3b_returns", 
                           return_id, "GSTR-3B", rec)
 
 
@@ -3073,10 +2781,10 @@ def delete_gstr3b(return_id: str,
 def delete_gstr1(return_id: str,
                  current_user: dict = Depends(rbac("gst", "compute"))):
     """Delete an unfiled GSTR-1. Refused once submitted."""
-    rec = _load_return_or_none(current_user, "gstr1_returns", _MOCK_GSTR1, return_id)
+    rec = _load_return_or_none(current_user, "gstr1_returns", return_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="Not found")
-    return _delete_return(current_user, "gstr1_returns", _MOCK_GSTR1,
+    return _delete_return(current_user, "gstr1_returns", 
                           return_id, "GSTR-1", rec)
 
 
@@ -3093,11 +2801,9 @@ def recompute_gstr3b(return_id: str,
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
-    rec = _load_return_or_none(current_user, "gstr3b_returns", _MOCK_GSTR3B, return_id)
+    rec = _load_return_or_none(current_user, "gstr3b_returns", return_id)
     if rec is None:
         raise HTTPException(status_code=404, detail="Not found")
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="Recompute needs a live database.")
 
     fresh = _books_now(current_user, rec)
     state = _staleness(rec, fresh)

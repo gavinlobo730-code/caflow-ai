@@ -105,9 +105,7 @@ def test_the_invoice_detail_serves_it():
     page = code[code.index("def _as_its_own_page_shows_it("):]
     page = page[:page.index("\n@router")]
     assert "treatment = _gst_treatment(shown)" in page and '"gst_treatment": treatment' in page
-    assert code.count("_as_its_own_page_shows_it(") == 3, (
-        "the mock branch and the live branch must both show the invoice through the one function, or the "
-        "answer depends on whether a database is configured")
+    assert code.count("_as_its_own_page_shows_it(") == 2, "the invoice's own page is not shown through the one function"
 
 
 def test_the_panel_reads_the_invoice_not_only_the_einvoice_record():

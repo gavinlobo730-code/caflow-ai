@@ -1,10 +1,10 @@
 """Tests for Phase 13 AI Memory Pipeline."""
 import pytest
 from domain.memory_pipeline import MemoryPipeline
-from repositories.memory_repository import MemoryRepository, MOCK_CLIENT_PROFILES
+from repositories.memory_repository import MemoryRepository
 from repositories.client_repository import client_repo
 from repositories.compliance_records_repository import compliance_records_repo
-from mock_data import MOCK_COMPLIANCE_RECORDS
+from tests import stores
 
 @pytest.fixture
 def pipeline():
@@ -40,7 +40,7 @@ class TestClientProfileGeneration:
         assert current is not None
         assert current["compliance_score"] == 75.0
         # Old profile should be marked non-current
-        history = [p for p in MOCK_CLIENT_PROFILES if p["client_id"] == "client-v" and not p["is_current"]]
+        history = [p for p in stores.CLIENT_PROFILES if p["client_id"] == "client-v" and not p["is_current"]]
         assert len(history) >= 1
 
     def test_nonexistent_profile_returns_none(self, repo):
@@ -187,21 +187,21 @@ class TestComplianceRecordsSource:
 
     @pytest.fixture(autouse=True)
     def _isolate(self):
-        snapshot = list(MOCK_COMPLIANCE_RECORDS)
+        snapshot = list(stores.COMPLIANCE_RECORDS_ROWS)
         yield
-        MOCK_COMPLIANCE_RECORDS[:] = snapshot
+        stores.COMPLIANCE_RECORDS_ROWS[:] = snapshot
 
     def _client(self, client_id, firm_id):
-        return client_repo.create({"id": client_id, "firm_id": firm_id, "client_name": "Test Co"})
+        return client_repo.create({"id": client_id, "firm_id": firm_id, "client_name": "Test Co", "entity_type": "Private Limited"})
 
     def test_compute_client_profile_counts_overdue_from_compliance_records(self, pipeline):
         self._client("mp-cli-1", "mp-firm-1")
         compliance_records_repo.create({
             "firm_id": "mp-firm-1", "client_id": "mp-cli-1", "compliance_type": "GST",
-            "status": "Overdue", "due_date": "2026-01-11"})
+            "status": "Overdue", "due_date": "2026-01-11", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
         compliance_records_repo.create({
             "firm_id": "mp-firm-1", "client_id": "mp-cli-1", "compliance_type": "GST",
-            "status": "Filed", "due_date": "2026-02-11"})
+            "status": "Filed", "due_date": "2026-02-11", "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
 
         profile = pipeline.compute_client_profile("mp-firm-1", "mp-cli-1")
         assert profile["missed_deadline_count"] == 1
@@ -212,11 +212,11 @@ class TestComplianceRecordsSource:
         due_soon = (datetime.now(timezone.utc) + timedelta(days=2)).date().isoformat()
         compliance_records_repo.create({
             "firm_id": "mp-firm-2", "client_id": "mp-cli-2", "compliance_type": "GST",
-            "status": "Not Started", "due_date": due_soon})
+            "status": "Not Started", "due_date": due_soon, "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
         # A Filed record due just as soon must NOT be treated as at-risk.
         compliance_records_repo.create({
             "firm_id": "mp-firm-2", "client_id": "mp-cli-2", "compliance_type": "GST",
-            "status": "Filed", "due_date": due_soon})
+            "status": "Filed", "due_date": due_soon, "period_start": "2026-04-01", "period_end": "2026-04-30", "period_label": "Apr 2026"})
 
         triggers = pipeline.detect_deadline_at_risk("mp-firm-2", "mp-cli-2")
         # Whether or not it crosses the at-risk threshold depends on

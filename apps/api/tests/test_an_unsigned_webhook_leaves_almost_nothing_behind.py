@@ -213,7 +213,6 @@ def client(monkeypatch):
     from main import app
     db = FakeDB()
     monkeypatch.setattr(pr, "_db", lambda: db)
-    monkeypatch.setattr(pr, "_USE_MOCK", False)
     monkeypatch.setattr(ps, "_event_seen", lambda *a, **k: False)
     monkeypatch.setattr(ps, "_resolve_payment", lambda *a, **k: None)
     c = TestClient(app, raise_server_exceptions=False)

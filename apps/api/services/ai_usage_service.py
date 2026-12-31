@@ -41,7 +41,6 @@ NOT_COVERED = (
     "they are how you find out why the AI is not answering.",
 )
 
-NO_DATABASE = "This server has no database, so no AI usage is recorded and no allowance can be set."
 
 
 def _window(month: "budget.Month", firm_id: str) -> dict:
@@ -105,16 +104,13 @@ def month_choices(today: _dt.date) -> list[dict]:
     return out
 
 
-def usage(db: Optional[Any], firm_id: str, month: "budget.Month") -> dict:
-    """Everything the usage section shows. With no database the usage and allowance are
+def usage(db: Any, firm_id: str, month: "budget.Month") -> dict:
+    """Everything the usage section shows. Where the figures cannot be read the usage and allowance are
     `None` and a sentence says why — not an empty month, which would read as "none used"."""
     today = ist_today()
     current = budget.month_of(today)
     base = {"month": month.as_dict(), "current_month": current.as_dict(),
             "choices": month_choices(today), "not_covered": list(NOT_COVERED)}
-    if db is None:
-        return {**base, "usage": None, "allowance": None, "first_recorded_at": None,
-                "unread": NO_DATABASE}
     try:
         folded = budget.fold(
             db.rpc("ai_usage_by_day", _window(month, firm_id)).execute().data or [],

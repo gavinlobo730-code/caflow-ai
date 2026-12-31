@@ -69,7 +69,7 @@ def create_upload(
     # The stored file the upload names has to be this client's (POST-A-353): the foreign key on the column is not client-aware, so the
     # id of a sibling client's file was stored as this upload's. Asked before the try, whose handler would turn the 404 into a 500.
     named_row_ownership.client_document_is_the_clients(
-        db_provider.request_db_or_none(), current_user["firm_id"], req.client_id, req.document_id)
+        db_provider.request_db(), current_user["firm_id"], req.client_id, req.document_id)
     from domain.income_tax.form26as_service import create_upload
     try:
         upload = create_upload(

@@ -19,6 +19,7 @@ import pytest
 from domain.income_tax.claimable_credit import (
     FINAL_BOOKING_STATUS, RULE_37BA, claimable_from_records,
 )
+from tests import stores
 
 
 def _r(**kw):
@@ -202,7 +203,6 @@ def test_the_reconciliation_response_carries_the_same_claim(monkeypatch):
            booking_status=None)])
     monkeypatch.setattr(svc, "_load_book_credits", lambda *a, **k: [])
     monkeypatch.setattr(svc, "_gl_control_paise", lambda *a, **k: 0)
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
     out = svc.run_reconciliation("f1", "c1", "u1", "2025-26", "me")
     assert out["claimable"]["tds_claimable_paise"] == 50_000_00
     assert out["claimable"]["tax_paid_by_client_paise"] == 90_000_00
@@ -223,11 +223,10 @@ def test_the_claim_is_reported_beside_the_summary_never_inside_it(monkeypatch):
     monkeypatch.setattr(svc, "_load_records", lambda f, u: [_r(id="r1")])
     monkeypatch.setattr(svc, "_load_book_credits", lambda *a, **k: [])
     monkeypatch.setattr(svc, "_gl_control_paise", lambda *a, **k: 0)
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
-    svc._MOCK_RECONS.clear()
+    stores.FORM_26AS_RECONCILIATIONS.clear()
     out = svc.run_reconciliation("f1", "c1", "u1", "2025-26", "me")
 
-    stored = list(svc._MOCK_RECONS.values())[-1]
+    stored = list(stores.FORM_26AS_RECONCILIATIONS.values())[-1]
     for key in ("claimable", "not_a_tds_credit", "not_a_tds_credit_paise"):
         assert key not in stored, (
             f"{key} would be sent as a column of form_26as_reconciliations")

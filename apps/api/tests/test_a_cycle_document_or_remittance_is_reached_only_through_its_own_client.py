@@ -37,6 +37,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 FIRM = "11111111-1111-1111-1111-111111111111"
 A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+ITS_CLIENTS = {FIRM: [B, A]}
 QT, SO, DC = "q0000000-0000-0000-0000-00000000000b", "s0000000-0000-0000-0000-00000000000b", "c0000000-0000-0000-0000-00000000000b"
 PO, GR, PB = "p0000000-0000-0000-0000-00000000000b", "g0000000-0000-0000-0000-00000000000b", "e0000000-0000-0000-0000-00000000000b"
 RM, JE = "r0000000-0000-0000-0000-00000000000b", "j0000000-0000-0000-0000-00000000000b"
@@ -60,7 +61,6 @@ def world(monkeypatch):
     db.seed("journal_entries", {"id": JE, "firm_id": FIRM, "client_id": A, "entry_date": "2026-10-15"})
     wire_e2e(monkeypatch, db, [sc, pc])
     for mod in (sc, pc):
-        monkeypatch.setattr(mod, "_mock", lambda: False)
         monkeypatch.setattr(mod, "_db", lambda: db)
     monkeypatch.setattr(payroll_router, "_db", lambda: db)
     import services.audit_service as audit

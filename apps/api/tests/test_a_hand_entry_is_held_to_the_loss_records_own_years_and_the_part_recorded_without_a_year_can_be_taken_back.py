@@ -23,8 +23,8 @@ from __future__ import annotations
 import pytest
 
 from domain.income_tax import loss_utilisation as lu
-from domain.income_tax.computation_workspace import _MOCK_LOSSES
 from services import bf_loss_service as svc
+from tests import stores
 
 L = 1_00_000_00
 FIRM = "F1"
@@ -190,7 +190,7 @@ def test_no_entry_a_person_or_a_return_can_make_has_the_id_of_the_part_recorded_
 
 @pytest.fixture
 def world(monkeypatch):
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     log = []
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: log.append(("audit", kw)))
     real_store = svc.workspace.store_bf_loss_use
@@ -201,12 +201,12 @@ def world(monkeypatch):
 
     monkeypatch.setattr(svc.workspace, "store_bf_loss_use", store)
     yield log
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 def stored(loss_id="L1", entries=None, **kw):
-    _MOCK_LOSSES[loss_id] = {"id": loss_id, "firm_id": FIRM, "client_id": CLIENT, "loss_type": "business", **row(entries, **kw)}
-    return _MOCK_LOSSES[loss_id]
+    stores.BROUGHT_FORWARD_LOSSES[loss_id] = {"id": loss_id, "firm_id": FIRM, "client_id": CLIENT, "loss_type": "business", **row(entries, **kw)}
+    return stores.BROUGHT_FORWARD_LOSSES[loss_id]
 
 
 def test_a_year_before_the_loss_arose_is_a_sentence_and_nothing_is_written(world):
@@ -216,7 +216,7 @@ def test_a_year_before_the_loss_arose_is_a_sentence_and_nothing_is_written(world
     assert seen.value.status == 422
     assert seen.value.sentence == ("FY 2022-23 (AY 2023-24) is before this loss arose, in AY 2024-25, so the record cannot show it as "
                                    "using the loss.")
-    assert world == [] and _MOCK_LOSSES["L1"]["utilisations"] == {}
+    assert world == [] and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {}
 
 
 def test_a_year_after_the_last_year_is_a_sentence_and_nothing_is_written(world):
@@ -256,7 +256,7 @@ def test_taking_back_the_part_recorded_with_no_year_writes_the_audit_entry_first
     assert audit["requested"] == {"entry_id": "hand-recorded", "financial_year": None, "amount_paise": 3 * L, "kind": "hand_recorded"}
     assert out["state"] == svc.WRITTEN and out["entry_id"] == "hand-recorded"
     assert out["message"] == "The ₹3,00,000.00 recorded by hand with no year was taken off this loss."
-    kept = _MOCK_LOSSES["L1"]
+    kept = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert (kept["utilized_amount_paise"], kept["remaining_amount_paise"]) == (4 * L, 6 * L)
     assert kept["utilisations"] == {"f-25": entry("2025-26", 4 * L)}
 
@@ -272,7 +272,7 @@ def test_taking_it_back_needs_a_reason_like_every_other_take_back(world):
     stored(baseline=3 * L)
     with pytest.raises(svc.UseRefused):
         svc.take_back_use(USER, "L1", lu.HAND_RECORDED, "   ")
-    assert world == [] and _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 3 * L
+    assert world == [] and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 3 * L
 
 
 # ── (3) a correction is refused when the entries moved, not only the totals ──────────────────────────────────────────
@@ -282,30 +282,30 @@ def test_an_entry_swapped_for_another_of_the_same_size_is_seen_by_the_store(worl
     read = dict(mine)                                                         # what a correction read and worked its columns out from
     columns = lu.take_back(read, "manual:2024-25")
     # Another correction lands first: it swaps the entry for another of the same size, which leaves BOTH totals as they were.
-    _MOCK_LOSSES["L1"].update(utilisations={"manual:2025-26": entry("2025-26", 2 * L, "manual")})
-    assert (_MOCK_LOSSES["L1"]["utilized_amount_paise"], _MOCK_LOSSES["L1"]["remaining_amount_paise"]) == (
+    stores.BROUGHT_FORWARD_LOSSES["L1"].update(utilisations={"manual:2025-26": entry("2025-26", 2 * L, "manual")})
+    assert (stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"], stores.BROUGHT_FORWARD_LOSSES["L1"]["remaining_amount_paise"]) == (
         read["utilized_amount_paise"], read["remaining_amount_paise"])
     assert svc.workspace.store_bf_loss_use(FIRM, "L1", read, columns) is False
-    assert _MOCK_LOSSES["L1"]["utilisations"] == {"manual:2025-26": entry("2025-26", 2 * L, "manual")}      # not written over
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {"manual:2025-26": entry("2025-26", 2 * L, "manual")}      # not written over
 
 
 def test_a_correction_that_lost_to_a_swap_says_the_record_changed_and_writes_nothing(world):
     stored(entries={"manual:2024-25": entry("2024-25", 2 * L, "manual")})
-    read = dict(_MOCK_LOSSES["L1"])
+    read = dict(stores.BROUGHT_FORWARD_LOSSES["L1"])
     columns = lu.take_back(read, "manual:2024-25")
-    _MOCK_LOSSES["L1"].update(utilisations={"manual:2025-26": entry("2025-26", 2 * L, "manual")})
+    stores.BROUGHT_FORWARD_LOSSES["L1"].update(utilisations={"manual:2025-26": entry("2025-26", 2 * L, "manual")})
     with pytest.raises(svc.UseRefused) as seen:
         svc._store_or_refuse(FIRM, read, columns)
     assert seen.value.status == 409 and "changed while this was being saved" in seen.value.sentence
 
 
 def test_a_row_that_did_not_move_is_still_written():
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     mine = stored(entries={"manual:2024-25": entry("2024-25", 2 * L, "manual")})
     read = dict(mine)
     assert svc.workspace.store_bf_loss_use(FIRM, "L1", read, lu.take_back(read, "manual:2024-25")) is True
-    assert _MOCK_LOSSES["L1"]["utilisations"] == {}
-    _MOCK_LOSSES.clear()
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {}
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 def test_the_reading_compares_the_entries_and_the_totals():
@@ -356,7 +356,6 @@ def test_the_real_store_names_no_entries_for_a_reading_that_never_held_them(monk
         def execute(self):
             return type("R", (), {"data": [{"id": "L1"}]})()
 
-    monkeypatch.setattr(workspace, "_USE_MOCK", False)
     monkeypatch.setattr(workspace, "_supabase", lambda: Fake())
     columns = {"utilisations": {}, "utilized_amount_paise": 0, "remaining_amount_paise": 10 * L}
     assert workspace.store_bf_loss_use(FIRM, "L1", {"utilized_amount_paise": 1, "remaining_amount_paise": 2}, columns) is True
@@ -371,7 +370,7 @@ def test_a_year_outside_the_records_years_reaches_the_caller_as_a_422_with_the_s
     from fastapi import HTTPException
 
     from routers import itr_workspace as itr
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     stored()
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: None)
     monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
@@ -379,18 +378,18 @@ def test_a_year_outside_the_records_years_reaches_the_caller_as_a_422_with_the_s
     with pytest.raises(HTTPException) as e:
         itr.record_year_use("L1", itr.YearUseRequest(financial_year="2022-23", amount_paise=L, reason="why"), current_user=USER)
     assert e.value.status_code == 422 and e.value.detail.startswith("FY 2022-23 (AY 2023-24) is before this loss arose")
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 
 
 def test_the_part_recorded_with_no_year_is_taken_back_through_the_take_back_route(monkeypatch):
     from routers import itr_workspace as itr
-    _MOCK_LOSSES.clear()
+    stores.BROUGHT_FORWARD_LOSSES.clear()
     stored(baseline=3 * L)
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: None)
     monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
     monkeypatch.setattr(itr, "assert_client_access", lambda user, client_id: None)
     out = itr.take_back_loss_use("L1", lu.HAND_RECORDED, itr.TakeBackRequest(reason="typed in by the old route"), current_user=USER)
     assert out["success"] is True and out["data"]["entry_id"] == "hand-recorded"
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0 and _MOCK_LOSSES["L1"]["remaining_amount_paise"] == 10 * L
-    _MOCK_LOSSES.clear()
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0 and stores.BROUGHT_FORWARD_LOSSES["L1"]["remaining_amount_paise"] == 10 * L
+    stores.BROUGHT_FORWARD_LOSSES.clear()
 

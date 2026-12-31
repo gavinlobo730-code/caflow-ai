@@ -18,6 +18,7 @@ from models.accounting import JournalReversalIn
 from tests.e2e_harness import FakeDB, wire_e2e, account_balance, trial_balance
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["CLI"]}
 CALLER = {"firm_id": FIRM, "id": "u-internal", "auth_user_id": "auth-sub",
           "email": "ca@firma.test", "role": "Partner"}
 

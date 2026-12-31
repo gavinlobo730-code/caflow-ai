@@ -19,22 +19,23 @@ from __future__ import annotations
 
 import pytest
 
-import routers.tds_workspace as tw
 from routers.tds_workspace import (
     CreateReturnRequest, UpdateReturnStatusRequest, _statement_label,
     create_return, list_returns, update_return_status,
 )
 from tests._route_answer import answer
+from tests import stores
 
 PARTNER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1", "role": "Partner"}
 CLIENT = "C1"
+ITS_CLIENTS = {"F1": [CLIENT]}
 
 
 @pytest.fixture(autouse=True)
 def _clean_store():
-    tw._MOCK_RETURNS.clear()
+    stores.TDS_RETURNS.clear()
     yield
-    tw._MOCK_RETURNS.clear()
+    stores.TDS_RETURNS.clear()
 
 
 def _computed(**over) -> CreateReturnRequest:
@@ -98,7 +99,7 @@ def test_an_empty_statement_cannot_be_approved():
 
     assert result["success"] is False and result["status_code"] == 409
     assert "no deductees" in result["error"]
-    assert tw._MOCK_RETURNS[rid]["status"] != "ca_approved"
+    assert stores.TDS_RETURNS[rid]["status"] != "ca_approved"
 
 
 def test_a_return_whose_quarter_has_not_ended_cannot_be_approved():
@@ -110,7 +111,7 @@ def test_a_return_whose_quarter_has_not_ended_cannot_be_approved():
 
     assert result["success"] is False and result["status_code"] == 409
     assert "quarter has not ended" in result["error"]
-    assert tw._MOCK_RETURNS[rid]["status"] != "ca_approved"
+    assert stores.TDS_RETURNS[rid]["status"] != "ca_approved"
 
 
 def test_filing_is_gated_too_not_only_ca_approved():
@@ -121,7 +122,7 @@ def test_filing_is_gated_too_not_only_ca_approved():
 
     # No filing date is asked first (422), ahead of the statement's own state.
     assert result["success"] is False and result["status_code"] == 422
-    assert tw._MOCK_RETURNS[rid]["status"] != "filed"
+    assert stores.TDS_RETURNS[rid]["status"] != "filed"
 
 
 def test_a_genuinely_ready_return_still_approves_with_no_flag_needed():
@@ -133,7 +134,7 @@ def test_a_genuinely_ready_return_still_approves_with_no_flag_needed():
     result = _approve(rid)
 
     assert result["success"] is True
-    assert tw._MOCK_RETURNS[rid]["status"] == "ca_approved"
+    assert stores.TDS_RETURNS[rid]["status"] == "ca_approved"
 
 
 def test_the_named_override_lets_a_ca_record_it_anyway():
@@ -147,7 +148,7 @@ def test_the_named_override_lets_a_ca_record_it_anyway():
 
     overridden = _approve(rid, acknowledge_incomplete=True)
     assert overridden["success"] is True
-    assert tw._MOCK_RETURNS[rid]["status"] == "ca_approved"
+    assert stores.TDS_RETURNS[rid]["status"] == "ca_approved"
 
 
 def test_the_override_is_not_on_by_default():

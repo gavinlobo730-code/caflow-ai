@@ -40,6 +40,8 @@ import pytest
 import routers.payroll as pr
 from tests.test_payroll_reports_what_it_deducted import _DB, USER, FIRM, CLIENT
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+
 MONTH = "2026-09"
 FY = "2026-27"
 

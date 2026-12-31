@@ -1,4 +1,3 @@
-import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
@@ -26,8 +25,6 @@ from models.fy import FYLabel
 from models.iso_date import a_real_date
 
 router = APIRouter(prefix="/api/compliance", tags=["compliance"])
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 # ── Recording that something was filed ───────────────────────────────────────
@@ -466,11 +463,6 @@ def calendar_tracker_rows(
     and does not guess one."""
     types = _TRACKER_FAMILIES[family]
     firm_id = current_user.get("firm_id") or ""
-    if _USE_MOCK:
-        from repositories.compliance_records_repository import compliance_records_repo
-        rows = sorted((r for r in compliance_records_repo.find_all(firm_id=firm_id) if r.get("obligation_type") in types),
-                      key=lambda r: (str(r.get("due_date") or ""), str(r.get("id") or "")))
-        return api_response(True, [_tracker_row({**r, "clients": None}) for r in filter_by_client(current_user, rows)])
     from core.db_paging import fetch_all_ordered
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -594,7 +586,7 @@ def mark_calendar_entry_filed(
             lock.get("reason") or _NO_FILING_ROW_REASON.get(kind, _NO_FILING_ROW_DEFAULT)),
         "period_locked_from": lock.get("locked_from"),
         "period_locked_to": lock.get("locked_to"),
-        "workspace_return": None if _USE_MOCK else _unsubmitted_workspace_return(
+        "workspace_return": _unsubmitted_workspace_return(
             _tracker_db(), firm_id, record.get("client_id") or "", kind, start),
     })
 

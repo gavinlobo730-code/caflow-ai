@@ -20,45 +20,6 @@ NOT_THIS_LAYOUT = (
     "under Reports, Financial statements; for any other kind of client record its entity type first.")
 
 
-def _sample_statements() -> dict:
-    """Mock mode (no database): one small partnership year, so the screen can be drawn and its arithmetic tested."""
-    accounts = [
-        {"account_id": "acc-sales", "schedule_line": "revenue_from_operations", "balance_paise": 50_00_000_00, "opening_paise": 0,
-         "fy_debit_paise": 0, "fy_credit_paise": 50_00_000_00},
-        {"account_id": "acc-purchases", "schedule_line": "purchases_of_stock_in_trade", "balance_paise": 30_00_000_00,
-         "opening_paise": 0, "fy_debit_paise": 30_00_000_00, "fy_credit_paise": 0},
-        {"account_id": "acc-stock", "schedule_line": "changes_in_inventories", "balance_paise": -2_00_000_00, "opening_paise": 0,
-         "fy_debit_paise": 0, "fy_credit_paise": 2_00_000_00},
-        {"account_id": "acc-rent", "schedule_line": "other_expenses", "balance_paise": 4_80_000_00, "opening_paise": 0,
-         "fy_debit_paise": 4_80_000_00, "fy_credit_paise": 0},
-        {"account_id": "acc-salary", "schedule_line": "employee_benefit_expense", "balance_paise": 6_00_000_00,
-         "opening_paise": 0, "fy_debit_paise": 6_00_000_00, "fy_credit_paise": 0},
-        {"account_id": "acc-int-cap", "schedule_line": "finance_costs", "balance_paise": 1_20_000_00, "opening_paise": 0,
-         "fy_debit_paise": 1_20_000_00, "fy_credit_paise": 0},
-        {"account_id": "acc-remun", "schedule_line": "other_expenses", "balance_paise": 3_00_000_00, "opening_paise": 0,
-         "fy_debit_paise": 3_00_000_00, "fy_credit_paise": 0},
-        {"account_id": "acc-cap-a", "schedule_line": "share_capital", "balance_paise": 10_00_000_00,
-         "opening_paise": 8_00_000_00, "fy_debit_paise": 0, "fy_credit_paise": 2_00_000_00},
-        {"account_id": "acc-cap-b", "schedule_line": "share_capital", "balance_paise": 6_00_000_00,
-         "opening_paise": 6_00_000_00, "fy_debit_paise": 0, "fy_credit_paise": 0},
-        {"account_id": "acc-draw-a", "schedule_line": "reserves_and_surplus", "balance_paise": -1_50_000_00,
-         "opening_paise": 0, "fy_debit_paise": 1_50_000_00, "fy_credit_paise": 0},
-    ]
-    names = {
-        "acc-sales": "Sales", "acc-purchases": "Purchases", "acc-stock": "Change in Stock", "acc-rent": "Rent",
-        "acc-salary": "Salaries and Wages", "acc-int-cap": "Interest on Partners' Capital", "acc-remun": "Partners' Remuneration",
-        "acc-cap-a": "A. Mehta Capital Account", "acc-cap-b": "R. Shah Capital Account", "acc-draw-a": "A. Mehta Drawings",
-    }
-    income = 50_00_000_00
-    expense = 30_00_000_00 - 2_00_000_00 + 4_80_000_00 + 6_00_000_00 + 1_20_000_00 + 3_00_000_00
-    return {
-        "accounts": accounts, "names": names,
-        "profit_loss": {"profit_after_tax_paise": income - expense},
-        "balance_sheet": {"surplus_brought_forward_paise": 0},
-        "closing_entry_dates": [],
-    }
-
-
 def _account_names(db, firm_id: str, ids: list[str]) -> dict[str, str]:
     if not ids:
         return {}
@@ -73,26 +34,21 @@ def _account_names(db, firm_id: str, ids: list[str]) -> dict[str, str]:
 def layout(firm_id: str, client_id: str, fy: str) -> dict:
     """The layout for one client and financial year, or a 422 naming why this client does not take it."""
     fy_start, fy_end = fy_bounds(fy)
-    db = db_provider.service_db_or_none()
-    if db is None:
-        entity_type = "Partnership"
-        st = _sample_statements()
-        names = st["names"]
-    else:
-        res = (db.table("clients").select("entity_type").eq("firm_id", firm_id).eq("id", client_id)
-               .maybe_single().execute())
-        row = getattr(res, "data", None) or {}
-        if not row:
-            raise HTTPException(status_code=404, detail="Client not found")
-        entity_type = row.get("entity_type")
-        if layout_kind(entity_type) is None:
-            raise HTTPException(status_code=422, detail=NOT_THIS_LAYOUT)
-        from services.year_end_financial_service import generate_financial_statements
-        try:
-            st = generate_financial_statements(db, client_id, firm_id, fy_start, fy_end, with_accounts=True)
-        except ValueError as e:
-            raise HTTPException(status_code=422, detail=str(e)) from e
-        names = _account_names(db, firm_id, [a["account_id"] for a in st.get("accounts") or []])
+    db = db_provider.service_db()
+    res = (db.table("clients").select("entity_type").eq("firm_id", firm_id).eq("id", client_id)
+           .maybe_single().execute())
+    row = getattr(res, "data", None) or {}
+    if not row:
+        raise HTTPException(status_code=404, detail="Client not found")
+    entity_type = row.get("entity_type")
+    if layout_kind(entity_type) is None:
+        raise HTTPException(status_code=422, detail=NOT_THIS_LAYOUT)
+    from services.year_end_financial_service import generate_financial_statements
+    try:
+        st = generate_financial_statements(db, client_id, firm_id, fy_start, fy_end, with_accounts=True)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    names = _account_names(db, firm_id, [a["account_id"] for a in st.get("accounts") or []])
 
     kind = layout_kind(entity_type)
     assert kind is not None and entity_type in KIND_OF_ENTITY

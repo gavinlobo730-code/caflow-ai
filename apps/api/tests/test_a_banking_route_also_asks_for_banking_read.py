@@ -30,6 +30,10 @@ from routers.banking import router as banking_router
 from tests.test_bank_entry_service import _db, _line
 from tests.test_bank_matching import CLIENT, FIRM
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+ITS_MEMBERS = {"firm-1": ["Executive-1", "Reviewer-1", "Manager-1"]}
+
+
 client = TestClient(app, raise_server_exceptions=False)
 
 #: One of each kind of route the router has: a write, a delete, a batch write, the banking approval, and the Partner-only reopen

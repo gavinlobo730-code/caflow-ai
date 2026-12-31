@@ -22,25 +22,33 @@ import routers.sales_invoices as sales
 import services.billing_service as billing
 import services.knowledge_service as kb
 from services import numbering
+from tests import stores
+from tests.e2e_harness import seed_standard_coa
 
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p", "email": "p@f"}
+ITS_ROWS = {"firms": [{"id": "F1", "internal_client_id": "INT"}], "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True, "state_code": "27"}, {"id": "PRACTICE_CLIENT_1", "firm_id": "F1", "client_name": "A client", "state_code": "27"}], "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "INT", "name": "Bookkeeping"}]}
 
 
 @pytest.fixture(autouse=True)
 def _clean():
-    billing.MOCK_BILLING_SCHEDULES.clear()
-    billing.MOCK_CLIENT_LINKS.clear()
-    sales.MOCK_SALES_INVOICES.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
     yield
-    billing.MOCK_BILLING_SCHEDULES.clear()
-    billing.MOCK_CLIENT_LINKS.clear()
-    sales.MOCK_SALES_INVOICES.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
 
 
 def _schedule(cadence="monthly", next_run_date="2026-10-31"):
     return billing.create_schedule("F1", {
         "client_id": "PRACTICE_CLIENT_1", "arrangement": "retainer", "cadence": cadence, "amount_paise": 100000,
         "gst_rate": 18.0, "next_run_date": next_run_date, "service_id": "SVC-1", "sac_code": "998222"}, created_by="p")
+
+
+def _kept(schedule: dict) -> dict:
+    """The schedule as the table holds it now, and the row itself: a test that changes it changes the table."""
+    return next(r for r in stores.BILLING_SCHEDULES if r["id"] == schedule["id"])
 
 
 # ── the cadence keeps its day ─────────────────────────────────────────────────────────────────────────────────────────
@@ -77,8 +85,8 @@ def test_the_scheduler_advance_uses_the_schedules_own_anchor():
     s = _schedule(next_run_date="2026-10-31")
     assert s["anchor_date"] == "2026-10-31"
     for expected in ("2026-11-30", "2026-12-31", "2027-01-31", "2027-02-28", "2027-03-31"):
-        billing._advance_schedule("F1", s, "monthly")
-        assert s["next_run_date"] == expected
+        billing._advance_schedule("F1", _kept(s), "monthly")
+        assert _kept(s)["next_run_date"] == expected
 
 
 def test_editing_the_next_run_date_by_hand_rebases_the_schedule():
@@ -86,7 +94,7 @@ def test_editing_the_next_run_date_by_hand_rebases_the_schedule():
     updated = billing.update_schedule("F1", s["id"], {"next_run_date": "2026-12-15"}, client_id=s["client_id"])
     assert updated["anchor_date"] == "2026-12-15"
     billing._advance_schedule("F1", updated, "monthly")
-    assert updated["next_run_date"] == "2027-01-15"
+    assert _kept(s)["next_run_date"] == "2027-01-15"
 
 
 def test_editing_something_else_leaves_the_anchor_alone():
@@ -98,7 +106,7 @@ def test_editing_something_else_leaves_the_anchor_alone():
 # ── a schedule whose invoice is already on file moves on ──────────────────────────────────────────────────────────────
 
 def test_a_stamped_but_unadvanced_schedule_advances_instead_of_staying_due_for_ever():
-    s = _schedule(next_run_date="2026-06-01")
+    s = _kept(_schedule(next_run_date="2026-06-01"))
     first = billing.generate_for_schedule("F1", s, PARTNER)
     assert first["created"] is True and s["next_run_date"] == "2026-07-01"
     s["next_run_date"] = "2026-06-01"                      # the advance after the first run was lost
@@ -108,11 +116,11 @@ def test_a_stamped_but_unadvanced_schedule_advances_instead_of_staying_due_for_e
     assert again["created"] is False and again["idempotent"] is True
     assert again["invoice"]["id"] == first["invoice"]["id"]
     assert s["next_run_date"] == "2026-07-01", "the early return must finish the advance it found undone"
-    assert len(sales.MOCK_SALES_INVOICES) == 1, "and still makes no second invoice"
+    assert len(stores.CLIENT_SALES_INVOICES) == 1, "and still makes no second invoice"
 
 
 def test_the_next_run_no_longer_counts_the_schedule_as_skipped_for_ever():
-    s = _schedule(next_run_date="2026-06-01")
+    s = _kept(_schedule(next_run_date="2026-06-01"))
     billing.generate_for_schedule("F1", s, PARTNER)
     s["next_run_date"] = "2026-06-01"
     first = billing.run_due("F1", PARTNER, as_of="2026-06-15")
@@ -124,6 +132,7 @@ def test_the_next_run_no_longer_counts_the_schedule_as_skipped_for_ever():
 def test_a_period_asked_for_by_name_that_is_not_the_schedules_own_moves_nothing():
     s = _schedule(next_run_date="2026-06-01")
     billing.generate_for_schedule("F1", s, PARTNER, period="2026-05")
+    s = _kept(s)
     before = s["next_run_date"]
     billing.generate_for_schedule("F1", s, PARTNER, period="2026-05")        # a re-read of an old period
     assert s["next_run_date"] == before or before == "2026-07-01"
@@ -153,21 +162,21 @@ def test_issuing_a_generated_draft_is_refused_until_the_number_is_replaced():
     inv = billing.generate_for_schedule("F1", s, PARTNER)["invoice"]
     with pytest.raises(HTTPException) as refused:
         sales.issue_invoice(inv["id"], PARTNER)
-    assert refused.value.status_code == 422 and inv["invoice_no"] in refused.value.detail
-    assert inv["status"] == "draft"
-    inv["invoice_no"] = "SINV-26-27-0001"
+    assert refused.value.status_code == 422 and inv["invoice_no"] in str(refused.value.detail)
+    held = next(r for r in stores.CLIENT_SALES_INVOICES if r["id"] == inv["id"])
+    assert held["status"] == "draft"
+    held["invoice_no"] = "SINV-26-27-0001"
+    seed_standard_coa(stores.CURRENT, "F1", "INT")
     assert sales.issue_invoice(inv["id"], PARTNER)["data"]["status"] == "issued"
 
 
-def test_both_issue_paths_ask_the_placeholder_question_straight_after_the_legal_one():
+def test_the_issue_asks_the_placeholder_question_straight_after_the_legal_one():
     import ast
     from pathlib import Path
     tree = ast.parse((Path(sales.__file__)).read_text(encoding="utf-8"))
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "issue_invoice")
     calls = [ast.unparse(n.func) for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)]
-    # The in-memory branch still asks the two itself; the real branch asks them through the readiness list since POST-A-125.
-    assert calls.count("_assert_invoice_no_legal") == 1
-    assert calls.count("_assert_invoice_no_is_not_a_placeholder") == 1
+    assert "_assert_invoice_no_legal" not in calls and "_assert_invoice_no_is_not_a_placeholder" not in calls, "asked once, by the readiness list (POST-A-125)"
     assert "issue_readiness_service.blockers_for_sales_invoice" in [
         ast.unparse(n.func) for n in ast.walk(fn) if isinstance(n, ast.Call)]
     from services import issue_readiness_service as service
@@ -231,7 +240,6 @@ class _Db:
 @pytest.fixture
 def knowledge(monkeypatch):
     def use(db):
-        monkeypatch.setattr(kb, "_USE_MOCK", False)
         monkeypatch.setattr(kb, "_db", lambda: db)
         monkeypatch.setattr(kb, "_emit_article_event", lambda *a, **k: None)
         return db

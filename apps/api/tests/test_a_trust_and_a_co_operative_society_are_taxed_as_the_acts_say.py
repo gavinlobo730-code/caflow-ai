@@ -362,7 +362,6 @@ def test_every_box_the_screen_draws_is_one_the_worksheet_takes(fy, kind):
 
 def test_the_worksheets_are_kept_and_read_back_through_their_door(monkeypatch):
     monkeypatch.setattr(wsr, "assert_client_access", lambda *a, **k: None)
-    svc._reset_mock_state()
     body = {"registered": True, "contributions_paise": 100 * L, "applied_paise": 70 * L, "books_kept": True, "audited_in_time": True, "return_in_time": True,
             "commercial_over_limit": False}
     saved = wsr.save_worksheet("trust_income", wsr.SaveWorksheetRequest(client_id="C-c104", financial_year="2026-27", payload=body), CALLER)["data"]
@@ -372,7 +371,6 @@ def test_the_worksheets_are_kept_and_read_back_through_their_door(monkeypatch):
     with pytest.raises(HTTPException) as refused:
         wsr.save_worksheet("section_80p", wsr.SaveWorksheetRequest(client_id="C-c104", financial_year="2025-26", payload={"income": {"fishing_rights": 5}}), CALLER)
     assert refused.value.status_code == 422 and "no row called" in refused.value.detail
-    svc._reset_mock_state()
 
 
 @pytest.mark.parametrize("kind,payload", [

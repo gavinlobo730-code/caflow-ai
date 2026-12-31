@@ -17,6 +17,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 BANK, A1, A2 = "acc-bank", "acc-rent", "acc-maint"
 
 
@@ -409,11 +410,9 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 
 @pytest.fixture
 def routed(monkeypatch):
-    import core.authz as authz
     import routers.banking as br
     db = _db(); _txn(db)
     monkeypatch.setattr(br, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     return db, br
 
 

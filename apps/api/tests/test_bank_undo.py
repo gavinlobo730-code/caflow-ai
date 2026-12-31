@@ -34,6 +34,7 @@ import services.journal_posting_service as jpsmod
 from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_ROWS = {"bank_accounts": [{"id": "ba-1", "firm_id": FIRM, "client_id": CLIENT}]}
 
 ACCOUNTS = [
     ("acc-bank", "HDFC Bank", "bank"),
@@ -47,6 +48,7 @@ ACCOUNTS = [
 class FakeDB:
     def __init__(self): self.store = {}
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _db():
@@ -278,13 +280,11 @@ def test_the_undo_ROUTE_runs_end_to_end_with_a_database(monkeypatch):
     reads off current_user, the scope assertion, the shape it returns — is run
     at least once.
     """
-    import core.authz as authz
     import routers.banking as banking_router
     db = _db()
     _txn(db, debit=50000, category="Expense", account_id="acc-exp")
     svc.post(db, FIRM, "t1", actor_id="u1")
     monkeypatch.setattr(banking_router, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     monkeypatch.setattr(banking_router, "_assert_txn_scope", lambda *a, **k: None)
 
     res = banking_router.undo_transaction(

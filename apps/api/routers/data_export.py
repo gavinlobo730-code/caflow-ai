@@ -43,8 +43,8 @@ _logger = logging.getLogger("caflow.data_export")
 
 router = APIRouter(prefix="/api/data-export", tags=["data-export"])
 
-#: The privileged client, or None with no database (mock/dev). Every request the build makes names the firm and the client.
-_prod_db = db_provider.service_db_or_none
+#: The privileged client, or None with no database. Every request the build makes names the firm and the client.
+_prod_db = db_provider.service_db
 
 #: The firms with an export running in this process. One at a time per firm: a build holds a worker thread, a page of rows and the finished file for up to ninety
 #: seconds, and the button's disabled state is the browser's alone. In-process, which is right for the one worker this runs on.
@@ -88,8 +88,6 @@ def export_client_books(
     assert_client_access(current_user, client_id)
     firm_id = current_user["firm_id"]
     db = _prod_db()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The export is built from the live books and is unavailable without the database.")
     with _running_lock:
         busy = firm_id in _running
         _running.add(firm_id)
@@ -163,8 +161,6 @@ def ask_for_an_export(body: ExportJobIn, current_user: dict = Depends(rbac("firm
     if body.client_id:
         assert_client_access(current_user, body.client_id)
     db = _prod_db()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The export is built from the live books and is unavailable without the database.")
     readable = frozenset(t for t in builders.TIERS if can_user(current_user, t, "read"))
     if not readable & frozenset(books.TIERS) and body.kind == "books":
         raise HTTPException(status_code=422, detail="You are blocked from every part of the books this export carries, so there is nothing it may hand you.")
@@ -181,8 +177,6 @@ def list_exports(current_user: dict = Depends(rbac("firm", "admin"))):
     """The firm's latest exports, newest first, with where each stands and when its file goes."""
     _partner_only(current_user, "The firm's exports")
     db = _prod_db()
-    if db is None:
-        return api_response(True, {"jobs": [], "available": False})
     return api_response(True, {"jobs": jobs.jobs(db, current_user["firm_id"]), "available": True, "keep_days": jobs.KEEP_DAYS})
 
 
@@ -191,8 +185,6 @@ def export_link(job_id: str, part: Annotated[int, Query(ge=1, le=9999)] = 1, cur
     """A link to one part of a finished export for ten minutes. Handing it over is a read of every client in the file, recorded first."""
     _partner_only(current_user, "The firm's exports")
     db = _prod_db()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The export is unavailable without the database.")
     job = jobs.own_job(db, current_user["firm_id"], job_id)
     if job.get("client_id"):
         assert_client_access(current_user, str(job["client_id"]))

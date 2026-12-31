@@ -15,9 +15,13 @@ import routers.vendors as ve
 from domain.tds.no_pe_declaration import DECLARANT_COLUMN, DECLARATION_FIELDS, declarant_write
 from domain.tds.residency import GAP_NO_PE_DECLARATION_UNDATED
 from models.parties import VendorIn, VendorUpdateIn
+from tests import stores
+
+ITS_CLIENTS = {"F": ["C1"]}
 
 ME = "user-internal-id"            # users.id, which is what the column references
 SOMEONE_ELSE = "an-earlier-member"
+ITS_ROWS = {"users": [{"id": SOMEONE_ELSE, "firm_id": "F", "client_id": "C1"}]}
 TICKED = {"no_pe_declaration_on_file": True, "no_pe_declaration_on": "2026-05-01", "no_pe_declaration_ref": "Letter 7"}
 
 
@@ -131,8 +135,7 @@ USER = {"id": ME, "firm_id": "F", "role": "Partner", "auth_user_id": "auth-id-no
 def doors(monkeypatch):
     monkeypatch.setattr(ve, "can_access_client", lambda u, c: True)
     monkeypatch.setattr(ve, "assert_client_access", lambda u, c: None)
-    monkeypatch.setattr(ve, "_USE_MOCK", True)
-    monkeypatch.setattr(ve, "MOCK_VENDORS", [])
+    stores.VENDORS.hold([])
     return ve
 
 
@@ -147,7 +150,7 @@ def test_create_stamps_the_member_the_internal_id_and_not_the_sign_in_id(doors):
     out = doors.create_vendor(_vendor(**TICKED), current_user=USER)
     assert out["data"][DECLARANT_COLUMN] == ME
     assert out["data"][DECLARANT_COLUMN] != USER["auth_user_id"]
-    assert doors.MOCK_VENDORS[0][DECLARANT_COLUMN] == ME
+    assert stores.VENDORS[0][DECLARANT_COLUMN] == ME
 
 
 def test_create_without_the_declaration_writes_no_name(doors):
@@ -162,13 +165,13 @@ def test_the_bulk_import_stamps_the_member_too(doors):
             "tax_identification_number": "DE-1", **TICKED}
     out = doors.create_vendors_bulk(ve.VendorBulkIn(vendors=[item]), current_user=USER)
     assert out["data"]["created"], out
-    assert doors.MOCK_VENDORS[0][DECLARANT_COLUMN] == ME
+    assert stores.VENDORS[0][DECLARANT_COLUMN] == ME
 
 
 def _stored(doors, **over):
     row = {"id": "V1", "firm_id": "F", "client_id": "C1", "name": "Helvetica AG", "residential_status": "non_resident",
            "country_of_residence": "CH", "tax_identification_number": "CH-123", **over}
-    doors.MOCK_VENDORS.append(row)
+    stores.VENDORS.append(row)
     return row
 
 
@@ -199,7 +202,7 @@ def test_a_caller_cannot_name_the_declarant_through_any_door(doors):
     item = {"client_id": "C1", "name": "Bulk GmbH", "residential_status": "non_resident", "country_of_residence": "DE",
             "tax_identification_number": "DE-1", **TICKED, DECLARANT_COLUMN: forged}
     doors.create_vendors_bulk(ve.VendorBulkIn(vendors=[item]), current_user=USER)
-    assert [v[DECLARANT_COLUMN] for v in doors.MOCK_VENDORS] == [ME, ME]
+    assert [v[DECLARANT_COLUMN] for v in stores.VENDORS] == [ME, ME]
     _stored(doors, **TICKED, **{DECLARANT_COLUMN: SOMEONE_ELSE})
     edited = doors.update_vendor("V1", VendorUpdateIn(**{"name": "Renamed AG", DECLARANT_COLUMN: forged}), current_user=USER)
     assert edited["data"][DECLARANT_COLUMN] == SOMEONE_ELSE
@@ -246,7 +249,6 @@ def test_a_declaration_recorded_through_a_door_clears_the_gap_on_the_next_bill(d
 def live(monkeypatch):
     from tests.e2e_harness import FakeDB
     db = FakeDB()
-    monkeypatch.setattr(ve, "_USE_MOCK", False)
     monkeypatch.setattr(ve, "can_access_client", lambda u, c: True)
     monkeypatch.setattr(ve, "assert_client_access", lambda u, c: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)

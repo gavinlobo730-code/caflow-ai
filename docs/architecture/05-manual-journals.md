@@ -85,4 +85,4 @@ When multi-currency lands (`06-multi-currency-phase0.md`), manual journals gain 
 
 ## Tests
 
-`tests/test_manual_journal.py` — draft stays off-books; posted hits the GL balanced; unbalanced / <2-lines / invalid entry_type rejected; unlimited lines + attachments persisted; manual-journal → reverse round-trips to zero. `tests/test_accounting_journal.py` covers the in-memory dev engine.
+`tests/test_manual_journal.py` — draft stays off-books; posted hits the GL balanced; unbalanced / <2-lines / invalid entry_type rejected; unlimited lines + attachments persisted; manual-journal → reverse round-trips to zero.

@@ -25,6 +25,7 @@ import pytest
 
 import main
 from core import permissions as perms
+from tests import stores
 
 STAFF = ("Partner", "Manager", "Executive", "Reviewer")
 
@@ -133,13 +134,12 @@ def test_a_person_ticked_for_the_pipeline_alone_is_refused_at_the_door_when_conv
 def loans(monkeypatch):
     import routers.relationships as rel
 
-    monkeypatch.setattr(rel, "_db", lambda: None)
     rows = [
         {"id": "L-A", "firm_id": "F1", "client_id": "MINE", "principal_paise": 1_00_000, "section_185_flagged": True},
         {"id": "L-B", "firm_id": "F1", "client_id": "NOT-MINE", "principal_paise": 9_00_000, "section_185_flagged": True},
         {"id": "L-C", "firm_id": "F2", "client_id": "OTHER-FIRM", "principal_paise": 5_00_000, "section_185_flagged": True},
     ]
-    monkeypatch.setattr(rel, "_MOCK_LOANS", rows)
+    stores.RELATED_PARTY_LOANS.hold(rows)
     # The mock path is permissive about assignments, so the narrowing is given a person assigned to one client.
     monkeypatch.setattr(rel, "filter_by_client",
                         lambda user, items, key="client_id": [i for i in items if i.get(key) in user["mine"]])

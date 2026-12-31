@@ -27,25 +27,25 @@ from fastapi import HTTPException
 import routers.income_tax as it
 import routers.itr_workspace as itr
 from domain.income_tax import computation_workspace as workspace
-from domain.income_tax.computation_workspace import _MOCK_LOSSES, _MOCK_SNAPSHOTS
-from domain.income_tax.itr_workflow import _MOCK_FILINGS
 from services import bf_loss_service as svc
+from tests import stores
 
 L = 1_00_000_00   # one lakh, in paise
 FIRM = "F1"
 MINE = "00000000-0000-4000-8000-0000000000a1"
 OTHER = "00000000-0000-4000-8000-0000000000a2"
 HIDDEN = "00000000-0000-4000-8000-0000000000a3"
+ITS_CLIENTS = {FIRM: [MINE, HIDDEN]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@example.in", "role": "Partner"}
 
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
-    for store in (_MOCK_LOSSES, _MOCK_SNAPSHOTS, _MOCK_FILINGS):
+    for store in (stores.BROUGHT_FORWARD_LOSSES, stores.TAX_COMPUTATION_SNAPSHOTS, stores.ITR_FILINGS):
         store.clear()
     monkeypatch.setattr(svc, "can_access_client", lambda user, client_id: str(client_id) != HIDDEN)
     yield
-    for store in (_MOCK_LOSSES, _MOCK_SNAPSHOTS, _MOCK_FILINGS):
+    for store in (stores.BROUGHT_FORWARD_LOSSES, stores.TAX_COMPUTATION_SNAPSHOTS, stores.ITR_FILINGS):
         store.clear()
 
 
@@ -55,12 +55,12 @@ def _id(n):
 
 def loss(loss_id="L1", *, client=MINE, firm=FIRM, kind="business", ay="2024-25", original=10 * L, utilized=0, entries=None,
          ack="ACK-1", expiry="2032-33", **extra):
-    _MOCK_LOSSES[loss_id] = {
+    stores.BROUGHT_FORWARD_LOSSES[loss_id] = {
         "id": loss_id, "firm_id": firm, "client_id": client, "loss_type": kind, "assessment_year": ay,
         "original_amount_paise": original, "utilized_amount_paise": utilized, "remaining_amount_paise": original - utilized,
         "expiry_assessment_year": expiry, "source_itr_ack": ack, "utilisations": entries or {}, **extra,
     }
-    return _MOCK_LOSSES[loss_id]
+    return stores.BROUGHT_FORWARD_LOSSES[loss_id]
 
 
 def compute(fy="2025-26", *, business=20 * L, losses, client=MINE):
@@ -69,21 +69,21 @@ def compute(fy="2025-26", *, business=20 * L, losses, client=MINE):
 
 
 def filing(filing_id="F-ORIG", *, fy="2025-26", kind="original", snapshot_id=None, client=MINE, status="ready_for_filing"):
-    _MOCK_FILINGS[filing_id] = {
+    stores.ITR_FILINGS[filing_id] = {
         "id": filing_id, "firm_id": FIRM, "client_id": client, "financial_year": fy, "assessment_year": "2026-27",
         "return_type": kind, "status": status, "computation_snapshot_id": snapshot_id, "itr_form": "ITR-3",
     }
-    return _MOCK_FILINGS[filing_id]
+    return stores.ITR_FILINGS[filing_id]
 
 
 def snapshot(snapshot_id="S1", *, client=MINE, fy="2025-26", lines=None, computation=None):
     lines = lines if lines is not None else []
-    _MOCK_SNAPSHOTS[snapshot_id] = {
+    stores.TAX_COMPUTATION_SNAPSHOTS[snapshot_id] = {
         "id": snapshot_id, "firm_id": FIRM, "client_id": client, "financial_year": fy,
         "computation_json": computation if computation is not None else {
             "brought_forward": {"set_off_paise": sum(ln["set_off_paise"] for ln in lines), "lines": lines}},
     }
-    return _MOCK_SNAPSHOTS[snapshot_id]
+    return stores.TAX_COMPUTATION_SNAPSHOTS[snapshot_id]
 
 
 def line(loss_id, used):
@@ -200,7 +200,7 @@ def test_the_acknowledgement_writes_what_the_return_used_back_to_the_record():
     out = svc.write_back_filing(USER, f)
     assert out["state"] == svc.WRITTEN and out["losses"][0]["state"] == svc.WRITTEN and out["losses"][0]["used_paise"] == 4 * L
     assert "1 brought-forward loss record(s) now show what this return used" in out["message"]
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert row["utilisations"] == {"F-ORIG": {"financial_year": "2025-26", "amount_paise": 4 * L, "return_type": "original"}}
     assert (row["utilized_amount_paise"], row["remaining_amount_paise"]) == (4 * L, 6 * L)
 
@@ -210,14 +210,14 @@ def test_recording_the_same_acknowledgement_again_changes_nothing():
     f = filing(snapshot_id=snapshot(lines=[line("L1", 4 * L)])["id"])
     svc.write_back_filing(USER, f)
     again = svc.write_back_filing(USER, f)
-    assert again["state"] == svc.UNCHANGED and _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 4 * L
+    assert again["state"] == svc.UNCHANGED and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 4 * L
 
 
 def test_a_revised_return_replaces_the_originals_use_for_the_same_year():
     loss("L1", original=10 * L)
     svc.write_back_filing(USER, filing("F-ORIG", snapshot_id=snapshot("S1", lines=[line("L1", 4 * L)])["id"]))
     svc.write_back_filing(USER, filing("F-REV", kind="revised", snapshot_id=snapshot("S2", lines=[line("L1", 6 * L)])["id"]))
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert list(row["utilisations"]) == ["F-REV"], "one entry for the year, the revised return's"
     assert (row["utilized_amount_paise"], row["remaining_amount_paise"]) == (6 * L, 4 * L)
 
@@ -228,7 +228,7 @@ def test_a_revised_return_that_set_off_nothing_clears_the_use_its_original_recor
     svc.write_back_filing(USER, filing("F-ORIG", snapshot_id=snapshot("S1", lines=[line("L1", 4 * L)])["id"]))
     out = svc.write_back_filing(USER, filing("F-REV", kind="revised", snapshot_id=snapshot("S2", lines=[])["id"]))
     assert out["state"] == svc.WRITTEN
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert (row["utilized_amount_paise"], row["remaining_amount_paise"]) == (0, 10 * L)
     assert row["utilisations"]["F-REV"]["amount_paise"] == 0
 
@@ -238,14 +238,14 @@ def test_an_original_acknowledged_after_the_revised_return_does_not_write_over_i
     svc.write_back_filing(USER, filing("F-REV", kind="revised", snapshot_id=snapshot("S2", lines=[line("L1", 2 * L)])["id"]))
     out = svc.write_back_filing(USER, filing("F-ORIG", snapshot_id=snapshot("S1", lines=[line("L1", 5 * L)])["id"]))
     assert out["state"] == svc.NOT_WRITTEN and "already holds this year's use" in out["message"]
-    assert list(_MOCK_LOSSES["L1"]["utilisations"]) == ["F-REV"] and _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 2 * L
+    assert list(stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"]) == ["F-REV"] and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 2 * L
 
 
 def test_the_next_years_return_adds_beside_the_first_and_leaves_it_alone():
     loss("L1", original=10 * L)
     svc.write_back_filing(USER, filing("F-25", fy="2025-26", snapshot_id=snapshot("S1", fy="2025-26", lines=[line("L1", 4 * L)])["id"]))
     svc.write_back_filing(USER, filing("F-26", fy="2026-27", snapshot_id=snapshot("S2", fy="2026-27", lines=[line("L1", 3 * L)])["id"]))
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert set(row["utilisations"]) == {"F-25", "F-26"} and row["remaining_amount_paise"] == 3 * L
 
 
@@ -257,7 +257,7 @@ def test_an_updated_return_replaces_the_years_use_like_a_revised_return():
     svc.write_back_filing(USER, filing("F-REV", kind="revised", snapshot_id=snapshot("S2", lines=[line("L1", 3 * L)])["id"]))
     out = svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[line("L1", 2 * L)])["id"]))
     assert out["state"] == svc.WRITTEN
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert list(row["utilisations"]) == ["F-UPD"] and row["utilisations"]["F-UPD"]["return_type"] == "updated"
     assert (row["utilized_amount_paise"], row["remaining_amount_paise"]) == (2 * L, 8 * L)
     assert "more of this loss" not in out["message"]
@@ -269,7 +269,7 @@ def test_an_updated_return_that_used_nothing_holds_its_year_and_a_revised_return
     svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[])["id"]))
     out = svc.write_back_filing(USER, filing("F-REV", kind="revised", snapshot_id=snapshot("S2", lines=[line("L1", 5 * L)])["id"]))
     assert out["state"] == svc.NOT_WRITTEN and "an updated return for FY 2025-26 already holds this year's use" in out["message"]
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert list(row["utilisations"]) == ["F-UPD"] and row["utilized_amount_paise"] == 0
 
 
@@ -279,7 +279,7 @@ def test_an_updated_return_that_sets_off_more_than_the_return_it_updates_says_so
     loss("L1", original=10 * L)
     svc.write_back_filing(USER, filing("F-ORIG", snapshot_id=snapshot("S1", lines=[line("L1", 3 * L)])["id"]))
     out = svc.write_back_filing(USER, filing("F-UPD", kind="updated", snapshot_id=snapshot("S3", lines=[line("L1", 5 * L)])["id"]))
-    assert out["state"] == svc.WRITTEN and _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 5 * L
+    assert out["state"] == svc.WRITTEN and stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 5 * L
     assert "sets off ₹2,00,000.00 more of this loss than the return it updates" in out["message"]
     assert "first proviso to section 139(8A)" in out["message"]
 
@@ -307,7 +307,7 @@ def test_a_computation_that_cannot_be_trusted_for_this_return_writes_nothing_and
     loss("L1", original=10 * L)
     out = svc.write_back_filing(USER, make())
     assert out["state"] == svc.NOT_WRITTEN and fragment in out["message"]
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0
 
 
 def test_a_client_with_no_loss_on_record_hears_nothing_whatever_the_return_is():
@@ -325,7 +325,7 @@ def test_a_computation_that_set_off_nothing_says_nothing_and_one_that_names_no_r
     assert zero["state"] == svc.NO_LOSSES, "a typed-in loss that relieved nothing needs no note"
     typed_in = svc.write_back_filing(USER, filing("F2", snapshot_id=snapshot("S2", lines=[{"section": "§72", "set_off_paise": L}])["id"]))
     assert typed_in["state"] == svc.NOT_WRITTEN and "names no loss record" in typed_in["message"] and "Tax Computation screen" in typed_in["message"]
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0
 
 
 def test_a_typed_in_loss_is_not_hidden_behind_an_unchanged_record():
@@ -342,7 +342,7 @@ def test_another_clients_loss_in_the_snapshot_is_left_alone_and_the_rest_are_wri
     out = svc.write_back_filing(USER, f)
     assert [r["loss_id"] for r in out["losses"]] == ["L1"] and out["losses"][0]["state"] == svc.WRITTEN
     assert "2 loss(es) named in the computation are not records of this client and were left alone" in out["message"]
-    assert _MOCK_LOSSES["L-OTHER"]["utilized_amount_paise"] == 0, "a forged id cannot spend another client's loss"
+    assert stores.BROUGHT_FORWARD_LOSSES["L-OTHER"]["utilized_amount_paise"] == 0, "a forged id cannot spend another client's loss"
     assert out["state"] == svc.WRITTEN
 
 
@@ -363,7 +363,7 @@ def test_a_use_beyond_the_loss_is_capped_and_the_cap_is_said():
     loss("L1", original=10 * L)
     svc.write_back_filing(USER, filing("F-24", fy="2024-25", snapshot_id=snapshot("S1", fy="2024-25", lines=[line("L1", 7 * L)])["id"]))
     out = svc.write_back_filing(USER, filing("F-25", fy="2025-26", snapshot_id=snapshot("S2", lines=[line("L1", 7 * L)])["id"]))
-    row = _MOCK_LOSSES["L1"]
+    row = stores.BROUGHT_FORWARD_LOSSES["L1"]
     assert row["utilized_amount_paise"] == 10 * L and row["remaining_amount_paise"] == 0
     assert row["utilisations"]["F-25"]["amount_paise"] == 3 * L
     [r] = out["losses"]
@@ -375,7 +375,7 @@ def test_a_use_beyond_the_loss_is_capped_and_the_cap_is_said():
 def test_a_use_recorded_by_hand_is_kept_beside_the_returns():
     loss("L1", original=10 * L, utilized=3 * L)
     svc.write_back_filing(USER, filing(snapshot_id=snapshot(lines=[line("L1", 2 * L)])["id"]))
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 5 * L
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 5 * L
 
 
 def test_one_loss_failing_leaves_the_others_answers_true(monkeypatch):
@@ -393,7 +393,7 @@ def test_one_loss_failing_leaves_the_others_answers_true(monkeypatch):
     out = svc.write_back_filing(USER, filing(snapshot_id=snapshot(lines=[line("L1", 3 * L), line("L2", 2 * L)])["id"]))
     states = {r["loss_id"]: r["state"] for r in out["losses"]}
     assert states == {"L1": svc.WRITTEN, "L2": svc.NOT_WRITTEN}
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 3 * L
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 3 * L
     assert out["state"] == svc.WRITTEN and "may or may not have been" in out["message"] and "1 brought-forward loss record(s) now show" in out["message"]
 
 
@@ -402,13 +402,13 @@ def test_a_record_that_changed_while_the_write_was_made_is_left_as_it_was(monkey
     f = filing(snapshot_id=snapshot(lines=[line("L1", L)])["id"])
 
     def refused_after_a_hand_edit(firm, loss_id, before, columns):
-        _MOCK_LOSSES[loss_id]["utilized_amount_paise"], _MOCK_LOSSES[loss_id]["remaining_amount_paise"] = 1 * L, 9 * L
+        stores.BROUGHT_FORWARD_LOSSES[loss_id]["utilized_amount_paise"], stores.BROUGHT_FORWARD_LOSSES[loss_id]["remaining_amount_paise"] = 1 * L, 9 * L
         return False
 
     monkeypatch.setattr(svc.workspace, "store_bf_loss_use", refused_after_a_hand_edit)
     out = svc.write_back_filing(USER, f)
     assert out["state"] == svc.NOT_WRITTEN and "changed while this was being written" in out["losses"][0]["message"]
-    assert _MOCK_LOSSES["L1"]["utilisations"] == {}, "the record was not written"
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilisations"] == {}, "the record was not written"
 
 
 def test_a_record_the_caller_may_not_write_is_told_apart_from_one_that_changed(monkeypatch):
@@ -419,7 +419,7 @@ def test_a_record_the_caller_may_not_write_is_told_apart_from_one_that_changed(m
     out = svc.write_back_filing(USER, filing(snapshot_id=snapshot(lines=[line("L1", L)])["id"]))
     msg = out["losses"][0]["message"]
     assert out["state"] == svc.NOT_WRITTEN and "could not be written with your access" in msg and "changed while" not in msg
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0
 
 
 def test_a_second_submit_that_lost_the_race_finds_the_record_already_right(monkeypatch):
@@ -430,13 +430,13 @@ def test_a_second_submit_that_lost_the_race_finds_the_record_already_right(monke
     real = workspace.store_bf_loss_use
 
     def first_one_got_there_first(firm, loss_id, before, columns):
-        real(firm, loss_id, dict(_MOCK_LOSSES[loss_id]), columns)       # the other request's write lands
+        real(firm, loss_id, dict(stores.BROUGHT_FORWARD_LOSSES[loss_id]), columns)       # the other request's write lands
         return False
 
     monkeypatch.setattr(svc.workspace, "store_bf_loss_use", first_one_got_there_first)
     out = svc.write_back_filing(USER, f)
     assert out["state"] == svc.UNCHANGED and "message" not in out["losses"][0]
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 4 * L
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 4 * L
 
 
 def test_a_caller_who_may_approve_but_not_change_loss_records_is_told_so(monkeypatch):
@@ -444,7 +444,7 @@ def test_a_caller_who_may_approve_but_not_change_loss_records_is_told_so(monkeyp
     monkeypatch.setattr(svc, "can_user", lambda user, resource, action: (resource, action) != ("income_tax", "compute"))
     out = svc.write_back_filing(USER, filing(snapshot_id=snapshot(lines=[line("L1", L)])["id"]))
     assert out["state"] == svc.NOT_WRITTEN and "approve a return but not change loss records" in out["message"]
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0
 
 
 def test_the_store_refuses_a_write_when_the_totals_moved_underneath_it():
@@ -484,7 +484,6 @@ def test_the_real_store_names_the_row_the_firm_and_both_totals_it_read(monkeypat
         def execute(self):
             return type("R", (), {"data": [{"id": "L1"}]})()
 
-    monkeypatch.setattr(workspace, "_USE_MOCK", False)
     monkeypatch.setattr(workspace, "_supabase", lambda: Fake())
     columns = {"utilisations": {}, "utilized_amount_paise": 4 * L, "remaining_amount_paise": 6 * L}
     held = {"f-25": {"financial_year": "2025-26", "amount_paise": 1 * L, "return_type": "original"}}
@@ -532,7 +531,7 @@ def test_recording_the_acknowledgement_answers_with_what_became_of_each_loss_and
     data = _acknowledge()["data"]
     assert data["status"] == "filed"
     assert data["brought_forward_losses"]["state"] == svc.WRITTEN
-    assert _MOCK_LOSSES["L1"]["remaining_amount_paise"] == 6 * L
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["remaining_amount_paise"] == 6 * L
     [(args, kwargs)] = ack_route
     assert args[:4] == (FIRM, "brought_forward_loss", "L1", "update")
     assert kwargs["actor_id"] == "a1", "the audit log names the AUTH id, never the internal one"
@@ -546,11 +545,11 @@ def test_a_refused_acknowledgement_leaves_the_losses_untouched(ack_route):
     with pytest.raises(HTTPException) as e:
         _acknowledge("F-DRAFT")
     assert e.value.status_code == 400
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0 and ack_route == []
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0 and ack_route == []
     filing("F-DONE", status="filed", snapshot_id=snapshot("S9", lines=[line("L1", 4 * L)])["id"])
     with pytest.raises(HTTPException):
         _acknowledge("F-DONE")
-    assert _MOCK_LOSSES["L1"]["utilized_amount_paise"] == 0
+    assert stores.BROUGHT_FORWARD_LOSSES["L1"]["utilized_amount_paise"] == 0
 
 
 def test_only_a_record_that_changed_is_audited(ack_route):

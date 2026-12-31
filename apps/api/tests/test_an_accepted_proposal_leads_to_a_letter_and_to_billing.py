@@ -19,12 +19,12 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-import routers.engagement_letters as el
 import routers.lifecycle as lc
 from core import db_provider
 from domain.practice import proposal_terms as terms
 from services import billing_service, email_service, practice_mail_service
 from services import proposal_follow_on_service as follow
+from tests import stores
 
 PARTNER = {"auth_user_id": "a-partner", "id": "u-partner", "firm_id": "firm-1", "email": "p@test.example", "role": "Partner"}
 MANAGER = {**PARTNER, "auth_user_id": "a-manager", "id": "u-manager", "role": "Manager"}
@@ -72,22 +72,19 @@ def app(monkeypatch):
     from core.auth import get_current_user
     from main import app as api
     monkeypatch.setenv("FRONTEND_URL", "https://app.example.test")
-    monkeypatch.setattr(lc, "_db", lambda: None)
-    monkeypatch.setattr(el, "_db", lambda: None)
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: None)
     told: list = []
     from repositories.notifications_repository import notifications_repo
     monkeypatch.setattr(notifications_repo, "create", lambda row, db=None: told.append(row))
     monkeypatch.setattr(follow, "_who_to_tell", lambda _f, _p: [{"id": "u-partner"}])
-    kept = (list(lc._MOCK_PROPOSALS), list(el._MOCK_ENGAGEMENTS))
-    lc._MOCK_PROPOSALS.clear(); el._MOCK_ENGAGEMENTS.clear()     # noqa: E702
+    kept = (list(stores.PROPOSALS), list(stores.ENGAGEMENTS))
+    stores.PROPOSALS.clear(); stores.ENGAGEMENTS.clear()     # noqa: E702
     who = {"user": PARTNER}
     api.dependency_overrides[get_current_user] = lambda: who["user"]
     try:
         yield SimpleNamespace(http=TestClient(api), who=who, told=told)
     finally:
         api.dependency_overrides.pop(get_current_user, None)
-        lc._MOCK_PROPOSALS[:], el._MOCK_ENGAGEMENTS[:] = kept
+        stores.PROPOSALS[:], stores.ENGAGEMENTS[:] = kept
 
 
 def _made(app, **body):
@@ -108,17 +105,17 @@ def test_the_page_offers_the_prices_and_the_acceptance_drafts_one_letter_for_the
     assert [(o["id"], o["name"], o["fee_words"]) for o in view["options"]] == [("1", "Returns only", "₹3,000.00 every month"), ("2", "Returns and books", "₹8,000.00 every month")]
     assert view["gst_note"] == terms.GST_IS_ADDED
     unsaid = app.http.post(f"/api/public/proposals/{t}/accept", json={"name": "Meera Shah", "consent": True})
-    assert unsaid.status_code == 422 and "Choose one of the options" in unsaid.text and el._MOCK_ENGAGEMENTS == []
+    assert unsaid.status_code == 422 and "Choose one of the options" in unsaid.text and stores.ENGAGEMENTS == []
     done = app.http.post(f"/api/public/proposals/{t}/accept", json={"name": "Meera Shah", "consent": True, "option_id": "2"})
     assert done.status_code == 200 and done.json()["data"]["accepted_option"] == "2"
-    kept = lc._MOCK_PROPOSALS[0]
+    kept = stores.PROPOSALS[0]
     assert kept["accepted_option"]["name"] == "Returns and books" and kept["fee_paise"] == kept["total_value_paise"] == 800000
-    [letter] = el._MOCK_ENGAGEMENTS
+    [letter] = stores.ENGAGEMENTS
     assert (letter["status"], letter["fee_amount_paise"], letter["recipient_name"], letter["proposal_id"]) == ("Draft", 800000, "Meera Shah", p["id"])
     assert "₹8,000.00 every month" in letter["content"]
     assert [n["title"] for n in app.told] == [f"{p['proposal_no']} was accepted"] and "₹8,000.00 every month" in app.told[0]["body"]
     again = app.http.post(f"/api/lifecycle/proposals/{p['id']}/letter").json()["data"]
-    assert again["id"] == letter["id"] and len(el._MOCK_ENGAGEMENTS) == 1
+    assert again["id"] == letter["id"] and len(stores.ENGAGEMENTS) == 1
 
 
 def test_a_letter_that_cannot_be_drafted_does_not_undo_the_acceptance_and_is_offered_again(app, monkeypatch):
@@ -130,7 +127,7 @@ def test_a_letter_that_cannot_be_drafted_does_not_undo_the_acceptance_and_is_off
         raise RuntimeError("down")
     monkeypatch.setattr(public, "write_letter_from_proposal", down)
     assert app.http.post(f"/api/public/proposals/{t}/accept", json={"name": "Meera Shah", "consent": True}).status_code == 200
-    assert el._MOCK_ENGAGEMENTS == [] and lc._MOCK_PROPOSALS[0]["status"] == "Accepted"
+    assert stores.ENGAGEMENTS == [] and stores.PROPOSALS[0]["status"] == "Accepted"
     assert app.http.post(f"/api/lifecycle/proposals/{p['id']}/letter").json()["data"]["fee_amount_paise"] == 1500000
 
 
@@ -139,7 +136,7 @@ def test_a_letter_is_drafted_only_from_an_accepted_proposal_and_a_declined_one_i
     assert app.http.post(f"/api/lifecycle/proposals/{p['id']}/letter").status_code == 409
     t = _token(app, p)
     app.http.post(f"/api/public/proposals/{t}/decline", json={"reason": "Too dear"})
-    assert "Too dear" in app.told[0]["body"] and el._MOCK_ENGAGEMENTS == []
+    assert "Too dear" in app.told[0]["body"] and stores.ENGAGEMENTS == []
 
 
 def test_an_acceptance_the_practice_records_says_which_price(app):
@@ -158,7 +155,7 @@ def test_the_billing_terms_are_a_partners_to_set(app, monkeypatch):
     monkeypatch.setattr(lc.practice_sac, "sac_problem", lambda _v: None)
     app.who["user"] = MANAGER
     refused = app.http.post("/api/lifecycle/proposals", json={"title": "GST", "total_value_paise": 500000, "how_often": "monthly", "billing": BILLING})
-    assert refused.status_code == 403 and "ask one of them" in refused.text and lc._MOCK_PROPOSALS == []
+    assert refused.status_code == 403 and "ask one of them" in refused.text and stores.PROPOSALS == []
     app.who["user"] = PARTNER
     unsaid = app.http.post("/api/lifecycle/proposals", json={"title": "GST", "total_value_paise": 500000, "billing": BILLING})
     assert unsaid.status_code == 422 and "how often the fee is charged" in unsaid.text
@@ -170,11 +167,11 @@ def test_the_link_is_mailed_only_where_the_practices_mail_is_on_and_the_answer_s
     p = _made(app, total_value_paise=1500000, valid_until="2099-03-31")
     monkeypatch.setattr(practice_mail_service, "mail_enabled", lambda: False)
     off = app.http.post(f"/api/lifecycle/proposals/{p['id']}/link", json={"email_to": "m@client.example"}).json()["data"]
-    assert off["mailed"] is False and "switched off" in off["note"] and sent == [] and lc._MOCK_PROPOSALS[0].get("link_emailed_to") is None
+    assert off["mailed"] is False and "switched off" in off["note"] and sent == [] and stores.PROPOSALS[0].get("link_emailed_to") is None
     monkeypatch.setattr(practice_mail_service, "mail_enabled", lambda: True)
     on = app.http.post(f"/api/lifecycle/proposals/{p['id']}/link", json={"email_to": "m@client.example"}).json()["data"]
     assert on["mailed"] is True and sent[0][0] == "m@client.example" and on["link"] in sent[0][2] and "31 Mar 2099" in sent[0][2]
-    assert lc._MOCK_PROPOSALS[0]["link_emailed_to"] == "m@client.example"
+    assert stores.PROPOSALS[0]["link_emailed_to"] == "m@client.example"
     assert "not an email address" in app.http.post(f"/api/lifecycle/proposals/{p['id']}/link", json={"email_to": "nobody"}).json()["data"]["note"]
 
 
@@ -222,7 +219,8 @@ def books(monkeypatch):
     def create(firm_id, data, by):
         made.append((firm_id, data, by))
         return {"id": "sch1"}
-    monkeypatch.setattr(db_provider, "service_db_or_none", lambda: db)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(db_provider, name, lambda: db)
     monkeypatch.setattr(billing_service, "create_schedule", create)
     return SimpleNamespace(db=db, made=made)
 

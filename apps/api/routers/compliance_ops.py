@@ -212,7 +212,7 @@ def assign_obligation(record_id: str, body: AssignBody,
     # `preparer_id`, `reviewer_id` and `approver_id` are bare uuids (migration 108), so for them this check is the only one.
     # And each can open the obligation's client (POST-A-451): the nightly run mails all three about it by name, and the work is done
     # inside the client.
-    _db = db_provider.request_db_or_none()
+    _db = db_provider.request_db()
     named_row_ownership.member_is_the_firms(_db, current_user["firm_id"], body.preparer_id)
     named_row_ownership.member_is_the_firms(_db, current_user["firm_id"], body.reviewer_id)
     named_row_ownership.member_is_the_firms(_db, current_user["firm_id"], body.approver_id)
@@ -347,7 +347,7 @@ def obligation_not_required(record_id: str, body: ReopenBody,
     _assert_obligation_scope(current_user, record_id)
 
     def books(record: dict) -> tuple[bool, str]:
-        answer = tds_month_books.read(db_provider.request_db_or_none(), firm_id=current_user["firm_id"], record=record)
+        answer = tds_month_books.read(db_provider.request_db(), firm_id=current_user["firm_id"], record=record)
         return answer.state == tds_month_books.NO_TAX, answer.sentence
 
     try:
@@ -377,7 +377,7 @@ def tds_month_books_for_client(client_id: str = Query(...),
     firm_id = current_user["firm_id"]
     records = [r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, include_practice=True)
                if str(r.get("obligation_type") or "") in NO_TAX_DEDUCTED_OBLIGATION_TYPES]
-    return api_response(True, {"months": tds_month_books.hints(db_provider.request_db_or_none(), firm_id=firm_id,
+    return api_response(True, {"months": tds_month_books.hints(db_provider.request_db(), firm_id=firm_id,
                                                                 client_id=client_id, records=records),
                                "caution": tds_month_books.WHAT_IT_DOES_NOT_SAY})
 

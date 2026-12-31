@@ -23,7 +23,7 @@ from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 router = APIRouter(prefix="/api/payroll/leave", tags=["payroll"])
 Year = Annotated[int, Query(ge=2000, le=2100)]
 
@@ -98,18 +98,16 @@ class ReportsToIn(BaseModel):
 
 
 def _readable(current_user: dict, client_id: str):
-    """The database for a read of this client's leave, or None in mock mode. The handler has asserted the client."""
+    """The database for a read of this client's leave, or None with no database. The handler has asserted the client."""
     db = _db()
-    if db:
-        assert_practice_payroll_is_the_partners(client_id, current_user)
+    assert_practice_payroll_is_the_partners(client_id, current_user)
     return db
 
 
 def _writable(current_user: dict, client_id: str):
-    """The database for a change to this client's payroll, or None in mock mode."""
+    """The database for a change to this client's payroll, or None with no database."""
     db = _readable(current_user, client_id)
-    if db:
-        assert_payroll_enabled(db, current_user["firm_id"], client_id)
+    assert_payroll_enabled(db, current_user["firm_id"], client_id)
     return db
 
 
@@ -118,8 +116,6 @@ def leave_setup(client_id: str, current_user: dict = Depends(rbac("payroll", "re
     """The client's weekly off, kinds of leave and holidays, with the choices and the words the screen shows."""
     assert_client_access(current_user, client_id)
     db = _readable(current_user, client_id)
-    if not db:
-        return api_response(True, {"settings": {"weekly_off": [6], "month_days": None}, "kinds": [], "holidays": [], **leave.for_the_screen()})
     firm_id = current_user["firm_id"]
     kinds = [{**k, "short_of_the_code": leave.short_of_the_code(leave.kind_of(k))} for k in leave_service.leave_kinds(db, firm_id, client_id)]
     holidays = [{"on_date": d.isoformat(), "name": n} for d, n in sorted(leave_service.leave_holidays(db, firm_id, client_id).items())]
@@ -131,8 +127,6 @@ def leave_setup(client_id: str, current_user: dict = Depends(rbac("payroll", "re
 def save_settings(body: LeaveSettingsIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, leave_service.save_leave_settings(db, firm_id=current_user["firm_id"], client_id=body.client_id, weekly_off=body.weekly_off,
                                                                 month_days=body.month_days, user_id=current_user.get("id")))
 
@@ -142,8 +136,6 @@ def save_settings(body: LeaveSettingsIn, current_user: dict = Depends(rbac("payr
 def save_holidays(body: HolidaysIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": len(body.days), "approved_on_new_holidays": 0})
     return api_response(True, leave_service.save_leave_holidays(db, firm_id=current_user["firm_id"], client_id=body.client_id, year=body.year,
                                                                 days=[d.model_dump() for d in body.days], user_id=current_user.get("id")))
 
@@ -153,8 +145,6 @@ def save_holidays(body: HolidaysIn, current_user: dict = Depends(rbac("payroll",
 def add_kind(body: LeaveKindIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, leave_service.add_leave_kind(db, firm_id=current_user["firm_id"], client_id=body.client_id, values=body.model_dump(), user_id=current_user.get("id")))
 
 
@@ -163,8 +153,6 @@ def add_kind(body: LeaveKindIn, current_user: dict = Depends(rbac("payroll", "wr
 def change_kind(kind_id: str, body: LeaveKindIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, leave_service.change_leave_kind(db, firm_id=current_user["firm_id"], client_id=body.client_id, kind_id=kind_id, values=body.model_dump(),
                                                               user_id=current_user.get("id")))
 
@@ -174,8 +162,6 @@ def change_kind(kind_id: str, body: LeaveKindIn, current_user: dict = Depends(rb
 def remove_kind(kind_id: str, client_id: Annotated[str, Query()], current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, client_id)
     db = _writable(current_user, client_id)
-    if not db:
-        return api_response(True, {"removed": 0})
     leave_service.remove_leave_kind(db, firm_id=current_user["firm_id"], client_id=client_id, kind_id=kind_id)
     return api_response(True, {"removed": 1})
 
@@ -185,8 +171,6 @@ def leave_of_the_year(client_id: str, year: Year, current_user: dict = Depends(r
     """Everybody's balance of each kind for a calendar year, and every request of it."""
     assert_client_access(current_user, client_id)
     db = _readable(current_user, client_id)
-    if not db:
-        return api_response(True, {"year": year, "as_on": None, "people": [], "requests": []})
     answer = leave_service.leave_of_a_year(db, current_user["firm_id"], client_id, year)
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
     personal_data_access.record(current_user, kind="payroll", what="each employee's leave", route="/api/payroll/leave", client_id=client_id)
@@ -198,8 +182,6 @@ def leave_of_the_year(client_id: str, year: Year, current_user: dict = Depends(r
 def save_opening(employee_id: str, body: LeaveOpeningIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"days": body.days})
     _employee_of_client(db, current_user, employee_id, body.client_id)
     return api_response(True, leave_service.save_leave_opening(db, firm_id=current_user["firm_id"], client_id=body.client_id, employee_id=employee_id, kind_id=body.kind_id,
                                                                year=body.year, days=body.days, user_id=current_user.get("id")))
@@ -211,8 +193,6 @@ def save_who_decides(employee_id: str, body: ReportsToIn, current_user: dict = D
     """The colleague who decides this person's leave in the employee portal, or nobody: then the practice decides it."""
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"reports_to_employee_id": body.reports_to_employee_id})
     _employee_of_client(db, current_user, employee_id, body.client_id)
     return api_response(True, leave_service.save_reports_to(db, firm_id=current_user["firm_id"], client_id=body.client_id, employee_id=employee_id,
                                                             reports_to=body.reports_to_employee_id))
@@ -224,8 +204,6 @@ def record_leave(body: LeaveRecordedIn, current_user: dict = Depends(rbac("payro
     """Leave somebody told the practice about: to be decided, or already given."""
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     _employee_of_client(db, current_user, body.employee_id, body.client_id)
     return api_response(True, leave_service.ask_for_leave(
         db, firm_id=current_user["firm_id"], client_id=body.client_id, employee_id=body.employee_id, kind_id=body.kind_id, asked=body.days_named(), reason=body.reason,
@@ -237,8 +215,6 @@ def record_leave(body: LeaveRecordedIn, current_user: dict = Depends(rbac("payro
 def decide(request_id: str, body: LeaveDecisionIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, leave_service.decide_leave(db, firm_id=current_user["firm_id"], client_id=body.client_id, request_id=request_id, approve=body.approve,
                                                          unpaid_days=body.unpaid_days, note=body.note, user_id=current_user.get("id")))
 
@@ -248,8 +224,6 @@ def decide(request_id: str, body: LeaveDecisionIn, current_user: dict = Depends(
 def cancel(request_id: str, body: LeaveCancelIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _writable(current_user, body.client_id)
-    if not db:
-        return api_response(True, {"saved": 1})
     return api_response(True, leave_service.cancel_leave(db, firm_id=current_user["firm_id"], client_id=body.client_id, request_id=request_id, note=body.note,
                                                          user_id=current_user.get("id")))
 
@@ -259,8 +233,6 @@ def sheet_from_leave(client_id: str, month: Annotated[MonthLabel, Query()], curr
     """The month's attendance as the calendar and the approved leave give it, to check and save on the attendance sheet."""
     assert_client_access(current_user, client_id)
     db = _readable(current_user, client_id)
-    if not db:
-        return api_response(True, {"month": month, "working_days": None, "holidays": [], "lines": [], "differences": [], "waiting": 0})
     answer = leave_service.attendance_from_leave(db, current_user["firm_id"], client_id, month)
     personal_data_access.record(current_user, kind="payroll", what="the month's leave of each employee", route="/api/payroll/leave/attendance", client_id=client_id)
     return api_response(True, answer)
@@ -271,8 +243,6 @@ def owed_on_leaving(employee_id: str, client_id: str, left_on: Annotated[date, Q
     """The leave a person is to be paid for on leaving, in days."""
     assert_client_access(current_user, client_id)
     db = _readable(current_user, client_id)
-    if not db:
-        return api_response(True, {"kinds": []})
     _employee_of_client(db, current_user, employee_id, client_id)
     answer = {"kinds": leave_service.leave_owed_on_leaving(db, current_user["firm_id"], client_id, employee_id, left_on)}
     personal_data_access.record(current_user, kind="payroll", what="an employee's leave owed on leaving", route="/api/payroll/leave/employee/{employee_id}/on-leaving",

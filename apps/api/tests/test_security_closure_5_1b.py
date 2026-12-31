@@ -13,7 +13,9 @@ Exercises the real (non-mock) code paths via an in-memory Supabase double.
 """
 import pytest
 from fastapi import HTTPException
-from tests.e2e_harness import FakeDB as SharedDB
+from tests.e2e_harness import FakeDB as SharedDB, seed_standard_coa
+
+ITS_CLIENTS = {"F": ["A"]}
 
 
 # ── In-memory Supabase double ─────────────────────────────────────────────────
@@ -21,6 +23,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 class FakeDB:
     def __init__(self): self.data = {}
     def table(self, n): return SharedDB.over(self.data).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.data).rpc(fn, params)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 
@@ -29,8 +32,6 @@ def receipt_engine_quiet(monkeypatch):
     """Silence create_receipt_core's non-accounting side effects."""
     monkeypatch.setattr("services.receipt_service.log_event", lambda *a, **k: None)
     monkeypatch.setattr("services.receipt_service._next_receipt_seq", lambda *a, **k: 1)
-    import services.phase2_journal_service as js
-    monkeypatch.setattr(js.phase2_journal_service, "journal_for_receipt", lambda *a, **k: "JE")
     import services.timeline_service as ts
     monkeypatch.setattr(ts.timeline_service, "log_timeline_event", lambda *a, **k: None)
     import services.period_validation_service as pv
@@ -71,6 +72,7 @@ def test_f1_create_receipt_same_client_ok(receipt_engine_quiet):
     db = FakeDB()
     db.seed("client_sales_invoices", {"id": "INV-A", "firm_id": "F", "client_id": "A", "customer_id": "C",
                                       "total_paise": 100000, "paid_paise": 0, "status": "issued"})
+    seed_standard_coa(SharedDB.over(db.data), "F", "A")
     # task #227: create_receipt_core now rejects a customer_id that isn't
     # found in THIS firm+client's books (previously failed open on no match).
     db.seed("customers", {"id": "C", "firm_id": "F", "client_id": "A", "is_active": True})
@@ -87,7 +89,6 @@ def test_f1_update_allocations_blocks_foreign_invoice(monkeypatch):
     import core.supabase_client as sc
     from models.invoices import ReceiptAllocationIn, ReceiptAllocationsUpdateIn
     db = FakeDB()
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     monkeypatch.setattr(rc, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     db.seed("receipts", {"id": "R", "firm_id": "F", "client_id": "A", "amount_paise": 100000})
@@ -95,7 +96,7 @@ def test_f1_update_allocations_blocks_foreign_invoice(monkeypatch):
                                       "total_paise": 100000, "paid_paise": 0, "status": "issued"})
     body = ReceiptAllocationsUpdateIn(allocations=[ReceiptAllocationIn(sales_invoice_id="INV-B", allocated_paise=50000)])
     with pytest.raises(HTTPException) as ei:
-        rc.update_allocations("R", body, {"firm_id": "F", "auth_user_id": "u", "email": "e@x.test"})
+        rc.update_allocations("R", body, {"id": "u", "role": "Partner", "firm_id": "F", "auth_user_id": "u", "email": "e@x.test"})
     assert ei.value.status_code == 422
     assert db.data["client_sales_invoices"][0]["paid_paise"] == 0   # foreign invoice untouched
 
@@ -105,7 +106,6 @@ def test_f1_update_allocations_foreign_firm_receipt_404(monkeypatch):
     import core.supabase_client as sc
     from models.invoices import ReceiptAllocationIn, ReceiptAllocationsUpdateIn
     db = FakeDB()
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     monkeypatch.setattr(rc, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     db.seed("receipts", {"id": "R", "firm_id": "OTHER", "client_id": "A", "amount_paise": 100000})

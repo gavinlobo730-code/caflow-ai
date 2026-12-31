@@ -45,7 +45,6 @@ def world(monkeypatch):
     db.seed("tds_challans", {"id": "ch2", "firm_id": FIRM, "client_id": CLIENT, "payment_date": "2027-01-04", "total_paise": 99_000_00, "financial_year": "2026-27", "quarter": "Q3"})
     db.seed("document_requests", {"id": "d1", "firm_id": FIRM, "client_id": CLIENT, "title": "Rent agreement", "status": "pending", "is_urgent": False, "created_at": "2026-12-02T05:00:00+00:00"})
     wire_e2e(monkeypatch, db, [route])
-    monkeypatch.setattr(route, "_mock", lambda: False)
     monkeypatch.setattr(route, "_db", lambda: db)
     monkeypatch.setattr(route.personal_data_access, "record", lambda *a, **k: None)
     monkeypatch.setattr(months, "privileged_for", lambda d: d)

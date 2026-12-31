@@ -27,9 +27,9 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import routers.compliance as comp
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as obligations
+from tests import stores
 
 FIRM = "firm-1"
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "p@f.test", "role": "Partner"}
@@ -38,7 +38,7 @@ EXEC = {"id": "u2", "firm_id": FIRM, "auth_user_id": "a2", "email": "e@f.test", 
 
 @pytest.fixture
 def world(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     audited = []
     monkeypatch.setattr(obligations, "_audit_timeline_generate", lambda firm, rec, actor, source="": audited.append((rec, source)))
     monkeypatch.setattr(comp, "assert_client_access", lambda user, cid, **k: None)
@@ -47,7 +47,7 @@ def world(monkeypatch):
         rec = {"id": i, "firm_id": firm, "client_id": client, "compliance_type": "GST", "obligation_type": otype,
                "period_label": f"{otype} April 2026", "period_start": "2026-04-01", "period_end": "2026-04-30", "due_date": due,
                "status": "Not Started", **extra}
-        MOCK_COMPLIANCE_RECORDS.append(rec)
+        stores.COMPLIANCE_RECORDS_ROWS.append(rec)
         return rec
     row("r3", "GSTR3B", "2026-05-20"); row("r1", "GSTR1", "2026-05-11", status="Filed", acknowledgement_no="AA1")
     row("r9", "GSTR9", "2026-12-31", status="Not Required")
@@ -56,7 +56,7 @@ def world(monkeypatch):
     world = type("W", (), {})()
     world.row, world.audited = row, audited
     yield world
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _rows(out):
@@ -102,7 +102,7 @@ def _add(user=PARTNER, **kw):
 
 
 def _added():
-    return [r for r in MOCK_COMPLIANCE_RECORDS if r.get("period_start") == "2025-04-01"]
+    return [r for r in stores.COMPLIANCE_RECORDS_ROWS if r.get("period_start") == "2025-04-01"]
 
 
 def test_an_added_return_is_an_ordinary_obligation_not_started_with_the_form_and_is_audited(world):
@@ -132,10 +132,10 @@ def test_a_client_the_caller_may_not_reach_is_a_404_and_nothing_is_stored(world,
     def refuse(user, cid, **k):
         raise HTTPException(status_code=404, detail="Not found")
     monkeypatch.setattr(comp, "assert_client_access", refuse)
-    before = len(MOCK_COMPLIANCE_RECORDS)
+    before = len(stores.COMPLIANCE_RECORDS_ROWS)
     with pytest.raises(HTTPException) as e:
         _add()
-    assert e.value.status_code == 404 and len(MOCK_COMPLIANCE_RECORDS) == before and world.audited == []
+    assert e.value.status_code == 404 and len(stores.COMPLIANCE_RECORDS_ROWS) == before and world.audited == []
 
 
 def test_a_return_already_on_the_list_is_answered_in_a_sentence_and_nothing_is_added(world):

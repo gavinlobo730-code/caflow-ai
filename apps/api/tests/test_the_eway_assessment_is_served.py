@@ -57,7 +57,7 @@ def _detail(lines: list) -> dict:
             return type("R", (), {"data": []})()
 
     import core.supabase_client as sc
-    with m.patch.object(mod, "_USE_MOCK", False), \
+    with \
          m.patch.object(sc, "get_supabase", lambda: _DB()), \
          m.patch.object(mod, "_assert_invoice_scope", lambda *a, **k: None), \
          m.patch.object(mod, "_resolve_creator_name", lambda *a, **k: None):

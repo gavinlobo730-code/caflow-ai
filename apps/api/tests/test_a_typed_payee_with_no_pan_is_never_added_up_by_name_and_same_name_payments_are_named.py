@@ -29,6 +29,8 @@ from domain.tds.manual_register import GAP_SAME_NAME_WITHOUT_A_PAN, same_name_ke
 from tests.e2e_harness import FakeDB
 
 FIRM, CLIENT = "F1", "C1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u2"]}
 EXEC = {"id": "u2", "firm_id": FIRM, "role": "Executive", "email": "e@f1.test", "auth_user_id": "auth-exec"}
 DAY = "2025-06-15"
 
@@ -101,7 +103,6 @@ def test_a_blank_name_asks_nothing():
 def app_db(monkeypatch):
     import routers.tds_workspace as mod
     db = FakeDB()
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "log_event", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     monkeypatch.setattr("core.db_provider.service_db_or_none", lambda: None)

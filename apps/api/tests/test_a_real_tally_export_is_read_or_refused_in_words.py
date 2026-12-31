@@ -17,6 +17,7 @@ from core.auth import get_current_user
 from domain.gst.gstin import is_valid
 from domain.tally import export_reader, migration_service, party_identifiers
 from routers import tally_migration as router_module
+from tests import stores
 
 FIXTURE = Path(__file__).parent / "fixtures" / "tally" / "masters-cut-down.xml"
 TODAY = date(2026, 12, 27)
@@ -140,9 +141,8 @@ USER = {"id": "u", "firm_id": "F", "role": "Partner", "auth_user_id": "a", "emai
 
 @pytest.fixture()
 def api(monkeypatch):
-    monkeypatch.setattr(migration_service, "_USE_MOCK", True)
-    monkeypatch.setattr(migration_service, "_MOCK_JOBS", {})
-    monkeypatch.setattr(migration_service, "_MOCK_ITEMS", {})
+    stores.TALLY_MIGRATION_JOBS.hold({})
+    stores.TALLY_MIGRATION_ITEMS.hold({})
     monkeypatch.setattr(router_module, "can_access_client", lambda *_a: True)
     monkeypatch.setattr(router_module, "assert_client_access", lambda *_a: None)
     app = FastAPI()
@@ -163,7 +163,7 @@ def test_a_file_that_cannot_be_read_is_refused_and_leaves_the_job_as_it_was(api,
     job = _job()
     r = api.post(f"/api/tally-migration/jobs/{job}/parse", json={"xml_content": bad})
     assert r.status_code == 422 and words in r.json()["detail"], r.text
-    assert migration_service._MOCK_ITEMS[job] == []
+    assert job not in stores.TALLY_MIGRATION_ITEMS
 
 
 def test_the_real_layout_goes_through_the_door_and_says_what_was_left_out(api, text):

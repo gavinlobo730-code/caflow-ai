@@ -59,7 +59,8 @@ from tests.production_types import assert_write_fits_production_types
 from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
-USER = {"firm_id": FIRM, "id": "u1"}
+ITS_CLIENTS = {FIRM: [CLIENT]}
+USER = {"firm_id": FIRM, "id": "u1", "role": "Partner"}
 
 
 # ── A fake Supabase that refuses what Postgres would refuse ─────────────────

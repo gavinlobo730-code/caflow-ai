@@ -302,7 +302,7 @@ def without_carried_over(rows: list[dict]) -> list[dict]:
 
     Filtered in PYTHON rather than as a `.eq("is_opening", False)` predicate,
     for the reason `purchase_payment_service` filters `is_voided` the same way:
-    a source that does not carry the column at all — mock mode, the in-memory
+    a source that does not carry the column at all — the in-memory
     doubles — must not be read as "everything matched nothing".
     """
     return [r for r in (rows or []) if not carried_over(r)]

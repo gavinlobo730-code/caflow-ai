@@ -226,9 +226,3 @@ def test_the_routes_ask_the_accounting_permissions_and_the_client_check():
     assert '.eq("firm_id", firm_id)' in live and '.is_("deleted_at", "null")' in live
 
 
-def test_without_a_database_the_routes_say_so(monkeypatch):
-    import core.db_provider as dp
-    monkeypatch.setattr(dp, "service_db_or_none", lambda: None)
-    with pytest.raises(HTTPException) as exc:
-        mv.asset_movements("a1", current_user=CALLER)
-    assert exc.value.status_code == 503 and "database" in exc.value.detail

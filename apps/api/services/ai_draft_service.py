@@ -53,8 +53,6 @@ def prepare(asked: Asked, *, db: Any, current_user: dict, client_id: str, today:
     resource, action = NEEDS[asked.kind]
     if not may(resource, action):
         return Prepared(refused_sentence(resource, action), None)
-    if db is None:
-        return Prepared("There is no database behind this server, so nothing can be prepared here.", None)
     return {"invoice": _an_invoice, "reminder": _a_reminder, "task": _a_task}[asked.kind](asked, db, current_user, client_id, today)
 
 

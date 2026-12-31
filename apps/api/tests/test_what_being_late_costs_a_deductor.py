@@ -26,12 +26,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from domain.tds import deposit_due, interest
+from tests import stores
 
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
 _HEADERS = {"X-User-Email": "partner@test.com", "X-User-Role": "partner",
             "X-Firm-ID": "firm-1"}
 _CLIENT_ID = "client-123"
+ITS_CLIENTS = {"firm-1": [_CLIENT_ID]}
 
 
 def _code_only(path: Path) -> str:
@@ -58,9 +60,8 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_mock_stores():
-    from routers.tds_workspace import _MOCK_CHALLANS, _MOCK_DEDUCTIONS
-    _MOCK_CHALLANS.clear()
-    _MOCK_DEDUCTIONS.clear()
+    stores.TDS_CHALLANS.clear()
+    stores.TDS_DEDUCTIONS.clear()
     yield
 
 
@@ -360,9 +361,8 @@ def test_the_totals_are_the_sum_of_the_lines():
 # ── The endpoint ─────────────────────────────────────────────────────────────
 
 def test_the_endpoint_answers_the_worksheet(client):
-    from routers.tds_workspace import _MOCK_DEDUCTIONS
     for row in _rows():
-        _MOCK_DEDUCTIONS[row["id"]] = {**row, "client_id": _CLIENT_ID,
+        stores.TDS_DEDUCTIONS[row["id"]] = {**row, "client_id": _CLIENT_ID,
                                        "firm_id": "firm-1"}
     resp = client.get(
         f"/api/tds-workspace/deposit-due?client_id={_CLIENT_ID}&month=2025-06",
@@ -375,12 +375,11 @@ def test_the_endpoint_answers_the_worksheet(client):
 
 
 def test_the_endpoint_reads_only_the_month_asked_for(client):
-    from routers.tds_workspace import _MOCK_DEDUCTIONS
-    _MOCK_DEDUCTIONS["in"] = {"id": "in", "client_id": _CLIENT_ID,
+    stores.TDS_DEDUCTIONS["in"] = {"id": "in", "client_id": _CLIENT_ID,
                               "firm_id": "firm-1", "section": "194C",
                               "transaction_date": "2025-06-30",
                               "tds_paise": 100_00, "status": "deducted"}
-    _MOCK_DEDUCTIONS["out"] = {"id": "out", "client_id": _CLIENT_ID,
+    stores.TDS_DEDUCTIONS["out"] = {"id": "out", "client_id": _CLIENT_ID,
                                "firm_id": "firm-1", "section": "194J",
                                "transaction_date": "2025-07-01",
                                "tds_paise": 900_00, "status": "deducted"}
@@ -401,8 +400,7 @@ def test_a_malformed_month_is_refused_with_a_sentence(client):
 
 
 def test_a_december_month_rolls_into_the_next_year(client):
-    from routers.tds_workspace import _MOCK_DEDUCTIONS
-    _MOCK_DEDUCTIONS["d"] = {"id": "d", "client_id": _CLIENT_ID,
+    stores.TDS_DEDUCTIONS["d"] = {"id": "d", "client_id": _CLIENT_ID,
                              "firm_id": "firm-1", "section": "194C",
                              "transaction_date": "2025-12-31",
                              "tds_paise": 100_00, "status": "deducted"}

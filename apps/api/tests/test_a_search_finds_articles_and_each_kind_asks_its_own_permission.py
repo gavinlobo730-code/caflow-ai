@@ -23,11 +23,9 @@ FIRM, MINE, THEIRS, INTERNAL = "F1", "C-MINE", "C-THEIRS", "C-PRACTICE"
 @pytest.fixture()
 def db(monkeypatch):
     fake = FakeDB()
-    monkeypatch.setattr(kb, "_USE_MOCK", False)
     monkeypatch.setattr(kb, "_db", lambda: fake)
     monkeypatch.setattr(kb, "is_internal_client", lambda cid, fid: cid == INTERNAL)
     monkeypatch.setattr(kb, "is_assigned", lambda firm_id, user_id, client_id: client_id == MINE)
-    monkeypatch.setattr(search, "_USE_MOCK", False)
     monkeypatch.setattr(search, "_db", lambda: fake)
     monkeypatch.setattr(search, "effective_client_ids", lambda u: None)
     monkeypatch.setattr(search.client_repo, "find_all", lambda **k: [{"id": MINE, "client_name": "Rent Collectors", "gstin": None}])

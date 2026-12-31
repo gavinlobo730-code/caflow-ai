@@ -6,13 +6,16 @@ import re
 import pytest
 from fastapi import HTTPException
 
+from services import coa_seed_service
 from services.coa_seed_service import STANDARD_COA
 import services.internal_client_service as ics
 from services.phase2_journal_service import phase2_journal_service
-from routers.sales_invoices import (
-    MOCK_SALES_INVOICES, issue_invoice, list_unposted, repost_journal,
-)
+from routers.sales_invoices import issue_invoice, list_unposted, repost_journal
 from tests._route_answer import answer
+from tests import stores
+from tests.e2e_harness import with_lines
+
+ITS_CLIENTS = {"F1": ["C1", "INT"]}
 
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p", "email": "p@f"}
 STAFF = {"firm_id": "F1", "role": "Executive", "auth_user_id": "s", "email": "s@f"}
@@ -31,9 +34,10 @@ REQUIRED_PATTERNS = [
 
 @pytest.fixture(autouse=True)
 def _clear():
-    MOCK_SALES_INVOICES.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
+    coa_seed_service.seed_firm_coa("F1")
     yield
-    MOCK_SALES_INVOICES.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
 
 
 def _ilike(pattern: str, name: str) -> bool:
@@ -51,16 +55,16 @@ def _draft(invoice_id="inv1", client_id="C1"):
         "id": invoice_id, "firm_id": "F1", "client_id": client_id,
         "invoice_no": "SINV-2526-0001", "invoice_date": "2026-06-10",
         "taxable_amount_paise": 100000, "cgst_paise": 9000, "sgst_paise": 9000,
-        "igst_paise": 0, "total_paise": 118000, "paid_paise": 0, "status": "draft",
+        "igst_paise": 0, "supply_state_code": "27", "total_paise": 118000, "paid_paise": 0, "status": "draft",
     }
-    MOCK_SALES_INVOICES.append(inv)
-    return inv
+    stores.CLIENT_SALES_INVOICES.append(inv)
+    return with_lines(stores._current(), "sales_invoice", inv)
 
 
 def test_atomic_issue_succeeds_and_links_journal():
     _draft()
     resp = answer(issue_invoice, "inv1", PARTNER)
-    assert resp["success"] is True
+    assert resp["success"] is True, resp
     assert resp["data"]["status"] == "issued"
     assert resp["data"]["journal_entry_id"]  # journal linked
 
@@ -70,26 +74,25 @@ def test_missing_coa_leaves_invoice_retryable_draft(monkeypatch):
 
     def _raise(*a, **k):
         raise ValueError("Required account not found: %Trade Receivable%.")
-    monkeypatch.setattr(phase2_journal_service, "journal_for_sales_invoice", _raise)
-
-    resp = answer(issue_invoice, "inv1", PARTNER)
+    with monkeypatch.context() as failing:
+        failing.setattr(phase2_journal_service, "journal_for_sales_invoice", _raise)
+        resp = answer(issue_invoice, "inv1", PARTNER)
     assert resp["success"] is False and resp["status_code"] == 422
-    inv = next(i for i in MOCK_SALES_INVOICES if i["id"] == "inv1")
+    inv = next(i for i in stores.CLIENT_SALES_INVOICES if i["id"] == "inv1")
     assert inv["status"] == "draft", "posting failure must leave the invoice a DRAFT"
     assert not inv.get("journal_entry_id"), "no journal link on failed issue"
 
-    # After CoA is fixed (monkeypatch removed), the same invoice issues cleanly.
-    monkeypatch.undo()
+    # After the chart is fixed, the same invoice issues cleanly.
     resp2 = answer(issue_invoice, "inv1", PARTNER)
     assert resp2["success"] is True and resp2["data"]["status"] == "issued"
 
 
 def test_detect_and_remediate_issued_but_unposted():
     # Simulate a legacy issued-but-unposted invoice.
-    MOCK_SALES_INVOICES.append({
+    stores.CLIENT_SALES_INVOICES.append({
         "id": "legacy1", "firm_id": "F1", "client_id": "C1", "invoice_no": "SINV-1",
         "invoice_date": "2026-05-01", "taxable_amount_paise": 100000, "cgst_paise": 9000,
-        "sgst_paise": 9000, "igst_paise": 0, "total_paise": 118000, "paid_paise": 0,
+        "sgst_paise": 9000, "igst_paise": 0, "supply_state_code": "27", "total_paise": 118000, "paid_paise": 0,
         "status": "issued", "journal_entry_id": None,
     })
     found = answer(list_unposted, client_id=None, current_user=PARTNER)["data"]
@@ -103,9 +106,9 @@ def test_detect_and_remediate_issued_but_unposted():
 
 
 def test_repost_idempotent():
-    MOCK_SALES_INVOICES.append({
+    stores.CLIENT_SALES_INVOICES.append({
         "id": "inv2", "firm_id": "F1", "client_id": "C1", "invoice_no": "SINV-2",
-        "invoice_date": "2026-05-01", "total_paise": 118000, "status": "issued",
+        "invoice_date": "2026-05-01", "total_paise": 118000, "supply_state_code": "27", "status": "issued",
         "journal_entry_id": "JE-EXISTING",
     })
     rep = answer(repost_journal, "inv2", PARTNER)
@@ -115,9 +118,10 @@ def test_repost_idempotent():
 
 def test_repost_internal_client_partner_only(monkeypatch):
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: "INT")
-    MOCK_SALES_INVOICES.append({
+    stores.CLIENT_SALES_INVOICES.append({
         "id": "inv3", "firm_id": "F1", "client_id": "INT", "invoice_no": "SINV-3",
-        "invoice_date": "2026-05-01", "total_paise": 118000, "status": "issued",
+        "invoice_date": "2026-05-01", "taxable_amount_paise": 100000, "cgst_paise": 9000, "sgst_paise": 9000, "igst_paise": 0,
+        "total_gst_paise": 18000, "total_paise": 118000, "supply_state_code": "27", "status": "issued",
         "journal_entry_id": None,
     })
     # Staff cannot remediate the internal client's invoice (G1 -> 404).
@@ -125,4 +129,5 @@ def test_repost_internal_client_partner_only(monkeypatch):
         repost_journal("inv3", STAFF)
     assert ei.value.status_code == 404
     # Partner can.
-    assert answer(repost_journal, "inv3", PARTNER)["success"] is True
+    reposted = answer(repost_journal, "inv3", PARTNER)
+    assert reposted["success"] is True, reposted

@@ -187,12 +187,6 @@ router = APIRouter(prefix="/api/payroll", tags=["payroll"])
 # resolved BEFORE the endpoint's own `rbac("payroll", "finalize")`, and `tests/test_a_finalise_act_also_asks_for_payroll_read.py` holds the rule.
 _NEEDS_PAYROLL_READ = [Depends(rbac("payroll", "read"))]
 
-# Mock mode is determined per-request by _db() returning None when SUPABASE_URL
-# is unset (dev/test). No module-level flag — the live backend always uses the
-# real Supabase client. _MOCK_FINALIZED_RUNS only holds state under that fallback.
-_MOCK_FINALIZED_RUNS: set[str] = set()  # tracks finalized run IDs in mock mode
-
-
 # Every write below is already gated by rbac() and assert_client_access(),
 # so this is the privileged path get_service_supabase()'s own docstring
 # names. get_supabase() would be silently downgraded to the RLS-enforced
@@ -200,8 +194,7 @@ _MOCK_FINALIZED_RUNS: set[str] = set()  # tracks finalized run IDs in mock mode
 # client_payroll_settings and would 503 the "is payroll switched on" check
 # on every write, and lacks any write grant on journal_entries/journal_lines
 # once a run is finalized. Same fix as routers/fixed_assets.py (PR #626).
-_db = db_provider.service_db_or_none
-
+_db = db_provider.service_db
 
 
 # ── Client-assignment scope (M2) ──────────────────────────────────────────────
@@ -234,8 +227,6 @@ def _assert_run_scope(db, current_user: dict, run_id: str) -> Optional[str]:
     404 rather than 403, and the same 404 as "no such run" — otherwise the
     status code becomes an oracle for which run ids are real.
     """
-    if not db:
-        return None                      # mock mode: no assignments table
     found, client_id = _run_client_id(db, current_user, run_id)
     if not found:
         raise HTTPException(status_code=404, detail="Payroll run not found")
@@ -244,8 +235,6 @@ def _assert_run_scope(db, current_user: dict, run_id: str) -> Optional[str]:
 
 
 def _assert_employee_scope(db, current_user: dict, employee_id: str) -> Optional[str]:
-    if not db:
-        return None
     rows = (db.table("payroll_employees").select("client_id")
             .eq("id", employee_id).eq("firm_id", current_user["firm_id"])
             .limit(1).execute().data) or []
@@ -262,8 +251,6 @@ def _assert_slip_scope(db, current_user: dict, slip_id: str) -> Optional[str]:
     no firm_id: the run lookup is what establishes both the firm and the client,
     which is why it must not be skipped when the slip row is found.
     """
-    if not db:
-        return None
     rows = (db.table("payroll_slips").select("run_id")
             .eq("id", slip_id).limit(1).execute().data) or []
     if not rows:
@@ -2031,8 +2018,6 @@ def _gratuity_wages(emp: dict, on: date, client_pf: ClientPf) -> dict:
 def _client_pf(db, firm_id: str, client_id: str) -> ClientPf:
     """Which reading of the one-half test this client's employer follows (None where nobody has recorded one), and whether the client is one of the
     employers who pay at ten per cent. Raises on a failed read, unlike `_payroll_settings`: see `pf_rate_service.of_client`."""
-    if not db:
-        return ClientPf(_MOCK_PAYROLL_SETTINGS.get((firm_id, client_id), {}).get("employer_pf_in_half_test"))
     return pf_rate_service.of_client(db, firm_id, client_id)
 
 
@@ -2654,8 +2639,6 @@ def list_employees(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     firm_id = current_user["firm_id"]
 
     def _query():
@@ -2688,8 +2671,6 @@ def create_employee(
 ):
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"id": "mock-id", **data.model_dump()})
     # Guardrail G4: the practice's own payroll is the Partner's alone (a non-Partner is told 404).
     assert_practice_payroll_is_the_partners(data.client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], data.client_id)
@@ -2773,8 +2754,6 @@ def link_employee_to_team_member(
     who somebody is and pays nobody; an employee of a payroll that has been switched off is still a person."""
     db = _db()
     client_id = _assert_employee_scope(db, current_user, employee_id)
-    if not db:
-        return api_response(True, {"id": employee_id, "staff_user_id": data.staff_user_id})
     # Guardrail G4: the practice's own payroll is the Partner's alone (a non-Partner is told 404).
     assert_practice_payroll_is_the_partners(client_id, current_user)
     firm_id = current_user["firm_id"]
@@ -2850,9 +2829,6 @@ def import_employees(
     from domain.payroll import employee_import as importer
 
     db = _db()
-    if not db:
-        result = importer.validate(data.rows, existing_by_code={}, centres=_centres_a_file_names(None, current_user["firm_id"], data))
-        return api_response(True, result.summary())
 
     assert_practice_payroll_is_the_partners(data.client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], data.client_id)
@@ -2967,8 +2943,6 @@ def update_employee(
     db = _db()
     # POST-A-399. A designation or a department the person emptied is cleared (written NULL); every other null still reads "not sent".
     update = patch_dict(data)
-    if not db:
-        return api_response(True, update)
     centre_or_refuse(db, current_user["firm_id"], str(client_id), update.get("cost_centre_id"))
     # An identifier emptied over a stored one is refused in a sentence rather than kept while the screen says "saved". The row is read only when
     # the request sent one of them empty.
@@ -3077,8 +3051,6 @@ def delete_employee(
     the customer/vendor "delete-if-unused, else deactivate" guard."""
     _assert_employee_scope(_db(), current_user, employee_id)
     db = _db()
-    if not db:
-        return api_response(True, {"id": employee_id, "deleted": True})
 
     # Firm-scoped existence check (maybe_single: another firm's row 404s as missing).
     emp = (db.table("payroll_employees").select("id, name, client_id, attachments")
@@ -3119,8 +3091,6 @@ def list_salary_structures(
 ):
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     res = db.table("salary_structures").select("*").eq("firm_id", current_user["firm_id"]).eq("client_id", client_id).order("name").execute()
     return api_response(True, res.data or [])
 
@@ -3132,8 +3102,6 @@ def create_salary_structure(
 ):
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"id": "mock-id", **data.model_dump()})
     # Guardrail G4: the practice's own payroll is the Partner's alone (a non-Partner is told 404).
     assert_practice_payroll_is_the_partners(data.client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], data.client_id)
@@ -3176,11 +3144,6 @@ def apply_salary_structure(
     if not data.assignments:
         raise HTTPException(status_code=422,
                             detail="No employees were sent to apply the structure to.")
-
-    if not db:
-        return api_response(True, {"structure_id": structure_id, "applied": 0,
-                                   "preview": data.preview, "employees": [],
-                                   "notes": []})
 
     assert_practice_payroll_is_the_partners(data.client_id, current_user)
     assert_payroll_enabled(db, firm_id, data.client_id)
@@ -3303,8 +3266,6 @@ def list_runs(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     firm_id = current_user["firm_id"]
 
     def _query():
@@ -3644,9 +3605,6 @@ def create_run(
     client_id = data.client_id
     month     = data.month  # e.g. "2026-06"
 
-    if not db:
-        return api_response(True, {"id": "mock-run", "month": month, "status": "draft"})
-
     # Guardrail G4: the practice's own payroll is the Partner's alone (a non-Partner is told 404).
     assert_practice_payroll_is_the_partners(client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], client_id)
@@ -3705,7 +3663,6 @@ def create_run(
     return api_response(True, {**run,
                                "statutory_gaps": computed["statutory_gaps"],
                                "attendance_gaps": computed["attendance_gaps"]})
-
 
 
 #: The statuses a run may still be rebuilt or thrown away in. NOT the inverse of
@@ -3771,8 +3728,6 @@ def recompute_run(
     # first computation was.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": run_id, "status": "draft", "recomputed": True})
 
     _assert_run_scope(db, current_user, run_id)
     firm_id = current_user["firm_id"]
@@ -3843,8 +3798,6 @@ def delete_run(
     gives.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"id": run_id, "deleted": True})
 
     _assert_run_scope(db, current_user, run_id)
     firm_id = current_user["firm_id"]
@@ -3897,7 +3850,7 @@ def _parse_timestamp(value) -> Optional[datetime]:
     both carry the same fractional-second precision, which `entered_at` and
     `created_at` do not promise to — so these are parsed rather than compared
     as text. `str(...)` first because a bare `datetime` can already reach here
-    from mock mode's in-memory rows.
+    from a row that never went through PostgREST.
     """
     if not value:
         return None
@@ -3981,8 +3934,6 @@ def get_run_slips(
     slips by run_id alone."""
     run_client = _assert_run_scope(_db(), current_user, run_id)
     db = _db()
-    if not db:
-        return api_response(True, [])
     run = db.table("payroll_runs").select("id, month, status").eq("id", run_id).eq("firm_id", current_user["firm_id"]).execute()
     if not run.data:
         raise HTTPException(status_code=404, detail=f"Payroll run {run_id} not found")
@@ -4015,8 +3966,6 @@ def get_run_summaries(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"runs": []})
 
     def _runs():
         q = (db.table("payroll_runs")
@@ -4072,8 +4021,6 @@ def get_slips(
         raise HTTPException(status_code=422, detail=str(e)) from e
 
     db = _db()
-    if not db:
-        return api_response(True, {"slips": []})
 
     # The runs this request may see, resolved FIRST: payroll_slips has no
     # firm_id (migrations 014/093 — it is tenant-scoped transitively through
@@ -4126,8 +4073,6 @@ def get_year_end_summary(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"rows": [], "financial_years": []})
     if client_id:
         assert_practice_payroll_is_the_partners(client_id, current_user)
 
@@ -4172,9 +4117,6 @@ def download_salary_slip_pdf(
     slip_client = _assert_slip_scope(_db(), current_user, slip_id)
     from fastapi.responses import Response
     from services.payslip_pdf_service import get_payslip_pdf
-
-    if not _db():
-        raise HTTPException(status_code=503, detail="Payslip PDF unavailable in mock mode")
 
     try:
         pdf_bytes, filename = get_payslip_pdf(slip_id, current_user.get("firm_id"))
@@ -4222,9 +4164,6 @@ def download_run_payslips(
     zip_client = _assert_run_scope(_db(), current_user, run_id)
     from fastapi.responses import Response
     from services.payslip_pdf_service import build_run_payslip_zip
-
-    if not _db():
-        raise HTTPException(status_code=503, detail="Payslip PDFs unavailable in mock mode")
 
     try:
         blob, filename, problems = build_run_payslip_zip(run_id, current_user.get("firm_id"))
@@ -4315,8 +4254,6 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     Reads the same things create_run does, once each for the whole run: the
     roster, the firm's PT slabs, the client's PT registrations and the slips.
     """
-    if not db:
-        return []
     client_id = run.get("client_id")
     month = str(run.get("month") or "")
 
@@ -4548,8 +4485,6 @@ def _log_transition(db, firm_id: str, run: dict, to_status: str,
     500 at that point would invite a re-finalisation — the one thing the
     immutability guards exist to prevent.
     """
-    if not db:
-        return
     try:
         db.table("payroll_run_transitions").insert({
             "firm_id": firm_id,
@@ -4636,11 +4571,6 @@ def finalize_run(
     """
     _assert_run_scope(_db(), current_user, run_id)
     db = _db()
-    if not db:
-        if run_id in _MOCK_FINALIZED_RUNS:
-            raise HTTPException(status_code=409, detail="Run already finalized")
-        _MOCK_FINALIZED_RUNS.add(run_id)
-        return api_response(True, {"id": run_id, "status": "finalized"})
 
     # F1/F4 fix: scope by firm_id -- an unscoped lookup let any Partner finalize
     # (and post a real, immutable GL journal for) another firm's payroll run by
@@ -4692,7 +4622,7 @@ def finalize_run(
     if not journal_id:
         # As of task #103, journal_for_payroll re-raises unexpected posting
         # failures instead of swallowing them into a None return — so a
-        # falsy journal_id here can now only happen in _USE_MOCK mode. Kept
+        # falsy journal_id here is not expected any more. Kept
         # as a defensive guard: do NOT mark the run finalized — leaving it
         # re-runnable so the Partner can retry once the cause is cleared (a retry is
         # safe: the kernel dedupes on reference_no=PAY-{month}). Prevents an
@@ -4813,8 +4743,6 @@ def write_down_owed_loans(
     """
     _assert_run_scope(_db(), current_user, run_id)
     db = _db()
-    if not db:
-        return api_response(True, {"id": run_id, "written_down": 0, "loan_writedown_owed": False})
 
     firm_id = current_user["firm_id"]
     run = (db.table("payroll_runs").select("*").eq("id", run_id)
@@ -4874,8 +4802,6 @@ def disburse_run(
     """
     _assert_run_scope(_db(), current_user, run_id)
     db = _db()
-    if not db:
-        return api_response(True, {"id": run_id, "status": "paid"})
 
     # Firm-scoped lookup (maybe_single: another firm's run 404s like a missing one).
     run = (db.table("payroll_runs").select("*").eq("id", run_id)
@@ -4938,7 +4864,7 @@ def disburse_run(
         _release_disbursement_claim(db, run["firm_id"], run_id, stamp)
         raise
     if not journal_id:
-        # Only reachable in mock mode (the service re-raises real posting failures);
+        # Not expected (the service re-raises real posting failures);
         # defensive — do NOT mark paid without a GL entry.
         _release_disbursement_claim(db, run["firm_id"], run_id, stamp)
         raise HTTPException(status_code=500, detail="Salary disbursement journal could not be posted. The run was not marked paid; please retry.")
@@ -5079,8 +5005,6 @@ def reverse_run(
     _assert_run_scope(_db(), current_user, run_id)
     reason = _reversal_reason(body)
     db = _db()
-    if not db:
-        return api_response(True, {"id": run_id, "status": "review"})
 
     firm_id = current_user["firm_id"]
     run = (db.table("payroll_runs").select("*").eq("id", run_id)
@@ -5224,8 +5148,6 @@ def salary_register(
 ):
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"month": month, "slips": []})
     run = db.table("payroll_runs").select("id, status, total_gross_paise, total_net_paise, headcount").eq("firm_id", current_user["firm_id"]).eq("client_id", client_id).eq("month", month).execute()
     if not run.data:
         return api_response(True, {"month": month, "run": None, "slips": []})
@@ -5261,8 +5183,6 @@ def salary_register_csv(
     from domain.payroll import register as register_domain
 
     db = _db()
-    if not db:
-        return Response(content=register_domain.to_csv([]), media_type="text/csv")
 
     run = (db.table("payroll_runs").select("id")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
@@ -5313,8 +5233,6 @@ def payroll_month_on_month(
 
     prior = mom.preceding_month(month)
     db = _db()
-    if not db:
-        return api_response(True, mom.compare(month, [], prior, [], False).to_dict())
 
     def _run(m: str):
         return (db.table("payroll_runs").select("id, status")
@@ -5360,8 +5278,6 @@ def payroll_department_cost(
     from domain.payroll import department_cost as dept
 
     db = _db()
-    if not db:
-        return api_response(True, dept.split([], month).to_dict())
 
     run = (db.table("payroll_runs").select("id")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
@@ -5395,8 +5311,6 @@ def payroll_bank_advice(
     from domain.payroll import bank_advice as advice
 
     db = _db()
-    if not db:
-        return api_response(True, advice.build([], month, None).to_dict())
 
     run = (db.table("payroll_runs").select("id, status")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
@@ -5436,9 +5350,6 @@ def payroll_bank_advice_csv(
     from domain.payroll import bank_advice as advice
 
     db = _db()
-    if not db:
-        return Response(content=advice.to_csv(advice.build([], month, None)),
-                        media_type="text/csv")
 
     run = (db.table("payroll_runs").select("id, status")
            .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
@@ -5475,15 +5386,9 @@ def payroll_bank_advice_csv(
 # So the CA records what they READ, once per firm, with the notification it came
 # from. See domain/payroll/firm_rates.py for the rules on using one.
 
-_MOCK_PT_SLABS: dict[tuple, list[dict]] = {}
-
 #: Selected everywhere firm slabs are read, so the columns are checked against
 #: the real schema by tests/test_backend_columns_exist_pg.py.
 def _read_firm_pt_slabs(db, firm_id: str) -> list[dict]:
-    if not db:
-        return [dict(r) for rows in
-                [v for k, v in sorted(_MOCK_PT_SLABS.items()) if k[0] == firm_id]
-                for r in rows]
     try:
         return (db.table("firm_pt_slabs")
                 # Named inline, and including recorded_by, so every column of
@@ -5587,18 +5492,11 @@ def put_pt_slabs(
 
     db = _db()
     firm_id = current_user["firm_id"]
-    key = (firm_id, body.state, body.effective_from)
     rows = [{"state": body.state, "effective_from": body.effective_from,
              "notification_reference": body.notification_reference.strip(),
              "notification_date": body.notification_date,
              "note": (body.note or "").strip() or None, **band}
             for band in bands]
-
-    if not db:
-        _MOCK_PT_SLABS[key] = rows
-        return api_response(True, {"state": body.state,
-                                   "effective_from": body.effective_from,
-                                   "bands": len(rows)})
 
     if body.state in _PT_MODELLED_STATES:
         # Recorded, not refused: the CA may well be right that the notification
@@ -5639,10 +5537,6 @@ def delete_pt_slabs(
     db = _db()
     firm_id = current_user["firm_id"]
     effective_from = query_day(effective_from, "effective_from", required=True)
-    if not db:
-        _MOCK_PT_SLABS.pop((firm_id, state, effective_from), None)
-        return api_response(True, {"state": state, "effective_from": effective_from,
-                                   "deleted": True})
     (db.table("firm_pt_slabs").delete()
      .eq("firm_id", firm_id).eq("state", state)
      .eq("effective_from", effective_from).execute())
@@ -5666,10 +5560,6 @@ from domain.payroll.run_status import (  # noqa: E402
     PAYROLL_RELEASED as _PAYROLL_RELEASED,
 )
 
-_MOCK_ATTENDANCE: dict[tuple, dict] = {}
-_MOCK_ONE_TIME: dict[tuple, dict] = {}
-_MOCK_PAYROLL_SETTINGS: dict[tuple, dict] = {}
-
 def _payroll_settings(db, firm_id: str, client_id: str) -> dict:
     """This client's payroll configuration, or {} — never a default.
 
@@ -5677,8 +5567,6 @@ def _payroll_settings(db, firm_id: str, client_id: str) -> dict:
     and cutoff_state reports that as `agreed: false` rather than as being on
     time. See migration 326.
     """
-    if not db:
-        return dict(_MOCK_PAYROLL_SETTINGS.get((firm_id, client_id), {}))
     try:
         return (db.table("client_payroll_settings")
                 .select("inputs_due_day, note, payroll_enabled, "
@@ -5794,16 +5682,6 @@ def get_attendance(
 
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        rows = [dict(v) for k, v in sorted(_MOCK_ATTENDANCE.items())
-                if k[0] == firm_id and k[1] == client_id and k[2] == month]
-        return api_response(True, {
-            "client_id": client_id, "month": month,
-            "days_in_month": attendance_domain.days_in_month(month),
-            "employees": rows, "entered_count": len(rows), "not_entered_count": 0,
-            "cutoff": attendance_domain.cutoff_state(month, None, ist_today()),
-            "locked": False,
-        })
 
     roster = _client_roster(db, firm_id, client_id)
     entered = _attendance_for(db, firm_id, [e["id"] for e in roster], year, mon)
@@ -5883,8 +5761,6 @@ def attendance_board(
     except attendance_domain.AttendanceError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     db = _db()
-    if not db:
-        return api_response(True, {"month": month, "employees": [], "attendance": [], "practice_client_id": None})
     firm_id = current_user["firm_id"]
     everyone = _firm_employees(db, firm_id)
     employees = _the_firms_clients_only(current_user, everyone)
@@ -5924,8 +5800,6 @@ def leave_ledger(
     balance left to everybody past the cut). An entitlement nobody recorded is `null`, never a default: nothing in this
     product accrues leave, so there is no figure to derive."""
     db = _db()
-    if not db:
-        return api_response(True, {"year": year, "rows": []})
     firm_id = current_user["firm_id"]
     everyone = _firm_employees(db, firm_id)
     employees = _the_firms_clients_only(current_user, everyone)
@@ -6011,30 +5885,26 @@ def put_attendance(
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, firm_id, body.client_id)
 
-    if db:
-        locked = _attendance_is_locked(db, firm_id, body.client_id, body.month)
-        if locked:
-            raise HTTPException(
-                status_code=409,
-                detail=(f"Payroll for {body.month} is {locked}. Its payslips were "
-                        f"computed from this attendance and are already posted, so "
-                        f"changing it now would leave the inputs disagreeing with "
-                        f"the payslips and the ECR. Reverse the run first."))
-        roster = {str(e["id"]): (e.get("name") or "") for e in
-                  _client_roster(db, firm_id, body.client_id)}
-    else:
-        roster = {}
+    locked = _attendance_is_locked(db, firm_id, body.client_id, body.month)
+    if locked:
+        raise HTTPException(
+            status_code=409,
+            detail=(f"Payroll for {body.month} is {locked}. Its payslips were "
+                    f"computed from this attendance and are already posted, so "
+                    f"changing it now would leave the inputs disagreeing with "
+                    f"the payslips and the ECR. Reverse the run first."))
+    roster = {str(e["id"]): (e.get("name") or "") for e in
+              _client_roster(db, firm_id, body.client_id)}
 
     sent_ids = [str(r.employee_id or "").strip() for r in body.rows]
-    if db:
-        # A row for somebody else's employee would be written under this firm's
-        # id and be invisible to the client it actually belongs to.
-        strangers = sorted({i for i in sent_ids if i and i not in roster})
-        if strangers:
-            raise HTTPException(
-                status_code=422,
-                detail=("These employees are not on this client's roster: "
-                        + ", ".join(strangers)))
+    # A row for somebody else's employee would be written under this firm's
+    # id and be invisible to the client it actually belongs to.
+    strangers = sorted({i for i in sent_ids if i and i not in roster})
+    if strangers:
+        raise HTTPException(
+            status_code=422,
+            detail=("These employees are not on this client's roster: "
+                    + ", ".join(strangers)))
 
     try:
         rows = attendance_domain.build_rows(
@@ -6047,12 +5917,6 @@ def put_attendance(
     # UTC on disk, as every timestamptz in this schema is. CLAUDE.md's IST
     # rule is about REPORTING a time, not storing one.
     stamped = datetime.now(timezone.utc).isoformat()
-    if not db:
-        for row in rows:
-            _MOCK_ATTENDANCE[(firm_id, body.client_id, body.month, row.employee_id)] = {
-                **row.as_write(), "entered_at": stamped}
-        return api_response(True, {"client_id": body.client_id, "month": body.month,
-                                   "saved": len(rows)})
 
     db.table("attendance").upsert(
         [{"firm_id": firm_id, "month": mon, "year": year,
@@ -6068,9 +5932,6 @@ def put_attendance(
     )
     return api_response(True, {"client_id": body.client_id, "month": body.month,
                                "saved": len(rows)})
-
-
-_MOCK_LEAVE_BALANCES: dict[tuple, dict] = {}
 
 
 @router.put("/leave-balance")
@@ -6102,11 +5963,6 @@ def put_leave_balance(
             status_code=422,
             detail=("Give at least one of casual, sick or earned leave. A row with none of them would say the allotment was "
                     "recorded and hold no entitlement."))
-
-    if not db:
-        key = (firm_id, body.employee_id, body.year)
-        _MOCK_LEAVE_BALANCES[key] = {"firm_id": firm_id, "employee_id": body.employee_id, "year": body.year, **allotment}
-        return api_response(True, _MOCK_LEAVE_BALANCES[key])
 
     before = (db.table("leave_balances")
               .select("id, casual_leave_balance, sick_leave_balance, earned_leave_balance")
@@ -6160,9 +6016,6 @@ def get_opening_positions(
     assert_client_access(current_user, client_id)
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"client_id": client_id, "financial_year": financial_year, "rows": [], "without": [],
-                                   "carries": _OPENING_CARRIES, "does_not_carry": _OPENING_DOES_NOT_CARRY})
     roster = _roster_all(db, firm_id, client_id)
     rows = _opening_positions(db, firm_id, client_id, financial_year)
     have = {str(r["employee_id"]) for r in rows}
@@ -6191,8 +6044,6 @@ def put_opening_positions(
     assert_client_access(current_user, body.client_id)
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"client_id": body.client_id, "saved": len(body.rows)})
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, firm_id, body.client_id)
     roster = _roster_all(db, firm_id, body.client_id)
@@ -6306,9 +6157,6 @@ def import_opening_positions(
 
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        result = reader.read(body.rows, employee_by_code={})
-        return api_response(True, {"ok": result.ok, "problems": result.problems, "would_record": len(result.rows)})
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, firm_id, body.client_id)
     roster_rows = (db.table("payroll_employees").select("id, name, status, joining_date, employee_code")
@@ -6347,8 +6195,6 @@ def delete_opening_position(
     assert_client_access(current_user, client_id)
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"deleted": 0})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     assert_payroll_enabled(db, firm_id, client_id)
     _employee_of_client(db, current_user, employee_id, client_id)
@@ -6447,8 +6293,6 @@ def get_other_employer_salary(
     db = _db()
     firm_id = current_user["firm_id"]
     notes = _other_employer_notes(financial_year)
-    if not db:
-        return api_response(True, {"client_id": client_id, "financial_year": financial_year, "rows": [], "employees": [], **notes})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     roster = _roster_all(db, firm_id, client_id)
     rows = sorted(_other_employer_records(db, firm_id, client_id, financial_year),
@@ -6479,8 +6323,6 @@ def record_other_employer_salary(
     assert_client_access(current_user, body.client_id)
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"client_id": body.client_id, "saved": 1})
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, firm_id, body.client_id)
     emp = _employee_of_client(db, current_user, body.employee_id, body.client_id, "id, name")
@@ -6512,8 +6354,6 @@ def change_other_employer_salary(
     assert_client_access(current_user, body.client_id)
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"client_id": body.client_id, "saved": 1})
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, firm_id, body.client_id)
     emp = _employee_of_client(db, current_user, body.employee_id, body.client_id, "id, name")
@@ -6545,8 +6385,6 @@ def delete_other_employer_salary(
     assert_client_access(current_user, client_id)
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"deleted": 0})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     assert_payroll_enabled(db, firm_id, client_id)
     gone = (db.table("payroll_other_employer_salary").delete().eq("id", record_id).eq("firm_id", firm_id)
@@ -6578,20 +6416,16 @@ def get_one_time_earnings(
     db = _db()
     firm_id = current_user["firm_id"]
 
-    if not db:
-        rows = [r for (f, c, m, _eid), r in _MOCK_ONE_TIME.items()
-                if f == firm_id and c == client_id and m == month]
-    else:
-        rows = (db.table("payroll_one_time_earnings")
-                .select("id, employee_id, kind, label, amount_paise, quantity, rate_paise, pf_wages, "
-                        "esi_wages, taxable, payment_interval_months, note, "
-                        "entered_by, entered_at")
-                .eq("firm_id", firm_id).eq("client_id", client_id)
-                .eq("month", f"{month}-01")
-                .execute().data) or []
+    rows = (db.table("payroll_one_time_earnings")
+            .select("id, employee_id, kind, label, amount_paise, quantity, rate_paise, pf_wages, "
+                    "esi_wages, taxable, payment_interval_months, note, "
+                    "entered_by, entered_at")
+            .eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("month", f"{month}-01")
+            .execute().data) or []
 
     by_hour = [r for r in rows if r.get("kind") == "overtime" and r.get("rate_paise") is not None]
-    wages = _wages_of_a_month(db, firm_id, client_id, month) if db and by_hour and one_time_domain.governed_by_code(month) else {}
+    wages = _wages_of_a_month(db, firm_id, client_id, month) if by_hour and one_time_domain.governed_by_code(month) else {}
     out = []
     for r in rows:
         name, a_month = wages.get(str(r["employee_id"]), ("", 0)) if r in by_hour else ("", 0)
@@ -6608,8 +6442,7 @@ def get_one_time_earnings(
         "pf_wages_paise": b.pf_wages_paise,
         "esi_wages_paise": b.esi_wages_paise,
         "taxable_paise": b.taxable_paise,
-        "locked": (_attendance_is_locked(db, firm_id, client_id, month) is not None
-                   if db else False),
+        "locked": (_attendance_is_locked(db, firm_id, client_id, month) is not None),
         # Migration 332. Reported here as well as on the attendance read,
         # because this is the tab the switch lives on and a client payroll is
         # off for still answers every read — the screen would look ordinary
@@ -6641,7 +6474,7 @@ def overtime_rates(client_id: str, month: MonthLabel, current_user: dict = Depen
     assert_client_access(current_user, client_id)
     assert_practice_payroll_is_the_partners(client_id, current_user)
     db, governed = _db(), one_time_domain.governed_by_code(month)
-    wages = _wages_of_a_month(db, current_user["firm_id"], client_id, month) if db and governed else {}
+    wages = _wages_of_a_month(db, current_user["firm_id"], client_id, month) if governed else {}
     personal_data_access.record(current_user, kind="payroll", what="the least overtime rate of each employee",
                                 route="/api/payroll/one-time-earnings/overtime-rates", client_id=client_id)
     return api_response(True, {
@@ -6674,27 +6507,26 @@ def put_one_time_earnings(
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, firm_id, body.client_id)
 
-    if db:
-        # The same refusal attendance carries, for the same reason: the slips
-        # are STORED, so editing the inputs under a released run does not change
-        # a figure — it just stops the inputs explaining the output, and stops
-        # the ECR's PF wages agreeing with anything a CA can now read.
-        locked = _attendance_is_locked(db, firm_id, body.client_id, body.month)
-        if locked:
-            raise HTTPException(
-                status_code=409,
-                detail=(f"Payroll for {body.month} is {locked}. Its payslips already "
-                        f"carry these earnings, so changing them now would leave the "
-                        f"inputs disagreeing with the payslips, the ECR and the "
-                        f"ledger. Reverse the run first."))
-        roster = {str(e["id"]) for e in _client_roster(db, firm_id, body.client_id)}
-        strangers = sorted({str(i or "").strip() for i in (*(r.employee_id for r in body.rows), *body.cleared_employee_ids)}
-                           - roster - {""})
-        if strangers:
-            raise HTTPException(
-                status_code=422,
-                detail=("These employees are not on this client's roster: "
-                        + ", ".join(strangers)))
+    # The same refusal attendance carries, for the same reason: the slips
+    # are STORED, so editing the inputs under a released run does not change
+    # a figure — it just stops the inputs explaining the output, and stops
+    # the ECR's PF wages agreeing with anything a CA can now read.
+    locked = _attendance_is_locked(db, firm_id, body.client_id, body.month)
+    if locked:
+        raise HTTPException(
+            status_code=409,
+            detail=(f"Payroll for {body.month} is {locked}. Its payslips already "
+                    f"carry these earnings, so changing them now would leave the "
+                    f"inputs disagreeing with the payslips, the ECR and the "
+                    f"ledger. Reverse the run first."))
+    roster = {str(e["id"]) for e in _client_roster(db, firm_id, body.client_id)}
+    strangers = sorted({str(i or "").strip() for i in (*(r.employee_id for r in body.rows), *body.cleared_employee_ids)}
+                       - roster - {""})
+    if strangers:
+        raise HTTPException(
+            status_code=422,
+            detail=("These employees are not on this client's roster: "
+                    + ", ".join(strangers)))
 
     try:
         attendance_domain.parse_month(body.month)
@@ -6710,21 +6542,6 @@ def put_one_time_earnings(
 
     touched = sorted({str(i).strip() for i in (*(r["employee_id"] for r in rows), *body.cleared_employee_ids)})
     stamped = datetime.now(timezone.utc).isoformat()
-
-    if not db:
-        for key in list(_MOCK_ONE_TIME):
-            f, c, m, _rid = key
-            if (f, c, m) == (firm_id, body.client_id, body.month) and \
-               str(_MOCK_ONE_TIME[key].get("employee_id")) in touched:
-                del _MOCK_ONE_TIME[key]
-        for i, r in enumerate(rows):
-            _MOCK_ONE_TIME[(firm_id, body.client_id, body.month, f"mock-ote-{i}")] = {
-                "id": f"mock-ote-{i}", **{k: r[k] for k in ("label", "quantity", "rate_paise", "payment_interval_months", "note", "pf_wages", "esi_wages", "taxable")},
-                "employee_id": str(r["employee_id"]).strip(), "kind": r["kind"].strip().lower(), "amount_paise": int(r["amount_paise"]), "entered_at": stamped,
-            }
-        return api_response(True, {"client_id": body.client_id, "month": body.month,
-                                   "saved": len(body.rows),
-                                   "employees_touched": len(touched)})
 
     # Delete-then-insert, scoped to the employees in the request. Not a
     # transaction — PostgREST exposes none here — so the insert is attempted
@@ -6817,10 +6634,6 @@ def put_payroll_settings(
 
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        row = {**_MOCK_PAYROLL_SETTINGS.get((firm_id, body.client_id), {}), **update}
-        _MOCK_PAYROLL_SETTINGS[(firm_id, body.client_id)] = row
-        return api_response(True, {"client_id": body.client_id, **row})
 
     # Inline, not a payload variable, so the fixed column names are readable to
     # tests/test_backend_columns_exist_pg.py — see its MAX_UNREADABLE note.
@@ -6890,9 +6703,6 @@ def payroll_client_states(
     db = _db()
     firm_id = current_user["firm_id"]
     month = (month or ist_today().strftime("%Y-%m")).strip()
-
-    if not db:
-        return api_response(True, {"month": month, "clients": []})
 
     enabled = {}
     for row in ((db.table("client_payroll_settings")
@@ -6974,10 +6784,6 @@ def payroll_employee_exceptions(
     db = _db()
     firm_id = current_user["firm_id"]
     fy = financial_year or ist_fy_label()
-
-    if not db:
-        return api_response(True, {"financial_year": fy, "exceptions": [],
-                                   "summary": {}, "employees_checked": 0})
 
     from domain.payroll import exceptions as exceptions_domain
 
@@ -7084,16 +6890,6 @@ def put_payroll_enablement(
     # is about REPORTING a time, not storing one.
     stamped = datetime.now(timezone.utc).isoformat()
 
-    if not db:
-        row = {**_MOCK_PAYROLL_SETTINGS.get((firm_id, body.client_id), {}),
-               "payroll_enabled": body.enabled,
-               "payroll_enabled_by": current_user.get("id"),
-               "payroll_enabled_on": stamped}
-        if body.note is not None:
-            row["note"] = (body.note or "").strip() or None
-        _MOCK_PAYROLL_SETTINGS[(firm_id, body.client_id)] = row
-        return api_response(True, {"client_id": body.client_id, **row})
-
     # Inline, not a payload variable, so the fixed column names are readable to
     # tests/test_backend_columns_exist_pg.py — see its MAX_UNREADABLE note.
     row = (db.table("client_payroll_settings")
@@ -7132,14 +6928,6 @@ def put_payroll_enablement(
 # why a missing EPF or ESIC code is reported BESIDE a file rather than folded
 # into its problems list.
 
-#: Mock-mode store, keyed (firm_id, client_id) and (firm_id, client_id, state).
-#: Same device as _MOCK_FINALIZED_RUNS above and for the same reason: the
-#: ~7,000-test mock suite runs with SUPABASE_URL unset, and an endpoint that
-#: echoed its input back without storing it could not exercise the gap logic
-#: that is the whole point of the table.
-from services.mock_statutory_identity import MOCK_IDENTITY as _MOCK_IDENTITY  # noqa: E402 - beside the routes that use it
-_MOCK_PT_REGISTRATIONS: dict[tuple, dict] = {}
-
 _IDENTITY_COLUMNS = ("tan", "epf_establishment_code", "esic_employer_code", "lin", "note")
 
 
@@ -7150,11 +6938,6 @@ def _read_statutory_identity(db, firm_id: str, client_id: str) -> tuple[dict, li
     and a row with every field blank mean the same thing here, and callers all
     ask "is this identifier present", never "does a row exist".
     """
-    if not db:
-        ident = _MOCK_IDENTITY.get((firm_id, client_id), {})
-        pt = [v for k, v in sorted(_MOCK_PT_REGISTRATIONS.items())
-              if k[0] == firm_id and k[1] == client_id]
-        return (dict(ident), [dict(r) for r in pt])
     try:
         # Columns named rather than "*" so tests/test_backend_columns_exist_pg.py
         # checks them against the real schema — a select list is the only place
@@ -7268,12 +7051,6 @@ def put_statutory_identity(
     if set(update) - _NOT_PAYROLL_REGISTRATIONS:
         assert_practice_payroll_is_the_partners(body.client_id, current_user)
         assert_payroll_enabled(db, firm_id, body.client_id)
-    if not db:
-        row = {**_MOCK_IDENTITY.get((firm_id, body.client_id), {}), **update}
-        _MOCK_IDENTITY[(firm_id, body.client_id)] = row
-        return api_response(True, {"client_id": body.client_id,
-                                   "identity": {k: row.get(k) for k in _IDENTITY_COLUMNS},
-                                   "identity_problems": identity_domain.stored_problems(row)})
 
     # UNIQUE (firm_id, client_id) — migration 325 — is what makes this one row
     # per client rather than a new row every time somebody corrects a digit.
@@ -7333,12 +7110,6 @@ def put_pt_registration(
     firm_id = current_user["firm_id"]
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, firm_id, body.client_id)
-    key = (firm_id, body.client_id, body.state)
-    if not db:
-        row = {**_MOCK_PT_REGISTRATIONS.get(key, {}),
-               "client_id": body.client_id, "state": body.state, **update}
-        _MOCK_PT_REGISTRATIONS[key] = row
-        return api_response(True, {**row, "calendar": _pt_dates_after(current_user, body)})
 
     # Inline for the same reason as the identity upsert above.
     row = (db.table("client_pt_registrations")
@@ -7388,9 +7159,6 @@ def delete_pt_registration(
     assert_client_access(current_user, client_id)
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        _MOCK_PT_REGISTRATIONS.pop((firm_id, client_id, state), None)
-        return api_response(True, {"client_id": client_id, "state": state, "deleted": True})
     (db.table("client_pt_registrations").delete()
      .eq("firm_id", firm_id).eq("client_id", client_id).eq("state", state).execute())
     return api_response(True, {"client_id": client_id, "state": state, "deleted": True})
@@ -7516,13 +7284,6 @@ def run_ecr(
     before the upload rather than after the portal rejects the batch.
     """
     db = _db()
-    if not db:
-        return api_response(True, {
-            "run_id": run_id, "lines": "", "members": [], "problems": [],
-            "totals": {}, "filable": False, "outstanding_months": [],
-            "blocking_months": [], "sequence_note": "",
-            "required_returns": [], "return_type_reason": "",
-            "interest_and_damages": ecr_sequence.INTEREST_AND_DAMAGES_NOTE})
     run_client = _assert_run_scope(db, current_user, run_id)
     run, month, ecr = _build_run_ecr(db, current_user, run_id)
 
@@ -7640,9 +7401,6 @@ def record_ecr_filed(
     was uploaded rather than a second reading of the payslips.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"run_id": run_id, "recorded": False,
-                                   "reason": "mock mode: nothing is stored"})
     _assert_run_scope(db, current_user, run_id)
     run, month, ecr = _build_run_ecr(db, current_user, run_id)
 
@@ -7716,9 +7474,6 @@ def list_remittances(
     bank line look identical on the ledger — both sit uncleared.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"client_id": client_id, "remittances": [],
-                                   "unlinked": []})
     assert_client_access(current_user, client_id)
     firm_id = current_user["firm_id"]
     return api_response(True, {
@@ -7790,9 +7545,6 @@ def record_remittance(
     migration 365's unique index would reject the second as a duplicate.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"client_id": client_id, "recorded": False,
-                                   "reason": "mock mode: nothing is stored"})
     assert_client_access(current_user, client_id)
     # `statutory_remittances.run_id` is a global foreign key: another client's run id was stored on this client's remittance (POST-A-353).
     from services import named_row_ownership
@@ -7827,8 +7579,6 @@ def link_remittance_payment(
     the statutory liability twice.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"remittance_id": remittance_id, "linked": False})
     assert_client_access(current_user, client_id)
     try:
         linked = remittances.link_payment(
@@ -7857,8 +7607,6 @@ def unlink_remittance_payment(
     posted (`remittance-reconciliation` lists those in `stale_links`, in the server's words). Audited as the person who took it back.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: this edits the practice's own register and transmits nothing."""
     db = _db()
-    if not db:
-        return api_response(True, {"remittance_id": remittance_id, "unlinked": False})
     assert_client_access(current_user, client_id)
     was = remittances.unlink_payment(db, firm_id=current_user["firm_id"], client_id=client_id, remittance_id=remittance_id)
     if not was:
@@ -7885,8 +7633,6 @@ def retract_remittance(
     liability had ever been reported settled.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"remittance_id": remittance_id, "retracted": False})
     assert_client_access(current_user, client_id)
     firm_id = current_user["firm_id"]
     # Read before it is retracted: the sentence below needs the wage month, and the row is gone from the live register afterwards.
@@ -7925,8 +7671,6 @@ def remittance_reconciliation(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here reaches a portal.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"client_id": client_id, "unmatched": [], "stale_links": []})
     assert_client_access(current_user, client_id)
     return api_response(True, {
         "client_id": client_id,
@@ -7957,13 +7701,6 @@ def client_ecr_sequence(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"client_id": client_id, "outstanding": [],
-                                   "filings": [], "months_known_from": None,
-                                   "note": ecr_sequence.outstanding_note((), None),
-                                   "unknown_between": [], "declared_kinds": _declared_kinds(),
-                                   "interest_and_damages":
-                                       ecr_sequence.INTEREST_AND_DAMAGES_NOTE})
     firm_id = current_user["firm_id"]
     known = ecr_filings.finalised_months(db, firm_id=firm_id, client_id=client_id)
     prior = ecr_filings.read_filings(db, firm_id=firm_id, client_id=client_id)
@@ -8028,8 +7765,6 @@ def declare_ecr_month(
     Nothing is filed or transmitted, and the month is shown as declared, never as a return filed from here."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"recorded": False, "reason": "mock mode: nothing is stored"})
     try:
         row = ecr_filings.declare_month(
             db, firm_id=current_user["firm_id"], client_id=client_id, wage_month=body.wage_month, kind=body.kind, done=body.done,
@@ -8053,9 +7788,6 @@ def retract_ecr_filing(
     is worse than a wrong entry somebody can see.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"filing_id": filing_id, "retracted": False,
-                                   "reason": "mock mode: nothing is stored"})
     row = (db.table("epfo_ecr_filings").select("client_id")
            .eq("id", filing_id).eq("firm_id", current_user["firm_id"])
            .maybe_single().execute().data)
@@ -8086,9 +7818,6 @@ def run_esic(
     statement about their service on a filed return. See domain/payroll/esic.py.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"run_id": run_id, "csv": "", "problems": [],
-                                   "totals": {}, "filable": False})
     run_client = _assert_run_scope(db, current_user, run_id)
     run, month, ret = _build_run_esic(db, current_user, run_id)
 
@@ -8311,9 +8040,6 @@ def run_handoff(
     Singapore and Postgres is in Mumbai.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"run_id": run_id, "month": None,
-                                   "obligations": [], "recorded": []})
     run_client = _assert_run_scope(db, current_user, run_id)
 
     firm_id = current_user["firm_id"]
@@ -8484,8 +8210,6 @@ def esic_mapped_ip_check(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This reaches no portal.
     """
     db = _db()
-    if not db:
-        return api_response(True, {"run_id": run_id, "reconciliation": None})
     _assert_run_scope(db, current_user, run_id)
     _run, month, esic = _build_run_esic(db, current_user, run_id)
     return api_response(True, {
@@ -8521,10 +8245,6 @@ def form_24q_from_payroll(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"financial_year": financial_year, "quarter": quarter,
-                                   "deductees": [], "problems": [], "totals": {},
-                                   "deductor": {}, "ready": False})
 
     src, months, deductor = _assemble_24q_source(
         db, current_user, client_id, financial_year, quarter)
@@ -8591,16 +8311,9 @@ def form_24q_csv(
     from domain.payroll import form24q as form24q_domain
 
     db = _db()
-    if not db:
-        if quarter not in QUARTER_MONTHS:
-            raise HTTPException(status_code=422,
-                                detail=f"Quarter must be one of {sorted(QUARTER_MONTHS)}.")
-        blob = form24q_domain.to_csv(form24q_domain.Form24QSource(),
-                                     financial_year=financial_year, quarter=quarter)
-    else:
-        src, _months, _deductor = _assemble_24q_source(
-            db, current_user, client_id, financial_year, quarter)
-        blob = form24q_domain.to_csv(src, financial_year=financial_year, quarter=quarter)
+    src, _months, _deductor = _assemble_24q_source(
+        db, current_user, client_id, financial_year, quarter)
+    blob = form24q_domain.to_csv(src, financial_year=financial_year, quarter=quarter)
 
     # The FILENAME carries the form number too, and it is on the artifact rather
     # than on a screen — a file called 24Q-2026-27-Q1.csv whose contents say
@@ -8661,8 +8374,6 @@ def _assemble_annexure_ii(current_user: dict, client_id: str,
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return annexure2_domain.AnnexureII()
 
     months = [m for q in ("Q1", "Q2", "Q3", "Q4")
               for m in months_in_quarter(financial_year, q)]
@@ -8831,8 +8542,6 @@ def statutory_summary(
 ):
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {})
     run = db.table("payroll_runs").select("*").eq("firm_id", current_user["firm_id"]).eq("client_id", client_id).eq("month", month).execute()
     if not run.data:
         return api_response(True, None)
@@ -8931,8 +8640,6 @@ def try_a_pay_head_formula(head_id: str, body: PayHeadFormulaTryIn, current_user
     """What a formula would give each active employee for a full month on the pay in force then. Nothing is saved (POST-B-153)."""
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"head": "", "formula": body.formula, "people": [], "total_paise": 0})
     firm_id = current_user["firm_id"]
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     emps = (db.table("payroll_employees").select("*").eq("firm_id", firm_id).eq("client_id", body.client_id).eq("status", "active").execute().data) or []
@@ -9054,9 +8761,6 @@ def upsert_declaration(
 
     db = _db()
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
-    if not db:
-        return api_response(True, {"declaration": None, "problems": [],
-                                   "notices": decl_domain.notices(candidate)})
     _employee_of_client(db, current_user, body.employee_id, body.client_id)
 
     # ONE TRANSACTION (migration 548, POST-A-340): the header is written, every verified column is RESET, the lines are replaced
@@ -9137,8 +8841,6 @@ def list_declarations(
     # What each claim's provision is called in this year's Act, so the screen labels a claim without knowing which Act that is (POST-A-899).
     named = {name: provision(name, fy_label=fy, short=True) for name in _DECLARED_PROVISIONS}
     named.update({key: provision(f"claim_{key}", fy_label=fy, short=True) for key in decl_domain.VALID_SECTIONS})
-    if not db:
-        return api_response(True, {"declarations": [], "provisions": named})
 
     heads = (db.table("payroll_it_declarations").select("*")
              .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
@@ -9193,8 +8895,6 @@ def verify_declaration(
     """
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"declaration_id": declaration_id, "problems": []})
 
     head = (db.table("payroll_it_declarations").select("*")
             .eq("id", declaration_id).eq("firm_id", current_user["firm_id"])
@@ -9368,13 +9068,6 @@ def compute_tds_projection(db, *, firm_id: str, client_id: str,
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
-    if not db:
-        return {
-            "financial_year": fy, "employee_id": employee_id,
-            "months": [], "estimated_annual_tds_paise": 0,
-            "deducted_so_far_paise": 0, "months_paid": 0,
-            "projected_monthly_paise": 0, "gaps": [],
-        }
 
     # BOTH ids, always. The employee door supplies them from the resolved
     # principal, so this triple is what makes an employee unable to read
@@ -9616,9 +9309,6 @@ def statutory_position(
     fy = _fy_for_month(month)
 
     db = _db()
-    if not db:
-        return api_response(True, {"month": month, "rows": [], "totals": {},
-                                   "gaps": []})
 
     emps = (db.table("payroll_employees").select("*")
             .eq("firm_id", current_user["firm_id"]).eq("client_id", client_id)
@@ -10041,7 +9731,7 @@ def _leavers_bonus(emp: dict, body) -> "bonus_domain.BonusResult":
     laws = bonus_domain.governing_laws(year)
     recorded = None
     db = _db()
-    if len(laws) > 1 and db and emp.get("client_id"):
+    if len(laws) > 1 and emp.get("client_id"):
         rows = (db.table("bonus_declarations").select("governing_law").eq("firm_id", emp.get("firm_id")).eq("client_id", emp["client_id"])
                 .eq("accounting_year", year).limit(1).execute().data) or []
         recorded = rows[0].get("governing_law") if rows else None
@@ -10135,10 +9825,6 @@ def preview_settlement(
     _parse_leaving_date(body.leaving_date)
 
     db = _db()
-    if not db:
-        return api_response(True, {"employee_id": employee_id, "components": [],
-                                   "deductions": [], "totals": {}, "gaps": [],
-                                   "problems": []})
 
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
     emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
@@ -10332,8 +10018,6 @@ def record_settlement(
 
     db = _db()
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
-    if not db:
-        return api_response(True, {"employee_id": employee_id, "recorded": False})
 
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
     emp, client_pf = _leaver_on_the_pay_in_force(db, current_user, emp, body)
@@ -10418,9 +10102,6 @@ def get_settlement(
     read one agreed figure."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        # Mock mode records no settlement (the record route answers `recorded: false`), so there is none to open.
-        raise HTTPException(status_code=404, detail="Settlement not found")
     firm_id = current_user["firm_id"]
     rows = (db.table("payroll_settlements").select("*")
             .eq("id", settlement_id).eq("firm_id", firm_id).eq("client_id", client_id)
@@ -10534,8 +10215,6 @@ def preview_payment_after_leaving(
     """
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"employee_id": employee_id, "components": [], "workings": [], "gaps": []})
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
     return api_response(True, _after_leaving_payload(employee_id, *_after_leaving(db, current_user, emp, body)))
 
@@ -10556,8 +10235,6 @@ def record_payment_after_leaving(
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     db = _db()
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
-    if not db:
-        return api_response(True, {"employee_id": employee_id, "recorded": False})
     emp = _employee_of_client(db, current_user, employee_id, body.client_id, "*")
     _emp, s, left, paid, fy, tds = _after_leaving(db, current_user, emp, body)
     payload = _after_leaving_payload(employee_id, emp, s, left, paid, fy, tds)
@@ -10874,8 +10551,6 @@ def record_perquisites(
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     db = _db()
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
-    if not db:
-        return api_response(True, {"employee_id": employee_id, "recorded": 0})
     _employee_of_client(db, current_user, employee_id, body.client_id)
 
     db.table("payroll_perquisites").delete() \
@@ -10991,8 +10666,6 @@ def add_salary_revision(
 
     db = _db()
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
-    if not db:
-        return api_response(True, {"employee_id": employee_id, "recorded": False})
     _employee_of_client(db, current_user, employee_id, body.client_id)
 
     row = (db.table("payroll_salary_revisions").insert({
@@ -11033,8 +10706,6 @@ def list_salary_revisions(
     """An employee's pay history, newest first."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"revisions": []})
     _employee_of_client(db, current_user, employee_id, client_id)
     rows = (db.table("payroll_salary_revisions").select("*")
             .eq("firm_id", current_user["firm_id"])
@@ -11093,8 +10764,6 @@ def add_employee_loan(
     if body.interest_rate_bps == 0:
         # The Rules of the year it is valued in: this one, or the year it starts in where that is later.
         notices.append(perq_domain.loan_notice(ist_fy_label(max(str(body.started_on or ""), ist_today().isoformat()))))
-    if not db:
-        return api_response(True, {"employee_id": employee_id, "notices": notices})
     _employee_of_client(db, current_user, employee_id, body.client_id)
 
     row = (db.table("payroll_loans").insert({
@@ -11124,8 +10793,6 @@ def list_employee_loans(
 ):
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"loans": []})
     _employee_of_client(db, current_user, employee_id, client_id)
     rows = (db.table("payroll_loans").select("*")
             .eq("firm_id", current_user["firm_id"])
@@ -11239,8 +10906,6 @@ def bonus_register_for_year(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, None)
     from services import bonus_register_service as svc
     # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
     personal_data_access.record(current_user, kind="payroll", what="the bonus register",
@@ -11258,8 +10923,6 @@ def put_bonus_declaration(
     """Record the employer's §10/§11 rate and §12 minimum wage for the year."""
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, None)
     from services import bonus_register_service as svc
     row = svc.save_declaration(
         db, firm_id=current_user.get("firm_id") or "", client_id=data.client_id,
@@ -11297,8 +10960,6 @@ def put_bonus_disqualification(
     """
     assert_client_access(current_user, data.client_id)
     db = _db()
-    if not db:
-        return api_response(True, None)
     firm_id = current_user.get("firm_id") or ""
     _employee_of_client(db, current_user, data.employee_id, data.client_id)
     existing = (
@@ -11356,8 +11017,6 @@ def delete_bonus_disqualification(
     recording one in error must be correctable."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, None)
     firm_id = current_user.get("firm_id") or ""
     _employee_of_client(db, current_user, employee_id, client_id)
     db.table("bonus_disqualifications").delete().eq("firm_id", firm_id).eq(

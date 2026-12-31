@@ -21,9 +21,11 @@ import pytest
 from fastapi import HTTPException
 
 import routers.lifecycle as lc
+from tests import stores
 
 FIRM = "firm-1"
 CLIENT = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT, "client-2"]}
 USER = {"id": "u1", "firm_id": FIRM, "role": "Partner"}
 
 
@@ -32,9 +34,8 @@ def _mock_mode(monkeypatch):
     # can_access_client() is unconditionally permissive under _USE_MOCK
     # (core/authz.py), so no assignment fixture is needed here — only that
     # this router's own `_db()` returns None (mock mode).
-    monkeypatch.setattr(lc, "_db", lambda: None)
-    monkeypatch.setattr(lc, "_MOCK_ONBOARDING_WORKFLOWS", [])
-    monkeypatch.setattr(lc, "_MOCK_ONBOARDING_TASKS", [])
+    stores.ONBOARDING_WORKFLOWS.hold([])
+    stores.ONBOARDING_TASKS.hold([])
     monkeypatch.setattr(lc.timeline_service, "log", lambda *a, **k: None)
 
 
@@ -60,7 +61,7 @@ def test_a_second_workflow_is_refused_while_the_first_is_in_progress():
     assert ei.value.status_code == 409
     assert "already has an onboarding workflow in progress" in ei.value.detail
     # And nothing was actually created — still exactly one workflow.
-    assert len(lc._MOCK_ONBOARDING_WORKFLOWS) == 1
+    assert len(stores.ONBOARDING_WORKFLOWS) == 1
 
 
 def test_a_second_workflow_is_allowed_once_the_first_is_cancelled():
@@ -69,7 +70,7 @@ def test_a_second_workflow_is_allowed_once_the_first_is_cancelled():
     wf2 = _create()
     assert wf2["status"] == "in_progress"
     assert wf2["id"] != wf["id"]
-    assert len(lc._MOCK_ONBOARDING_WORKFLOWS) == 2
+    assert len(stores.ONBOARDING_WORKFLOWS) == 2
 
 
 def test_a_second_workflow_for_a_different_client_is_never_blocked():
@@ -85,14 +86,14 @@ def test_cancel_soft_cancels_the_workflow():
     out = lc.update_onboarding_status(wf["id"], lc.OnboardingStatusIn(status="cancelled"), current_user=USER)
     assert out["data"]["status"] == "cancelled"
     # And the row itself was updated, not just the response echoed back.
-    stored = next(w for w in lc._MOCK_ONBOARDING_WORKFLOWS if w["id"] == wf["id"])
+    stored = next(w for w in stores.ONBOARDING_WORKFLOWS if w["id"] == wf["id"])
     assert stored["status"] == "cancelled"
 
 
 def test_cancel_is_not_a_hard_delete():
     wf = _create()
     lc.update_onboarding_status(wf["id"], lc.OnboardingStatusIn(status="cancelled"), current_user=USER)
-    assert any(w["id"] == wf["id"] for w in lc._MOCK_ONBOARDING_WORKFLOWS), (
+    assert any(w["id"] == wf["id"] for w in stores.ONBOARDING_WORKFLOWS), (
         "the row is gone — this must be a soft cancel (status change), never "
         "a hard delete")
 
@@ -112,7 +113,7 @@ def test_a_status_other_than_cancelled_is_refused():
         lc.update_onboarding_status(wf["id"], lc.OnboardingStatusIn(status="completed"), current_user=USER)
     assert ei.value.status_code == 422
     # And the workflow's own status is untouched by the refused request.
-    stored = next(w for w in lc._MOCK_ONBOARDING_WORKFLOWS if w["id"] == wf["id"])
+    stored = next(w for w in stores.ONBOARDING_WORKFLOWS if w["id"] == wf["id"])
     assert stored["status"] == "in_progress"
 
 
@@ -130,5 +131,5 @@ def test_cancelling_another_firms_workflow_404s():
     assert ei.value.status_code == 404
     # And it really is untouched — a leaked existence check must not also be
     # a leaked write.
-    stored = next(w for w in lc._MOCK_ONBOARDING_WORKFLOWS if w["id"] == wf["id"])
+    stored = next(w for w in stores.ONBOARDING_WORKFLOWS if w["id"] == wf["id"])
     assert stored["status"] == "in_progress"

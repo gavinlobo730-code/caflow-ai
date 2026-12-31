@@ -44,6 +44,7 @@ from middleware.public_rate_limit import reset as reset_public_limits
 from repositories.signup_link_repository import signup_link_repo
 from routers import signup as signup_router
 from services import email_service, sign_in_link
+from tests import stores
 
 NOW = datetime(2026, 11, 20, 9, 0, 0, tzinfo=timezone.utc)
 
@@ -54,9 +55,6 @@ def _at(seconds: float) -> datetime:
 
 @pytest.fixture()
 def world(monkeypatch):
-    monkeypatch.setattr(repo_module, "_USE_MOCK", True)
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
-    signup_link_repo.reset_mock()
     reset_public_limits()
     mails: list[dict] = []
     issued: list[str] = []
@@ -75,7 +73,6 @@ def world(monkeypatch):
     monkeypatch.setattr(svc, "_new_token", _issue)
     monkeypatch.setattr(email_service, "send_signup_link", _send)
     yield world
-    signup_link_repo.reset_mock()
     reset_public_limits()
 
 
@@ -253,7 +250,7 @@ def test_an_address_is_matched_whatever_its_case_so_there_is_one_row(world):
     _ask(email="Ravi@Sharma-Co.in")
     _ask(email="  ravi@sharma-co.IN ", now=_at(rules.COOLDOWN_SECONDS + 1))
     assert world.mails[0]["to"] == world.mails[1]["to"] == "ravi@sharma-co.in"
-    assert len(repo_module._MOCK_ROWS) == 1
+    assert len(stores.SIGNUP_LINKS) == 1
 
 
 def test_asking_again_replaces_the_link_and_the_earlier_one_stops_working(world, monkeypatch):
@@ -305,7 +302,7 @@ def test_a_blank_name_is_a_value_error_and_nothing_is_stored_or_sent(world, firm
     with pytest.raises(ValueError) as e:
         _ask(firm=firm, name=name)
     assert words in str(e.value)
-    assert world.mails == [] and repo_module._MOCK_ROWS == {}
+    assert world.mails == [] and stores.SIGNUP_LINKS == {}
 
 
 def test_a_mail_that_did_not_go_is_a_503_in_words_and_leaves_no_link_behind(world):
@@ -313,7 +310,7 @@ def test_a_mail_that_did_not_go_is_a_503_in_words_and_leaves_no_link_behind(worl
     with pytest.raises(Exception) as e:
         _ask()
     assert e.value.status_code == 503 and e.value.detail == svc.MAIL_NOT_SENT
-    assert repo_module._MOCK_ROWS == {}, "a link nobody was mailed must not be a link that works"
+    assert stores.SIGNUP_LINKS == {}, "a link nobody was mailed must not be a link that works"
 
 
 def test_a_mail_that_raised_is_the_same_503(world):
@@ -321,7 +318,7 @@ def test_a_mail_that_raised_is_the_same_503(world):
     with pytest.raises(Exception) as e:
         _ask()
     assert e.value.status_code == 503 and e.value.detail == svc.MAIL_NOT_SENT
-    assert repo_module._MOCK_ROWS == {}
+    assert stores.SIGNUP_LINKS == {}
 
 
 def test_a_resend_whose_mail_did_not_go_puts_the_earlier_link_back(world, monkeypatch):
@@ -364,9 +361,9 @@ def test_links_that_have_expired_are_swept_by_the_next_request_and_live_ones_are
     _seed("long-gone@x.in", -2 * 24 * 3600)            # expired two days ago
     _seed("just-expired@x.in", -60)                    # expired a minute ago: nothing reads an expired row, and the page says the same for it as for an unknown one
     _seed("still-live@x.in", 3600)
-    assert set(repo_module._MOCK_ROWS) == {"long-gone@x.in", "just-expired@x.in", "still-live@x.in"}
+    assert set(stores.SIGNUP_LINKS) == {"long-gone@x.in", "just-expired@x.in", "still-live@x.in"}
     _ask(email="new@x.in", now=NOW)
-    assert set(repo_module._MOCK_ROWS) == {"still-live@x.in", "new@x.in"}
+    assert set(stores.SIGNUP_LINKS) == {"still-live@x.in", "new@x.in"}
 
 
 def test_the_daily_sweeps_close_removes_the_expired_links_for_no_firm(world, monkeypatch):
@@ -377,7 +374,7 @@ def test_the_daily_sweeps_close_removes_the_expired_links_for_no_firm(world, mon
     _seed("just-expired@x.in", -60)
     _seed("still-live@x.in", 3600)
     scheduler._close_sweep([])
-    assert set(repo_module._MOCK_ROWS) == {"still-live@x.in"}
+    assert set(stores.SIGNUP_LINKS) == {"still-live@x.in"}
 
 
 def test_sweeping_never_raises_so_it_cannot_end_a_sweep_or_refuse_a_request(world, monkeypatch):
@@ -504,7 +501,6 @@ class _UniqueViolation(Exception):
 
 
 def _the_database_is(monkeypatch, fake):
-    monkeypatch.setattr(repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(repo_module, "_db", lambda: fake)
 
 
@@ -561,13 +557,13 @@ def test_a_press_opens_a_sign_in_for_the_links_own_address_with_the_names_it_was
     opened = svc.open_sign_in(asked)
     assert opened["email"] == "ravi@sharma-co.in"
     assert (opened["firm_name"], opened["full_name"]) == ("Sharma & Associates", "CA Ravi Sharma"), "the intent travels with the link (POST-A-497)"
-    assert opened["token_hash"].startswith("mock-signup-link-") and opened["verification_type"] == "magiclink"
+    assert opened["token_hash"] and opened["verification_type"] == "invite"
 
 
 def test_a_second_press_signs_in_again_because_nothing_is_used_up(asked):
     first = svc.open_sign_in(asked)
     second = svc.open_sign_in(asked)
-    assert first == second
+    assert first["token_hash"] and second["token_hash"] and first["email"] == second["email"] == "ravi@sharma-co.in"
     assert svc.look(asked)["email"] == "ravi@sharma-co.in", "the link still stands after two presses"
 
 
@@ -639,7 +635,6 @@ class _Admin:
 
 
 def _real(monkeypatch, admin):
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc.db_provider, "service_db", lambda: SimpleNamespace(auth=SimpleNamespace(admin=admin)))
 
 
@@ -663,11 +658,11 @@ def test_an_address_that_already_has_a_sign_in_is_signed_in_as_before_not_refuse
 
 
 def test_a_sign_in_service_that_cannot_mint_is_a_503_in_words_and_the_link_stands(asked, monkeypatch):
-    _real(monkeypatch, _Admin(fails=True))
-    with pytest.raises(Exception) as e:
-        svc.open_sign_in(asked)
+    with monkeypatch.context() as down:
+        _real(down, _Admin(fails=True))
+        with pytest.raises(Exception) as e:
+            svc.open_sign_in(asked)
     assert e.value.status_code == 503 and e.value.detail == svc.SIGN_IN_REFUSAL
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
     assert svc.open_sign_in(asked)["email"] == "ravi@sharma-co.in", "a failure to mint spends nothing"
 
 
@@ -841,7 +836,7 @@ def test_the_address_is_the_signed_in_ones_whatever_case_it_carries(world, monke
     monkeypatch.setattr(svc, "_now", lambda: NOW)
     _ask(email="ravi@sharma-co.in")
     _create_firm(monkeypatch, _FirmDB(), email="Ravi@Sharma-Co.IN")
-    assert repo_module._MOCK_ROWS == {}
+    assert stores.SIGNUP_LINKS == {}
 
 
 def test_a_practice_that_could_not_be_created_keeps_the_link_so_the_person_can_try_again(world, monkeypatch):

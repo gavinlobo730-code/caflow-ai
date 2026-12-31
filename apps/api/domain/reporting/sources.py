@@ -71,7 +71,7 @@ class LedgerSource(ABC):
 
         `allowed_client_ids` is that caller's assignment scope, from
         `core.authz.effective_client_ids`: None means no restriction (a
-        firm-wide role, or mock mode, which has no assignments to enforce), and
+        firm-wide role), and
         a set means every read is confined to it.
 
         It lives on the SOURCE and not on each method because a source is built

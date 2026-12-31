@@ -274,6 +274,17 @@ HELPERS = {
     # `test_the_books_schedules_place_every_line_once.py`, `test_the_depreciation_schedules_come_from_the_blocks.py` and
     # `test_the_books_schedules_route_asks_who_may_see_the_books.py`.
     "_books_statements.py",
+    # POST-A-043. The tests' database has no functions of its own, so what three of the real ones do is modelled beside them: the scheduler's claims
+    # (migration 471), the mail outbox and the unbilled hours (451). Each says which test holds it to the SQL.
+    "_memory_claims.py",
+    "_memory_outbox.py",
+    "_memory_unbilled.py",
+    # And the one that replaces a month's GSTR-2B (migrations 366, 794 and 859), over any double that has tables: four test files bring their own.
+    "_gstr2b_replaced.py",
+    # POST-A-043. The made-up practice the in-memory lists used to hold, for the tests that need one (`tests/uat_fixtures.py` and others), and the tables
+    # of the running test's database by name.
+    "demo_data.py",
+    "stores.py",
 }
 
 _EXITS = {"exit", "quit", "_exit"}

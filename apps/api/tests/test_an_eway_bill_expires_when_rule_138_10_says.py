@@ -39,6 +39,9 @@ from domain.gst.eway_validity import (
     days_for, expiry_gap, slab_km_for, validity_for,
 )
 from routers.eway_bill import router as eway_router
+from tests import stores
+
+ITS_CLIENTS = {"firm-e1": ["cl-1"]}
 
 USER = {"id": "u-e1", "firm_id": "firm-e1", "role": "Partner"}
 
@@ -53,11 +56,6 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_store():
-    from domain.income_tax import eway_service
-    for attr in ("_MOCK_RECORDS", "_MOCK_EWAY_RECORDS"):
-        store = getattr(eway_service, attr, None)
-        if isinstance(store, dict):
-            store.clear()
     yield
 
 
@@ -148,6 +146,7 @@ def test_no_distance_is_a_named_gap_not_a_guess():
 # The wiring.
 # ---------------------------------------------------------------------------
 def _prepare(client, **extra):
+    stores.CURRENT.seed("client_sales_invoices", {"id": "si-1", "firm_id": USER["firm_id"], "client_id": "cl-1", "invoice_no": "INV-1", "status": "issued"})
     body = {"client_id": "cl-1", "invoice_number": "INV-1", "dispatch_from": "27",
             "ship_to": "29", "goods_description": "Laptops",
             "taxable_value_paise": 6_000_000, "sales_invoice_id": "si-1", **extra}
@@ -197,7 +196,7 @@ def test_recording_a_date_that_disagrees_is_reported_and_NOT_refused(client):
         "ewb_valid_upto": "2026-07-20"})
     assert g.status_code == 200
     data = g.json()["data"]
-    assert data["ewb_valid_upto"] == "2026-07-20"      # what the portal said, stored
+    assert data["ewb_valid_upto"] == "2026-07-20T00:00:00+00:00"      # what the portal said, stored as midnight UTC of its day
     assert data["validity_check"]["agrees"] is False
     assert data["validity_check"]["valid_upto"] == "2026-07-09"
 

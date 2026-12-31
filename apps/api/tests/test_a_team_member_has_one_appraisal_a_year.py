@@ -11,6 +11,9 @@ from datetime import date
 import pytest
 
 from domain.practice import appraisal
+from tests import stores
+
+ITS_ROWS = {"users": [{"id": "u-asha", "firm_id": "f-1", "client_id": None}, {"id": "u-ravi", "firm_id": "f-1", "client_id": None}]}
 
 
 @pytest.mark.parametrize("args,refused", [
@@ -34,13 +37,12 @@ def _client(role: str, uid: str):
 
 @pytest.fixture()
 def clean():
-    from services import team_appraisal_service as svc
-    svc._MOCK.clear()
+    stores.TEAM_APPRAISALS.clear()
     yield
     from core.auth import get_current_user
     from main import app
     app.dependency_overrides.pop(get_current_user, None)
-    svc._MOCK.clear()
+    stores.TEAM_APPRAISALS.clear()
 
 
 def test_a_partner_records_and_replaces_and_reads_the_year(clean):

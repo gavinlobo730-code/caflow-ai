@@ -7,6 +7,10 @@ All tests run in mock mode (no SUPABASE_URL required).
 import os
 import uuid
 from datetime import date
+from tests import stores
+
+#: One insight a member may act on: each test has its own copy.
+ITS_ROWS = {"ai_insights": [{"id": "ins-open", "firm_id": "firm-001", "client_id": None, "status": "open", "severity": "high", "title": "GSTR-3B is late"}]}
 
 os.environ.pop("SUPABASE_URL", None)
 
@@ -80,12 +84,11 @@ def test_insight_acknowledgement_updates_status():
     """
     Test 4: Acknowledging an insight changes its status from 'open' to 'acknowledged'.
     """
-    from domain.ai_insight_service import MOCK_AI_INSIGHTS_V2
     from domain.ai_insight_service import acknowledge_insight
 
-    # Pick an open insight from mock data
-    open_insight = next((i for i in MOCK_AI_INSIGHTS_V2 if i["status"] == "open"), None)
-    assert open_insight is not None, "Need at least one open insight in mock data"
+    # Pick an open insight
+    open_insight = next((i for i in stores.AI_INSIGHTS_ROWS if i["status"] == "open"), None)
+    assert open_insight is not None, "Need at least one open insight"
 
     result = acknowledge_insight(open_insight["id"], firm_id="firm-001")
     assert result is not None
@@ -96,11 +99,10 @@ def test_dismissed_insight_not_in_active_list():
     """
     Test 5: After dismissing an insight, it must not appear in the open/active list.
     """
-    from domain.ai_insight_service import MOCK_AI_INSIGHTS_V2
     from domain.ai_insight_service import dismiss_insight, get_all_insights
 
     # Pick an open insight that is not the one we just acknowledged (use a different one)
-    open_insights = [i for i in MOCK_AI_INSIGHTS_V2 if i["status"] == "open"]
+    open_insights = [i for i in stores.AI_INSIGHTS_ROWS if i["status"] == "open"]
     assert len(open_insights) >= 1, "Need at least one open insight"
 
     target = open_insights[0]
@@ -150,10 +152,9 @@ def test_all_insight_severities_are_valid():
     Test 10: Every insight in the mock data must have a valid severity level.
     Product Bible Chapter 17 defines: critical, high, medium, low, info.
     """
-    from domain.ai_insight_service import MOCK_AI_INSIGHTS_V2
 
     valid_severities = {"critical", "high", "medium", "low", "info"}
-    for insight in MOCK_AI_INSIGHTS_V2:
+    for insight in stores.AI_INSIGHTS_ROWS:
         assert insight["severity"] in valid_severities, (
             f"Insight {insight['id']} has invalid severity: {insight['severity']!r}"
         )

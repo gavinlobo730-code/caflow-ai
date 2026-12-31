@@ -32,6 +32,7 @@ FIRM, CLIENT, PERIOD = "firm-1", "client-1", "082026"
 class _DB:
     def __init__(self, store): self.store = store
     def table(self, name): return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _file(*notes):

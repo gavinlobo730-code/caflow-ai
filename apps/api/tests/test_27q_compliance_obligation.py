@@ -21,6 +21,7 @@ from __future__ import annotations
 import pytest
 
 from services import compliance_obligation_service as ob
+from tests import stores
 
 FY = "2025-26"
 
@@ -148,8 +149,7 @@ def test_an_unclassified_vendor_does_not_make_a_27q_obligation(monkeypatch):
     """NULL residential_status means nobody has established it — which is every
     vendor that predates migration 308. Counting those as non-resident would
     give 27Q to every client in every firm on the first run."""
-    from routers import vendors as vr
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [
+    stores.VENDORS.hold([
         {"id": "v1", "firm_id": "f1", "client_id": "c1", "name": "Legacy"},
         {"id": "v2", "firm_id": "f1", "client_id": "c1", "name": "R",
          "residential_status": "resident"},
@@ -158,8 +158,7 @@ def test_an_unclassified_vendor_does_not_make_a_27q_obligation(monkeypatch):
 
 
 def test_one_non_resident_vendor_is_enough(monkeypatch):
-    from routers import vendors as vr
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [
+    stores.VENDORS.hold([
         {"id": "v1", "firm_id": "f1", "client_id": "c1", "residential_status": "resident"},
         {"id": "v2", "firm_id": "f1", "client_id": "c1", "residential_status": "non_resident"},
     ])
@@ -168,8 +167,7 @@ def test_one_non_resident_vendor_is_enough(monkeypatch):
 
 def test_another_clients_non_resident_vendor_does_not_count(monkeypatch):
     """client is the accounting entity; the obligation is client-scoped."""
-    from routers import vendors as vr
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [
+    stores.VENDORS.hold([
         {"id": "v1", "firm_id": "f1", "client_id": "c2", "residential_status": "non_resident"},
     ])
     assert ob.has_non_resident_vendors("c1", "f1") is False
@@ -178,8 +176,7 @@ def test_another_clients_non_resident_vendor_does_not_count(monkeypatch):
 def test_another_firms_vendor_does_not_count(monkeypatch):
     """firm is the tenant. A vendor row reachable only because the id matched
     would leak one firm's data into another firm's calendar."""
-    from routers import vendors as vr
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [
+    stores.VENDORS.hold([
         {"id": "v1", "firm_id": "OTHER", "client_id": "c1", "residential_status": "non_resident"},
     ])
     assert ob.has_non_resident_vendors("c1", "f1") is False
@@ -197,7 +194,6 @@ def test_a_failed_vendor_read_generates_no_27q_rather_than_a_phantom_one(monkeyp
         def table(self, *a, **k):
             raise RuntimeError("vendors unreachable")
 
-    monkeypatch.setattr(m, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: _Boom())
     assert m.has_non_resident_vendors("c1", "f1") is False
@@ -216,26 +212,23 @@ def test_the_existence_check_does_not_read_a_row_per_vendor():
 @pytest.fixture()
 def _clean(monkeypatch):
     """Same isolation as tests/test_compliance_engagement.py's fixture."""
-    from mock_data import (MOCK_COMPLIANCE_RECORDS, MOCK_ENGAGEMENTS,
-                           ENGAGEMENT_INDEX, MOCK_CLIENTS, CLIENT_INDEX)
     import services.audit_service as au
     import services.timeline_service as ts
-    from routers import vendors as vr
 
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    clients = list(MOCK_CLIENTS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    clients = list(stores.CLIENTS_ROWS)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [])
+    stores.VENDORS.hold([])
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_ENGAGEMENTS.clear()
-    ENGAGEMENT_INDEX.clear()
-    MOCK_CLIENTS[:] = clients
-    CLIENT_INDEX.clear()
-    CLIENT_INDEX.update({c["id"]: c for c in MOCK_CLIENTS})
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS_ROWS.clear()
+    stores.FEE_ENGAGEMENTS.clear()
+    stores.CLIENTS_ROWS[:] = clients
+    stores.CLIENTS.clear()
+    stores.CLIENTS.update({c["id"]: c for c in stores.CLIENTS_ROWS})
 
 
 def _tds_engagement(client="CL-27Q"):
@@ -260,8 +253,7 @@ def test_a_tds_engagement_with_no_foreign_supplier_generates_four_records(_clean
 
 
 def test_a_tds_engagement_with_a_foreign_supplier_generates_eight(_clean, monkeypatch):
-    from routers import vendors as vr
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [
+    stores.VENDORS.hold([
         {"id": "v1", "firm_id": "F1", "client_id": "CL-27Q",
          "name": "Helvetica Design AG", "residential_status": "non_resident",
          "country_of_residence": "CH"},
@@ -275,8 +267,7 @@ def test_generation_stays_idempotent_with_both_statements(_clean, monkeypatch):
     """The dedup key is (obligation_type, period_start). 26Q and 27Q share a
     period_start, so a key that did not include the type would generate one and
     skip the other — silently, and differently on every run."""
-    from routers import vendors as vr
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [
+    stores.VENDORS.hold([
         {"id": "v1", "firm_id": "F1", "client_id": "CL-27Q",
          "residential_status": "non_resident"},
     ])
@@ -293,13 +284,12 @@ def test_marking_a_vendor_non_resident_later_adds_27q_on_the_next_run(_clean, mo
     """The realistic sequence: the calendar is generated in April, and the
     foreign supplier is onboarded in August. generate_due runs again and the
     four 27Q rows appear without disturbing the 26Q ones already worked on."""
-    from routers import vendors as vr
     eng = _tds_engagement()
     ob.generate_for_engagement("F1", eng, FY)
     assert _generated_types() == (["TDS24Q"] * 4 + ["TDS26Q"] * 4
                                   + ["TDS_NON_SALARY_DEPOSIT"] * 12)
 
-    monkeypatch.setattr(vr, "MOCK_VENDORS", [
+    stores.VENDORS.hold([
         {"id": "v1", "firm_id": "F1", "client_id": "CL-27Q",
          "residential_status": "non_resident"},
     ])

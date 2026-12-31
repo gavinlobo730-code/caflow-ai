@@ -18,13 +18,13 @@ import routers.payroll as payroll
 import routers.tds_workspace as tw
 from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as calendar
 from services import epf_payment_closes_obligation as closes
 from services import statutory_remittance_service as register
 from services.epf_payment_closes_obligation import Owed, judge
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@f.test", "role": "Partner"}
@@ -38,12 +38,12 @@ TOTAL = 7_851_00
 def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(closes, "ist_today", lambda: date(2026, 12, 1))
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _judge(**kw):
@@ -215,7 +215,6 @@ def test_only_a_client_that_collects_has_it_on_the_calendar(monkeypatch):
     rows = [s for s in calendar._tds_obligations("2025-26", collects_tax=True) if s["obligation_type"] == "TDS27EQ"]
     assert [(s["period_label"], str(s["due_date"])[:10]) for s in rows][0] == ("TCS 27EQ Q1 FY 2025-26", "2025-07-15") and len(rows) == 4
     db = FakeDB()
-    monkeypatch.setattr(calendar, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     assert calendar.collects_tax_at_source(CLIENT, FIRM, "2026-27") is False
     db.seed("tds_returns", {"id": "r", "firm_id": FIRM, "client_id": CLIENT, "return_type": "27EQ", "financial_year": "2025-26"})

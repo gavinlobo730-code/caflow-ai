@@ -17,13 +17,13 @@ from __future__ import annotations
 from datetime import date
 from typing import Iterable, Optional
 
-from core.db_provider import privileged_for, service_db_or_none
+from core.db_provider import privileged_for, service_db
 
 
 def salary_paid_on_by_month(firm_id: str, client_id: str, months: Optional[Iterable[str]] = None, *, db=None) -> dict[str, date]:
     """{wage month 'YYYY-MM': the day its salary was paid} for the client's runs marked paid, limited to `months` where given.
-    Empty in mock mode and where nothing was paid."""
-    reader = privileged_for(db) if db is not None else service_db_or_none()
+    Empty where nothing was paid."""
+    reader = privileged_for(db) if db is not None else service_db()
     if reader is None or not firm_id or not client_id:
         return {}
     wanted = None if months is None else sorted({str(m)[:7] for m in months})

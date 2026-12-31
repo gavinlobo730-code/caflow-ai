@@ -265,7 +265,6 @@ def test_an_event_is_never_written_for_no_firm(extras):
 @pytest.fixture()
 def capacity(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(capacity_mod, "_USE_MOCK", False)
     monkeypatch.setattr(capacity_mod, "_write_db", lambda: db)
     monkeypatch.setattr(capacity_mod, "_get_db", lambda: _SessionDB(db))
     db.seed("users", {"id": "U1", "firm_id": "F1"})

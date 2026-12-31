@@ -14,27 +14,30 @@ from fastapi import HTTPException
 from models.invoices import SalesInvoiceUpdateIn
 from tests.e2e_harness import FakeDB as SharedDB
 
+ITS_CLIENTS = {"F": ["A"]}
+
 
 class FakeDB:
     def __init__(self): self.data = {}
     def table(self, n): return SharedDB.over(self.data).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.data).rpc(fn, params)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 
 def _setup(monkeypatch, invoice_firm):
-    """Seed an invoice owned by `invoice_firm`; force the real (non-mock) DB path."""
+    """An invoice owned by `invoice_firm`."""
     import routers.sales_invoices as si
     import core.supabase_client as sc
     db = FakeDB()
     db.seed("client_sales_invoices", {
         "id": "INV", "firm_id": invoice_firm, "client_id": "A", "status": "draft",
         "total_paise": 100000, "paid_paise": 0, "invoice_no": "S1", "deleted_at": None})
-    monkeypatch.setattr(si, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     return si, db
 
 
-_CALLER = {"firm_id": "F", "auth_user_id": "u", "email": "e@x.test"}
+ITS_CLIENTS = {"F": ["A"]}
+_CALLER = {"firm_id": "F", "id": "u", "auth_user_id": "u", "email": "e@x.test", "role": "Partner"}
 
 
 def test_oos2_issue_foreign_firm_404(monkeypatch):

@@ -12,6 +12,9 @@ These exercise the real (non-mock) code paths via an in-memory Supabase double
 and monkeypatched authz primitives (mock-mode authz is intentionally permissive).
 """
 from tests.e2e_harness import FakeDB as SharedDB
+from tests import stores
+
+ITS_CLIENTS = {"F": ["C"]}
 
 
 # ── In-memory Supabase double (only the chains these endpoints use) ───────────
@@ -19,6 +22,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 class FakeDB:
     def __init__(self): self.data = {}
     def table(self, n): return SharedDB.over(self.data).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.data).rpc(fn, params)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 
@@ -30,12 +34,11 @@ def _realloc(rc, paise):
     from models.invoices import ReceiptAllocationIn, ReceiptAllocationsUpdateIn
     allocs = [ReceiptAllocationIn(sales_invoice_id="INV", allocated_paise=paise)] if paise > 0 else []
     body = ReceiptAllocationsUpdateIn(allocations=allocs)
-    return rc.update_allocations("R", body, {"firm_id": "F", "auth_user_id": "u", "email": "e@x.test"})
+    return rc.update_allocations("R", body, {"id": "u", "role": "Partner", "firm_id": "F", "auth_user_id": "u", "email": "e@x.test"})
 
 
 def test_h3_reallocation_never_drifts(monkeypatch):
     import routers.receipts as rc
-    import core.supabase_client as sc
     from services import receipt_service
     from tests.e2e_harness import FakeDB as WithTheFunctions      # moving a receipt is one database function since migration 1009
     db = WithTheFunctions()
@@ -43,9 +46,8 @@ def test_h3_reallocation_never_drifts(monkeypatch):
     # (the privileged client has no row security to confine it), and refuses a document with no client.
     db.seed("client_sales_invoices", {"id": "INV", "firm_id": "F", "client_id": "C", "total_paise": 100000, "paid_paise": 0, "status": "issued"})
     db.seed("receipts", {"id": "R", "firm_id": "F", "client_id": "C", "amount_paise": 100000})
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     monkeypatch.setattr(receipt_service, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr(sc, "get_supabase", lambda: db)
+    stores.serve(db, monkeypatch)
 
     def inv():
         return db.rows("client_sales_invoices")[0]

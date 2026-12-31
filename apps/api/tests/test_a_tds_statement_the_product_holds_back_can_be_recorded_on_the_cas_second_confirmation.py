@@ -18,9 +18,12 @@ from routers.tds_workspace import (
     create_return, update_return_status,
 )
 from tests._route_answer import answer
+from tests import stores
 
 USER = {"firm_id": "firm-1", "id": "u1", "auth_user_id": "a1", "role": "partner"}
 CLIENT = "client-1"
+ITS_CLIENTS = {"firm-1": [CLIENT]}
+ITS_MEMBERS = {"firm-1": ["Executive-1"]}
 THE_FUTURE_QUARTER_END = "2099-06-30"
 
 
@@ -119,12 +122,11 @@ def test_a_refusal_nothing_may_be_recorded_over_offers_no_second_confirmation():
 
 @pytest.fixture(autouse=True)
 def mock_store(monkeypatch):
-    tds_ws._MOCK_RETURNS.clear()
-    monkeypatch.setattr(tds_ws, "_USE_MOCK", True)
+    stores.TDS_RETURNS.clear()
     calls = []
     monkeypatch.setattr(tds_ws, "log_event", lambda *a, **k: calls.append((a, k)))
     yield calls
-    tds_ws._MOCK_RETURNS.clear()
+    stores.TDS_RETURNS.clear()
 
 
 def _status_changes(calls):
@@ -141,12 +143,12 @@ def _shell(deductee_count=0):
 
 def test_the_door_answers_the_refusal_with_the_marker_and_changes_nothing(mock_store):
     rid = _shell()
-    tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
+    stores.TDS_RETURNS[rid]["status"] = "prepared"
     out = answer(update_return_status, rid, _ask(), USER)
     assert out["success"] is False and out["status_code"] == 409
     assert out["error"] == "This return cannot be recorded as CA approved because it has no deductees recorded."
     assert out["data"] == {"can_record_anyway": True, "incomplete": ["it has no deductees recorded"]}
-    assert tds_ws._MOCK_RETURNS[rid]["status"] == "prepared"
+    assert stores.TDS_RETURNS[rid]["status"] == "prepared"
     assert _status_changes(mock_store) == [], "a refused change leaves no audit row"
 
 
@@ -159,7 +161,7 @@ def test_a_refusal_with_no_way_on_answers_no_marker():
 
 def test_the_second_confirmation_records_it_and_the_audit_row_says_what_it_was_recorded_over(mock_store):
     rid = _shell()
-    tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
+    stores.TDS_RETURNS[rid]["status"] = "prepared"
     out = answer(update_return_status, rid, _ask(acknowledge_incomplete=True), USER)
     assert out["success"] is True and out["data"]["status"] == "ca_approved"
     (args, kwargs), = _status_changes(mock_store)
@@ -170,7 +172,7 @@ def test_the_second_confirmation_records_it_and_the_audit_row_says_what_it_was_r
 def test_a_complete_statement_recorded_with_the_flag_leaves_no_recorded_over(mock_store):
     """The flag is a confirmation of what was incomplete. Where nothing was, the row says nothing was recorded over."""
     rid = _shell(deductee_count=3)
-    tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
+    stores.TDS_RETURNS[rid]["status"] = "prepared"
     out = answer(update_return_status, rid, _ask(acknowledge_incomplete=True), USER)
     assert out["success"] is True
     (_, kwargs), = _status_changes(mock_store)
@@ -179,7 +181,7 @@ def test_a_complete_statement_recorded_with_the_flag_leaves_no_recorded_over(moc
 
 def test_a_complete_statement_recorded_without_the_flag_is_audited_as_before(mock_store):
     rid = _shell(deductee_count=3)
-    tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
+    stores.TDS_RETURNS[rid]["status"] = "prepared"
     assert answer(update_return_status, rid, _ask(), USER)["success"] is True
     (_, kwargs), = _status_changes(mock_store)
     assert kwargs["new_data"] == {"status": "ca_approved"}
@@ -193,7 +195,7 @@ def _person(role, **overrides):
 
 def _prepared_shell():
     rid = _shell()
-    tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
+    stores.TDS_RETURNS[rid]["status"] = "prepared"
     return rid
 
 
@@ -204,7 +206,7 @@ def test_nobody_without_the_approval_of_tds_records_over_the_refusal(who):
     rid = _prepared_shell()
     out = answer(update_return_status, rid, _ask(acknowledge_incomplete=True), who)
     assert out["success"] is False and out["status_code"] == 403 and out["error"] == "Only someone who may approve TDS can approve or file a TDS return."
-    assert tds_ws._MOCK_RETURNS[rid]["status"] == "prepared"
+    assert stores.TDS_RETURNS[rid]["status"] == "prepared"
 
 
 def test_a_member_the_grid_has_given_the_approval_of_tds_can():

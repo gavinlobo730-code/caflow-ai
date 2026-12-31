@@ -8,22 +8,14 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Optional
-from uuid import uuid4
 from core import db_provider
 from core.db_provider import privileged_for
 from core.ist_clock import fy_bounds
 from domain.day_text import day_text
 
 _logger = logging.getLogger("caflow.tax.workspace")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-_MOCK_SNAPSHOTS: dict[str, dict] = {}
-_MOCK_DISALLOWANCES: dict[str, dict] = {}
-_MOCK_DEDUCTIONS: dict[str, dict] = {}
-_MOCK_LOSSES: dict[str, dict] = {}
 
 # How many times a snapshot save re-reads the version after losing a race to
 # another save for the same client and year. Five concurrent savers is far past
@@ -75,30 +67,6 @@ def save_computation_snapshot(
     Create an immutable versioned computation snapshot.
     Each save increments the version — old snapshots are never mutated.
     """
-    if _USE_MOCK:
-        existing = [
-            s for s in _MOCK_SNAPSHOTS.values()
-            if s["firm_id"] == firm_id and s["client_id"] == client_id
-            and s["financial_year"] == financial_year
-        ]
-        version = len(existing) + 1
-        snap = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "financial_year": financial_year,
-            "assessment_year": assessment_year,
-            "version": version,
-            "regime": regime,
-            **income,
-            "computation_json": computation_result,
-            "status": "draft",
-            "notes": notes,
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_SNAPSHOTS[snap["id"]] = snap
-        return snap
 
     sb = _supabase()
     base = {
@@ -146,12 +114,6 @@ def save_computation_snapshot(
 
 
 def list_snapshots(firm_id: str, client_id: str, financial_year: str) -> list[dict]:
-    if _USE_MOCK:
-        return [
-            s for s in _MOCK_SNAPSHOTS.values()
-            if s["firm_id"] == firm_id and s["client_id"] == client_id
-            and s["financial_year"] == financial_year
-        ]
     sb = _supabase()
     res = sb.table("tax_computation_snapshots").select("*").eq(
         "firm_id", firm_id
@@ -164,9 +126,6 @@ def list_snapshots(firm_id: str, client_id: str, financial_year: str) -> list[di
 def get_snapshot(firm_id: str, snapshot_id: str) -> Optional[dict]:
     """Fetch a single snapshot by id, scoped to firm_id. Used by the router
     to resolve the snapshot's client before checking assignment scope."""
-    if _USE_MOCK:
-        s = _MOCK_SNAPSHOTS.get(snapshot_id)
-        return s if s and s.get("firm_id") == firm_id else None
     sb = _supabase()
     res = sb.table("tax_computation_snapshots").select("*").eq(
         "id", snapshot_id
@@ -176,12 +135,6 @@ def get_snapshot(firm_id: str, snapshot_id: str) -> Optional[dict]:
 
 def review_snapshot(firm_id: str, snapshot_id: str, reviewed_by: str) -> dict:
     """Mark snapshot as reviewed. IT Act — CA must review before filing."""
-    if _USE_MOCK:
-        if snapshot_id in _MOCK_SNAPSHOTS:
-            _MOCK_SNAPSHOTS[snapshot_id]["status"] = "reviewed"
-            _MOCK_SNAPSHOTS[snapshot_id]["reviewed_by"] = reviewed_by
-            _MOCK_SNAPSHOTS[snapshot_id]["reviewed_at"] = datetime.now(timezone.utc).isoformat()
-        return _MOCK_SNAPSHOTS.get(snapshot_id, {})
     sb = _supabase()
     res = sb.table("tax_computation_snapshots").update({
         "status": "reviewed",
@@ -210,25 +163,6 @@ def create_disallowance(
     IT Act Section 40A(3): cash payments >₹10,000.
     IT Act Section 43B: statutory liabilities (PF/ESI/GST/Bonus) allowed only on actual payment.
     """
-    if _USE_MOCK:
-        row: dict = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "financial_year": financial_year,
-            "section": section,
-            "description": description,
-            "amount_paise": amount_paise,
-            "auto_detected": auto_detected,
-            "evidence_document_id": evidence_document_id,
-            "journal_entry_id": journal_entry_id,
-            "notes": notes,
-            "status": "pending",
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_DISALLOWANCES[row["id"]] = row
-        return row
 
     sb = _supabase()
     row = {
@@ -250,12 +184,6 @@ def create_disallowance(
 
 
 def list_disallowances(firm_id: str, client_id: str, financial_year: str) -> list[dict]:
-    if _USE_MOCK:
-        return [
-            d for d in _MOCK_DISALLOWANCES.values()
-            if d["firm_id"] == firm_id and d["client_id"] == client_id
-            and d["financial_year"] == financial_year
-        ]
     sb = _supabase()
     res = sb.table("tax_disallowances").select("*").eq("firm_id", firm_id).eq(
         "client_id", client_id
@@ -267,9 +195,6 @@ def get_disallowance(firm_id: str, disallowance_id: str) -> Optional[dict]:
     """Fetch a single disallowance by id, scoped to firm_id. Used by the
     router to resolve the disallowance's client before checking assignment
     scope."""
-    if _USE_MOCK:
-        d = _MOCK_DISALLOWANCES.get(disallowance_id)
-        return d if d and d.get("firm_id") == firm_id else None
     sb = _supabase()
     res = sb.table("tax_disallowances").select("*").eq(
         "id", disallowance_id
@@ -281,10 +206,6 @@ def update_disallowance_status(
     firm_id: str, disallowance_id: str, status: str
 ) -> dict:
     """Accept or reject a disallowance — requires CA review."""
-    if _USE_MOCK:
-        if disallowance_id in _MOCK_DISALLOWANCES:
-            _MOCK_DISALLOWANCES[disallowance_id]["status"] = status
-        return _MOCK_DISALLOWANCES.get(disallowance_id, {})
     sb = _supabase()
     res = sb.table("tax_disallowances").update({"status": status}).eq(
         "id", disallowance_id
@@ -322,8 +243,6 @@ def auto_detect_40a3(firm_id: str, client_id: str, financial_year: str, created_
     year's. And a payment already on the year's list is not added again, whatever the CA decided about it (POST-A-162).
     """
     LIMIT_PAISE = 1_000_000  # ₹10,000 = 1,000,000 paise
-    if _USE_MOCK:
-        return []  # No mock ledger data
 
     sb = _supabase()
     cash_entries = sb.rpc("get_cash_payments_above_threshold", {
@@ -383,24 +302,6 @@ def create_deduction_claim(
     evidence_document_id: str | None = None,
     notes: str | None = None,
 ) -> dict:
-    if _USE_MOCK:
-        row: dict = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "financial_year": financial_year,
-            "section": section,
-            "sub_head": sub_head,
-            "claimed_amount_paise": claimed_amount_paise,
-            "allowed_amount_paise": claimed_amount_paise,
-            "evidence_document_id": evidence_document_id,
-            "notes": notes,
-            "status": "pending",
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_DEDUCTIONS[row["id"]] = row
-        return row
 
     sb = _supabase()
     row = {
@@ -421,12 +322,6 @@ def create_deduction_claim(
 
 
 def list_deduction_claims(firm_id: str, client_id: str, financial_year: str) -> list[dict]:
-    if _USE_MOCK:
-        return [
-            d for d in _MOCK_DEDUCTIONS.values()
-            if d["firm_id"] == firm_id and d["client_id"] == client_id
-            and d["financial_year"] == financial_year
-        ]
     sb = _supabase()
     res = sb.table("tax_deduction_claims").select("*").eq("firm_id", firm_id).eq(
         "client_id", client_id
@@ -449,25 +344,6 @@ def create_bf_loss(
 ) -> dict:
     """One row of the register. The last assessment year is `loss_carry_forward`'s to derive, and is None for a loss
     that never expires (s.32(2), s.73A; migration 871 holds that)."""
-    if _USE_MOCK:
-        row: dict = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "assessment_year": assessment_year,
-            "loss_type": loss_type,
-            "original_amount_paise": original_amount_paise,
-            "utilized_amount_paise": 0,
-            "remaining_amount_paise": original_amount_paise,
-            "expiry_assessment_year": expiry_assessment_year,
-            "is_expired": False,
-            "source_itr_ack": source_itr_ack,
-            "notes": notes,
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_LOSSES[row["id"]] = row
-        return row
 
     sb = _supabase()
     row = {
@@ -488,11 +364,6 @@ def create_bf_loss(
 
 
 def list_bf_losses(firm_id: str, client_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return [
-            l for l in _MOCK_LOSSES.values()
-            if l["firm_id"] == firm_id and l["client_id"] == client_id
-        ]
     sb = _supabase()
     res = sb.table("brought_forward_losses").select("*").eq("firm_id", firm_id).eq(
         "client_id", client_id
@@ -509,9 +380,6 @@ def get_bf_loss(firm_id: str, loss_id: str) -> Optional[dict]:
     is .maybe_single(), and
     tests/test_a_lookup_that_may_find_nothing_does_not_use_single.py holds
     that for the tree."""
-    if _USE_MOCK:
-        l = _MOCK_LOSSES.get(loss_id)
-        return l if l and l.get("firm_id") == firm_id else None
     sb = _supabase()
     res = sb.table("brought_forward_losses").select("*").eq(
         "id", loss_id
@@ -542,16 +410,6 @@ def store_bf_loss_assessment(firm_id: str, loss_id: str, before: dict, assessed_
     """Write the loss as assessed and the order that assessed it (migration 856, POST-A-367), only while the record still holds the
     assessment it held when the request was read, so two people correcting it at once cannot overwrite each other unseen. Both are
     set together or cleared together (the table's own check holds them so). A write that matches no row returns False."""
-    columns = {"assessed_amount_paise": assessed_amount_paise, "assessment_order_reference": assessment_order_reference}
-    if _USE_MOCK:
-        loss = _MOCK_LOSSES.get(loss_id)
-        if not loss or loss.get("firm_id") != firm_id:
-            return False
-        if (loss.get("assessed_amount_paise"), loss.get("assessment_order_reference")) != (
-                before.get("assessed_amount_paise"), before.get("assessment_order_reference")):
-            return False
-        loss.update(columns)
-        return True
     sb = _supabase()
     query = sb.table("brought_forward_losses").update({
         "assessed_amount_paise": assessed_amount_paise, "assessment_order_reference": assessment_order_reference,
@@ -573,14 +431,6 @@ def store_bf_loss_use(firm_id: str, loss_id: str, before: dict, columns: dict) -
     the same size by a concurrent write is seen too (POST-A-368). The entries are compared as JSON by containment both ways (`cs` and `cd`,
     jsonb `@>` and `<@`), which together are equality for an object of scalar-valued entries. A write that matches no row returns False and
     writes nothing: the caller says so and leaves the record as it was."""
-    if _USE_MOCK:
-        loss = _MOCK_LOSSES.get(loss_id)
-        if not loss or loss.get("firm_id") != firm_id:
-            return False
-        if not bf_loss_reads_as(before, loss):
-            return False
-        loss.update(columns)
-        return True
     sb = _supabase()
     query = sb.table("brought_forward_losses").update(columns).eq("id", loss_id).eq("firm_id", firm_id).eq(
         "utilized_amount_paise", before.get("utilized_amount_paise")

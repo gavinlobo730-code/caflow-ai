@@ -37,6 +37,7 @@ from pathlib import Path
 import pytest
 
 from domain.income_tax import return_type as RT
+from tests import stores
 
 
 # ── The three kinds ──────────────────────────────────────────────────────────
@@ -329,8 +330,7 @@ def test_every_computed_answer_carries_its_caveats():
 @pytest.fixture
 def workflow(monkeypatch):
     from domain.income_tax import itr_workflow as w
-    monkeypatch.setattr(w, "_USE_MOCK", True)
-    w._MOCK_FILINGS.clear()
+    stores.ITR_FILINGS.clear()
     return w
 
 
@@ -366,8 +366,7 @@ def test_a_revised_return_reads_the_receipt_off_the_original_it_names(workflow):
     original = workflow.create_itr_filing(
         firm_id="F", client_id="C", financial_year="2025-26",
         assessment_year="2026-27", itr_form="ITR-6", created_by="U")
-    original["acknowledgement_number"] = "123456789012345"
-    original["filing_date"] = "2026-07-20"
+    stores.ITR_FILINGS[original["id"]].update(acknowledgement_number="123456789012345", filing_date="2026-07-20")
 
     revised = workflow.create_itr_filing(
         firm_id="F", client_id="C", financial_year="2025-26",
@@ -384,8 +383,7 @@ def test_what_the_caller_typed_wins_over_what_is_on_file(workflow):
     original = workflow.create_itr_filing(
         firm_id="F", client_id="C", financial_year="2025-26",
         assessment_year="2026-27", itr_form="ITR-6", created_by="U")
-    original["acknowledgement_number"] = "WRONGNUMBER0001"
-    original["filing_date"] = "2026-07-20"
+    stores.ITR_FILINGS[original["id"]].update(acknowledgement_number="WRONGNUMBER0001", filing_date="2026-07-20")
     revised = workflow.create_itr_filing(
         firm_id="F", client_id="C", financial_year="2025-26",
         assessment_year="2026-27", itr_form="ITR-6", created_by="U",
@@ -425,8 +423,7 @@ def test_a_second_updated_return_WARNS_rather_than_refusing(workflow):
     assert workflow.already_furnished_updated_return("F", "C", "2021-22") is None, (
         "a DRAFT updated return is not one that has been furnished")
 
-    first["status"] = "filed"
-    first["acknowledgement_number"] = "999888777666555"
+    stores.ITR_FILINGS[first["id"]].update(status="filed", acknowledgement_number="999888777666555")
     warning = workflow.already_furnished_updated_return("F", "C", "2021-22")
     assert warning and "999888777666555" in warning and "139(8A)" in warning
     # And it does not warn about ITSELF.

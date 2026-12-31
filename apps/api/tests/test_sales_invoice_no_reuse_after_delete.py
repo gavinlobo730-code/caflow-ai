@@ -20,7 +20,6 @@ that _assert_invoice_no_available was called.
 import pytest
 from fastapi import HTTPException
 
-import routers.sales_invoices as sales_invoices
 from routers.sales_invoices import _assert_invoice_no_available
 from tests.e2e_harness import FakeDB
 
@@ -35,7 +34,7 @@ def _force_real_db_path(monkeypatch):
     # instead of the `db` argument — without this, every test below would
     # silently exercise the mock branch (always empty, always "available")
     # and pass regardless of whether the real query filters deleted_at.
-    monkeypatch.setattr(sales_invoices, "_USE_MOCK", False)
+    pass
 
 
 def test_deleted_invoice_number_is_free_to_reuse():

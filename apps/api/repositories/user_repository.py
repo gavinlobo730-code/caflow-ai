@@ -38,8 +38,8 @@ WHY EVERY QUERY NOW CARRIES firm_id
     that forgets it fails with a TypeError at its first call rather than
     reading or writing another firm's staff.
 
-    `find_all` keeps its optional signature for the mock-mode scheduler, and
-    REFUSES a missing firm in live mode — "every staff member of every firm"
+    `find_all` keeps its optional signature, and
+    REFUSES a missing firm — "every staff member of every firm"
     is never a question an endpoint asks.
 
     The ONE unscoped read is `find_by_invite_token`: the invitee does not yet
@@ -59,16 +59,10 @@ THE INVITATION'S TOKEN NEVER LEAVES THIS MODULE BUT THROUGH `find_by_invite_toke
     holds a hash now (`domain/firm/invite_token`), so a stored value that leaks some
     other way opens nothing either.
 """
-import os
 from typing import Optional, overload
 from repositories.base import BaseRepository
 from core import db_provider
 from domain.firm.invite_token import lookup_values
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-if _USE_MOCK:
-    from mock_data import MOCK_TEAM_MEMBERS
 
 
 _get_db = db_provider.service_db
@@ -81,12 +75,6 @@ def _require_firm(firm_id: Optional[str], method: str) -> str:
             "service role, so the firm filter is the tenant boundary."
         )
     return firm_id
-
-
-def _mock_in_firm(u: dict, firm_id: str) -> bool:
-    # The seeded mock member carries no firm_id; a row created in mock mode
-    # does, and must not answer for another firm.
-    return u.get("firm_id") in (None, firm_id)
 
 
 @overload
@@ -102,28 +90,8 @@ def _without_token(row: Optional[dict]) -> Optional[dict]:
     return out
 
 
-def _invitation_columns(previous: dict, now: str) -> dict:
-    """The two invitation columns a restore writes back, named: a restore puts back an invitation and nothing else,
-    whatever else the dict it is handed carries. The database path writes the same three names as a literal, so the
-    column check can read every name it writes."""
-    return {"invite_token": previous.get("invite_token"), "invite_expires_at": previous.get("invite_expires_at"),
-            "updated_at": now}
-
-
 #: Why migration 941's function changed nothing: the SQLSTATE it raises.
 SIGN_IN_IS_HELD, INVITATION_IS_SHUT = "SI001", "SI002"
-#: What ends a person's earlier sessions, on the row their sign-in is linked to.
-_SESSION_MARKS = ("sessions_revoked_at", "other_sessions_revoked_at", "other_sessions_kept_session_id")
-
-
-class SignInNotMoved(Exception):
-    """Mock mode's own refusal, with the database's code on it."""
-
-    def __init__(self, code: str):
-        super().__init__(code)
-        self.code = code
-
-
 class UserRepository(BaseRepository[dict]):
     """A person REMOVED FROM THE TEAM (`deleted_at` set, POST-A-924) is on no list this returns and is found by no id, so nothing can be
     handed to them. `find_all(include_removed=True)` is for one purpose, NAMING who did something: an hour, a filing or an approval of theirs
@@ -131,27 +99,13 @@ class UserRepository(BaseRepository[dict]):
 
     def find_by_id(self, id: str, *, firm_id: str) -> Optional[dict]:
         _require_firm(firm_id, "find_by_id")
-        if _USE_MOCK:
-            row = self._mock_row(id, firm_id)
-            return _without_token(row) if row and not row.get("deleted_at") else None
         result = (_get_db().table("users").select("*")
                   .eq("id", id).eq("firm_id", firm_id)
                   .is_("deleted_at", None).maybe_single().execute())
         return _without_token(result.data)
 
-    @staticmethod
-    def _mock_row(id: str, firm_id: str) -> Optional[dict]:
-        return next((u for u in MOCK_TEAM_MEMBERS if u["id"] == id and _mock_in_firm(u, firm_id)), None)
-
     def find_all(self, firm_id: Optional[str] = None, role: Optional[str] = None, *, include_removed: bool = False,
                  **filters) -> list[dict]:
-        if _USE_MOCK:
-            users = [u for u in MOCK_TEAM_MEMBERS if include_removed or not u.get("deleted_at")]
-            if firm_id:
-                users = [u for u in users if _mock_in_firm(u, firm_id)]
-            if role:
-                users = [u for u in users if u.get("role") == role]
-            return [_without_token(u) for u in users]
         _require_firm(firm_id, "find_all")
         query = _get_db().table("users").select("*").eq("firm_id", firm_id)
         if not include_removed:
@@ -168,18 +122,12 @@ class UserRepository(BaseRepository[dict]):
         wanted = (email or "").strip().lower()
         if not wanted:
             return None
-        if _USE_MOCK:
-            rows = [u for u in MOCK_TEAM_MEMBERS if _mock_in_firm(u, firm_id) and u.get("deleted_at")]
-        else:
-            rows = (_get_db().table("users").select("*").eq("firm_id", firm_id).not_.is_("deleted_at", None).execute()).data or []
+        rows = (_get_db().table("users").select("*").eq("firm_id", firm_id).not_.is_("deleted_at", None).execute()).data or []
         mine = [u for u in rows if str(u.get("email") or "").strip().lower() == wanted]
         return _without_token(max(mine, key=lambda u: str(u.get("deleted_at")))) if mine else None
 
     def find_by_email(self, email: str, *, firm_id: str) -> Optional[dict]:
         _require_firm(firm_id, "find_by_email")
-        if _USE_MOCK:
-            return _without_token(next((u for u in MOCK_TEAM_MEMBERS
-                                        if u["email"] == email and _mock_in_firm(u, firm_id)), None))
         result = (_get_db().table("users").select("*")
                   .eq("email", email).eq("firm_id", firm_id)
                   .is_("deleted_at", None).maybe_single().execute())
@@ -187,8 +135,6 @@ class UserRepository(BaseRepository[dict]):
 
     def find_by_auth_user_id(self, auth_user_id: str, *, firm_id: str) -> Optional[dict]:
         _require_firm(firm_id, "find_by_auth_user_id")
-        if _USE_MOCK:
-            return None
         result = (_get_db().table("users").select("*")
                   .eq("auth_user_id", auth_user_id).eq("firm_id", firm_id)
                   .maybe_single().execute())
@@ -202,9 +148,6 @@ class UserRepository(BaseRepository[dict]):
         link with `maybe_single`, which a second row turns into a 503 on every request)."""
         if not auth_user_id:
             return None
-        if _USE_MOCK:
-            return _without_token(next((u for u in MOCK_TEAM_MEMBERS
-                                        if u.get("auth_user_id") == auth_user_id), None))
         result = (_get_db().table("users").select("id, firm_id, deleted_at")
                   .eq("auth_user_id", auth_user_id).limit(1).execute())
         rows = result.data or []
@@ -217,36 +160,15 @@ class UserRepository(BaseRepository[dict]):
         the invitation is no longer open (`INVITATION_IS_SHUT`). The caller has the person's own verified sign-in."""
         if (invite_id is None) != (firm_id is None):
             raise ValueError("user_repo.move_a_removed_members_sign_in needs the invitation and its firm together")
-        if _USE_MOCK:
-            return self._mock_move(auth_user_id, invite_id, firm_id)
         return _get_db().rpc("move_a_removed_members_sign_in", {"p_auth_user_id": auth_user_id, "p_invite_id": invite_id,
                                                                 "p_firm_id": firm_id}).execute().data or {}
-
-    def _mock_move(self, auth_user_id: str, invite_id: Optional[str], firm_id: Optional[str]) -> dict:
-        old = next((u for u in MOCK_TEAM_MEMBERS if u.get("auth_user_id") == auth_user_id), None)
-        if not old or not old.get("deleted_at"):
-            raise SignInNotMoved(SIGN_IN_IS_HELD)
-        invited = self._mock_row(invite_id, str(firm_id)) if invite_id else None
-        if invite_id and (not invited or invited.get("auth_user_id") or not invited.get("invite_token") or invited.get("is_active") is False
-                          or invited.get("deleted_at")):
-            raise SignInNotMoved(INVITATION_IS_SHUT)
-        marks = {k: old.get(k) for k in _SESSION_MARKS}
-        old.update({"auth_user_id": None, "former_auth_user_id": auth_user_id})
-        if invited:
-            invited.update({"auth_user_id": auth_user_id, "status": "active", "invite_token": None, "invite_expires_at": None, **marks})
-            if invited.get("former_auth_user_id") == auth_user_id:
-                invited["former_auth_user_id"] = None
-        return {"joined": invite_id, **marks}
 
     def invite_columns(self, id: str, *, firm_id: str) -> Optional[dict]:
         """A member's stored invitation (`invite_token`, a hash or the pre-POST-A-445 secret, and
         `invite_expires_at`), read only so a resend whose mail did not go can put it back. Never served."""
         _require_firm(firm_id, "invite_columns")
-        if _USE_MOCK:
-            row = self._mock_row(id, firm_id)
-        else:
-            row = (_get_db().table("users").select("invite_token, invite_expires_at")
-                   .eq("id", id).eq("firm_id", firm_id).maybe_single().execute()).data
+        row = (_get_db().table("users").select("invite_token, invite_expires_at")
+               .eq("id", id).eq("firm_id", firm_id).maybe_single().execute()).data
         if not row:
             return None
         return {"invite_token": row.get("invite_token"), "invite_expires_at": row.get("invite_expires_at")}
@@ -257,13 +179,6 @@ class UserRepository(BaseRepository[dict]):
         not go puts the earlier invitation back this way, so a withdraw, an acceptance or another resend that landed
         while the mail was being sent is never undone (POST-A-445). None when nothing was written."""
         _require_firm(firm_id, "restore_invitation")
-        if _USE_MOCK:
-            row = self._mock_row(id, firm_id)
-            if (not row or row.get("invite_token") != replacing or row.get("auth_user_id")
-                    or row.get("is_active") is False):
-                return None
-            row.update(_invitation_columns(previous, self.now_iso()))
-            return _without_token(row)
         result = (_get_db().table("users")
                   .update({"invite_token": previous.get("invite_token"),
                            "invite_expires_at": previous.get("invite_expires_at"),
@@ -284,9 +199,6 @@ class UserRepository(BaseRepository[dict]):
         values = lookup_values(token)
         if not values:
             return None
-        if _USE_MOCK:
-            return next((u for u in MOCK_TEAM_MEMBERS
-                         if u.get("invite_token") in values and not u.get("auth_user_id")), None)
         result = (_get_db().table("users").select("*")
                   .in_("invite_token", values).is_("auth_user_id", None)
                   .maybe_single().execute())
@@ -296,11 +208,6 @@ class UserRepository(BaseRepository[dict]):
         # The row's own firm_id is the scope of an INSERT; one without it would
         # be a staff member of no firm, which no caller means.
         _require_firm(data.get("firm_id"), "create")
-        if _USE_MOCK:
-            import uuid
-            record = {"id": str(uuid.uuid4()), **data, "created_at": self.now_iso()}
-            MOCK_TEAM_MEMBERS.append(record)
-            return _without_token(record)
         result = _get_db().table("users").insert({**data, "created_at": self.now_iso(), "updated_at": self.now_iso()}).execute()
         return _without_token(result.data[0])
 
@@ -311,12 +218,6 @@ class UserRepository(BaseRepository[dict]):
         if "firm_id" in data and data["firm_id"] != firm_id:
             # Moving a person between tenants is not an update anybody asks for.
             raise ValueError("user_repo.update cannot move a user to another firm")
-        if _USE_MOCK:
-            user = self._mock_row(id, firm_id)
-            if not user:
-                return None
-            user.update({**data, "updated_at": self.now_iso()})
-            return _without_token(user)
         result = (_get_db().table("users")
                   .update({**data, "updated_at": self.now_iso()})
                   .eq("id", id).eq("firm_id", firm_id).execute())
@@ -328,12 +229,6 @@ class UserRepository(BaseRepository[dict]):
         condition is in the DELETE itself, so a person who joins between the read and this call is not removed. A row a
         record still names is refused by the database (23503); the caller says so in words."""
         _require_firm(firm_id, "delete_never_joined")
-        if _USE_MOCK:
-            user = self._mock_row(id, firm_id)
-            if not user or user.get("auth_user_id"):
-                return None
-            MOCK_TEAM_MEMBERS.remove(user)
-            return _without_token(user)
         result = (_get_db().table("users").delete()
                   .eq("id", id).eq("firm_id", firm_id).is_("auth_user_id", None).execute())
         return _without_token(result.data[0]) if result.data else None

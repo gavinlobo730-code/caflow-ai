@@ -10,6 +10,8 @@ Tests for Phase 1.2 completion features:
 import sys
 import os
 
+ITS_ROWS = {"users": [{"id": "user-1", "firm_id": "firm-1", "client_id": None}]}
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
@@ -159,11 +161,3 @@ class TestIntelligence:
         from services.intelligence_service import compute_workload_insights
         result = compute_workload_insights("firm-1")
         assert "insights" in result and "team_size" in result
-
-    def test_journal_suggestions_shape(self):
-        from services.intelligence_service import compute_journal_suggestions
-        result = compute_journal_suggestions("firm-1")
-        assert "suggestions" in result and "month" in result
-        for s in result["suggestions"]:
-            assert s["occurrences"] >= 2
-            assert len(s["lines"]) >= 2

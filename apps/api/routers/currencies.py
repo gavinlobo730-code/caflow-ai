@@ -6,7 +6,6 @@ currency policy for a (firm, client). No accounting endpoint is touched, and
 nothing here can change posting behaviour — with the feature off the policy is
 always {active: false, functional_currency: "INR"}.
 """
-import os
 import logging
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
@@ -21,7 +20,6 @@ from domain.currency import resolve_currency_policy
 from domain.currency import currency_service
 
 _logger = logging.getLogger("caflow.currencies")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 router = APIRouter(prefix="/api/currencies", tags=["currencies"])
 
@@ -32,8 +30,6 @@ def get_currencies(
     current_user: dict = Depends(rbac("client", "read")),
 ):
     """List the ISO 4217 currency master (global reference data)."""
-    if _USE_MOCK:
-        return api_response(True, [])
     from core.supabase_client import get_supabase
 
     rows = currency_service.list_currencies(get_supabase(), active_only=active_only)
@@ -55,16 +51,6 @@ def get_currency_policy(
     # otherwise returns a policy for any client_id without consulting scope.
     assert_client_access(current_user, client_id)
     firm_id = current_user.get("firm_id")
-    if _USE_MOCK:
-        pol = resolve_currency_policy(None, None)
-        # Same SHAPE as the real branch. A mock reply missing `gates` would
-        # make the screen render an undefined gate as "off" in dev and as
-        # something else in production.
-        return api_response(True, {
-            "active": pol.active,
-            "functional_currency": pol.functional_currency,
-            "gates": _gates(None, None),
-        })
 
     from core.supabase_client import get_supabase
 
@@ -143,9 +129,6 @@ def get_firm_entitlement(
     One implementation either way: both answers come out of `_gates`.
     """
     firm_id = current_user.get("firm_id")
-    if _USE_MOCK:
-        g = _gates(None, None)
-        return api_response(True, {"platform": g["platform"], "firm": g["firm"]})
     from core.supabase_client import get_supabase
 
     db = get_supabase()
@@ -179,8 +162,6 @@ def set_firm_entitlement(
     accepts for every client of the firm.
     """
     firm_id = current_user.get("firm_id")
-    if _USE_MOCK:
-        return api_response(True, {"firm_id": firm_id, "multi_currency_entitled": bool(enabled)})
     from core.supabase_client import get_supabase
 
     db = get_supabase()
@@ -221,8 +202,6 @@ def set_client_currency_policy(
     """
     assert_client_access(current_user, client_id)
     firm_id = current_user.get("firm_id")
-    if _USE_MOCK:
-        return api_response(True, {"client_id": client_id, "multi_currency_enabled": bool(enabled)})
     from core.supabase_client import get_supabase
 
     db = get_supabase()
@@ -339,9 +318,6 @@ def list_fx_rates(
     if rate_type not in _RATE_TYPES:
         raise HTTPException(status_code=422,
                             detail=f"rate_type must be one of {', '.join(_RATE_TYPES)}.")
-    if _USE_MOCK:
-        return api_response(True, {"base": base.upper(), "quote": quote.upper(),
-                                   "rate_type": rate_type, "rates": []})
     from core.supabase_client import get_supabase
 
     rows = (get_supabase().table("fx_rates")
@@ -412,10 +388,6 @@ def record_fx_rate(
     except ValueError as _cause:
         raise HTTPException(status_code=422, detail="rate_date must be YYYY-MM-DD.") from _cause
 
-    if _USE_MOCK:
-        return api_response(True, {"base": base, "quote": quote, "rate_date": when,
-                                   "rate_type": rate_type, "rate": str(parsed),
-                                   "source": "manual", "replaced": False})
     from core.supabase_client import get_supabase
 
     db = get_supabase()

@@ -138,8 +138,8 @@ def day_book(entries_by_id: dict[str, JournalEntry], start: Optional[str], end: 
     credit totals, plus what the WHOLE window holds (entry count, totals, and which documents the entries
     came from).
 
-    This is the no-database twin of `public.day_book_page` (migration 517), kept for mock mode and local
-    development, where there is no SQL function, and held identical to it by
+    This is the no-database twin of `public.day_book_page` (migration 517), kept for the tests'
+    in-memory databases, where there is no SQL function, and held identical to it by
     `tests/test_day_book_sql_parity_pg.py`. The rule is the function's: only posted, live entries (the
     source already filters `is_posted` and `deleted_at`), both ends of the window inclusive, ordered by
     entry date, then the moment the entry was recorded, then its id, and reversed as a whole for

@@ -70,7 +70,7 @@ def _owed_from_an_unpaid_month(mine: dict[str, dict], on: date) -> bool:
 def positions(db, *, firm_id: str, client_id: str, month: str, employees: Iterable[dict]) -> dict[str, gc.Position]:
     """{employee: their position} for the employees inside the Corporation's limits, for the payroll of `month`."""
     here = [e for e in employees if gc.is_inside(e)]
-    if not db or not here:
+    if not here:
         return {}
     on = date.fromisoformat(month_end_date(month))
     income_year = preceding_fy(ist_fy_label(on))

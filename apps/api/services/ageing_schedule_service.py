@@ -5,7 +5,7 @@ Two paths, one rule. public.schedule_iii_ageing (migration 303) is what
 production runs — the answer is twenty-four numbers and the input is every open
 document the client has, so CLAUDE.md's reporting rule puts the aggregation in
 the database. domain/reporting/ageing.py is the same rule in Python for
-everything with no SQL functions to call: mock mode, local dev, the in-memory
+everything with no SQL functions to call: the in-memory
 suite. tests/test_schedule_iii_ageing_parity_pg.py holds the two identical.
 
 The fallback fetch is bounded by what is OWED rather than by billing history —
@@ -195,17 +195,12 @@ def _fetch_unbilled(db, firm_id: str, client_id: str, as_of: date):
 
 def schedule(db, firm_id: str, client_id: str, as_of: Optional[str] = None) -> dict:
     """Both ageing schedules for one client. Tries the SQL aggregate first and
-    falls back to the Python rule, which is what mock mode and local dev run."""
+    falls back to the Python rule, which is what the tests' in-memory databases run."""
     at = _parse_as_of(as_of)
     if not client_id:
         raise HTTPException(status_code=422,
                             detail="client_id is required — the ageing schedule is a "
                                    "note to one client's balance sheet")
-
-    if db is None:
-        # No database at all — mock mode and local dev. An empty schedule in the
-        # right shape, not a fabricated one: there are no documents to age.
-        return ageing.build([], [], at, _today())
 
     if hasattr(db, "rpc"):
         try:
@@ -507,10 +502,6 @@ def classify(db, firm_id: str, client_id: str, target: str, target_id: str,
         else:
             update[k] = bool(v)
 
-    if db is None:
-        raise HTTPException(status_code=503,
-                            detail="No database configured — a classification cannot be recorded")
-
     # What each column held before, read first (POST-A-430): the route puts it in the edit log beside what it now holds.
     was = _what_each_column_held(db, target, target_id, firm_id, client_id, update)
 
@@ -538,9 +529,6 @@ def review_unbilled(db, firm_id: str, client_id: str, reviewed: bool,
     `reviewed=False` deletes the row and puts the disclosure back into its gap,
     which is what a CA who no longer stands behind the review needs.
     """
-    if db is None:
-        raise HTTPException(status_code=503,
-                            detail="No database configured — a review cannot be recorded")
     if not client_id:
         raise HTTPException(status_code=422, detail="client_id is required")
 

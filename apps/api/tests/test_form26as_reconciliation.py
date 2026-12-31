@@ -37,6 +37,7 @@ import pytest
 
 from domain.income_tax import form26as_matcher as m
 import domain.income_tax.form26as_service as svc
+from tests import stores
 
 
 # ── Identity normalisation ─────────────────────────────────────────────────────
@@ -244,13 +245,24 @@ def test_the_deductor_rollup_shows_a_total_that_agrees_when_the_lines_do_not():
 
 # ── The service layer ──────────────────────────────────────────────────────────
 
+def _the_books(credits: list[dict], gl_control_paise: int) -> None:
+    """The client's own side: a receipt for each credit, from a customer who withheld it, and the TDS Receivable account's movement in the year."""
+    db = stores.CURRENT
+    for c in credits:
+        db.seed("customers", {"id": f"cust-{c['credit_id']}", "firm_id": "f1", "client_id": "c1", "name": c["deductor_name"],
+                              "tan": c["deductor_tan"], "pan": None})
+        db.seed("receipts", {"id": c["credit_id"], "firm_id": "f1", "client_id": "c1", "receipt_no": c["credit_id"], "receipt_date": c["credit_date"],
+                             "tds_paise": c["tds_paise"], "customer_id": f"cust-{c['credit_id']}"})
+    db.seed("chart_of_accounts", {"id": "tds-receivable", "firm_id": "f1", "system_account_key": "tds_receivable", "is_active": True})
+    db.seed("account_period_balances", {"id": "of-june", "firm_id": "f1", "client_id": "c1", "account_id": "tds-receivable",
+                                        "period_month": "2025-06-01", "debit_paise": gl_control_paise, "credit_paise": 0})
+
+
 @pytest.fixture
 def seeded():
-    svc._MOCK_UPLOADS.clear()
-    svc._MOCK_RECORDS.clear()
-    svc._MOCK_RECONS.clear()
-    svc._MOCK_BOOK_CREDITS.clear()
-    svc._MOCK_GL_CONTROL.clear()
+    stores.FORM_26AS_UPLOADS.clear()
+    stores.FORM_26AS_RECORDS.clear()
+    stores.FORM_26AS_RECONCILIATIONS.clear()
     upload = svc.create_upload("f1", "c1", "2025-26", "u1")
     records = svc.read_26as_text(
         "PART A\n"
@@ -260,7 +272,7 @@ def seeded():
         "3\tGamma Traders\tCHEG11111Z\t01/01/2026\t20000.00\t2000.00\tF\n"
     ).records
     svc.save_parsed_records("f1", upload["id"], "c1", "2025-26", records)
-    svc.seed_mock_books("f1", "c1", "2025-26", [
+    _the_books([
         {"credit_id": "r1", "tds_paise": 10_000_00, "deductor_name": "ACME PRIVATE LIMITED",
          "deductor_tan": "MUMA12345B", "credit_date": "2025-06-11"},
         {"credit_id": "r2", "tds_paise": 4_000_00, "deductor_name": "Beta Services LLP",
@@ -271,10 +283,7 @@ def seeded():
     return upload
 
 
-def test_mock_mode_runs_the_real_engine(seeded):
-    """The previous mock branch returned a hardcoded 'everything is missing from
-    the books' whatever the input — a different answer from production's, and
-    the reason none of this logic was testable."""
+def test_a_reconciliation_answers_from_the_receipts_and_the_uploaded_statement(seeded):
     result = svc.run_reconciliation("f1", "c1", seeded["id"], "2025-26", "u1")
     assert result["matched_count"] == 1                  # Acme, on TAN
     assert result["mismatch_count"] == 1                 # Beta, name match, ₹1,000 short
@@ -301,7 +310,7 @@ def test_the_ledger_control_total_catches_credits_outside_the_receipt_population
     """A manual journal straight to TDS Receivable is not a receipt. Without the
     tie-out it would sit outside the reconciliation with the summary still
     claiming to cover the books."""
-    svc._MOCK_GL_CONTROL[("f1", "c1", "2025-26")] = 25_000_00
+    stores.CURRENT.rows("account_period_balances")[0]["debit_paise"] = 25_000_00
     result = svc.run_reconciliation("f1", "c1", seeded["id"], "2025-26", "u1")
     assert result["gl_control_paise"] == 25_000_00
     assert result["unreconciled_gl_paise"] == 4_000_00
@@ -316,7 +325,7 @@ def test_every_summary_row_records_which_books_population_it_read(seeded):
 
 def test_each_26as_record_records_how_it_matched(seeded):
     svc.run_reconciliation("f1", "c1", seeded["id"], "2025-26", "u1")
-    rows = {r["deductor_name"]: r for r in svc._MOCK_RECORDS[seeded["id"]]}
+    rows = {r["deductor_name"]: r for r in stores.FORM_26AS_RECORDS[seeded["id"]]}
     assert rows["Acme Pvt Ltd"]["reconciliation_status"] == "matched"
     assert rows["Acme Pvt Ltd"]["match_basis"] == "tan"
     assert rows["Acme Pvt Ltd"]["matched_receipt_id"] == "r1"
@@ -363,7 +372,7 @@ def test_the_26as_upload_list_excludes_the_tds_workspace_rows(seeded):
     appeared in the 26AS page's Upload History as spinners that never resolved,
     over "0 records". `source` (migration 291) separates them.
     """
-    svc._MOCK_UPLOADS["foreign"] = {
+    stores.FORM_26AS_UPLOADS["foreign"] = {
         "id": "foreign", "firm_id": "f1", "client_id": "c1",
         "financial_year": "2025-26", "parse_status": "pending",
         "total_records": 0, "source": "tds_workspace",
@@ -373,7 +382,7 @@ def test_the_26as_upload_list_excludes_the_tds_workspace_rows(seeded):
 
 
 def test_an_upload_this_module_creates_is_stamped_with_its_own_source(seeded):
-    assert svc._MOCK_UPLOADS[seeded["id"]]["source"] == svc.UPLOAD_SOURCE
+    assert stores.FORM_26AS_UPLOADS[seeded["id"]]["source"] == svc.UPLOAD_SOURCE
     assert svc.UPLOAD_SOURCE == "form_26as_pipeline"
 
 
@@ -418,7 +427,6 @@ def test_the_upload_insert_names_both_identity_columns(monkeypatch):
     names both — which is what this test pins, so neither is tidied away.
     """
     client = _CapturingClient()
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: client)
 
     svc.create_upload("f1", "c1", "2025-26", "user-1")
@@ -435,18 +443,16 @@ def test_the_upload_insert_names_the_status_the_migrations_default_and_productio
     no default, so an insert that leaves it out stored 'uploaded' in a migration-built database and NULL in production. The insert
     names it, in both branches, so the row is the same in both."""
     client = _CapturingClient()
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: client)
     svc.create_upload("f1", "c1", "2025-26", "user-1")
     assert client.rows[0]["status"] == "uploaded" == svc.UPLOAD_ROW_STATUS
 
 
-def test_mock_mode_builds_the_same_status_as_production(seeded):
-    assert svc._MOCK_UPLOADS[seeded["id"]]["status"] == svc.UPLOAD_ROW_STATUS
+def test_an_upload_carries_the_status_the_table_asks_for(seeded):
+    assert stores.FORM_26AS_UPLOADS[seeded["id"]]["status"] == svc.UPLOAD_ROW_STATUS
 
 
-def test_mock_mode_builds_the_same_identity_columns_as_production(seeded):
-    """Mock mode must not be the only place the row looks right."""
-    row = svc._MOCK_UPLOADS[seeded["id"]]
+def test_an_upload_names_the_person_in_both_columns(seeded):
+    row = stores.FORM_26AS_UPLOADS[seeded["id"]]
     assert row["uploaded_by"] == "u1"
     assert row["created_by"] == "u1"

@@ -12,14 +12,16 @@ from fastapi import HTTPException
 
 import routers.accounting as ac
 from routers.accounting import AgeingClassifyIn
+from tests import stores
 
 CLIENT = "11111111-1111-1111-1111-111111111111"
+ITS_CLIENTS = {"f1": [CLIENT]}
+ITS_ROWS = {"vendors": [{"id": "v1", "firm_id": "f1", "client_id": CLIENT}]}
 USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "email": "p@f.in", "role": "Partner"}
 
 
 @pytest.fixture(autouse=True)
 def _no_db(monkeypatch):
-    monkeypatch.setattr(ac, "_prod_db", lambda: None)
     monkeypatch.setattr(ac, "assert_client_access", lambda *a, **k: None)
 
 
@@ -87,10 +89,9 @@ def test_clearing_a_vendors_classification_is_allowed():
     reach validation rather than being dropped."""
     body = AgeingClassifyIn(client_id=CLIENT, target="vendor", target_id="v1",
                             msme_status=None)
-    with pytest.raises(HTTPException) as e:
-        ac.classify_for_ageing_schedule(body, USER)
-    # 503 (no database in mock mode), NOT 422 — the value passed validation.
-    assert e.value.status_code == 503, e.value.detail
+    stores.CURRENT.seed("vendors", {"id": "v1", "firm_id": USER["firm_id"], "client_id": CLIENT, "name": "Acme", "msme_status": "micro"})
+    assert ac.classify_for_ageing_schedule(body, USER)["success"] is True
+    assert stores.held("vendors", "v1")["msme_status"] is None
 
 
 def test_a_registration_number_cannot_be_recorded_without_a_classification():

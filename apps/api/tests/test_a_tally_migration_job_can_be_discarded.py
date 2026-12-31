@@ -22,7 +22,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.tally_migration as tm
-import domain.tally.migration_service as svc
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -31,8 +31,8 @@ USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "e@f.test", 
 
 @pytest.fixture(autouse=True)
 def _clear_mock_store():
-    svc._MOCK_JOBS.clear()
-    svc._MOCK_ITEMS.clear()
+    stores.TALLY_MIGRATION_JOBS.clear()
+    stores.TALLY_MIGRATION_ITEMS.clear()
 
 
 @pytest.fixture
@@ -49,8 +49,8 @@ def _job(client_id, job_id, status="uploaded", **extra):
         "id": job_id, "firm_id": FIRM, "client_id": client_id,
         "import_types": ["ledgers"], "status": status, **extra,
     }
-    svc._MOCK_JOBS[job_id] = row
-    svc._MOCK_ITEMS[job_id] = [{"id": "item-1", "firm_id": FIRM, "job_id": job_id}]
+    stores.TALLY_MIGRATION_JOBS[job_id] = row
+    stores.TALLY_MIGRATION_ITEMS[job_id] = [{"id": "item-1", "firm_id": FIRM, "job_id": job_id}]
     return row
 
 
@@ -63,8 +63,8 @@ def test_a_non_terminal_job_can_be_discarded(deny, status):
     resp = tm.discard_job("J1", current_user=USER)
     assert resp["success"] is True
     assert resp["data"]["deleted"] is True
-    assert "J1" not in svc._MOCK_JOBS
-    assert "J1" not in svc._MOCK_ITEMS
+    assert "J1" not in stores.TALLY_MIGRATION_JOBS
+    assert "J1" not in stores.TALLY_MIGRATION_ITEMS
 
 
 @pytest.mark.parametrize("status", ["completed", "importing"])
@@ -74,8 +74,8 @@ def test_a_completed_or_importing_job_is_refused(deny, status):
         tm.discard_job("J1", current_user=USER)
     assert exc.value.status_code == 409
     # Refused, not deleted — the job and its items are untouched.
-    assert svc._MOCK_JOBS["J1"]["status"] == status
-    assert svc._MOCK_ITEMS["J1"] != []
+    assert stores.TALLY_MIGRATION_JOBS["J1"]["status"] == status
+    assert stores.TALLY_MIGRATION_ITEMS["J1"] != []
 
 
 def test_discarding_a_hidden_clients_job_is_refused(deny):
@@ -84,7 +84,7 @@ def test_discarding_a_hidden_clients_job_is_refused(deny):
         tm.discard_job("J1", current_user=USER)
     assert exc.value.status_code == 404
     # Refused before the domain layer ever ran — nothing was touched.
-    assert "J1" in svc._MOCK_JOBS
+    assert "J1" in stores.TALLY_MIGRATION_JOBS
 
 
 def test_discarding_a_missing_job_404s(deny):

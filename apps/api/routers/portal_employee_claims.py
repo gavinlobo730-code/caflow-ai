@@ -25,9 +25,7 @@ router = APIRouter(prefix="/api/portal/employee/claims", tags=["portal_employee"
 
 
 def _portal_db(employee: dict):
-    db = db_provider.service_db_or_none()
-    if not db:
-        raise HTTPException(status_code=503, detail="The employee portal is unavailable in mock mode")
+    db = db_provider.service_db()
     if not employee.get("client_id"):
         raise HTTPException(status_code=403, detail="Not an employee portal user.")
     return db

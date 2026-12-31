@@ -34,6 +34,7 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from tests import stores
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _columns_from_migration import table_columns  # noqa: E402
@@ -44,15 +45,11 @@ import routers.portal as portal_router  # noqa: E402
 import routers.portal_data as portal_data_router  # noqa: E402
 import services.compliance_obligation_service as ob  # noqa: E402
 import services.email_service as es  # noqa: E402
-import services.portal_access_service as portal_access  # noqa: E402
 import services.portal_data_service as portal_data_service  # noqa: E402
 import services.practice_mail_service as mail  # noqa: E402
 from core.auth import get_current_user  # noqa: E402
 from core.portal_auth import get_current_portal_client  # noqa: E402
 from domain import practice_notices as rules  # noqa: E402
-from domain.notification_fixtures import MOCK_NOTIFICATIONS  # noqa: E402
-from mock_data import CLIENT_INDEX, MOCK_COMPLIANCE_RECORDS  # noqa: E402
-from repositories.assignment_repository import _MOCK_ASSIGNMENTS  # noqa: E402
 from repositories.compliance_records_repository import compliance_records_repo  # noqa: E402
 from repositories.user_repository import user_repo  # noqa: E402
 
@@ -98,12 +95,10 @@ def world(monkeypatch):
     """A firm with a preparer assigned to one client, a manager and a partner,
     in the mock stores — so the real lookups (assignment, user, client name,
     portal contact) are the ones under test, not a stub standing in for them."""
-    mail.reset_mock_stores()
-    portal_access.reset_mock_stores()
-    MOCK_COMPLIANCE_RECORDS.clear()
-    _MOCK_ASSIGNMENTS[:] = [a for a in _MOCK_ASSIGNMENTS if a.get("firm_id") != FIRM]
-    before = len(MOCK_NOTIFICATIONS)
-    monkeypatch.setitem(CLIENT_INDEX, CLIENT, {"id": CLIENT, "firm_id": FIRM,
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.USER_CLIENT_ASSIGNMENTS[:] = [a for a in stores.USER_CLIENT_ASSIGNMENTS if a.get("firm_id") != FIRM]
+    before = len(stores.NOTIFICATIONS_ROWS)
+    monkeypatch.setitem(stores.CLIENTS, CLIENT, {"id": CLIENT, "firm_id": FIRM,
                                                "client_name": CLIENT_NAME})
     monkeypatch.setattr(user_repo, "find_by_id",
                         lambda uid, *, firm_id: PEOPLE.get(str(uid)))
@@ -111,24 +106,22 @@ def world(monkeypatch):
                         lambda firm_id=None, role=None, **k: [
                             p for p in PEOPLE.values()
                             if (role is None or p["role"] == role)])
-    _MOCK_ASSIGNMENTS.append({"id": "a1", "firm_id": FIRM, "user_id": PREPARER["id"],
+    stores.USER_CLIENT_ASSIGNMENTS.append({"id": "a1", "firm_id": FIRM, "user_id": PREPARER["id"],
                               "client_id": CLIENT})
-    portal_access.MOCK_PORTAL_CONTACTS.append({
+    stores.CLIENT_PORTAL_USERS.append({
         "id": "ct-1", "firm_id": FIRM, "client_id": CLIENT, "status": "active",
         "email": PORTAL["email"], "name": PORTAL["name"]})
     monkeypatch.setattr("services.timeline_service.timeline_service.log",
                         lambda *a, **k: None)
     monkeypatch.setattr("services.audit_service.log_event", lambda *a, **k: None)
     yield
-    del MOCK_NOTIFICATIONS[before:]
-    _MOCK_ASSIGNMENTS[:] = [a for a in _MOCK_ASSIGNMENTS if a.get("firm_id") != FIRM]
-    MOCK_COMPLIANCE_RECORDS.clear()
-    mail.reset_mock_stores()
-    portal_access.reset_mock_stores()
+    del stores.NOTIFICATIONS_ROWS[before:]
+    stores.USER_CLIENT_ASSIGNMENTS[:] = [a for a in stores.USER_CLIENT_ASSIGNMENTS if a.get("firm_id") != FIRM]
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _mine(type_=None):
-    return [n for n in MOCK_NOTIFICATIONS
+    return [n for n in stores.NOTIFICATIONS_ROWS
             if n.get("firm_id") == FIRM and (type_ is None or n["type"] == type_)]
 
 
@@ -187,7 +180,7 @@ def test_a_client_message_notifies_the_assigned_user_in_the_app_and_by_mail(
 
 
 def test_with_nobody_assigned_the_partner_is_told_rather_than_nobody(world, wire, portal_db):
-    _MOCK_ASSIGNMENTS[:] = [a for a in _MOCK_ASSIGNMENTS if a.get("firm_id") != FIRM]
+    stores.USER_CLIENT_ASSIGNMENTS[:] = [a for a in stores.USER_CLIENT_ASSIGNMENTS if a.get("firm_id") != FIRM]
     assert _portal_client().post("/api/portal/self/messages",
                                  json={"body": "Hello"}).status_code == 200
     assert [n["user_id"] for n in _mine("portal_message")] == [PARTNER["id"]]
@@ -230,7 +223,6 @@ def requests_db(monkeypatch):
                             "document_requests")}
     db = SchemaCheckedDB({"document_requests": []})
     db.columns = cols
-    monkeypatch.setattr(portal_router, "_USE_MOCK", False)
     monkeypatch.setattr(portal_router, "_db", lambda: db)
     return db
 
@@ -263,7 +255,7 @@ def test_a_new_document_request_mails_the_active_portal_contact_as_the_practice(
 
 def test_a_document_request_for_a_client_with_no_active_contact_says_nobody_was_told(
         world, wire, requests_db):
-    portal_access.MOCK_PORTAL_CONTACTS[:] = [
+    stores.CLIENT_PORTAL_USERS[:] = [
         {"id": "ct-9", "firm_id": FIRM, "client_id": CLIENT, "status": "invited",
          "email": "pending@acme-traders.in", "name": "Not yet"}]
     res = _staff_client(PARTNER, portal_router).post("/api/portal/document-requests", json={
@@ -291,16 +283,13 @@ def test_a_message_from_the_practice_mails_the_client_contact_once_a_day(
 # ── the firm-wide unread count ───────────────────────────────────────────────
 
 def test_the_unread_count_is_firm_wide_and_drops_to_nothing_once_the_thread_is_read(
-        world, wire, portal_db, monkeypatch):
-    monkeypatch.setattr(portal_data_service, "_db", lambda: portal_db)
-    import domain.portal_service as svc
-    svc.reset_mock_stores()
+        world, wire, monkeypatch):
     for i in range(3):
-        svc._MOCK_MESSAGES.append({"id": f"m{i}", "firm_id": FIRM, "client_id": CLIENT,
-                                   "text": "hi", "from_ca": False,
+        stores.PORTAL_MESSAGES.append({"id": f"m{i}", "firm_id": FIRM, "client_id": CLIENT,
+                                   "text": "hi", "from_ca": False, "sender_type": "client", "is_read": False,
                                    "created_at": f"2026-10-0{i + 1}T10:00:00Z"})
-    svc._MOCK_MESSAGES.append({"id": "mca", "firm_id": FIRM, "client_id": CLIENT,
-                               "text": "reply", "from_ca": True, "created_at": "2026-10-04T10:00:00Z"})
+    stores.PORTAL_MESSAGES.append({"id": "mca", "firm_id": FIRM, "client_id": CLIENT,
+                               "text": "reply", "from_ca": True, "sender_type": "ca", "is_read": False, "created_at": "2026-10-04T10:00:00Z"})
     c = _staff_client(PARTNER, portal_router)
 
     first = c.get("/api/portal/unread").json()["data"]
@@ -311,20 +300,16 @@ def test_the_unread_count_is_firm_wide_and_drops_to_nothing_once_the_thread_is_r
     assert c.post("/api/portal/messages/read", json={"client_id": CLIENT}).json()["data"] == {
         "marked_read": 3}
     assert c.get("/api/portal/unread").json()["data"]["unread_total"] == 0
-    svc.reset_mock_stores()
 
 
 def test_an_unread_count_never_names_a_client_outside_the_callers_book(world):
-    import domain.portal_service as svc
     import services.portal_notice_service as notice
-    svc.reset_mock_stores()
-    svc._MOCK_MESSAGES.append({"id": "x", "firm_id": FIRM, "client_id": "someone-elses",
-                               "text": "hi", "from_ca": False, "created_at": "2026-10-01T00:00:00Z"})
+    stores.PORTAL_MESSAGES.append({"id": "x", "firm_id": FIRM, "client_id": "someone-elses",
+                               "text": "hi", "from_ca": False, "sender_type": "client", "is_read": False, "created_at": "2026-10-01T00:00:00Z"})
     assert notice.unread_summary(FIRM, {CLIENT})["unread_total"] == 0
     assert notice.unread_summary(FIRM, set())["unread_total"] == 0, (
         "an EMPTY set means nothing, never 'no filter'")
     assert notice.unread_summary(FIRM, None)["unread_total"] == 1
-    svc.reset_mock_stores()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -392,7 +377,7 @@ def test_a_person_with_the_preference_off_is_not_mailed_about_an_assignment(worl
 def _obligation(period, due, preparer=PREPARER["id"], **extra):
     return compliance_records_repo.create({
         "firm_id": FIRM, "client_id": CLIENT, "compliance_type": "GST",
-        "obligation_type": "GSTR3B", "period_label": period, "due_date": due,
+        "obligation_type": "GSTR3B", "period_label": period, "period_start": "2026-09-01", "period_end": "2026-09-30", "due_date": due,
         "status": "Not Started", "preparer_id": preparer, **extra})
 
 
@@ -426,7 +411,7 @@ def test_an_immediate_rerun_of_the_sweep_sends_none(world, wire):
     # daily job can both run on the same day, and a record whose escalation
     # bookkeeping was lost would pass the guard above. The mail record must
     # still refuse the second mail.
-    compliance_records_repo.update(rec["id"], {"last_escalated_tier": None, "last_escalated_on": None})
+    compliance_records_repo.update(rec["id"], {"last_escalated_tier": None, "last_escalated_on": None}, firm_id=FIRM, client_id=CLIENT)
     ob.escalate(FIRM, today=date(2026, 10, 13), actor={"auth_user_id": "a"})
     assert len(wire) == 1, "the record of sends is what makes a re-run send none"
 
@@ -464,8 +449,8 @@ def test_a_failed_send_is_recorded_and_does_not_block_the_retry(world, monkeypat
     monkeypatch.setattr(es, "_RESEND_API_KEY", "")
     _obligation("GSTR-3B September 2026", "2026-10-20")
     ob.escalate(FIRM, today=date(2026, 10, 13), actor={"auth_user_id": "a"})
-    assert [r["status"] for r in mail.MOCK_LOG] == ["failed"]
-    assert mail.MOCK_LOG[0]["dedupe_key"] is None, "a failed attempt must never block the retry"
+    assert [r["status"] for r in stores.PRACTICE_EMAIL_LOG] == ["failed"]
+    assert stores.PRACTICE_EMAIL_LOG[0]["dedupe_key"] is None, "a failed attempt must never block the retry"
 
 
 # ── the task sweeps ──────────────────────────────────────────────────────────
@@ -644,7 +629,6 @@ def test_the_production_queries_name_only_columns_the_migration_creates(monkeypa
     db.columns = {**REAL_COLUMNS,
                   "user_notification_preferences": table_columns(m, "user_notification_preferences"),
                   "practice_email_log": table_columns(m, "practice_email_log")}
-    monkeypatch.setattr(mail, "_USE_MOCK", False)
     monkeypatch.setattr(mail, "_db", lambda: db)
 
     mail.set_preference(FIRM, PREPARER["id"], "task_overdue", False)
@@ -683,10 +667,11 @@ def test_instantiating_a_template_for_somebody_mails_them_like_the_other_doors(w
             r.data = [{**self.row, "id": "t-tpl"}]
             return r
 
+    behind = stores.CURRENT
+
     class _DB:
         def table(self, name):
-            assert name == "tasks"
-            return self
+            return self if name == "tasks" else behind.table(name)
 
         def insert(self, row):
             return _Insert(row)
@@ -724,9 +709,8 @@ def test_the_row_a_send_is_recorded_as_is_the_same_in_mock_and_against_a_databas
     # given the same one: what is pinned is that the two literals agree, not that uuid4 does.
     fixed = {ref: "00000000-0000-0000-0000-0000000000a1"}
 
-    mail.reset_mock_stores()
     mail._record(*args, detail="ok", log_ids=fixed)
-    in_memory = {k: v for k, v in mail.MOCK_LOG[0].items() if k != "created_at"}
+    in_memory = {k: v for k, v in stores.PRACTICE_EMAIL_LOG[0].items() if k != "created_at"}
     assert in_memory["id"] == fixed[ref]
 
     captured: list = []
@@ -744,12 +728,10 @@ def test_the_row_a_send_is_recorded_as_is_the_same_in_mock_and_against_a_databas
             assert name == "practice_email_log"
             return _Table()
 
-    monkeypatch.setattr(mail, "_USE_MOCK", False)
     monkeypatch.setattr(mail, "_db", lambda: _DB())
     mail._record(*args, detail="ok", log_ids=fixed)
     assert captured == [[in_memory]], (
         "the in-memory row and the row inserted against a database must be identical")
-    mail.reset_mock_stores()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -792,7 +774,7 @@ def test_the_door_sends_nothing_and_records_nothing_while_it_is_off(world, switc
                           lambda refs: calls.append(refs) or True)
     assert status == "skipped_switched_off"
     assert calls == [], "the provider call must not be made"
-    assert mail.MOCK_LOG == [], "the log is the record of SENDS, and nothing was sent"
+    assert stores.PRACTICE_EMAIL_LOG == [], "the log is the record of SENDS, and nothing was sent"
 
 
 def test_switching_it_on_sends_through_the_same_door(world, monkeypatch):
@@ -800,7 +782,7 @@ def test_switching_it_on_sends_through_the_same_door(world, monkeypatch):
     calls: list = []
     status = mail.deliver(FIRM, "task_assigned", PREPARER, [mail.Ref("task", "t-1")],
                           lambda refs: calls.append(refs) or True)
-    assert status == "sent" and len(calls) == 1 and len(mail.MOCK_LOG) == 1
+    assert status == "sent" and len(calls) == 1 and len(stores.PRACTICE_EMAIL_LOG) == 1
 
 
 def test_a_clients_message_still_notifies_the_staff_in_the_app_but_mails_nobody(
@@ -809,7 +791,7 @@ def test_a_clients_message_still_notifies_the_staff_in_the_app_but_mails_nobody(
     assert res.status_code == 200, res.text
     assert [n["user_id"] for n in _mine("portal_message")] == [PREPARER["id"]], (
         "the in-app notification is not mail and is never switched off")
-    assert wire == [] and mail.MOCK_LOG == []
+    assert wire == [] and stores.PRACTICE_EMAIL_LOG == []
 
 
 def test_a_document_request_says_email_is_off_and_not_that_it_failed_or_that_nobody_is_there(
@@ -828,7 +810,7 @@ def test_a_document_request_says_email_is_off_and_not_that_it_failed_or_that_nob
 
 def test_a_document_request_for_a_client_with_nobody_to_mail_still_names_the_switch(
         world, wire, requests_db, switched_off):
-    portal_access.MOCK_PORTAL_CONTACTS.clear()
+    stores.CLIENT_PORTAL_USERS.clear()
     notice = _staff_client(PARTNER, portal_router).post("/api/portal/document-requests", json={
         "client_id": CLIENT, "title": "Ledger"}).json()["data"]["client_notice"]
     assert notice["emailed"] == 0 and "switched off" in notice["reason"], (
@@ -839,7 +821,7 @@ def test_a_message_from_the_practice_mails_no_contact_while_it_is_off(world, wir
     import services.portal_notice_service as notice
     out = notice.ca_message_posted(FIRM, CLIENT)
     assert out["emailed"] == 0 and "switched off" in out["reason"]
-    assert wire == [] and mail.MOCK_LOG == []
+    assert wire == [] and stores.PRACTICE_EMAIL_LOG == []
 
 
 def test_assigning_a_task_still_makes_the_notification_but_sends_no_mail(
@@ -847,7 +829,7 @@ def test_assigning_a_task_still_makes_the_notification_but_sends_no_mail(
     import services.notification_service as ns
     ns.notification_service.notify_task_assigned(TASK, PREPARER, MANAGER)
     assert [n["user_id"] for n in _mine("task_assigned")] == [PREPARER["id"]]
-    assert wire == [] and mail.MOCK_LOG == []
+    assert wire == [] and stores.PRACTICE_EMAIL_LOG == []
 
 
 def test_the_daily_sweeps_send_nothing_and_still_make_their_notifications_and_keep_their_shape(
@@ -856,7 +838,7 @@ def test_the_daily_sweeps_send_nothing_and_still_make_their_notifications_and_ke
     result = ob.escalate(FIRM, today=date(2026, 10, 13), actor={"auth_user_id": "a"})
     assert result == {"escalated": 1, "due_7": 1, "due_3": 0, "due_1": 0, "overdue": 0}, (
         "the answer's shape is pinned by the scheduler's run log and does not change with the switch")
-    assert wire == [] and mail.MOCK_LOG == []
+    assert wire == [] and stores.PRACTICE_EMAIL_LOG == []
     overdue = {**TASK, "id": "t-9", "due_date": "2026-10-01", "assigned_to": PREPARER["id"]}
     assert mail.send_overdue_task_mails(FIRM, [overdue], today=date(2026, 10, 14)) in ({}, {"skipped_switched_off": 1})
     assert wire == []

@@ -11,6 +11,10 @@ from tests import test_a_post_dated_cheque_is_a_memo_until_it_is_presented as ch
 from tests import test_a_typed_deduction_that_names_its_supplier_shares_the_suppliers_year as typed
 from tests.test_an_advance_to_a_contractor_withholds import FIRM, _bill, _pay, _receive, _setup
 
+ITS_CLIENTS = {"F1": ["C1"]}
+ITS_MEMBERS = {"F1": ["u2"]}
+
+
 ADVANCE = 5_00_000_00
 app_db = typed.app_db   # the typed door's own fixture
 

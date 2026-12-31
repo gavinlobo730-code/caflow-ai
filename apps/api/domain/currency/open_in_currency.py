@@ -5,7 +5,7 @@ credit note on an invoice, a debit note on a bill) and a note that raises it (th
 worked the foreign side out as the total less what was paid, and each left the notes out of its own copy.
 
 THE DATABASE HOLDS THE ANSWER: `txn_outstanding` and `outstanding_paise` are generated columns (migrations 280, 278 and 1006), and a row that has them is read. A row
-that came from anywhere else (mock mode, a test's double) has the same expression worked out here, which is the only other copy of it.
+that came from anywhere else (a test's double) has the same expression worked out here, which is the only other copy of it.
 
 WHAT A PART OF IT TAKES IN RUPEES. The document's own booked rate, with the last of the currency taking the last of the rupees, so nothing is left behind by rounding.
 Where its rupees are not all at that rate, each part takes its share of what is there: a bill whose TDS was worked at a rate of its own (POST-A-859), and a document a

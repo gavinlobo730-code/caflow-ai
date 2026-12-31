@@ -2,7 +2,6 @@
 CGST Act Section 34: Credit notes for reduction in taxable value or tax charged.
 IGST Act Sections 7 and 8: Intra-state → CGST+SGST; Inter-state → IGST.
 """
-import os
 import uuid
 import logging
 from datetime import date, datetime, timezone
@@ -42,7 +41,6 @@ from services import note_kinds, note_money, note_question_service, note_settlem
 from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
-from services.numbering import sequence_after
 from core.ist_clock import fy_code, ist_fy_label
 from domain.money_sentence import rupee_whole_text
 
@@ -106,19 +104,10 @@ class CreditNoteUpdateIn(HowTheBooksTakeIt):
         return registration_choice(v)
 
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.credit_notes")
 
 
-
 router = APIRouter(prefix="/api/credit-notes", tags=["credit_notes"])
-
-# ---------------------------------------------------------------------------
-# Mock stores
-# ---------------------------------------------------------------------------
-MOCK_CREDIT_NOTES: list[dict] = []
-MOCK_CREDIT_NOTE_LINES: list[dict] = []
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -138,9 +127,6 @@ def _cn_owner(current_user: dict, cn_id: str) -> tuple[bool, Optional[str]]:
     just the id so "no such credit note" and "a credit note with no
     client_id" cannot collapse into one answer.
     """
-    if _USE_MOCK:
-        cn = next((c for c in MOCK_CREDIT_NOTES if c.get("id") == cn_id), None)
-        return (cn is not None, cn.get("client_id") if cn else None)
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("credit_notes").select("client_id")
             .eq("id", cn_id).eq("firm_id", current_user.get("firm_id"))
@@ -160,8 +146,6 @@ def _assert_cn_scope(current_user: dict, cn_id: str) -> Optional[str]:
     if not found or not can_access_client(current_user, client_id):
         raise HTTPException(status_code=404, detail="Credit note not found")
     return client_id
-
-
 
 
 def _next_cn_seq(db, firm_id: str, client_id: str, fy: str) -> int:
@@ -216,19 +200,18 @@ def _section_34_2_warning(db, firm_id: str, client_id: str, note_date: str,
         # Without two readable dates the s.34(2) window cannot be measured: no warning is invented.
         return None
     filed_on = None
-    if db is not None:
-        try:
-            from services.gst_amendment_service import annual_returns_filed_safely
-            filed_on = annual_returns_filed_safely(db, firm_id, client_id).get(
-                ist_fy_label(supply))
-        except Exception:                                          # noqa: BLE001
-            # Fail OPEN, deliberately, and for the reason
-            # annual_returns_filed_safely already argues: this date SHORTENS the
-            # window, so a failed read that shortened it would report a
-            # correction as expired when it is not. Without it the 30 November
-            # statutory limit still applies, which is the answer the section
-            # gives when no annual return has been furnished.
-            filed_on = None
+    try:
+        from services.gst_amendment_service import annual_returns_filed_safely
+        filed_on = annual_returns_filed_safely(db, firm_id, client_id).get(
+            ist_fy_label(supply))
+    except Exception:                                          # noqa: BLE001
+        # Fail OPEN, deliberately, and for the reason
+        # annual_returns_filed_safely already argues: this date SHORTENS the
+        # window, so a failed read that shortened it would report a
+        # correction as expired when it is not. Without it the 30 November
+        # statutory limit still applies, which is the answer the section
+        # gives when no annual return has been furnished.
+        filed_on = None
     return late_credit_note(note, supply, filed_on)
 
 
@@ -238,7 +221,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
     (those three routers originally omitted it, silently dropping every line's
     unit despite the column, model field and editor UI all supporting it). A line
     given no unit stores none, never NOS (POST-B-208)."""
-    # Every line names an item of the note's own client (POST-A-246); None means there is no catalogue to read (mock mode).
+    # Every line names an item of the note's own client (POST-A-246); None means there is no catalogue to read.
     check_items_are_the_clients(owner, lines_data)
     computed, total_taxable, total_cgst, total_sgst, total_igst = [], 0, 0, 0, 0
     for ln in lines_data:
@@ -283,11 +266,6 @@ def list_credit_notes(
     """List credit notes for a client."""
     assert_client_access(current_user, client_id)
     try:
-        if _USE_MOCK:
-            result = [cn for cn in MOCK_CREDIT_NOTES if cn["client_id"] == client_id and not cn.get("deleted_at")]
-            if customer_id:
-                result = [cn for cn in result if cn.get("customer_id") == customer_id]
-            return api_response(True, result)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -345,95 +323,83 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         original_invoice = None
         db: Any = None
 
-        if _USE_MOCK:
-            # Mock: if sales_invoice_id given, look it up
-            if data.get("sales_invoice_id"):
-                # The mock store is a module of this package: it is always importable, so there is no failure to swallow (POST-A-021).
-                from routers.sales_invoices import MOCK_SALES_INVOICES  # mock store, table is client_sales_invoices in DB
-                original_invoice = next(
-                    (i for i in MOCK_SALES_INVOICES if i["id"] == data["sales_invoice_id"]),
-                    None
-                )
-                if original_invoice:
-                    is_interstate = original_invoice.get("is_interstate", False)
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            # THE CUSTOMER IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
-            named_row_ownership.customer_is_the_clients(db, firm_id, client_id, data["customer_id"])
-            if data.get("sales_invoice_id"):
-                inv_resp = (
-                    db.table("client_sales_invoices")
-                    # invoice_date as well as is_interstate: §34(2)'s window runs
-                    # from the financial year of the ORIGINAL SUPPLY, so the
-                    # supply's own date is the input, not the note's.
-                    # `is_opening` because a §34 note against a carried-over
-                    # invoice adjusts tax that was charged and DECLARED in the
-                    # system the client migrated from: reducing this client's
-                    # output tax by it claims a relief against a liability its
-                    # own returns never carried (ACC-14, migration 391).
-                    .select("is_interstate, invoice_date, is_opening, registration_gstin")
-                    .eq("id", data["sales_invoice_id"])
-                    .eq("firm_id", firm_id)
-                    # CLIENT-SCOPED, and it was not (SALES-30). The service-role
-                    # key bypasses RLS, so the `.eq("client_id", …)` filter is
-                    # the isolation control, not a convenience — and a lookup by
-                    # id alone let one client's credit note read ANOTHER client
-                    # of the same firm's invoice. The issue path a few hundred
-                    # lines below has always filtered it; the create path never
-                    # did.
-                    #
-                    # The cost of the gap grew when §34(2) started reading
-                    # through the same select: a cross-client link no longer
-                    # only mis-set `is_interstate` (which fails safe, because
-                    # issue re-derives the place of supply) — it measured the
-                    # correction window from a stranger's invoice date, and that
-                    # answer is a WARNING, so nothing downstream would catch it.
-                    .eq("client_id", client_id)
-                    .limit(1)
-                    .execute()
-                )
-                if not inv_resp.data:
-                    # 422 rather than a silent `original_invoice = None`. The
-                    # note names an invoice; if that invoice is not this
-                    # client's, the CA has picked the wrong one and every
-                    # downstream answer — the tax split, the §34(2) window, the
-                    # allocation at issue — would be computed as though the
-                    # link were simply absent.
-                    raise HTTPException(
-                        status_code=422,
-                        detail="The invoice this credit note refers to is not part of this client's books.")
-                # ...AND IT IS THIS CUSTOMER'S (POST-A-553): the read above is scoped to the client and no further, so a note for one
-                # customer could name another customer's invoice. Asked after the refusal above, which keeps its own sentence.
-                named_row_ownership.note_invoice_is_its_customers(db, firm_id, client_id, data)
-                original_invoice = inv_resp.data[0]
-                if _opening.carried_over(original_invoice):
-                    raise HTTPException(
-                        status_code=422,
-                        detail=(
-                            "That invoice was carried over from the system this "
-                            "client migrated from, so its GST was charged and "
-                            "declared there. A §34 credit note here would reduce "
-                            "this client's output tax by an amount its own "
-                            "returns never declared. Raise the note in the system "
-                            "that issued the invoice, or record the adjustment as "
-                            "a change to the opening balance."))
-                is_interstate = original_invoice.get("is_interstate", False)
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        # THE CUSTOMER IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
+        named_row_ownership.customer_is_the_clients(db, firm_id, client_id, data["customer_id"])
+        if data.get("sales_invoice_id"):
+            inv_resp = (
+                db.table("client_sales_invoices")
+                # invoice_date as well as is_interstate: §34(2)'s window runs
+                # from the financial year of the ORIGINAL SUPPLY, so the
+                # supply's own date is the input, not the note's.
+                # `is_opening` because a §34 note against a carried-over
+                # invoice adjusts tax that was charged and DECLARED in the
+                # system the client migrated from: reducing this client's
+                # output tax by it claims a relief against a liability its
+                # own returns never carried (ACC-14, migration 391).
+                .select("is_interstate, invoice_date, is_opening, registration_gstin")
+                .eq("id", data["sales_invoice_id"])
+                .eq("firm_id", firm_id)
+                # CLIENT-SCOPED, and it was not (SALES-30). The service-role
+                # key bypasses RLS, so the `.eq("client_id", …)` filter is
+                # the isolation control, not a convenience — and a lookup by
+                # id alone let one client's credit note read ANOTHER client
+                # of the same firm's invoice. The issue path a few hundred
+                # lines below has always filtered it; the create path never
+                # did.
+                #
+                # The cost of the gap grew when §34(2) started reading
+                # through the same select: a cross-client link no longer
+                # only mis-set `is_interstate` (which fails safe, because
+                # issue re-derives the place of supply) — it measured the
+                # correction window from a stranger's invoice date, and that
+                # answer is a WARNING, so nothing downstream would catch it.
+                .eq("client_id", client_id)
+                .limit(1)
+                .execute()
+            )
+            if not inv_resp.data:
+                # 422 rather than a silent `original_invoice = None`. The
+                # note names an invoice; if that invoice is not this
+                # client's, the CA has picked the wrong one and every
+                # downstream answer — the tax split, the §34(2) window, the
+                # allocation at issue — would be computed as though the
+                # link were simply absent.
+                raise HTTPException(
+                    status_code=422,
+                    detail="The invoice this credit note refers to is not part of this client's books.")
+            # ...AND IT IS THIS CUSTOMER'S (POST-A-553): the read above is scoped to the client and no further, so a note for one
+            # customer could name another customer's invoice. Asked after the refusal above, which keeps its own sentence.
+            named_row_ownership.note_invoice_is_its_customers(db, firm_id, client_id, data)
+            original_invoice = inv_resp.data[0]
+            if _opening.carried_over(original_invoice):
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "That invoice was carried over from the system this "
+                        "client migrated from, so its GST was charged and "
+                        "declared there. A §34 credit note here would reduce "
+                        "this client's output tax by an amount its own "
+                        "returns never declared. Raise the note in the system "
+                        "that issued the invoice, or record the adjustment as "
+                        "a change to the opening balance."))
+            is_interstate = original_invoice.get("is_interstate", False)
 
         # WHICH REGISTRATION ISSUES IT (POST-B-091): the invoice's, for a note against one; the one chosen, for a note against none.
-        registration = document_registration.MAIN if _USE_MOCK else document_registration.for_note(
+        registration = document_registration.for_note(
             db, firm_id or "", client_id, original_table=document_registration.SALES_INVOICE,
             original_id=data.get("sales_invoice_id"), original_stored=(original_invoice or {}).get("registration_gstin") or "",
             chosen=data.get("registration_gstin"), on=data["credit_note_date"], note="credit note")
 
         # Compute lines (shared with the PATCH endpoint — see _compute_lines)
         computed_lines, *_ = _compute_lines(
-            lines_data, is_interstate, owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
+            lines_data, is_interstate, owner=ItemOwner.live(firm_id or "", client_id))
         # The ledger each line takes from: the invoice's own, unless the line says another (POST-B-177).
-        income_ledger.put_on(None if _USE_MOCK else db, firm_id or "", client_id, computed_lines, lines_data,
+        income_ledger.put_on(db, firm_id or "", client_id, computed_lines, lines_data,
                              invoice_id=data.get("sales_invoice_id"))
         # What it comes to, in rupees and in the invoice's own currency where that is another (POST-A-585).
-        money = note_money.for_a_new_note(None if _USE_MOCK else db, note_kinds.CREDIT_NOTE, firm_id or "", client_id, data, computed_lines)
+        money = note_money.for_a_new_note(db, note_kinds.CREDIT_NOTE, firm_id or "", client_id, data, computed_lines)
 
         # Validate posting date is not in a locked financial year (migration 020)
         period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
@@ -443,10 +409,9 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         # or the date GSTR-9 was furnished, and once GSTR-1 for the note's own
         # period is filed that return cannot take it — the reduction goes in a
         # later period's amendment tables instead.
-        if not _USE_MOCK:
-            from core.supabase_client import get_supabase
-            period_lock_service.assert_open(
-                get_supabase(), firm_id or "", client_id, data["credit_note_date"], outward=True)
+        from core.supabase_client import get_supabase
+        period_lock_service.assert_open(
+            get_supabase(), firm_id or "", client_id, data["credit_note_date"], outward=True)
 
         # §34(2): CAN THIS NOTE STILL REDUCE THE TAX? A THIRD QUESTION, ABOUT A
         # THIRD PERIOD. The two checks above both ask about the NOTE's own date
@@ -461,7 +426,7 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         # simply carries no GST. `domain/gst/credit_note_window.py` carries the
         # reasoning and the wording.
         section_34_warning = _section_34_2_warning(
-            None if _USE_MOCK else db, firm_id or "", client_id,
+            db, firm_id or "", client_id,
             data["credit_note_date"], original_invoice)
 
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from
@@ -472,39 +437,6 @@ def create_credit_note(data: CreditNoteIn, current_user: dict):
         # half of the same line: `datetime.now(timezone.utc)` is still on
         # 31 March between 00:00 and 05:30 IST on 1 April.
         fy = fy_code(data["credit_note_date"])
-
-        if _USE_MOCK:
-            seq = sequence_after(
-                (cn.get("credit_note_no") for cn in MOCK_CREDIT_NOTES
-                 if cn["client_id"] == client_id), f"CN-{fy}-")
-            cn_no = f"CN-{fy}-{seq:04d}"
-            cn_id = str(uuid.uuid4())
-            cn = {
-                "id":                   cn_id,
-                "firm_id":              firm_id,
-                "client_id":            client_id,
-                "customer_id":          data["customer_id"],
-                "sales_invoice_id":     data.get("sales_invoice_id"),
-                "credit_note_no":       cn_no,
-                "credit_note_date":     data["credit_note_date"],
-                "reason":               data.get("reason", ""),
-                "notes":                data.get("notes"),
-                "goods_returned":       data.get("goods_returned"),
-                "is_interstate":        is_interstate,
-                **money,
-                "status":               "draft",
-                "created_at":           datetime.now(timezone.utc).isoformat(),
-                "lines":                computed_lines,
-            }
-            MOCK_CREDIT_NOTES.append(cn)
-            for ln in computed_lines:
-                ln["id"]             = str(uuid.uuid4())
-                ln["credit_note_id"] = cn_id
-                MOCK_CREDIT_NOTE_LINES.append(ln)
-            # Advisory, and never stored: it describes the moment the note was
-            # raised against the supply's own window, not a fact about the row.
-            cn["section_34_2_warning"] = section_34_warning
-            return api_response(True, cn)
 
         cn_payload = {
             "firm_id":              firm_id,
@@ -553,12 +485,6 @@ def get_credit_note(
     """Get a single credit note with its line items."""
     _assert_cn_scope(current_user, cn_id)
     try:
-        if _USE_MOCK:
-            cn = next((c for c in MOCK_CREDIT_NOTES if c["id"] == cn_id and not c.get("deleted_at")), None)
-            if not cn:
-                raise HTTPException(status_code=404, detail=f"Credit note {cn_id} not found")
-            cn["lines"] = [ln for ln in MOCK_CREDIT_NOTE_LINES if ln.get("credit_note_id") == cn_id]
-            return api_response(True, cn)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -603,8 +529,6 @@ def get_credit_note(
 def download_credit_note_pdf(cn_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
     """The credit note as the paper its customer is given: CGST s.34(1), with the particulars of Rule 53(1A) (POST-A-922)."""
     _assert_cn_scope(current_user, cn_id)
-    if _USE_MOCK:
-        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
     return note_pdf_service.note_pdf_response("credit", cn_id, current_user.get("firm_id", ""))
 
 
@@ -623,24 +547,6 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
         data = without(patch_dict(data), draft_clears)
         lines_data = data.pop("lines", None)
         soft_fields = {"notes"}
-
-        if _USE_MOCK:
-            for i, c in enumerate(MOCK_CREDIT_NOTES):
-                if c["id"] == cn_id and not c.get("deleted_at"):
-                    if c.get("status") != "draft" and (set(data.keys()) - soft_fields or lines_data is not None):
-                        raise HTTPException(status_code=422, detail="Only a draft credit note can be edited — issue a new credit note to correct an issued one (CGST Act §34).")
-                    put_back_on_a_draft(data, draft_clears, c.get("status"))
-                    computed = []
-                    if lines_data is not None:
-                        is_interstate = data.get("is_interstate", c.get("is_interstate", False))
-                        computed, *_ = _compute_lines(lines_data, is_interstate, owner=None)   # mock mode has no catalogue
-                        note_money.rework(None, note_kinds.CREDIT_NOTE, "", c, data, computed)
-                        MOCK_CREDIT_NOTE_LINES[:] = [l for l in MOCK_CREDIT_NOTE_LINES if l.get("credit_note_id") != cn_id]
-                        for ln in computed:
-                            MOCK_CREDIT_NOTE_LINES.append({**ln, "credit_note_id": cn_id})
-                    MOCK_CREDIT_NOTES[i] = {**c, **data}
-                    return api_response(True, {**MOCK_CREDIT_NOTES[i], "lines": computed or [l for l in MOCK_CREDIT_NOTE_LINES if l.get("credit_note_id") == cn_id]})
-            raise HTTPException(status_code=404, detail=f"Credit note {cn_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -664,14 +570,13 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
                                            cleared="sales_invoice_id" in draft_clears, note="credit note")
         if data.get("credit_note_date"):
             period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
-            if not _USE_MOCK:
-                from core.supabase_client import get_supabase
-                # Both dates: moving a note OUT of a filed period changes that
-                # return's figures as much as moving one in.
-                period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", c.get("client_id"), c.get("credit_note_date"), outward=True)
-                period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", c.get("client_id"), data["credit_note_date"], outward=True)
+            from core.supabase_client import get_supabase
+            # Both dates: moving a note OUT of a filed period changes that
+            # return's figures as much as moving one in.
+            period_lock_service.assert_open(
+                get_supabase(), firm_id or "", c.get("client_id"), c.get("credit_note_date"), outward=True)
+            period_lock_service.assert_open(
+                get_supabase(), firm_id or "", c.get("client_id"), data["credit_note_date"], outward=True)
 
         computed = None
         if lines_data is not None:
@@ -719,22 +624,6 @@ def issue_credit_note(
     _assert_cn_scope(current_user, cn_id)
     try:
         from services.phase2_journal_service import phase2_journal_service
-
-        if _USE_MOCK:
-            for i, cn in enumerate(MOCK_CREDIT_NOTES):
-                if cn["id"] == cn_id:
-                    if cn.get("status") != "draft":
-                        raise HTTPException(status_code=422, detail="Only draft credit notes can be issued")
-                    MOCK_CREDIT_NOTES[i]["status"]    = "issued"
-                    MOCK_CREDIT_NOTES[i]["issued_at"] = datetime.now(timezone.utc).isoformat()
-                    phase2_journal_service.journal_for_credit_note(
-                        MOCK_CREDIT_NOTES[i],
-                        current_user.get("firm_id", ""),
-                        MOCK_CREDIT_NOTES[i]["client_id"],
-                        created_by=current_user.get("id"),
-                    )
-                    return api_response(True, MOCK_CREDIT_NOTES[i])
-            raise HTTPException(status_code=404, detail=f"Credit note {cn_id} not found")
 
         from core.supabase_client import get_supabase
         db, firm_id = get_supabase(), current_user.get("firm_id")
@@ -847,18 +736,6 @@ def delete_credit_note(
     """
     _assert_cn_scope(current_user, cn_id)
     try:
-        if _USE_MOCK:
-            for i, cn in enumerate(MOCK_CREDIT_NOTES):
-                if cn["id"] == cn_id and not cn.get("deleted_at"):
-                    st = cn.get("status")
-                    if st != "draft":
-                        raise HTTPException(
-                            status_code=422,
-                            detail=f"Cannot delete {_DELETE_BLOCKED.get(st, st)} credit note — only drafts can be deleted",
-                        )
-                    MOCK_CREDIT_NOTES.pop(i)
-                    return api_response(True, {"id": cn_id, "deleted": True})
-            raise HTTPException(status_code=404, detail=f"Credit note {cn_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()

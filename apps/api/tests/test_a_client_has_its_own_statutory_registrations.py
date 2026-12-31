@@ -44,6 +44,7 @@ import pytest
 from domain.payroll import identity as ident
 import routers.payroll as pr
 from tests.payroll_create_path import create_path_source
+from tests import stores
 
 
 # ── TAN is checked; the others are not, and that asymmetry is deliberate ─────
@@ -261,18 +262,18 @@ def test_the_run_collects_pt_registration_gaps_into_statutory_gaps():
 # argument surface. The arithmetic is tested above.
 
 CLIENT = "11111111-1111-1111-1111-111111111111"
+ITS_CLIENTS = {"f1": [CLIENT]}
 USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
 
 
 @pytest.fixture()
 def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "_db", lambda: None)
     monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
-    pr._MOCK_IDENTITY.clear()
-    pr._MOCK_PT_REGISTRATIONS.clear()
+    stores.CLIENT_STATUTORY_IDENTITY.clear()
+    stores.CLIENT_PT_REGISTRATIONS.clear()
     yield
-    pr._MOCK_IDENTITY.clear()
-    pr._MOCK_PT_REGISTRATIONS.clear()
+    stores.CLIENT_STATUTORY_IDENTITY.clear()
+    stores.CLIENT_PT_REGISTRATIONS.clear()
 
 
 def test_an_unrecorded_client_reads_back_empty_rather_than_absent(mock_mode):
@@ -364,9 +365,9 @@ def test_deleting_a_registration_puts_the_state_back_into_the_gaps(mock_mode):
     from models.payroll import PTRegistrationIn
     pr.put_pt_registration(
         PTRegistrationIn(client_id=CLIENT, state="MH", ptrc_number="27123456789P"), USER)
-    _, regs = pr._read_statutory_identity(None, "f1", CLIENT)
+    _, regs = pr._read_statutory_identity(stores.CURRENT, "f1", CLIENT)
     assert ident.pt_registration_gaps({"MH"}, regs) == []
 
     pr.delete_pt_registration(client_id=CLIENT, state="MH", current_user=USER)
-    _, regs = pr._read_statutory_identity(None, "f1", CLIENT)
+    _, regs = pr._read_statutory_identity(stores.CURRENT, "f1", CLIENT)
     assert len(ident.pt_registration_gaps({"MH"}, regs)) == 1

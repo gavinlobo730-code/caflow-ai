@@ -152,25 +152,6 @@ def test_an_issued_note_still_refuses_a_real_change_of_its_reason(monkeypatch, m
     assert _stored(db, table, row["id"])["reason"] == "Rate correction"
 
 
-@pytest.mark.parametrize("module,table,handler,model_name,link,extra", _NOTES, ids=_IDS)
-def test_the_mock_mode_branch_of_each_note_route_does_the_same(monkeypatch, module, table, handler, model_name, link, extra):
-    """Local development and the demo run with no database: the route's other branch holds the notes in a list, and it clears on a draft and
-    keeps on an issued note exactly as the database branch does."""
-    monkeypatch.setattr(module, "_USE_MOCK", True)
-    scope = next((n for n in dir(module) if n.startswith("_assert_") and n.endswith("_scope")), None)
-    assert scope, f"{module.__name__} has no scope check to stand in for"
-    monkeypatch.setattr(module, scope, lambda *a, **k: None)
-    store_name = next(n for n in dir(module) if n.startswith("MOCK_") and not n.endswith("_LINES") and isinstance(getattr(module, n), list))
-    for status, expect_link, expect_reason in (("draft", None, None), ("issued", "DOC-OLD", "Rate correction")):
-        note = {"id": f"N-{status}", "firm_id": FIRM, "client_id": "CLI", "status": status, "notes": "n", "reason": "Rate correction", link: "DOC-OLD"}
-        monkeypatch.setattr(module, store_name, [note])
-        out = getattr(module, handler)(note["id"], getattr(module, model_name)(**{link: None, "reason": None, "notes": "m"}), CALLER)
-        assert out["success"] is True, out
-        held = getattr(module, store_name)[0]
-        assert held[link] == expect_link and held["reason"] == expect_reason, f"{module.__name__} mock branch, {status}"
-        assert held["notes"] == "m"
-
-
 # ── the sales invoice's place of supply ───────────────────────────────────────────
 
 def _invoice_setup(monkeypatch):
@@ -278,7 +259,7 @@ def _source_of(module, name):
 
 def test_every_route_whose_model_names_a_draft_only_set_reads_it_and_applies_it_only_to_a_draft():
     """The set on a model does nothing by itself. Each of the five routes takes the names out of what it writes, and puts them back through
-    the one function that asks whether the stored document is a draft, in both of its branches, and never writes them any other way."""
+    the one function that asks whether the stored document is a draft, and never writes them any other way."""
     for module, handler, reader in [(cn, "update_credit_note", None), (sdn, "update_sales_debit_note", None), (dn, "update_debit_note", None),
                                     (pcn, "update_purchase_credit_note", None), (si, "update_invoice", "_what_the_edit_sent")]:
         src = _source_of(module, handler)
@@ -287,5 +268,5 @@ def test_every_route_whose_model_names_a_draft_only_set_reads_it_and_applies_it_
         assert "without(patch_dict(" in read and ", draft_clears)" in read, f"{module.__name__}.{handler} writes the draft-only names before it knows the status"
         if reader:
             assert f"data, draft_clears, line_units = {reader}(data)" in src, f"{module.__name__}.{handler} does not read its edit through {reader}"
-        assert src.count("put_back_on_a_draft(data, draft_clears, ") == 2, f"{module.__name__}.{handler}: both branches (no database, database) must put them back"
+        assert src.count("put_back_on_a_draft(data, draft_clears, ") == 1, f"{module.__name__}.{handler} must put them back"
         assert "data.update(draft_clears)" not in src, f"{module.__name__}.{handler} writes the names held aside without asking whether the document is a draft"

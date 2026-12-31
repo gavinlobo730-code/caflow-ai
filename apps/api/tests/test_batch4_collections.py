@@ -12,10 +12,8 @@ from pydantic import ValidationError
 
 from core.permissions import can
 from models.invoices import ReceiptIn, ReceiptAllocationIn
-import services.internal_client_service as ics
 import services.collections_service as coll
-from routers.sales_invoices import MOCK_SALES_INVOICES
-from routers.receipts import MOCK_RECEIPTS
+from tests import stores
 
 FIRM = "F1"
 INT = "INT"
@@ -24,10 +22,10 @@ TODAY = date(2026, 6, 30)
 
 @pytest.fixture(autouse=True)
 def _setup(monkeypatch):
-    monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: INT)
-    MOCK_SALES_INVOICES.clear()
-    MOCK_RECEIPTS.clear()
-    MOCK_SALES_INVOICES.extend([
+    monkeypatch.setattr(coll, "get_internal_client_id", lambda firm_id: INT)
+    stores.CLIENT_SALES_INVOICES.clear()
+    stores.RECEIPTS.clear()
+    stores.CLIENT_SALES_INVOICES.extend([
         _inv("A", "issued", 118000, 0, "2026-06-20"),          # 10d overdue -> 0-30
         _inv("B", "issued", 100000, 0, "2026-04-15"),          # 76d -> 61-90
         _inv("C", "issued", 50000, 0, "2026-07-10"),           # future -> not_due
@@ -35,11 +33,11 @@ def _setup(monkeypatch):
         _inv("E", "paid", 100000, 100000, "2026-01-01"),       # settled -> excluded
         _inv("F", "draft", 100000, 0, "2026-01-01"),           # draft -> excluded
     ])
-    MOCK_RECEIPTS.append({"firm_id": FIRM, "client_id": INT, "amount_paise": 90000,
+    stores.RECEIPTS.append({"firm_id": FIRM, "client_id": INT, "amount_paise": 90000,
                           "tds_paise": 10000, "receipt_date": "2026-06-10"})
     yield
-    MOCK_SALES_INVOICES.clear()
-    MOCK_RECEIPTS.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
+    stores.RECEIPTS.clear()
 
 
 def _inv(iid, status, total, paid, due):
@@ -62,7 +60,7 @@ def test_aging_buckets_due_date_based():
 
 def test_overdue_is_derived_not_status_mutation():
     coll.sweep_overdue(FIRM, today=TODAY)
-    by_id = {i["id"]: i for i in MOCK_SALES_INVOICES}
+    by_id = {i["id"]: i for i in stores.CLIENT_SALES_INVOICES}
     # flags set; payment status preserved (no 'overdue' status)
     assert by_id["A"]["is_overdue"] is True and by_id["A"]["status"] == "issued"
     assert by_id["D"]["is_overdue"] is True and by_id["D"]["status"] == "partially_paid"
@@ -70,7 +68,7 @@ def test_overdue_is_derived_not_status_mutation():
     assert by_id["C"]["is_overdue"] is False and by_id["C"]["aging_bucket"] == "not_due"
     # paid/draft never swept into overdue
     assert by_id["E"].get("is_overdue", False) is False
-    assert "overdue" not in {i["status"] for i in MOCK_SALES_INVOICES}
+    assert "overdue" not in {i["status"] for i in stores.CLIENT_SALES_INVOICES}
 
 
 def test_dashboard_kpis_include_tds_and_cash():
@@ -87,7 +85,7 @@ def test_internal_followup_flags_are_idempotent_within_the_cadence():
     # immediate re-run within cadence window -> none
     second = coll.flag_overdue_for_internal_followup(FIRM, today=TODAY)
     assert second["invoices_flagged_for_followup"] == 0
-    by_id = {i["id"]: i for i in MOCK_SALES_INVOICES}
+    by_id = {i["id"]: i for i in stores.CLIENT_SALES_INVOICES}
     assert by_id["A"]["internal_followup_count"] == 1
     # And it did NOT touch the emailed pair. Migration 405: this sweep sends
     # nothing, while reminder_count is what decides whether a real reminder

@@ -62,7 +62,6 @@ FILE = _file(*[g.replace("&", "&amp;").replace("&amp;amp;", "&amp;") for g in GR
 def world(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [obs, tos, tbi, tls])
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: db)
     for mod in (db_provider, ods, pd, tos, obs, tls, groups):
         monkeypatch.setattr(mod, "privileged_for", lambda _db: db)

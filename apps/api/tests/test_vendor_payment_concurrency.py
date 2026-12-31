@@ -30,6 +30,8 @@ import routers.purchase_payments as pp_router
 from models.invoices import PurchasePaymentIn
 
 FIRM, CLIENT, VENDOR = "firm-1", "client-1", "vendor-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u1"]}
 
 
 # ── Fake Supabase (same shape/semantics as test_fixed_asset_disposal.py's FakeDB,
@@ -166,7 +168,6 @@ def _seed_bill(db, **overrides):
 
 @pytest.fixture(autouse=True)
 def _patch(monkeypatch):
-    monkeypatch.setattr(pp_router, "_USE_MOCK", False)
     monkeypatch.setattr(pp_router, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(pp_router.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     monkeypatch.setattr(pp_router.timeline_service, "log_timeline_event", lambda *a, **k: None)
@@ -184,8 +185,6 @@ def _payment(**overrides):
 
 def _create(monkeypatch, db, data, journal_id="je-1"):
     monkeypatch.setattr(pp_router, "_get_db", lambda: db)
-    from services.phase2_journal_service import phase2_journal_service
-    monkeypatch.setattr(phase2_journal_service, "journal_for_purchase_payment", lambda *a, **k: journal_id)
     return pp_router.create_purchase_payment(data, {"firm_id": FIRM, "id": "u1"})
 
 

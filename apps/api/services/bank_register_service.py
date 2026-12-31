@@ -19,7 +19,7 @@ WHERE THE WORK HAPPENS, AND WHY IT MOVED
     rule forbids exactly that: what crosses the wire must be proportional to
     the size of the ANSWER, not the size of the ledger.
 
-    The Python path below STAYS, because mock mode and local dev have no
+    The Python path below STAYS, because the tests' in-memory databases have no
     DATABASE_URL and no SQL functions. It is a fallback, not a second
     implementation to be kept in step by hand:
     tests/test_bank_register_sql_parity_pg.py runs every scenario through both
@@ -291,7 +291,7 @@ class BankRegisterService:
         """One call for the whole register, or None when there is nothing to ask.
 
         None means FALL BACK, and it is returned for exactly two reasons: the
-        client has no `.rpc` (mock mode, local dev, a test double), or the call
+        client has no `.rpc` (a test double), or the call
         failed. A failure is LOGGED at error rather than swallowed — the
         fallback is correct but slow, and a fallback nobody can see is how a
         performance fix quietly stops applying.

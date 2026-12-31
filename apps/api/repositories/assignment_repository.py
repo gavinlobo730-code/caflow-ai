@@ -3,20 +3,13 @@ Module 9.0 / M3 — user↔client assignment storage.
 
 Thin CRUD over public.user_client_assignments (created in migration 022). This is
 the data the M2 authorization engine (core.authz) reads to scope non-Partner
-access. Dual-path: in-memory in mock/dev, Supabase in production.
+access.
 """
-import os
-import uuid
 from typing import Optional
 
 from core import db_provider
 from core.ist_clock import ist_today
 from domain.identity.assignment_term import is_live, live_rows
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# In-memory store for mock/dev/tests — list of {id, firm_id, user_id, client_id}.
-_MOCK_ASSIGNMENTS: list[dict] = []
 
 
 _db = db_provider.request_db
@@ -38,16 +31,6 @@ class AssignmentRepository:
     def create(self, firm_id: str, user_id: str, client_id: str, ends_on: Optional[str] = None, *, given_by: Optional[str] = None) -> dict:
         """Idempotent: a live assignment is given back as it stands, unless a last day is named and is another one. An assignment that has ENDED is
         given again, until the day named or for good; what it was (full, or read only) it still is."""
-        if _USE_MOCK:
-            for a in _MOCK_ASSIGNMENTS:
-                if a["user_id"] == user_id and a["client_id"] == client_id:
-                    if _is_given_again(a, ends_on):
-                        a.update(ends_on=ends_on, given_by=given_by)
-                    return a
-            row = {"id": f"asg-{uuid.uuid4().hex[:8]}", "firm_id": firm_id,
-                   "user_id": user_id, "client_id": client_id, "ends_on": ends_on, "given_by": given_by}
-            _MOCK_ASSIGNMENTS.append(row)
-            return row
 
         # In the caller's firm only (migration 530): a row of another firm for the same pair is not this assignment, and
         # reporting it back as "already linked" would tell a Partner it worked while their own firm's list shows nothing.
@@ -70,13 +53,6 @@ class AssignmentRepository:
 
     def remove(self, firm_id: str, user_id: str, client_id: str) -> bool:
         """Returns True if a row was removed."""
-        if _USE_MOCK:
-            before = len(_MOCK_ASSIGNMENTS)
-            _MOCK_ASSIGNMENTS[:] = [
-                a for a in _MOCK_ASSIGNMENTS
-                if not (a["firm_id"] == firm_id and a["user_id"] == user_id and a["client_id"] == client_id)
-            ]
-            return len(_MOCK_ASSIGNMENTS) < before
 
         res = (_db().table("user_client_assignments").delete()
                .eq("firm_id", firm_id).eq("user_id", user_id).eq("client_id", client_id).execute())
@@ -84,9 +60,6 @@ class AssignmentRepository:
 
     def remove_all_for_user(self, firm_id: str, user_id: str) -> None:
         """Every client this member is assigned to, taken away: a person removed from the team keeps none (POST-A-924)."""
-        if _USE_MOCK:
-            _MOCK_ASSIGNMENTS[:] = [a for a in _MOCK_ASSIGNMENTS if not (a["firm_id"] == firm_id and a["user_id"] == user_id)]
-            return
         _db().table("user_client_assignments").delete().eq("firm_id", firm_id).eq("user_id", user_id).execute()
 
     def list_for_user(self, firm_id: str, user_id: str) -> list[str]:
@@ -95,9 +68,6 @@ class AssignmentRepository:
 
     def terms_for_user(self, firm_id: str, user_id: str) -> list[dict]:
         """Every assignment of this member, an ended one included: the client, the last day (None: no end) and the access."""
-        if _USE_MOCK:
-            return [{"client_id": a["client_id"], "ends_on": a.get("ends_on"), "access": a.get("access") or "full"} for a in _MOCK_ASSIGNMENTS
-                    if a["firm_id"] == firm_id and a["user_id"] == user_id]
         res = (_server_db().table("user_client_assignments").select("client_id, ends_on, access")
                .eq("firm_id", firm_id).eq("user_id", user_id).execute())
         return res.data or []
@@ -108,20 +78,12 @@ class AssignmentRepository:
 
     def through_teams(self, firm_id: str, user_id: str) -> list[dict]:
         """The clients this member has today through a team and not by an assignment of their own: the client, the last day and the access."""
-        if _USE_MOCK:
-            return []
         res = (_server_db().table("who_has_a_client").select("client_id, ends_on, access")
                .eq("firm_id", firm_id).eq("user_id", user_id).eq("by_team", True).execute())
         return res.data or []
 
     def set_last_day(self, firm_id: str, user_id: str, client_id: str, ends_on: Optional[str], *, given_by: Optional[str]) -> "dict | None":
         """Write, move or clear the last day of an existing assignment. None where the member has none for the client, as `set_access` says."""
-        if _USE_MOCK:
-            for a in _MOCK_ASSIGNMENTS:
-                if a["firm_id"] == firm_id and a["user_id"] == user_id and a["client_id"] == client_id:
-                    a.update(ends_on=ends_on, given_by=given_by)
-                    return a
-            return None
         res = (_db().table("user_client_assignments").update({"ends_on": ends_on, "given_by": given_by})
                .eq("firm_id", firm_id).eq("user_id", user_id).eq("client_id", client_id).execute())
         return res.data[0] if res.data else None
@@ -129,20 +91,12 @@ class AssignmentRepository:
     def set_access(self, firm_id: str, user_id: str, client_id: str, access: str, *, given_by: Optional[str]) -> "dict | None":
         """Make an existing assignment full or read-only. None where the member is not assigned to the client: an assignment is
         never created by this, because read-only access to a client the member does not reach would grant it."""
-        if _USE_MOCK:
-            for a in _MOCK_ASSIGNMENTS:
-                if a["firm_id"] == firm_id and a["user_id"] == user_id and a["client_id"] == client_id:
-                    a.update(access=access, given_by=given_by)
-                    return a
-            return None
         res = (_db().table("user_client_assignments").update({"access": access, "given_by": given_by})
                .eq("firm_id", firm_id).eq("user_id", user_id).eq("client_id", client_id).execute())
         return res.data[0] if res.data else None
 
     def list_for_client(self, firm_id: str, client_id: str) -> list[str]:
         """Everybody who has a client today, by an assignment of their own or through a team."""
-        if _USE_MOCK:
-            return [a["user_id"] for a in live_rows([a for a in _MOCK_ASSIGNMENTS if a["firm_id"] == firm_id and a["client_id"] == client_id], ist_today())]
         rows = (_server_db().table("who_has_a_client").select("user_id").eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []
         return [r["user_id"] for r in rows]
 

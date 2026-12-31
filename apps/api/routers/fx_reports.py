@@ -8,7 +8,6 @@ documents). No endpoint posts, mutates, or recomputes a historical rate — the 
 empty foreign data, so INR-only firms are unaffected.
 """
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -21,21 +20,16 @@ from core import db_provider
 from core.query_day import query_day
 
 _logger = logging.getLogger("caflow.fx_reports")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 router = APIRouter(prefix="/api/fx-reports", tags=["fx-reports"])
 
 
-def _db_or_none():
-    return None if _USE_MOCK else db_provider.request_db()
+_db = db_provider.request_db
 
 
-def _run(fn, empty):
-    """Execute a report, returning a safe empty payload in mock/no-DB mode and a
-    generic error envelope on failure (never leaking internals)."""
-    db = _db_or_none()
-    if db is None:
-        return api_response(True, empty)
+def _run(fn):
+    """Execute a report, or a generic error envelope on failure (never leaking internals)."""
+    db = _db()
     try:
         return api_response(True, fn(db))
     except HTTPException:
@@ -59,9 +53,7 @@ def realized_fx(
     firm_id = current_user.get("firm_id")
     start_date = query_day(start_date, "start_date")
     end_date = query_day(end_date, "end_date")
-    return _run(lambda db: fx_reporting_service.realized_fx(db, firm_id, client_id, start_date, end_date),
-                {"period": {"start": start_date, "end": end_date}, "lines": [],
-                 "gain_paise": 0, "loss_paise": 0, "net_paise": 0, "by_currency": []})
+    return _run(lambda db: fx_reporting_service.realized_fx(db, firm_id, client_id, start_date, end_date))
 
 
 @router.get("/unrealized")
@@ -76,8 +68,7 @@ def unrealized_fx(
     assert_client_access(current_user, client_id)
     firm_id = current_user.get("firm_id")
     period_end = query_day(period_end, "period_end")
-    return _run(lambda db: fx_reporting_service.unrealized_fx(db, firm_id, client_id, period_end),
-                {"period_end": period_end, "lines": [], "by_currency": [], "net_paise": 0})
+    return _run(lambda db: fx_reporting_service.unrealized_fx(db, firm_id, client_id, period_end))
 
 
 @router.get("/exposure")
@@ -92,8 +83,7 @@ def currency_exposure(
     assert_client_access(current_user, client_id)
     firm_id = current_user.get("firm_id")
     as_of = query_day(as_of, "as_of")
-    return _run(lambda db: fx_reporting_service.currency_exposure(db, firm_id, client_id, as_of),
-                {"as_of": as_of, "by_currency": []})
+    return _run(lambda db: fx_reporting_service.currency_exposure(db, firm_id, client_id, as_of))
 
 
 @router.get("/rate-audit")
@@ -110,9 +100,7 @@ def exchange_rate_audit(
     firm_id = current_user.get("firm_id")
     start_date = query_day(start_date, "start_date")
     end_date = query_day(end_date, "end_date")
-    return _run(lambda db: fx_reporting_service.exchange_rate_audit(db, firm_id, client_id, start_date, end_date),
-                {"period": {"start": start_date, "end": end_date},
-                 "documents": [], "adjustments": [], "overridden_count": 0})
+    return _run(lambda db: fx_reporting_service.exchange_rate_audit(db, firm_id, client_id, start_date, end_date))
 
 
 @router.get("/open-balances")
@@ -127,5 +115,4 @@ def open_foreign_balances(
     assert_client_access(current_user, client_id)
     firm_id = current_user.get("firm_id")
     as_of = query_day(as_of, "as_of")
-    return _run(lambda db: fx_reporting_service.open_foreign_balances(db, firm_id, client_id, as_of),
-                {"as_of": as_of, "receivables": [], "payables": [], "bank_accounts": []})
+    return _run(lambda db: fx_reporting_service.open_foreign_balances(db, firm_id, client_id, as_of))

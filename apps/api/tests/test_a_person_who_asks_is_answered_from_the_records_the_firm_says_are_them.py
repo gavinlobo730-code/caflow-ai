@@ -26,6 +26,7 @@ def db(monkeypatch):
     d = FakeDB()
     for mod in (svc.db_provider, data_rights_service.db_provider, personal_data_access.db_provider):
         monkeypatch.setattr(mod, "service_db_or_none", lambda: d)
+        monkeypatch.setattr(mod, "service_db", lambda: d)
         monkeypatch.setattr(mod, "privileged_for", lambda _db=None: d)
     monkeypatch.setattr(svc, "effective_client_ids", lambda _u: None)
     d.seed("firms", {"id": FIRM, "name": "Lobo & Co"})

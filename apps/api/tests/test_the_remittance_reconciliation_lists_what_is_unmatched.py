@@ -9,12 +9,14 @@ kept out of the shortlist.
 from __future__ import annotations
 
 import pytest
+from fastapi import HTTPException
 
 import routers.payroll as pay
 from services import statutory_remittance_service as svc
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {"FIRM-B": ["CLI"], FIRM: ["CLI"]}
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "auth",
           "email": "ca@f.test", "role": "Partner"}
 ESI_ACC, PT_ACC, BANK_ACC = "ACC-ESI", "ACC-PT", "ACC-BANK"
@@ -158,16 +160,18 @@ def test_the_endpoint_goes_through_the_scope_helper(monkeypatch):
 
 
 def test_no_remittance_crosses_a_firm_boundary(monkeypatch):
-    """The isolation that does not depend on the authz mode at all: every query
-    behind this endpoint carries .eq("firm_id", ...), which is the primary
-    control because the service-role key bypasses RLS."""
+    """Another firm's caller does not find the client at the door, and the read under it carries .eq("firm_id", ...), which is the
+    primary control because the service-role key bypasses RLS."""
     db = _setup(monkeypatch)
     _remit(db)
     _entry(db, "JE1", "2026-10-15", [(ESI_ACC, 10_500_00, 0), (BANK_ACC, 0, 10_500_00)])
     assert _unmatched(db), "the owning firm sees its own remittance"
 
-    res = pay.remittance_reconciliation("CLI", {**CALLER, "firm_id": "FIRM-B"})
-    assert res["data"]["unmatched"] == []
+    with pytest.raises(HTTPException) as refused:
+        pay.remittance_reconciliation("CLI", {**CALLER, "firm_id": "FIRM-B"})
+    assert refused.value.status_code == 404
+    monkeypatch.setattr(pay, "assert_client_access", lambda *a, **k: None)
+    assert pay.remittance_reconciliation("CLI", {**CALLER, "firm_id": "FIRM-B"})["data"]["unmatched"] == []
 
 
 def test_a_client_with_no_liability_account_reports_no_candidates(monkeypatch):

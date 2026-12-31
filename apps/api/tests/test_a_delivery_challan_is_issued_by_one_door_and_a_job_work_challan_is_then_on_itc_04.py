@@ -389,7 +389,6 @@ USER = {"id": "u1", "firm_id": itc.FIRM, "auth_user_id": "au1", "role": "Partner
 @pytest.fixture
 def served(db, monkeypatch):
     wire_e2e(monkeypatch, db, [route])
-    monkeypatch.setattr(route, "_mock", lambda: False)
     monkeypatch.setattr(route, "_db", lambda: db)
     events = []
     import services.audit_service as audit

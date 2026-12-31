@@ -141,7 +141,7 @@ class FXReportingService:
         """Open foreign BANK balances from posted data (Task 5).
 
         Computed in the database by public.fx_foreign_bank_balances (migration
-        281). The Python below is the fallback and the mock-mode implementation;
+        281). The Python below is the fallback and the in-memory implementation;
         tests/test_fx_reports_sql_parity_pg.py runs every scenario through both
         and asserts they agree, so the two cannot drift.
 
@@ -205,7 +205,7 @@ class FXReportingService:
         audit row's own timestamp when no posted entry matches.
 
         Computed in the database by public.fx_dated_adjustments (migration 281).
-        The Python below is the fallback and the mock-mode implementation, pinned
+        The Python below is the fallback and the in-memory implementation, pinned
         to it by tests/test_fx_reports_sql_parity_pg.py.
 
         WHY IT MOVED. Resolving that date meant _entry_dates, a

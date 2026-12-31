@@ -14,6 +14,8 @@ from fastapi import HTTPException
 from models.banking import MatchingRuleUpdateIn
 from tests.test_bank_charge_gst_posting import PARTNER, rules_db  # noqa: F401  (the fixture)
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+
 
 def _stored(db):
     return db.store["bank_matching_rules"][0]
@@ -87,13 +89,6 @@ def test_an_edit_that_clears_nothing_is_not_judged_again(rules_db):  # noqa: F81
     _stored(db).update(description_pattern=None, suggested_category=None)
     router.update_rule("r1", MatchingRuleUpdateIn(rule_name="Old rule"), current_user=PARTNER)
     assert _stored(db)["rule_name"] == "Old rule"
-
-
-def test_the_mock_mode_branch_clears_too(monkeypatch):
-    import routers.banking as banking_router
-    monkeypatch.setattr(banking_router, "_db", lambda: None)
-    out = banking_router.update_rule("r1", MatchingRuleUpdateIn(suggested_narration=None, txn_type=None), current_user=PARTNER)
-    assert out["data"] == {"id": "r1", "suggested_narration": None}
 
 
 # ── what the independent review found: a condition CHANGED, not cleared, can leave a rule with nothing to fire on ──────────

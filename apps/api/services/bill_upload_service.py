@@ -26,7 +26,6 @@ it was seen in; the second of two presses, or a press beside the server's own ru
 from __future__ import annotations
 
 import logging
-import os
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -41,9 +40,6 @@ if TYPE_CHECKING:
     from core.uploads import AcceptedUpload
 
 _logger = logging.getLogger("caflow.bill_upload")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-_MOCK_ITEMS: list[dict] = []
-
 MAX_FILES = 20
 #: A file whose whole batch has been still this long was dropped by the server. One reading takes well under this.
 STUCK_AFTER = timedelta(minutes=3)
@@ -68,12 +64,6 @@ def _db():
 
 def _insert(firm_id: str, client_id: str, batch_id: str, file_name: str, storage_path: Optional[str], content_type: str,
             status: str, error: Optional[str], uploaded_by: Optional[str]) -> dict:
-    if _USE_MOCK:
-        row: dict = {"id": str(uuid.uuid4()), "firm_id": firm_id, "client_id": client_id, "batch_id": batch_id, "file_name": file_name,
-               "storage_path": storage_path, "content_type": content_type, "status": status, "reading": None, "warnings": [],
-               "error": error, "bill_id": None, "uploaded_by": uploaded_by, "created_at": _now(), "updated_at": _now()}
-        _MOCK_ITEMS.append(row)
-        return dict(row)
     res = _db().table("bill_upload_items").insert({
         "firm_id": firm_id, "client_id": client_id, "batch_id": batch_id, "file_name": file_name,
         "storage_path": storage_path, "content_type": content_type, "status": status, "error": error,
@@ -85,11 +75,6 @@ def _insert(firm_id: str, client_id: str, batch_id: str, file_name: str, storage
 def _set_status(firm_id: str, item_id: str, status: str, error: Optional[str]) -> None:
     """A file's status and its error, nothing else (its reading, warnings and draft stay as they are)."""
     now = _now()
-    if _USE_MOCK:
-        for row in _MOCK_ITEMS:
-            if row["id"] == item_id and row["firm_id"] == firm_id:
-                row.update({"status": status, "error": error, "updated_at": now})
-        return
     _db().table("bill_upload_items").update({
         "status": status, "error": error, "updated_at": now,
     }).eq("id", item_id).eq("firm_id", firm_id).execute()
@@ -99,12 +84,6 @@ def _set_reading(firm_id: str, item_id: str, status: str, reading: dict, warning
                  bill_id: Optional[str] = None) -> None:
     """What a read found: the status it ends in, the reading and its warnings, any error, and the draft it made, if any."""
     now = _now()
-    if _USE_MOCK:
-        for row in _MOCK_ITEMS:
-            if row["id"] == item_id and row["firm_id"] == firm_id:
-                row.update({"status": status, "reading": reading, "warnings": warnings, "error": error, "bill_id": bill_id,
-                            "updated_at": now})
-        return
     _db().table("bill_upload_items").update({
         "status": status, "reading": reading, "warnings": warnings, "error": error, "bill_id": bill_id, "updated_at": now,
     }).eq("id", item_id).eq("firm_id", firm_id).execute()
@@ -114,20 +93,12 @@ def claim(item: dict, *, to: str = "reading", error: Optional[str] = None) -> bo
     """Take the row for one piece of work, or answer False where somebody else has. The row must still be as it was seen: the same
     status, and the same moment of its last change."""
     now = _now()
-    if _USE_MOCK:
-        row = next((r for r in _MOCK_ITEMS if r["id"] == item["id"] and r["firm_id"] == item["firm_id"]), None)
-        if not row or row["status"] != item.get("status") or row["updated_at"] != item.get("updated_at"):
-            return False
-        row.update({"status": to, "error": error, "updated_at": now})
-        return True
     return bool(_db().table("bill_upload_items").update({"status": to, "error": error, "updated_at": now})
                 .eq("id", item["id"]).eq("firm_id", item["firm_id"]).eq("status", item["status"])
                 .eq("updated_at", item["updated_at"]).execute().data)
 
 
 def get_item(firm_id: str, item_id: str) -> Optional[dict]:
-    if _USE_MOCK:
-        return next((dict(r) for r in _MOCK_ITEMS if r["id"] == item_id and r["firm_id"] == firm_id), None)
     rows = (_db().table("bill_upload_items").select(
                 "id, firm_id, client_id, batch_id, file_name, storage_path, content_type, status, reading, warnings, error, "
                 "bill_id, uploaded_by, created_at, updated_at")
@@ -137,15 +108,11 @@ def get_item(firm_id: str, item_id: str) -> Optional[dict]:
 
 def list_items(firm_id: str, client_id: str, limit: int = 100) -> list[dict]:
     """The client's most recent uploaded files, newest first, each saying whether it may be read again."""
-    if _USE_MOCK:
-        rows = sorted((dict(r) for r in _MOCK_ITEMS if r["firm_id"] == firm_id and r["client_id"] == client_id),
-                      key=lambda r: (r["created_at"], r["id"]), reverse=True)[:limit]
-    else:
-        rows = (_db().table("bill_upload_items").select(
-                "id, firm_id, client_id, batch_id, file_name, storage_path, content_type, status, reading, warnings, error, "
-                "bill_id, uploaded_by, created_at, updated_at")
-                .eq("firm_id", firm_id).eq("client_id", client_id)
-                .order("created_at", desc=True).order("id", desc=True).limit(limit).execute().data) or []
+    rows = (_db().table("bill_upload_items").select(
+            "id, firm_id, client_id, batch_id, file_name, storage_path, content_type, status, reading, warnings, error, "
+            "bill_id, uploaded_by, created_at, updated_at")
+            .eq("firm_id", firm_id).eq("client_id", client_id)
+            .order("created_at", desc=True).order("id", desc=True).limit(limit).execute().data) or []
     drafts = _bill_statuses(firm_id, client_id, [r["bill_id"] for r in rows if r.get("bill_id")])
     for row in rows:
         row["may_read_again"] = may_read_again(row, batch=[r for r in rows if r.get("batch_id") == row.get("batch_id")])
@@ -155,7 +122,7 @@ def list_items(firm_id: str, client_id: str, limit: int = 100) -> list[dict]:
 
 def _bill_statuses(firm_id: str, client_id: str, bill_ids: list[str]) -> dict[str, str]:
     """{bill id: its status now} for the drafts these files made; a deleted one is absent."""
-    if _USE_MOCK or not bill_ids:
+    if not bill_ids:
         return {}
     from core.db_paging import fetch_all_in
     db = _db()
@@ -193,17 +160,12 @@ def may_read_again(row: dict, now: Optional[datetime] = None, batch: Optional[li
 
 def batch_of(item: dict) -> list[dict]:
     """The files uploaded together with this one, as far as telling whether the batch is still being read needs them."""
-    if _USE_MOCK:
-        return [dict(r) for r in _MOCK_ITEMS if r["batch_id"] == item["batch_id"] and r["firm_id"] == item["firm_id"]]
     return (_db().table("bill_upload_items").select("id, updated_at, created_at").eq("firm_id", item["firm_id"])
             .eq("batch_id", item["batch_id"]).limit(MAX_FILES).execute().data) or []
 
 
 def waiting_counts(firm_id: str, client_id: str) -> dict[str, int]:
     """How many uploaded bills of this client wait for a person, and for what, counted by the database over every upload."""
-    if _USE_MOCK:
-        mine = [r["status"] for r in _MOCK_ITEMS if r["firm_id"] == firm_id and r["client_id"] == client_id]
-        return {"drafts": mine.count("drafted"), **{s: mine.count(s) for s in _NEEDS_A_PERSON}}
     db = _db()
     drafts = (db.table("bill_upload_items").select("id, purchase_bills!inner(status, deleted_at)", count="exact")
               .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "drafted").eq("purchase_bills.status", "draft")
@@ -230,8 +192,7 @@ def queue(current_user: dict, client_id: str, accepted: list[tuple[str, Accepted
             rows.append(_insert(firm_id, client_id, batch_id, name[:255] or "upload", None, "", "failed", upload,
                                 current_user.get("id")))
             continue
-        path = _upload_bill_document(upload.content, upload.content_type, name, firm_id, client_id) if not _USE_MOCK else \
-            f"{firm_id}/{client_id}/purchase_bill/mock_{uuid.uuid4()}"
+        path = _upload_bill_document(upload.content, upload.content_type, name, firm_id, client_id)
         if not path:
             rows.append(_insert(firm_id, client_id, batch_id, name[:255] or "upload", None, upload.content_type, "failed",
                                 "The file could not be stored, so it was not read. Upload it again.", current_user.get("id")))
@@ -263,7 +224,7 @@ def near_duplicates(firm_id: str, client_id: str, bill: dict) -> list[str]:
     """Other bills of the same supplier with the same number, or with the same total within NEAR_DUPLICATE_DAYS, as sentences. A
     cancelled bill is not one already entered, and a total nobody read (nil) is near none."""
     vendor_id = bill.get("vendor_id")
-    if not vendor_id or _USE_MOCK:
+    if not vendor_id:
         return []
     from core.db_paging import fetch_all
     db = _db()
@@ -314,8 +275,6 @@ def _make_draft(current_user: dict, item: dict, extracted: dict, vendor_id: Opti
 
 def _supplier_of(firm_id: str, client_id: str, extracted: dict) -> Optional[str]:
     """The client's vendor the draft door would match this reading to, or None. The door's own rule, asked before it."""
-    if _USE_MOCK:
-        return None
     from core import db_provider
     return _bill_door()._match_extracted_vendor(db_provider.request_db(), firm_id, client_id, extracted)
 
@@ -359,7 +318,7 @@ def read_one(current_user: dict, item: dict, content: Optional[bytes] = None) ->
     firm_id = current_user["firm_id"]
     try:
         if content is None:
-            if _USE_MOCK or not item.get("storage_path"):
+            if not item.get("storage_path"):
                 raise LookupError("no stored file")
             from core.storage_door import storage_folder
             content = storage_folder(_BUCKET, firm_id, item["client_id"]).download(item["storage_path"])

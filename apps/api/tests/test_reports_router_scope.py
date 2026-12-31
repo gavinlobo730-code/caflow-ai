@@ -45,7 +45,6 @@ def test_a_named_client_is_checked_before_any_query(monkeypatch):
     order = []
     monkeypatch.setattr(reports, "assert_client_access",
                         lambda u, c: order.append(("check", c)))
-    monkeypatch.setattr(reports, "get_supabase", lambda: object())
     monkeypatch.setattr(reports.svc, "list_transactions",
                         lambda *a, **k: order.append(("query", k.get("client_ids"))) or [])
 
@@ -61,7 +60,6 @@ def test_omitting_the_client_narrows_to_the_callers_assignments(monkeypatch):
     not firm-wide — it means every client they are assigned to."""
     seen = {}
     monkeypatch.setattr(reports, "effective_client_ids", lambda u: {"c2", "c1"})
-    monkeypatch.setattr(reports, "get_supabase", lambda: object())
     monkeypatch.setattr(reports.svc, "list_transactions",
                         lambda *a, **k: seen.update(k) or [])
 
@@ -79,7 +77,6 @@ def test_a_firmwide_role_passes_no_client_filter(monkeypatch):
     correctly reads as "scoped to nothing" and would blank a Partner's report."""
     seen = {}
     monkeypatch.setattr(reports, "effective_client_ids", lambda u: None)
-    monkeypatch.setattr(reports, "get_supabase", lambda: object())
     monkeypatch.setattr(reports.svc, "list_transactions",
                         lambda *a, **k: seen.update(k) or [])
 
@@ -108,7 +105,6 @@ def test_a_malformed_month_is_refused(bad, monkeypatch):
 def test_a_wellformed_month_is_accepted(monkeypatch):
     """The control: the validation above must not reject a legitimate month."""
     monkeypatch.setattr(reports, "assert_client_access", lambda u, c: None)
-    monkeypatch.setattr(reports, "get_supabase", lambda: object())
     monkeypatch.setattr(reports.svc, "gst_summary", lambda *a, **k: {"period": "2026-04"})
 
     body = reports.gst_summary(client_id="c1", month="2026-04",
@@ -124,7 +120,7 @@ def test_the_pl_party_totals_route_has_the_feeds_guard_and_scope(monkeypatch):
     order = []
     sentinel = object()
     monkeypatch.setattr(reports, "assert_client_access", lambda u, c: order.append(("check", c)))
-    monkeypatch.setattr(reports, "get_service_supabase", lambda: sentinel)
+    monkeypatch.setattr(reports.db_provider, "service_db", lambda: sentinel)
     monkeypatch.setattr(reports.svc, "party_totals",
                         lambda db, firm, **k: order.append(("sum", db is sentinel, firm, k)) or {"revenue": []})
     body = reports.report_party_totals(client_id="c1", date_from="2026-04-01", date_to="2026-04-30",
@@ -137,7 +133,7 @@ def test_the_pl_party_totals_route_has_the_feeds_guard_and_scope(monkeypatch):
 def test_the_pl_party_totals_route_narrows_to_the_callers_clients(monkeypatch):
     seen = {}
     monkeypatch.setattr(reports, "effective_client_ids", lambda u: {"c2", "c1"})
-    monkeypatch.setattr(reports, "get_service_supabase", lambda: object())
+    monkeypatch.setattr(reports.db_provider, "service_db", lambda: object())
     monkeypatch.setattr(reports.svc, "party_totals", lambda db, firm, **k: seen.update(k) or {})
     reports.report_party_totals(client_id=None, date_from=None, date_to=None,
                                 current_user={"id": "u1", "firm_id": "f1", "role": "Executive"})

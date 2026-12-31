@@ -1,8 +1,6 @@
 """
 Base repository pattern.
-In production: all methods hit the database.
-Currently: delegate to in-memory mock data for development.
-The interface is identical either way — swap the implementation, not the callers.
+Every method reads or writes the database.
 """
 from typing import Any, Generic, Optional, TypeVar
 from datetime import datetime, timezone

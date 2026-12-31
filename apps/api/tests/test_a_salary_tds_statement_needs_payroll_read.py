@@ -28,6 +28,9 @@ from core.auth import get_current_user
 from main import app
 from services import tds_return_service
 
+ITS_CLIENTS = {"FIRM-A": ["CLI"]}
+ITS_MEMBERS = {"FIRM-A": ["Partner-1", "Manager-1", "Executive-1", "Reviewer-1"]}
+
 FIRM = "FIRM-A"
 CLIENT = "CLI"
 BODY = {"client_id": CLIENT, "financial_year": "2025-26", "quarter": "Q2"}
@@ -43,7 +46,6 @@ def built(monkeypatch):
     monkeypatch.setattr(rt, "_deductor_for",
                         lambda *a, **k: SimpleNamespace(tan="T", name="N", pan="P", address="A"))
     monkeypatch.setattr(rt, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     return calls
 
 

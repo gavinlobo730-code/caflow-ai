@@ -20,6 +20,7 @@ from domain.party_duplicates import (
     normalise_party_name,
     possible_duplicates,
 )
+from tests import stores
 
 
 def _rows(*names: str) -> list[dict]:
@@ -140,17 +141,18 @@ def test_both_create_doors_report_and_neither_refuses():
     """A validator on one door only is one PATCH from being none, and these
     two create paths have mirrored each other since they were written."""
     import uuid as _uuid
-    from routers.vendors import create_vendor, MOCK_VENDORS
-    from routers.customers import create_customer, MOCK_CUSTOMERS
+    from routers.vendors import create_vendor
+    from routers.customers import create_customer
     from models.parties import VendorIn, CustomerIn
 
     client_id, firm_id = str(_uuid.uuid4()), "firm-dup"
+    stores.CURRENT.seed("clients", {"id": client_id, "firm_id": firm_id, "client_name": "Theirs", "is_active": True, "is_internal": False, "deleted_at": None})
     user = {"id": "u1", "firm_id": firm_id, "role": "Partner",
             "auth_user_id": "a1", "email": "p@example.com"}
 
     for door, model, store, key in (
-        (create_vendor, VendorIn, MOCK_VENDORS, "vendor"),
-        (create_customer, CustomerIn, MOCK_CUSTOMERS, "customer"),
+        (create_vendor, VendorIn, stores.VENDORS, "vendor"),
+        (create_customer, CustomerIn, stores.CUSTOMERS, "customer"),
     ):
         first = door(model(client_id=client_id, name="Sharma Traders"), current_user=user)
         assert first["success"] and first["data"]["possible_duplicates"] == [], key

@@ -157,16 +157,6 @@ def _invoice_treatment(firm_id: str, client_id: str, sales_invoice_id: Optional[
         )
 
     try:
-        from routers.sales_invoices import _USE_MOCK as _SALES_MOCK, MOCK_SALES_INVOICES
-        if _SALES_MOCK:
-            inv = next(
-                (i for i in MOCK_SALES_INVOICES
-                 if i.get("id") == sales_invoice_id
-                 and i.get("firm_id") == firm_id
-                 and i.get("client_id") == client_id),
-                None,
-            )
-            return _of(inv) if inv else None
 
         from core.supabase_client import get_supabase
         rows = (
@@ -202,14 +192,12 @@ def create_record(
     # THE INVOICE MUST BE THIS CLIENT'S (POST-A-337). `_invoice_treatment` answers None for an invoice it cannot find under the client,
     # on purpose (an unreadable invoice must not stop a record being prepared), so a foreign invoice id passed straight through: the
     # record was stored against it, and the 409 below named another client's live record. Asked once, before anything else, in the words
-    # a missing invoice gets. Mock mode has no table to ask.
+    # a missing invoice gets.
     if req.sales_invoice_id:
-        from routers.sales_invoices import _USE_MOCK as _SALES_MOCK
-        if not _SALES_MOCK:
-            from core.supabase_client import get_supabase
-            from services import named_row_ownership
-            named_row_ownership.sales_invoice_is_the_clients(
-                get_supabase(), current_user["firm_id"], req.client_id, req.sales_invoice_id)
+        from core.supabase_client import get_supabase
+        from services import named_row_ownership
+        named_row_ownership.sales_invoice_is_the_clients(
+            get_supabase(), current_user["firm_id"], req.client_id, req.sales_invoice_id)
     # ONE SUPPLY CANNOT BE DECLARED TWO WAYS (SALES-19). The invoice already
     # settles its own treatment through `supply_type` + `invoice_type` — the
     # fields GSTR-1 is built from — and this endpoint used to store whatever the
@@ -394,10 +382,8 @@ class ImportIrnsRequest(BaseModel):
 
 
 def _import_db():
-    from core.db_provider import request_db_or_none
-    db = request_db_or_none()
-    if db is None:
-        raise HTTPException(503, detail="The books cannot be read here, so an IRN cannot be matched to its document.")
+    from core.db_provider import request_db
+    db = request_db()
     return db
 
 
@@ -517,16 +503,10 @@ def invoices_that_owe_an_irn_and_have_none(
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
-    import os
     firm_id = current_user["firm_id"]
     if client_id:
         assert_client_access(current_user, client_id)
     scope = effective_client_ids(current_user)
-    if not os.environ.get("SUPABASE_URL"):
-        # No database to read: an empty answer that says so, never a made-up one.
-        return api_response(True, {"invoices": [], "counts": {"total": 0},
-                                   "clients_not_assessed": [], "caveats": [],
-                                   "scope": "client" if client_id else "firm"})
     try:
         from core.supabase_client import get_supabase
         from services import irn_worklist_service

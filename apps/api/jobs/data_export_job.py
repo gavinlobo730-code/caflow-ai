@@ -37,8 +37,6 @@ def claim_next(db) -> Optional[dict]:
 def run_next(db=None) -> Optional[str]:
     """Build the oldest queued export, if there is one. Returns its id, or None when nothing was queued. Never raises."""
     db = db or svc._prod_db()
-    if db is None:
-        return None
     try:
         job = claim_next(db)
     except Exception:  # noqa: BLE001 - a queue that cannot be read now is read again on the next tick
@@ -66,8 +64,6 @@ def start_soon() -> None:
 def tick(db=None) -> dict:
     """The minute tick: mark a job a vanished server left running as failed, remove files whose seven days are up, build what is queued."""
     db = db or svc._prod_db()
-    if db is None:
-        return {"abandoned": 0, "expired": 0}
     now = _now()
     abandoned = expired = 0
     for r in (db.table("data_export_jobs").select("id, firm_id, started_at").eq("status", "running").limit(50).execute().data or []):

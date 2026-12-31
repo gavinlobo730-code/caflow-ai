@@ -16,6 +16,7 @@ from services import ind_as_service as svc
 from tests._schema_checked_db import SchemaCheckedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 YEAR, BEFORE = ("2026-04-01", "2027-03-31"), ("2025-04-01", "2026-03-31")
 ACCOUNTS = [("a-bank", "HDFC Current Account", "cash_and_bank", 7_00_000_00), ("a-loan", "Loans & Advances", "short_term_loans_and_advances", 1_00_000_00),
             ("a-cap", "Equity Share Capital", "share_capital", 5_00_000_00), ("a-ap", "Trade Payables", "trade_payables", 1_00_000_00),
@@ -50,6 +51,7 @@ def books(monkeypatch):
         "chart_of_accounts": [{"id": a, "firm_id": FIRM, "client_id": CLIENT, "account_code": a, "account_name": name, "account_subtype": "",
                                "ind_as_line": None} for a, name, _, _ in ACCOUNTS]})
     monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(svc.db_provider, "service_db", lambda: db)
     monkeypatch.setattr("services.year_end_financial_service.generate_financial_statements",
                         lambda _db, _client, _firm, start, end, **_k: _statements(start, end, nil=start < BEFORE[0]))
     monkeypatch.setattr("services.trade_payables_split_service.on_schedule_iii", lambda doc, *_a: doc)
@@ -242,12 +244,6 @@ def test_the_year_end_carries_division_ii_beside_its_own_figures(books):
 def test_every_other_year_end_is_unchanged(books, recorded):
     books(*recorded)
     assert "division_ii" not in svc.on_year_end(_statements(*YEAR), FIRM, CLIENT)
-
-
-def test_with_no_database_the_year_end_is_left_as_it_was(monkeypatch):
-    monkeypatch.setattr(svc.db_provider, "service_db_or_none", lambda: None)
-    own = _statements(*YEAR)
-    assert svc.on_year_end(own, FIRM, CLIENT) is own
 
 
 def _printed(statements: dict) -> str:

@@ -195,6 +195,7 @@ def test_service_unknown_source_raises_ratenotfound():
 class _FakeDB:
     def __init__(self, tables): self._tables = tables
     def table(self, name): return SharedDB.over(self._tables).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self._tables).rpc(fn, params)
 
 
 def test_manual_provider_reads_stored_rate():

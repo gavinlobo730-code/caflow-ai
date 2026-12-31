@@ -17,7 +17,6 @@ reach those screens.
 
 Nothing here transmits anything to any portal.
 """
-import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -68,10 +67,6 @@ class RegistrationIn(BaseModel):
 class CloseRegistrationIn(BaseModel):
     client_id: str
     effective_to: IsoDate
-
-
-def _mock_enabled() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 @router.get("/kinds")
@@ -132,8 +127,6 @@ def list_registrations(
 ):
     """Every GSTIN this client holds, primary first."""
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, [])
     from core.supabase_client import get_supabase
     return api_response(True, svc.listing(
         get_supabase(), current_user.get("firm_id"), client_id))
@@ -145,8 +138,6 @@ def add_registration(
     current_user: dict = Depends(rbac("client", "write")),
 ):
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-registration", **data.model_dump()})
     # THE SERVICE ROLE, for all three writes (add, close, withdraw). Under
     # USE_USER_JWT the request runs as `authenticated`, which holds only SELECT
     # on client_gst_registrations and whose one permissive policy is a SELECT —
@@ -186,9 +177,6 @@ def close_registration(
     still owed, and the rows already prepared are keyed on its GSTIN.
     """
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": registration_id,
-                                   "effective_to": data.effective_to})
     # The service role — see add_registration. And the CLIENT the caller was
     # just authorised for travels into the update: under the service role the
     # row is found by id and firm alone otherwise, so an Executive assigned to
@@ -216,8 +204,6 @@ def withdraw_registration(
     """Remove a registration recorded in error. Refused once a return has been
     prepared under it — a registration that ENDED is closed, not withdrawn."""
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": registration_id, "deleted": True})
     # The service role and the asserted client, for close_registration's
     # reasons.
     from core.supabase_client import get_service_supabase
@@ -269,12 +255,6 @@ def list_turnover(
     assert_client_access(current_user, client_id)
     from core.ist_clock import ist_today
     governing_fy = hsn_digits.governing_financial_year(ist_today().isoformat())
-    if _mock_enabled():
-        return api_response(True, {
-            "years": [], "governing_financial_year": governing_fy,
-            "governing_turnover_paise": None,
-            "note": hsn_digits.TURNOVER_NOT_RECORDED,
-        })
     from core.supabase_client import get_supabase
     db = get_supabase()
     firm_id = current_user.get("firm_id")
@@ -303,8 +283,6 @@ def record_turnover(
     assert_client_access(current_user, data.client_id)
     if data.aggregate_turnover_paise < 0:
         raise HTTPException(status_code=422, detail="Aggregate turnover cannot be negative.")
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-turnover", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services.audit_service import log_event
     row = turnover_svc.record(

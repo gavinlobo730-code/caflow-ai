@@ -108,7 +108,7 @@ def members_from_ecr(ecr) -> tuple[seq.FiledMember, ...]:
 
 def read_filings(db, *, firm_id: str, client_id: str) -> list[seq.RecordedFiling]:
     """Every live filing recorded for a client, as the domain's own type."""
-    if not db or not client_id:
+    if not client_id:
         return []
     rows = (privileged_for(db).table("epfo_ecr_filings")
             .select("wage_month, return_type, status, members, declared_kind")
@@ -131,7 +131,7 @@ def settled_filing_for_month(db, *, firm_id: str, client_id: str, wage_month: st
     the approval has to stay on the screen until it is. (The hand-off used to build this by calling `.get` on the dataclasses
     `read_filings` returns, which raised the moment any filing was recorded for the client, so its panel could never show one.)
     """
-    if not db or not client_id or not seq.is_month(wage_month):
+    if not client_id or not seq.is_month(wage_month):
         return None
     rows = (privileged_for(db).table("epfo_ecr_filings")
             .select("id, wage_month, return_type, status, return_file_id, trrn, submitted_on, approved_on")
@@ -151,7 +151,7 @@ def finalised_months(db, *, firm_id: str, client_id: str) -> list[str]:
     and callers surface that rather than presenting an empty list as "nothing
     owing" — see Sequence.note.
     """
-    if not db or not client_id:
+    if not client_id:
         return []
     rows = (privileged_for(db).table("payroll_runs").select("month, status")
             .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -173,7 +173,7 @@ def latest_unreleased_month(db, *, firm_id: str, client_id: str) -> Optional[str
     apart; it names no return type and decides nothing about EPFO's sequence,
     which stays exactly `finalised_months`'s question.
     """
-    if not db or not client_id:
+    if not client_id:
         return None
     rows = (privileged_for(db).table("payroll_runs").select("month, status")
             .eq("firm_id", firm_id).eq("client_id", client_id)

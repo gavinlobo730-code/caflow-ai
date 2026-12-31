@@ -8,7 +8,6 @@ All monetary amounts in integer paise — never float.
 """
 from __future__ import annotations
 
-import os
 import uuid
 import logging
 from dataclasses import dataclass
@@ -53,16 +52,6 @@ from domain.money_sentence import rupee_text
 
 router = APIRouter(prefix="/api/tds-workspace", tags=["tds_workspace"])
 _logger = logging.getLogger("caflow.tds_workspace")
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# ── Mock stores ───────────────────────────────────────────────────────────────
-_MOCK_CHALLANS: dict[str, dict] = {}
-_MOCK_RETURNS: dict[str, dict] = {}
-_MOCK_CERTIFICATES: dict[str, dict] = {}
-_MOCK_LOWER_DEDUCTION: dict[str, dict] = {}
-_MOCK_FORM26AS: dict[str, dict] = {}
-_MOCK_DEDUCTIONS: dict[str, dict] = {}
 
 
 # ── Client-assignment scope (M2) ──────────────────────────────────────────────
@@ -109,8 +98,6 @@ def _bank_proposals_may_have_changed(firm_id: str, client_id: str) -> None:
     a debit equal to a recorded, untied challan is offered as its payment). Marks the open lines stale so the next look at the queue
     re-proposes them in chunks. BEST EFFORT and never a failure of the route that called it: the register change has already happened
     and a proposal is an offer, so a failed mark only leaves a stale offer until the next redraft."""
-    if _USE_MOCK:
-        return
     try:
         from core.supabase_client import get_supabase
         from services import bank_draft_staleness
@@ -205,8 +192,8 @@ def _tds_quarter_end(quarter: str, fy: str) -> str:
     tds_returns.quarter_end is DATE NOT NULL with no default (migration 037).
     create_return never wrote it, so the insert raised on every real database
     and the handler's `except Exception` turned that into an HTTP 200 carrying
-    {success: false} that the screen did not inspect (TDS-03). Mock mode never
-    saw it: a dict store has no NOT NULL.
+    {success: false} that the screen did not inspect (TDS-03). A store of dicts never
+    saw it: it has no NOT NULL.
 
     Same quarter_dates call the due date uses, and the same Q1 fallback, so an
     unrecognised quarter cannot give a row whose end and due date describe
@@ -626,19 +613,14 @@ def tds_dashboard(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            challans = [c for c in _MOCK_CHALLANS.values() if c["client_id"] == client_id]
-            returns = [r for r in _MOCK_RETURNS.values() if r["client_id"] == client_id]
-            certs = [c for c in _MOCK_CERTIFICATES.values() if c["client_id"] == client_id]
-        else:
-            from core.supabase_client import get_supabase
-            sb = get_supabase()
-            challans = fetch_all(lambda: sb.table("tds_challans").select("id, total_paise")
-                                 .eq("firm_id", firm_id).eq("client_id", client_id), label="tds.dashboard.challans")
-            returns = fetch_all(lambda: sb.table("tds_returns").select("id")
-                                .eq("firm_id", firm_id).eq("client_id", client_id), label="tds.dashboard.returns")
-            certs = fetch_all(lambda: sb.table("tds_certificates").select("id")
-                              .eq("firm_id", firm_id).eq("client_id", client_id), label="tds.dashboard.certificates")
+        from core.supabase_client import get_supabase
+        sb = get_supabase()
+        challans = fetch_all(lambda: sb.table("tds_challans").select("id, total_paise")
+                             .eq("firm_id", firm_id).eq("client_id", client_id), label="tds.dashboard.challans")
+        returns = fetch_all(lambda: sb.table("tds_returns").select("id")
+                            .eq("firm_id", firm_id).eq("client_id", client_id), label="tds.dashboard.returns")
+        certs = fetch_all(lambda: sb.table("tds_certificates").select("id")
+                          .eq("firm_id", firm_id).eq("client_id", client_id), label="tds.dashboard.certificates")
 
         # tds_challans has no amount_paise column (migration 037) — total_paise is the real grand-total column.
         challan_figures = screen_counts.challan_totals(challans)
@@ -673,22 +655,18 @@ def list_deductions(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            out = lists.deductions_in_memory([d for d in _MOCK_DEDUCTIONS.values() if d["client_id"] == client_id],
-                                             quarter=quarter, limit=limit, offset=offset, financial_year=financial_year)
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            out = lists.deductions(db, firm_id, client_id, quarter=quarter, limit=limit, offset=offset,
-                                   financial_year=financial_year)
-            # POST-A-409: a row whose payment was reversed, or whose bill left the books, after a sync that failed is named so the screen can offer to remove
-            # it. A read that fails is said (`left_behind_checked` false), not taken for "none were left behind".
-            try:
-                _mark_left_behind(db, firm_id, client_id, out["deductions"])
-                out["left_behind_checked"] = True
-            except Exception as exc:                                  # noqa: BLE001
-                _logger.warning("tds.register.left_behind_unread: %s", exc)
-                out["left_behind_checked"] = False
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        out = lists.deductions(db, firm_id, client_id, quarter=quarter, limit=limit, offset=offset,
+                               financial_year=financial_year)
+        # POST-A-409: a row whose payment was reversed, or whose bill left the books, after a sync that failed is named so the screen can offer to remove
+        # it. A read that fails is said (`left_behind_checked` false), not taken for "none were left behind".
+        try:
+            _mark_left_behind(db, firm_id, client_id, out["deductions"])
+            out["left_behind_checked"] = True
+        except Exception as exc:                                  # noqa: BLE001
+            _logger.warning("tds.register.left_behind_unread: %s", exc)
+            out["left_behind_checked"] = False
         return api_response(True, out)
     except HTTPException:
         raise
@@ -809,8 +787,6 @@ def _supplier_of_the_deduction(db, firm_id: str, client_id: str, body: dict) -> 
     PAN). Two such suppliers is normal (a supplier registered in two states has a record per GSTIN), so neither is chosen and the sentence
     asks for the pick; a PAN held only by a supplier marked inactive, or only by a non-resident one, is said as such. With no database (mock
     mode) there is no supplier to read, and nothing is said."""
-    if db is None:
-        return None, None
     vendor_id = (body.get("vendor_id") or "").strip() if isinstance(body.get("vendor_id"), str) else body.get("vendor_id")
     if vendor_id:
         got = (db.table("vendors").select("*").eq("id", str(vendor_id)).eq("firm_id", firm_id).eq("client_id", client_id)
@@ -993,7 +969,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     period = "month" if is_monthly(section, fy) else "year"
     rates_confirmed = resident_rates_are_verified(fy)
     section_rule = tds_rates_for(fy).sections.get(section)
-    register_asked = bool(not _USE_MOCK and db is not None and firm_id and client_id and section)
+    register_asked = bool(firm_id and client_id and section)
     gaps: list[str] = []
 
     if supplier is not None:
@@ -1197,11 +1173,6 @@ def create_deduction(
     firm_id = current_user["firm_id"]
     payload = body.model_dump()
     try:
-        if _USE_MOCK:
-            resolved = _resolve_manual_deduction(None, firm_id, body.client_id, payload, current_user=current_user)
-            rec = {"id": str(uuid.uuid4()), **resolved["row"]}
-            _MOCK_DEDUCTIONS[rec["id"]] = rec
-            return api_response(True, {**rec, "explain": resolved["explain"]})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1271,9 +1242,8 @@ def preview_deduction(
     assert_client_access(current_user, body.client_id)
     firm_id = current_user["firm_id"]
     db = None
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
+    from core.supabase_client import get_supabase
+    db = get_supabase()
     resolved = _resolve_manual_deduction(db, firm_id, body.client_id, body.model_dump(), current_user=current_user)
     return api_response(True, {
         # Everything the CA needs to see BEFORE committing, and nothing stored.
@@ -1323,15 +1293,6 @@ def update_deduction(
     # A field left out, or sent as null, is not changed (this door cannot clear one: patch_handlers_that_cannot_clear.txt).
     sent = body.model_dump(exclude_none=True)
     try:
-        if _USE_MOCK:
-            rec = _visible_or_none(current_user, _MOCK_DEDUCTIONS.get(deduction_id))
-            if rec is None:
-                raise HTTPException(status_code=404, detail="Not found")
-            merged = _correction_of(rec, sent)
-            resolved = _resolve_manual_deduction(None, firm_id, rec["client_id"], merged,
-                                                 exclude_id=deduction_id, current_user=current_user)
-            rec.update(resolved["row"])
-            return api_response(True, {**rec, "explain": resolved["explain"]})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1399,12 +1360,6 @@ def delete_deduction(
     """
     firm_id = current_user["firm_id"]
     try:
-        if _USE_MOCK:
-            rec = _visible_or_none(current_user, _MOCK_DEDUCTIONS.get(deduction_id))
-            if rec is None:
-                raise HTTPException(status_code=404, detail="Not found")
-            _MOCK_DEDUCTIONS.pop(deduction_id, None)
-            return api_response(True, {"deleted": deduction_id})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -1485,19 +1440,10 @@ def deposit_due(
         from services import tds_deposit_worksheet_service as worksheet
         window = worksheet.month_window(year, mon)
         from core.supabase_client import get_supabase
-        if _USE_MOCK:
-            fy, quarter = window["fy"], window["quarter"]
-            quarter_rows = [d for d in _MOCK_DEDUCTIONS.values()
-                            if d.get("client_id") == client_id
-                            and window["quarter_start"] <= str(d.get("transaction_date") or "")[:10]
-                            <= window["month_end"].isoformat()]
-            challans = [c for c in _MOCK_CHALLANS.values() if c.get("client_id") == client_id
-                        and c.get("financial_year") == fy and c.get("quarter") == quarter]
-        else:
-            quarter_rows, challans = worksheet.read_register(get_supabase(), firm_id, client_id, window)
-        entity = None if _USE_MOCK else worksheet.entity_type_for(get_supabase(), firm_id, client_id, quarter_rows)
+        quarter_rows, challans = worksheet.read_register(get_supabase(), firm_id, client_id, window)
+        entity = worksheet.entity_type_for(get_supabase(), firm_id, client_id, quarter_rows)
         sheet, _mapping, _rows = worksheet.build_sheet(year, mon, window, quarter_rows, challans, entity_type=entity)
-        note = None if _USE_MOCK else worksheet.old_books_note(get_supabase(), firm_id, client_id, window)
+        note = worksheet.old_books_note(get_supabase(), firm_id, client_id, window)
         return api_response(True, {"client_id": client_id, **sheet.as_dict(), "old_books_note": note})
     except HTTPException:
         raise
@@ -1517,12 +1463,6 @@ def deposit_state(
     try:
         firm_id = current_user["firm_id"]
         from services import tds_deposit_state_service as state
-        if _USE_MOCK:
-            from domain.tds import undeposited
-            deductions = [d for d in _MOCK_DEDUCTIONS.values() if d.get("client_id") == client_id]
-            challans = [c for c in _MOCK_CHALLANS.values() if c.get("client_id") == client_id]
-            got = undeposited.position(deductions, challans, client_ids=[client_id])
-            return api_response(True, state.assemble(client_id, deductions, challans, (got[0], got[1])))
         from core.supabase_client import get_supabase
         return api_response(True, state.read(get_supabase(), firm_id, client_id))
     except HTTPException:
@@ -1547,14 +1487,10 @@ def list_challans(
     to_date = query_day(to_date, "to_date")
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            out = lists.challans_in_memory([c for c in _MOCK_CHALLANS.values() if c["client_id"] == client_id],
-                                           from_date=from_date, to_date=to_date, limit=limit, offset=offset)
-        else:
-            from core.supabase_client import get_supabase
-            # tds_challans has no challan_date column (migration 037) — payment_date is the real date column.
-            out = lists.challans(get_supabase(), firm_id, client_id, from_date=from_date, to_date=to_date,
-                                 limit=limit, offset=offset)
+        from core.supabase_client import get_supabase
+        # tds_challans has no challan_date column (migration 037) — payment_date is the real date column.
+        out = lists.challans(get_supabase(), firm_id, client_id, from_date=from_date, to_date=to_date,
+                             limit=limit, offset=offset)
         return api_response(True, out)
     except HTTPException:
         raise
@@ -1580,12 +1516,8 @@ def list_unlinked_challans(
     try:
         firm_id = current_user["firm_id"]
         scope = effective_client_ids(current_user)
-        if _USE_MOCK:
-            out = lists.unlinked_challans_in_memory(list(_MOCK_CHALLANS.values()), client_ids=scope, client_id=client_id,
-                                                    limit=limit, offset=offset)
-        else:
-            from core.supabase_client import get_supabase
-            out = lists.unlinked_challans(get_supabase(), firm_id, client_ids=scope, client_id=client_id, limit=limit, offset=offset)
+        from core.supabase_client import get_supabase
+        out = lists.unlinked_challans(get_supabase(), firm_id, client_ids=scope, client_id=client_id, limit=limit, offset=offset)
         return api_response(True, out)
     except HTTPException:
         raise
@@ -1596,9 +1528,7 @@ def list_unlinked_challans(
 def _close_the_deposit_obligations(current_user: dict, challan: dict) -> list[dict]:
     """Close the monthly deposit obligations the challan just recorded paid in full, and say what became of each month it paid
     in. NEVER FAILS THE RECORDING: the challan is stored. Whatever stops an obligation closing comes back in the answer for the
-    screen to show and goes to the error reporter. In-memory mock mode has no calendar and answers nothing."""
-    if _USE_MOCK:
-        return []
+    screen to show and goes to the error reporter."""
     from core.observability import capture_soft_failure
     from core.supabase_client import get_supabase
     from services import tds_deposit_closes_obligation as closes
@@ -1684,12 +1614,9 @@ def create_challan(
         if body.deduction_month:
             record["deduction_month"] = body.deduction_month
 
-        if _USE_MOCK:
-            _MOCK_CHALLANS[record["id"]] = record
-        else:
-            from core.supabase_client import get_supabase
-            # The privileged client writes (POST-A-443); `record` names the firm and the client the route asked for.
-            privileged_for(get_supabase()).table("tds_challans").insert(record).execute()
+        from core.supabase_client import get_supabase
+        # The privileged client writes (POST-A-443); `record` names the firm and the client the route asked for.
+        privileged_for(get_supabase()).table("tds_challans").insert(record).execute()
 
         log_event(firm_id, "tds_challan", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -1730,29 +1657,19 @@ def retract_challan(
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: this edits the practice's own register and transmits nothing."""
     firm_id = current_user["firm_id"]
     try:
-        if _USE_MOCK:
-            rec = _visible_or_none(current_user, _MOCK_CHALLANS.get(challan_id))
-        else:
-            from core.supabase_client import get_supabase
-            rows = (get_supabase().table("tds_challans").select("*")
-                    .eq("id", challan_id).eq("firm_id", firm_id).limit(1).execute().data) or []
-            rec = _visible_or_none(current_user, rows[0] if rows else None)
+        from core.supabase_client import get_supabase
+        rows = (get_supabase().table("tds_challans").select("*")
+                .eq("id", challan_id).eq("firm_id", firm_id).limit(1).execute().data) or []
+        rec = _visible_or_none(current_user, rows[0] if rows else None)
         if rec is None:
             raise HTTPException(status_code=404, detail="Not found")
         challan_retraction.clean_reason(body.reason)               # a refusal in words before anything else is touched
         # The same lock that stops a challan being recorded in a closed year stops one being taken out of it.
         period_validation_service.validate_posting_date(firm_id or "", str(rec.get("payment_date") or "")[:10])
-        if _USE_MOCK:
-            # In-memory mock mode has no audit log and no calendar: the row goes and the answer carries no calendar sentence.
-            _MOCK_CHALLANS.pop(challan_id, None)
-            answer = {"retracted": challan_id, "challan_no": rec.get("challan_no"), "payment_date": rec.get("payment_date"),
-                      "total_paise": rec.get("total_paise"), "reopened_obligation_ids": [], "calendar_note": None,
-                      "statement_note": None}
-        else:
-            from core.supabase_client import get_supabase
-            answer = challan_retraction.retract(get_supabase(), firm_id=firm_id, client_id=rec["client_id"], challan=rec,
-                                                reason=body.reason, actor=current_user,
-                                                may_reopen=can_user(current_user, "compliance", "approve"))
+        from core.supabase_client import get_supabase
+        answer = challan_retraction.retract(get_supabase(), firm_id=firm_id, client_id=rec["client_id"], challan=rec,
+                                            reason=body.reason, actor=current_user,
+                                            may_reopen=can_user(current_user, "compliance", "approve"))
         timeline_service.log_timeline_event(
             client_id=rec["client_id"], firm_id=firm_id, financial_year=rec.get("financial_year"), category="tds",
             event_type="tds_challan_retracted",
@@ -1770,9 +1687,7 @@ def retract_challan(
 
 def _challan_row(firm_id: str, challan_id: str) -> Optional[dict]:
     """The challan as the firm holds it, with NO client check: every caller passes it through `_visible_or_none`, which is what makes a
-    row in a client the caller may not see read as a missing one. Mock mode has no ledger to tie it to and answers 409."""
-    if _USE_MOCK:
-        raise HTTPException(status_code=409, detail="Mock mode keeps no ledger, so a challan cannot be tied to an entry.")
+    row in a client the caller may not see read as a missing one."""
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("tds_challans").select("*").eq("id", challan_id).eq("firm_id", firm_id).limit(1).execute().data) or []
     return rows[0] if rows else None
@@ -1875,12 +1790,8 @@ def list_returns(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            out = lists.returns_in_memory([r for r in _MOCK_RETURNS.values() if r["client_id"] == client_id],
-                                          limit=limit, offset=offset)
-        else:
-            from core.supabase_client import get_supabase
-            out = lists.returns(get_supabase(), firm_id, client_id, limit=limit, offset=offset)
+        from core.supabase_client import get_supabase
+        out = lists.returns(get_supabase(), firm_id, client_id, limit=limit, offset=offset)
         # `return_type`/`financial_year` are the 1961-Act ROUTING KEY, stored
         # permanently on both sides of the 2026 vocabulary fork (see
         # domain/tds/vocabulary.py). `_statement_label` is the translator that
@@ -1935,15 +1846,6 @@ def _existing_tds_return(firm_id: str, body: CreateReturnRequest) -> Optional[di
     for. So "save" on a period that already has a row must REVISE that row,
     and this is how create_return finds it.
     """
-    if _USE_MOCK:
-        for rec in _MOCK_RETURNS.values():
-            if (rec.get("firm_id") == firm_id
-                    and rec.get("client_id") == body.client_id
-                    and rec.get("return_type") == body.return_type
-                    and rec.get("financial_year") == body.financial_year
-                    and rec.get("quarter") == body.quarter):
-                return rec
-        return None
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("tds_returns")
             .select("id, firm_id, client_id, return_type, financial_year, "
@@ -2037,43 +1939,33 @@ def _revise_tds_return(existing: dict, body: CreateReturnRequest,
     # passed by name: tests/test_backend_columns_exist_pg.py checks every
     # column an .update() names against the real schema, and a dict reached
     # through a variable is invisible to it. The mock branch mirrors it.
-    if _USE_MOCK:
-        _MOCK_RETURNS[return_id].update({
-            "status": "pending", "ca_approved_by": None, "ca_approved_at": None,
-            "quarter_end": quarter_end, "due_date": due_date,
-            "fvu_json": fvu_json, "total_deductions_paise": deductions,
-            "total_deposits_paise": deposits, "deductee_count": deductees,
-            "validation_errors": errors, "updated_at": now_iso,
-        })
-        rec = dict(_MOCK_RETURNS[return_id])
-    else:
-        from core.supabase_client import get_supabase
-        # The privileged client writes (POST-A-443), naming the firm and the client of the row the route read.
-        rows = (privileged_for(get_supabase()).table("tds_returns").update({
-            # Back to pending with the approver cleared: see the docstring.
-            "status": "pending",
-            "ca_approved_by": None,
-            "ca_approved_at": None,
-            "quarter_end": quarter_end,
-            "due_date": due_date,
-            "fvu_json": fvu_json,
-            "total_deductions_paise": deductions,
-            "total_deposits_paise": deposits,
-            "deductee_count": deductees,
-            "validation_errors": errors,
-            "updated_at": now_iso,
-        }).eq("id", return_id).eq("firm_id", firm_id).eq("client_id", existing["client_id"]).execute().data) or []
-        if not rows:
-            # The row was read a moment ago in this request; an update that
-            # matched nothing means it is gone (the privileged client writes it,
-            # POST-A-443, so no row security can be what refused it).
-            # Answering success with the OLD figures would report a revision
-            # that did not happen.
-            raise HTTPException(status_code=404, detail=(
-                f"{_statement_label(body.return_type, body.financial_year)} "
-                f"for {body.quarter} FY {body.financial_year} could not be "
-                f"revised — it is no longer on file. Reload the returns."))
-        rec = rows[0]
+    from core.supabase_client import get_supabase
+    # The privileged client writes (POST-A-443), naming the firm and the client of the row the route read.
+    rows = (privileged_for(get_supabase()).table("tds_returns").update({
+        # Back to pending with the approver cleared: see the docstring.
+        "status": "pending",
+        "ca_approved_by": None,
+        "ca_approved_at": None,
+        "quarter_end": quarter_end,
+        "due_date": due_date,
+        "fvu_json": fvu_json,
+        "total_deductions_paise": deductions,
+        "total_deposits_paise": deposits,
+        "deductee_count": deductees,
+        "validation_errors": errors,
+        "updated_at": now_iso,
+    }).eq("id", return_id).eq("firm_id", firm_id).eq("client_id", existing["client_id"]).execute().data) or []
+    if not rows:
+        # The row was read a moment ago in this request; an update that
+        # matched nothing means it is gone (the privileged client writes it,
+        # POST-A-443, so no row security can be what refused it).
+        # Answering success with the OLD figures would report a revision
+        # that did not happen.
+        raise HTTPException(status_code=404, detail=(
+            f"{_statement_label(body.return_type, body.financial_year)} "
+            f"for {body.quarter} FY {body.financial_year} could not be "
+            f"revised — it is no longer on file. Reload the returns."))
+    rec = rows[0]
 
     log_event(firm_id, "tds_return", return_id, "revise",
               actor_id=current_user.get("auth_user_id"),
@@ -2124,7 +2016,7 @@ def create_return(
             "status": "pending",
             # quarter_end is DATE NOT NULL with no default (migration 037) and
             # nothing ever supplied it, so this insert failed outright on any
-            # real database while every mock-mode test passed — the dict store
+            # real database while every in-memory test passed — the dict store
             # has no NOT NULL. Same source as the due date, so the two cannot
             # disagree about which quarter this is.
             "quarter_end": _tds_quarter_end(body.quarter, body.financial_year),
@@ -2148,12 +2040,9 @@ def create_return(
         if body.validation_errors is not None:
             record["validation_errors"] = body.validation_errors
 
-        if _USE_MOCK:
-            _MOCK_RETURNS[record["id"]] = record
-        else:
-            from core.supabase_client import get_supabase
-            # The privileged client writes (POST-A-443); `record` names the firm and the client the route asked for.
-            privileged_for(get_supabase()).table("tds_returns").insert(record).execute()
+        from core.supabase_client import get_supabase
+        # The privileged client writes (POST-A-443); `record` names the firm and the client the route asked for.
+        privileged_for(get_supabase()).table("tds_returns").insert(record).execute()
 
         log_event(firm_id, "tds_return", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -2404,20 +2293,17 @@ def update_return_status(
         if why_not_this_date:
             raise HTTPException(status_code=422, detail=why_not_this_date)
 
-        if _USE_MOCK:
-            current = _MOCK_RETURNS.get(return_id)
-        else:
-            from core.supabase_client import get_supabase
-            existing = (
-                # deductee_count and quarter_end are read here too, for the
-                # ca_approved/filed guard just below — client_id is selected
-                # purely so the scope check has something to check.
-                get_supabase().table("tds_returns")
-                .select("status, client_id, deductee_count, quarter_end, return_type, quarter, "
-                        "financial_year, prn")
-                .eq("id", return_id).eq("firm_id", firm_id).limit(1).execute().data
-            )
-            current = existing[0] if existing else None
+        from core.supabase_client import get_supabase
+        existing = (
+            # deductee_count and quarter_end are read here too, for the
+            # ca_approved/filed guard just below — client_id is selected
+            # purely so the scope check has something to check.
+            get_supabase().table("tds_returns")
+            .select("status, client_id, deductee_count, quarter_end, return_type, quarter, "
+                    "financial_year, prn")
+            .eq("id", return_id).eq("firm_id", firm_id).limit(1).execute().data
+        )
+        current = existing[0] if existing else None
         # Before the update, not after: this endpoint writes the PRN that marks a
         # statutory return FILED. A refusal that arrives afterwards is not one.
         current = _visible_or_none(current_user, current)
@@ -2441,25 +2327,21 @@ def update_return_status(
             # a session happens to run in.
             update_payload["filed_at"] = f"{filed_on}T00:00:00+00:00"
 
-        if _USE_MOCK:
-            _MOCK_RETURNS[return_id].update(update_payload)
-            rec = _MOCK_RETURNS[return_id]
-        else:
-            from core.supabase_client import get_supabase
-            # Conditional on the status that was READ: two requests to mark the same statement filed (a double click) both
-            # read ca_approved and both pass the checks above, and without this the second would overwrite the first's PRN.
-            # The privileged client writes (POST-A-443), naming the firm and the client of the row read and checked above.
-            rows = (privileged_for(get_supabase()).table("tds_returns").update(update_payload)
-                    .eq("id", return_id).eq("firm_id", firm_id).eq("client_id", current["client_id"])
-                    .eq("status", current.get("status")).execute().data)
-            if not rows:
-                # The row was removed or changed between the read and the write: PostgREST answers both with an empty list (the
-                # privileged client writes it since POST-A-443, so row security is no longer a third reason). It used to be answered
-                # `{}` as a success, with the audit row and the timeline entry written for a change that never happened.
-                raise HTTPException(status_code=409, detail=(
-                    "Could not update this TDS return: it was removed or changed by someone else in the meantime. "
-                    "Nothing was changed. Reload the returns and try again."))
-            rec = rows[0]
+        from core.supabase_client import get_supabase
+        # Conditional on the status that was READ: two requests to mark the same statement filed (a double click) both
+        # read ca_approved and both pass the checks above, and without this the second would overwrite the first's PRN.
+        # The privileged client writes (POST-A-443), naming the firm and the client of the row read and checked above.
+        rows = (privileged_for(get_supabase()).table("tds_returns").update(update_payload)
+                .eq("id", return_id).eq("firm_id", firm_id).eq("client_id", current["client_id"])
+                .eq("status", current.get("status")).execute().data)
+        if not rows:
+            # The row was removed or changed between the read and the write: PostgREST answers both with an empty list (the
+            # privileged client writes it since POST-A-443, so row security is no longer a third reason). It used to be answered
+            # `{}` as a success, with the audit row and the timeline entry written for a change that never happened.
+            raise HTTPException(status_code=409, detail=(
+                "Could not update this TDS return: it was removed or changed by someone else in the meantime. "
+                "Nothing was changed. Reload the returns and try again."))
+        rec = rows[0]
 
         # THE OVERRIDE IS WRITTEN TO THE AUDIT LOG (POST-A-402): a statement recorded over what was incomplete about it says so, with what it
         # was, so "approved" is never read as "approved complete". `log_event` never raises (a failed insert is logged at error level, not
@@ -2498,12 +2380,8 @@ def list_certificates(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            out = lists.certificates_in_memory([c for c in _MOCK_CERTIFICATES.values() if c["client_id"] == client_id],
-                                               limit=limit, offset=offset)
-        else:
-            from core.supabase_client import get_supabase
-            out = lists.certificates(get_supabase(), firm_id, client_id, limit=limit, offset=offset)
+        from core.supabase_client import get_supabase
+        out = lists.certificates(get_supabase(), firm_id, client_id, limit=limit, offset=offset)
         # Every row labelled in ITS OWN period's vocabulary, not the current
         # one: a register holds certificates from several years at once, and
         # the same stored '16A' is Form 16A for FY 2025-26 and Form 131 for
@@ -2573,12 +2451,9 @@ def create_certificate(
         # module that knows the numbers.
         display = _certificate_display(record["certificate_type"], body.financial_year)
 
-        if _USE_MOCK:
-            _MOCK_CERTIFICATES[record["id"]] = record
-        else:
-            from core.supabase_client import get_supabase
-            # The privileged client writes (POST-A-443); `record` names the firm and the client the route asked for.
-            privileged_for(get_supabase()).table("tds_certificates").insert(record).execute()
+        from core.supabase_client import get_supabase
+        # The privileged client writes (POST-A-443); `record` names the firm and the client the route asked for.
+        privileged_for(get_supabase()).table("tds_certificates").insert(record).execute()
 
         log_event(firm_id, "tds_certificate", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -2602,16 +2477,8 @@ def list_lower_deduction_certificates(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            from routers.vendors import MOCK_VENDORS
-            out = lists.lower_deduction_certificates_in_memory(
-                [r for r in _MOCK_LOWER_DEDUCTION.values() if r["client_id"] == client_id and r["firm_id"] == firm_id],
-                limit=limit, offset=offset,
-                vendors=[v for v in MOCK_VENDORS if v.get("client_id") == client_id and v.get("firm_id") == firm_id
-                         and v.get("is_active", True)])
-        else:
-            from core.supabase_client import get_supabase
-            out = lists.lower_deduction_certificates(get_supabase(), firm_id, client_id, limit=limit, offset=offset)
+        from core.supabase_client import get_supabase
+        out = lists.lower_deduction_certificates(get_supabase(), firm_id, client_id, limit=limit, offset=offset)
         return api_response(True, out)
     except HTTPException:
         raise
@@ -2634,12 +2501,8 @@ def record_lower_deduction_certificate(
         firm_id = current_user["firm_id"]
         fields: dict[str, Any] = dict(vendor_id=body.vendor_id, section=body.section, certificate_no=body.certificate_no, rate_bps=body.rate_bps,
                       valid_from=body.valid_from, valid_to=body.valid_to, ceiling_paise=body.ceiling_paise, notes=body.notes)
-        if _USE_MOCK:
-            row = ldc_service.record(None, firm_id=firm_id, client_id=body.client_id, actor=current_user,
-                                     store=_MOCK_LOWER_DEDUCTION, **fields)
-        else:
-            from core.supabase_client import get_supabase
-            row = ldc_service.record(get_supabase(), firm_id=firm_id, client_id=body.client_id, actor=current_user, **fields)
+        from core.supabase_client import get_supabase
+        row = ldc_service.record(get_supabase(), firm_id=firm_id, client_id=body.client_id, actor=current_user, **fields)
         log_event(firm_id, "tds_lower_deduction_certificate", row["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=row)
         return api_response(True, row)
@@ -2789,12 +2652,8 @@ def _register_rows_for_fy(firm_id: str, client_id: str, fy: str) -> list[dict]:
     result. A row with no `financial_year` is therefore placed by its own
     `transaction_date`, which is NOT NULL on this table.
     """
-    if _USE_MOCK:
-        rows = [d for d in _MOCK_DEDUCTIONS.values()
-                if d.get("client_id") == client_id and d.get("firm_id") == firm_id]
-    else:
-        from core.supabase_client import get_supabase
-        rows = _paginate_deductions(get_supabase(), firm_id, client_id)
+    from core.supabase_client import get_supabase
+    rows = _paginate_deductions(get_supabase(), firm_id, client_id)
     start, end = fy_bounds(fy)
     out = []
     for r in rows:
@@ -2984,11 +2843,8 @@ def upload_form26as(
             "source": "tds_workspace",
         }
 
-        if _USE_MOCK:
-            _MOCK_FORM26AS[record["id"]] = record
-        else:
-            from core.supabase_client import get_supabase
-            get_supabase().table("form_26as_uploads").insert(record).execute()
+        from core.supabase_client import get_supabase
+        get_supabase().table("form_26as_uploads").insert(record).execute()
 
         log_event(firm_id, "form_26as_upload", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"))

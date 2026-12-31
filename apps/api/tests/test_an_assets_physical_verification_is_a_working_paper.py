@@ -259,7 +259,3 @@ def test_the_routes_ask_the_accounting_permissions_and_the_client_check():
         assert f'rbac("accounting", "{action}")' in src and "can_access_client(current_user" in src, route.__name__
 
 
-def test_without_a_database_the_routes_say_so(monkeypatch):
-    import core.db_provider as dp
-    monkeypatch.setattr(dp, "service_db_or_none", lambda: None)
-    _refused(lambda: _paper("v1"), 503, "database")

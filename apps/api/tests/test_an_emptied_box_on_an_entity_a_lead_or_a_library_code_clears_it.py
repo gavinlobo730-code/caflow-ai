@@ -31,6 +31,7 @@ import routers.relationships as rel
 from models.clearable import clearable_fields
 from models.firm_hsn_library import FirmHsnLibraryUpdateIn
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM = "firm-clear-5"
 PARTNER = {"id": "u-p", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a-p", "email": "p@firm.test"}
@@ -56,9 +57,8 @@ def entity_store(request, monkeypatch):
     """The entity route against its own stand-in list and against a database client: one behaviour, two paths."""
     monkeypatch.setattr(rel, "_assert_entity_visible", lambda *a, **k: None)
     if request.param == "stand-in":
-        monkeypatch.setattr(rel, "_db", lambda: None)
-        monkeypatch.setattr(rel, "_MOCK_ENTITIES", [_entity()])
-        return lambda: rel._MOCK_ENTITIES[0]
+        stores.ENTITIES.hold([_entity()])
+        return lambda: stores.ENTITIES[0]
     db = FakeDB()
     db.seed("entities", _entity())
     monkeypatch.setattr(rel, "_db", lambda: db)
@@ -106,13 +106,12 @@ def test_a_pan_is_corrected_and_an_empty_gstin_over_nothing_is_neither_refused_n
 
 @pytest.fixture()
 def lead(monkeypatch):
-    monkeypatch.setattr(lifecycle, "_db", lambda: None)
-    monkeypatch.setattr(lifecycle, "_MOCK_LEADS", [{"id": "lead-1", "firm_id": FIRM, "company_name": "Rao Traders", "contact_name": "Asha",
+    stores.LEADS.hold([{"id": "lead-1", "firm_id": FIRM, "company_name": "Rao Traders", "contact_name": "Asha",
                                                     "email": "asha@rao.test", "phone": "9800000000", "source": "referral", "stage": "new",
                                                     "estimated_value_paise": 500000, "notes": "{}"}])
     monkeypatch.setattr(lifecycle.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(lifecycle, "log_event", lambda *a, **k: None)
-    return lifecycle._MOCK_LEADS[0]
+    return stores.LEADS[0]
 
 
 def test_an_emptied_email_and_phone_of_a_lead_are_cleared_as_the_pipeline_screen_sends_them(lead):
@@ -135,10 +134,9 @@ def test_a_lead_field_that_was_not_sent_stays_and_a_null_outside_the_set_reads_n
 
 @pytest.fixture()
 def code(monkeypatch):
-    monkeypatch.setattr(hsn, "_USE_MOCK", True)
-    monkeypatch.setattr(hsn, "MOCK_LIBRARY", [{"id": "code-1", "firm_id": FIRM, "hsn_code": "998211", "hsn_type": "sac",
+    stores.FIRM_HSN_LIBRARY.hold([{"id": "code-1", "firm_id": FIRM, "hsn_code": "998211", "hsn_type": "sac",
                                                "description": "Legal advisory", "gst_rate_pct": 18.0, "uqc": None, "notes": "checked", "is_active": True}])
-    return hsn.MOCK_LIBRARY[0]
+    return stores.FIRM_HSN_LIBRARY[0]
 
 
 def test_an_emptied_rate_hint_is_cleared_as_the_library_screen_sends_it(code):

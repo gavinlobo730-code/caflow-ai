@@ -64,6 +64,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from core.ist_clock import in_ist_window, ist_day_iso, ist_day_window
+from tests import stores
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -120,7 +121,6 @@ ANALYTICS_READS = ["get_hours_by_employee", "get_hours_by_client", "get_firm_hou
 def test_every_analytics_read_hands_the_database_indian_midnights(monkeypatch, method):
     import repositories.time_tracking_analytics_repository as mod
     db = MagicMock()
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "_get_db", lambda: db)
     getattr(mod.TimeTrackingAnalyticsRepository(), method)("F1", "2026-04-01", "2026-04-30")
     assert ("started_at", "2026-04-01T00:00:00+05:30") in _calls(db, "gte"), db.mock_calls
@@ -134,8 +134,7 @@ def test_the_in_memory_twin_counts_the_same_entries_the_database_would(monkeypat
     entry = {"firm_id": "F1", "ended_at": "x", "user_id": "U1", "client_id": "C1", "duration_minutes": 60, "is_billable": True}
     rows = [{**entry, "id": "a", "started_at": APRIL_FIRST_IST}, {**entry, "id": "b", "started_at": MAY_FIRST_IST},
             {**entry, "id": "c", "started_at": MID_APRIL}]
-    monkeypatch.setattr(mod, "_USE_MOCK", True)
-    monkeypatch.setattr(mod, "MOCK_TIME_ENTRIES", rows, raising=False)
+    stores.TIME_ENTRIES_ROWS.hold(rows)
     out = getattr(mod.TimeTrackingAnalyticsRepository(), method)("F1", "2026-04-01", "2026-04-30")
     total = (out["total_minutes"] if "total_minutes" in out
              else sum(v["total_minutes"] for v in out.values() if isinstance(v, dict) and "total_minutes" in v))

@@ -13,7 +13,6 @@ paths, and that the validator failed OPEN on DB errors. This verifies:
 import pytest
 from fastapi import HTTPException
 
-import services.period_validation_service as pvs
 from services.period_validation_service import period_validation_service, get_fy_for_date
 
 import routers.sales_invoices as si
@@ -25,6 +24,7 @@ from models.accounting import JournalReversalIn
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["CLI"]}
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 LOCKED = "2024-06-15"   # pretend FY 2024-25 is locked
 OPEN = "2025-06-15"     # FY 2025-26 open
@@ -43,7 +43,6 @@ def _fake_get_supabase(rpc_impl):
 
 
 def test_validator_blocks_locked_year(monkeypatch):
-    monkeypatch.setattr(pvs, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", _fake_get_supabase(lambda: [True]))
     with pytest.raises(HTTPException) as e:
         period_validation_service.validate_posting_date(FIRM, LOCKED)
@@ -51,13 +50,11 @@ def test_validator_blocks_locked_year(monkeypatch):
 
 
 def test_validator_allows_open_year(monkeypatch):
-    monkeypatch.setattr(pvs, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", _fake_get_supabase(lambda: [False]))
     period_validation_service.validate_posting_date(FIRM, OPEN)   # no raise
 
 
 def test_validator_fails_closed_on_rpc_error(monkeypatch):
-    monkeypatch.setattr(pvs, "_USE_MOCK", False)
 
     def _boom():
         raise RuntimeError("db unavailable")
@@ -76,7 +73,6 @@ def test_validator_fails_closed_on_rpc_error(monkeypatch):
 def test_validator_allows_on_null_result(monkeypatch):
     # is_fy_locked returns a definitive boolean (coalesce false); a NULL/None result
     # means "not locked" → allow. Only a genuine RPC EXCEPTION is fail-closed.
-    monkeypatch.setattr(pvs, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", _fake_get_supabase(lambda: None))
     period_validation_service.validate_posting_date(FIRM, OPEN)   # no raise
 

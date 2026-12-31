@@ -29,6 +29,7 @@ import routers.debit_notes as dn
 import routers.purchase_credit_notes as pcn
 import routers.sales_debit_notes as sdn
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -58,10 +59,10 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    cn.MOCK_CREDIT_NOTES.clear(); cn.MOCK_CREDIT_NOTE_LINES.clear()
-    dn.MOCK_DEBIT_NOTES.clear(); dn.MOCK_DEBIT_NOTE_LINES.clear()
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.clear(); pcn.MOCK_PURCHASE_CREDIT_NOTE_LINES.clear()
-    sdn.MOCK_SALES_DEBIT_NOTES.clear(); sdn.MOCK_SALES_DEBIT_NOTE_LINES.clear()
+    stores.CREDIT_NOTES.clear(); stores.CREDIT_NOTE_LINES.clear()
+    stores.DEBIT_NOTES.clear(); stores.DEBIT_NOTE_LINES.clear()
+    stores.PURCHASE_CREDIT_NOTES.clear(); stores.PURCHASE_CREDIT_NOTE_LINES.clear()
+    stores.SALES_DEBIT_NOTES.clear(); stores.SALES_DEBIT_NOTE_LINES.clear()
 
 
 def _row(client_id, note_id, **extra):
@@ -92,54 +93,54 @@ def test_creating_a_credit_note_for_a_hidden_client_is_refused(deny):
             current_user=MANAGER_USER,
         )
     assert exc.value.status_code == 404
-    assert cn.MOCK_CREDIT_NOTES == []
+    assert stores.CREDIT_NOTES == []
 
 
 def test_getting_a_hidden_clients_credit_note_is_refused(deny):
-    cn.MOCK_CREDIT_NOTES.append(_row(THEIRS, "CN1"))
+    stores.CREDIT_NOTES.append(_row(THEIRS, "CN1"))
     with pytest.raises(HTTPException) as exc:
         cn.get_credit_note("CN1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
 
 
 def test_getting_an_own_clients_credit_note_is_allowed(deny):
-    cn.MOCK_CREDIT_NOTES.append(_row(MINE, "CN1"))
+    stores.CREDIT_NOTES.append(_row(MINE, "CN1"))
     resp = cn.get_credit_note("CN1", current_user=EXEC_USER)
     assert resp["success"] is True
 
 
 def test_updating_a_hidden_clients_credit_note_is_refused(deny):
-    cn.MOCK_CREDIT_NOTES.append(_row(THEIRS, "CN1"))
+    stores.CREDIT_NOTES.append(_row(THEIRS, "CN1"))
     with pytest.raises(HTTPException) as exc:
         cn.update_credit_note("CN1", cn.CreditNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert cn.MOCK_CREDIT_NOTES[0].get("reason") is None
+    assert stores.CREDIT_NOTES[0].get("reason") is None
 
 
 def test_updating_an_own_clients_credit_note_is_allowed(deny):
-    cn.MOCK_CREDIT_NOTES.append(_row(MINE, "CN1"))
+    stores.CREDIT_NOTES.append(_row(MINE, "CN1"))
     resp = cn.update_credit_note("CN1", cn.CreditNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert resp["success"] is True
 
 
 def test_issuing_a_hidden_clients_credit_note_is_refused(deny):
-    cn.MOCK_CREDIT_NOTES.append(_row(THEIRS, "CN1"))
+    stores.CREDIT_NOTES.append(_row(THEIRS, "CN1"))
     with pytest.raises(HTTPException) as exc:
         cn.issue_credit_note("CN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert cn.MOCK_CREDIT_NOTES[0]["status"] == "draft"
+    assert stores.CREDIT_NOTES[0]["status"] == "draft"
 
 
 def test_deleting_a_hidden_clients_credit_note_is_refused(deny):
-    cn.MOCK_CREDIT_NOTES.append(_row(THEIRS, "CN1"))
+    stores.CREDIT_NOTES.append(_row(THEIRS, "CN1"))
     with pytest.raises(HTTPException) as exc:
         cn.delete_credit_note("CN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert len(cn.MOCK_CREDIT_NOTES) == 1
+    assert len(stores.CREDIT_NOTES) == 1
 
 
 def test_deleting_an_own_clients_credit_note_is_allowed(deny):
-    cn.MOCK_CREDIT_NOTES.append(_row(MINE, "CN1"))
+    stores.CREDIT_NOTES.append(_row(MINE, "CN1"))
     resp = cn.delete_credit_note("CN1", current_user=MANAGER_USER)
     assert resp["success"] is True
 
@@ -150,7 +151,7 @@ def test_hidden_and_missing_credit_note_errors_match(deny):
     # wording itself differs between the two branches.
     with pytest.raises(HTTPException) as exc_missing:
         cn.get_credit_note("CN1", current_user=EXEC_USER)
-    cn.MOCK_CREDIT_NOTES.append(_row(THEIRS, "CN1"))
+    stores.CREDIT_NOTES.append(_row(THEIRS, "CN1"))
     with pytest.raises(HTTPException) as exc_hidden:
         cn.get_credit_note("CN1", current_user=EXEC_USER)
     assert exc_missing.value.status_code == exc_hidden.value.status_code == 404
@@ -181,31 +182,31 @@ def test_creating_a_debit_note_for_a_hidden_client_is_refused(deny):
             current_user=MANAGER_USER,
         )
     assert exc.value.status_code == 404
-    assert dn.MOCK_DEBIT_NOTES == []
+    assert stores.DEBIT_NOTES == []
 
 
 def test_getting_a_hidden_clients_debit_note_is_refused(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(THEIRS, "DN1"))
+    stores.DEBIT_NOTES.append(_row(THEIRS, "DN1"))
     with pytest.raises(HTTPException) as exc:
         dn.get_debit_note("DN1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
 
 
 def test_getting_an_own_clients_debit_note_is_allowed(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(MINE, "DN1"))
+    stores.DEBIT_NOTES.append(_row(MINE, "DN1"))
     resp = dn.get_debit_note("DN1", current_user=EXEC_USER)
     assert resp["success"] is True
 
 
 def test_updating_a_hidden_clients_debit_note_is_refused(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(THEIRS, "DN1"))
+    stores.DEBIT_NOTES.append(_row(THEIRS, "DN1"))
     with pytest.raises(HTTPException) as exc:
         dn.update_debit_note("DN1", dn.DebitNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert exc.value.status_code == 404
 
 
 def test_updating_an_own_clients_debit_note_is_allowed(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(MINE, "DN1"))
+    stores.DEBIT_NOTES.append(_row(MINE, "DN1"))
     resp = dn.update_debit_note("DN1", dn.DebitNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert resp["success"] is True
 
@@ -220,36 +221,37 @@ def test_uploading_a_debit_note_document_for_a_hidden_client_is_refused(deny):
 
 
 def test_getting_a_hidden_clients_debit_note_document_url_is_refused(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(THEIRS, "DN1", document_url="mock/some/path"))
+    stores.DEBIT_NOTES.append(_row(THEIRS, "DN1", document_url="mock/some/path"))
     with pytest.raises(HTTPException) as exc:
         dn.get_debit_note_document_url("DN1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
 
 
 def test_getting_an_own_clients_debit_note_document_url_is_allowed(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(MINE, "DN1", document_url="mock/some/path"))
+    stores.DEBIT_NOTES.append(_row(MINE, "DN1", document_url=f"{FIRM}/{MINE}/some-path.pdf"))
+    stores.CURRENT.storage.files("Documents")[f"{FIRM}/{MINE}/some-path.pdf"] = b"%PDF"
     resp = dn.get_debit_note_document_url("DN1", current_user=EXEC_USER)
     assert resp["success"] is True
 
 
 def test_issuing_a_hidden_clients_debit_note_is_refused(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(THEIRS, "DN1"))
+    stores.DEBIT_NOTES.append(_row(THEIRS, "DN1"))
     with pytest.raises(HTTPException) as exc:
         dn.issue_debit_note("DN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert dn.MOCK_DEBIT_NOTES[0]["status"] == "draft"
+    assert stores.DEBIT_NOTES[0]["status"] == "draft"
 
 
 def test_deleting_a_hidden_clients_debit_note_is_refused(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(THEIRS, "DN1"))
+    stores.DEBIT_NOTES.append(_row(THEIRS, "DN1"))
     with pytest.raises(HTTPException) as exc:
         dn.delete_debit_note("DN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert len(dn.MOCK_DEBIT_NOTES) == 1
+    assert len(stores.DEBIT_NOTES) == 1
 
 
 def test_deleting_an_own_clients_debit_note_is_allowed(deny):
-    dn.MOCK_DEBIT_NOTES.append(_row(MINE, "DN1"))
+    stores.DEBIT_NOTES.append(_row(MINE, "DN1"))
     resp = dn.delete_debit_note("DN1", current_user=MANAGER_USER)
     assert resp["success"] is True
 
@@ -257,7 +259,7 @@ def test_deleting_an_own_clients_debit_note_is_allowed(deny):
 def test_hidden_and_missing_debit_note_errors_match(deny):
     with pytest.raises(HTTPException) as exc_missing:
         dn.get_debit_note("DN1", current_user=EXEC_USER)
-    dn.MOCK_DEBIT_NOTES.append(_row(THEIRS, "DN1"))
+    stores.DEBIT_NOTES.append(_row(THEIRS, "DN1"))
     with pytest.raises(HTTPException) as exc_hidden:
         dn.get_debit_note("DN1", current_user=EXEC_USER)
     assert exc_missing.value.status_code == exc_hidden.value.status_code == 404
@@ -288,31 +290,31 @@ def test_creating_a_purchase_credit_note_for_a_hidden_client_is_refused(deny):
             current_user=MANAGER_USER,
         )
     assert exc.value.status_code == 404
-    assert pcn.MOCK_PURCHASE_CREDIT_NOTES == []
+    assert stores.PURCHASE_CREDIT_NOTES == []
 
 
 def test_getting_a_hidden_clients_purchase_credit_note_is_refused(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
     with pytest.raises(HTTPException) as exc:
         pcn.get_purchase_credit_note("PCN1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
 
 
 def test_getting_an_own_clients_purchase_credit_note_is_allowed(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1"))
     resp = pcn.get_purchase_credit_note("PCN1", current_user=EXEC_USER)
     assert resp["success"] is True
 
 
 def test_updating_a_hidden_clients_purchase_credit_note_is_refused(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
     with pytest.raises(HTTPException) as exc:
         pcn.update_purchase_credit_note("PCN1", pcn.PurchaseCreditNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert exc.value.status_code == 404
 
 
 def test_updating_an_own_clients_purchase_credit_note_is_allowed(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1"))
     resp = pcn.update_purchase_credit_note("PCN1", pcn.PurchaseCreditNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert resp["success"] is True
 
@@ -327,36 +329,37 @@ def test_uploading_a_purchase_credit_note_document_for_a_hidden_client_is_refuse
 
 
 def test_getting_a_hidden_clients_purchase_credit_note_document_url_is_refused(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1", document_url="mock/some/path"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1", document_url="mock/some/path"))
     with pytest.raises(HTTPException) as exc:
         pcn.get_purchase_credit_note_document_url("PCN1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
 
 
 def test_getting_an_own_clients_purchase_credit_note_document_url_is_allowed(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1", document_url="mock/some/path"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1", document_url=f"{FIRM}/{MINE}/some-path.pdf"))
+    stores.CURRENT.storage.files("Documents")[f"{FIRM}/{MINE}/some-path.pdf"] = b"%PDF"
     resp = pcn.get_purchase_credit_note_document_url("PCN1", current_user=EXEC_USER)
     assert resp["success"] is True
 
 
 def test_issuing_a_hidden_clients_purchase_credit_note_is_refused(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
     with pytest.raises(HTTPException) as exc:
         pcn.issue_purchase_credit_note("PCN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert pcn.MOCK_PURCHASE_CREDIT_NOTES[0]["status"] == "draft"
+    assert stores.PURCHASE_CREDIT_NOTES[0]["status"] == "draft"
 
 
 def test_deleting_a_hidden_clients_purchase_credit_note_is_refused(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
     with pytest.raises(HTTPException) as exc:
         pcn.delete_purchase_credit_note("PCN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert len(pcn.MOCK_PURCHASE_CREDIT_NOTES) == 1
+    assert len(stores.PURCHASE_CREDIT_NOTES) == 1
 
 
 def test_deleting_an_own_clients_purchase_credit_note_is_allowed(deny):
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(MINE, "PCN1"))
     resp = pcn.delete_purchase_credit_note("PCN1", current_user=MANAGER_USER)
     assert resp["success"] is True
 
@@ -364,7 +367,7 @@ def test_deleting_an_own_clients_purchase_credit_note_is_allowed(deny):
 def test_hidden_and_missing_purchase_credit_note_errors_match(deny):
     with pytest.raises(HTTPException) as exc_missing:
         pcn.get_purchase_credit_note("PCN1", current_user=EXEC_USER)
-    pcn.MOCK_PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
+    stores.PURCHASE_CREDIT_NOTES.append(_row(THEIRS, "PCN1"))
     with pytest.raises(HTTPException) as exc_hidden:
         pcn.get_purchase_credit_note("PCN1", current_user=EXEC_USER)
     assert exc_missing.value.status_code == exc_hidden.value.status_code == 404
@@ -395,53 +398,53 @@ def test_creating_a_sales_debit_note_for_a_hidden_client_is_refused(deny):
             current_user=MANAGER_USER,
         )
     assert exc.value.status_code == 404
-    assert sdn.MOCK_SALES_DEBIT_NOTES == []
+    assert stores.SALES_DEBIT_NOTES == []
 
 
 def test_getting_a_hidden_clients_sales_debit_note_is_refused(deny):
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
     with pytest.raises(HTTPException) as exc:
         sdn.get_sales_debit_note("SDN1", current_user=EXEC_USER)
     assert exc.value.status_code == 404
 
 
 def test_getting_an_own_clients_sales_debit_note_is_allowed(deny):
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(MINE, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(MINE, "SDN1"))
     resp = sdn.get_sales_debit_note("SDN1", current_user=EXEC_USER)
     assert resp["success"] is True
 
 
 def test_updating_a_hidden_clients_sales_debit_note_is_refused(deny):
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
     with pytest.raises(HTTPException) as exc:
         sdn.update_sales_debit_note("SDN1", sdn.SalesDebitNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert exc.value.status_code == 404
 
 
 def test_updating_an_own_clients_sales_debit_note_is_allowed(deny):
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(MINE, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(MINE, "SDN1"))
     resp = sdn.update_sales_debit_note("SDN1", sdn.SalesDebitNoteUpdateIn(reason="oops"), current_user=MANAGER_USER)
     assert resp["success"] is True
 
 
 def test_issuing_a_hidden_clients_sales_debit_note_is_refused(deny):
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
     with pytest.raises(HTTPException) as exc:
         sdn.issue_sales_debit_note("SDN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert sdn.MOCK_SALES_DEBIT_NOTES[0]["status"] == "draft"
+    assert stores.SALES_DEBIT_NOTES[0]["status"] == "draft"
 
 
 def test_deleting_a_hidden_clients_sales_debit_note_is_refused(deny):
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
     with pytest.raises(HTTPException) as exc:
         sdn.delete_sales_debit_note("SDN1", current_user=MANAGER_USER)
     assert exc.value.status_code == 404
-    assert len(sdn.MOCK_SALES_DEBIT_NOTES) == 1
+    assert len(stores.SALES_DEBIT_NOTES) == 1
 
 
 def test_deleting_an_own_clients_sales_debit_note_is_allowed(deny):
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(MINE, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(MINE, "SDN1"))
     resp = sdn.delete_sales_debit_note("SDN1", current_user=MANAGER_USER)
     assert resp["success"] is True
 
@@ -449,7 +452,7 @@ def test_deleting_an_own_clients_sales_debit_note_is_allowed(deny):
 def test_hidden_and_missing_sales_debit_note_errors_match(deny):
     with pytest.raises(HTTPException) as exc_missing:
         sdn.get_sales_debit_note("SDN1", current_user=EXEC_USER)
-    sdn.MOCK_SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
+    stores.SALES_DEBIT_NOTES.append(_row(THEIRS, "SDN1"))
     with pytest.raises(HTTPException) as exc_hidden:
         sdn.get_sales_debit_note("SDN1", current_user=EXEC_USER)
     assert exc_missing.value.status_code == exc_hidden.value.status_code == 404

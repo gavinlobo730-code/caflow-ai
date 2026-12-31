@@ -13,8 +13,6 @@ from domain.spreadsheet_cells import fold_name
 
 def held(db, firm_id: str, client_id: str) -> list[str]:
     """Every name this client's blocks (any year) and live assets carry. None without a database."""
-    if db is None:
-        return []
     names = {r["block_key"] for r in fetch_all(
         lambda: (db.table("income_tax_asset_blocks").select("id, block_key").eq("firm_id", firm_id).eq("client_id", client_id)),
         label="income_tax_block_names.blocks") if r.get("block_key")}
@@ -44,8 +42,7 @@ def for_a_block(db, firm_id: str, client_id: str, financial_year: str, typed: st
         raise HTTPException(status_code=422, detail=(f"\"{key}\" is a block at {block.rate_percent}%" if block.rate_percent is not None else
                                                      "No rate of depreciation is prescribed for land")
                             + f", and the rate given is {rate_percent}%.")
-    if db is not None and fold_name(key) != fold_name(typed) and (
-            db.table("income_tax_asset_blocks").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+    if fold_name(key) != fold_name(typed) and (db.table("income_tax_asset_blocks").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("financial_year", financial_year).eq("block_key", key).limit(1).execute().data):
         raise HTTPException(status_code=422, detail=(
             f"This client already has this block for FY {financial_year}, as \"{key}\". Assets of one class at one rate are one block "

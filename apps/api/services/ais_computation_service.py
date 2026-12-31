@@ -48,10 +48,8 @@ Nothing is posted or filed, and no tax is computed here.
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Optional
-from uuid import uuid4
 
 from core.ist_clock import assessment_year_for
 from domain.income_tax.act_2025 import return_year
@@ -60,9 +58,6 @@ from core import db_provider
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.ais_computation")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-_MOCK_DECISIONS: dict[tuple, dict] = {}
 
 #: line_key -> (the AIS bucket it totals, the computation box it feeds, and that
 #: box's label). The bucket names are `ais.TRANSACTION_TYPES`' own.
@@ -281,20 +276,12 @@ def decide(*, firm_id: str, client_id: str, fy: str, line_key: str,
 # ── I/O, both backends ──────────────────────────────────────────────────────
 
 def _decisions_for(firm_id: str, client_id: str, ay: str) -> list[dict]:
-    if _USE_MOCK:
-        return [dict(d) for k, d in _MOCK_DECISIONS.items()
-                if k[0] == firm_id and k[1] == client_id and k[2] == ay]
     return (_supabase().table("ais_computation_decisions").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("assessment_year", ay).execute().data) or []
 
 
 def _upsert_decision(row: dict) -> None:
-    if _USE_MOCK:
-        _MOCK_DECISIONS[(row["firm_id"], row["client_id"],
-                         row["assessment_year"], row["line_key"])] = {
-            "id": str(uuid4()), "decided_at": _now(), **row}
-        return
     (privileged_for(_supabase()).table("ais_computation_decisions")
      .upsert({
          "firm_id": row["firm_id"],
@@ -310,14 +297,8 @@ def _upsert_decision(row: dict) -> None:
 
 
 def _delete_decision(firm_id: str, client_id: str, ay: str, line_key: str) -> None:
-    if _USE_MOCK:
-        _MOCK_DECISIONS.pop((firm_id, client_id, ay, line_key), None)
-        return
     (privileged_for(_supabase()).table("ais_computation_decisions").delete()
      .eq("firm_id", firm_id).eq("client_id", client_id)
      .eq("assessment_year", ay).eq("line_key", line_key).execute())
 
 
-def _reset_mock_state() -> None:
-    """Tests only."""
-    _MOCK_DECISIONS.clear()

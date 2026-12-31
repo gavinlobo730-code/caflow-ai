@@ -44,6 +44,8 @@ from domain.income_tax import ais as ais_domain
 FIRM = "11111111-1111-1111-1111-111111111111"
 CLIENT = "22222222-2222-2222-2222-222222222222"
 USER = "33333333-3333-3333-3333-333333333333"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: [USER]}
 AY = "2026-27"
 
 WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
@@ -51,9 +53,7 @@ WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
 
 @pytest.fixture(autouse=True)
 def _clean():
-    ais_service._reset_mock_state()
     yield
-    ais_service._reset_mock_state()
 
 
 def _statement(*lines) -> str:

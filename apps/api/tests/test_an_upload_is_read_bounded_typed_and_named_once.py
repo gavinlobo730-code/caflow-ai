@@ -214,6 +214,7 @@ def test_a_value_that_would_become_a_folder_is_refused_when_it_could_traverse(ba
 
 USER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1", "email": "ca@f.test", "role": "Partner"}
 CLIENT = "11111111-2222-3333-4444-555555555555"
+ITS_CLIENTS = {"F1": [CLIENT]}
 
 
 class _Bucket:
@@ -266,7 +267,6 @@ def test_a_note_attachment_over_the_bound_is_a_413_not_a_200_with_a_shrug(monkey
     `api_response(False, ...)` with a 200. A refusal raised INSIDE that try would
     have been swallowed into it — which is why it is raised outside."""
     kind, mod, route = _note_routes(monkeypatch)[which]
-    monkeypatch.setattr(mod, "_USE_MOCK", True)
     f = _file("big.pdf", PDF + b"x" * (50 * MB))
     _refused(413, route, file=f, client_id=CLIENT, current_user=USER)
     assert f._spy.requested == [up.DEFAULT_MAX_BYTES + 1]
@@ -275,14 +275,12 @@ def test_a_note_attachment_over_the_bound_is_a_413_not_a_200_with_a_shrug(monkey
 @pytest.mark.parametrize("which", [0, 1], ids=["debit_note", "purchase_credit_note"])
 def test_a_note_attachment_that_is_an_exe_is_415(monkeypatch, which):
     _, mod, route = _note_routes(monkeypatch)[which]
-    monkeypatch.setattr(mod, "_USE_MOCK", True)
     _refused(415, route, file=_file("payload.exe", EXE), client_id=CLIENT, current_user=USER)
 
 
 @pytest.mark.parametrize("which", [0, 1], ids=["debit_note", "purchase_credit_note"])
 def test_a_note_attachment_is_keyed_and_typed_by_us(monkeypatch, stored, which):
     kind, mod, route = _note_routes(monkeypatch)[which]
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     out = route(file=_file("..\\..\\x/Scan 1.pdf", PDF, content_type="text/html"),
                 client_id=CLIENT, current_user=USER)
     [put] = stored
@@ -294,7 +292,6 @@ def test_a_note_attachment_is_keyed_and_typed_by_us(monkeypatch, stored, which):
 @pytest.mark.parametrize("which", [0, 1], ids=["debit_note", "purchase_credit_note"])
 def test_a_client_id_that_is_a_path_is_refused_before_it_reaches_a_key(monkeypatch, stored, which):
     _, mod, route = _note_routes(monkeypatch)[which]
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     _refused(422, route, file=_file(), client_id="../other-firm", current_user=USER)
     assert stored == []
 

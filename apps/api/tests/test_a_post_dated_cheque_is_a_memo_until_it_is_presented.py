@@ -835,6 +835,8 @@ from fastapi.testclient import TestClient                    # noqa: E402
 import routers.post_dated_cheques as door                    # noqa: E402
 from core.auth import get_current_user                       # noqa: E402
 
+ITS_CLIENTS = {FIRM: [CLI]}
+
 REVIEWER = {**CALLER, "role": "Reviewer"}
 
 
@@ -942,7 +944,7 @@ def test_there_is_no_second_posting_path(path):
     journal writer and calls none, however the call is spelled."""
     _tree, imported, called = _calls_and_imports(path)
     assert not {m for m in imported if "phase2_journal" in m or "journal_posting" in m}, imported
-    assert not (called & {"_create_journal", "post_journal_atomic", "journal_for_receipt",
+    assert not (called & {"_create_journal", "post_journal_atomic", "receipt_journal_lines",
                           "journal_for_payment", "settle_receipt_atomic", "rpc"}), called
 
 

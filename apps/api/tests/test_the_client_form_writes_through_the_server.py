@@ -24,6 +24,7 @@ from models.client import ClientCreate, ClientUpdate
 
 FIRM = "firm-1"
 CLIENT_ID = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT_ID]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
 PAN = "AABCU9603R"
 GSTIN = "27AAPFU0939F1ZV"          # checksum-valid (tests/fixtures/gstin.json)

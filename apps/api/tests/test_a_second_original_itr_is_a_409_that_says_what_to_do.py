@@ -21,6 +21,8 @@ from fastapi import HTTPException
 import domain.income_tax.itr_workflow as wf
 from routers import itr_workspace as iw
 
+ITS_CLIENTS = {"F-dup": ["C-dup"]}
+
 CALLER = {"firm_id": "F-dup", "id": "u1", "auth_user_id": "a1",
           "email": "ca@f.test", "role": "Partner"}
 

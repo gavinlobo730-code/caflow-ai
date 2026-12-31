@@ -83,6 +83,7 @@ import services.recurring_purchase_bill_service as rpb_service
 from core.auth import get_current_user
 from tests._call_graph import CallGraph, called_name, chain_of
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 API = Path(__file__).resolve().parent.parent
 
@@ -781,7 +782,10 @@ def test_the_member_names_are_recognised_and_a_path_parameter_is_not_a_door():
 
 # ── each door the rule found ───────────────────────────────────────────────────────────────────────────────────────────────
 FIRM = "11111111-1111-1111-1111-111111111111"
+ITS_MEMBERS = {FIRM: ["member-own"]}
+ITS_ROWS = {"users": [{"id": "member-gone", "firm_id": FIRM, "client_id": None}]}
 A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+ITS_CLIENTS = {FIRM: [A]}
 B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
 LINE = {"service_catalogue_id": "svc-a", "description": "Service", "quantity": 1, "rate_paise": 100_000, "gst_rate_percent": 18}
@@ -954,25 +958,18 @@ def test_the_statement_inspector_names_a_bank_account_of_its_own_client_only(wor
 # ── the second family: each door the rule found ────────────────────────────────────────────────────────────────────────────
 @pytest.fixture()
 def filed(world, monkeypatch):
-    """The world, with a stored file and a ledger entry for each client, and the three workspaces' mock stores emptied."""
-    import domain.income_tax.computation_workspace as workspace
-    import domain.income_tax.form26as_service as form26as
+    """The world, with a stored file and a ledger entry for each client."""
     for client, tag in ((A, "a"), (B, "b")):
         world.seed("client_documents", {"id": f"doc-{tag}", "firm_id": FIRM, "client_id": client, "file_name": f"{tag}.pdf"})
         world.seed("journal_entries", {"id": f"je-{tag}", "firm_id": FIRM, "client_id": client, "entry_date": "2026-05-01"})
-    for store in ("_MOCK_UPLOADS", "_MOCK_RECORDS"):
-        monkeypatch.setattr(form26as, store, {})
-    for store in ("_MOCK_DISALLOWANCES", "_MOCK_DEDUCTIONS"):
-        monkeypatch.setattr(workspace, store, {})
     return world
 
 
 def test_a_26as_upload_names_a_stored_file_of_its_own_client_only(filed):
-    import domain.income_tax.form26as_service as form26as
     client = _client(form26as_router)
     body = {"client_id": A, "financial_year": "2025-26"}
     _refused(client.post("/api/form-26as/uploads", json={**body, "document_id": "doc-b"}), "That document was not found.")
-    assert form26as._MOCK_UPLOADS == {}, "the sibling's file was stored as the upload's"
+    assert stores.FORM_26AS_UPLOADS == {}, "the sibling's file was stored as the upload's"
     own = client.post("/api/form-26as/uploads", json={**body, "document_id": "doc-a"})
     assert own.status_code == 200 and own.json()["data"]["document_id"] == "doc-a", own.text
     nothing_named = client.post("/api/form-26as/uploads", json=body)
@@ -980,11 +977,10 @@ def test_a_26as_upload_names_a_stored_file_of_its_own_client_only(filed):
 
 
 def test_a_deduction_claim_names_an_evidence_file_of_its_own_client_only(filed):
-    import domain.income_tax.computation_workspace as workspace
     client = _client(itr_router)
     body = {"client_id": A, "financial_year": "2025-26", "section": "80C", "claimed_amount_paise": 150_000_00}
     _refused(client.post("/api/itr/deductions", json={**body, "evidence_document_id": "doc-b"}), "That document was not found.")
-    assert workspace._MOCK_DEDUCTIONS == {}
+    assert stores.TAX_DEDUCTION_CLAIMS == {}
     own = client.post("/api/itr/deductions", json={**body, "evidence_document_id": "doc-a"})
     assert own.status_code == 200 and own.json()["data"]["evidence_document_id"] == "doc-a", own.text
 
@@ -994,12 +990,11 @@ def test_a_deduction_claim_names_an_evidence_file_of_its_own_client_only(filed):
     ("journal_entry_id", "je-b", "That journal entry was not found."),
 ])
 def test_a_disallowance_names_an_evidence_file_and_a_ledger_entry_of_its_own_client_only(filed, field, sibling, words):
-    import domain.income_tax.computation_workspace as workspace
     client = _client(itr_router)
     body = {"client_id": A, "financial_year": "2025-26", "section": "40A(3)", "description": "Cash payment", "amount_paise": 20_000_00}
     own_ids = {"evidence_document_id": "doc-a", "journal_entry_id": "je-a"}
     _refused(client.post("/api/itr/disallowances", json={**body, **own_ids, field: sibling}), words)
-    assert workspace._MOCK_DISALLOWANCES == {}, "the sibling's row was stored on the disallowance"
+    assert stores.TAX_DISALLOWANCES == {}, "the sibling's row was stored on the disallowance"
     own = client.post("/api/itr/disallowances", json={**body, **own_ids})
     assert own.status_code == 200, own.text
     assert (own.json()["data"]["evidence_document_id"], own.json()["data"]["journal_entry_id"]) == ("doc-a", "je-a")
@@ -1065,14 +1060,12 @@ def test_the_auth_id_function_answers_for_a_column_keyed_to_auth_users(staff):
     assert other_firm.value.detail == STRANGER_WORDS
     for named in (None, "", "   "):
         assert nro.member_auth_id_is_the_firms(staff, FIRM, named) is None
-    assert nro.member_auth_id_is_the_firms(None, FIRM, "auth-other-firm") is None
 
 
-def test_nothing_named_and_no_database_ask_nothing(staff):
+def test_nothing_named_asks_nothing(staff):
     from services import named_row_ownership as nro
     for named in (None, "", "   "):
         assert nro.member_is_the_firms(staff, FIRM, named) is None
-    assert nro.member_is_the_firms(None, FIRM, "member-other-firm") is None
 
 
 def test_a_recurring_configuration_names_a_member_of_its_own_firm_only(staff, monkeypatch):

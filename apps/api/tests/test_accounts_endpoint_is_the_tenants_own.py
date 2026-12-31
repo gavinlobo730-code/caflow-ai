@@ -99,13 +99,6 @@ def test_a_client_gets_its_own_accounts_and_the_firm_level_ones(db):
     assert db.ors == [f"client_id.eq.{CLIENT},client_id.is.null"]
 
 
-def test_no_database_still_serves_the_in_memory_seed(monkeypatch):
-    """Dev and demo, the same gate _reporting_service() uses."""
-    monkeypatch.setattr(ac, "_prod_db", lambda: None)
-    out = ac.list_accounts(client_id=None, current_user=USER)
-    assert out["success"] and out["data"]
-
-
 # ── Writing ──────────────────────────────────────────────────────────────────
 
 def test_creating_an_account_writes_the_real_table(db):

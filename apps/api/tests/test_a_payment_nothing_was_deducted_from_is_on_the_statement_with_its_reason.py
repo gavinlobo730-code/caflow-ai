@@ -30,17 +30,19 @@ from domain.tds.statement_file import formats, writer
 from services import no_deduction_declaration_service as register
 from services.tds_return_service import tds_26q_from_books
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
 F, C = "F1", "C1"
+ITS_CLIENTS = {F: [C]}
 TRANSPORTER, DEPOSITOR = "AAGPT7788R", "ABCPD1234F"
 
 
 @pytest.fixture(autouse=True)
 def _empty_register():
-    register.MOCK.clear()
+    stores.NO_DEDUCTION_DECLARATIONS.clear()
     yield
-    register.MOCK.clear()
+    stores.NO_DEDUCTION_DECLARATIONS.clear()
 
 
 def _declare(form, pan, *, fy="2025-26", on=date(2025, 4, 5), number=None, name="A Payee"):

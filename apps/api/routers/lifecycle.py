@@ -41,16 +41,7 @@ _logger = logging.getLogger("caflow.lifecycle")
 router = APIRouter(prefix="/api/lifecycle", tags=["lifecycle"])
 
 
-# ─── In-memory mock stores ────────────────────────────────────────────────────
-
-_MOCK_LEADS:     list[dict] = []
-_MOCK_PROPOSALS: list[dict] = []
-_MOCK_ONBOARDING_WORKFLOWS: list[dict] = []
-_MOCK_ONBOARDING_TASKS:     list[dict] = []
-_MOCK_RENEWALS:  list[dict] = []
-
-
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 
 
 def _letters_db(request_db):
@@ -61,7 +52,7 @@ def _letters_db(request_db):
     (migration 529), so the computation ran over part of the evidence: a signed letter was "not found" (a 409) or a stage
     fell back further than it should. The route has authorised the caller already (the lead is looked up under the firm,
     and a named client is checked with `assert_client_access`), and what comes back is a stage or a letter to link, so the
-    read uses the privileged client, narrowed by the lead and the firm as before. Without one (mock mode, a test double)
+    read uses the privileged client, narrowed by the lead and the firm as before. Without one (a test double)
     the caller's own client is the only one there is. The same reasoning as `engagement_letters._numbering_db`."""
     if not request_db:
         return None
@@ -92,8 +83,7 @@ def _letters_db(request_db):
 _NAMES_A_LEAD = frozenset({"proposals"})
 
 
-def _row_owner(db, current_user: dict, table: str, row_id: str,
-               mock_rows: Optional[list] = None) -> tuple[bool, Optional[str]]:
+def _row_owner(db, current_user: dict, table: str, row_id: str) -> tuple[bool, Optional[str]]:
     """`(row_exists, client_id)` for one row, firm-scoped. A row that names a lead and no client is asked about its lead: one the caller may
     not see answers as a row that does not exist.
 
@@ -102,10 +92,6 @@ def _row_owner(db, current_user: dict, table: str, row_id: str,
     404 every pre-client row in the firm.
     """
     firm_id = current_user["firm_id"]
-    if not db:
-        row = next((r for r in (mock_rows or [])
-                    if r.get("id") == row_id and r.get("firm_id") == firm_id), None)
-        return (row is not None, row.get("client_id") if row else None)
     rows = (db.table(table).select("client_id, lead_id" if table in _NAMES_A_LEAD else "client_id")
             .eq("id", row_id).eq("firm_id", firm_id).limit(1).execute().data) or []
     if rows and not rows[0].get("client_id") and rows[0].get("lead_id"):
@@ -116,14 +102,13 @@ def _row_owner(db, current_user: dict, table: str, row_id: str,
     return (bool(rows), rows[0].get("client_id") if rows else None)
 
 
-def _assert_row_scope(db, current_user: dict, table: str, row_id: str, label: str,
-                      mock_rows: Optional[list] = None) -> Optional[str]:
+def _assert_row_scope(db, current_user: dict, table: str, row_id: str, label: str) -> Optional[str]:
     """404 unless the caller may act on this row's client.
 
     404 rather than 403, and the same 404 as "no such row" — otherwise the
     status code becomes an oracle for which ids are real.
     """
-    found, client_id = _row_owner(db, current_user, table, row_id, mock_rows)
+    found, client_id = _row_owner(db, current_user, table, row_id)
     if not found:
         raise HTTPException(status_code=404, detail=f"{label} not found")
     assert_client_access(current_user, client_id, detail=f"{label} not found")
@@ -131,23 +116,14 @@ def _assert_row_scope(db, current_user: dict, table: str, row_id: str, label: st
 
 
 def _assert_via_parent(db, current_user: dict, parent_table: str, parent_id: str,
-                       label: str, mock_rows: Optional[list] = None) -> Optional[str]:
+                       label: str) -> Optional[str]:
     """For the child tables that carry a workflow_id and no client_id."""
-    return _assert_row_scope(db, current_user, parent_table, parent_id, label, mock_rows)
-
-
-def _next_lead_no(db, firm_id: str) -> str:
-    """Generate sequential lead number like LEAD-0001. Mock only — leads table has no lead_no column."""
-    n = len(_MOCK_LEADS) + 1
-    return f"LEAD-{n:04d}"
+    return _assert_row_scope(db, current_user, parent_table, parent_id, label)
 
 
 def _next_proposal_no(db, firm_id: str) -> str:
     """Generate sequential proposal number like PROP-2026-0001."""
     year = ist_today().year
-    if not db:
-        n = len(_MOCK_PROPOSALS) + 1
-        return f"PROP-{year}-{n:04d}"
     # The number is one line for the FIRM, so the newest proposal must be the firm's newest, not the newest of the clients the
     # caller is assigned to (`proposals` is assignment-scoped); the caller has been authorised by the route, and what comes back
     # is a number. Without a privileged client the caller's own is all there is.
@@ -356,20 +332,19 @@ def _audit_auto_stage_change(db, lead_id, firm_id, old_stage, new_stage, actor_i
         )
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="lifecycle.auto_advance_audit", firm_id=firm_id, lead_id=lead_id)
-    if db:
-        try:
-            privileged_for(db).table("client_lifecycle_events").insert({
-                "id":          str(uuid.uuid4()),
-                "firm_id":     firm_id,
-                "lead_id":     lead_id,
-                "event_type":  "lead_stage_changed",
-                "description": f"Stage auto-advanced from '{old_stage}' to '{new_stage}' by engagement workflow",
-                "from_stage":  old_stage,
-                "to_stage":    new_stage,
-                "created_at":  now,
-            }).execute()
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="lifecycle.auto_advance_event", firm_id=firm_id, lead_id=lead_id)
+    try:
+        privileged_for(db).table("client_lifecycle_events").insert({
+            "id":          str(uuid.uuid4()),
+            "firm_id":     firm_id,
+            "lead_id":     lead_id,
+            "event_type":  "lead_stage_changed",
+            "description": f"Stage auto-advanced from '{old_stage}' to '{new_stage}' by engagement workflow",
+            "from_stage":  old_stage,
+            "to_stage":    new_stage,
+            "created_at":  now,
+        }).execute()
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="lifecycle.auto_advance_event", firm_id=firm_id, lead_id=lead_id)
 
 
 def advance_lead_stage(
@@ -396,37 +371,22 @@ def advance_lead_stage(
     now = datetime.now(timezone.utc).isoformat()
     try:
         db = _db()
-        if not db:
-            lead = next(
-                (l for l in _MOCK_LEADS
-                 if l.get("id") == lead_id and l.get("firm_id") == firm_id),
-                None,
-            )
-            if not lead or lead.get("is_converted"):
-                return False
-            old_stage = lead.get("stage")
-            old_rank = _stage_rank(old_stage)
-            if old_rank < 0 or old_rank >= target_rank:
-                return False
-            lead["stage"] = target_stage
-            lead["updated_at"] = now
-        else:
-            rows = (
-                db.table("leads").select("stage, is_converted")
-                .eq("id", lead_id).eq("firm_id", firm_id)
-                .limit(1).execute().data
-            ) or []
-            if not rows:
-                return False
-            if rows[0].get("is_converted"):
-                return False
-            old_stage = rows[0].get("stage")
-            old_rank = _stage_rank(old_stage)
-            if old_rank < 0 or old_rank >= target_rank:
-                return False
-            (privileged_for(db).table("leads")
-               .update({"stage": target_stage, "updated_at": now})
-               .eq("id", lead_id).eq("firm_id", firm_id).execute())
+        rows = (
+            db.table("leads").select("stage, is_converted")
+            .eq("id", lead_id).eq("firm_id", firm_id)
+            .limit(1).execute().data
+        ) or []
+        if not rows:
+            return False
+        if rows[0].get("is_converted"):
+            return False
+        old_stage = rows[0].get("stage")
+        old_rank = _stage_rank(old_stage)
+        if old_rank < 0 or old_rank >= target_rank:
+            return False
+        (privileged_for(db).table("leads")
+           .update({"stage": target_stage, "updated_at": now})
+           .eq("id", lead_id).eq("firm_id", firm_id).execute())
         _audit_auto_stage_change(db, lead_id, firm_id, old_stage, target_stage, actor_id, actor_email, now)
         return True
     except Exception:
@@ -488,20 +448,19 @@ def _audit_lead_stage_revert(db, lead_id, firm_id, old_stage, new_stage, actor_i
         )
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="lifecycle.revert_audit", firm_id=firm_id, lead_id=lead_id)
-    if db:
-        try:
-            privileged_for(db).table("client_lifecycle_events").insert({
-                "id":          str(uuid.uuid4()),
-                "firm_id":     firm_id,
-                "lead_id":     lead_id,
-                "event_type":  "lead_stage_changed",
-                "description": f"Stage reverted from '{old_stage}' to '{new_stage}' after an engagement was rejected/deleted",
-                "from_stage":  old_stage,
-                "to_stage":    new_stage,
-                "created_at":  now,
-            }).execute()
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="lifecycle.revert_event", firm_id=firm_id, lead_id=lead_id)
+    try:
+        privileged_for(db).table("client_lifecycle_events").insert({
+            "id":          str(uuid.uuid4()),
+            "firm_id":     firm_id,
+            "lead_id":     lead_id,
+            "event_type":  "lead_stage_changed",
+            "description": f"Stage reverted from '{old_stage}' to '{new_stage}' after an engagement was rejected/deleted",
+            "from_stage":  old_stage,
+            "to_stage":    new_stage,
+            "created_at":  now,
+        }).execute()
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="lifecycle.revert_event", firm_id=firm_id, lead_id=lead_id)
 
 
 def revert_lead_after_engagement_closed(
@@ -531,56 +490,32 @@ def revert_lead_after_engagement_closed(
     now = datetime.now(timezone.utc).isoformat()
     try:
         db = _db()
-        if not db:
-            lead = next(
-                (l for l in _MOCK_LEADS
-                 if l.get("id") == lead_id and l.get("firm_id") == firm_id),
-                None,
-            )
-            if not lead or lead.get("is_converted"):
-                return False
-            old_stage = lead.get("stage")
-            if old_stage not in _ENGAGEMENT_PHASE_STAGES:
-                return False
-            from routers.engagement_letters import _MOCK_ENGAGEMENTS
-            live = [
-                e for e in _MOCK_ENGAGEMENTS
-                if e.get("lead_id") == lead_id and e.get("firm_id") == firm_id
-                and not e.get("is_deleted")
-                and e.get("status") in _LIVE_ENGAGEMENT_STATUSES
-            ]
-            new_stage = _compute_stage_from_engagements(live)
-            if new_stage == old_stage:
-                return False
-            lead["stage"] = new_stage
-            lead["updated_at"] = now
-        else:
-            rows = (
-                db.table("leads").select("stage, is_converted")
-                .eq("id", lead_id).eq("firm_id", firm_id)
-                .limit(1).execute().data
-            ) or []
-            if not rows or rows[0].get("is_converted"):
-                return False
-            old_stage = rows[0].get("stage")
-            if old_stage not in _ENGAGEMENT_PHASE_STAGES:
-                return False
-            eng_rows = (
-                _letters_db(db).table("engagements").select("status, is_deleted")
-                .eq("lead_id", lead_id).eq("firm_id", firm_id)
-                .execute().data
-            ) or []
-            live = [
-                e for e in eng_rows
-                if not e.get("is_deleted")
-                and e.get("status") in _LIVE_ENGAGEMENT_STATUSES
-            ]
-            new_stage = _compute_stage_from_engagements(live)
-            if new_stage == old_stage:
-                return False
-            (privileged_for(db).table("leads")
-               .update({"stage": new_stage, "updated_at": now})
-               .eq("id", lead_id).eq("firm_id", firm_id).execute())
+        rows = (
+            db.table("leads").select("stage, is_converted")
+            .eq("id", lead_id).eq("firm_id", firm_id)
+            .limit(1).execute().data
+        ) or []
+        if not rows or rows[0].get("is_converted"):
+            return False
+        old_stage = rows[0].get("stage")
+        if old_stage not in _ENGAGEMENT_PHASE_STAGES:
+            return False
+        eng_rows = (
+            _letters_db(db).table("engagements").select("status, is_deleted")
+            .eq("lead_id", lead_id).eq("firm_id", firm_id)
+            .execute().data
+        ) or []
+        live = [
+            e for e in eng_rows
+            if not e.get("is_deleted")
+            and e.get("status") in _LIVE_ENGAGEMENT_STATUSES
+        ]
+        new_stage = _compute_stage_from_engagements(live)
+        if new_stage == old_stage:
+            return False
+        (privileged_for(db).table("leads")
+           .update({"stage": new_stage, "updated_at": now})
+           .eq("id", lead_id).eq("firm_id", firm_id).execute())
         _audit_lead_stage_revert(db, lead_id, firm_id, old_stage, new_stage, actor_id, actor_email, now)
         return True
     except Exception:
@@ -782,17 +717,6 @@ def list_leads(
     decide it had been cut short by asking whether the row count equalled the limit it had asked for (POST-A-259's family);
     `has_more` comes from the read now: one row more than the window is asked for and it is never returned."""
     db = _db()
-    if not db:
-        # Exclude soft-deleted and converted leads — only active pipeline leads.
-        result = [
-            l for l in _MOCK_LEADS
-            if l.get("stage") != "_deleted" and not l.get("is_converted")
-        ]
-        if stage:
-            result = [l for l in result if l.get("stage") == stage]
-        if assigned_to:
-            result = [l for l in result if l.get("assigned_to") == assigned_to]
-        return _lead_window(result[offset: offset + probe(limit)], limit)
 
     # Exclude soft-deleted and converted leads at the query level so the pipeline
     # only ever receives active leads. is_converted is nullable, so treat NULL as
@@ -828,29 +752,7 @@ def create_lead(
     # column, so the value is a member's auth id and is asked about as one: a stranger's would otherwise come back from the database as a
     # failure nobody can read.
     named_row_ownership.member_auth_id_is_the_firms(db, current_user["firm_id"], data.assigned_to)
-    lead_no = _next_lead_no(db, current_user["firm_id"])  # for mock only
     now = datetime.now(timezone.utc).isoformat()
-
-    # Mock row includes lead_no for in-memory use
-    mock_row = {
-        "id":                    str(uuid.uuid4()),
-        "firm_id":               current_user["firm_id"],
-        "lead_no":               lead_no,
-        "company_name":          data.company_name,
-        "contact_name":          data.contact_name,
-        "email":                 data.email,
-        "phone":                 data.phone,
-        "source":                data.source,
-        "stage":                 data.stage,
-        "estimated_value_paise": int(data.estimated_value_paise),
-        "assigned_to":           data.assigned_to,
-        "expected_close_date":   data.expected_close_date,
-        "notes":                 data.notes,
-        "created_by":            current_user.get("id"),   # who added it: one of the two ways a member sees a lead (core.authz.can_see_lead)
-        "is_converted":          False,
-        "created_at":            now,
-        "updated_at":            now,
-    }
 
     # Validate source and stage before hitting the DB
     if data.source and data.source not in _VALID_SOURCES:
@@ -864,25 +766,8 @@ def create_lead(
             detail=f"Invalid stage '{data.stage}'. Must be one of: {sorted(_VALID_STAGES)}",
         )
 
-    # H10: immutable audit_log record for lead creation (covers mock + DB paths;
-    # both reuse mock_row["id"] as the lead id).
-    try:
-        log_event(
-            current_user["firm_id"], "lead", mock_row["id"], "create",
-            actor_id=current_user.get("auth_user_id"),
-            actor_email=current_user.get("email"),
-            new_data={"company_name": data.company_name, "stage": data.stage},
-        )
-    except Exception as swallowed:
-        capture_soft_failure(swallowed, operation="lifecycle.lead_create_audit_mock", firm_id=current_user.get("firm_id"), lead_id=mock_row["id"])
-
-    if not db:
-        _MOCK_LEADS.append(mock_row)
-        return api_response(True, mock_row)
-
-    # DB row — leads table has no lead_no column
     db_row = {
-        "id":                    mock_row["id"],
+        "id":                    str(uuid.uuid4()),
         "firm_id":               current_user["firm_id"],
         "company_name":          data.company_name,
         "contact_name":          data.contact_name,
@@ -903,6 +788,17 @@ def create_lead(
         privileged_for(db).table("leads").insert(db_row).execute()
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    # H10: the audit_log record of the lead. After the insert, so a lead that was not kept is not recorded as made.
+    try:
+        log_event(
+            current_user["firm_id"], "lead", db_row["id"], "create",
+            actor_id=current_user.get("auth_user_id"),
+            actor_email=current_user.get("email"),
+            new_data={"company_name": data.company_name, "stage": data.stage},
+        )
+    except Exception as swallowed:
+        capture_soft_failure(swallowed, operation="lifecycle.lead_create_audit", firm_id=current_user.get("firm_id"), lead_id=db_row["id"])
 
     try:
         privileged_for(db).table("client_lifecycle_events").insert({
@@ -929,32 +825,6 @@ def update_lead(
     update = patch_dict(data)
     update["updated_at"] = datetime.now(timezone.utc).isoformat()
     named_row_ownership.member_auth_id_is_the_firms(db, current_user["firm_id"], update.get("assigned_to"))   # keyed to auth.users: see create_lead
-
-    if not db:
-        for lead in _MOCK_LEADS:
-            if lead["id"] == lead_id:
-                old_stage = lead.get("stage")
-                lead.update(update)
-                # H10: audit the edit (and stage move, if any).
-                try:
-                    log_event(
-                        current_user["firm_id"], "lead", lead_id, "update",
-                        actor_id=current_user.get("auth_user_id"),
-                        actor_email=current_user.get("email"),
-                        new_data=update,
-                    )
-                    if data.stage and data.stage != old_stage:
-                        log_event(
-                            current_user["firm_id"], "lead", lead_id, "stage_change",
-                            actor_id=current_user.get("auth_user_id"),
-                            actor_email=current_user.get("email"),
-                            old_data={"stage": old_stage},
-                            new_data={"stage": data.stage},
-                        )
-                except Exception as swallowed:
-                    capture_soft_failure(swallowed, operation="lifecycle.lead_update_audit_mock", firm_id=current_user.get("firm_id"), lead_id=lead_id)
-                return api_response(True, lead)
-        raise HTTPException(status_code=404, detail="Lead not found")
 
     existing = (db.table("leads").select("stage, assigned_to, created_by").eq("id", lead_id).eq("firm_id", current_user["firm_id"])
                 .maybe_single().execute().data)
@@ -1071,45 +941,6 @@ def convert_lead(
     assert_client_access(current_user, data.client_id)
     db = _db()
     now = datetime.now(timezone.utc).isoformat()
-
-    if not db:
-        # Integrity: verify the lead exists and that a signed engagement gates the
-        # conversion BEFORE mutating any in-memory state — otherwise a missing
-        # engagement left the mock lead half-converted (state changed, then 409).
-        lead = next((l for l in _MOCK_LEADS if l["id"] == lead_id), None)
-        if not lead:
-            raise HTTPException(status_code=404, detail="Lead not found")
-        from routers.engagement_letters import _MOCK_ENGAGEMENTS
-        signed = [
-            e for e in _MOCK_ENGAGEMENTS
-            if e.get("lead_id") == lead_id and e.get("status") == "Signed"
-        ]
-        if not _pick_signed_engagement(signed):
-            raise HTTPException(
-                status_code=409,
-                detail="A signed engagement letter is required before converting a lead to a client.",
-            )
-        lead["is_converted"] = True
-        lead["stage"] = "Active"
-        lead["converted_at"] = now
-        lead["converted_client_id"] = data.client_id
-        lead["updated_at"] = now
-        timeline_service.log(
-            data.client_id or "", "lifecycle", "Lead Converted",
-            "Lead converted to active client", "success",
-            firm_id=current_user["firm_id"],
-        )
-        # H10: audit the conversion (mock path — converted client id may be None).
-        try:
-            log_event(
-                current_user["firm_id"], "client", str(data.client_id), "convert",
-                actor_id=current_user.get("auth_user_id"),
-                actor_email=current_user.get("email"),
-                new_data={"lead_id": lead_id, "converted_client_id": data.client_id},
-            )
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="lifecycle.convert_audit_mock", firm_id=current_user.get("firm_id"), lead_id=lead_id)
-        return api_response(True, lead)
 
     # A lead the caller may not see answers as one that does not exist. (A lead that was not in the database at all used to be converted from what
     # the request said about it, from the days the board kept its leads in the browser. It could not get past the signed letter below, which is
@@ -1333,17 +1164,6 @@ def list_proposals(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        result = list(_MOCK_PROPOSALS)
-        if lead_id:
-            result = [p for p in result if p.get("lead_id") == lead_id]
-        if client_id:
-            result = [p for p in result if p.get("client_id") == client_id]
-        if status:
-            result = [p for p in result if p.get("status") == status]
-        if not client_id:
-            result = filter_by_client_or_lead(current_user, result, db)
-        return api_response(True, proposal_follow_on_service.what_became_of(None, current_user["firm_id"], result[offset: offset + limit], with_billing=False))
 
     q = db.table("proposals").select("*").eq("firm_id", current_user["firm_id"])
     if lead_id:
@@ -1405,16 +1225,6 @@ def create_proposal(
         "updated_at":         now,
     }
 
-    if not db:
-        _MOCK_PROPOSALS.append(row)
-        timeline_service.log(
-            data.client_id or "",
-            "lifecycle", "Proposal Created",
-            f"Proposal {proposal_no}: {data.title}", "info",
-            firm_id=current_user["firm_id"],
-        )
-        return api_response(True, row)
-
     privileged_for(db).table("proposals").insert(row).execute()
     if data.billing:
         proposal_follow_on_service.set_billing_terms(
@@ -1450,13 +1260,10 @@ def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, 
     link is mailed as well, where the practice's own mail is switched on; the answer says whether it was."""
     from domain.engagement import sign_token as token_form
     db = _db()
-    named = _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
+    named = _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal")
     firm_id = current_user["firm_id"]
-    if not db:
-        row = next((p for p in _MOCK_PROPOSALS if p["id"] == proposal_id), None)
-    else:
-        row = (db.table("proposals").select("id, status, proposal_no, title, valid_until").eq("id", proposal_id).eq("firm_id", firm_id)
-               .limit(1).execute().data or [None])[0]
+    row = (db.table("proposals").select("id, status, proposal_no, title, valid_until").eq("id", proposal_id).eq("firm_id", firm_id)
+           .limit(1).execute().data or [None])[0]
     if not row:
         raise HTTPException(status_code=404, detail="Proposal not found")
     if row.get("status") not in ("Draft", "Sent"):
@@ -1465,9 +1272,7 @@ def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, 
     from core import db_provider
     now = datetime.now(timezone.utc).isoformat()
     first_send = row.get("status") == "Draft"
-    if not db:
-        row.update({"sign_token": stored, "status": "Sent", "updated_at": now, **({"sent_at": now} if first_send else {})})
-    elif first_send:
+    if first_send:
         of_client(db_provider.service_db().table("proposals").update({
             "sign_token": stored, "status": "Sent", "sent_at": now, "updated_at": now,
         }).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
@@ -1480,11 +1285,8 @@ def make_proposal_link(proposal_id: str, data: Optional[ProposalLinkIn] = None, 
     mailed, about_the_mail = proposal_follow_on_service.mail_the_link(firm_id, row, data.email_to if data else None, link)
     if mailed and data:
         sent_to = {"link_emailed_to": (data.email_to or "").strip(), "link_emailed_at": now}
-        if not db:
-            row.update(sent_to)
-        else:
-            of_client(db_provider.service_db().table("proposals").update({
-                "link_emailed_to": sent_to["link_emailed_to"], "link_emailed_at": sent_to["link_emailed_at"]}).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
+        of_client(db_provider.service_db().table("proposals").update({
+            "link_emailed_to": sent_to["link_emailed_to"], "link_emailed_at": sent_to["link_emailed_at"]}).eq("id", proposal_id).eq("firm_id", firm_id), named).execute()
     note = ("Copy the link now: it is shown only this once, and making a new one stops this one working."
             if link else "The link could not be made because the app's address is not set on this server (FRONTEND_URL).")
     return api_response(True, {"id": proposal_id, "status": "Sent", "link": link, "mailed": mailed, "note": f"{about_the_mail} {note}".strip()})
@@ -1497,11 +1299,8 @@ def write_proposal_letter(proposal_id: str, current_user: dict = Depends(rbac("e
     by themselves, or the draft was deleted). The one there is comes back if there is one."""
     from routers.engagement_letters import write_letter_from_proposal
     db = _db()
-    _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
-    if not db:
-        row = next((p for p in _MOCK_PROPOSALS if p["id"] == proposal_id), None)
-    else:
-        row = (db.table("proposals").select("*").eq("id", proposal_id).eq("firm_id", current_user["firm_id"]).limit(1).execute().data or [None])[0]
+    _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal")
+    row = (db.table("proposals").select("*").eq("id", proposal_id).eq("firm_id", current_user["firm_id"]).limit(1).execute().data or [None])[0]
     if not row:
         raise HTTPException(status_code=404, detail="Proposal not found")
     if row.get("status") != "Accepted":
@@ -1519,7 +1318,7 @@ def update_proposal_status(
     current_user: dict = Depends(rbac("client", "write")),
 ):
     db = _db()
-    _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
+    _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal")
     now = datetime.now(timezone.utc).isoformat()
     update = {"status": data.status, "updated_at": now}
     if data.notes:
@@ -1537,19 +1336,6 @@ def update_proposal_status(
 
     severity_map = {"Accepted": "success", "Rejected": "warning", "Sent": "info"}
     severity = severity_map.get(data.status, "info")
-
-    if not db:
-        for p in _MOCK_PROPOSALS:
-            if p["id"] == proposal_id:
-                p.update({**update, **_accepted(p)})
-                timeline_service.log(
-                    p.get("client_id") or "",
-                    "lifecycle", f"Proposal {data.status}",
-                    f"Proposal status changed to {data.status}", severity,
-                    firm_id=current_user["firm_id"],
-                )
-                return api_response(True, p)
-        raise HTTPException(status_code=404, detail="Proposal not found")
 
     existing = db.table("proposals").select("*").eq("id", proposal_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
     if not existing:
@@ -1577,11 +1363,6 @@ def list_onboarding(
 ):
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        workflows = [w for w in _MOCK_ONBOARDING_WORKFLOWS if w.get("client_id") == client_id]
-        for wf in workflows:
-            wf["tasks"] = [t for t in _MOCK_ONBOARDING_TASKS if t.get("workflow_id") == wf["id"]]
-        return api_response(True, workflows)
 
     res = db.table("onboarding_workflows").select("*, onboarding_tasks(*)").eq("firm_id", current_user["firm_id"]).eq("client_id", client_id).order("created_at", desc=True).execute()
     return api_response(True, res.data or [])
@@ -1602,15 +1383,10 @@ def create_onboarding(
     # task-status endpoint below unable to say which one a CA means. Refused
     # server-side rather than only warned client-side: a warning a browser
     # can show is a check a direct API call skips entirely.
-    if not db:
-        has_in_progress = any(
-            w.get("client_id") == data.client_id and w.get("status") == "in_progress"
-            for w in _MOCK_ONBOARDING_WORKFLOWS)
-    else:
-        has_in_progress = bool(
-            db.table("onboarding_workflows").select("id")
-              .eq("firm_id", current_user["firm_id"]).eq("client_id", data.client_id)
-              .eq("status", "in_progress").limit(1).execute().data)
+    has_in_progress = bool(
+        db.table("onboarding_workflows").select("id")
+          .eq("firm_id", current_user["firm_id"]).eq("client_id", data.client_id)
+          .eq("status", "in_progress").limit(1).execute().data)
     if has_in_progress:
         raise HTTPException(
             status_code=409,
@@ -1642,17 +1418,6 @@ def create_onboarding(
             "updated_at":  now,
         })
 
-    if not db:
-        _MOCK_ONBOARDING_WORKFLOWS.append(workflow)
-        _MOCK_ONBOARDING_TASKS.extend(tasks)
-        workflow["tasks"] = tasks
-        timeline_service.log(
-            data.client_id, "lifecycle", "Onboarding Started",
-            f"Onboarding workflow created with {len(tasks)} tasks", "info",
-            firm_id=current_user["firm_id"],
-        )
-        return api_response(True, workflow)
-
     db.table("onboarding_workflows").insert(workflow).execute()
     if tasks:
         privileged_for(db).table("onboarding_tasks").insert(tasks).execute()
@@ -1676,37 +1441,10 @@ def update_onboarding_task(
     current_user: dict = Depends(rbac("client", "write")),
 ):
     db = _db()
-    _assert_via_parent(db, current_user, "onboarding_workflows", workflow_id, "Onboarding workflow", _MOCK_ONBOARDING_WORKFLOWS)
+    _assert_via_parent(db, current_user, "onboarding_workflows", workflow_id, "Onboarding workflow")
     now = datetime.now(timezone.utc).isoformat()
     # Normalise status to DB-valid lowercase value
     db_status = _TASK_STATUS_MAP.get(data.status, data.status.lower().replace(" ", "_"))
-
-    if not db:
-        task_found = None
-        for t in _MOCK_ONBOARDING_TASKS:
-            if t["id"] == task_id and t["workflow_id"] == workflow_id:
-                t["status"] = db_status
-                t["updated_at"] = now
-                task_found = t
-                break
-
-        if not task_found:
-            raise HTTPException(status_code=404, detail="Task not found")
-
-        wf_tasks = [t for t in _MOCK_ONBOARDING_TASKS if t.get("workflow_id") == workflow_id]
-        all_done = all(t["status"] in ("done", "skipped") for t in wf_tasks)
-        if all_done:
-            for wf in _MOCK_ONBOARDING_WORKFLOWS:
-                if wf["id"] == workflow_id:
-                    wf["status"] = "completed"
-                    wf["completed_at"] = now
-                    timeline_service.log(
-                        wf["client_id"], "lifecycle", "Onboarding Completed",
-                        "All onboarding tasks completed", "success",
-                        firm_id=current_user["firm_id"],
-                    )
-                    break
-        return api_response(True, task_found)
 
     task = db.table("onboarding_tasks").select("*").eq("id", task_id).eq("workflow_id", workflow_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
     if not task:
@@ -1767,23 +1505,9 @@ def update_onboarding_status(
 
     db = _db()
     _assert_row_scope(db, current_user, "onboarding_workflows", workflow_id,
-                      "Onboarding workflow", _MOCK_ONBOARDING_WORKFLOWS)
+                      "Onboarding workflow")
     now = datetime.now(timezone.utc).isoformat()
     update = {"status": "cancelled", "updated_at": now}
-
-    if not db:
-        for wf in _MOCK_ONBOARDING_WORKFLOWS:
-            if wf["id"] == workflow_id:
-                if wf.get("status") == "cancelled":
-                    raise HTTPException(status_code=409, detail="This onboarding workflow is already cancelled.")
-                wf.update(update)
-                timeline_service.log(
-                    wf.get("client_id", ""), "lifecycle", "Onboarding Cancelled",
-                    data.notes or "Onboarding workflow cancelled.", "warning",
-                    firm_id=current_user["firm_id"],
-                )
-                return api_response(True, wf)
-        raise HTTPException(status_code=404, detail="Onboarding workflow not found")
 
     existing = db.table("onboarding_workflows").select("*").eq("id", workflow_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
     if not existing:
@@ -1908,16 +1632,6 @@ def start_onboarding_checklist(
         data.entity_type or "Individual", now, data.notes,
     )
 
-    if not db:
-        _MOCK_ONBOARDING_WORKFLOWS.append(workflow)
-        _MOCK_ONBOARDING_TASKS.extend(steps)
-        timeline_service.log(
-            data.client_id, "lifecycle", "Checklist Onboarding Started",
-            f"10-step onboarding checklist started ({data.entity_type})", "info",
-            firm_id=firm_id,
-        )
-        return api_response(True, _enrich_workflow(workflow, steps))
-
     privileged_for(db).table("onboarding_checklists").insert(workflow).execute()
     if steps:
         privileged_for(db).table("onboarding_checklist_steps").insert(steps).execute()
@@ -1952,21 +1666,6 @@ def list_active_onboardings(
     db = _db()
     effective_firm_id = current_user["firm_id"]
 
-    if not db:
-        workflows = [
-            w for w in _MOCK_ONBOARDING_WORKFLOWS
-            if w.get("firm_id") == effective_firm_id
-            and w.get("status") != "completed"
-            # Only return checklist workflows (have entity_type field)
-            and "entity_type" in w
-        ]
-        workflows = filter_by_client(current_user, workflows)
-        result = []
-        for wf in workflows:
-            wf_steps = [s for s in _MOCK_ONBOARDING_TASKS if s.get("workflow_id") == wf["id"] and "step_number" in s]
-            result.append(_enrich_workflow(wf, wf_steps))
-        return api_response(True, result)
-
     wf_res = db.table("onboarding_checklists").select("*").eq("firm_id", effective_firm_id).neq("status", "completed").order("started_at", desc=True).execute()
     # onboarding_checklists.client_id is NOT NULL — narrowing drops every
     # checklist outside the caller's book, which is the point of the view.
@@ -1985,14 +1684,7 @@ def get_onboarding_checklist(
 ):
     """Get full onboarding progress for a specific checklist workflow."""
     db = _db()
-    _assert_row_scope(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow", _MOCK_ONBOARDING_WORKFLOWS)
-
-    if not db:
-        wf = next((w for w in _MOCK_ONBOARDING_WORKFLOWS if w["id"] == workflow_id), None)
-        if not wf:
-            raise HTTPException(status_code=404, detail="Onboarding workflow not found")
-        steps = [s for s in _MOCK_ONBOARDING_TASKS if s.get("workflow_id") == workflow_id and "step_number" in s]
-        return api_response(True, _enrich_workflow(wf, steps))
+    _assert_row_scope(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow")
 
     wf = db.table("onboarding_checklists").select("*").eq("id", workflow_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
     if not wf:
@@ -2011,33 +1703,9 @@ def update_checklist_step(
 ):
     """Update a single step's status in an onboarding checklist."""
     db = _db()
-    of_client = _assert_via_parent(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow", _MOCK_ONBOARDING_WORKFLOWS)
+    of_client = _assert_via_parent(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow")
     now = datetime.now(timezone.utc).isoformat()
     db_status = _CHECKLIST_STATUS_MAP.get(data.status, data.status.lower().replace(" ", "_"))
-
-    if not db:
-        step_found = None
-        for s in _MOCK_ONBOARDING_TASKS:
-            if s.get("workflow_id") == workflow_id and s.get("step_number") == step_number:
-                s["status"] = db_status
-                s["notes"] = data.notes or s.get("notes")
-                if db_status in ("done", "skipped"):
-                    s["completed_at"] = now
-                s["updated_at"] = now
-                step_found = s
-                break
-        if not step_found:
-            raise HTTPException(status_code=404, detail="Step not found")
-
-        # Recalculate progress
-        wf_steps = [s for s in _MOCK_ONBOARDING_TASKS if s.get("workflow_id") == workflow_id and "step_number" in s]
-        pct = _calc_progress(wf_steps)
-        for wf in _MOCK_ONBOARDING_WORKFLOWS:
-            if wf["id"] == workflow_id:
-                wf["progress_pct"] = pct
-                wf["updated_at"] = now
-                break
-        return api_response(True, step_found)
 
     step = db.table("onboarding_checklist_steps").select("*").eq("workflow_id", workflow_id).eq("step_number", step_number).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
     if not step:
@@ -2073,30 +1741,8 @@ def complete_onboarding_checklist(
     9 (Portal Invitation), 10 (Go-Live Verification).
     """
     db = _db()
-    _assert_row_scope(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow", _MOCK_ONBOARDING_WORKFLOWS)
+    _assert_row_scope(db, current_user, "onboarding_checklists", workflow_id, "Onboarding workflow")
     now = datetime.now(timezone.utc).isoformat()
-
-    if not db:
-        wf = next((w for w in _MOCK_ONBOARDING_WORKFLOWS if w["id"] == workflow_id), None)
-        if not wf:
-            raise HTTPException(status_code=404, detail="Onboarding workflow not found")
-        steps = [s for s in _MOCK_ONBOARDING_TASKS if s.get("workflow_id") == workflow_id and "step_number" in s]
-        step_map = {s["step_number"]: s["status"] for s in steps}
-        incomplete = [n for n in _MANDATORY_CHECKLIST_STEPS if step_map.get(n) not in ("done", "skipped")]
-        if incomplete:
-            step_titles = {sn: t for sn, t, _ in _ONBOARDING_CHECKLIST_STEPS}
-            missing = [step_titles[n] for n in sorted(incomplete)]
-            raise HTTPException(status_code=422, detail=f"Mandatory steps incomplete: {', '.join(missing)}")
-        wf["status"] = "completed"
-        wf["completed_at"] = now
-        wf["progress_pct"] = 100
-        wf["updated_at"] = now
-        timeline_service.log(
-            wf["client_id"], "lifecycle", "Client Activated",
-            "All onboarding steps verified — client activated", "success",
-            firm_id=current_user["firm_id"],
-        )
-        return api_response(True, _enrich_workflow(wf, steps))
 
     wf = db.table("onboarding_checklists").select("*").eq("id", workflow_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
     if not wf:
@@ -2154,14 +1800,6 @@ def list_renewals(
     current_user: dict = Depends(rbac("client", "read")),
 ):
     db = _db()
-    if not db:
-        result = list(_MOCK_RENEWALS)
-        if status:
-            result = [r for r in result if r.get("status") == status]
-        if financial_year:
-            result = [r for r in result if r.get("financial_year") == financial_year]
-        result = filter_by_client(current_user, result)
-        return api_response(True, result[offset: offset + limit])
 
     q = db.table("renewals").select("*").eq("firm_id", current_user["firm_id"])
     if status:
@@ -2207,15 +1845,6 @@ def create_renewal(
         "service_type":   data.service_type,
     }
 
-    if not db:
-        _MOCK_RENEWALS.append(row)
-        timeline_service.log(
-            data.client_id, "lifecycle", "Renewal Created",
-            f"Renewal created for FY {data.financial_year}", "info",
-            firm_id=current_user["firm_id"],
-        )
-        return api_response(True, row)
-
     # DB insert — updated_at is left to the column's own DEFAULT/trigger.
     db_row = {k: v for k, v in row.items() if k not in ("updated_at",)}
     db.table("renewals").insert(db_row).execute()
@@ -2236,7 +1865,7 @@ def update_renewal_status(
     current_user: dict = Depends(rbac("client", "write")),
 ):
     db = _db()
-    _assert_row_scope(db, current_user, "renewals", renewal_id, "Renewal", _MOCK_RENEWALS)
+    _assert_row_scope(db, current_user, "renewals", renewal_id, "Renewal")
     now = datetime.now(timezone.utc).isoformat()
     db_status = _RENEWAL_STATUS_MAP.get(data.status, data.status.lower())
     update: dict = {"status": db_status, "updated_at": now}
@@ -2245,18 +1874,6 @@ def update_renewal_status(
 
     severity_map = {"accepted": "success", "rejected": "warning", "expired": "critical", "sent": "info"}
     severity = severity_map.get(db_status, "info")
-
-    if not db:
-        for r in _MOCK_RENEWALS:
-            if r["id"] == renewal_id:
-                r.update(update)
-                timeline_service.log(
-                    r["client_id"], "lifecycle", f"Renewal {data.status}",
-                    f"Renewal status changed to {data.status}", severity,
-                    firm_id=current_user["firm_id"],
-                )
-                return api_response(True, r)
-        raise HTTPException(status_code=404, detail="Renewal not found")
 
     existing = db.table("renewals").select("*").eq("id", renewal_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
     if not existing:

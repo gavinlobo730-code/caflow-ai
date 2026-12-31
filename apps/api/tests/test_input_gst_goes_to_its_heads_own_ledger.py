@@ -54,11 +54,9 @@ CHARTS = {
 @pytest.fixture()
 def posted(monkeypatch):
     """The lines of whatever entry is posted, on a chart of the kind asked for."""
-    import services.phase2_journal_service as mod
 
     def run(kind: str, post) -> dict[str, int]:
         db, lines = _chart(kind), []
-        monkeypatch.setattr(mod, "_USE_MOCK", False)
         monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
         monkeypatch.setattr(K, "_create_journal", lambda *a, **kw: lines.extend(kw["lines"]) or "J1")
         monkeypatch.setattr(K, "_currency_kwargs", lambda *a, **kw: {})

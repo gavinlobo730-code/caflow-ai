@@ -16,12 +16,12 @@ the frontend now calls this endpoint instead of writing Supabase directly.
 """
 import sys
 import os
+from tests import stores
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
 
-import routers.tds_workspace as tds_ws
 from routers.tds_workspace import (
     CreateReturnRequest, UpdateReturnStatusRequest, create_return, update_return_status,
 )
@@ -29,11 +29,12 @@ from tests._route_answer import answer
 
 USER = {"firm_id": "firm-1", "id": "u1", "role": "partner"}
 CLIENT_ID = "client-1"
+ITS_CLIENTS = {"firm-1": [CLIENT_ID]}
 
 
 @pytest.fixture(autouse=True)
 def clear_mock_store():
-    tds_ws._MOCK_RETURNS.clear()
+    stores.TDS_RETURNS.clear()
     yield
 
 
@@ -77,7 +78,7 @@ def test_failed_filing_without_prn_is_rejected():
         USER,
     )
     assert result["success"] is False and result["status_code"] == 422
-    assert tds_ws._MOCK_RETURNS[return_id]["status"] != "filed"
+    assert stores.TDS_RETURNS[return_id]["status"] != "filed"
 
 
 def test_failed_filing_without_ca_approved_is_rejected():
@@ -88,7 +89,7 @@ def test_failed_filing_without_ca_approved_is_rejected():
         USER,
     )
     assert result["success"] is False and result["status_code"] == 422
-    assert tds_ws._MOCK_RETURNS[return_id]["status"] != "filed"
+    assert stores.TDS_RETURNS[return_id]["status"] != "filed"
 
 
 def test_retry_after_failure_succeeds_cleanly():
@@ -130,8 +131,8 @@ def test_duplicate_filing_prevention_never_overwrites_original_prn():
     assert second["success"] is False and second["status_code"] == 409
     assert "already been filed" in second["error"], "refused for the duplicate, not for a missing date or approval"
     # The original filing's PRN must survive a duplicate/repeated attempt untouched.
-    assert tds_ws._MOCK_RETURNS[return_id]["prn"] == "FIRST-PRN"
-    assert tds_ws._MOCK_RETURNS[return_id]["ack_number"] == "ACK-FIRST"
+    assert stores.TDS_RETURNS[return_id]["prn"] == "FIRST-PRN"
+    assert stores.TDS_RETURNS[return_id]["ack_number"] == "ACK-FIRST"
 
 
 def test_ca_approval_persists_approver_and_timestamp():

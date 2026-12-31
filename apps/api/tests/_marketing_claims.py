@@ -645,7 +645,7 @@ CLAIMS: tuple[Claim, ...] = (
         fact="Every ledger entry is asserted to balance before it is written, and the posting kernel refuses an unbalanced or zero-value entry.",
         proofs=(
             "tests/test_a_voucher_keeps_its_line_order_pg.py::test_the_posting_kernel_still_refuses_an_unbalanced_entry",
-            "tests/test_accounting_completion.py::test_cannot_post_unbalanced_entry",
+            "tests/test_manual_journal.py::test_manual_journal_unbalanced_rejected_by_model",
         ),
         says=(
             Says("Expense, input tax, TDS withheld and the payable, in integer paise, asserted to balance before the entry is written.", AI_IN_ACTION),

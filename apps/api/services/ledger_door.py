@@ -58,7 +58,7 @@ VOUCHERS OF THE BOOKS A CLIENT CAME FROM (POST-C-154) go through the same door i
 (migration 944), which posts each through `post_journal_atomic`, and `take_back_rpc` calls the function that undoes them. Every entry of the
 batch is held to the firm and client the route proved and carries the person, as a single one does.
 
-Where there is no database configured (mock mode, local development, the in-memory test doubles) the client the caller already
+Where there is no database configured (the tests' in-memory databases) the client the caller already
 holds is returned and the payload is left exactly as it was: it IS the double.
 
 AN ANSWER LOST ON THE WAY BACK (POST-A-582). The database functions commit before they answer. If the connection drops, or the call
@@ -88,7 +88,7 @@ AUDIT_ACTOR_KEY = "audit_actor"
 
 def door_words() -> str:
     """Who calls the two ledger functions in THIS process, in one word, for `/health`: `server` when a database is configured and the
-    privileged client does the calling, `caller` when there is none (mock mode, local development) and the client the caller already
+    privileged client does the calling, `caller` when there is none (a test double) and the client the caller already
     holds is the double. A fact about the process's configuration that touches no network, so the route stays cheap; it is how a
     deployment is shown to be running this door before migration 546 takes the signed-in grant away, when no posting has happened
     for the audit log to show it."""
@@ -113,13 +113,12 @@ def ledger_rpc(db, fn: str, params: dict, *, firm_id: str, client_id: str):
     if str(entry.get("firm_id") or "") != str(firm_id) or str(entry.get("client_id") or "") != str(client_id):
         # The firm and client a caller names are the scope its route proved; the payload is what is posted. They must be one scope.
         raise ValueError("The ledger door was told one firm and client and the payload names another: refusing to post.")
-    if db_provider.service_db_or_none() is not None:
-        from core.request_actor import current_auth_user_id
-        key = _ENTRY_KEY[fn]
-        carried = {k: v for k, v in params[key].items() if k != AUDIT_ACTOR_KEY}     # the key is the door's: never one a caller wrote
-        if current_auth_user_id():
-            carried[AUDIT_ACTOR_KEY] = current_auth_user_id()
-        params = {**params, key: carried}
+    from core.request_actor import current_auth_user_id
+    key = _ENTRY_KEY[fn]
+    carried = {k: v for k, v in params[key].items() if k != AUDIT_ACTOR_KEY}     # the key is the door's: never one a caller wrote
+    if current_auth_user_id():
+        carried[AUDIT_ACTOR_KEY] = current_auth_user_id()
+    params = {**params, key: carried}
     # The names are spelt out, not passed on as a variable: the scanners that police who calls the ledger-writing functions
     # (tests/test_the_hero_figures_are_counted_facts.py, tests/test_backend_tables_exist_pg.py) read literals.
     if fn == "post_journal_atomic":
@@ -149,7 +148,7 @@ def carry_over_rpc(db, vouchers: list[dict], *, firm_id: str, client_id: str, jo
     """`carry_over_vouchers` over a batch: each voucher is `{item_id, voucher, entry, lines, parties}`. The request builder is returned."""
     client = ledger_client(db, firm_id=firm_id, client_id=client_id)
     from core.request_actor import current_auth_user_id
-    actor = current_auth_user_id() if db_provider.service_db_or_none() is not None else None
+    actor = current_auth_user_id()
     batch = []
     for voucher in vouchers:
         entry = {k: v for k, v in voucher["entry"].items() if k != AUDIT_ACTOR_KEY}

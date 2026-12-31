@@ -31,6 +31,7 @@ import pytest
 
 from domain.practice import profitability as rule
 from core.migration_files import in_order
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 MIGRATIONS = API / "migrations"
@@ -325,7 +326,6 @@ def book(monkeypatch):
     import repositories.invoice_repository as ir
     import repositories.time_tracking_analytics_repository as tta
     import repositories.user_repository as ur
-    import services.billing_service as bs
 
     def install(invoices=(), entries=(), users=(("u1", 30_000),), engagements=()):
         db = CappedDB({
@@ -333,18 +333,14 @@ def book(monkeypatch):
             "time_entries": list(entries),
             "users": [{"id": uid, "firm_id": FIRM, "cost_rate_paise": rate} for uid, rate in users],
         })
-        monkeypatch.setattr(ir, "_USE_MOCK", False)
         monkeypatch.setattr(ir, "_get_db", lambda: db)
-        monkeypatch.setattr(tta, "_USE_MOCK", False)
         monkeypatch.setattr(tta, "_get_db", lambda: db)
-        monkeypatch.setattr(bs, "_USE_MOCK", False)
         monkeypatch.setattr(provider, "service_db", lambda: db)
         monkeypatch.setattr(authz, "effective_client_ids", lambda user: None)
-        monkeypatch.setattr(cr.client_repo, "find_all",
-                            lambda **kw: [{"id": c, "client_name": n} for c, n in NAMES.items()])
+        monkeypatch.setattr(cr.client_repo, "names_by_id", lambda firm_id, **kw: dict(NAMES))
         monkeypatch.setattr(ur.user_repo, "find_all",
                             lambda **kw: [{"id": uid, "full_name": f"Member {uid}"} for uid, _ in users])
-        monkeypatch.setattr(er.engagement_repo, "find_all", lambda **kw: engagements)
+        monkeypatch.setattr(er.engagement_repo, "services_by_id", lambda firm_id: {e["id"]: e for e in engagements})
         monkeypatch.setattr(an, "_get_db", lambda: db)
         return db
 
@@ -486,8 +482,7 @@ def test_the_in_memory_twin_returns_the_same_rows_the_database_would(monkeypatch
         _fee_row(4, B, "Paid", 40_000, is_deleted=True), _fee_row(5, B, "Overdue", 50_000, firm_id="another-firm"),
         _fee_row(6, B, "Sent", 30_000, invoice_date="2000-01-01"),
     ]
-    monkeypatch.setattr(ir, "_USE_MOCK", True)
-    monkeypatch.setattr(ir, "MOCK_INVOICES", rows, raising=False)
+    stores.FEE_INVOICES_ROWS.hold(rows)
     got = ir.InvoiceRepository().fee_revenue_rows(FIRM, date_from, date_to)
     assert [r["id"] for r in got] == ["inv00001"]
     assert set(got[0]) == set(ir.InvoiceRepository.REVENUE_COLUMNS) == set(
@@ -619,8 +614,7 @@ def test_a_client_with_a_zero_invoice_and_no_time_is_not_on_the_list_and_does_no
 def test_an_archived_client_keeps_its_name_beside_its_money(book, monkeypatch):
     import repositories.client_repository as cr
     book(invoices=[_fee_row(1, D, "Issued", 100_000)], entries=[_time_row(1, "u1", D, 60)])
-    monkeypatch.setattr(cr.client_repo, "find_all", lambda **kw: (
-        [{"id": D, "client_name": "D Ltd (archived)"}] if kw.get("include_archived") else []))
+    monkeypatch.setattr(cr.client_repo, "names_by_id", lambda firm_id, **kw: {D: "D Ltd (archived)"} if kw.get("include_archived") else {})
     assert _profit()["by_client"][0]["client_name"] == "D Ltd (archived)"
     out = an.fee_concentration(period="month", current_user=USER)["data"]
     assert out["shares"][0]["client_name"] == "D Ltd (archived)"

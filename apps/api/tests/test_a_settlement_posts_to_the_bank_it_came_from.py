@@ -53,6 +53,7 @@ class _DB:
 
     def table(self, name):
         return SharedDB.over(self._store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self._store).rpc(fn, params)
 
 
 FIRM, CLIENT = "F", "C"

@@ -21,6 +21,7 @@ from tests._route_answer import answer
 A = {"firm_id": "FIRM-A", "id": "ua", "auth_user_id": "aa", "email": "a@x.test", "role": "Partner"}
 B = {"firm_id": "FIRM-B", "id": "ub", "auth_user_id": "ab", "email": "b@x.test", "role": "Partner"}
 CLI_B = "CLI-B"
+ITS_CLIENTS = {"FIRM-A": [CLI_B], "FIRM-B": [CLI_B]}
 
 
 def _setup(monkeypatch):

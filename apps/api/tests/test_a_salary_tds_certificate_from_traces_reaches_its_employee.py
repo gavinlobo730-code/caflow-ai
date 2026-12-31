@@ -24,7 +24,7 @@ from fastapi import HTTPException, UploadFile
 import routers.portal_employee as P
 import routers.salary_tds_certificates as C
 from core.permissions import can_user
-from services import personal_data_access
+from tests import stores
 
 FIRM = "00000000-0000-4000-8000-0000000014f1"
 CLIENT, OTHER_CLIENT = "00000000-0000-4000-8000-0000000014c1", "00000000-0000-4000-8000-0000000014c2"
@@ -36,24 +36,23 @@ ASHA, RAVI, NEEL = ("00000000-0000-4000-8000-0000000014e1", "00000000-0000-4000-
 PDF = b"%PDF-1.4\n% a certificate\n%%EOF\n"
 
 
+def _works_here(client: str, eid: str, name: str, pan: str, portal: bool) -> None:
+    stores.CURRENT.seed("payroll_employees", {"id": eid, "firm_id": FIRM, "client_id": client, "name": name, "pan": pan, "portal_enabled": portal})
+
+
+def _files() -> dict[str, bytes]:
+    return stores.CURRENT.storage.files(C.BUCKET)
+
+
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
-    C._MOCK.clear()
-    C._MOCK_FILES.clear()
-    C._MOCK_EMPLOYEES.clear()
-    C._MOCK_EMPLOYEES[(FIRM, CLIENT)] = [
-        {"id": ASHA, "name": "Asha Rao", "pan": "ABCDE1234F", "portal_enabled": True},
-        {"id": RAVI, "name": "Ravi Iyer", "pan": "pqrst5678k", "portal_enabled": False},
-    ]
-    C._MOCK_EMPLOYEES[(FIRM, OTHER_CLIENT)] = [{"id": NEEL, "name": "Neel", "pan": "ZZZZZ9999Z", "portal_enabled": True}]
-    personal_data_access._MOCK.clear()
+    _works_here(CLIENT, ASHA, "Asha Rao", "ABCDE1234F", True)
+    _works_here(CLIENT, RAVI, "Ravi Iyer", "pqrst5678k", False)
+    _works_here(OTHER_CLIENT, NEEL, "Neel", "ZZZZZ9999Z", True)
     events = []
     monkeypatch.setattr(C, "log_event", lambda *a, **k: events.append((a, k)))
     monkeypatch.setattr(C, "assert_client_access", lambda user, cid, **k: events.append((("scope", cid), {})))
     yield events
-    C._MOCK.clear()
-    C._MOCK_FILES.clear()
-    personal_data_access._MOCK.clear()
 
 
 def _file(name: str, content: bytes = PDF) -> UploadFile:
@@ -78,11 +77,11 @@ def test_the_pan_in_a_files_name_finds_its_employee_and_anything_else_is_kept_an
     assert by_name["no-pan.pdf"]["why_not_matched"] == "The file's name carries no single PAN."
     assert "No employee" in by_name["AAAAA0000A_2025-26.pdf"]["why_not_matched"]
     assert by_name["ABCDE1234F and PQRST5678K.pdf"]["why_not_matched"] == "The file's name carries no single PAN."
-    assert all(r["status"] == "held" for r in out["rows"]) and len(C._MOCK_FILES) == 5
+    assert all(r["status"] == "held" for r in out["rows"]) and len(_files()) == 5
 
 
 def test_two_employees_carrying_one_pan_match_neither():
-    C._MOCK_EMPLOYEES[(FIRM, CLIENT)].append({"id": NEEL, "name": "Rehired", "pan": "ABCDE1234F", "portal_enabled": False})
+    _works_here(CLIENT, "00000000-0000-4000-8000-0000000000aa", "Rehired", "ABCDE1234F", False)
     row = _upload("ABCDE1234F.pdf")["rows"][0]
     assert row["employee_id"] is None and "More than one employee" in row["why_not_matched"]
 
@@ -125,7 +124,7 @@ def test_showing_a_corrected_certificate_withdraws_the_one_shown_before():
     C.show_certificates(C.ShowIn(certificate_ids=[first]), current_user=PARTNER)
     corrected = _upload("ABCDE1234F revised.pdf")["rows"][0]["id"]
     C.show_certificates(C.ShowIn(certificate_ids=[corrected]), current_user=PARTNER)
-    states = {r["id"]: r["status"] for r in C._MOCK}
+    states = {r["id"]: r["status"] for r in stores.EMPLOYEE_TAX_CERTIFICATES}
     assert states == {first: "withdrawn", corrected: "shown"}
     assert [r["id"] for r in C.shown_to_employee(_employee(ASHA))] == [corrected]
 
@@ -145,13 +144,13 @@ def test_a_held_one_is_assigned_only_to_an_employee_of_its_own_client_and_then_c
 def test_a_held_one_is_deleted_with_its_file_and_a_shown_one_is_withdrawn_never_deleted():
     held, shown = (r["id"] for r in _upload("PQRST5678K.pdf", "ABCDE1234F.pdf")["rows"])
     C.delete_certificate(held, current_user=PARTNER)
-    assert all(r["id"] != held for r in C._MOCK) and len(C._MOCK_FILES) == 1
+    assert all(r["id"] != held for r in stores.EMPLOYEE_TAX_CERTIFICATES) and len(_files()) == 1
     C.show_certificates(C.ShowIn(certificate_ids=[shown]), current_user=PARTNER)
     with pytest.raises(HTTPException) as e:
         C.delete_certificate(shown, current_user=PARTNER)
     assert e.value.status_code == 409
     assert C.withdraw_certificate(shown, current_user=PARTNER)["data"]["status"] == "withdrawn"
-    assert C.shown_to_employee(_employee(ASHA)) == [] and len(C._MOCK_FILES) == 1, "a withdrawn certificate keeps its file"
+    assert C.shown_to_employee(_employee(ASHA)) == [] and len(_files()) == 1, "a withdrawn certificate keeps its file"
 
 
 def test_the_portal_lists_and_opens_only_the_callers_own_shown_certificates():
@@ -178,7 +177,7 @@ def test_the_list_and_every_link_are_recorded_and_the_audit_log_never_carries_th
     cid = _upload("ABCDE1234F.pdf")["rows"][0]["id"]
     C.list_certificates(client_id=CLIENT, financial_year=None, limit=50, offset=0, current_user=PARTNER)
     C.certificate_download_url(cid, current_user=PARTNER)
-    kinds = [(r["kind"], r["route"], r["client_id"]) for r in personal_data_access._MOCK]
+    kinds = [(r["kind"], r["route"], r["client_id"]) for r in stores.PERSONAL_DATA_ACCESS_LOG]
     assert kinds == [("payroll", "/api/payroll/tax-certificates", CLIENT),
                      ("payroll", "/api/payroll/tax-certificates/{certificate_id}/download-url", CLIENT)]
     audits = repr([e for e in _fresh if e[0] and e[0][0] == FIRM])
@@ -187,7 +186,7 @@ def test_the_list_and_every_link_are_recorded_and_the_audit_log_never_carries_th
 
 def test_an_empty_list_records_nothing_because_nothing_was_read():
     C.list_certificates(client_id=CLIENT, financial_year="2025-26", limit=50, offset=0, current_user=PARTNER)
-    assert personal_data_access._MOCK == []
+    assert stores.PERSONAL_DATA_ACCESS_LOG == []
 
 
 def test_each_route_asks_its_pair_and_show_is_the_pair_that_releases_payroll():

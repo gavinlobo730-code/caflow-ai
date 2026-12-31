@@ -20,6 +20,7 @@ from fastapi import HTTPException
 import routers.year_end as ye
 import routers.year_end_checklist as yec
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -44,8 +45,8 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    ye._MOCK_ENGAGEMENTS.clear()
-    yec._MOCK_CHECKLIST.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
+    stores.YEAR_END_CHECKLIST_ITEMS.clear()
 
 
 def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
@@ -53,27 +54,13 @@ def _seed_engagement(engagement_id, client_id, firm_id=FIRM, **extra):
         "id": engagement_id, "firm_id": firm_id, "client_id": client_id,
         "financial_year": "2024-25", "status": "draft", **extra,
     }
-    ye._MOCK_ENGAGEMENTS[engagement_id] = row
+    stores.YEAR_END_ENGAGEMENTS[engagement_id] = row
     return row
 
 
 # ══════════════════════════════════════════════════════════════════════════
 # list_checklist — mock mode
 # ══════════════════════════════════════════════════════════════════════════
-
-def test_listing_a_hidden_clients_checklist_is_refused(deny):
-    _seed_engagement("E-THEIRS", THEIRS)
-    with pytest.raises(HTTPException) as exc:
-        yec.list_checklist("E-THEIRS", current_user=EXEC_USER)
-    assert exc.value.status_code == 404
-    assert "E-THEIRS" not in yec._MOCK_CHECKLIST  # never auto-initialized
-
-
-def test_listing_an_own_clients_checklist_is_allowed(deny):
-    _seed_engagement("E-MINE", MINE)
-    resp = yec.list_checklist("E-MINE", current_user=EXEC_USER)
-    assert len(resp["data"]) == 12
-
 
 def test_listing_a_missing_engagements_checklist_matches_the_hidden_message(deny):
     with pytest.raises(HTTPException) as exc_missing:
@@ -88,30 +75,6 @@ def test_listing_a_missing_engagements_checklist_matches_the_hidden_message(deny
 # ══════════════════════════════════════════════════════════════════════════
 # update_checklist_item — mock mode
 # ══════════════════════════════════════════════════════════════════════════
-
-def test_updating_a_hidden_clients_checklist_item_is_refused(deny):
-    _seed_engagement("E-THEIRS", THEIRS)
-    yec._MOCK_CHECKLIST["E-THEIRS"] = yec._init_checklist_items("E-THEIRS")
-    item_id = yec._MOCK_CHECKLIST["E-THEIRS"][0]["id"]
-    with pytest.raises(HTTPException) as exc:
-        yec.update_checklist_item(
-            "E-THEIRS", item_id, yec.ChecklistItemUpdateIn(status="complete"),
-            current_user=MANAGER_USER,
-        )
-    assert exc.value.status_code == 404
-    assert yec._MOCK_CHECKLIST["E-THEIRS"][0]["status"] == "pending"
-
-
-def test_updating_an_own_clients_checklist_item_is_allowed(deny):
-    _seed_engagement("E-MINE", MINE)
-    yec._MOCK_CHECKLIST["E-MINE"] = yec._init_checklist_items("E-MINE")
-    item_id = yec._MOCK_CHECKLIST["E-MINE"][0]["id"]
-    resp = yec.update_checklist_item(
-        "E-MINE", item_id, yec.ChecklistItemUpdateIn(status="complete"),
-        current_user=MANAGER_USER,
-    )
-    assert resp["data"]["status"] == "complete"
-
 
 # ══════════════════════════════════════════════════════════════════════════
 # Live mode (e2e FakeDB) — year_end_checklist.py imports get_supabase per

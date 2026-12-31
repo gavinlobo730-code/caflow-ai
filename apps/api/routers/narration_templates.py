@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import BaseModel
 
 from core import db_provider
@@ -18,14 +18,9 @@ from models.common import api_response
 
 router = APIRouter(prefix="/api/narration-templates", tags=["narration_templates"])
 
-_NO_DATABASE = "Narration templates are kept in the database, which this server is running without."
-
-
 def _db():
     """The caller's own client through the one door (`core.db_provider`), or a 503 that says why there is none."""
-    db = db_provider.request_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail=_NO_DATABASE)
+    db = db_provider.request_db()
     return db
 
 

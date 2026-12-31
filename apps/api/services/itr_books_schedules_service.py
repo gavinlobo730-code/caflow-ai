@@ -67,8 +67,6 @@ def _register(db: Any, firm_id: str, client_id: str, fy_end: str, form: str):
     For a form that takes tangible and intangible assets apart the answer also carries the movement of each category and the line each
     is booked to, and the domain module splits the register by them only where it ties to the ledger.
     """
-    if db is None:
-        return None
     movement, _said = fixed_asset_note_service.movement_of(db, firm_id, client_id, fy_end, label="itr_books_schedules.fixed_assets")
     totals = movement.totals
     out = {"gross": totals["closing_gross_paise"], "accumulated": totals["closing_accum_paise"],
@@ -102,12 +100,7 @@ def for_filing(db: Any, *, firm_id: str, filing: dict) -> dict:
         # The statements refuse a ledger whose balance sheet does not balance, and say why in a sentence of their own.
         raise NotAssembled(str(exc)) from exc
 
-    if db is None:
-        # No database configured (mock mode, local dev): the statements above are the mock's, and there are no blocks or register.
-        section_32 = {"blocks": [], "allowance_paise": 0, "short_term_capital_gain_paise": 0, "statutory_gaps": [],
-                      "unclassified_assets": [], "blocks_without_opening_wdv": []}
-    else:
-        section_32 = section_32_service.assemble(db, firm_id, client_id, financial_year)
+    section_32 = section_32_service.assemble(db, firm_id, client_id, financial_year)
 
     year: dict[str, Any] = {"assessment_year": str(filing.get("assessment_year") or ""), "financial_year": financial_year}
     register = _register(db, firm_id, client_id, fy_end.isoformat(), form)
@@ -115,15 +108,11 @@ def for_filing(db: Any, *, firm_id: str, filing: dict) -> dict:
     framework = ind_as_service.for_return(firm_id, client_id, financial_year) if form == books_schedules_ind_as.FORM else None
     if framework and framework["applies"]:
         placed = ind_as_service.placed_year(db, firm_id=firm_id, client_id=client_id, fy_start=fy_start.isoformat(), fy_end=fy_end.isoformat())
-        if db is None:
-            return books_schedules_ind_as.assemble(**year, statements=statements, placed=placed, section_32=section_32, register=register)
         accounts = books_schedules_ind_as.shared_accounts(placed, return_heads_service.accounts_of(db, firm_id, statements))
         stock = return_heads_service.stock_of(db, firm_id, client_id, statements, fy_start, fy_end)
         ind_as_head = books_schedules_ind_as.profit_loss_by_head(placed, accounts, stock, year["assessment_year"] or LATEST_ASSESSMENT_YEAR)
         sheet = books_schedules_ind_as.assemble(**year, statements=statements, placed=placed, section_32=section_32, register=register, by_head=ind_as_head)
         return {**sheet, "return_heads": return_heads_service.listed(accounts, form)}
-    if db is None:
-        return books_schedules.assemble(form=form, **year, statements=statements, section_32=section_32, register=register, framework=framework)
     accounts = return_heads_service.accounts_of(db, firm_id, statements)
     stock = return_heads_service.stock_of(db, firm_id, client_id, statements, fy_start, fy_end)
     by_head = books_profit_loss.profit_loss(form, statements, accounts, stock, year["assessment_year"] or LATEST_ASSESSMENT_YEAR)

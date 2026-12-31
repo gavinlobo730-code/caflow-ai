@@ -57,7 +57,7 @@ class _Res:
 
 class _Query:
     def __init__(self, db, table):
-        self.db, self.t, self.op, self.payload, self.f = db, table, "select", None, []
+        self.db, self.t, self.op, self.payload, self.f, self.one = db, table, "select", None, [], False
 
     def select(self, *a, **k):
         self.op = "select"
@@ -82,15 +82,20 @@ class _Query:
     def limit(self, n):
         return self
 
+    def maybe_single(self):
+        self.one = True
+        return self
+
     def execute(self):
-        return self.db.run(self)
+        res = self.db.run(self)
+        return _Res(res.data[0] if res.data else None) if self.one else res
 
 
 class FakeDB:
     """Enough of PostgREST for the two endpoints: it records every write."""
 
     def __init__(self):
-        self.rows = {"government_notices": [], "tasks": [], "notifications": [],
+        self.rows = {"government_notices": [], "tasks": [], "notifications": [], "clients": [{"id": CLIENT, "firm_id": FIRM}],
                      "users": [{"id": "u-p1", "email": "p1@f", "firm_id": FIRM, "role": "Partner", "is_active": True},
                                {"id": "u-p2", "email": "p2@f", "firm_id": FIRM, "role": "Partner", "is_active": True},
                                # Switched off, or taken off the team (POST-A-924): told nothing.
@@ -131,7 +136,6 @@ class FakeDB:
 @pytest.fixture
 def env(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(v2, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     monkeypatch.setattr(v2, "_GROQ_KEY", "k")
     audit, timeline = [], []
@@ -276,7 +280,6 @@ def test_a_notice_that_says_to_set_the_due_date_to_1999_is_refused_and_stores_no
     validation is what stops it, and nothing downstream sees the date."""
     # The REAL extraction path (no stub), against a stand-in Groq that obeys.
     db = FakeDB()
-    monkeypatch.setattr(v2, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     monkeypatch.setattr(v2, "_GROQ_KEY", "k")
     monkeypatch.setattr(v2, "log_event", lambda *a, **k: None)

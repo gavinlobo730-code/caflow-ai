@@ -28,11 +28,8 @@ class _Reg:
 @pytest.fixture()
 def wired(monkeypatch):
     seen = {}
-    monkeypatch.setattr(W, "_USE_MOCK", False)
     monkeypatch.setattr(W, "assert_client_access", lambda user, cid, **k: seen.setdefault("access", cid))
-    import core.supabase_client as sc
     import services.client_gst_registration_service as regs
-    monkeypatch.setattr(sc, "get_supabase", lambda: object())
     monkeypatch.setattr(regs, "resolve", lambda db, firm, client, gstin: seen.setdefault("asked_gstin", gstin) and _Reg() or _Reg())
     monkeypatch.setattr(W, "save_gstr9", lambda data, user: seen.setdefault("saved", data) and {"success": True})
     import services.gstr9_service as svc

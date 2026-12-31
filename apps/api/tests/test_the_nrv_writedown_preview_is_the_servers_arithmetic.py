@@ -35,7 +35,6 @@ def _setup(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [inv])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(inv, "_USE_MOCK", False)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "gstin": "27AAAAA0000A1Z2"})
     seed_standard_coa(db, FIRM, "CLI")
     for name in ("Inventory", "Stock Write-off Expense", "Miscellaneous Income", "Inventory Write-down Expense"):

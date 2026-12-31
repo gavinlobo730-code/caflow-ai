@@ -15,6 +15,9 @@ from main import app
 from routers import banking
 from tests.e2e_harness import FakeDB
 
+ITS_CLIENTS = {"F": ["CLI"]}
+
+
 SGML = b"""OFXHEADER:100
 DATA:OFXSGML
 VERSION:102

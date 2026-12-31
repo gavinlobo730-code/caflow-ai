@@ -106,9 +106,9 @@ def _assert_snapshot_scope(current_user: dict, snapshot_id: str) -> dict:
 #
 # Guarded rather than unconditional: this router otherwise touches no table
 # directly, and the keying sheet must still answer for a firm with no
-# database configured (mock mode, local dev) — where the service returns no
+# database configured — where the service returns no
 # challans and the sheet says so.
-_challan_db = db_provider.request_db_or_none
+_challan_db = db_provider.request_db
 
 
 def _assert_filing_scope(current_user: dict, filing_id: str) -> dict:
@@ -582,7 +582,7 @@ def create_filing(
     # alone), so a sibling client's receipt was copied into this client's return (POST-A-353).
     from domain.income_tax import return_type as RT
     if req.return_type in RT.NEEDS_THE_EARLIER_RECEIPT:                      # an original return discards the field (itr_workflow)
-        named_row_ownership.itr_filing_is_the_clients(db_provider.request_db_or_none(), current_user["firm_id"], req.client_id, req.original_filing_id)
+        named_row_ownership.itr_filing_is_the_clients(db_provider.request_db(), current_user["firm_id"], req.client_id, req.original_filing_id)
     # A form the client may not use is refused here, with the fact that rules it out; one still open on an unanswered question is created and says so.
     from services import itr_form_service
     form_answer = itr_form_service.refuse_a_form_that_is_ruled_out(
@@ -881,9 +881,7 @@ def record_return_heads(filing_id: str, body: ReturnHeadsIn, current_user: dict 
     from services import return_heads_service
 
     filing = _assert_filing_scope(current_user, filing_id)
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=422, detail="There is no chart of accounts to mark.")
+    db = db_provider.service_db()
     changed = return_heads_service.save(db, current_user["firm_id"], str(filing.get("client_id") or ""), body.heads)
     return api_response(True, {"changed": changed})
 
@@ -919,7 +917,7 @@ def filing_books_schedules(
             detail="This sheet is the year-end financial statements laid out as the return asks for them, and you do not have "
                    "access to the financial statements.")
     try:
-        sheet = books.for_filing(db_provider.service_db_or_none(), firm_id=current_user["firm_id"], filing=filing)
+        sheet = books.for_filing(db_provider.service_db(), firm_id=current_user["firm_id"], filing=filing)
     except books.NotAssembled as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     sheet["filing_id"] = filing_id
@@ -1196,7 +1194,7 @@ def create_disallowance(
     assert_client_access(current_user, req.client_id)
     # The evidence file and the ledger entry the disallowance names have to be this client's (POST-A-353); asked before the try, whose
     # handler would turn the 404 into a 500.
-    db = db_provider.request_db_or_none()
+    db = db_provider.request_db()
     named_row_ownership.client_document_is_the_clients(db, current_user["firm_id"], req.client_id, req.evidence_document_id)
     named_row_ownership.journal_entry_is_the_clients(db, current_user["firm_id"], req.client_id, req.journal_entry_id)
     from domain.income_tax.computation_workspace import create_disallowance as _create
@@ -1272,7 +1270,7 @@ def create_deduction(
     assert_client_access(current_user, req.client_id)
     # The evidence file the claim names has to be this client's (POST-A-353).
     named_row_ownership.client_document_is_the_clients(
-        db_provider.request_db_or_none(), current_user["firm_id"], req.client_id, req.evidence_document_id)
+        db_provider.request_db(), current_user["firm_id"], req.client_id, req.evidence_document_id)
     from domain.income_tax.computation_workspace import create_deduction_claim
     try:
         result = create_deduction_claim(

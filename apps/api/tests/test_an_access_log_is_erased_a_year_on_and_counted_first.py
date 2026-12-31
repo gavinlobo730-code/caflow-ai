@@ -35,7 +35,6 @@ class _DB:
 @pytest.fixture()
 def use(monkeypatch):
     def _use(db):
-        monkeypatch.setattr(E, "_USE_MOCK", False)
         monkeypatch.setattr(E, "_get_db", lambda: db)
         return db
     return _use
@@ -91,6 +90,3 @@ def test_every_access_log_is_erased_or_named_with_the_law_that_keeps_it():
     assert log_erasure.IN_FORCE_FROM.isoformat() == "2027-05-13" and "Companies (Accounts) Rules 2014" in log_erasure.KEPT["audit_log"]
 
 
-def test_without_a_database_nothing_is_claimed(monkeypatch):
-    monkeypatch.setattr(E, "_USE_MOCK", True)
-    assert E.erase_for_firm(FIRM) == {"skipped": "no database"}

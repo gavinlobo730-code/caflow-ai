@@ -142,7 +142,7 @@ def earliest_filing_day(filing_type: str, start: str, end: str, registrations: I
         recorded end falls inside the period, is judged against the period's START (the texts give no later day that could
         be worked out here: the application's date is not held); a GSTR-3B of a registration that ended inside the period is
         judged against the end of the MONTH it ended in, which is the period's own end for a monthly filer. Any other return
-        keeps the period's end. No registration given (mock mode, a read that failed) is the ordinary rule, which refuses
+        keeps the period's end. No registration given (a read that failed) is the ordinary rule, which refuses
         more and never less.
         A GSTR-5 IS DUE WITHIN SEVEN DAYS OF A NON-RESIDENT'S LAST DAY (CGST s.39(5)), which can fall before the month is out, so
         one is judged against the day the registration ended.
@@ -167,7 +167,7 @@ def registrations_of(db, firm_id: str, client_id: str) -> list:
     """The client's GST registrations for `earliest_filing_day`, or [] where they cannot be read (no database, no client,
     a failed read): the ordinary rule then stands. The compliance calendar's obligation is the CLIENT's and names no
     registration, so every one the client holds is handed over, the way its documents are not split by registration."""
-    if not db or not firm_id or not client_id:
+    if not firm_id or not client_id:
         return []
     try:
         from services import client_gst_registration_service as regs  # lazy: it imports the routers' HTTP types
@@ -374,7 +374,7 @@ def build_filings_row(
 
 def _filings_db(request_db):
     """The client `filings` is written with: the privileged one where there is one, the caller's own where there is no other
-    (mock mode, a test double), and None staying None. The same shape as `year_lock_service._lock_table_db`, for the same
+    (a test double), and None staying None. The same shape as `year_lock_service._lock_table_db`, for the same
     reason: the table is a lock's evidence, and a signed-in session may not write it."""
     if not request_db:
         return request_db

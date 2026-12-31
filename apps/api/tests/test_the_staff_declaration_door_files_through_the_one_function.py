@@ -25,6 +25,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "11111111-1111-1111-1111-111111111111"
 CLIENT = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 OTHER_CLIENT = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 EMP = "a0000000-0000-0000-0000-00000000000a"
 OTHER_EMP = "b0000000-0000-0000-0000-00000000000b"
@@ -130,7 +131,7 @@ def test_every_figure_the_door_was_given_reaches_the_function_under_its_own_key_
 
 def test_the_door_hands_the_function_the_routers_own_server_client_and_never_the_requests(monkeypatch):
     """The function is executable by the service role alone. The door files through the client its router builds for these tables
-    (`core.db_provider.service_db`), and the request's own client (a signed-in session's, under USE_USER_JWT) is wired to raise, so a
+    (`core.db_provider.service_db`), and the request's own client (a signed-in session's, under USE_USER_JWT) is wired to refuse a payroll table, so a
     door that reached for it would fail here and not as 'permission denied for function' in production."""
     import core.db_provider as dbp
     import core.supabase_client as sc
@@ -138,14 +139,20 @@ def test_the_door_hands_the_function_the_routers_own_server_client_and_never_the
     server.seed("payroll_employees", {"id": EMP, "firm_id": FIRM, "client_id": CLIENT, "name": "Asha"})
     wire_e2e(monkeypatch, server, [pr])
 
-    def not_the_requests_client(*a, **k):
-        raise AssertionError("the declaration was filed through the request's own client")
+    class TheRequestsOwn:
+        """It answers who the client is, which the door asks as the person; it neither reads nor files a payroll row."""
+        def table(self, name):
+            assert not name.startswith("payroll"), "the declaration was filed through the request's own client"
+            return server.table(name)
 
-    monkeypatch.setattr(sc, "get_supabase", not_the_requests_client)
-    monkeypatch.setattr(dbp, "request_db", not_the_requests_client)
-    monkeypatch.setattr(dbp, "request_db_or_none", not_the_requests_client)
+        def rpc(self, name, *_a, **_k):
+            raise AssertionError(f"{name} was called through the request's own client")
+
+    server.seed("clients", {"id": CLIENT, "firm_id": FIRM, "is_internal": False})
+    monkeypatch.setattr(sc, "get_supabase", TheRequestsOwn)
+    monkeypatch.setattr(dbp, "request_db", TheRequestsOwn)
     monkeypatch.setattr(dbp, "_configured", lambda: True)
-    monkeypatch.setattr(pr, "_db", dbp.service_db_or_none)          # the router's own binding, as it is in production
+    monkeypatch.setattr(pr, "_db", dbp.service_db)          # the router's own binding, as it is in production
     monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *a, **k: None)
     monkeypatch.setattr(pr, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
     monkeypatch.setattr(pr.timeline_service, "log", lambda *a, **k: None)

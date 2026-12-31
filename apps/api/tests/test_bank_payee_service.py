@@ -16,6 +16,7 @@ import services.bank_matching_service as bms
 
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 
 class _Resp:
@@ -369,11 +370,9 @@ PARTNER = {"firm_id": FIRM, "role": "Partner", "auth_user_id": "p1", "id": "u1"}
 
 
 def test_the_endpoint_sets_a_payee(monkeypatch):
-    import core.authz as authz
     import routers.banking as br
     db = _db(); _txn(db)
     monkeypatch.setattr(br, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     res = br.set_transaction_payee("t1", BankPayeeIn(
         payee_name="Ramesh Kumar", payee_type="vendor", payee_id="vend-1"),
         current_user=PARTNER)

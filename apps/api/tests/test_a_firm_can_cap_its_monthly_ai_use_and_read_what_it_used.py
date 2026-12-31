@@ -658,12 +658,6 @@ def test_reading_an_earlier_month_still_measures_the_allowance_against_this_mont
     assert totals_call["p_from"] == OCT.start_utc and out["current_month"]["key"] == "2026-10"
 
 
-def test_with_no_database_the_usage_is_unread_and_says_so_not_an_empty_month():
-    out = ai_usage_service.usage(None, FIRM, OCT)
-    assert out["usage"] is None and out["allowance"] is None
-    assert out["unread"] == ai_usage_service.NO_DATABASE
-
-
 def test_a_failed_read_is_said_so_and_does_not_raise():
     out = ai_usage_service.usage(_Reader(fail=True), FIRM, OCT)
     assert out["usage"] is None and "could not be read" in out["unread"]
@@ -741,21 +735,6 @@ def test_a_partner_reads_an_earlier_month(db_present):
 def test_a_month_that_cannot_be_read_is_a_422_in_words(month, db_present):
     res = _client(_user("Partner")).get(f"/api/ai-status/usage?month={month}")
     assert res.status_code == 422 and res.json()["detail"]
-
-
-def test_with_no_database_the_usage_route_answers_unread_not_an_error(monkeypatch):
-    import routers.ai_status as mod
-    monkeypatch.setattr(mod, "_db", lambda: None)
-    data = _client(_user("Partner")).get("/api/ai-status/usage").json()["data"]
-    assert data["usage"] is None and data["unread"] == ai_usage_service.NO_DATABASE
-
-
-def test_setting_the_allowance_without_a_database_is_a_503_in_words(monkeypatch):
-    import routers.ai_status as mod
-    monkeypatch.setattr(mod, "_db", lambda: None)
-    res = _client(_user("Partner")).put(
-        "/api/ai-status/budget", json={"monthly_token_limit": 5, "monthly_page_limit": None})
-    assert res.status_code == 503 and "no database" in res.json()["detail"]
 
 
 def test_a_partner_sets_the_allowance_and_it_is_audited(db_present):

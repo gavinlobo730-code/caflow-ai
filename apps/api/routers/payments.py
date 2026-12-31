@@ -9,7 +9,6 @@ signature verification, replay protection and idempotency inside payment_service
 A gateway never performs accounting; receipts are created solely by the existing
 receipt engine on a verified capture. All amounts are integer paise.
 """
-import os
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -32,19 +31,16 @@ router = APIRouter(prefix="/api/payments", tags=["payments"])
 #: the process parse and hold whatever it is sent. Well above any real delivery.
 MAX_WEBHOOK_BODY_BYTES = 256 * 1024
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.payments")
 
 
 def _db():
-    # Real Supabase client, or None in mock mode (online payments require a DB).
-    return None if _USE_MOCK else db_provider.request_db()
+    # Real Supabase client, or None with no database (online payments require a DB).
+    return db_provider.request_db()
 
 
 def _require_db():
     db = _db()
-    if db is None:
-        raise HTTPException(status_code=501, detail="Online payments require a configured database.")
     return db
 
 

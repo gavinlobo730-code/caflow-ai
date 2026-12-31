@@ -108,7 +108,6 @@ def signed_in(db, monkeypatch):
     import routers.engagement_letters as letters
     import routers.lifecycle as pipeline
     server = SignedInDb(db, role="service_role")
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: server)
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: server)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda _u: {CLIENT_A})

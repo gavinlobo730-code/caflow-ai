@@ -671,6 +671,8 @@ from fastapi.testclient import TestClient              # noqa: E402
 import routers.report_exports as door                  # noqa: E402
 from core.auth import get_current_user                 # noqa: E402
 
+ITS_CLIENTS = {FIRM: [CLIENT]}
+
 PARTNER = {"id": "u1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test",
            "auth_user_id": "auth-1"}
 REVIEWER = {**PARTNER, "id": "u2", "role": "Reviewer"}
@@ -732,13 +734,6 @@ def test_a_role_without_accounting_read_cannot_export(monkeypatch):
     r = _http(monkeypatch, REVIEWER).get("/api/report-exports/cash-flow",
                                          params={"client_id": CLIENT})
     assert r.status_code == 403
-
-
-def test_no_database_is_a_503_not_an_empty_pdf(monkeypatch):
-    r = _http(monkeypatch, db=None).get("/api/report-exports/cash-flow",
-                                        params={"client_id": CLIENT})
-    assert r.status_code == 503
-    assert "database" in r.json()["detail"]
 
 
 def test_a_client_is_required_and_a_date_must_be_a_date(monkeypatch):

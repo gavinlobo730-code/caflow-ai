@@ -26,10 +26,14 @@ import routers.assignments as route
 from domain.identity import assignment_term as term
 from jobs import assignment_end_job as job
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 TODAY = date(2026, 12, 29)
 FIRM = "f-1"
+ITS_CLIENTS = {FIRM: ["a", "b", "c", "somebody-elses"]}
+ITS_MEMBERS = {FIRM: ["u"]}
+ITS_ROWS = {"users": [{"id": "u", "firm_id": FIRM, "client_id": "a"}]}
 PARTNER = {"id": "p", "firm_id": FIRM, "auth_user_id": "auth-p", "email": "p@x.in", "role": "Partner"}
 
 
@@ -136,7 +140,6 @@ class _Rows:
 @pytest.fixture()
 def rows(monkeypatch):
     given: list[dict] = []
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_db", lambda: _Rows(given))
     return given
 
@@ -151,8 +154,8 @@ def test_the_apis_own_checks_are_the_views_answer_for_this_member_in_this_firm(r
 
 def test_a_clients_message_reaches_nobody_whose_time_with_the_client_is_over(monkeypatch):
     import services.practice_mail_service as mail
-    monkeypatch.setattr(mail, "ist_today", lambda: TODAY)
-    monkeypatch.setattr(repo_mod, "_MOCK_ASSIGNMENTS", [{"firm_id": FIRM, "client_id": "c", "user_id": "now", "ends_on": day(0)},
+    monkeypatch.setattr("core.ist_clock.ist_today", lambda: TODAY)
+    stores.USER_CLIENT_ASSIGNMENTS.hold([{"firm_id": FIRM, "client_id": "c", "user_id": "now", "ends_on": day(0)},
                                                        {"firm_id": FIRM, "client_id": "c", "user_id": "then", "ends_on": day(-1)}])
     monkeypatch.setattr(mail, "_staff_member", lambda firm, user: {"id": user, "is_active": True})
     assert [p["id"] for p in mail.staff_for_client(FIRM, "c")] == ["now"]
@@ -164,7 +167,7 @@ def test_a_clients_message_reaches_nobody_whose_time_with_the_client_is_over(mon
 def given(monkeypatch):
     kept: list[dict] = []
     logged: list[dict] = []
-    monkeypatch.setattr(repo_mod, "_MOCK_ASSIGNMENTS", kept)
+    stores.USER_CLIENT_ASSIGNMENTS.hold(kept)
     monkeypatch.setattr(repo_mod, "ist_today", lambda: TODAY)
     monkeypatch.setattr(route, "ist_today", lambda: TODAY)
     monkeypatch.setattr(route, "_validate_client_in_firm", lambda *a: None)
@@ -232,7 +235,6 @@ def test_a_request_to_change_the_last_day_names_it():
 
 
 def test_a_partner_has_no_last_day(given, monkeypatch):
-    monkeypatch.setattr(route, "_USE_MOCK", False)
     monkeypatch.setattr(route.user_repo, "find_by_id", lambda *a, **k: {"id": "u", "role": "Partner"})
     with pytest.raises(HTTPException) as refused:
         route.set_assignment_last_day(route.LastDayBody(user_id="u", client_id="a", ends_on=day(3)), current_user=PARTNER)
@@ -252,7 +254,7 @@ def night(monkeypatch):
         "clients": [{"id": "c", "firm_id": FIRM, "client_name": "Acme", "is_internal": False, "deleted_at": None},
                     {"id": "gone", "firm_id": FIRM, "client_name": "Gone", "is_internal": False, "deleted_at": "2026-12-01"}],
         "user_client_assignments": [], "staff_team_clients": [], "staff_team_members": [], "tasks": [], "compliance_records": [], "notifications": []})
-    monkeypatch.setattr(job.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(job.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(job.user_repo, "find_all", lambda **k: PEOPLE)
 
     def ring(row, *, db=None):

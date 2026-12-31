@@ -1,15 +1,9 @@
-import os
 from typing import Optional
 from repositories.base import BaseRepository
 from core.exceptions import NotFoundError
 from core.db_paging import fetch_all
 from domain.practice import profitability
 from core import db_provider
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-if _USE_MOCK:
-    from mock_data import MOCK_INVOICES, INVOICE_INDEX
 
 
 _get_db = db_provider.request_db
@@ -18,9 +12,6 @@ _get_db = db_provider.request_db
 class InvoiceRepository(BaseRepository[dict]):
 
     def find_by_id(self, id: str, *, firm_id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            inv = INVOICE_INDEX.get(id)
-            return inv if inv and not inv.get("is_deleted") and inv.get("firm_id") == firm_id else None
         result = _get_db().table("fee_invoices").select("*").eq("id", id).eq("firm_id", firm_id).eq("is_deleted", False).maybe_single().execute()
         return result.data
 
@@ -34,22 +25,6 @@ class InvoiceRepository(BaseRepository[dict]):
         date_to: Optional[str] = None,
         **filters,
     ) -> list[dict]:
-        if _USE_MOCK:
-            invoices = list(MOCK_INVOICES)
-            invoices = [i for i in invoices if not i.get("is_deleted")]
-            if firm_id:
-                invoices = [i for i in invoices if i.get("firm_id") == firm_id]
-            if client_id:
-                invoices = [i for i in invoices if i.get("client_id") == client_id]
-            if engagement_id:
-                invoices = [i for i in invoices if i.get("engagement_id") == engagement_id]
-            if status:
-                invoices = [i for i in invoices if i.get("status") == status]
-            if date_from:
-                invoices = [i for i in invoices if i.get("invoice_date", "") >= date_from]
-            if date_to:
-                invoices = [i for i in invoices if i.get("invoice_date", "") <= date_to]
-            return invoices
 
         query = _get_db().table("fee_invoices").select("*").eq("is_deleted", False)
         if firm_id:
@@ -81,9 +56,6 @@ class InvoiceRepository(BaseRepository[dict]):
         `allowed_client_ids`, which the service applies; what leaves is the score and, for a caller who may read fees,
         the figures (`compute_relationship_health`'s `include_fee_figures`).
         """
-        if _USE_MOCK:
-            return [{k: i.get(k) for k in self.HEALTH_COLUMNS}
-                    for i in self.find_all(firm_id=firm_id)]
         rows = (db_provider.service_db().table("fee_invoices").select(", ".join(self.HEALTH_COLUMNS))
                 .eq("firm_id", firm_id).eq("is_deleted", False).execute().data)
         return rows or []
@@ -95,8 +67,6 @@ class InvoiceRepository(BaseRepository[dict]):
         not read zero because the caller's own sign-in may not read fee rows, no figure leaves, the route has
         authorised the caller, and a failed read raises and is never a zero.
         """
-        if _USE_MOCK:
-            return len(self.find_all(firm_id=firm_id, client_id=client_id))
         res = (db_provider.service_db().table("fee_invoices").select("id", count="exact")
                .eq("firm_id", firm_id).eq("client_id", client_id).eq("is_deleted", False).execute())
         return res.count if res.count is not None else len(res.data or [])
@@ -123,14 +93,6 @@ class InvoiceRepository(BaseRepository[dict]):
         in keyset pages, so a firm with more than a thousand invoices in a window is not silently short, and what counts
         as revenue is `domain/practice/profitability` and nothing here.
         """
-        if _USE_MOCK:
-            return [
-                {k: i.get(k) for k in self.REVENUE_COLUMNS}
-                for i in MOCK_INVOICES
-                if not i.get("is_deleted") and i.get("firm_id") == firm_id
-                and date_from <= (i.get("invoice_date") or "") <= date_to
-                and profitability.counts_as_revenue(i)
-            ]
         return fetch_all(
             # A LITERAL, for `tests/test_paginated_selects_carry_their_key.py`, which reads the projection off the source to
             # check it holds the paging key; `tests/test_the_practices_profitability_is_true.py` holds it equal to REVENUE_COLUMNS.

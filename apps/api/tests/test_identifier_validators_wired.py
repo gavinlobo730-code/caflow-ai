@@ -21,6 +21,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.validators import validate_din
+from tests import stores
 
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
@@ -37,17 +38,15 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_mock_stores():
-    from routers.mca_workspace import _MOCK_COMPANIES, _MOCK_DIRECTORS
-    from routers.gst_workspace import _MOCK_GSTR1, _MOCK_GSTR3B
-    from routers.tds_workspace import _MOCK_RETURNS, _MOCK_CERTIFICATES
-    _MOCK_COMPANIES.clear(); _MOCK_DIRECTORS.clear()
-    _MOCK_GSTR1.clear(); _MOCK_GSTR3B.clear()
-    _MOCK_RETURNS.clear(); _MOCK_CERTIFICATES.clear()
+    stores.MCA_COMPANIES.clear(); stores.MCA_DIRECTORS.clear()
+    stores.GSTR1_RETURNS.clear(); stores.GSTR3B_RETURNS.clear()
+    stores.TDS_RETURNS.clear(); stores.TDS_CERTIFICATES.clear()
     yield
 
 
 _HEADERS = {"X-User-Email": "partner@test.com", "X-User-Role": "partner", "X-Firm-ID": "firm-1"}
 _CLIENT_ID = "client-123"
+ITS_ROWS = {"clients": [{"id": _CLIENT_ID, "firm_id": "firm-1", "client_name": "Client", "gstin": "27AABCU9603R1ZN"}]}
 
 
 # ── core.validators.validate_din (new) ─────────────────────────────────────────

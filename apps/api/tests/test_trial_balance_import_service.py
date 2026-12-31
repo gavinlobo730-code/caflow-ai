@@ -68,15 +68,6 @@ def test_an_empty_import_is_refused_before_the_database_is_touched(monkeypatch):
     assert called == []
 
 
-def test_mock_mode_reports_that_it_posted_nothing(monkeypatch):
-    """Without SUPABASE_URL there is no ledger to post to; it must say so rather
-    than claim success."""
-    monkeypatch.setattr(tbi, "_USE_MOCK", True)
-    result = tbi.import_trial_balance("firm-1", "client-1", BALANCED)
-    assert result["posted"] is False
-    assert result["mock"] is True
-
-
 # ── preview ─────────────────────────────────────────────────────────────────
 
 def test_preview_returns_the_totals_without_a_database():

@@ -11,7 +11,7 @@ THREE THINGS LIVE HERE AND NOWHERE ELSE
   kind_for      Receipt / Payment / Contra — decided by the line's direction,
                 never chosen. The one place that says so.
   entry_state   The Python twin of migration 322's bank_transaction_entry_state()
-                trigger, for mock mode. The trigger is the authority on a real
+                trigger, for the tests' in-memory databases. The trigger is the authority on a real
                 database; tests/test_bank_entry_state_parity_pg.py holds the two
                 identical. Change both or neither.
   choose        Which proposal goes on the row, and at what grade. A rule

@@ -14,12 +14,15 @@ can_access_client right where it resolves client_id off the payment row.
 """
 import pytest
 from fastapi import HTTPException
+from tests import stores
+from tests.e2e_harness import seed_standard_coa
 
 import routers.purchase_payments as pp
 import services.purchase_payment_service as pps
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_ROWS = {"vendors": [{"id": "V1", "firm_id": FIRM, "client_id": MINE}]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Manager"}
 
 
@@ -76,6 +79,7 @@ def test_creating_a_payment_for_another_clients_is_refused(deny):
 
 
 def test_creating_a_payment_for_your_own_client_still_works(deny):
+    seed_standard_coa(stores._current(), FIRM, MINE)
     data = pp.PurchasePaymentIn(client_id=MINE, vendor_id="V1", payment_date="2026-04-15", amount_paise=1000)
     out = pp.create_purchase_payment(data, current_user=USER)
     assert out["data"]["client_id"] == MINE
@@ -120,7 +124,6 @@ class _SingleDb:
 
 
 def test_payment_scope_refuses_another_clients_record(deny, monkeypatch):
-    monkeypatch.setattr(pp, "_USE_MOCK", False)
     monkeypatch.setattr(pp, "_get_db", lambda: _SingleDb({"id": "PMT-1", "client_id": THEIRS}))
     with pytest.raises(HTTPException) as e:
         pp._assert_payment_scope(USER, "PMT-1")
@@ -129,7 +132,6 @@ def test_payment_scope_refuses_another_clients_record(deny, monkeypatch):
 
 
 def test_payment_scope_allows_your_own_record(deny, monkeypatch):
-    monkeypatch.setattr(pp, "_USE_MOCK", False)
     row = {"id": "PMT-1", "client_id": MINE}
     monkeypatch.setattr(pp, "_get_db", lambda: _SingleDb(row))
     assert pp._assert_payment_scope(USER, "PMT-1") == row
@@ -137,7 +139,6 @@ def test_payment_scope_allows_your_own_record(deny, monkeypatch):
 
 
 def test_missing_and_hidden_payments_use_the_identical_message(deny, monkeypatch):
-    monkeypatch.setattr(pp, "_USE_MOCK", False)
     monkeypatch.setattr(pp, "_get_db", lambda: _SingleDb(None))
     with pytest.raises(HTTPException) as missing:
         pp._assert_payment_scope(USER, "PMT-NOPE")
@@ -151,7 +152,6 @@ def test_missing_and_hidden_payments_use_the_identical_message(deny, monkeypatch
 
 
 def test_reversing_another_clients_payment_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(pp, "_USE_MOCK", False)
     monkeypatch.setattr(pp, "_assert_payment_scope", lambda user, pid: (_ for _ in ()).throw(
         HTTPException(status_code=404, detail="Payment not found")))
     called = []

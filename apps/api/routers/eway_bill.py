@@ -218,14 +218,12 @@ def create_eway_bill(
 ):
     assert_client_access(current_user, req.client_id)
     # The invoice this bill names is this client's (POST-A-350): the record is listed on the invoice's own hub, so another client's
-    # invoice would show a bill its owner never made. Mock mode has no table to ask, as on the e-invoice route.
+    # invoice would show a bill its owner never made.
     if req.sales_invoice_id:
-        from routers.sales_invoices import _USE_MOCK as _SALES_MOCK
-        if not _SALES_MOCK:
-            from core.supabase_client import get_supabase
-            from services import named_row_ownership
-            named_row_ownership.sales_invoice_is_the_clients(
-                get_supabase(), current_user["firm_id"], req.client_id, req.sales_invoice_id)
+        from core.supabase_client import get_supabase
+        from services import named_row_ownership
+        named_row_ownership.sales_invoice_is_the_clients(
+            get_supabase(), current_user["firm_id"], req.client_id, req.sales_invoice_id)
     if req.delivery_challan_id:
         _challan_the_bill_is_for(req, current_user["firm_id"])
     from domain.income_tax.eway_service import create_eway_bill as _create
@@ -308,11 +306,9 @@ def _computed_validity(rec: dict, ewb_date: Optional[str]) -> dict:
 
 
 def _bulk_db():
-    """The caller's own client, or a refusal in words in mock mode, which has no books to read."""
-    from core.db_provider import request_db_or_none
-    db = request_db_or_none()
-    if db is None:
-        raise HTTPException(503, detail="The portal's file is made from the books in the database, which this copy has none of.")
+    """The caller's own client, or a refusal in words where there is no database, and so no books to read."""
+    from core.db_provider import request_db
+    db = request_db()
     return db
 
 

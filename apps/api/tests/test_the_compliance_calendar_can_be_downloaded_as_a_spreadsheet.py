@@ -31,8 +31,8 @@ import routers.compliance_ops as ops
 from core.auth import get_current_user
 from domain.practice import obligation_csv as oc
 from domain.spreadsheet_file import safe_cell
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from services import compliance_obligation_service as ob
+from tests import stores
 
 FIRM = "firm-csv-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -106,18 +106,18 @@ def test_a_row_with_no_title_still_says_what_it_is():
 # ── the route ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 @pytest.fixture(autouse=True)
 def records(monkeypatch):
-    saved = list(MOCK_COMPLIANCE_RECORDS)
-    MOCK_COMPLIANCE_RECORDS.clear()
+    saved = list(stores.COMPLIANCE_RECORDS_ROWS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(ob, "ist_today", lambda: TODAY)
     monkeypatch.setattr(ops, "ist_today", lambda: TODAY)
     monkeypatch.setattr(ob, "_dashboard_names", lambda firm, clients, users: ({MINE: "Mine Traders", THEIRS: "Theirs Ltd"}, {}))
-    yield MOCK_COMPLIANCE_RECORDS
-    MOCK_COMPLIANCE_RECORDS.clear()
-    MOCK_COMPLIANCE_RECORDS.extend(saved)
+    yield stores.COMPLIANCE_RECORDS_ROWS
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.extend(saved)
 
 
 def _record(rid, due, status="Not Started", client=MINE, otype="GSTR3B"):
-    MOCK_COMPLIANCE_RECORDS.append({
+    stores.COMPLIANCE_RECORDS_ROWS.append({
         "id": rid, "firm_id": FIRM, "client_id": client, "obligation_type": otype, "compliance_type": "GST", "period_label": f"{otype} {rid}",
         "period_start": due, "period_end": due, "due_date": due, "status": status,
         "created_at": "2026-04-01T00:00:00+00:00", "updated_at": "2026-04-01T00:00:00+00:00"})

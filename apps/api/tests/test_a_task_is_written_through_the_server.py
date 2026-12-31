@@ -35,7 +35,9 @@ from test_direct_write_tables_are_role_guarded import WEB, _chains, _strip_comme
 import routers.tasks as tr  # noqa: E402
 
 FIRM = "firm-1"
+ITS_MEMBERS = {FIRM: ["u-old", "u-new"]}
 MINE, THEIRS, NEW = "client-mine", "client-theirs", "client-new"
+ITS_CLIENTS = {FIRM: [MINE, NEW]}
 USER = {"id": "u1", "auth_user_id": "a1", "firm_id": FIRM, "role": "Manager", "email": "m@f.in", "full_name": "Maya"}
 
 

@@ -9,7 +9,7 @@ every scenario through both.
 
 The fallback is deliberate and not free: it reads every line on the account
 into Python and then resolves the documents, which is exactly what the rule
-forbids in production. It exists because mock mode and local dev have no SQL
+forbids in production. It exists because the tests' in-memory databases have no SQL
 functions at all, it logs loudly when it is reached, and it is the reason the
 parity test exists — the same posture `stock_position_service` records.
 """
@@ -198,9 +198,6 @@ def breakdown(db, firm_id: str, client_id: str, account_id: str,
     if not account_id:
         raise HTTPException(status_code=422, detail="account_id is required")
     at = _as_of(as_of)
-
-    if db is None:
-        return _envelope(at, account_id, rule.breakdown([]))
 
     if hasattr(db, "rpc"):
         try:

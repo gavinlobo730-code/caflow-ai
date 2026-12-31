@@ -358,11 +358,6 @@ def test_the_check_comes_before_the_number_is_taken_and_before_the_atomic_call()
             assert body.index("_assert_open_where_a_receipt_feeds_a_return(db,") < body.index(nxt), (fn, nxt)
 
 
-def test_a_mock_mode_receipt_is_untouched(no_firm_lock):
-    out = receipt_service.create_receipt_core("f1", _receipt(), {"auth_user_id": "a", "email": "e"}, None)
-    assert out["receipt_no"].startswith("RCPT-")
-
-
 def test_a_refusal_the_database_gives_reaches_the_person_as_the_sentence_and_a_422(monkeypatch):
     """The function asks the same question the door asked; when it is the one that speaks (a year closed between the two) the
     receipt answers 422 with the closure's sentence and not a generic failure."""

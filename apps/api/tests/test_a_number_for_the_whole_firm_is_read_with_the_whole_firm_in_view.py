@@ -299,14 +299,6 @@ def test_the_first_proposal_of_a_firm_is_number_one(monkeypatch):
     assert lc._next_proposal_no(_Db({}), "F1") == f"PROP-{year}-0001"
 
 
-def test_mock_mode_numbers_proposals_from_the_in_memory_list_and_never_reaches_for_a_client(monkeypatch):
-    year = ist_today().year
-    server = _Db({"proposals": [_proposal(f"PROP-{year}-0099", "2026-10-10")]})
-    _privileged(monkeypatch, server)
-    assert lc._next_proposal_no(None, "F1") == f"PROP-{year}-{len(lc._MOCK_PROPOSALS) + 1:04d}"
-    assert server.reads == []
-
-
 def test_each_function_that_finds_a_firm_wide_number_asks_for_the_privileged_client_itself():
     """The rule is in the function and not at one call site, so a second caller cannot hand it the request's client."""
     assert "_service_db()" in inspect.getsource(banking._next_bank_account_code)

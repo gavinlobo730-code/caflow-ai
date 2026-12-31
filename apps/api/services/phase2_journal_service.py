@@ -6,7 +6,6 @@ No manual posting allowed for Phase 2 transactions.
 IGST Act Sections 7 and 8: Intra-state supply → CGST + SGST; Inter-state → IGST.
 IT Act Section 194C/194I/194J: TDS deducted at source on applicable payments.
 """
-import os
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -36,7 +35,6 @@ from domain.tds.provisions import salary_words, section_words
 from domain.currency.rate_types import DEFAULT_RATE_TYPE, is_valid_rate_type
 from core.db_provider import privileged_for
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.phase2_journal")
 
 
@@ -104,9 +102,6 @@ class Phase2JournalService:
         linked to the entry, in one transaction (migration 577), and raises `journal_figures.InvoiceNoLongerADraft` when the invoice
         was no longer a draft by the time the database locked it. Left unset, the entry is posted alone, as for a repost.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_sales_invoice: %s", invoice.get("invoice_no"))
-            return None
 
         try:
             from core.supabase_client import get_supabase
@@ -142,8 +137,7 @@ class Phase2JournalService:
             # Re-raise account resolution and balance errors so the router returns 422
             raise
         except Exception as e:
-            # Align with journal_for_receipt / journal_for_purchase_payment (F7/R2.9):
-            # do NOT swallow unexpected errors into a None "silent failure" — re-raise
+            # Do NOT swallow (F7/R2.9) unexpected errors into a None "silent failure" — re-raise
             # so the caller surfaces a real error (and logs the traceback) instead of a
             # misleading generic "journal posting failed". Validation errors keep their
             # existing actionable behaviour via the ValueError branch above.
@@ -265,7 +259,7 @@ class Phase2JournalService:
         refuses. Reads only; writes nothing. An unexpected failure is reported and answered with None, because the issue itself refuses on
         the same question."""
         number = invoice.get("invoice_no")
-        if _USE_MOCK or not number:
+        if not number:
             return None
         try:
             self._live_entry_for(
@@ -289,8 +283,6 @@ class Phase2JournalService:
         Asked through the SAME `_find_account` the posting uses and for the accounts `issue_readiness.required_accounts` names, which
         `tests/test_the_issue_preflight_asks_for_the_accounts_the_posting_looks_up.py` holds identical to the posting's own lookups, so
         a pre-flight that says "ready" cannot be refused by an account the posting then goes looking for. Writes nothing."""
-        if _USE_MOCK:
-            return []
         missing: list[str] = []
         for account in issue_readiness.required_accounts(invoice):
             try:
@@ -308,21 +300,14 @@ class Phase2JournalService:
         TDS portion is recorded as a receivable (claimable against the firm's IT,
         reconcilable to 26AS/AIS).
 
-        R2.12: extracted out of journal_for_receipt so services/receipt_service.py's
-        settle_receipt_atomic path (which posts the journal, the receipt row, and
-        every allocation in ONE database transaction) can resolve the same GL
-        accounts and build the same lines without going through the separate
-        post_journal_atomic RPC journal_for_receipt itself still uses.
+        services/receipt_service.py hands these lines to settle_receipt_atomic, which posts the journal, the receipt row and
+        every allocation in ONE database transaction (R2.12).
 
         Adversarial-review correction: create_foreign_receipt (the multi-currency
         receipt path) does NOT call this — it builds its own FX-aware lines
         inline (services/receipt_service.py) and, since migration 781
         (POST-A-095), hands them to the same settle_receipt_atomic function a
         rupee receipt uses; it no longer posts through _create_journal.
-        journal_for_receipt (and this helper, transitively) is only
-        reached via create_receipt_core's mock branch and its no-.rpc
-        test-double fallback — never in production, where .rpc is always
-        available and the atomic path above is always taken.
         """
         cash_paise = int(receipt["amount_paise"])
         tds_paise  = int(receipt.get("tds_paise", 0) or 0)
@@ -388,48 +373,6 @@ class Phase2JournalService:
         })
         return lines
 
-    def journal_for_receipt(
-        self, receipt: dict, firm_id: str, client_id: str,
-        *, created_by: Optional[str] = None,
-    ) -> Optional[str]:
-        """Build the receipt's journal lines and post them via post_journal_atomic
-        (the single-document atomic path — see receipt_journal_lines' docstring for
-        why the line-building is factored out, and for which callers actually
-        reach this function in production — create_foreign_receipt is NOT one of
-        them). The plain-INR path posts through settle_receipt_atomic instead
-        (services/receipt_service.py), which folds this same journal into the
-        receipt+allocations transaction."""
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_receipt: %s", receipt.get("receipt_no"))
-            return None
-
-        try:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            lines = self.receipt_journal_lines(db, receipt, firm_id, client_id)
-            _ccy = self._currency_kwargs(db, receipt, firm_id, client_id, lines)
-            return self._create_journal(
-                created_by=created_by,
-                db=db,
-                firm_id=firm_id,
-                client_id=client_id,
-                entry_date=receipt.get("receipt_date", str(ist_today())),
-                reference_no=receipt["receipt_no"],
-                narration=f"Receipt {receipt['receipt_no']} from customer",
-                entry_type="Receipt",
-                lines=lines,
-                source_type="receipt", source_id=receipt.get("id"),
-                **_ccy,
-            )
-        except ValueError:
-            raise
-        except Exception as e:
-            # F7: do NOT swallow. A receipt settles AR, so a silently-dropped
-            # journal would leave settled AR with no GL entry. Re-raise so the
-            # caller aborts before (or rolls back) the AR mutation.
-            _logger.error("journal_for_receipt error: %s", e)
-            raise
-
     def journal_for_credit_note(self, cn: dict, firm_id: str, client_id: str, *, created_by: Optional[str] = None, moves: Optional[Moves] = None, issues: Optional[dict] = None) -> Optional[str]:
         """
         Dr Sales Returns (Sales Revenue account) = taxable_amount_paise
@@ -486,9 +429,6 @@ class Phase2JournalService:
         """`services/note_journal` builds the entry of all four. `moves` is what the note does to its document, worked out by `services/note_settlement_service`; a note in
         rupees moves its own total whatever that was, so a caller that has none may leave it out. `issues` makes the posting the note's issue: the document moves, the
         exchange difference is kept and the note is marked issued in the same transaction."""
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_%s: %s", kind.kind, note.get(kind.number))
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -527,9 +467,6 @@ class Phase2JournalService:
         Cr TDS Payable    = tds_paise (if >0)
         IT Act §194C/194I/194J: TDS deducted at source.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_purchase_bill: %s", bill.get("bill_no"))
-            return None
 
         try:
             from core.supabase_client import get_supabase
@@ -754,9 +691,13 @@ class Phase2JournalService:
         Cr Bank Account   = amount_paise - tds_paise
         Cr TDS Payable    = tds_paise (if >0)
 
-        Taken out of `journal_for_purchase_payment` (POST-A-575) so that services/purchase_payment_service.py can hand the same lines,
-        from the same accounts, to `settle_payment_atomic` (migration 784), which posts the entry in the transaction that also writes
-        the payment and settles its bills. The reading of `amount_paise` and of the withholding is that method's, below."""
+        services/purchase_payment_service.py hands these lines to `settle_payment_atomic` (migration 784), which posts the entry in the
+        transaction that also writes the payment and settles its bills (POST-A-575).
+
+        `amount_paise` IS THE SUM CREDITED OR PAID TO THE VENDOR, not the cash. That is what the allocations are drawn against and what
+        settles the bills, so it stays the payables debit; what the withholding changes is the split of the credit side. IT Act
+        §194C/§194J/§195 charge "at the time of credit ... or at the time of payment thereof, whichever is EARLIER", so an advance is a
+        charging event in its own right (services/vendor_tds.py). A row written before migration 358 carries tds_paise 0."""
         payables_id = self._find_account(
             db, firm_id, client_id, "%Trade Payable%", system_key="ap"
         )
@@ -810,60 +751,6 @@ class Phase2JournalService:
                 "narration": "Discount received at settlement",
             })
         return lines
-
-    def journal_for_purchase_payment(
-        self, payment: dict, firm_id: str, client_id: str,
-        *, created_by: Optional[str] = None,
-    ) -> Optional[str]:
-        """
-        Dr Trade Payables = amount_paise
-        Cr Bank Account   = amount_paise - tds_paise
-        Cr TDS Payable    = tds_paise (if >0)
-
-        amount_paise IS THE SUM CREDITED OR PAID TO THE VENDOR, not the cash.
-        That is what the allocations are drawn against and what settles the
-        bills, so it stays the payables debit; what the withholding changes is
-        the split of the credit side. IT Act §194C/§194J/§195 charge "at the
-        time of credit ... or at the time of payment thereof, whichever is
-        EARLIER", so an advance is a charging event in its own right — see
-        services/vendor_tds.py. Every row written before migration 358 carries
-        tds_paise 0, so every journal already posted is exactly what it was.
-        """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_purchase_payment: %s", payment.get("payment_no"))
-            return None
-
-        try:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-
-            lines = self.purchase_payment_journal_lines(db, payment, firm_id, client_id)
-            _ccy = self._currency_kwargs(db, payment, firm_id, client_id, lines)
-            return self._create_journal(
-                created_by=created_by,
-                db=db,
-                firm_id=firm_id,
-                client_id=client_id,
-                entry_date=payment.get("payment_date", str(ist_today())),
-                reference_no=payment["payment_no"],
-                narration=f"Vendor payment {payment['payment_no']}",
-                entry_type="Payment",
-                lines=lines,
-                source_type="purchase_payment", source_id=payment.get("id"),
-                **_ccy,
-            )
-        except ValueError:
-            raise
-        except Exception as e:
-            # R2.9 adversarial review finding (CONFIRMED): unlike journal_for_receipt
-            # (hardened under F7/R1.6 to re-raise), this used to swallow the error and
-            # return None. A vendor payment relieves the AP sub-ledger the same way a
-            # receipt relieves AR, so a silently-dropped journal here leaves a payment
-            # marked paid with NO corresponding GL entry — the exact phantom-subledger
-            # bug F7 closed for receipts. Re-raise so the caller aborts before the
-            # payment row (and the bill's paid_paise/status) is ever written.
-            _logger.error("journal_for_purchase_payment error: %s", e)
-            raise
 
     @staticmethod
     def _payroll_employer_contribution(db, run: dict) -> int:
@@ -1059,7 +946,7 @@ class Phase2JournalService:
                 f"credit leg, or the slips and the run header disagree about the "
                 f"employer share."
             )
-        # A run with no stored gross (older fixtures, and mock-mode doubles)
+        # A run with no stored gross (older fixtures, and test doubles)
         # keeps the old behaviour rather than being refused: put everything on
         # salaries, which is exactly what this entry did before PAY-25.
         salaries = (gross if gross else total_cost - contribution)
@@ -1133,9 +1020,6 @@ class Phase2JournalService:
         payroll client's note. The employer share is summed off the SLIPS,
         which are the only place it is stored per member.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_payroll: %s", run.get("month"))
-            return None
 
         try:
             from core.supabase_client import get_supabase
@@ -1304,9 +1188,6 @@ class Phase2JournalService:
         distinct per settlement so the kernel's dedup on reference_no makes a
         retry safe after a partial failure.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_settlement: %s", settlement.get("id"))
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -1360,9 +1241,6 @@ class Phase2JournalService:
         posting kernel dedupes on reference_no, so a retry after a partial failure
         is safe (idempotent).
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_payroll_disbursement: %s", run.get("month"))
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -1407,9 +1285,6 @@ class Phase2JournalService:
         that filter, ORDER BY created_at LIMIT 1. One concurrent click and the
         asset would be pointed at the dead entry.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_asset_acquisition: %s", asset.get("asset_name"))
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -1573,8 +1448,6 @@ class Phase2JournalService:
 
         `including` says in the narration what the month holds beyond its ordinary share (extra shift days, POST-A-597).
         """
-        if _USE_MOCK:
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -1625,8 +1498,6 @@ class Phase2JournalService:
         Dr  Depreciation Expense / Cr  Accumulated Depreciation, or the other way round where the months already posted charged days after the
         sale and `adjustment_paise` is negative. Posted before the disposal's own entry, which clears what has accumulated.
         """
-        if _USE_MOCK:
-            return None
         if not adjustment_paise:
             raise ValueError("Depreciation to a sale needs an amount to charge or take back.")
         from core.supabase_client import get_supabase
@@ -1665,8 +1536,6 @@ class Phase2JournalService:
 
         The closure lock is the kernel's: a year the CA has closed refuses, and the caller has already said so in words.
         """
-        if _USE_MOCK:
-            return None
         if not from_accounts or any(amount <= 0 for _, amount in from_accounts):
             raise ValueError("A reclassification entry needs at least one ledger to move out of, with a positive amount each.")
         if any(acct == to_account_id for acct, _ in from_accounts):
@@ -1727,8 +1596,6 @@ class Phase2JournalService:
 
     def journal_for_asset_valuation(self, valuation: dict, lines: list[dict], narration: str, firm_id: str, client_id: str, *, created_by: Optional[str] = None) -> Optional[str]:
         """One journal for one entry of `fixed_asset_valuations`, dated its day. It moves no cash and is in no GST return."""
-        if _USE_MOCK:
-            return None
         from core.supabase_client import get_supabase
         return self._create_journal(
             db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=str(valuation["valued_on"])[:10], reference_no=valuation["valuation_no"], narration=narration,
@@ -1737,8 +1604,6 @@ class Phase2JournalService:
     def journal_for_isd_credit_moved(self, run_id: str, reference_no: str, dated: str, lines: list[dict], narration: str, firm_id: str, client_id: str,
                                      *, created_by: Optional[str] = None) -> Optional[str]:
         """The entry for one distribution of an Input Service Distributor: credit that left as integrated tax leaves the central and State ledgers (Rule 39(1)(j)). It moves no cash."""
-        if _USE_MOCK:
-            return None
         from core.supabase_client import get_supabase
         return self._create_journal(db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=dated, reference_no=reference_no, narration=narration, entry_type="Journal",
                                     lines=lines, created_by=created_by, source_type=JS.ISD_DISTRIBUTION, source_id=run_id)
@@ -1747,8 +1612,6 @@ class Phase2JournalService:
                             *, created_by: Optional[str] = None) -> Optional[str]:
         """The entry for tax deducted at source under GST (CGST Act section 51): what a supplier is owed falls by it and the government is owed it, or, on a customer's side, what the
         customer owes falls and the client's cash ledger has it. The party's line names the party and the document it settles."""
-        if _USE_MOCK:
-            return None
         from core.supabase_client import get_supabase
         return self._create_journal(db=get_supabase(), firm_id=firm_id, client_id=client_id, entry_date=dated, reference_no=reference_no, narration=narration, entry_type="Journal",
                                     lines=lines, created_by=created_by, source_type=JS.GST_TDS, source_id=source_id)
@@ -1779,9 +1642,6 @@ class Phase2JournalService:
         one `resolve_payment_account`. Repeating that logic with different
         words is how two paths come to disagree about where money came from.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_cwip_addition: %s", addition.get("description"))
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -1882,10 +1742,6 @@ class Phase2JournalService:
         cost off the work-in-progress line and onto the asset, which is exactly
         what Schedule III's two lines describe.
         """
-        if _USE_MOCK:
-            _logger.info("[MOCK] journal_for_cwip_capitalisation: %s",
-                         project.get("project_name"))
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -1948,8 +1804,6 @@ class Phase2JournalService:
         The gain or loss is then computed on the consideration NET of tax —
         the buyer's tax is not the seller's proceeds.
         """
-        if _USE_MOCK:
-            return None
         try:
             from core.supabase_client import get_supabase
             db = get_supabase()
@@ -2235,7 +2089,7 @@ class Phase2JournalService:
             l["txn_debit"] = dc.to_txn(int(l.get("debit_paise") or 0))
             l["txn_credit"] = dc.to_txn(int(l.get("credit_paise") or 0))
         firm = (db.table("firms").select("multi_currency_entitled").eq("id", firm_id).limit(1).execute().data or [None])[0]
-        client = (db.table("clients").select("functional_currency, multi_currency_enabled").eq("id", client_id).limit(1).execute().data or [None])[0]
+        client = (db.table("clients").select("functional_currency, multi_currency_enabled").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
         return {
             "txn_currency": dc.currency, "exchange_rate": dc.rate, "rate_source": dc.rate_source,
             "rate_type": dc.rate_type, "rate_date": dc.rate_date, "rate_selected_by": dc.rate_selected_by,
@@ -2270,7 +2124,7 @@ class Phase2JournalService:
         handling, which returns the winner without comparing), and when nothing is held under the number and date an entry that belongs to
         this document by its source but sits under another number or date is a refusal too, since posting would count the document twice.
         """
-        if _USE_MOCK or not reference_no:
+        if not reference_no:
             return None
         try:
             existing = (db.table("journal_entries").select("id")
@@ -2620,41 +2474,13 @@ class Phase2JournalService:
             }
             for l in lines
         ]
-        if hasattr(db, "rpc"):
-            # Real Supabase client (prod) and the e2e FakeDB both expose rpc — this
-            # is the atomic path that makes F2 impossible. DEPLOYMENT REQUIREMENT:
-            # migration 152 (which creates post_journal_atomic) MUST be applied to
-            # the target database before this code is deployed — there is no
-            # fallback, deliberately: falling back to the old two-insert path would
-            # silently reintroduce the F2 orphan-header bug this milestone fixes.
-            # A missing function surfaces as a clear, diagnosable error below
-            # instead of an opaque 500, so a migrate-before-deploy mistake is
-            # immediately obvious rather than presenting as "every posting is down."
-            entry_id = self._post_through_the_ledger_door(
-                db, firm_id=firm_id, client_id=client_id, entry_payload=entry_payload, line_payloads=line_payloads,
-                issues_invoice=issues_invoice, issues_note=issues_note, reference_no=reference_no)
-        else:
-            if issues_invoice or issues_note:
-                # The invoice's status is written by one door, and a two-statement issue is exactly what this parameter ends: a client
-                # without `rpc` cannot do it, and a double that wants to issue implements the function (tests/e2e_harness.py does).
-                raise RuntimeError("Issuing an invoice or a note needs its database function (issue_sales_invoice_atomic, issue_note_atomic): this client has no rpc.")
-            # In-memory test double without rpc — two inserts (trivially atomic in
-            # a synchronous fake). Never reached in production (the Supabase client
-            # always exposes rpc).
-            entry_resp = db.table("journal_entries").insert(entry_payload).execute()
-            if not entry_resp.data:
-                raise RuntimeError(f"Failed to insert journal_entry for ref={reference_no}")
-            entry_id = entry_resp.data[0]["id"]
-            # `line_order` is the position in the array, which is what
-            # post_journal_atomic's WITH ORDINALITY records on the RPC path
-            # (migration 384). Stamped here too so a database double without
-            # `rpc` produces the same rows the real one does — otherwise every
-            # mock-mode voucher falls back to the derived order and the tests
-            # cannot see the column working.
-            db.table("journal_lines").insert(
-                [{**lp, "journal_entry_id": entry_id, "line_order": i}
-                 for i, lp in enumerate(line_payloads)]
-            ).execute()
+        # The atomic path, and the only one. DEPLOYMENT REQUIREMENT: migration 152 (which creates post_journal_atomic) MUST be applied to
+        # the target database before this code is deployed. There is no fallback, deliberately: writing the header and the lines as two
+        # statements would silently bring back the F2 orphan-header bug the function exists to end, and a missing function surfaces as a
+        # clear, diagnosable error instead of an opaque 500.
+        entry_id = self._post_through_the_ledger_door(
+            db, firm_id=firm_id, client_id=client_id, entry_payload=entry_payload, line_payloads=line_payloads,
+            issues_invoice=issues_invoice, issues_note=issues_note, reference_no=reference_no)
 
         _logger.info(
             "%s journal %s | ref=%s | dr=%d cr=%d",
@@ -2858,8 +2684,7 @@ class Phase2JournalService:
             # that triggered the original posting should surface BOTH it and its
             # reversal, not just the original. No-op for existing callers whose
             # journals never populated these (e.g. receipts/payments before this
-            # task started stamping them — see journal_for_receipt/
-            # journal_for_purchase_payment).
+            # task started stamping them).
             source_type=orig.get("source_type"), source_id=orig.get("source_id"),
         )
         # The ORIGINAL's is_reversed stamp is no longer issued here. It is done

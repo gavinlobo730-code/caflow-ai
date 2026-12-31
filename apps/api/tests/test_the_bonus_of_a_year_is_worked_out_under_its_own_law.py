@@ -171,7 +171,6 @@ def test_a_leavers_bonus_follows_the_year_and_names_the_other_law(monkeypatch):
     from types import SimpleNamespace
 
     from routers import payroll
-    monkeypatch.setattr(payroll, "_db", lambda: None)
     emp = {"basic_paise": 5_000_00, "da_percent": 0, "hra_percent": 0, "special_allowance_paise": 1_500_00}
 
     def ask(year):

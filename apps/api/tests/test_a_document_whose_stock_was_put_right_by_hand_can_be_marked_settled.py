@@ -299,7 +299,6 @@ def test_the_routes_ask_the_tier_and_prove_the_clients_access_first():
 def routes(monkeypatch):
     db = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(inv_router, "_USE_MOCK", False)
     monkeypatch.setattr(inv_router, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     events = []

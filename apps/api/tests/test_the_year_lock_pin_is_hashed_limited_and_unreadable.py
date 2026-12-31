@@ -355,7 +355,7 @@ def test_the_service_needs_only_the_service_client(monkeypatch):
     USE_USER_JWT. The router hands the service a db built by the service-role provider, and the service
     reaches for no other."""
     import routers.accounting as accounting
-    assert accounting._prod_db.__name__ == "service_db_or_none"
+    assert accounting._prod_db.__name__ == "service_db"
     # THE RULE, NOT A SPELLING OF IT. The module also holds the client year lock (migration 532), whose table the signed-in role
     # reads and the API writes, so one function names the privileged-client door (`_lock_table_db`) and one function calls it
     # (`set_client_lock`). Nothing else in the module may name a client accessor, import one (at module level, or inside a
@@ -363,7 +363,7 @@ def test_the_service_needs_only_the_service_client(monkeypatch):
     import ast
     tree = ast.parse((API / "services" / "year_lock_service.py").read_text(encoding="utf-8"))
     accessors = {"request_db", "get_supabase", "db_provider", "service_db_or_none", "service_db", "get_service_supabase",
-                 "request_db_or_none", "service_db_or_503", "supabase_client"}
+                 "service_db_or_503", "supabase_client"}
     def imported(n):
         """Every name an import statement binds or reaches: the module, its dotted parts, and each imported name."""
         mod = (n.module or "") if isinstance(n, ast.ImportFrom) else ""

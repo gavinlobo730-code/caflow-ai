@@ -23,6 +23,8 @@ from fastapi import HTTPException
 
 from domain.sales import inclusive_price as ip
 
+ITS_CLIENTS = {"FIRM-A": ["CLI"]}
+
 API_ROOT = Path(__file__).resolve().parents[1]
 CALLER = {"firm_id": "FIRM-A", "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 

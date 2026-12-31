@@ -118,7 +118,6 @@ class _FakeDb:
 
 
 def test_receipt_scope_refuses_another_clients_record(deny, monkeypatch):
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     db = _FakeDb([{"id": "REC-THEIRS", "client_id": THEIRS}])
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     with pytest.raises(HTTPException) as e:
@@ -128,7 +127,6 @@ def test_receipt_scope_refuses_another_clients_record(deny, monkeypatch):
 
 
 def test_receipt_scope_allows_your_own_record(deny, monkeypatch):
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     row = {"id": "REC-MINE", "client_id": MINE}
     db = _FakeDb([row])
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
@@ -137,7 +135,6 @@ def test_receipt_scope_allows_your_own_record(deny, monkeypatch):
 
 
 def test_missing_and_hidden_receipts_use_the_identical_message(deny, monkeypatch):
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     db_missing = _FakeDb([])
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db_missing)
     with pytest.raises(HTTPException) as missing:
@@ -153,7 +150,6 @@ def test_missing_and_hidden_receipts_use_the_identical_message(deny, monkeypatch
 
 
 def test_reversing_another_clients_receipt_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(rc, "_USE_MOCK", False)
     monkeypatch.setattr(rc, "_assert_receipt_scope", lambda user, rid: (_ for _ in ()).throw(
         HTTPException(status_code=404, detail=f"Receipt {rid} not found")))
     called = []

@@ -26,6 +26,8 @@ from models.client import ClientCreate, ClientUpdate
 from services import client_gst_registration_service as regs
 from services.gst_filing_record_service import FILING_TYPE_GSTR1, FILING_TYPE_GSTR3B, FiledDateRefused, checked_filed_date
 
+ITS_CLIENTS = {"f1": ["c1"]}
+
 ROOT = Path(__file__).resolve().parents[3]
 GSTIN, FY = "27AAPFU0939F1ZV", "2026-27"
 CLIENT = {"id": "c1", "firm_id": "f1", "client_name": "Acme", "entity_type": "Proprietorship", "pan": "AAPFU0939F", "gstin": GSTIN, "state_code": "27",
@@ -109,7 +111,7 @@ def _edit(body: dict, existing: dict | None = None):
             patch("services.compliance_obligation_service.generate_due") as generate:
         repo.find_by_id.return_value = row
         repo.update.side_effect = lambda cid, updates, firm_id=None: (row.update(updates), row)[1]
-        clients_router.update_client(client_id="c1", body=ClientUpdate(**body), current_user={"firm_id": "f1", "auth_user_id": "a", "email": "e"})
+        clients_router.update_client(client_id="c1", body=ClientUpdate(**body), current_user={"role": "Partner", "firm_id": "f1", "auth_user_id": "a", "email": "e"})
         return repo.update.call_args.args[1], generate.call_count
 
 

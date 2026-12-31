@@ -22,7 +22,9 @@ from fastapi import HTTPException
 from routers.lifecycle import convert_lead, LeadConvertIn
 
 FIRM = "firm-aaa"
-USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
+ITS_MEMBERS = {FIRM: ["u-mgr"]}
+ITS_CLIENTS = {FIRM: ["c-already"]}
+USER = {"id": "u-mgr", "auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
 
 _SIGNED_ENGAGEMENT = {
     "id": "eng-1", "fee_amount_paise": 500000, "template_id": None,
@@ -90,7 +92,7 @@ def _base_db():
     db.selects["leads"] = [{
         "id": "L1", "firm_id": FIRM, "is_converted": False,
         "company_name": "Sharma & Co", "contact_name": "Rahul",
-        "email": "r@x.in", "phone": "9000000000", "stage": "Onboarding",
+        "email": "r@x.in", "phone": "9000000000", "stage": "Onboarding", "created_by": "u-mgr",
     }]
     db.selects["engagements"] = [dict(_SIGNED_ENGAGEMENT)]
     db.selects["engagement_templates"] = []

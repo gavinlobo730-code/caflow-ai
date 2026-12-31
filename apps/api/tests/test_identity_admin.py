@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 import routers.identity as idmod
 from domain.firm.invite_token import lookup_values, stored_form
 from services import staff_invite_service
-import repositories.login_events_repository as le
 from routers.identity import router as identity_router
 from core.auth import get_current_user, get_jwt_user
+from tests import stores
 
 PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "p@f"}
 MANAGER = {"id": "m", "firm_id": "F1", "role": "Manager", "email": "m@f"}
@@ -54,7 +54,7 @@ ISSUED: dict[str, str] = {}
 
 @pytest.fixture(autouse=True)
 def _setup(monkeypatch):
-    le._MOCK_EVENTS.clear()
+    stores.LOGIN_EVENTS.clear()
     ISSUED.clear()
 
     def _issue():
@@ -67,7 +67,7 @@ def _setup(monkeypatch):
     audit = []
     monkeypatch.setattr(idmod, "log_event", lambda *a, **k: audit.append(a[3]))
     yield fake, audit
-    le._MOCK_EVENTS.clear()
+    stores.LOGIN_EVENTS.clear()
 
 
 def _client(user):
@@ -97,7 +97,7 @@ def test_suspend_sets_inactive_and_revokes_sessions(_setup):
     assert fake.users["t1"]["is_active"] is False
     assert fake.users["t1"].get("sessions_revoked_at")  # session revocation stamped
     assert "suspend" in audit
-    assert any(e["event"] == "suspended" for e in le._MOCK_EVENTS)
+    assert any(e["event"] == "suspended" for e in stores.LOGIN_EVENTS)
 
 
 def test_force_logout_stamps_revocation_and_audits(_setup):
@@ -105,7 +105,7 @@ def test_force_logout_stamps_revocation_and_audits(_setup):
     _client(PARTNER).post("/api/identity/users/t1/force-logout")
     assert fake.users["t1"].get("sessions_revoked_at")
     assert "force_logout" in audit
-    assert any(e["event"] == "forced_logout" for e in le._MOCK_EVENTS)
+    assert any(e["event"] == "forced_logout" for e in stores.LOGIN_EVENTS)
 
 
 def test_force_logout_all(_setup):

@@ -42,7 +42,6 @@ refuse the write, and the notice would silently go to nobody.
 from __future__ import annotations
 
 import logging
-import os
 from typing import Optional
 
 from core.db_paging import fetch_all
@@ -53,7 +52,6 @@ from services import email_service, practice_mail_service as mail
 from services.practice_mail_service import Ref
 from core import db_provider
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.portal_notice")
 
 _EXCERPT = 140
@@ -68,7 +66,7 @@ def _active_contacts(firm_id: str, client_id: str) -> list[dict]:
     """Portal contacts who can actually SIGN IN and have somewhere to be mailed."""
     from services import portal_access_service
     try:
-        rows = portal_access_service.list_contacts(firm_id, client_id, db=None if _USE_MOCK else _db())
+        rows = portal_access_service.list_contacts(firm_id, client_id, db=_db())
     except Exception:                                           # noqa: BLE001
         _logger.warning("caflow.portal_notice: could not list contacts for client %s",
                         client_id, exc_info=True)
@@ -226,7 +224,7 @@ def _create_notification(row: dict) -> None:
     """In-app notification as the SERVICE role: a portal client's own JWT cannot
     write another user's notification (migration 084's recipient scope)."""
     from repositories.notifications_repository import notifications_repo
-    notifications_repo.create(row, db=None if _USE_MOCK else _db())
+    notifications_repo.create(row, db=_db())
 
 
 def client_wrote(firm_id: str, client_id: str, message: dict,
@@ -359,17 +357,11 @@ def unread_summary(firm_id: str, allowed_client_ids: Optional[set]) -> dict:
     is proportional to the unread messages — the partial index migration 450
     added — and not to the thread history.
     """
-    if _USE_MOCK:
-        import domain.portal_service as svc
-        rows = [m for m in svc._MOCK_MESSAGES
-                if m.get("firm_id") == firm_id and not m.get("from_ca")
-                and not m.get("is_read")]
-    else:
-        rows = fetch_all(
-            lambda: _db().table("portal_messages")
-            .select("id, client_id, created_at")
-            .eq("firm_id", firm_id).eq("sender_type", "client").eq("is_read", False),
-            label="portal_notice_service.unread")
+    rows = fetch_all(
+        lambda: _db().table("portal_messages")
+        .select("id, client_id, created_at")
+        .eq("firm_id", firm_id).eq("sender_type", "client").eq("is_read", False),
+        label="portal_notice_service.unread")
     if allowed_client_ids is not None:
         rows = [r for r in rows if str(r.get("client_id")) in allowed_client_ids]
     per: dict[str, dict] = {}
@@ -393,16 +385,6 @@ def mark_thread_read(firm_id: str, client_id: str) -> int:
     Returns how many were marked."""
     from datetime import datetime, timezone
     now = datetime.now(timezone.utc).isoformat()
-    if _USE_MOCK:
-        import domain.portal_service as svc
-        n = 0
-        for m in svc._MOCK_MESSAGES:
-            if (m.get("firm_id") == firm_id and m.get("client_id") == client_id
-                    and not m.get("from_ca") and not m.get("is_read")):
-                m["is_read"] = True
-                m["read_at"] = now
-                n += 1
-        return n
     res = (_db().table("portal_messages")
            .update({"is_read": True, "read_at": now})
            .eq("firm_id", firm_id).eq("client_id", client_id)

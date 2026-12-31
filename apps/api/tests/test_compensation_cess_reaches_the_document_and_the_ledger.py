@@ -129,7 +129,6 @@ class _FakeDB:
 def sales_db(monkeypatch):
     recorder: list[dict] = []
     holder = {"controller": lambda e: _Resp(data=[])}
-    monkeypatch.setattr(sales_invoices, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase",
                         lambda: _FakeDB(recorder, holder["controller"]))
     monkeypatch.setattr(sales_invoices.period_validation_service,
@@ -349,7 +348,6 @@ def test_the_note_models_carry_the_cess_since_migration_615():
 def bill_db(monkeypatch):
     recorder: list[dict] = []
     holder = {"controller": lambda e: _Resp(data=[])}
-    monkeypatch.setattr(purchase_bills, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase",
                         lambda: _FakeDB(recorder, holder["controller"]))
     monkeypatch.setattr(purchase_bills.period_validation_service,
@@ -593,9 +591,7 @@ def _foots(lines):
 
 
 def _post(svc, fn_name, doc, db, monkeypatch):
-    import services.phase2_journal_service as mod
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     return getattr(svc, fn_name)(doc, "F1", "C1")
 
 

@@ -145,8 +145,7 @@ def test_a_line_may_be_a_model_and_not_only_a_dict():
     _refused(_db(), [Foreign()], "Line 1 names")
 
 
-def test_no_database_and_no_named_item_ask_nothing():
-    assert_items_are_the_clients(None, FIRM, CLIENT, _lines(SIBLINGS))          # mock mode: no catalogue to read
+def test_no_named_item_asks_nothing():
     db = _db()
     assert_items_are_the_clients(db, FIRM, CLIENT, [{"description": "a"}, {"service_catalogue_id": ""},
                                                     {"service_catalogue_id": None}])
@@ -177,7 +176,6 @@ def test_the_owner_wrapper_asks_only_when_there_is_an_owner():
     with pytest.raises(HTTPException):
         check(ItemOwner(_db(), FIRM, CLIENT), _lines(SIBLINGS))
     check(ItemOwner(_db(), FIRM, CLIENT), _lines(MINE))
-    check(ItemOwner(None, FIRM, CLIENT), _lines(SIBLINGS))                     # an owner with no database: mock mode
 
 
 # ── every router that builds lines asks ──────────────────────────────────────────────────────────────
@@ -207,7 +205,7 @@ def test_no_router_call_to_a_line_builder_omits_the_owner(name):
 
 def test_the_scan_has_something_to_scan():
     total = sum(len(_calls(_router(n), BUILDERS)) for n in ROUTERS)
-    assert total >= 16, f"expected the sixteen builder calls across the routers, found {total}: the scan has gone vacuous"
+    assert total >= 11, f"expected the eleven builder calls across the routers, found {total}: the scan has gone vacuous"
 
 
 def test_negative_control_a_call_without_the_owner_is_found():
@@ -402,7 +400,6 @@ def _template_data(kind, item):
     ("bill", rpbs, "recurring_purchase_bill_templates", "recurring_purchase_bill_template_lines"),
 ])
 def test_a_template_naming_another_clients_item_is_refused_at_create_and_at_edit(world, monkeypatch, kind, svc, table, lines_table):
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     with pytest.raises(HTTPException) as caught:
         svc.create_template(E2E_FIRM, _template_data(kind, SIBLING), "u1", db=world)
     assert caught.value.status_code == 422 and "Line 1 names" in caught.value.detail

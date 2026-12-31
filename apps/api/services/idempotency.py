@@ -24,7 +24,7 @@ WHAT THIS DOES
     made, and report it rather than count it twice.
 
     "The same request" is a fingerprint of the operation and the body sent. The rows are the API's alone (migration 798) and are kept
-    48 hours; a member's older rows are cleared as they claim a new one. Mock mode keeps them in memory, so the rule is the same.
+    48 hours; a member's older rows are cleared as they claim a new one.
 """
 from __future__ import annotations
 
@@ -53,10 +53,6 @@ ANOTHER_REQUEST = ("This form already sent a save with different details, and wh
 NOT_KNOWN = ("This save was already sent, and its answer was not recorded: it may still be running, or it may have stopped part way. "
              "Whether it went through is not known, so it was not run again. Reload the page and look at the list before you save "
              "again.")
-
-#: Mock mode's rows, keyed by (firm, member, key).
-_MOCK: dict[tuple[str, str, str], dict] = {}
-
 
 class Refused(Exception):
     def __init__(self, status_code: int, sentence: str):
@@ -91,8 +87,6 @@ def _answer_for(row: dict, fp: str, operation: str) -> Claim:
 
 
 def _find(db, firm_id: str, user_id: str, key: str) -> Optional[dict]:
-    if db is None:
-        return _MOCK.get((firm_id, user_id, key))
     rows = (db.table("idempotent_requests").select("id, operation, fingerprint, state, status_code, response")
             .eq("firm_id", firm_id).eq("user_id", user_id).eq("key", key).limit(1).execute().data) or []
     return rows[0] if rows else None
@@ -104,16 +98,6 @@ def claim(db, *, firm_id: str, user_id: str, key: str, operation: str, body: Any
         raise Refused(422, BAD_KEY)
     fp = fingerprint(operation, body)
     moment = now or _now()
-    if db is None:
-        for k in [k for k, r in _MOCK.items() if r["created_at"] < moment - KEPT_FOR]:
-            del _MOCK[k]
-        existing = _MOCK.get((firm_id, user_id, key))
-        if existing:
-            return _answer_for(existing, fp, operation)
-        row: dict[str, Any] = {"id": str(uuid4()), "operation": operation, "fingerprint": fp, "state": "in_progress", "status_code": None,
-               "response": None, "created_at": moment}
-        _MOCK[(firm_id, user_id, key)] = row
-        return Claim(row_id=row["id"])
 
     db.table("idempotent_requests").delete().eq("firm_id", firm_id).eq("user_id", user_id) \
         .lt("created_at", (moment - KEPT_FOR).isoformat()).execute()
@@ -137,11 +121,6 @@ def claim(db, *, firm_id: str, user_id: str, key: str, operation: str, body: Any
 
 def complete(db, firm_id: str, user_id: str, key: str, *, status_code: int, response: Any) -> None:
     stored = jsonable_encoder(response)
-    if db is None:
-        row = _MOCK.get((firm_id, user_id, key))
-        if row:
-            row.update(state="done", status_code=status_code, response=stored)
-        return
     db.table("idempotent_requests").update({
         "state": "done", "status_code": status_code, "response": stored, "completed_at": _now().isoformat(),
     }).eq("firm_id", firm_id).eq("user_id", user_id).eq("key", key).execute()
@@ -149,15 +128,12 @@ def complete(db, firm_id: str, user_id: str, key: str, *, status_code: int, resp
 
 def give_back(db, firm_id: str, user_id: str, key: str) -> None:
     """A save refused before anything was written gives its key back, so the corrected request can use it."""
-    if db is None:
-        _MOCK.pop((firm_id, user_id, key), None)
-        return
     db.table("idempotent_requests").delete().eq("firm_id", firm_id).eq("user_id", user_id).eq("key", key) \
         .eq("state", "in_progress").execute()
 
 
 def run_once(db, *, key: Optional[str], current_user: dict, operation: str, body: Any, make: Callable[[], Any]) -> Any:
-    """Run `make` (the route's own create) once for this key. `db` is the API's privileged client, or None in mock mode."""
+    """Run `make` (the route's own create) once for this key. `db` is the API's privileged client, or None with no database."""
     if not key:
         return make()
     firm_id, user_id = str(current_user.get("firm_id") or ""), str(current_user.get("id") or "")
@@ -185,6 +161,6 @@ def replayed(answer: Any) -> Any:
 
 
 def store():
-    """The API's privileged client, or None in mock mode (the rows are then kept in memory)."""
+    """The API's privileged client, or None with no database (the rows are then kept in memory)."""
     from core import db_provider
-    return db_provider.service_db_or_none()
+    return db_provider.service_db()

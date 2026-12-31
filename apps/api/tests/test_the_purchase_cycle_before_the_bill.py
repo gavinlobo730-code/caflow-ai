@@ -325,6 +325,7 @@ class _FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _order_db():

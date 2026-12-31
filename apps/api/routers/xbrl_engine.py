@@ -118,7 +118,7 @@ def create_package(
     from core import db_provider
     from services import named_row_ownership
     named_row_ownership.year_end_engagement_is_the_clients(
-        db_provider.request_db_or_none(), current_user["firm_id"], req.client_id, req.year_end_engagement_id)
+        db_provider.request_db(), current_user["firm_id"], req.client_id, req.year_end_engagement_id)
     _refuse_where_the_tags_are_not_the_companys(current_user["firm_id"], req.client_id, req.financial_year)
     return api_response(True, xbrl.create(
         firm_id=current_user["firm_id"], client_id=req.client_id, financial_year=req.financial_year, created_by=current_user["id"],

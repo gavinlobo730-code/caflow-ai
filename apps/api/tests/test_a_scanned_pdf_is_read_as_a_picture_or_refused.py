@@ -27,6 +27,8 @@ import routers.document_intelligence_v1 as mod
 from tests.test_ai_extraction_does_not_fabricate_data_or_persist_mock_notices import PARTNER_A, _client_for
 from tests._route_answer import from_response
 
+ITS_CLIENTS = {"firm-aaa": ["c-001"]}
+
 READING = {
     "vendor_name": "Scanned Vendor", "vendor_gstin": None, "invoice_no": "SC-1",
     "invoice_date": None, "taxable_amount_paise": 0, "cgst_paise": 0,
@@ -161,4 +163,4 @@ def test_a_failing_image_reader_is_a_502_with_nothing_invented(models):
     images.side_effect = RuntimeError("vision is down")
     r = _upload(_pdf(1, None))
     assert r.status_code == 502
-    assert from_response(r)["data"] is None
+    assert set(from_response(r)["data"]) == {"document_url"}, "the file is kept, and nothing read off it is claimed"

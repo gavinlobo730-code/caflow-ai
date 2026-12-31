@@ -22,7 +22,6 @@ import routers.payroll as payroll
 from domain import compliance_engine as ce
 from domain.payroll import handoff, lwf
 from domain.payroll.lwf import Registration
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as ob
 from services import lwf_payment_closes_obligation as closes
@@ -30,6 +29,7 @@ from services import lwf_service
 from services import statutory_remittance_service as remittances
 from services.phase2_journal_service import Phase2JournalService
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "state-labour-welfare-fund"
 FIRM, CLIENT = "firm-1", "client-1"
@@ -263,14 +263,14 @@ def test_the_calendar_carries_it_for_a_client_the_act_reaches_and_asks_where_nob
 def calendar(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(closes, "ist_today", lambda: date(2026, 7, 20))
     yield compliance_records_repo.create({
         "firm_id": FIRM, "client_id": CLIENT, "compliance_type": "Payroll", "obligation_type": "LWF_MH_DEPOSIT", "period_start": "2026-01-01",
         "period_end": "2026-06-30", "period_label": "x", "due_date": "2026-07-14", "status": "Not Started"})
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 @pytest.mark.parametrize("over, closed, says", [

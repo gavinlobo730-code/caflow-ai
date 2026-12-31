@@ -31,16 +31,20 @@ import routers.eway_bill as ewb
 from core import list_window
 from core.auth import get_current_user
 from domain.income_tax import einvoice_service, eway_service
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "firm-1"
+ITS_CLIENTS = {FIRM: ["cl-1"]}
 USER = {"id": "u1", "firm_id": FIRM, "role": "Partner"}
 
 
 @pytest.fixture(autouse=True)
 def _fresh_stores(monkeypatch):
-    monkeypatch.setattr(einvoice_service, "_MOCK_RECORDS", {})
-    monkeypatch.setattr(eway_service, "_MOCK_RECORDS", {})
+    stores.EINVOICE_RECORDS.hold({})
+    stores.EWAY_BILL_RECORDS.hold({})
+    for i in ("si-1", "si-2", "si-3"):
+        stores.CURRENT.seed("client_sales_invoices", {"id": i, "firm_id": FIRM, "client_id": "cl-1", "invoice_no": i.upper(), "status": "issued"})
 
 
 @pytest.fixture
@@ -73,7 +77,7 @@ def test_a_second_live_record_for_one_invoice_is_refused_and_names_the_one_that_
     assert second.status_code == 409
     detail = second.json()["detail"]
     assert "already has an e-invoice record" in detail and "draft" in detail
-    assert len(einvoice_service._MOCK_RECORDS) == 1, "the refused request still created a record"
+    assert len(stores.EINVOICE_RECORDS) == 1, "the refused request still created a record"
 
 
 def test_the_refusal_says_when_the_record_already_carries_its_irn(client):
@@ -134,7 +138,9 @@ def test_another_firms_record_for_the_same_invoice_id_is_not_this_firms(client, 
     app.include_router(einv.router)
     app.dependency_overrides[get_current_user] = lambda: other
     c2 = TestClient(app, raise_server_exceptions=False)
-    assert _irn(c2).status_code == 200
+    stores.CURRENT.seed("clients", {"id": "cl-2", "firm_id": "firm-2", "is_active": True, "is_internal": False, "deleted_at": None})
+    stores.CURRENT.seed("client_sales_invoices", {"id": "si-1", "firm_id": "firm-2", "client_id": "cl-2", "invoice_no": "INV-1", "status": "issued"})
+    assert _irn(c2, client_id="cl-2").status_code == 200
 
 
 class _UniqueViolation(Exception):
@@ -163,21 +169,21 @@ def test_any_other_failure_is_still_a_server_error(client, monkeypatch):
 def test_an_invoice_may_carry_several_e_way_bills(client):
     for _ in range(3):
         assert _ewb(client).status_code == 200
-    assert len(eway_service._MOCK_RECORDS) == 3
+    assert len(stores.EWAY_BILL_RECORDS) == 3
 
 
 # ── the invoice's own records, in a window ────────────────────────────────────────────────────────────
 
 def _seed_irn(n, invoice="si-1", client_id="cl-1"):
     for i in range(n):
-        einvoice_service._MOCK_RECORDS[f"r{i:03d}"] = {
+        stores.EINVOICE_RECORDS[f"r{i:03d}"] = {
             "id": f"r{i:03d}", "firm_id": FIRM, "client_id": client_id, "sales_invoice_id": invoice if i % 2 == 0 else "other",
             "status": "draft" if i < n - 1 else "cancelled", "created_at": f"2026-07-{(i % 28) + 1:02d}T10:00:00+00:00"}
 
 
 def test_the_list_filters_to_one_invoice_and_to_one_client(client):
     _seed_irn(6)
-    einvoice_service._MOCK_RECORDS["x"] = {"id": "x", "firm_id": FIRM, "client_id": "cl-2", "sales_invoice_id": "si-1",
+    stores.EINVOICE_RECORDS["x"] = {"id": "x", "firm_id": FIRM, "client_id": "cl-2", "sales_invoice_id": "si-1",
                                            "status": "draft", "created_at": "2026-07-30T10:00:00+00:00"}
     out = client.get("/api/einvoice/records?client_id=cl-1&sales_invoice_id=si-1").json()["data"]
     assert {r["sales_invoice_id"] for r in out["records"]} == {"si-1"}
@@ -202,7 +208,7 @@ def test_a_window_that_holds_every_record_is_complete(client):
 
 def test_the_status_filter_still_works_beside_the_invoice_filter(client):
     _seed_irn(6)
-    einvoice_service._MOCK_RECORDS["c1"] = {
+    stores.EINVOICE_RECORDS["c1"] = {
         "id": "c1", "firm_id": FIRM, "client_id": "cl-1", "sales_invoice_id": "si-1", "status": "cancelled",
         "created_at": "2026-08-01T10:00:00+00:00"}
     out = client.get("/api/einvoice/records?client_id=cl-1&sales_invoice_id=si-1&status=cancelled").json()["data"]
@@ -259,7 +265,6 @@ def test_the_real_read_asks_for_the_invoice_and_one_row_more_than_the_window(mon
         def table(self, name):
             tables.append(name)
             return chain
-    monkeypatch.setattr(module, "_USE_MOCK", False)
     monkeypatch.setattr(module, "_supabase", lambda: _Sb())
     out = getattr(module, fn)(FIRM, "cl-1", None, sales_invoice_id="si-1", limit=list_window.probe(100))
     assert out == [{"id": "a"}] and tables == [table]
@@ -276,7 +281,6 @@ def test_the_real_read_without_an_invoice_does_not_filter_on_one(monkeypatch):
     class _Sb:
         def table(self, name):
             return chain
-    monkeypatch.setattr(einvoice_service, "_USE_MOCK", False)
     monkeypatch.setattr(einvoice_service, "_supabase", lambda: _Sb())
     einvoice_service.list_einvoices(FIRM, "cl-1")
     assert not any(c[0] == "eq" and c[1][0] == "sales_invoice_id" for c in chain.calls)
@@ -289,7 +293,6 @@ def test_the_live_lookup_ignores_a_cancelled_record_in_the_database_read(monkeyp
     class _Sb:
         def table(self, name):
             return chain
-    monkeypatch.setattr(einvoice_service, "_USE_MOCK", False)
     monkeypatch.setattr(einvoice_service, "_supabase", lambda: _Sb())
     assert einvoice_service.live_einvoice_for_invoice(FIRM, "si-1") is None
     assert ("neq", ("status", "cancelled"), {}) in chain.calls

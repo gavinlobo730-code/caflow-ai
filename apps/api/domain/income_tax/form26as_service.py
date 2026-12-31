@@ -11,8 +11,8 @@ same year. Those credits reach the ledger as the `Dr TDS Receivable` leg of a
 receipt; see domain/income_tax/form26as_matcher for why that, and not
 `tds_deductions`, is the population on the books side.
 
-The matching itself is a pure function in form26as_matcher, so mock mode and
-production run identical logic. This module is the I/O around it.
+The matching itself is a pure function in form26as_matcher, so a test runs
+what production runs. This module is the I/O around it.
 
 # CA REVIEW REQUIRED — Reconciliation output must be reviewed before filing
 """
@@ -20,11 +20,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import logging
-import os
 import re
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from uuid import uuid4
 
 from domain.income_tax import claimable_credit as _claimable
 from domain.income_tax import form26as_matcher as _m
@@ -33,17 +31,6 @@ from core import db_provider
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.form26as")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-_MOCK_UPLOADS: dict[str, dict] = {}
-_MOCK_RECORDS: dict[str, list] = {}
-_MOCK_RECONS: dict[str, dict] = {}
-# Mock mode's stand-in for the receipts table. Keyed (firm_id, client_id,
-# financial_year) -> list of BookCredit-shaped dicts. It exists so mock mode
-# runs the real matching engine: the previous mock branch returned a hardcoded
-# "every 26AS row is missing from the books", which is not a simplification but
-# a different answer from the one production gives.
-_MOCK_BOOK_CREDITS: dict[tuple[str, str, str], list[dict]] = {}
 
 # form_26as_uploads is shared with routers/tds_workspace.py, which writes a
 # different kind of row (see migration 291). Every read and write here is
@@ -51,9 +38,6 @@ _MOCK_BOOK_CREDITS: dict[tuple[str, str, str], list[dict]] = {}
 UPLOAD_SOURCE = "form_26as_pipeline"
 # What the migrations' own default gives `form_26as_uploads.status` (migration 052) and production lacks; the insert names it.
 UPLOAD_ROW_STATUS = "uploaded"
-# Mock mode's stand-in for the TDS Receivable control-account total.
-_MOCK_GL_CONTROL: dict[tuple[str, str, str], int] = {}
-
 # Which books population the reconciliation reads. Stored on every summary row
 # so a row produced by the pre-291 comparison (against tds_deductions, the
 # opposite direction of TDS) is distinguishable by its NULL.
@@ -78,27 +62,6 @@ def create_upload(
     uploaded_by: str,
     document_id: str | None = None,
 ) -> dict:
-    if _USE_MOCK:
-        row: dict = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "financial_year": financial_year,
-            "document_id": document_id,
-            "parse_status": "pending",
-            "total_records": 0,
-            "parse_errors": [],
-            "source": UPLOAD_SOURCE,
-            "status": UPLOAD_ROW_STATUS,
-            # Both, mirroring the real insert below — see the comment there for
-            # why this table needs two names for one person.
-            "uploaded_by": uploaded_by,
-            "created_by": uploaded_by,
-            "uploaded_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_UPLOADS[row["id"]] = row
-        _MOCK_RECORDS[row["id"]] = []
-        return row
 
     sb = _supabase()
     row = {
@@ -138,9 +101,6 @@ def get_upload(firm_id: str, upload_id: str) -> dict | None:
     nothing at all), so neither could enforce client-assignment scope. This
     read gives the router the upload's client_id before it acts.
     """
-    if _USE_MOCK:
-        row = _MOCK_UPLOADS.get(upload_id)
-        return row if row and row.get("firm_id") == firm_id else None
 
     sb = _supabase()
     res = sb.table("form_26as_uploads").select("*").eq("id", upload_id).eq(
@@ -344,28 +304,6 @@ def save_parsed_records(
     records: list[dict],
 ) -> dict:
     """Save parsed 26AS records and update upload status."""
-    if _USE_MOCK:
-        saved = []
-        for r in records:
-            row = {
-                "id": str(uuid4()),
-                "firm_id": firm_id,
-                "upload_id": upload_id,
-                "client_id": client_id,
-                "financial_year": financial_year,
-                "reconciliation_status": "unmatched",
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                **r,
-            }
-            saved.append(row)
-        _MOCK_RECORDS[upload_id] = saved
-        upload = _MOCK_UPLOADS.get(upload_id, {})
-        upload.update({
-            "parse_status": "parsed",
-            "total_records": len(records),
-            "parsed_at": datetime.now(timezone.utc).isoformat(),
-        })
-        return upload
 
     sb = _supabase()
     rows = [
@@ -403,33 +341,6 @@ def _fy_month_firsts(financial_year: str) -> list[str]:
     start_year = int(str(financial_year)[:4])
     months = [(start_year, m) for m in range(4, 13)] + [(start_year + 1, m) for m in range(1, 4)]
     return [f"{y:04d}-{m:02d}-01" for y, m in months]
-
-
-def seed_mock_books(
-    firm_id: str,
-    client_id: str,
-    financial_year: str,
-    credits: list[dict],
-    gl_control_paise: int | None = None,
-) -> None:
-    """Mock-mode stand-in for the receipts table and the TDS Receivable control.
-
-    Mock mode is a real product mode (no SUPABASE_URL — local dev and demo), and
-    the previous mock branch of run_reconciliation returned a hardcoded "every
-    26AS row is missing from the books" regardless of input. That is not a
-    simplification; it is a different answer from the one production gives, and
-    it meant no test could exercise the matching at all. With this seeded, mock
-    mode runs the identical engine.
-
-    `credits` are BookCredit-shaped dicts: credit_id, tds_paise, deductor_name,
-    deductor_tan, deductor_pan, credit_date, reference.
-    """
-    key = (firm_id, client_id, financial_year)
-    _MOCK_BOOK_CREDITS[key] = [dict(c) for c in credits]
-    _MOCK_GL_CONTROL[key] = (
-        int(gl_control_paise) if gl_control_paise is not None
-        else sum(int(c.get("tds_paise") or 0) for c in credits)
-    )
 
 
 def split_by_credit(records: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -480,21 +391,6 @@ def _load_book_credits(firm_id: str, client_id: str, financial_year: str) -> lis
     implementation read it, and additionally keyed the lookup on deductee_pan
     while reading it back by deductor_tan, so no row could ever match.
     """
-    key = (firm_id, client_id, financial_year)
-    if _USE_MOCK:
-        return [
-            _m.BookCredit(
-                credit_id=str(c.get("credit_id") or c.get("id") or ""),
-                tds_paise=int(c.get("tds_paise") or 0),
-                deductor_name=c.get("deductor_name") or "",
-                deductor_tan=c.get("deductor_tan"),
-                deductor_pan=c.get("deductor_pan"),
-                credit_date=c.get("credit_date"),
-                source=c.get("source") or "receipt",
-                reference=c.get("reference") or "",
-            )
-            for c in _MOCK_BOOK_CREDITS.get(key, [])
-        ]
 
     sb = _supabase()
     start, end = _fy_window(financial_year)
@@ -546,9 +442,6 @@ def _gl_control_paise(firm_id: str, client_id: str, financial_year: str) -> int:
     such an entry would sit silently outside the reconciliation with the summary
     still claiming to cover the books.
     """
-    key = (firm_id, client_id, financial_year)
-    if _USE_MOCK:
-        return _MOCK_GL_CONTROL.get(key, 0)
 
     sb = _supabase()
     accounts = (
@@ -651,21 +544,6 @@ _RECORD_STATUS = {
 }
 
 
-def _record_patch(outcome: _m.EntryOutcome) -> dict:
-    """The columns one 26AS record row gets from its outcome.
-
-    Mock mode only — the real writes in _write_record_outcomes spell the same
-    columns out inline so the backend column checker can read them.
-    """
-    return {
-        "reconciliation_status": _RECORD_STATUS[outcome.status],
-        "matched_receipt_id": outcome.matched_credit_id,
-        "match_basis": outcome.basis,
-        "variance_paise": outcome.variance_paise,
-        "mismatch_reason": outcome.reason if outcome.status != _m.STATUS_MATCHED else None,
-    }
-
-
 def claimable_credit(firm_id: str, client_id: str, financial_year: str) -> dict:
     """What the client may claim off 26AS for the year — IT-31.
 
@@ -739,7 +617,7 @@ def run_reconciliation(
     # Reported BESIDE the summary, never inside it: `summary` is spread
     # straight into the form_26as_reconciliations INSERT below, so a key that
     # is not a column of that table makes the whole reconciliation fail on the
-    # live database while passing in mock mode — the exact shape of the bug
+    # live database while a store of dicts accepts it — the exact shape of the bug
     # migration 291 was written to repair on this same table.
     aside = {
         "not_a_tds_credit": [
@@ -754,7 +632,7 @@ def run_reconciliation(
         # returned beside the summary for the same reason as the block above:
         # `summary` is spread into the form_26as_reconciliations INSERT, so a
         # key that is not a column of that table fails the whole reconciliation
-        # on the live database while passing in mock mode.
+        # on the live database while a store of dicts accepts it.
         #
         # From ALL the records, not `credit_records`: three of the four figures
         # come from the parts the matcher never sees — Part C is the client's
@@ -774,17 +652,6 @@ def run_reconciliation(
         **summary,
     }
 
-    if _USE_MOCK:
-        for outcome in result.entry_outcomes:
-            for row in _MOCK_RECORDS.get(upload_id, []):
-                if str(row.get("id")) == outcome.entry_id:
-                    row.update(_record_patch(outcome))
-        recon = {"id": str(uuid4()),
-                 "created_at": datetime.now(timezone.utc).isoformat(),
-                 **recon_row}
-        _MOCK_RECONS[recon["id"]] = recon
-        return {**recon, **aside}
-
     sb = _supabase()
     _write_record_outcomes(sb, firm_id, client_id, result.entry_outcomes)
     res = sb.table("form_26as_reconciliations").insert(recon_row).execute()
@@ -800,8 +667,6 @@ def run_reconciliation(
 
 
 def _load_records(firm_id: str, upload_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return [r for r in _MOCK_RECORDS.get(upload_id, []) if r.get("firm_id") == firm_id]
     sb = _supabase()
     return (
         sb.table("form_26as_records")
@@ -891,13 +756,6 @@ def _trigger_26as_ai_insight(
 
 
 def list_uploads(firm_id: str, client_id: str, financial_year: str | None = None) -> list[dict]:
-    if _USE_MOCK:
-        uploads = [u for u in _MOCK_UPLOADS.values()
-                   if u["firm_id"] == firm_id and u["client_id"] == client_id
-                   and u.get("source", UPLOAD_SOURCE) == UPLOAD_SOURCE]
-        if financial_year:
-            uploads = [u for u in uploads if u["financial_year"] == financial_year]
-        return uploads
 
     sb = _supabase()
     q = (sb.table("form_26as_uploads").select("*")

@@ -28,13 +28,21 @@ ROUTERS are real — rbac, the validators, the invoice-series rule, the GSTIN
 check digit and the catalogue gate all run — which is the whole property the
 seeder's own header claims for itself.
 
-⚠️ WHAT THIS DOES NOT PROVE. Mock mode is FakeDB, not Postgres, so this says
-nothing about the posting kernel's double-entry assertion or about anything
-enforced by a CHECK. It proves the ORDER, the payload shapes and the
-preconditions — which is exactly the class the 32 fixture tests could not see.
+THE WHOLE PRACTICE, ONCE. Until 31-12-2026 the server answered some doors from lists kept in the process, so payroll, the GST and TDS
+returns, the capital, the time sheets and the MSMED classification were switched off here, and each test seeded the firm again. The
+tests' database is behind every door now (POST-A-043): the fixture is seeded once, with nothing left out, and every test reads that run.
+
+⚠️ WHAT THIS DOES NOT PROVE. The database is `tests/e2e_harness.FakeDB`, not Postgres, so this says nothing about anything a CHECK, a
+key or a row policy enforces. It proves the ORDER, the payload shapes, the preconditions and what the product then holds.
 """
+from types import SimpleNamespace
+
 import pytest
 
+from tests import stores
+from tests.e2e_harness import FakeDB
+
+FIRM = "firm-001"
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
 
@@ -44,12 +52,12 @@ class _TestClientApi:
     the body, because a seeder that walks past a 422 writes a hundred rows
     pointing at nothing — the same reason the real client has no retries."""
 
-    def __init__(self, client):
-        self.client = client
-        self.calls = 0
+    def __init__(self, client, sent: list | None = None):
+        self.client, self.sent = client, [] if sent is None else sent
 
     def _check(self, method: str, path: str, resp):
-        self.calls += 1
+        if method != "GET":
+            self.sent.append(path)
         assert resp.status_code < 300, (
             f"{method} {path} → HTTP {resp.status_code}\n{resp.text[:400]}"
         )
@@ -75,90 +83,44 @@ class _TestClientApi:
         return self._check("PATCH", path, self.client.patch(path, json=body or {}))
 
 
-@pytest.fixture
-def api(monkeypatch):
-    """A client over the real routers, with the GST-returns stage switched off, and the reason is the same as payroll's.
+PRACTICE_PAN = "AABFL1234C"   # the practice's own: without one there are no books of its own to bill the fees from
 
-    ⚠️ MOCK MODE CANNOT BUILD A RETURN. `POST /api/gst/gstr1/from-books` reads the ledger through the real database
-    client (`SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set`, a 500), and there is no mock answer to give: a
-    return is a computation over a book, not a stored row. The stage is the LAST thing `seed()` does for a client, so
-    switching it off removes nothing this harness checks. Its bodies and its order are checked in
-    `test_every_body_the_seeder_sends_is_one_its_door_accepts.py` (the recorder answers the two builds), and the stage
-    itself ran over a real Postgres and PostgREST behind the real app when it was written.
-    """
-    import scripts.seed_demo_firm as seeder
-    monkeypatch.setattr(seeder, "_gst_returns", lambda *args, **kwargs: None)
-    # THE TDS STAGE FOR THE SAME REASON: `POST /api/tds/26q/from-books` reads the posted bills through the real database
-    # client, so mock mode answers 500. Its bodies and its order are checked in the recorder test, and it ran over a real
-    # Postgres and PostgREST behind the real app when it was written.
-    monkeypatch.setattr(seeder, "_tds", lambda *args, **kwargs: None)
-    # THE PRACTICE STAGE'S TIME LEG IS SWITCHED OFF HERE, for the same reason as the stages above: the time-entry repository has no mock
-    # store (its `create` always asks the database client, a 500 here). Its bodies, paths and order are checked in the recorder test.
-    # The FEE-BILLING leg is NOT switched off: the practice's fees are billed from its own books (POST-B-193) through the billing
-    # schedules, the sales invoice and the receipt doors, all of which have mock stores or mock branches. The tasks, the fee invoices
-    # with their receipts, and the leads are all written through the real doors here.
-    monkeypatch.setattr(seeder, "_time", lambda *args, **kwargs: None)
-    # THE CAPITAL STAGE FOR A REASON OF ITS OWN: it debits the bank's own ledger, which the bank account's create
-    # response names (`coa_account_id`), and mock mode answers that door with the request echoed back, so there is no
-    # ledger to name and the stage refuses (as it must on a real run). Its bodies are checked in the recorder test.
-    monkeypatch.setattr(seeder, "_capital", lambda *args, **kwargs: None)
-    # THE PRACTICE'S OWN BOOKS (POST-B-193). Mock mode provisions no internal client (`internal_client_service.provision` returns
-    # None there), and the seeder then names the finding and bills nothing. The billing run already bills from `mock-internal` in
-    # mock mode (`billing_service.generate_for_schedule`), so the My practice screen is told that is the practice: the practice's
-    # catalogue item, its bank, its schedules, the drafts, their numbers and dates, the issue and the receipts all go through the
-    # real doors here.
-    import routers.practice as practice_router
-    monkeypatch.setattr(practice_router, "get_internal_client_id", lambda firm_id: "mock-internal")
+
+@pytest.fixture(scope="module")
+def seeded():
+    """The demo practice seeded once through the real doors: the firm, what the seeder counted, every path it sent to in order, and the database."""
     from fastapi.testclient import TestClient
     from main import app
+    from domain.demo import fixture
+    from scripts.seed_demo_firm import seed
+    from services.coa_seed_service import seed_firm_coa
+
+    db = FakeDB()
+    db.seed("firms", {"id": FIRM, "name": "The Practice", "pan": PRACTICE_PAN, "state_code": "27", "deleted_at": None})
+    firm, sent = fixture.build(), []
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("APP_ENV", "development")
+        mp.delenv("SUPABASE_URL", raising=False)
+        stores.serve(db, mp)
+        seed_firm_coa(FIRM)
+        written = seed(_TestClientApi(TestClient(app), sent), firm, add_to_existing=True)
+    return SimpleNamespace(db=db, firm=firm, written=written, sent=sent)
+
+
+@pytest.fixture
+def api(seeded, monkeypatch):
+    """The real routers over the seeded practice."""
+    from fastapi.testclient import TestClient
+    from main import app
+    stores.serve(seeded.db, monkeypatch)
     return _TestClientApi(TestClient(app))
 
 
-def a_firm_mock_mode_can_carry():
-    """The practice, with the PAYROLL leg removed — and the reason matters.
-
-    ⚠️ MOCK MODE STRUCTURALLY CANNOT WALK A PAYROLL YEAR.
-    `routers/payroll.create_employee` answers `{"id": "mock-id"}` with no
-    database, and `create_run` answers `{"id": "mock-run"}` — CONSTANTS, not a
-    store. So the second employee collides with the first (the attendance door
-    refuses a roster with one id sent twice, correctly), and twelve runs are
-    one run finalized twelve times. Stripping payroll here is not a smaller
-    claim about the seeder; it is the largest one this harness can make.
-
-    ⚠️ AND THE MSMED CLASSIFICATION IS THE SECOND ONE, for the opposite
-    reason. `POST /accounting/schedule-iii/ageing/classify` answers 503 — *no
-    database configured — a classification cannot be recorded* — rather than
-    pretending, which is the right refusal and means this harness cannot reach
-    it either. Its body is checked in the module named below, where nothing
-    executes a router.
-
-    The payroll leg is covered instead by
-    `test_every_body_the_seeder_sends_is_one_its_door_accepts.py`, which runs
-    the same `seed()` against the app's own route table and validates every
-    body — the class of defect that was actually live there (two fields sent
-    under names `EmployeeIn` does not declare, and silently dropped).
-    """
-    import dataclasses
-    from domain.demo import fixture
-
-    firm = fixture.build()
-    return dataclasses.replace(firm, clients=tuple(
-        dataclasses.replace(
-            c, employees=(), payroll=(),
-            vendors=tuple(dataclasses.replace(v, msme_status=None,
-                                              msmed_agreement_days=None)
-                          for v in c.vendors))
-        for c in firm.clients))
-
-
-def test_the_whole_practice_writes_through_the_doors(api):
+def test_the_whole_practice_writes_through_the_doors(seeded):
     """The run the 32 fixture tests could not do. Every document goes through
     the router that would refuse it."""
     from domain.demo import fixture
-    from scripts.seed_demo_firm import seed
-
-    firm = a_firm_mock_mode_can_carry()
-    written = seed(api, firm, add_to_existing=True)
+    firm, written = seeded.firm, seeded.written
 
     s = fixture.summary(firm)
     assert written["clients"] == s["clients"]
@@ -198,39 +160,63 @@ def test_the_whole_practice_writes_through_the_doors(api):
     assert written["fee_receipts"] == s["fee_receipts"] > 0
     assert written["fee_invoices_not_yet_due"] == written["fee_receipts_not_yet_due"] == 0
     assert written["leads"] == s["leads"] == 5
-    # The income-tax stage. The losses and the proprietor's presumptive return go through their doors. The individual's
-    # return needs the book-to-tax bridge, which has no database to read in this mode and says it is incomplete, so it
-    # is a NAMED finding and not a figure (the real-stack run, which has the database, files it).
-    assert written["bf_losses"] == 2 and written["itr_waiting"] == 1
-    assert [m for m in written["returns_refused"]] and all(
-        "Priya Sharma" in m and "bridge is incomplete" in m for m in written["returns_refused"]), written["returns_refused"]
+    # The income-tax stage: the losses, the individual's return worked from the books and filed, the proprietor's waiting for its audit.
+    assert written["bf_losses"] == 2 and written["itr_waiting"] == 1 and written["itr_filed"] == 1
+    assert written["returns_refused"] == [], written["returns_refused"]
     # The individual's salary worksheet is kept before the bridge is asked, through the real door and the domain's working (PRE-A-004).
     assert written["salary_worksheets"] == 1
     # The partnership's remuneration: each quarter's deduction through the TDS door, which asked the engine for the tax, and the journal
-    # that carries it, through the real posting door (a refusal would be in `returns_refused`, which names only the individual above).
+    # that carries it, through the real posting door (a refusal would be in `returns_refused`).
     assert written["partner_remuneration_credits"] == sum(
         len(fixture.partner_remuneration_credits(c, firm.financial_year)) for c in firm.clients) == 6
 
 
-def test_every_client_has_an_engagement_letter_and_the_promoters_are_in_the_relationship_hub(api):
+def test_the_payroll_year_the_returns_and_the_time_are_seeded_too(seeded):
+    """The stages that could not run here before the tests had a database of their own."""
+    from domain.demo import fixture
+    firm, written, s = seeded.firm, seeded.written, fixture.summary(seeded.firm)
+    assert written["employees"] == s["employees"] > 0
+    assert written["payroll_runs"] == s["payroll_runs"] and written["payroll_disbursed"] == s["payroll_runs_paid"] > 0
+    assert len(seeded.db.rows("payroll_slips")) == s["payslips"] > 0, "a payslip was not computed, or one was computed twice"
+    assert written["msmed_classifications"] == s["vendors_classified_under_msmed"] > 0
+    assert written["time_entries"] == s["time_entries"] > 0
+    assert written["capital_introductions"] == written["bank_accounts"] > 0
+    # Twelve months for each registration that files monthly: what is filed of one return is filed of the other.
+    assert written["gstr1_filed"] == written["gstr3b_filed"] > 0 and written["returns_not_yet_due"] == 0
+    assert written["tds_statements_filed"] > 0 and written["tds_challans"] > 0
+    assert written["obligations_closed"] > 0 and written["obligations_left_open"] == []
+    assert written["health_scored"] == len(firm.clients)
+
+
+def test_the_books_the_seed_leaves_behind_balance(seeded):
+    """Every entry on the books balances and belongs to one client, whichever door it came by, and so does every client's ledger."""
+    from collections import defaultdict
+    entries = {e["id"]: e for e in seeded.db.rows("journal_entries")}
+    each, per_client = defaultdict(int), defaultdict(int)
+    for line in seeded.db.rows("journal_lines"):
+        difference = int(line.get("debit_paise") or 0) - int(line.get("credit_paise") or 0)
+        each[line["journal_entry_id"]] += difference
+        per_client[entries[line["journal_entry_id"]]["client_id"]] += difference
+    assert len(each) == len(entries) > 1000, "an entry has no lines, or the seed posted far fewer than it says"
+    assert not [entries[i]["reference_no"] for i, d in each.items() if d]
+    assert len(per_client) == len(seeded.firm.clients) + 1 and not any(per_client.values()), "the practice's own books are the ninth"
+
+
+def test_every_client_has_an_engagement_letter_and_the_promoters_are_in_the_relationship_hub(seeded, api):
     """PRE-A-004: the Engagement Letters screen and the Relationships hub opened empty on the demo firm. Both are written through their real
     doors and READ BACK through the screens' own list doors, so a letter the door accepted and then lost, or a role that names no client,
     would be found here and not by a CA."""
     from domain.demo import fixture
-    from scripts.seed_demo_firm import seed
 
     def listed():
         got = api.get("/api/engagement-letters").get("data")
         return got.get("engagements", got) if isinstance(got, dict) else got
 
-    firm = a_firm_mock_mode_can_carry()
-    # The mock store belongs to the process, so another test's seed may already have written letters: only what THIS run added is judged.
-    before = {l["id"] for l in listed()}
-    written = seed(api, firm, add_to_existing=True)
+    firm, written = seeded.firm, seeded.written
     people = fixture.promoters()
 
     assert written["engagement_letters"] == len(firm.clients)
-    letters = [l for l in listed() if l["id"] not in before]
+    letters = listed()
     assert len(letters) == len(firm.clients), "the letters the seeder wrote are not listed by the letters screen's own door"
     assert {l["status"] for l in letters} == {"Generated"}, "a seeded letter was sent or left a draft"
     by_client = {l["client_id"]: l for l in letters}
@@ -249,21 +235,11 @@ def test_every_client_has_an_engagement_letter_and_the_promoters_are_in_the_rela
     assert all(r.client_name in names for p in people for r in p.roles), "a role names a client the fixture does not hold"
 
 
-def test_the_catalogue_is_written_before_any_document_needs_it(api):
+def test_the_catalogue_is_written_before_any_document_needs_it(seeded):
     """The ORDER is the finding, so it is asserted as an order rather than as
     a pair of counts — counts pass on a seeder that writes the catalogue
     afterwards, which is the bug this module exists for."""
-    from scripts.seed_demo_firm import seed
-
-    seen: list[str] = []
-    original = api.post
-
-    def recording(path, body=None):
-        seen.append(path)
-        return original(path, body)
-
-    api.post = recording
-    seed(api, a_firm_mock_mode_can_carry(), add_to_existing=True)
+    seen = seeded.sent
 
     first_doc = next(i for i, p in enumerate(seen) if "sales-invoices" in p)
     first_cat = next(i for i, p in enumerate(seen) if "service-catalogue" in p)
@@ -275,7 +251,7 @@ def test_the_catalogue_is_written_before_any_document_needs_it(api):
     )
 
 
-def test_the_bank_account_exists_before_the_receipt_that_names_it(api):
+def test_the_bank_account_exists_before_the_receipt_that_names_it(seeded):
     """ORDER again, and for the same reason the catalogue chain is asserted as
     an order. Every receipt, vendor payment and asset purchase carries
     `bank_account_id`, so the money lands in the client's own ledger instead
@@ -283,17 +259,7 @@ def test_the_bank_account_exists_before_the_receipt_that_names_it(api):
     that created the account afterwards would write a whole year of postings
     each carrying the fallback disclosure, which is a real notice the CA is
     meant to read."""
-    from scripts.seed_demo_firm import seed
-
-    seen: list[str] = []
-    original = api.post
-
-    def recording(path, body=None):
-        seen.append(path)
-        return original(path, body)
-
-    api.post = recording
-    seed(api, a_firm_mock_mode_can_carry(), add_to_existing=True)
+    seen = seeded.sent
 
     first_bank = next(i for i, p in enumerate(seen) if p == "/api/banking/accounts")
     first_receipt = next(i for i, p in enumerate(seen) if p == "/api/receipts/")
@@ -302,25 +268,13 @@ def test_the_bank_account_exists_before_the_receipt_that_names_it(api):
     assert first_bank < first_asset, f"bank@{first_bank} asset@{first_asset}"
 
 
-def test_the_statement_is_imported_after_every_invoice_is_known(api):
+def test_the_statement_is_imported_after_every_invoice_is_known(seeded):
     """The credits on it are open invoices' own totals, read off the create
     responses — so the import cannot precede the last invoice of that client.
     Asserted per client rather than globally: a check on the FIRST import
     against the LAST invoice anywhere passes on a seeder that imports client
     one's statement before client one's invoices are written."""
-    from scripts.seed_demo_firm import seed
-
-    seen: list[str] = []
-    original = api.post
-
-    def recording(path, body=None):
-        seen.append(path)
-        return original(path, body)
-
-    api.post = recording
-    sent = api.upload
-    api.upload = lambda path, *form: (seen.append(path), sent(path, *form))[1]
-    seed(api, a_firm_mock_mode_can_carry(), add_to_existing=True)
+    seen = seeded.sent
 
     assert "/api/banking/statements/upload" in seen, "no statement was sent, so the walk below checks nothing"
     # Walk in order: between two imports there must be no invoice that belongs
@@ -338,16 +292,13 @@ def test_the_statement_is_imported_after_every_invoice_is_known(api):
             "its open-invoice credits cannot be the engine's own totals")
 
 
-def test_every_seeded_client_has_obligations_in_the_compliance_calendar(api):
+def test_every_seeded_client_has_obligations_in_the_compliance_calendar(seeded, api):
     """The ledger's own ask: the seeder calls the generator for each client
     and a test asserts each has obligations. They come from an engagement's
     service type, not from creating a client, and a client with no GSTIN gets
     none from the GST fallback -- so the seeded Priya Sharma had none at all
     before the seeder created engagements."""
-    from scripts.seed_demo_firm import seed
-
-    firm = a_firm_mock_mode_can_carry()
-    written = seed(api, firm, add_to_existing=True)
+    firm, written = seeded.firm, seeded.written
     assert written["engagements"] == sum(len(c.engagements) for c in firm.clients) > 0
     assert written["obligations"] > 0
 
@@ -368,21 +319,18 @@ def test_a_firm_with_clients_is_refused_without_the_flag(api):
     cannot be hard-deleted (migration 251)."""
     from scripts.seed_demo_firm import seed
 
-    seed(api, a_firm_mock_mode_can_carry(), add_to_existing=True)
+    from domain.demo import fixture
     with pytest.raises(SystemExit) as caught:
-        seed(api, a_firm_mock_mode_can_carry(), add_to_existing=False)
+        seed(api, fixture.build(), add_to_existing=False)
     assert "already has" in str(caught.value)
 
 
-def test_the_money_is_written_and_the_book_is_not_all_one_thing(api):
+def test_the_money_is_written_and_the_book_is_not_all_one_thing(seeded):
     """A book where nothing is paid teaches a CA nothing, and one where
     everything is teaches them less. The assertion is on the SPREAD, because
     either extreme passes a count."""
     from domain.demo import fixture
-    from scripts.seed_demo_firm import seed
-
-    firm = a_firm_mock_mode_can_carry()
-    written = seed(api, firm, add_to_existing=True)
+    firm, written = seeded.firm, seeded.written
     s = fixture.summary(firm)
 
     assert written["receipts"] == s["receipts"] > 0
@@ -405,7 +353,7 @@ def test_the_money_is_written_and_the_book_is_not_all_one_thing(api):
     )
 
 
-def test_the_settlement_never_exceeds_what_the_document_is_for(api):
+def test_the_settlement_never_exceeds_what_the_document_is_for():
     """`fraction_bps` is basis points of the document's own total, so a
     fraction over par would over-allocate — which the server refuses, and
     which would stop the run. Asserted on the DATA as well, because a fixture
@@ -423,7 +371,7 @@ def test_the_settlement_never_exceeds_what_the_document_is_for(api):
                 assert st.paid_after_days > 0
 
 
-def test_adding_the_money_did_not_reshuffle_the_documents(api):
+def test_adding_the_money_did_not_reshuffle_the_documents():
     """The settlement draws come from their OWN random stream, so that adding
     payments could not change which documents exist. It did on the first
     attempt — purchase bills went 200 to 236 — and every count in the tests
@@ -436,7 +384,7 @@ def test_adding_the_money_did_not_reshuffle_the_documents(api):
     assert s["customers"] == 31 and s["vendors"] == 30
 
 
-def test_every_catalogue_item_says_goods_or_services(api):
+def test_every_catalogue_item_says_goods_or_services():
     """`kind` is DERIVED from the code (Chapter 99 is a SAC), so this is really
     a check that the fixture's two lists have not been mixed up — which would
     put a UQC on a service and take one off a good."""

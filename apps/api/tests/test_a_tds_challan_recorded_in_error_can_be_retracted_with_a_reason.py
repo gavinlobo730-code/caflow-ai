@@ -27,14 +27,16 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_challan_retraction_service as service
 from services import tds_deposit_closes_obligation as closer
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, OTHER_FIRM = "F1", "F2"
 CLIENT = "C1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u1"]}
 
 
 def _user(role="Manager", firm=FIRM):
@@ -57,12 +59,11 @@ def _obligation(month, *, status="Filed", firm=FIRM, client=CLIENT):
 
 @pytest.fixture
 def world(monkeypatch):
-    """The REAL branch of the router (not the in-memory mock) over the fake database, with a signed-in user the test chooses."""
+    """The router over the in-memory database, with a signed-in user the test chooses."""
     import routers.tds_workspace as tw
     import core.supabase_client as sc
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     db = FakeDB()
-    monkeypatch.setattr(tw, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
     monkeypatch.setattr(tw.timeline_service, "log_timeline_event", lambda *a, **k: None)
@@ -72,7 +73,7 @@ def world(monkeypatch):
     app.include_router(tw.router)
     app.dependency_overrides[get_current_user] = lambda: state["user"]
     yield TestClient(app, raise_server_exceptions=False), db, state, tw, monkeypatch
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _retract(client, challan, reason="Keyed under the wrong quarter"):
@@ -193,8 +194,10 @@ def test_when_the_audit_entry_cannot_be_written_the_row_stays_and_the_answer_say
     row = _challan(db)
 
     class _Broken:
-        def table(self, _name):
-            raise RuntimeError("audit_log is unavailable")
+        def table(self, name):
+            if name == "audit_log":
+                raise RuntimeError("audit_log is unavailable")
+            return db.table(name)
     import core.supabase_client as sc
     mp.setattr(sc, "get_service_supabase", lambda: _Broken())
 
@@ -339,21 +342,3 @@ def test_a_statement_that_cannot_be_read_never_fails_the_retraction(world):
     assert r.status_code == 200 and r.json()["data"]["statement_note"] is None and db.rows("tds_challans") == []
 
 
-# ── the in-memory mock mode ──────────────────────────────────────────────────
-
-def test_in_mock_mode_the_challan_goes_from_the_in_memory_store(monkeypatch):
-    import routers.tds_workspace as tw
-    monkeypatch.setattr(tw, "_USE_MOCK", True)
-    monkeypatch.setattr(tw.timeline_service, "log_timeline_event", lambda *a, **k: None)
-    tw._MOCK_CHALLANS.clear()
-    tw._MOCK_CHALLANS["m1"] = {"id": "m1", "client_id": CLIENT, "firm_id": FIRM, "challan_no": "9", "payment_date": "2025-08-05",
-                               "total_paise": 100, "financial_year": "2025-26", "quarter": "Q2", "section": "194C"}
-    app = FastAPI()
-    app.include_router(tw.router)
-    app.dependency_overrides[get_current_user] = lambda: _user()
-    client = TestClient(app, raise_server_exceptions=False)
-
-    r = client.post("/api/tds-workspace/challans/m1/retract", json={"reason": "Wrong quarter"})
-
-    assert r.status_code == 200 and r.json()["data"]["retracted"] == "m1" and "m1" not in tw._MOCK_CHALLANS
-    tw._MOCK_CHALLANS.clear()

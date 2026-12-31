@@ -135,11 +135,11 @@ def test_each_provider_function_returns_the_client_its_name_says(getters):
     assert db_provider.service_db() == "SERVICE"
 
 
-def test_the_or_none_forms_answer_none_without_a_database_and_the_client_with_one(getters, monkeypatch):
+def test_the_or_none_form_answers_none_without_a_database_and_the_client_with_one(getters, monkeypatch):
     monkeypatch.delenv("SUPABASE_URL", raising=False)
-    assert db_provider.request_db_or_none() is None and db_provider.service_db_or_none() is None
+    assert db_provider.service_db_or_none() is None
     monkeypatch.setenv("SUPABASE_URL", "https://x.supabase.test")
-    assert db_provider.request_db_or_none() == "REQUEST" and db_provider.service_db_or_none() == "SERVICE"
+    assert db_provider.service_db_or_none() == "SERVICE"
 
 
 def test_the_privileged_form_hands_back_the_privileged_client_with_a_database_and_the_callers_without_one(getters, monkeypatch):
@@ -177,28 +177,24 @@ def _module(dotted: str):
     return importlib.import_module(dotted)
 
 
-# (module, name, the client it must hand back, whether it answers None without SUPABASE_URL)
+# (module, name, the client it must hand back)
 ALIASES = [
-    ("services.collections_service", "_db", "REQUEST", False),            # was get_supabase()
-    ("core.authz", "_db", "SERVICE", False),                              # was get_service_supabase()
-    ("routers.banking", "_db", "REQUEST", True),                          # env-guarded, request-scoped
-    ("routers.payroll", "_db", "SERVICE", True),                          # env-guarded, privileged
-    ("services.hub_service", "_db", "SERVICE", False),                    # imported the getter at module level
-    ("repositories.assignment_repository", "_db", "REQUEST", False),
-    ("domain.compliance_record_service", "_filing_db", "REQUEST", True),
-    ("routers.accounting", "_prod_db", "SERVICE", True),
+    ("services.collections_service", "_db", "REQUEST"),            # was get_supabase()
+    ("core.authz", "_db", "SERVICE"),                              # was get_service_supabase()
+    ("routers.banking", "_db", "REQUEST"),                          # env-guarded, request-scoped
+    ("routers.payroll", "_db", "SERVICE"),                          # env-guarded, privileged
+    ("services.hub_service", "_db", "SERVICE"),                    # imported the getter at module level
+    ("repositories.assignment_repository", "_db", "REQUEST"),
+    ("domain.compliance_record_service", "_filing_db", "REQUEST"),
+    ("routers.accounting", "_prod_db", "SERVICE"),
 ]
 
 
-@pytest.mark.parametrize("dotted,name,client,none_without_env", ALIASES)
-def test_a_module_that_had_a_shim_still_answers_what_it_did(getters, monkeypatch, dotted, name, client,
-                                                            none_without_env):
+@pytest.mark.parametrize("dotted,name,client", ALIASES)
+def test_a_module_that_had_a_shim_still_answers_what_it_did(getters, monkeypatch, dotted, name, client):
     accessor = getattr(_module(dotted), name)
     monkeypatch.setenv("SUPABASE_URL", "https://x.supabase.test")
     assert accessor() == client
-    if none_without_env:
-        monkeypatch.delenv("SUPABASE_URL", raising=False)
-        assert accessor() is None
 
 
 @pytest.mark.parametrize("dotted,starts_with", [
@@ -219,11 +215,8 @@ def test_the_four_routes_with_no_in_memory_answer_still_say_503_in_their_own_wor
 
 
 @pytest.mark.parametrize("dotted", ["routers.payments", "routers.portal", "services.portal_data_service"])
-def test_a_module_gated_on_its_own_mock_flag_still_answers_none_in_mock_mode(getters, monkeypatch, dotted):
+def test_a_module_that_had_its_own_mock_flag_answers_the_callers_client(getters, dotted):
     module = _module(dotted)
-    monkeypatch.setattr(module, "_USE_MOCK", True)
-    assert module._db() is None
-    monkeypatch.setattr(module, "_USE_MOCK", False)
     assert module._db() == "REQUEST"
 
 

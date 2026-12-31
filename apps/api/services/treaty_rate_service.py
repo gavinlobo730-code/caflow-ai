@@ -116,7 +116,7 @@ def treaty_position(db, firm_id: str, vendor: dict,
 
     country = (v.get("country_of_residence") or "").strip().upper()
     key = (nature or "").strip().lower()
-    if db is None or not country or not key:
+    if not country or not key:
         return TreatyPosition(found=False)
 
     try:

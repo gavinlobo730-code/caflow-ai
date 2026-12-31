@@ -37,6 +37,7 @@ import pytest
 
 from domain.accounting import cost_centre as rule
 from services import cost_centre_service as svc
+from tests import stores
 from pydantic import ValidationError
 from core.migration_files import in_order, number_of
 
@@ -360,11 +361,11 @@ def test_the_table_says_it_is_income_and_expenditure_and_where_the_balance_sheet
 # ── THE DOORS ────────────────────────────────────────────────────────────────
 
 def test_a_centre_that_is_not_this_clients_is_refused_never_defaulted():
-    c = svc.create_centre(None, "f1", "c1", {"code": "FAC", "name": "Factory"})
-    assert svc.resolve(None, "f1", "c1", c["id"]) == c["id"]
+    c = svc.create_centre(stores.CURRENT, "f1", "c1", {"code": "FAC", "name": "Factory"})
+    assert svc.resolve(stores.CURRENT, "f1", "c1", c["id"]) == c["id"]
     with pytest.raises(ValueError):
-        svc.resolve(None, "f1", "c1", "00000000-0000-4000-8000-000000000000")
-    assert svc.resolve(None, "f1", "c1", None) is None, \
+        svc.resolve(stores.CURRENT, "f1", "c1", "00000000-0000-4000-8000-000000000000")
+    assert svc.resolve(stores.CURRENT, "f1", "c1", None) is None, \
         "no cost centre is the norm and must not raise"
 
 
@@ -442,19 +443,6 @@ def test_the_cost_centre_insert_names_its_columns_rather_than_spreading():
     assert keys == {"firm_id", "client_id", "code", "name",
                     "description", "is_active"}, (
         "the literal and the six NOT NULL / defaulted columns have drifted"
-    )
-
-
-def test_the_literal_and_the_row_it_duplicates_cannot_drift():
-    """Two spellings of one payload, asserted equal — that is the whole cost."""
-    made = svc.create_centre(None, "f-drift", "c-drift",
-                             {"code": "fac", "name": "Factory"})
-    literal = _insert_literal_keys("services/cost_centre_service.py", "cost_centres")
-    # `row` gains an `id` only on the mock branch; every other key must match
-    # the literal exactly, or the real insert writes a different set of columns
-    # from the one the mock path returns and the tests exercise.
-    assert set(made) - {"id"} == literal, (
-        "what create_centre RETURNS and what it INSERTS name different columns"
     )
 
 

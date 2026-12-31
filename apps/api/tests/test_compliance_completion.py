@@ -20,16 +20,16 @@ Companies Act 2013:
 """
 import pytest
 from datetime import date, timedelta
+from tests import stores
 
 
 # ─── Fixtures ────────────────────────────────────────────────────────────────
 
 @pytest.fixture(autouse=True)
 def clear_mca_stores():
-    from routers.mca_workspace import _MOCK_COMPANIES, _MOCK_DIRECTORS, _MOCK_FILINGS
-    _MOCK_COMPANIES.clear()
-    _MOCK_DIRECTORS.clear()
-    _MOCK_FILINGS.clear()
+    stores.MCA_COMPANIES.clear()
+    stores.MCA_DIRECTORS.clear()
+    stores.MCA_FILINGS.clear()
     yield
 
 
@@ -323,7 +323,6 @@ class TestMCADeadlines:
     def test_filing_with_srn_recorded_in_mock_store(self):
         """Mock store: filing with SRN records correctly via direct store manipulation."""
         import uuid
-        from routers.mca_workspace import _MOCK_FILINGS
         # Simulate filing creation (as the router would do)
         filing_id = str(uuid.uuid4())
         record = {
@@ -337,7 +336,7 @@ class TestMCADeadlines:
             "filing_date": None,
             "acknowledgement_url": None,
         }
-        _MOCK_FILINGS[filing_id] = record
+        stores.MCA_FILINGS[filing_id] = record
 
         # Simulate PUT /filings/{id}/complete
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
@@ -347,8 +346,8 @@ class TestMCADeadlines:
             "filing_date": "2026-11-25",
             "acknowledgement_url": "https://mca.gov.in/ack/SRN20261129001.pdf",
         }
-        _MOCK_FILINGS[filing_id].update(updates)
-        result = _MOCK_FILINGS[filing_id]
+        stores.MCA_FILINGS[filing_id].update(updates)
+        result = stores.MCA_FILINGS[filing_id]
 
         assert result["srn"] == "SRN20261129001", "SRN must be stored on filing"
         assert result["status"] == "filed", "Status must be 'filed' after completion"

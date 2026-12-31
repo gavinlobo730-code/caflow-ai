@@ -343,7 +343,7 @@ def build(rows, *, month: str, due_date: date, as_at: date,
     """One month of `tds_deductions` rows → the challan-281 worksheet.
 
     `rows` are already filtered to the month and the client; this function
-    does no I/O so it runs identically in mock mode and against Postgres.
+    does no I/O so it runs identically over a test double and against Postgres.
     A row with no usable `transaction_date` is skipped rather than dated from
     the month — the deduction date is what §201(1A)(ii)'s clock starts on, and
     inventing one would invent an interest figure.

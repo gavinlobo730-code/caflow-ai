@@ -12,13 +12,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from routers.firm_hsn_rate_history import (
-    router as rate_router,
-    rates_on,
-    MOCK_RATE_HISTORY,
-)
-from routers.firm_hsn_library import router as lib_router, MOCK_LIBRARY
+from routers.firm_hsn_rate_history import router as rate_router, rates_on
+from routers.firm_hsn_library import router as lib_router
 from core.auth import get_current_user
+from tests import stores
 
 USER = {"id": "u-1", "firm_id": "firm-rate-1", "role": "Partner"}
 
@@ -34,11 +31,11 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_store():
-    MOCK_RATE_HISTORY.clear()
-    MOCK_LIBRARY.clear()
+    stores.FIRM_HSN_RATE_HISTORY.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
     yield
-    MOCK_RATE_HISTORY.clear()
-    MOCK_LIBRARY.clear()
+    stores.FIRM_HSN_RATE_HISTORY.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
 
 
 def _add_library_code(client, hsn_code="998221"):
@@ -116,7 +113,7 @@ def test_the_hint_answers_for_every_code_on_the_invoice(client):
 def test_another_firms_rates_are_not_offered(client):
     lid = _add_library_code(client, "7214")
     client.post("/api/firm-hsn-rate-history/", json={"firm_hsn_library_id": lid, **NEW})
-    MOCK_LIBRARY[0]["firm_id"] = MOCK_RATE_HISTORY[0]["firm_id"] = "firm-other"
+    stores.FIRM_HSN_LIBRARY[0]["firm_id"] = stores.FIRM_HSN_RATE_HISTORY[0]["firm_id"] = "firm-other"
     assert client.get("/api/firm-hsn-rate-history/resolve?codes=7214&as_of=2026-01-01").json()["data"] == {"codes": []}
 
 

@@ -53,6 +53,10 @@ from reportlab.lib import pdfencrypt          # noqa: E402
 from reportlab.lib.pagesizes import A4         # noqa: E402
 from reportlab.pdfgen import canvas            # noqa: E402
 
+ITS_CLIENTS = {"firm-001": ["client-001"]}
+ITS_ROWS = {"bank_accounts": [{"id": "ba-1", "firm_id": "firm-001", "client_id": "client-001"}]}
+
+
 API_ROOT = Path(__file__).resolve().parents[1]
 PASSWORD = "AB12cd34-9Z"          # distinctive, so a leak is findable by substring
 

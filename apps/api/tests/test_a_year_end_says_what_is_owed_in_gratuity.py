@@ -26,6 +26,8 @@ from services import gratuity_provision_service as service
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
 FIRM, CLIENT, ENG, FY = "F1", "C1", "E1", "2025-26"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u1"]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@f1.test"}
 YEAR_END = date(2026, 3, 31)
 OWED = 1_80_000_00
@@ -102,8 +104,6 @@ def world(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [P, doors, ye, reviews])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(ye, "_USE_MOCK", False)
-    monkeypatch.setattr(reviews, "_USE_MOCK", False)
     for module in (P, doors):
         monkeypatch.setattr(module, "_db", lambda: db)
         monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)

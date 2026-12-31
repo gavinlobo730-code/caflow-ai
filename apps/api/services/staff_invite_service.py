@@ -23,9 +23,7 @@ The cause of a failure is in the server log (`services/email_service`), never on
 from __future__ import annotations
 from core.brand import PRODUCT_NAME
 
-import hashlib
 import logging
-import os
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -39,7 +37,6 @@ from domain.firm.invite_token import stored_form
 from services import email_service, practice_mail_service, sign_in_link
 
 _logger = logging.getLogger("caflow.staff_invite")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 #: How long an invitation can be accepted. The mail states the instant it ends.
 INVITE_TTL = timedelta(days=7)
@@ -132,10 +129,6 @@ def sign_in_for(member: Mapping[str, Any], token: str) -> dict:
     """A sign-in for the invitation's own address, for a member row the caller has already found live. The answer
     carries the address so the join page can tell a person signed in as somebody else which address this is for."""
     email = str(member.get("email") or "").strip()
-    if _USE_MOCK:
-        # No Supabase Auth to ask in mock mode; a recognisable stand-in, as the employee portal's mint gives.
-        digest = hashlib.sha256(token.encode()).hexdigest()[:16]
-        return {"token_hash": f"mock-staff-invite-{digest}", "verification_type": "magiclink", "email": email}
     minted = sign_in_link.mint(db_provider.service_db().auth.admin, email, refusal=SIGN_IN_REFUSAL,
                                existing_account_refusal=EXISTING_ACCOUNT)
     return {**minted, "email": email}

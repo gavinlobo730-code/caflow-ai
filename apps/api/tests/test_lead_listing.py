@@ -10,8 +10,9 @@ is_converted is a NULLABLE column (DEFAULT false), so the filter must treat
 NULL as "not converted" — otherwise legitimately-active leads would vanish.
 """
 from unittest.mock import patch, MagicMock
+from tests import stores
 
-USER_MANAGER = {"auth_user_id": "u-mgr", "firm_id": "firm-aaa", "role": "Manager"}
+USER_MANAGER = {"id": "u-mgr", "auth_user_id": "u-mgr", "firm_id": "firm-aaa", "role": "Manager"}
 
 
 def _self_chaining_query(rows):
@@ -30,13 +31,12 @@ class TestListLeadsMockPath:
     def test_excludes_deleted_and_converted_keeps_null(self):
         from routers.lifecycle import list_leads
         fake_leads = [
-            {"id": "1", "firm_id": "firm-aaa", "stage": "Lead",      "is_converted": False},
-            {"id": "2", "firm_id": "firm-aaa", "stage": "_deleted",  "is_converted": False},
-            {"id": "3", "firm_id": "firm-aaa", "stage": "Active",    "is_converted": True},
-            {"id": "4", "firm_id": "firm-aaa", "stage": "Engagement Drafted", "is_converted": None},
+            {"id": "1", "firm_id": "firm-aaa", "assigned_to": "u-mgr", "stage": "Lead",      "is_converted": False},
+            {"id": "2", "firm_id": "firm-aaa", "assigned_to": "u-mgr", "stage": "_deleted",  "is_converted": False},
+            {"id": "3", "firm_id": "firm-aaa", "assigned_to": "u-mgr", "stage": "Active",    "is_converted": True},
+            {"id": "4", "firm_id": "firm-aaa", "assigned_to": "u-mgr", "stage": "Engagement Drafted", "is_converted": None},
         ]
-        with patch("routers.lifecycle._db", return_value=None), \
-             patch("routers.lifecycle._MOCK_LEADS", fake_leads):
+        with stores.LEADS.holding(fake_leads):
             result = list_leads(stage=None, assigned_to=None, limit=50, offset=0,
                                 current_user=USER_MANAGER)
         assert result["success"] is True

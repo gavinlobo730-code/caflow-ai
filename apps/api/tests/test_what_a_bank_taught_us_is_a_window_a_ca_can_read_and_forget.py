@@ -110,7 +110,6 @@ def test_a_failed_read_raises_and_is_not_an_empty_list():
 
 
 def test_no_database_is_an_empty_window_of_the_same_shape(monkeypatch):
-    monkeypatch.setattr(banking, "_db", lambda: None)
     monkeypatch.setattr(banking, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(banking, "filter_by_client", lambda _u, rows: rows)
     out = _ask(limit=10)

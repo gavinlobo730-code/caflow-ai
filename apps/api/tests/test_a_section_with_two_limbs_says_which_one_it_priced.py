@@ -60,6 +60,7 @@ import pytest
 from domain.tds.section_rates import (TDSSectionRule, parent_of, rate_gap_for,
                                       tds_rates_for)
 from domain.tds.tds_computer import TDSComputer
+from tests import stores
 
 FYS = ("2025-26", "2026-27")
 TWO_LIMB_SECTIONS = ("194I", "194J")
@@ -120,7 +121,7 @@ def test_the_gap_reaches_the_bill_that_it_is_about():
     from services.vendor_tds import resolve_resident_tds
     vendor = {"id": "v1", "pan": "AAACD1234E", "tds_applicable": True}
     why = resolve_resident_tds(
-        vendor, "194J", 1_00_000_00, "2025-06-10", "f1", None, None).why
+        vendor, "194J", 1_00_000_00, "2025-06-10", "f1", stores.CURRENT, None).why
     assert "TECHNICAL services" in why
     assert "OVER-deducted" in why
 
@@ -129,7 +130,7 @@ def test_a_single_limb_section_says_nothing_extra():
     from services.vendor_tds import resolve_resident_tds
     vendor = {"id": "v1", "pan": "AAACD1234E", "tds_applicable": True}
     why = resolve_resident_tds(
-        vendor, "194C", 5_00_000_00, "2025-06-10", "f1", None, None).why
+        vendor, "194C", 5_00_000_00, "2025-06-10", "f1", stores.CURRENT, None).why
     assert "OVER-deducted" not in why
 
 

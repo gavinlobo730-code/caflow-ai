@@ -35,9 +35,7 @@ AGAIN = "that had been tried once already."
 def tick(now: Optional[datetime] = None) -> dict:
     """One run. Answers what was taken up, and what was left for a person."""
     out = {"read": 0, "left_for_a_person": 0}
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return out
+    db = db_provider.service_db()
     moment = now or datetime.now(timezone.utc)
     for item in stopped(db, moment):
         why = AGAIN if item.get("resumed_at") else None

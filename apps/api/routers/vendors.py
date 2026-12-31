@@ -3,11 +3,9 @@ Client-scoped: every vendor belongs to a CA client.
 CGST Act Section 25: Registration of person. GSTIN format: 2-digit state + PAN (10) + entity + Z + check.
 IT Act Section 194C/194I/194J: TDS applicable vendors tracked here.
 """
-import os
-import uuid
 import logging
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Optional
 
 from domain.gst.gstin import problem_with as gstin_problem
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -31,8 +29,6 @@ from core.observability import capture_posting_failure
 from core.query_day import query_day
 
 
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.vendors")
 
 router = APIRouter(prefix="/api/vendors", tags=["vendors"])
@@ -74,21 +70,12 @@ def _load_vendor_or_404(current_user: dict, vendor_id: str) -> dict:
     sites here originally selected only opening_balance_paise, and a guard
     reading client_id off a row that never fetched it would silently pass (a
     missing client reads as "firm-level" and is allowed)."""
-    if _USE_MOCK:
-        vendor = next((v for v in MOCK_VENDORS if v["id"] == vendor_id), None)
-    else:
-        from core.supabase_client import get_supabase
-        resp = (get_supabase().table("vendors").select("*")
-                .eq("id", vendor_id).eq("firm_id", current_user.get("firm_id"))
-                .limit(1).execute())
-        vendor = resp.data[0] if resp.data else None
+    from core.supabase_client import get_supabase
+    resp = (get_supabase().table("vendors").select("*")
+            .eq("id", vendor_id).eq("firm_id", current_user.get("firm_id"))
+            .limit(1).execute())
+    vendor = resp.data[0] if resp.data else None
     return _assert_vendor_scope(current_user, vendor, vendor_id)
-
-# ---------------------------------------------------------------------------
-# Mock store
-# ---------------------------------------------------------------------------
-MOCK_VENDORS: list[dict] = []
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -194,12 +181,6 @@ def list_vendors(
     """List vendors for a client."""
     assert_client_access(current_user, client_id)
     try:
-        if _USE_MOCK:
-            firm_id = current_user.get("firm_id")
-            result = [v for v in MOCK_VENDORS if v["client_id"] == client_id and v.get("firm_id") == firm_id]
-            if not include_inactive:
-                result = [v for v in result if v.get("is_active", True)]
-            return api_response(True, result)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -259,22 +240,6 @@ def create_vendor(
         client_id = payload.get("client_id")
         firm_id = payload["firm_id"]
 
-        if _USE_MOCK:
-            candidates = [v for v in MOCK_VENDORS
-                          if v.get("client_id") == client_id and v.get("firm_id") == firm_id]
-            if gstin or pan:
-                existing = _match_existing_vendor(candidates, gstin, pan)
-                if existing:
-                    return api_response(True, {**existing, "duplicate": True,
-                                  "duplicate_reason": same_party_sentence("vendor", existing, gstin, pan)})
-            # PUR-32. Read BEFORE the append, or the vendor reports itself.
-            resemblances = possible_duplicates(payload.get("name"), candidates)
-            payload["id"] = str(uuid.uuid4())
-            MOCK_VENDORS.append(payload)
-            return api_response(True, {
-                **payload,
-                "possible_duplicates": [d.as_dict() for d in resemblances]})
-
         from core.supabase_client import get_supabase
         db = get_supabase()
 
@@ -322,7 +287,7 @@ def create_vendor(
             except Exception as sync_err:
                 _logger.error("create_vendor opening-balance sync failed; rolling back: %s", sync_err)
                 try:
-                    db.table("vendors").delete().eq("id", vendor_id).eq("firm_id", payload["firm_id"]).execute()
+                    db.table("vendors").delete().eq("id", vendor_id).eq("firm_id", payload["firm_id"]).eq("client_id", payload["client_id"]).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="vendor.create_rollback", firm_id=payload['firm_id'], vendor_id=vendor_id)
                 # a deliberate refusal (a closed year) keeps its own status and sentence; the supplier is rolled back first
@@ -421,7 +386,7 @@ def _finish_vendor_creation(db, vendor: dict, payload: dict, current_user: dict)
             _logger.error("create_vendors_bulk opening-balance sync failed; rolling back vendor %s: %s",
                           vendor_id, sync_err)
             try:
-                db.table("vendors").delete().eq("id", vendor_id).eq("firm_id", firm_id).execute()
+                db.table("vendors").delete().eq("id", vendor_id).eq("firm_id", firm_id).eq("client_id", payload["client_id"]).execute()
             except Exception as swallowed:
                 capture_posting_failure(swallowed, operation="vendor.bulk_create_rollback", firm_id=firm_id, vendor_id=vendor_id)
             return "Unable to save vendor. Please try again."
@@ -522,12 +487,6 @@ def create_vendors_bulk(
         return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
 
     try:
-        if _USE_MOCK:
-            for _i, payload in valid_items:
-                payload["id"] = str(uuid.uuid4())
-                MOCK_VENDORS.append(payload)
-                created.append(payload)
-            return api_response(True, {"created": created, "duplicates": duplicates, "errors": errors})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -644,8 +603,6 @@ def recent_vendors(
     documents left out. The picker reorders its list with them and pre-selects nothing.
     """
     assert_client_access(current_user, client_id)
-    if _USE_MOCK:
-        return api_response(True, {"ids": [], "documents_read": 0, "window": 0})
     from core.supabase_client import get_supabase
     from domain.party_recent import read_recent
     try:
@@ -669,14 +626,6 @@ def ap_aging(
     assert_client_access(current_user, client_id)
     as_of = query_day(as_of, "as_of")
     try:
-        if _USE_MOCK:
-            # The AR mirror has always had this branch and this one had not, so
-            # with no database the payables ageing returned a generic failure
-            # while the receivables ageing returned an empty schedule. Two
-            # endpoints that are each other's mirror answering differently is
-            # how a screen ends up showing an error beside a working panel.
-            return api_response(True, {"as_of": as_of, "buckets": {},
-                                       "total_outstanding_paise": 0, "bills": []})
         from core.supabase_client import get_supabase
         from services.vendor_statement_service import vendor_statement_service
         db = get_supabase()
@@ -692,8 +641,6 @@ def ap_aging(
 def _declarant(current_user: dict, member_id: str) -> dict:
     """Who `no_pe_declaration_by` names, read on the server under the caller's firm: `{"name", "found", "read"}`. A member who is not (or no
     longer) in the firm is `found` false, and a read that failed is `read` false; neither is shown as a name."""
-    if _USE_MOCK:
-        return {"name": None, "found": False, "read": False}
     try:
         from core.supabase_client import get_supabase
         rows = (get_supabase().table("users").select("id, full_name, email").eq("id", member_id)
@@ -798,13 +745,6 @@ def update_vendor(
         if _tds_fact_problem:
             raise HTTPException(status_code=422, detail=_tds_fact_problem)
 
-        if _USE_MOCK:
-            for i, v in enumerate(MOCK_VENDORS):
-                if v["id"] == vendor_id:
-                    MOCK_VENDORS[i] = {**v, **data}
-                    return api_response(True, MOCK_VENDORS[i])
-            raise HTTPException(status_code=404, detail=f"Vendor {vendor_id} not found")
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         firm_id = current_user.get("firm_id")
@@ -855,14 +795,8 @@ def get_vendor_dependencies(
     try:
         vend = _load_vendor_or_404(current_user, vendor_id)
         opening = vend.get("opening_balance_paise") or 0
-        if _USE_MOCK:
-            deps: dict[str, Any] = {"counts": {"bills": 0, "payments": 0, "debit_notes": 0, "credit_notes": 0, "recurring_templates": 0,
-                               "cheques": 0, "certificates": 0, "tds_register": 0, "earlier_in_the_year": 0, "old_books": 0, "journals": 0,
-                               "opening_balance": 1 if opening else 0},
-                    "total": 1 if opening else 0, "has_any": bool(opening)}
-        else:
-            from core.supabase_client import get_supabase
-            deps = _vendor_dependencies(get_supabase(), vendor_id, opening)
+        from core.supabase_client import get_supabase
+        deps = _vendor_dependencies(get_supabase(), vendor_id, opening)
         if deps.get("unreadable"):
             # A count that could not be taken is a reason to stop, and one to try again in a moment (POST-A-334): 503.
             raise HTTPException(status_code=503, detail=party_erasure.unreadable_refusal(party_erasure.VENDOR, deps["unreadable"]))
@@ -904,24 +838,6 @@ def delete_vendor(
         # refusal has to land before either, so resolve-and-check happens once,
         # up front, for mock and live alike.
         vend = _load_vendor_or_404(current_user, vendor_id)
-
-        if _USE_MOCK:
-            for i, v in enumerate(MOCK_VENDORS):
-                if v["id"] == vendor_id:
-                    if permanent:
-                        if (v.get("opening_balance_paise") or 0) != 0:
-                            # Same sentence as the live path: a mock-only message is a
-                            # second wording of one refusal, and they drift.
-                            raise HTTPException(
-                                status_code=409,
-                                detail=party_erasure.refusal(
-                                    party_erasure.VENDOR, latest_record_date=None),
-                            )
-                        MOCK_VENDORS.pop(i)
-                        return api_response(True, {"id": vendor_id, "deleted": True})
-                    MOCK_VENDORS[i]["is_active"] = False
-                    return api_response(True, {"id": vendor_id, "is_active": False})
-            raise HTTPException(status_code=404, detail=f"Vendor {vendor_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()

@@ -62,10 +62,8 @@ LINK_SECONDS = 300
 NOT_FOUND = "That certificate is not in this client's records."
 _PAN_WORD = re.compile(r"(?<![A-Z0-9])([A-Z]{5}[0-9]{4}[A-Z])(?![A-Z0-9])")
 
-#: Mock mode's rows, stored files and employees live with the reads the employee portal shares (one set of objects).
-_MOCK, _MOCK_FILES, _MOCK_EMPLOYEES = store._MOCK, store._MOCK_FILES, store._MOCK_EMPLOYEES
+#: The reads the employee portal shares.
 shown_to_employee, file_bytes, BUCKET = store.shown_to_employee, store.file_bytes, store.BUCKET
-
 
 
 def form_for(financial_year: str) -> str:
@@ -87,9 +85,7 @@ def _now_iso() -> str:
 
 def _employees(firm_id: str, client_id: str) -> list[dict]:
     """Every employee of the client, with the PAN each carries (read in pages: a client may have more than one page of them)."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return [dict(e) for e in _MOCK_EMPLOYEES.get((firm_id, client_id), [])]
+    db = db_provider.service_db()
     return fetch_all(lambda: (db.table("payroll_employees").select("id, name, pan, portal_enabled")
                               .eq("firm_id", firm_id).eq("client_id", client_id)),
                      label="salary_tds_certificates.employees")
@@ -109,12 +105,7 @@ def _match(employees: list[dict], pan: Optional[str]) -> tuple[Optional[str], Op
 
 def window(firm_id: str, client_id: str, financial_year: Optional[str], *, limit: int, offset: int) -> tuple[list[dict], int]:
     """The client's certificates, newest uploaded first, as a window of `limit` from `offset`, with the total."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        rows = [dict(r) for r in _MOCK if r["firm_id"] == firm_id and r["client_id"] == client_id
-                and (financial_year is None or r["financial_year"] == financial_year)]
-        rows.sort(key=lambda r: (str(r["created_at"]), str(r["id"])), reverse=True)
-        return rows[offset:offset + limit], len(rows)
+    db = db_provider.service_db()
     q = (db.table("employee_tax_certificates")
          .select("id, client_id, employee_id, financial_year, form, file_name, storage_path, file_size_bytes, pan_in_name, status, "
                  "shown_at, withdrawn_at, uploaded_by, shown_by, withdrawn_by, created_at, updated_at", count="exact")
@@ -126,9 +117,7 @@ def window(firm_id: str, client_id: str, financial_year: Optional[str], *, limit
 
 
 def one(firm_id: str, certificate_id: str) -> Optional[dict]:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return next((dict(r) for r in _MOCK if r["id"] == certificate_id and r["firm_id"] == firm_id), None)
+    db = db_provider.service_db()
     rows = (db.table("employee_tax_certificates")
             .select("id, firm_id, client_id, employee_id, financial_year, form, file_name, storage_path, file_size_bytes, "
                     "pan_in_name, status, shown_at, withdrawn_at, uploaded_by, shown_by, withdrawn_by, created_at, updated_at")
@@ -138,10 +127,7 @@ def one(firm_id: str, certificate_id: str) -> Optional[dict]:
 
 def _shown_for(firm_id: str, client_id: str, employee_id: str, financial_year: str) -> list[dict]:
     """The certificates shown to one employee for one year (at most one, by migration 801's index)."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return [dict(r) for r in _MOCK if r["firm_id"] == firm_id and r["client_id"] == client_id
-                and r.get("employee_id") == employee_id and r["financial_year"] == financial_year and r["status"] == "shown"]
+    db = db_provider.service_db()
     return list((db.table("employee_tax_certificates").select("id")
                  .eq("firm_id", firm_id).eq("client_id", client_id).eq("employee_id", employee_id)
                  .eq("financial_year", financial_year).eq("status", "shown").limit(5).execute().data) or [])
@@ -150,10 +136,7 @@ def _shown_for(firm_id: str, client_id: str, employee_id: str, financial_year: s
 # ── writing ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _insert(row: dict) -> dict:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        _MOCK.append(dict(row))
-        return dict(row)
+    db = db_provider.service_db()
     made = db_provider.privileged_for(db).table("employee_tax_certificates").insert({
         "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "employee_id": row["employee_id"],
         "financial_year": row["financial_year"], "form": row["form"], "file_name": row["file_name"],
@@ -164,33 +147,19 @@ def _insert(row: dict) -> dict:
 
 def _update(firm_id: str, certificate_id: str, change: dict, *, when_status: str) -> Optional[dict]:
     """Change a certificate that is still in `when_status`; None when it is not (somebody changed it first)."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        for r in _MOCK:
-            if r["id"] == certificate_id and r["firm_id"] == firm_id and r["status"] == when_status:
-                r.update(change)
-                return dict(r)
-        return None
+    db = db_provider.service_db()
     done = (db_provider.privileged_for(db).table("employee_tax_certificates").update(change)
             .eq("firm_id", firm_id).eq("id", certificate_id).eq("status", when_status).execute().data) or []
     return done[0] if done else None
 
 
 def _store(firm_id: str, client_id: str, path: str, content: bytes, content_type: str) -> None:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        _MOCK_FILES[path] = content
-        return
     result = storage_folder(BUCKET, firm_id, client_id).upload(path, content, content_type)
     if getattr(result, "error", None):
         raise HTTPException(status_code=502, detail="The certificate could not be stored. Nothing was saved; try again.")
 
 
 def _unstore(firm_id: str, client_id: str, path: str) -> None:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        _MOCK_FILES.pop(path, None)
-        return
     storage_folder(BUCKET, firm_id, client_id).remove([path])
 
 
@@ -318,7 +287,7 @@ class ShowIn(BaseModel):
 
 def _register_db():
     """The TDS certificate register (`tds_certificates`, migration 037) is written by the privileged client (migration 593),
-    labelled with the person of the request so its edit log names who marked the row (`privileged_for`); None in mock mode. One
+    labelled with the person of the request so its edit log names who marked the row (`privileged_for`); None with no database. One
     name for it, so a test can point the show door's register write elsewhere."""
     return db_provider.privileged_for(None)
 
@@ -342,9 +311,6 @@ def _mark_register_issued(firm_id: str, certificate: dict, pan: Optional[str], w
         answer["why"] = "The employee has no PAN on record, so the register's row for the certificate could not be found."
         return answer
     db = _register_db()
-    if db is None:
-        answer["why"] = "The TDS certificate register is not reachable here, so nothing was marked there."
-        return answer
     try:
         marked = (db.table("tds_certificates").update({"status": "issued", "issued_at": when, "updated_at": when})
                   .eq("firm_id", firm_id).eq("client_id", certificate["client_id"]).eq("deductee_pan", pan)
@@ -436,13 +402,9 @@ def delete_certificate(certificate_id: str, current_user: dict = Depends(rbac("p
     assert_client_access(current_user, found["client_id"], detail=NOT_FOUND)
     if found["status"] != "held":
         raise HTTPException(status_code=409, detail="A certificate that has been shown is withdrawn, not deleted.")
-    db = db_provider.service_db_or_none()
-    if db is None:
-        _MOCK[:] = [r for r in _MOCK if not (r["id"] == certificate_id and r["status"] == "held")]
-        gone = True
-    else:
-        gone = bool((db_provider.privileged_for(db).table("employee_tax_certificates").delete()
-                     .eq("firm_id", firm_id).eq("id", certificate_id).eq("status", "held").execute().data) or [])
+    db = db_provider.service_db()
+    gone = bool((db_provider.privileged_for(db).table("employee_tax_certificates").delete()
+                 .eq("firm_id", firm_id).eq("id", certificate_id).eq("status", "held").execute().data) or [])
     if not gone:
         raise HTTPException(status_code=409, detail="The certificate changed while you were deleting it. Reload and try again.")
     try:
@@ -463,15 +425,11 @@ def certificate_download_url(certificate_id: str, current_user: dict = Depends(r
     if not found:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     assert_client_access(current_user, found["client_id"], detail=NOT_FOUND)
-    db = db_provider.service_db_or_none()
-    if db is None:
-        url = None
-    else:
-        try:
-            signed = storage_folder(BUCKET, firm_id, found["client_id"]).create_signed_url(found["storage_path"], LINK_SECONDS)
-        except StoragePathRefused as refused:
-            raise HTTPException(status_code=404, detail=NOT_FOUND) from refused
-        url = signed.get("signedURL") if isinstance(signed, dict) else None
+    try:
+        signed = storage_folder(BUCKET, firm_id, found["client_id"]).create_signed_url(found["storage_path"], LINK_SECONDS)
+    except StoragePathRefused as refused:
+        raise HTTPException(status_code=404, detail=NOT_FOUND) from refused
+    url = signed.get("signedURL") if isinstance(signed, dict) else None
     personal_data_access.record(current_user, kind="payroll", what=f"salary TDS certificate: {found['file_name']}",
                                 route="/api/payroll/tax-certificates/{certificate_id}/download-url",
                                 client_id=found["client_id"], record_type="employee_tax_certificate", record_id=certificate_id)

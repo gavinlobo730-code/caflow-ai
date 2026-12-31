@@ -18,6 +18,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 class _DB:
     def __init__(self, store): self.store = store
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 F, C = "firm-1", "client-1"

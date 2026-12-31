@@ -14,6 +14,8 @@ import re
 
 import pytest
 
+from tests import stores
+
 from domain.gst import registrations as reg
 from tests.e2e_harness import FakeDB as SharedDB
 
@@ -402,8 +404,6 @@ def test_the_existing_return_lookup_is_keyed_on_the_REGISTRATION():
     src = inspect.getsource(ws._existing_return)
     assert "gstin: str" in src, "the GSTIN is a required parameter, not a default"
     assert '.eq("gstin", wanted)' in src
-    # The mock branch has to match too, or the mock suite proves nothing.
-    assert 'rec.get("gstin")' in src
 
 
 def test_both_save_paths_pass_the_registration_through():
@@ -498,6 +498,7 @@ class _FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def test_the_service_REFUSES_a_gstin_the_client_does_not_hold():
@@ -527,18 +528,20 @@ def test_two_registrations_hold_ONE_PERIOD_EACH_and_the_lookup_tells_them_apart(
     (client, period) alone revises whichever it finds first."""
     import routers.gst_workspace as ws
 
-    store = {
-        "a": {"id": "a", "client_id": "C1", "period": "2026-06",
+    held = {
+        "a": {"id": "a", "firm_id": "F1", "client_id": "C1", "period": "2026-06",
               "gstin": MAHARASHTRA, "status": "draft"},
-        "b": {"id": "b", "client_id": "C1", "period": "2026-06",
+        "b": {"id": "b", "firm_id": "F1", "client_id": "C1", "period": "2026-06",
               "gstin": KARNATAKA, "status": "draft"},
     }
+    for row in held.values():
+        stores.CURRENT.seed("gstr1_returns", row)
     found = ws._existing_return(
-        {"firm_id": "F1"}, "gstr1_returns", store, "C1", "2026-06", KARNATAKA)
+        {"firm_id": "F1"}, "gstr1_returns", "C1", "2026-06", KARNATAKA)
     assert found is not None and found["id"] == "b", (
         "the Karnataka registration's own June return, not Maharashtra's")
 
     # A registration with no return for the period has none — not the other's.
     assert ws._existing_return(
-        {"firm_id": "F1"}, "gstr1_returns", store, "C1", "2026-06",
+        {"firm_id": "F1"}, "gstr1_returns", "C1", "2026-06",
         "33AAPFU0939F1Z2") is None

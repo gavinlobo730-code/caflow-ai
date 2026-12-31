@@ -106,7 +106,7 @@ class Candidate:
 # `outstanding_paise` is a GENERATED STORED column on both tables (migration
 # 278) carrying exactly the formulas transcribed below, so the value is read
 # whenever it is present and Postgres owns the definition. The fallback is for
-# rows that never came from Postgres — mock mode and the in-memory test doubles,
+# rows that never came from Postgres — the in-memory test doubles,
 # which hold hand-built dicts. This is the pattern collections_service._open_
 # invoices already uses; the difference is that these two read the column and
 # then keep the parts, because a Candidate needs the face amount as well.

@@ -14,6 +14,13 @@ import routers.assignments as amod
 import repositories.assignment_repository as arepo_mod
 from routers.assignments import router as assignments_router
 from core.auth import get_current_user
+from tests import stores
+
+ITS_MEMBERS = {"F1": ["e"]}
+ITS_ROWS = {"users": [{"id": "e", "firm_id": "F1", "client_id": None}]}
+
+
+
 
 PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "p@firm.com"}
 MANAGER = {"id": "m", "firm_id": "F1", "role": "Manager", "email": "m@firm.com"}
@@ -29,7 +36,7 @@ _FAKE_CLIENTS = {
 
 @pytest.fixture(autouse=True)
 def _setup(monkeypatch):
-    arepo_mod._MOCK_ASSIGNMENTS.clear()
+    stores.USER_CLIENT_ASSIGNMENTS.clear()
     # client validation uses client_repo.find_by_id(id, firm_id)
     monkeypatch.setattr(amod.client_repo, "find_by_id",
                         lambda cid, firm_id=None: _FAKE_CLIENTS.get(cid))
@@ -38,7 +45,7 @@ def _setup(monkeypatch):
     monkeypatch.setattr(amod, "log_event",
                         lambda *a, **k: audit.append({"args": a, "kwargs": k}))
     yield audit
-    arepo_mod._MOCK_ASSIGNMENTS.clear()
+    stores.USER_CLIENT_ASSIGNMENTS.clear()
 
 
 def _client(user):
@@ -88,7 +95,6 @@ def test_internal_client_cannot_be_assigned():
 # firm_id, and sees every member of the firm.
 
 def test_validate_user_in_firm_reads_the_service_scoped_repo(monkeypatch):
-    monkeypatch.setattr(amod, "_USE_MOCK", False)
     calls = []
 
     def fake_find_by_id(user_id, *, firm_id):
@@ -102,7 +108,6 @@ def test_validate_user_in_firm_reads_the_service_scoped_repo(monkeypatch):
 
 
 def test_validate_user_in_firm_404s_for_a_user_the_repo_does_not_return(monkeypatch):
-    monkeypatch.setattr(amod, "_USE_MOCK", False)
     monkeypatch.setattr(amod.user_repo, "find_by_id", lambda user_id, *, firm_id: None)
     r = _client(PARTNER).post("/api/assignments", json={"user_id": "nope", "client_id": "C1"})
     assert r.status_code == 404
@@ -142,7 +147,6 @@ def test_assignment_lifecycle_flips_authorization(monkeypatch):
     import core.authz as authz
     from repositories.assignment_repository import assignment_repo
     # Force enforced mode and back authz with the assignment repo's live data.
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "assigned_client_ids",
                         lambda user: set(assignment_repo.list_for_user(user["firm_id"], user["id"])))
 

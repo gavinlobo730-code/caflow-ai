@@ -31,6 +31,8 @@ from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 
 FIRM = "firm-1"
+ITS_CLIENTS = {FIRM: ["client-1"]}
+ITS_MEMBERS = {FIRM: ["exec", "mgr", "exec2", "mgr2"]}
 CLIENT = "client-1"
 GSTIN = "27AAPFU0939F1ZV"       # checksum-valid (tests/fixtures/gstin.json)
 JUNE = "062026"
@@ -49,7 +51,6 @@ PARTNER = _user("Partner", "ptr")
 def world(monkeypatch):
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     wire_e2e(monkeypatch, d, [gw])
     d.seed("clients", {
         "id": CLIENT, "firm_id": FIRM, "client_name": "Acme Industries",

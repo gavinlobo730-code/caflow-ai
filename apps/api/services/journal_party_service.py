@@ -122,8 +122,6 @@ def _lines_naming(db: Any, firm_id: str, client_id: str, kind: str, party_id: Op
 def statement_events(db: Any, firm_id: str, client_id: str, kind: str, party_id: str, start: Optional[str], end: Optional[str]) -> list[dict]:
     """Each movement of the party by a manual journal, as an event of its statement, in the shape `carried_over_voucher_service.statement_events` gives. No
     `start`: everything there is, for a caller that replays it all."""
-    if db is None:
-        return []
     events = []
     for ln in _lines_naming(db, firm_id, client_id, kind, party_id, start if start and end else None, end if start and end else None):
         entry, debit, credit = ln.get("journal_entries") or {}, int(ln.get("debit_paise") or 0), int(ln.get("credit_paise") or 0)
@@ -144,7 +142,7 @@ def on_account(db: Any, firm_id: str, client_id: str, kind: str, as_of: str) -> 
     """What manual journals put on each party's account against no document, up to a day: {party_id, entry_id, entry_no, entry_date, lowers_paise}. Positive
     lowers what the customer owes or the supplier is owed. An entry and its reversal come to nothing, so neither is listed. A refund is not one: the credit it pays back is
     listed with the advances at what is left of it."""
-    rows = _lines_naming(db, firm_id, client_id, kind, end=as_of, on_account=True, sources=JS.ON_A_PARTYS_ACCOUNT) if db is not None else []
+    rows = _lines_naming(db, firm_id, client_id, kind, end=as_of, on_account=True, sources=JS.ON_A_PARTYS_ACCOUNT)
     undone = {str(r["journal_entries"]["reversal_of"]) for r in rows if (r.get("journal_entries") or {}).get("reversal_of")}
     out = []
     for r in rows:
@@ -161,7 +159,7 @@ def bills_settled_by_journal(db: Any, firm_id: str, client_id: str, as_of: str) 
     """The bills a manual journal settled up to a day and still does. Whether that was a payment (a set-off, a bank entry typed by hand) or a sum given up is a
     fact about the entry that no column holds, so a rule that turns on PAYMENT names them to the CA. Tax deducted under GST is not asked: it is a payment, and `bill_payments` counts it."""
     left: dict[str, int] = {}
-    for r in _lines_naming(db, firm_id, client_id, rule.VENDOR, end=as_of, sources=(JS.MANUAL,)) if db is not None else []:
+    for r in _lines_naming(db, firm_id, client_id, rule.VENDOR, end=as_of, sources=(JS.MANUAL,)):
         if r.get("settles_bill_id"):
             left[str(r["settles_bill_id"])] = left.get(str(r["settles_bill_id"]), 0) + int(r.get("debit_paise") or 0) - int(r.get("credit_paise") or 0)
     return {bill for bill, paise in left.items() if paise > 0}

@@ -56,6 +56,7 @@ import routers.purchase_credit_notes as pcn
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 
 FIRM = "FIRM-Q"
+ITS_CLIENTS = {FIRM: ["CLI"]}
 CALLER = {"firm_id": FIRM, "id": "u-q", "auth_user_id": "auth-q",
           "email": "ca@q.test", "role": "Partner"}
 GSTIN = "27AAAAA0000A1Z2"
@@ -560,7 +561,6 @@ def test_the_compute_path_reads_the_registrations_own_frequency(monkeypatch):
                         lambda *a, **k: registrations.Registration(
                             gstin=GSTIN, state_code="27", is_primary=True,
                             filing_frequency=registrations.QUARTERLY))
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(gst_router.gst_return_service, "gstr3b_from_books",
                         lambda *a, **k: seen.update(k) or _gst_answers.gstr3b())
     gst_router.gstr3b_from_books_endpoint(
@@ -580,7 +580,6 @@ def test_a_caller_may_state_the_frequency_and_wins(monkeypatch):
                         lambda *a, **k: registrations.Registration(
                             gstin=GSTIN, state_code="27", is_primary=True,
                             filing_frequency=registrations.MONTHLY))
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
     monkeypatch.setattr(gst_router.gst_return_service, "gstr3b_from_books",
                         lambda *a, **k: seen.update(k) or _gst_answers.gstr3b())
     gst_router.gstr3b_from_books_endpoint(

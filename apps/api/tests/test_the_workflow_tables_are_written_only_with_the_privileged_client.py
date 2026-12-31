@@ -144,7 +144,6 @@ class _Watched(FakeDB):
 @pytest.fixture
 def world(monkeypatch):
     privileged, callers = _Watched("privileged"), _Watched("caller")
-    monkeypatch.setattr(wr, "_USE_MOCK", False)
     monkeypatch.setattr(wr, "_write_db", lambda: privileged)
     monkeypatch.setattr(wr, "_get_db", lambda: callers)
     # reads see the same rows the privileged handle holds, as they would in one database

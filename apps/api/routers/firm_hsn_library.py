@@ -14,7 +14,6 @@ never used in any tax or journal computation. Products/Services and invoice
 lines snapshot their own values; nothing joins back to this table for
 financial output.
 """
-import os
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -37,14 +36,9 @@ from services import gst_rate_list_service
 from services.audit_service import audited
 from domain.gst.goods_or_services import kind_word
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.firm_hsn_library")
 
 router = APIRouter(prefix="/api/firm-hsn-library", tags=["firm_hsn_library"])
-
-# Mock store (used when SUPABASE_URL is not configured), mirrors service_catalogue.py.
-MOCK_LIBRARY: list[dict] = []
-
 
 def _rank_library(term: str, rows: list[dict]) -> list[dict]:
     """Relevance-rank a firm's own library rows for a search term (pure,
@@ -97,25 +91,6 @@ def list_library(
         term = (q or "").strip()
         firm_id = current_user.get("firm_id")
 
-        if _USE_MOCK:
-            rows = [r for r in MOCK_LIBRARY if r.get("firm_id") == firm_id]
-            if archived_only:
-                rows = [r for r in rows if not r.get("is_active", True)]
-            elif not include_archived:
-                rows = [r for r in rows if r.get("is_active", True)]
-            if kind_word(hsn_type):
-                rows = [r for r in rows if r.get("hsn_type") == kind_word(hsn_type)]
-            rows = sorted(rows, key=lambda r: r.get("hsn_code") or "")
-            if term:
-                t = term.lower()
-                rows = [
-                    r for r in rows
-                    if (r.get("hsn_code") or "").lower().startswith(t)
-                    or t in (r.get("description") or "").lower()
-                ]
-                rows = _rank_library(term, rows)
-            return _library_window(rows, limit)
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         query = db.table("firm_hsn_library").select("*").eq("firm_id", firm_id)
@@ -143,8 +118,6 @@ def list_library(
 def library_rates_out_of_date(current_user: dict = Depends(rbac("accounting", "read"))):
     """The active codes of the library whose GST rate is not one the rate list gives them today (POST-B-107), each with the sentence and the rates it
     does give. Nothing is changed: the CA corrects each code."""
-    if _USE_MOCK:
-        return api_response(True, {"rows": []})
     from core.supabase_client import get_supabase
     db = get_supabase()
     rows = fetch_all(lambda: db.table("firm_hsn_library").select("id, hsn_code, gst_rate_pct").eq("firm_id", current_user.get("firm_id")).eq("is_active", True), label="firm_hsn_library.rate_check")
@@ -179,24 +152,6 @@ def add_code(
         payload = data.model_dump()
         payload["firm_id"] = firm_id
         now = datetime.now(timezone.utc).isoformat()
-
-        if _USE_MOCK:
-            existing = next(
-                (r for r in MOCK_LIBRARY
-                 if r.get("firm_id") == firm_id and r.get("hsn_code") == payload["hsn_code"]),
-                None,
-            )
-            if existing and existing.get("is_active", True):
-                return api_response(True, {**existing, "duplicate": True})
-            if existing:
-                existing.update(payload, is_active=True, updated_at=now)
-                return api_response(True, existing)
-            payload["id"] = str(uuid.uuid4())
-            payload["is_active"] = True
-            payload["created_at"] = now
-            payload["updated_at"] = now
-            MOCK_LIBRARY.append(payload)
-            return api_response(True, payload)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -280,12 +235,9 @@ def bulk_add_codes(
         # retired — a retired match needs reactivation, not a duplicate report). ──
         now = datetime.now(timezone.utc).isoformat()
         db = None
-        if _USE_MOCK:
-            existing_rows = [r for r in MOCK_LIBRARY if r.get("firm_id") == firm_id]
-        else:
-            from core.supabase_client import get_supabase
-            db = get_supabase()
-            existing_rows = db.table("firm_hsn_library").select("*").eq("firm_id", firm_id).execute().data or []
+        from core.supabase_client import get_supabase
+        db = get_supabase()
+        existing_rows = db.table("firm_hsn_library").select("*").eq("firm_id", firm_id).execute().data or []
         existing_by_code = {r.get("hsn_code"): r for r in existing_rows}
 
         # ── Step 3: classify each row against the snapshot AND rows already
@@ -315,25 +267,16 @@ def bulk_add_codes(
 
         # ── Step 4: ONE batch insert for every brand-new code. ───────────────
         if to_insert:
-            if _USE_MOCK:
-                for _idx, payload in to_insert:
-                    MOCK_LIBRARY.append(payload)
-                    created.append(payload)
-            else:
-                resp = privileged_for(db).table("firm_hsn_library").insert([p for _, p in to_insert]).execute()
-                created.extend(resp.data or [p for _, p in to_insert])
+            resp = privileged_for(db).table("firm_hsn_library").insert([p for _, p in to_insert]).execute()
+            created.extend(resp.data or [p for _, p in to_insert])
 
         # ── Step 5: reactivations — per-row (see docstring: expected rare). ──
         for _idx, payload, existing in to_reactivate:
             patch = {**payload, "is_active": True, "updated_at": now}
             patch.pop("firm_id", None)
             patch.pop("hsn_code", None)  # immutable after creation, per FirmHsnLibraryUpdateIn
-            if _USE_MOCK:
-                existing.update(patch)
-                reactivated.append(existing)
-            else:
-                resp = privileged_for(db).table("firm_hsn_library").update(patch).eq("id", existing["id"]).eq("firm_id", firm_id).execute()
-                reactivated.append(resp.data[0] if resp.data else {**existing, **patch})
+            resp = privileged_for(db).table("firm_hsn_library").update(patch).eq("id", existing["id"]).eq("firm_id", firm_id).execute()
+            reactivated.append(resp.data[0] if resp.data else {**existing, **patch})
 
         return api_response(True, {"created": created, "reactivated": reactivated, "duplicates": duplicates, "errors": errors})
     except Exception as e:
@@ -356,14 +299,6 @@ def update_code(
         if not patch:
             raise HTTPException(status_code=422, detail="No fields to update.")
         patch["updated_at"] = datetime.now(timezone.utc).isoformat()
-
-        if _USE_MOCK:
-            row = next((r for r in MOCK_LIBRARY
-                        if r.get("id") == library_id and r.get("firm_id") == firm_id), None)
-            if not row:
-                raise HTTPException(status_code=404, detail="Code not found in your library.")
-            row.update(patch)
-            return api_response(True, row)
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -392,15 +327,6 @@ def retire_code(
     try:
         firm_id = current_user.get("firm_id")
         now = datetime.now(timezone.utc).isoformat()
-
-        if _USE_MOCK:
-            row = next((r for r in MOCK_LIBRARY
-                        if r.get("id") == library_id and r.get("firm_id") == firm_id), None)
-            if not row:
-                raise HTTPException(status_code=404, detail="Code not found in your library.")
-            row["is_active"] = False
-            row["updated_at"] = now
-            return api_response(True, {"id": library_id, "is_active": False})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -491,37 +417,6 @@ def _find_hsn_usage(db, firm_id: str, hsn_code: str) -> list[str]:
     return found
 
 
-def _find_hsn_usage_mock(hsn_code: str) -> list[str]:
-    """Mock-mode equivalent of _find_hsn_usage, mirrors service_catalogue.py's
-    delete_service mock branch (deferred import of each router's in-memory
-    store to avoid a circular import). Best-effort: the recurring invoice
-    and recurring purchase bill templates and the five documents before the invoice and the bill have no mock line store, so they're not checked here — the
-    real (Supabase) path above is exhaustive."""
-    found: list[str] = []
-    from routers.service_catalogue import MOCK_SERVICES
-    if any(s.get("hsn_sac") == hsn_code for s in MOCK_SERVICES):
-        found.append("your Product/Service catalogue")
-    from routers.sales_invoices import MOCK_SALES_INVOICE_LINES
-    if any(ln.get("hsn_sac") == hsn_code for ln in MOCK_SALES_INVOICE_LINES):
-        found.append("a sales invoice")
-    from routers.credit_notes import MOCK_CREDIT_NOTE_LINES
-    if any(ln.get("hsn_sac") == hsn_code for ln in MOCK_CREDIT_NOTE_LINES):
-        found.append("a credit note")
-    from routers.debit_notes import MOCK_DEBIT_NOTE_LINES
-    if any(ln.get("hsn_sac") == hsn_code for ln in MOCK_DEBIT_NOTE_LINES):
-        found.append("a debit note")
-    from routers.purchase_bills import MOCK_PURCHASE_BILL_LINES
-    if any(ln.get("hsn_sac") == hsn_code for ln in MOCK_PURCHASE_BILL_LINES):
-        found.append("a purchase bill")
-    from routers.sales_debit_notes import MOCK_SALES_DEBIT_NOTE_LINES
-    if any(ln.get("hsn_sac") == hsn_code for ln in MOCK_SALES_DEBIT_NOTE_LINES):
-        found.append("a sales debit note")
-    from routers.purchase_credit_notes import MOCK_PURCHASE_CREDIT_NOTE_LINES
-    if any(ln.get("hsn_sac") == hsn_code for ln in MOCK_PURCHASE_CREDIT_NOTE_LINES):
-        found.append("a purchase credit note")
-    return found
-
-
 def _blocked_message(used_in: list[str]) -> str:
     return f"This code is used on {', '.join(used_in)} and can't be permanently deleted. Retire it instead."
 
@@ -537,17 +432,6 @@ def purge_code(
     above for why that's safe once usage is confirmed absent."""
     try:
         firm_id = current_user.get("firm_id")
-
-        if _USE_MOCK:
-            row = next((r for r in MOCK_LIBRARY
-                        if r.get("id") == library_id and r.get("firm_id") == firm_id), None)
-            if not row:
-                raise HTTPException(status_code=404, detail="Code not found in your library.")
-            used_in = _find_hsn_usage_mock(row["hsn_code"])
-            if used_in:
-                raise HTTPException(status_code=409, detail=_blocked_message(used_in))
-            MOCK_LIBRARY.remove(row)
-            return api_response(True, {"id": library_id})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -587,20 +471,6 @@ def bulk_purge_codes(
 
         deleted: list[str] = []
         blocked: list[dict] = []
-
-        if _USE_MOCK:
-            for library_id in ids:
-                row = next((r for r in MOCK_LIBRARY
-                            if r.get("id") == library_id and r.get("firm_id") == firm_id), None)
-                if not row:
-                    continue
-                used_in = _find_hsn_usage_mock(row["hsn_code"])
-                if used_in:
-                    blocked.append({"id": library_id, "hsn_code": row["hsn_code"], "used_in": used_in})
-                    continue
-                MOCK_LIBRARY.remove(row)
-                deleted.append(library_id)
-            return api_response(True, {"deleted": deleted, "blocked": blocked})
 
         from core.supabase_client import get_supabase
         db = get_supabase()

@@ -160,6 +160,8 @@ OTHER_PRINCIPALS: dict[tuple[str, str], str] = {
 HOLDS: dict[tuple[str, str], str] = {**READ_FROM_ROWS, **{k: kind for k, (kind, _why) in DECIDED_FROM_CODE.items()}}
 
 WRITES = {"insert", "update", "upsert"}
+#: The kernel hands an entry's header to the database's ledger function and inserts no row itself: the method, and the argument that is the row.
+LEDGER_DOOR = ("_post_through_the_ledger_door", "entry_payload")
 #: Names this code base gives the dict of the member acting. `approver` and `decider` (POST-A-377) are the approval engine's: every caller passes the
 #: route's `current_user` as them.
 PRINCIPALS = r"(?:current_user|actor|user|principal|caller|acting_user|me|approver|decider)"
@@ -377,18 +379,24 @@ def writes_in(source: str, relpath: str, columns=None) -> list[tuple[str, str, s
     for call in [n for n in ast.walk(tree) if isinstance(n, ast.Call)]:
         chain = chain_of(call)
         methods = [m for m, _ in chain]
-        if "table" not in methods or not (WRITES & set(methods)):
-            continue
-        table_call = next(c for m, c in chain if m == "table")
-        write_call = next(c for m, c in chain if m in WRITES)
-        if not (table_call.args and isinstance(table_call.args[0], ast.Constant) and isinstance(table_call.args[0].value, str)):
-            continue
-        table = table_call.args[0].value
-        if id(write_call) in seen or not write_call.args:
+        posted = next((k.value for k in call.keywords if k.arg == LEDGER_DOOR[1]), None) if methods and methods[-1] == LEDGER_DOOR[0] else None
+        if posted is not None:
+            table, write_call, payload = "journal_entries", call, posted
+        else:
+            if "table" not in methods or not (WRITES & set(methods)):
+                continue
+            table_call = next(c for m, c in chain if m == "table")
+            write_call = next(c for m, c in chain if m in WRITES)
+            if not (table_call.args and isinstance(table_call.args[0], ast.Constant) and isinstance(table_call.args[0].value, str)):
+                continue
+            if not write_call.args:
+                continue
+            table, payload = table_call.args[0].value, write_call.args[0]
+        if id(write_call) in seen:
             continue
         seen.add(id(write_call))
         fn = _function_of(write_call, parents)
-        dicts, subs = _payload_dicts(write_call.args[0], fn)
+        dicts, subs = _payload_dicts(payload, fn)
         pairs = [(k.value, v) for d in dicts for k, v in zip(d.keys, d.values, strict=True) if isinstance(k, ast.Constant) and isinstance(k.value, str)]
         for column, value in pairs + subs:
             if (table, column) in columns:

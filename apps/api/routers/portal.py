@@ -13,12 +13,10 @@ from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone
 import uuid
-import os
 
 from models.common import api_response
 from core.permissions import rbac  # M1: applied to every endpoint below (was unauthenticated)
 from core.authz import assert_client_access, can_access_client, effective_client_ids  # M2: assignment scope
-import domain.portal_service as portal_svc
 from services import portal_data_service  # Phase 4.5.2: canonical AR (retires `transactions` dues)
 from services import portal_notice_service  # practice_management-02: tell both sides
 from core import db_provider
@@ -28,12 +26,8 @@ from models.iso_date import OptionalIsoDate
 
 router = APIRouter(prefix="/api/portal", tags=["portal"])
 
-# ── Dual-path: use in-memory mock when SUPABASE_URL is not set ────────────────
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-
 def _db():
-    return None if _USE_MOCK else db_provider.request_db()
+    return db_provider.request_db()
 
 
 def _now() -> str:
@@ -64,11 +58,8 @@ def _assert_doc_request_scope(current_user: dict, request_id: str):
     request_id and an unassigned one read identically."""
     firm_id = current_user["firm_id"]
     db = _db()
-    if db is None:
-        row = portal_svc.get_document_request(request_id)
-    else:
-        res = privileged_for(db).table("document_requests").select("*").eq("id", request_id).execute()
-        row = res.data[0] if res.data else None
+    res = privileged_for(db).table("document_requests").select("*").eq("id", request_id).execute()
+    row = res.data[0] if res.data else None
     if not row or row.get("firm_id") != firm_id or not can_access_client(current_user, row.get("client_id")):
         return None
     return row
@@ -86,9 +77,6 @@ def list_document_requests(
     assert_client_access(current_user, client_id)
     firm_id = current_user["firm_id"]
     db = _db()
-    if db is None:
-        rows = portal_svc.list_document_requests(firm_id, client_id)
-        return api_response(True, rows)
 
     # EVERY request, in the server's own pages: one response is cut at about a thousand rows without a word, and this is the
     # only list a request can be found in. Newest first, ties on the id, applied after the read.
@@ -120,17 +108,6 @@ def create_document_request(
     assert_client_access(current_user, body.client_id)
     firm_id = current_user["firm_id"]
     db = _db()
-    if db is None:
-        record = portal_svc.create_document_request(
-            firm_id=firm_id,
-            client_id=body.client_id,
-            title=body.title,
-            description=body.description,
-            due_date=body.due_date,
-            is_urgent=body.is_urgent,
-        )
-        return api_response(True, {**record, "client_notice": portal_notice_service.document_requested(
-            firm_id, body.client_id, record)})
 
     now = _now()
     record = {
@@ -171,10 +148,6 @@ def complete_document_request(
     db = _db()
     now = _now()
 
-    if db is None:
-        updated = portal_svc.complete_document_request(request_id)
-        return api_response(True, updated)
-
     res = (
         privileged_for(db).table("document_requests")
         .update({"status": "fulfilled", "fulfilled_at": now})
@@ -203,10 +176,6 @@ def delete_document_request(
         raise HTTPException(status_code=404, detail="Document request not found")
 
     db = _db()
-    if db is None:
-        if not portal_svc.delete_document_request(request_id):
-            raise HTTPException(status_code=404, detail="Document request not found")
-        return api_response(True, {"deleted": True})
 
     res = (
         privileged_for(db).table("document_requests").delete()
@@ -230,9 +199,6 @@ def list_messages(
     assert_client_access(current_user, client_id)
     firm_id = current_user["firm_id"]
     db = _db()
-    if db is None:
-        rows = portal_svc.list_messages(firm_id, client_id)
-        return api_response(True, rows)
 
     # The table stores `body` and `sender_type` ('ca'|'client'); this asked for
     # `text` and `from_ca`, neither of which exists, so the select was rejected
@@ -274,17 +240,6 @@ def send_message(
     assert_client_access(current_user, body.client_id)
     firm_id = current_user["firm_id"]
     db = _db()
-    if db is None:
-        record = portal_svc.send_message(
-            firm_id=firm_id,
-            client_id=body.client_id,
-            text=body.text,
-            from_ca=body.from_ca,
-        )
-        if body.from_ca:
-            record = {**record, "client_notice": portal_notice_service.ca_message_posted(
-                firm_id, body.client_id)}
-        return api_response(True, record)
 
     now = _now()
     # Same column mismatch as the read above, and the same 500: this INSERT

@@ -18,6 +18,9 @@ from domain.tds.buyer_test import BUYER_LIMIT_PAISE, buyer_reading, preceding_ye
 from routers import tds_workspace as TW
 from services import buyer_turnover_service as svc
 from services import vendor_tds
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 CR = 1_00_00_000_00  # one crore rupees in paise
@@ -52,14 +55,14 @@ VENDOR = {"id": "V1", "pan": "AAAPB1234C", "tds_section": "194Q", "client_id": "
 
 
 def _withhold(amount_paise, on="2025-08-10"):
-    return vendor_tds.resolve_resident_tds(VENDOR, "194Q", amount_paise, on, "F", None, client_id="C1")
+    return vendor_tds.resolve_resident_tds(VENDOR, "194Q", amount_paise, on, "F", stores.CURRENT, client_id="C1")
 
 
 @pytest.fixture(autouse=True)
 def _clean():
-    svc.MOCK.clear()
+    stores.CLIENT_BUSINESS_TURNOVER.clear()
     yield
-    svc.MOCK.clear()
+    stores.CLIENT_BUSINESS_TURNOVER.clear()
 
 
 def test_no_turnover_recorded_applies_the_section_and_says_the_test_is_open():
@@ -114,7 +117,7 @@ def test_a_bill_the_buyer_test_stops_still_absorbs_the_advance(monkeypatch):
     svc.save("F", "C1", "2024-25", 8 * CR, None, None)
     agg = vendor_tds.Aggregate(base_paise=60_00_000_00, unadjusted_advance_paise=60_00_000_00)
     monkeypatch.setattr(vendor_tds, "aggregate_so_far", lambda *a, **k: agg)
-    r = vendor_tds.resolve_resident_tds(VENDOR, "194Q", 60_00_000_00, "2025-08-10", "F", None, client_id="C1",
+    r = vendor_tds.resolve_resident_tds(VENDOR, "194Q", 60_00_000_00, "2025-08-10", "F", stores.CURRENT, client_id="C1",
                                         adjust_against_advances=True)
     assert r.tds_paise == 0 and not r.applies
     assert r.advance_adjusted_paise == 60_00_000_00
@@ -132,6 +135,6 @@ def test_a_194q_deduction_typed_with_no_supplier_asks_the_buyer_test(client):
     data = r.json()["data"]
     assert data["tds_paise"] == 0
     assert "is not a buyer" in (data["explain"].get("why") or "")
-    svc.MOCK.clear()
+    stores.CLIENT_BUSINESS_TURNOVER.clear()
     charged = client.post("/api/tds-workspace/deductions/preview", json=body).json()["data"]
     assert charged["tds_paise"] > 0 and "which is not recorded" in (charged["explain"].get("why") or "")

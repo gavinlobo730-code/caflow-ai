@@ -173,7 +173,7 @@ def notes_against_bill(db, firm_id: str, bill: dict) -> tuple[int, int]:
             and bill.get("status") == "received"):
         return 0, 0
     bill_id = bill.get("id")
-    if not bill_id or db is None:
+    if not bill_id:
         return 0, 0
     returned = increased = 0
     try:
@@ -264,7 +264,7 @@ def sync_for_bill(db, firm_id: str, client_id: str, bill: dict,
     deduction is a missed challan and an under-reported 26Q.
     """
     bill_id = bill.get("id")
-    if db is None or not bill_id:
+    if not bill_id:
         return {"synced": False, "reason": "no database"}
 
     deducted = int(bill.get("tds_paise") or 0)
@@ -509,7 +509,7 @@ def sync_for_payment(db, firm_id: str, client_id: str, payment: dict,
     not be rolled back because its register row could not be written.
     """
     payment_id = payment.get("id")
-    if db is None or not payment_id:
+    if not payment_id:
         return {"synced": False, "reason": "no database"}
 
     deducted = int(payment.get("tds_paise") or 0)

@@ -30,11 +30,8 @@ generated draft leaves it NULL for the CA to fill in when the bill arrives.
 `our_reference` — the firm's own tracking number — IS ours to choose and is
 stamped.
 
-Mock-mode (no SUPABASE_URL) mirrors the convention in recurring_invoice_service:
-in-memory stores, and the bill engine writes to MOCK_PURCHASE_BILLS. All
-functions accept an injectable `db` for DB-mode tests.
+All functions accept an injectable `db`.
 """
-import os
 import uuid
 import logging
 from datetime import date, datetime, timezone
@@ -47,7 +44,6 @@ from core.observability import capture_soft_failure
 from domain import recurrence as _rec
 from models.invoices import PurchaseBillIn, PurchaseBillLineIn
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.recurring_purchase")
 
 MAX_CATCHUP_PER_RUN = _rec.MAX_CATCHUP_PER_RUN
@@ -63,11 +59,6 @@ from core import db_provider
 from core.db_provider import privileged_for
 from services import named_row_ownership
 from services.line_item_ownership import assert_items_are_the_clients
-
-# Mock stores (mock mode only).
-MOCK_RECURRING_BILL_TEMPLATES: list[dict] = []
-MOCK_RECURRING_BILL_RUNS: list[dict] = []
-
 
 _db = db_provider.request_db
 
@@ -197,12 +188,6 @@ def create_template(firm_id: str, data: dict, created_by: Optional[str], db=None
         "created_by": created_by,
     }
     lines = _line_rows(data["lines"])
-    if _USE_MOCK:
-        payload["id"] = str(uuid.uuid4())
-        payload["created_at"] = _now_iso()
-        payload["lines"] = lines
-        MOCK_RECURRING_BILL_TEMPLATES.append(payload)
-        return dict(payload)
     db = db or _db()
     # The vendor is this client's: a template naming another client's would generate bills for that vendor under this client (POST-A-350).
     named_row_ownership.vendor_is_the_clients(db, firm_id, data["client_id"], data["vendor_id"])
@@ -267,16 +252,6 @@ def update_template(firm_id: str, template_id: str, data: dict, db=None) -> dict
 
     new_lines = _line_rows(data["lines"]) if data.get("lines") is not None else None
 
-    if _USE_MOCK:
-        existing.update(fields)
-        if new_lines is not None:
-            existing["lines"] = new_lines
-        for t in MOCK_RECURRING_BILL_TEMPLATES:
-            if t["id"] == template_id:
-                t.update(fields)
-                if new_lines is not None:
-                    t["lines"] = new_lines
-        return dict(existing)
     db = db or _db()
     named_row_ownership.vendor_is_the_clients(db, firm_id, existing.get("client_id"), fields.get("vendor_id"))
     _assert_edited_lines_are_the_clients(db, firm_id, existing, data)
@@ -299,12 +274,6 @@ def set_status(firm_id: str, template_id: str, status: str, db=None) -> dict:
     if not existing:
         raise HTTPException(status_code=404, detail="Recurring bill template not found.")
     fields = {"status": status, "updated_at": _now_iso()}
-    if _USE_MOCK:
-        for t in MOCK_RECURRING_BILL_TEMPLATES:
-            if t["id"] == template_id:
-                t.update(fields)
-        existing.update(fields)
-        return dict(existing)
     db = db or _db()
     (privileged_for(db).table("recurring_purchase_bill_templates")
        .update({"status": status, "updated_at": fields["updated_at"]})
@@ -313,10 +282,6 @@ def set_status(firm_id: str, template_id: str, status: str, db=None) -> dict:
 
 
 def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
-    if _USE_MOCK:
-        t = next((x for x in MOCK_RECURRING_BILL_TEMPLATES
-                  if x["id"] == template_id and x["firm_id"] == firm_id), None)
-        return dict(t) if t else None
     db = db or _db()
     rows = (db.table("recurring_purchase_bill_templates").select("*")
             .eq("id", template_id).eq("firm_id", firm_id).limit(1).execute().data or [])
@@ -331,15 +296,6 @@ def get_template(firm_id: str, template_id: str, db=None) -> Optional[dict]:
 def list_templates(firm_id: str, client_id: Optional[str] = None,
                    status: Optional[str] = None, include_archived: bool = True,
                    db=None) -> list[dict]:
-    if _USE_MOCK:
-        out = [dict(t) for t in MOCK_RECURRING_BILL_TEMPLATES if t["firm_id"] == firm_id]
-        if client_id:
-            out = [t for t in out if t.get("client_id") == client_id]
-        if status:
-            out = [t for t in out if t.get("status") == status]
-        elif not include_archived:
-            out = [t for t in out if t.get("status") != "archived"]
-        return out
     db = db or _db()
     q = db.table("recurring_purchase_bill_templates").select("*").eq("firm_id", firm_id)
     if client_id:
@@ -364,8 +320,6 @@ def list_templates(firm_id: str, client_id: Optional[str] = None,
 def _template_lines(template: dict, db=None) -> list[dict]:
     if template.get("lines") is not None:
         return template["lines"]
-    if _USE_MOCK:
-        return []
     db = db or _db()
     return (db.table("recurring_purchase_bill_template_lines").select("*")
             .eq("template_id", template["id"]).order("sort_order").execute().data or [])
@@ -382,13 +336,6 @@ def _system_actor(firm_id: str) -> dict:
 def _find_generated(firm_id: str, template_id: str, occurrence_iso: str, db=None) -> Optional[dict]:
     """The bill already generated for this (template, occurrence), if any — the
     authoritative idempotency check (one occurrence -> one bill)."""
-    if _USE_MOCK:
-        from routers.purchase_bills import MOCK_PURCHASE_BILLS
-        for b in MOCK_PURCHASE_BILLS:
-            if (b.get("recurring_template_id") == template_id
-                    and b.get("recurring_occurrence") == occurrence_iso):
-                return b
-        return None
     db = db or _db()
     res = (db.table("purchase_bills").select("*")
            .eq("firm_id", firm_id).eq("recurring_template_id", template_id)
@@ -399,9 +346,6 @@ def _find_generated(firm_id: str, template_id: str, occurrence_iso: str, db=None
 def _stamp_recurring(firm_id: str, bill: dict, template_id: str,
                      occurrence_iso: str, db=None) -> dict:
     fields = {"recurring_template_id": template_id, "recurring_occurrence": occurrence_iso}
-    if _USE_MOCK:
-        bill.update(fields)
-        return bill
     db = db or _db()
     try:
         upd = (privileged_for(db).table("purchase_bills")
@@ -429,14 +373,6 @@ def _stamp_recurring(firm_id: str, bill: dict, template_id: str,
 
 def _record_run(firm_id: str, template_id: str, occurrence_iso: str,
                 bill_id: Optional[str], status: str, detail: Optional[dict], db=None) -> None:
-    rec = {"firm_id": firm_id, "template_id": template_id, "occurrence_date": occurrence_iso,
-           "purchase_bill_id": bill_id, "status": status, "detail": detail}
-    if _USE_MOCK:
-        rec["id"] = str(uuid.uuid4())
-        rec["created_at"] = _now_iso()
-        # One row an occurrence, as the table's own key holds it: a run that succeeds takes the place of the one that failed.
-        MOCK_RECURRING_BILL_RUNS[:] = [r for r in MOCK_RECURRING_BILL_RUNS if (r["template_id"], r["occurrence_date"]) != (template_id, occurrence_iso)] + [rec]
-        return
     db = db or _db()
     try:
         (privileged_for(db).table("recurring_purchase_bill_runs")
@@ -453,11 +389,6 @@ def _record_run(firm_id: str, template_id: str, occurrence_iso: str,
 
 
 def _set_next_run(firm_id: str, template_id: str, next_run_iso: Optional[str], db=None) -> None:
-    if _USE_MOCK:
-        for t in MOCK_RECURRING_BILL_TEMPLATES:
-            if t["id"] == template_id:
-                t["next_run_date"] = next_run_iso
-        return
     db = db or _db()
     (privileged_for(db).table("recurring_purchase_bill_templates")
        .update({"next_run_date": next_run_iso, "updated_at": _now_iso()})
@@ -594,7 +525,7 @@ def generate_due_recurring_bills(firm_id: str, client_id: Optional[str] = None,
     receives, posts or pays.
     """
     as_of = _d(as_of) if as_of else ist_today()
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     actor = actor or _system_actor(firm_id)
     generated: list = []
     skipped: list = []
@@ -618,7 +549,7 @@ def run_for_template(firm_id: str, template_id: str, as_of=None,
     if t.get("status") != "active":
         raise HTTPException(status_code=422, detail="Only active templates can be run.")
     as_of = _d(as_of) if as_of else ist_today()
-    db = db or (None if _USE_MOCK else _db())
+    db = db or (_db())
     actor = actor or _system_actor(firm_id)
     out = _run_template(firm_id, t, actor, as_of, db)
     return {**out,
@@ -632,18 +563,6 @@ def run_for_template(firm_id: str, template_id: str, as_of=None,
 def template_history(firm_id: str, template_id: str, db=None) -> list[dict]:
     """Generation history for a template (newest first), each row enriched with
     the generated bill's reference / status / total for the History UI."""
-    if _USE_MOCK:
-        from routers.purchase_bills import MOCK_PURCHASE_BILLS
-        runs = sorted([dict(r) for r in MOCK_RECURRING_BILL_RUNS
-                       if r["firm_id"] == firm_id and r["template_id"] == template_id],
-                      key=lambda r: r.get("created_at") or "", reverse=True)
-        by_id = {b["id"]: b for b in MOCK_PURCHASE_BILLS}
-        for r in runs:
-            b = by_id.get(r.get("purchase_bill_id")) or {}
-            r["bill"] = {"id": b.get("id"), "bill_no": b.get("bill_no"),
-                         "our_reference": b.get("our_reference"),
-                         "status": b.get("status"), "total_paise": b.get("total_paise")}
-        return runs
     db = db or _db()
     runs = (db.table("recurring_purchase_bill_runs").select("*")
             .eq("firm_id", firm_id).eq("template_id", template_id)

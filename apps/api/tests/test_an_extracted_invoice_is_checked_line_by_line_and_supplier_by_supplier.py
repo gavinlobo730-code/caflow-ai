@@ -39,6 +39,8 @@ from core.auth import get_current_user
 from domain import extraction_checks as C
 from domain import extraction_totals as T
 
+ITS_CLIENTS = {"F-2": ["c-1"]}
+
 API = pathlib.Path(__file__).resolve().parents[1]
 
 # 27AAPFU0939F1ZV is a real-shaped GSTIN with a CORRECT check digit; swapping two

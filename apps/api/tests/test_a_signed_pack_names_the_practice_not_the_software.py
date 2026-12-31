@@ -57,13 +57,11 @@ def test_the_cover_and_the_footer_both_ask_the_letterhead():
 
 
 def test_every_export_resolves_the_name_through_one_helper():
-    """Counted, not spot-checked. Three endpoints × two branches (mock and
-    live) is six call sites, and a fix applied to five of six is the shape this
-    asserts against."""
+    """Counted, not spot-checked: three endpoints are three call sites, and a fix applied to two of three is the shape this asserts against."""
     src = _code("routers/year_end_exports.py")
     builders = re.findall(
         r"generate_(?:financial_statements|notes|complete_pack)_pdf\(\s*([A-Za-z_][\w.]*)", src)
-    assert len(builders) >= 6, f"only {len(builders)} PDF builds found — the file moved"
+    assert len(builders) >= 3, f"only {len(builders)} PDF builds found — the file moved"
     bare = [b for b in builders if b != "_with_firm_name"]
     assert not bare, (
         f"{len(bare)} export(s) build a PDF from the raw engagement, so their "

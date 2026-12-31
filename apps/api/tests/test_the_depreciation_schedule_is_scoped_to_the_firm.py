@@ -15,6 +15,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM_A, CLIENT_A = "firm-A", "client-A"
 FIRM_B, CLIENT_B = "firm-B", "client-B"
+ITS_CLIENTS = {FIRM_B: [CLIENT_A], FIRM_A: [CLIENT_A]}
 
 USER_A = {"id": "u1", "firm_id": FIRM_A, "role": "Partner", "auth_user_id": "auth-1", "email": "a@a.test"}
 USER_B = {"id": "u2", "firm_id": FIRM_B, "role": "Partner", "auth_user_id": "auth-2", "email": "b@b.test"}
@@ -26,6 +27,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _seed_asset(db, firm_id, client_id, asset_id, **overrides):

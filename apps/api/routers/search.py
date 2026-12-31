@@ -10,7 +10,6 @@ autocomplete.
 And what a KIND of result needs is what its own screen needs (`KIND_NEEDS`, POST-B-287). The route asks for the client list alone, so
 until 24-12-2026 a member a Partner had blocked from accounting still read the narrations of the journals by searching for them.
 """
-import os
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from models.common import api_response
@@ -24,8 +23,6 @@ from core.observability import capture_soft_failure
 from core.search_text import typed
 
 router = APIRouter(prefix="/api/search", tags=["search"])
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 _db = db_provider.request_db
@@ -88,19 +85,13 @@ def _leads_found(current_user: dict, query: str, eff) -> list[dict]:
     """The pipeline's leads that hold the words."""
     firm_id, ql, results = current_user.get("firm_id"), query.lower(), []
     try:
-        leads: list[dict] = []
-        if _USE_MOCK or not firm_id:
-            from routers.lifecycle import _MOCK_LEADS
-            leads = [l for l in _MOCK_LEADS if l.get("firm_id") == firm_id]
-        else:
-            like = f"%{typed(query)}%"
-            lr = (scope_query_to_leads(_db().table("leads")
-                                       .select("id, company_name, contact_name, email, phone, stage, converted_client_id, assigned_to, created_by")
-                                       .eq("firm_id", firm_id), current_user)
-                  .or_(f"company_name.ilike.{like},contact_name.ilike.{like},"
-                       f"email.ilike.{like},phone.ilike.{like}")
-                  .limit(8).execute())
-            leads = lr.data or []
+        like = f"%{typed(query)}%"
+        leads = (scope_query_to_leads(_db().table("leads")
+                                      .select("id, company_name, contact_name, email, phone, stage, converted_client_id, assigned_to, created_by")
+                                      .eq("firm_id", firm_id), current_user)
+                 .or_(f"company_name.ilike.{like},contact_name.ilike.{like},"
+                      f"email.ilike.{like},phone.ilike.{like}")
+                 .limit(8).execute().data or [])
         count = 0
         for l in leads:
             if not _in_scope(eff, l.get("converted_client_id")) or not can_see_lead(current_user, l):
@@ -128,21 +119,15 @@ def _letters_found(current_user: dict, query: str, eff) -> list[dict]:
     """The engagement letters that hold the words."""
     firm_id, ql, results = current_user.get("firm_id"), query.lower(), []
     try:
-        engagements: list[dict] = []
-        if _USE_MOCK or not firm_id:
-            from routers.engagement_letters import _MOCK_ENGAGEMENTS
-            engagements = [e for e in _MOCK_ENGAGEMENTS if e.get("firm_id") == firm_id]
-        else:
-            like = f"%{typed(query)}%"
-            er = (_db().table("engagements")
-                  .select("id, title, engagement_number, recipient_name, status, client_id, lead_id")
-                  .eq("firm_id", firm_id)
-                  .or_(f"title.ilike.{like},engagement_number.ilike.{like},"
-                       f"recipient_name.ilike.{like}")
-                  .limit(8).execute())
-            engagements = er.data or []
+        like = f"%{typed(query)}%"
+        engagements = (_db().table("engagements")
+                       .select("id, title, engagement_number, recipient_name, status, client_id, lead_id")
+                       .eq("firm_id", firm_id)
+                       .or_(f"title.ilike.{like},engagement_number.ilike.{like},"
+                            f"recipient_name.ilike.{like}")
+                       .limit(8).execute().data or [])
         leads_seen = visible_lead_ids(current_user, [e.get("lead_id") for e in engagements if not e.get("client_id")],
-                                      None if _USE_MOCK else _db())
+                                      _db())
         count = 0
         for e in engagements:
             if not _in_scope(eff, e.get("client_id")):
@@ -210,7 +195,7 @@ def global_search(
             break
 
     # ── Accounts + journals (real DB only; scoped to authorized clients) ──────
-    if not _USE_MOCK and firm_id:
+    if firm_id:
         like = f"%{typed(query)}%"
         try:
             acc_q = (_db().table("chart_of_accounts")
@@ -281,7 +266,7 @@ def global_search(
     # ── Documents — firm-scoped via repo; assignment-scoped on client_id ───────
     try:
         count = 0
-        for d in client_document_store.for_clients(None if _USE_MOCK else _db(), firm_id, eff, without=get_internal_client_id(firm_id)):
+        for d in client_document_store.for_clients(_db(), firm_id, eff, without=get_internal_client_id(firm_id)):
             hay = " ".join(str(d.get(k) or "") for k in ("description", "file_name", "doc_type")).lower()
             if ql in hay:
                 results.append({

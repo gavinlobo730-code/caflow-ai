@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests import _gstr2b_replaced
+
 from tests.e2e_harness import FakeDB
 from pydantic import ValidationError
 
@@ -39,6 +41,7 @@ from services import gst_2b_reconciliation_service as recon
 from tests._route_answer import answer
 
 FIRM, OTHER_FIRM = "firm-1", "firm-2"
+ITS_MEMBERS = {FIRM: ["u-mgr"]}
 
 
 def gstin(state="29", pan="AAACX1234C", entity="1"):
@@ -150,6 +153,9 @@ class _DB:
 
     def table(self, name):
         return _Q(self, name)
+
+    def rpc(self, fn, params=None):
+        return _gstr2b_replaced.rpc(self, fn, params)
 
     def clients_written(self):
         return {c for _op, _t, c in self.writes if c}
@@ -684,7 +690,6 @@ def live(monkeypatch):
 
     def build(store, *, visible=None, can=lambda *_a, **_k: True):
         db = _DB(store)
-        monkeypatch.setattr(gw, "_USE_MOCK", False)
         monkeypatch.setattr(sc, "get_supabase", lambda: db)
         # The drop's record (POST-A-057) is written on the privileged client: a
         # store of its own here, so the reconciliation's writes stay countable.
@@ -757,15 +762,6 @@ def test_the_route_is_registered_and_needs_the_gst_compute_permission():
     assert ("POST", "/api/gst-workspace/gstr2b/bulk") in paths
     dep = inspect.signature(gw.bulk_gstr2b).parameters["current_user"].default
     assert dep.dependency.__qualname__.startswith("rbac")
-
-
-def test_mock_mode_reads_the_files_and_routes_none(monkeypatch):
-    monkeypatch.setattr(gw, "_USE_MOCK", True)
-    out = _post([_file("a.json", CLIENTS["c1"][1]),
-                 {"name": "b.json", "raw": {"x": 1}}])["data"]
-    assert [r["status"] for r in out["results"]] == ["failed", "unreadable"]
-    assert "Running without a database" in out["results"][0]["reason"]
-    assert out["needs_attention"] == 0
 
 
 # ═════════════════════════════════════════════════════════════════════════════

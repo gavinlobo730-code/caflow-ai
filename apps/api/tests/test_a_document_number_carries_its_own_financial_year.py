@@ -31,10 +31,18 @@ from pathlib import Path
 
 import pytest
 
+ITS_ROWS = {"clients": [{"id": "client-1", "firm_id": "firm-1"}], "customers": [{"id": "cust-1", "firm_id": "firm-1", "client_id": "client-1", "name": "A"}]}
 API_ROOT = Path(__file__).resolve().parents[1]
 
 
 # ── the behaviour ────────────────────────────────────────────────────────────
+
+def _books():
+    from tests import stores
+    from tests.e2e_harness import seed_standard_coa
+    seed_standard_coa(stores.CURRENT, "firm-1", "client-1")
+    return stores.CURRENT
+
 
 def test_a_march_receipt_is_numbered_into_the_year_it_belongs_to():
     """The finding's own probe. It returned RCPT-2627-0001 for a 31 March
@@ -46,7 +54,7 @@ def test_a_march_receipt_is_numbered_into_the_year_it_belongs_to():
         {"client_id": "client-1", "customer_id": "cust-1",
          "receipt_date": "2026-03-31", "amount_paise": 100000,
          "payment_mode": "bank", "allocations": []},
-        {"id": "u1", "firm_id": "firm-1", "role": "Partner"}, None)
+        {"id": "u1", "firm_id": "firm-1", "role": "Partner"}, _books())
     assert r["receipt_no"].startswith("RCPT-2526-"), (
         f"{r['receipt_no']} for a receipt dated {r['receipt_date']} — a March "
         f"document numbered into next year's series")
@@ -62,7 +70,7 @@ def test_the_first_of_april_is_the_new_year():
         {"client_id": "client-1", "customer_id": "cust-1",
          "receipt_date": "2026-04-01", "amount_paise": 100000,
          "payment_mode": "bank", "allocations": []},
-        {"id": "u1", "firm_id": "firm-1", "role": "Partner"}, None)
+        {"id": "u1", "firm_id": "firm-1", "role": "Partner"}, _books())
     assert r["receipt_no"].startswith("RCPT-2627-"), r["receipt_no"]
 
 
@@ -178,7 +186,6 @@ def test_the_six_numbering_modules_number_from_the_document():
     MODULES = {
         "services/receipt_service.py":            "RCPT",
         "services/purchase_payment_service.py":   "VPMT",
-        "routers/purchase_payments.py":           "VPMT",
         "routers/credit_notes.py":                "CN",
         "routers/debit_notes.py":                 "DN",
         "routers/sales_debit_notes.py":           "SDN",

@@ -25,6 +25,7 @@ from domain.reporting.schedule_iii import (
     round_section,
     round_to_unit,
 )
+from tests.test_year_end_financial_service import CLIENT, FIRM, StubSupabase, _MAPPINGS, _MULTI_YEAR
 
 CRORE = 1_00_00_000_00      # one crore rupees, in paise
 LAKH = 1_00_000_00          # one lakh rupees, in paise
@@ -193,8 +194,8 @@ def test_the_apportionment_is_deterministic():
 # separately that both shapes still render.
 
 def _statements():
-    import services.year_end_financial_service as yefs
-    return yefs._mock_statements("C1", "F1", "2024-04-01", "2025-03-31")
+    from services.year_end_financial_service import generate_financial_statements
+    return generate_financial_statements(StubSupabase(_MULTI_YEAR, _MAPPINGS), CLIENT, FIRM, fy_start="2024-04-01", fy_end="2025-03-31")
 
 
 def _render(statements: dict) -> bytes:

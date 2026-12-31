@@ -23,6 +23,7 @@ WHAT IS HELD
 from __future__ import annotations
 
 import inspect
+import functools
 import typing
 
 import pytest
@@ -37,9 +38,13 @@ from models import fy as fy_module
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
 HEADERS = {"X-User-Role": "partner", "X-Firm-Id": "firm-001", "X-User-Id": "user-001"}
+#: The client every path and query below names, so that what is refused is the missing year and not the client.
+ITS_CLIENTS = {"firm-001": ["x"]}
+
 client = TestClient(app, raise_server_exceptions=False)
 
 
+@functools.lru_cache(maxsize=None)          # the framework builds every route anew each time it is asked
 def _routes() -> list[APIRoute]:
     return [r for r in app.routes if isinstance(r, APIRoute)]
 

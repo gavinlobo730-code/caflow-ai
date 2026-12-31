@@ -17,7 +17,9 @@ from fastapi.testclient import TestClient
 from core.auth import get_current_user
 from domain.tds import no_deduction_declaration as rules
 from routers import tds_workspace as TW
-from services import no_deduction_declaration_service as svc
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 SOURCES = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 
@@ -134,7 +136,7 @@ def test_sixty_or_more_is_outside_the_test():
 
 @pytest.fixture()
 def client():
-    svc.MOCK.clear()
+    stores.NO_DEDUCTION_DECLARATIONS.clear()
     app = FastAPI()
     app.include_router(TW.router)
     app.dependency_overrides[get_current_user] = lambda: {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p@f1.test",

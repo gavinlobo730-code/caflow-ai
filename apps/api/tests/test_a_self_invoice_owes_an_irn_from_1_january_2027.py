@@ -200,7 +200,7 @@ def route(monkeypatch):
     monkeypatch.setattr(rcm_document_service, "self_invoice_for_irn", lambda db, **kw: state["doc"])
     monkeypatch.setattr(einvoice_service, "live_einvoice_for_self_invoice", lambda firm, doc: state["live"])
     monkeypatch.setattr(einvoice_service, "create_einvoice_record", lambda **kw: made.append(kw) or {"id": "R-1", **kw})
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: None)
+    monkeypatch.setattr("services.named_row_ownership.rcm_document_is_the_clients", lambda *a, **k: None, raising=False)
     return state, made
 
 

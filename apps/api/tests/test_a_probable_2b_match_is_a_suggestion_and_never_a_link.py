@@ -27,6 +27,8 @@ import inspect
 
 import pytest
 
+from tests import _gstr2b_replaced
+
 from domain.gst import itc_matching, itc_probable, rule_36_4
 from domain.gst.itc_matching import BookBill, PortalDocument, reconcile
 from domain.gst.itc_probable import (
@@ -332,6 +334,9 @@ class _DB:
 
     def table(self, name):
         return _Q(self, name)
+
+    def rpc(self, fn, params=None):
+        return _gstr2b_replaced.rpc(self, fn, params)
 
 
 def _file(inum="INV-0042", ctin=SUPPLIER, dt="24-04-2025"):

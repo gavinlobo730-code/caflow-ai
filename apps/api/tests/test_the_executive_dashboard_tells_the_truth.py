@@ -32,6 +32,7 @@ from domain.ai import narration
 from domain.billing import collection_days as cd
 from domain.practice import executive_dashboard as ed
 from tests.health_double import StoredScoresFrom
+from tests import stores
 
 FIRM = "f1"
 TODAY = date(2026, 10, 1)
@@ -115,6 +116,12 @@ def _dash(svc, scope=None):
     return asyncio.run(svc.get_executive_dashboard(FIRM, allowed_client_ids=scope))
 
 
+def _the_practice():
+    """The practice's own books: the internal client its fees are billed from."""
+    stores.CURRENT.seed("firms", {"id": FIRM, "internal_client_id": "int"})
+    stores.CURRENT.seed("clients", {"id": "int", "firm_id": FIRM, "client_name": "The practice", "is_internal": True, "is_active": True, "deleted_at": None})
+
+
 def _fee_ledger(monkeypatch):
     """A fee ledger with known answers.
 
@@ -125,24 +132,24 @@ def _fee_ledger(monkeypatch):
     Receipt R2 settles all of C, thirty days after C was billed.
     Weighted: (40,000 x 10 + 2,00,000 x 30) / 2,40,000 paise = 26.67 -> 27 days.
     """
-    import routers.sales_invoices as si
-    import services.receipt_service as rs
+
+    _the_practice()
 
     def inv(i, total, paid, status, day):
         return {"id": i, "firm_id": FIRM, "client_id": "int", "status": status,
                 "total_paise": total, "paid_paise": paid, "debit_note_paise": 0,
                 "credited_paise": 0, "invoice_date": day, "due_date": day,
                 "credit_days": 30}
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES", [
+    stores.CLIENT_SALES_INVOICES.hold([
         inv("A", 100_000, 40_000, "partially_paid", "2026-09-01"),
         inv("B", 50_000, 0, "issued", "2026-09-01"),
         inv("C", 200_000, 200_000, "paid", "2026-08-01"),
     ])
-    monkeypatch.setattr(rs, "MOCK_RECEIPTS", [
+    stores.RECEIPTS.hold([
         {"id": "R1", "firm_id": FIRM, "client_id": "int", "receipt_date": "2026-09-11"},
         {"id": "R2", "firm_id": FIRM, "client_id": "int", "receipt_date": "2026-08-31"},
     ])
-    monkeypatch.setattr(rs, "MOCK_RECEIPT_ALLOCATIONS", [
+    stores.RECEIPT_ALLOCATIONS.hold([
         {"receipt_id": "R1", "sales_invoice_id": "A", "allocated_paise": 40_000},
         {"receipt_id": "R2", "sales_invoice_id": "C", "allocated_paise": 200_000},
     ])
@@ -173,14 +180,13 @@ def test_the_receivable_is_the_collections_screens_own_figure(monkeypatch):
 
 
 def test_a_firm_that_has_collected_nothing_has_no_collection_days_not_zero(monkeypatch):
-    import routers.sales_invoices as si
-    import services.receipt_service as rs
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES", [{
+    _the_practice()
+    stores.CLIENT_SALES_INVOICES.hold([{
         "id": "A", "firm_id": FIRM, "client_id": "int", "status": "issued",
         "total_paise": 10_000, "paid_paise": 0, "debit_note_paise": 0,
         "credited_paise": 0, "invoice_date": "2026-09-01", "due_date": "2026-10-01"}])
-    monkeypatch.setattr(rs, "MOCK_RECEIPTS", [])
-    monkeypatch.setattr(rs, "MOCK_RECEIPT_ALLOCATIONS", [])
+    stores.RECEIPTS.hold([])
+    stores.RECEIPT_ALLOCATIONS.hold([])
     svc, _ = _world(monkeypatch)
     rev = _dash(svc)["revenue_insights"]
     assert rev["outstanding_invoices"] == 1
@@ -413,17 +419,13 @@ def test_a_plain_sentence_is_cached_briefly_so_the_model_is_retried(monkeypatch)
     assert expires - datetime.now(timezone.utc) < timedelta(minutes=10)
 
 
-def test_the_mock_mode_canned_paragraph_is_never_stored_as_the_summary(monkeypatch):
-    """No key in mock mode: `_call_groq` used to answer with a canned paragraph
-    chosen by keyword, which the dashboard then stored under the model's name."""
+def test_with_no_key_the_copilot_refuses_and_writes_no_paragraph_of_its_own(monkeypatch):
+    """`_call_groq` used to answer with a canned paragraph chosen by keyword, which the dashboard then stored under the model's name."""
     svc = mod.ai_copilot_service
     monkeypatch.setattr(mod, "_GROQ_API_KEY", "")
-    monkeypatch.setattr(mod, "_USE_MOCK", True)
     from fastapi import HTTPException
     with pytest.raises(HTTPException):
-        asyncio.run(svc._call_groq([{"role": "user", "content": "gst"}], canned_ok=False))
-    text, tokens = asyncio.run(svc._call_groq([{"role": "user", "content": "gst"}]))
-    assert tokens == 0 and text, "the default is unchanged for the callers that want it"
+        asyncio.run(svc._call_groq([{"role": "user", "content": "gst"}]))
 
 
 # ── the cache ────────────────────────────────────────────────────────────────

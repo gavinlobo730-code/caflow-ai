@@ -29,6 +29,8 @@ from tests._route_answer import from_response
 
 client = TestClient(app, raise_server_exceptions=False)
 FIRM, CLIENT, FILING = "firm-1", "client-1", "filing-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["Reviewer-1"]}
 
 
 def _h(role: str = "Partner") -> dict:
@@ -42,7 +44,7 @@ def _filing(form: str = "ITR-3", **kw) -> dict:
 
 @pytest.fixture
 def books(monkeypatch):
-    """A filing the caller may open, books that balance, and no database: the whole path runs and nothing reaches Postgres."""
+    """A filing the caller may open, books that balance, and no asset register: the whole path runs and nothing reaches Postgres."""
     seen = {"firm": []}
 
     def get_filing(firm_id, filing_id):
@@ -53,7 +55,6 @@ def books(monkeypatch):
     monkeypatch.setattr("services.year_end_financial_service.generate_financial_statements",
                         lambda db, client_id, firm_id, fy_start, fy_end, rounding_unit=None, with_accounts=False: {
                             **balanced_statements(), "fy_start": fy_start, "fy_end": fy_end, "client_id": client_id})
-    monkeypatch.setattr(iw.db_provider, "service_db_or_none", lambda: None)
     return seen
 
 
@@ -77,8 +78,8 @@ def test_a_partner_gets_part_a_for_the_filings_own_form_and_year(books):
     assert sheet["mapping_confirmed"] is (sheet["assessment_year"] == "2026-27")
     assert sheet["tie_out"]["ok"] is True and sheet["tie_out"]["difference_paise"] == 0
     assert sheet["balance_sheet"]["layout"] == "funds_sourced_and_applied"
-    # No database is configured, so no blocks and no register: said, not filled.
-    assert sheet["depreciation"]["rows"] == [] and any("register was not read" in g for g in sheet["gaps"])
+    # The client has no asset on the register, so there is no block to lay out.
+    assert sheet["depreciation"]["rows"] == []
 
 
 @pytest.mark.usefixtures("dev_header_auth")
@@ -145,7 +146,6 @@ def test_the_route_asks_the_prepare_tier_at_the_door():
 def as_a_scoped_executive(monkeypatch):
     """A member assigned to ONE client (not the filing's) of a firm that has the filing: the scope is real, not the mock's open door."""
     from core import authz
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "_client_belongs_to_firm", lambda client_id, firm_id: True)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda user: {"C-MINE"})
     monkeypatch.setattr(authz, "read_only_client_ids", lambda user: {"C-MINE"})     # and may only read it: the sheet is a look

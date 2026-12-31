@@ -215,7 +215,6 @@ def repo(monkeypatch):
 
     read = _Both()
     read.store = write.store
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", False)
     monkeypatch.setattr(repo_mod, "_get_db", lambda: read)
     monkeypatch.setattr(repo_mod, "_write_db", lambda: write)
     return AICopilotRepository(), write
@@ -254,7 +253,6 @@ def test_another_member_does_not_find_the_conversation(repo):
 
 
 def test_the_mock_branch_agrees_about_the_owner(monkeypatch):
-    monkeypatch.setattr(repo_mod, "_USE_MOCK", True)
     r = AICopilotRepository()
     conv = r.create_conversation("F-MOCK", "OWNER", {})
     assert r.get_conversation("F-MOCK", conv["id"], user_id="SOMEONE-ELSE") is None
@@ -336,7 +334,6 @@ def memory(monkeypatch):
 
     read = _ReadOnly()
     read.store = write.store
-    monkeypatch.setattr(mem_mod, "_USE_MOCK", False)
     monkeypatch.setattr(mem_mod, "_get_db", lambda: read)
     monkeypatch.setattr(mem_mod, "_write_db", lambda: write)
     return mem_mod.MemoryRepository(), write
@@ -385,7 +382,6 @@ def insights(monkeypatch):
     write = _WriteDB()
     read = _ReadOnlyDB()
     read.store = write.store
-    monkeypatch.setattr(ins_mod, "_USE_MOCK", False)
     monkeypatch.setattr(ins_mod, "_get_db", lambda: read)
     monkeypatch.setattr(ins_mod, "_write_db", lambda: write)
     return ins_mod.AIInsightsRepository(), write

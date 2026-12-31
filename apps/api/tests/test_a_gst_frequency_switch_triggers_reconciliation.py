@@ -17,14 +17,16 @@ from unittest.mock import patch
 
 import routers.clients as clients_router
 from models.client import ClientUpdate
+from tests import stores
 
 FIRM = "firm-apex"
 CLIENT_ID = "client-apex"
+ITS_CLIENTS = {FIRM: [CLIENT_ID]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f", "role": "Partner"}
 
 
 def _client(freq="monthly"):
-    return {"id": CLIENT_ID, "firm_id": FIRM, "client_name": "Apex Trading Solutions",
+    return {"id": CLIENT_ID, "firm_id": FIRM, "client_name": "Apex Trading Solutions", "entity_type": "Private Limited",
             "status": "active", "pan": "AAAAA1111A", "gst_filing_frequency": freq}
 
 
@@ -111,7 +113,6 @@ def test_end_to_end_the_router_actually_fixes_the_calendar(monkeypatch):
     router entry point a CA's own frequency change actually hits, reproducing
     the Apex sequence: obligations generated at the old frequency, then the
     PATCH that switches it."""
-    from mock_data import MOCK_COMPLIANCE_RECORDS, MOCK_CLIENTS, CLIENT_INDEX
     from repositories.client_repository import client_repo
     from repositories.compliance_records_repository import compliance_records_repo
     import services.compliance_obligation_service as ob
@@ -121,11 +122,11 @@ def test_end_to_end_the_router_actually_fixes_the_calendar(monkeypatch):
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
 
-    clients_snapshot = list(MOCK_CLIENTS)
-    MOCK_COMPLIANCE_RECORDS.clear()
+    clients_snapshot = list(stores.CLIENTS_ROWS)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     try:
         client_repo.create({
-            "id": CLIENT_ID, "firm_id": FIRM, "client_name": "Apex Trading Solutions",
+            "id": CLIENT_ID, "firm_id": FIRM, "client_name": "Apex Trading Solutions", "entity_type": "Private Limited",
             "gstin": "27AAPFU0939F1ZV", "gst_filing_frequency": "monthly",
         })
         first = ob.generate_default_for_client(FIRM, CLIENT_ID, ob._current_fy())
@@ -147,7 +148,7 @@ def test_end_to_end_the_router_actually_fixes_the_calendar(monkeypatch):
         assert len(gstr1) == 4
         assert all(r["due_date"][8:10] == "13" for r in gstr1)
     finally:
-        MOCK_COMPLIANCE_RECORDS.clear()
-        MOCK_CLIENTS[:] = clients_snapshot
-        CLIENT_INDEX.clear()
-        CLIENT_INDEX.update({c["id"]: c for c in MOCK_CLIENTS})
+        stores.COMPLIANCE_RECORDS_ROWS.clear()
+        stores.CLIENTS_ROWS[:] = clients_snapshot
+        stores.CLIENTS.clear()
+        stores.CLIENTS.update({c["id"]: c for c in stores.CLIENTS_ROWS})

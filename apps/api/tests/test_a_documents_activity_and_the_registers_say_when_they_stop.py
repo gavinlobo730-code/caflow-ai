@@ -23,6 +23,7 @@ import routers.relationships as rel
 import routers.timeline as tl
 from core import list_window
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, OTHER_FIRM = "F1", "F2"
 CLIENT = "C1"
@@ -41,7 +42,6 @@ def timeline(monkeypatch):
     db = FakeDB()
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     monkeypatch.setattr("core.authz.assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(tl, "_USE_MOCK", False)
     return db
 
 
@@ -117,15 +117,13 @@ def test_the_next_window_starts_where_the_last_stopped(timeline):
 
 
 def test_the_in_memory_path_filters_and_windows_the_same_way(monkeypatch):
-    import services.timeline_service as ts
     events = []
     for i in range(5):
         events.append({"id": f"a{i}", "client_id": CLIENT, "firm_id": FIRM, "entity_type": "sales_invoice",
                        "entity_id": DOC, "created_at": _ts(i), "title": f"a{i}"})
     events.append({"id": "b", "client_id": CLIENT, "firm_id": FIRM, "entity_type": "sales_invoice",
                    "entity_id": OTHER_DOC, "created_at": _ts(9), "title": "b"})
-    monkeypatch.setattr(ts, "MOCK_TIMELINE_EVENTS", events, raising=False)
-    monkeypatch.setattr(tl, "_USE_MOCK", True)
+    stores.CLIENT_TIMELINE_EVENTS.hold(events)
     monkeypatch.setattr("core.authz.assert_client_access", lambda *a, **k: None)
     out = _call(entity_type="sales_invoice", entity_id=UUID(DOC), limit=3)
     assert [e["id"] for e in out["events"]] == ["a4", "a3", "a2"] and out["has_more"] is True
@@ -149,10 +147,9 @@ def test_the_timeline_limit_is_bounded_and_the_record_id_must_be_a_uuid():
 
 @pytest.fixture
 def entities(monkeypatch):
-    monkeypatch.setattr(rel, "_db", lambda: None)
-    rel._MOCK_ENTITIES.clear()
-    yield rel._MOCK_ENTITIES
-    rel._MOCK_ENTITIES.clear()
+    stores.ENTITIES.clear()
+    yield stores.ENTITIES
+    stores.ENTITIES.clear()
 
 
 def _entity(i, firm=FIRM):
@@ -184,9 +181,8 @@ def test_the_register_ceiling_is_its_own_and_served(entities):
 # ── the pipeline's leads ──────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_the_pipeline_says_when_more_leads_exist_than_the_window(monkeypatch):
-    monkeypatch.setattr(lc, "_db", lambda: None)
     leads = [{"id": f"L{i:03d}", "firm_id": FIRM, "stage": "Lead", "is_converted": False} for i in range(12)]
-    monkeypatch.setattr(lc, "_MOCK_LEADS", leads)
+    stores.LEADS.hold(leads)
     out = lc.list_leads(stage=None, assigned_to=None, limit=10, offset=0, current_user=USER)["data"]
     assert out["has_more"] is True and out["returned"] == len(out["leads"]) == 10
     assert out["max_limit"] == lc.LEAD_LIST_MAX

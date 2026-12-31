@@ -97,7 +97,7 @@ def test_a_caller_without_billing_read_is_given_the_score_and_no_figures(stubbed
 def test_the_withheld_recommendation_names_no_amount(stubbed, monkeypatch):
     stubbed(_invoices("Overdue", "Overdue", "Overdue"))
     monkeypatch.setattr(svc, "compute_compliance_risk", lambda *a, **k: {"clients": []})
-    monkeypatch.setattr(svc, "compute_journal_suggestions", lambda *a, **k: {"suggestions": [], "month": "2026-10"})
+    monkeypatch.setattr(svc, "recurring_journals_due", lambda *a, **k: {"count": 0, "clients": 0, "month": "2026-10"})
     shown = svc.compute_recommendations(FIRM, include_fee_figures=True)["recommendations"]
     hidden = svc.compute_recommendations(FIRM, include_fee_figures=False)["recommendations"]
     client_recs = [r for r in hidden if r["category"] == "client"]

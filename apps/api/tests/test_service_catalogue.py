@@ -27,15 +27,16 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 import pytest
 
-from routers.service_catalogue import router as sc_router, _rank_services, MOCK_SERVICES
-from routers.firm_hsn_library import MOCK_LIBRARY
-from routers.sales_invoices import MOCK_SALES_INVOICE_LINES, MOCK_SALES_INVOICES
+from routers.service_catalogue import router as sc_router, _rank_services
 from core.auth import get_current_user
 from tests._route_answer import from_response
+from tests import stores
 
 USER = {"id": "u-1", "firm_id": "firm-sc-1", "role": "Partner"}
 CLIENT_A = "client-a-1"
 CLIENT_B = "client-b-1"
+ITS_CLIENTS = {"firm-sc-1": [CLIENT_A, CLIENT_B]}
+ITS_ROWS = {"service_catalogue": [{"id": "f090a13f-dbeb-4ec0-94bb-72438912312f", "firm_id": "firm-sc-1", "client_id": CLIENT_A}, {"id": "352a50cb-18eb-4012-82b7-c2ab89a7f6d4", "firm_id": "firm-sc-1", "client_id": CLIENT_A}]}
 
 
 @pytest.fixture
@@ -48,15 +49,15 @@ def client():
 
 @pytest.fixture(autouse=True)
 def clear_store():
-    MOCK_SERVICES.clear()
-    MOCK_LIBRARY.clear()
-    MOCK_SALES_INVOICE_LINES.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.SERVICE_CATALOGUE.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
+    stores.CLIENT_SALES_INVOICE_LINES.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
     yield
-    MOCK_SERVICES.clear()
-    MOCK_LIBRARY.clear()
-    MOCK_SALES_INVOICE_LINES.clear()
-    MOCK_SALES_INVOICES.clear()
+    stores.SERVICE_CATALOGUE.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
+    stores.CLIENT_SALES_INVOICE_LINES.clear()
+    stores.CLIENT_SALES_INVOICES.clear()
 
 
 def _link_to_invoice_line(service_id: str, invoice_id: str = "inv-1", status: str = "issued"):
@@ -65,8 +66,8 @@ def _link_to_invoice_line(service_id: str, invoice_id: str = "inv-1", status: st
     (migration 184), without going through the full invoice-creation flow.
     Seeds a matching invoice header too (field name and status both matter
     now — the delete guard only counts a non-draft/cancelled document)."""
-    MOCK_SALES_INVOICES.append({"id": invoice_id, "status": status})
-    MOCK_SALES_INVOICE_LINES.append({
+    stores.CLIENT_SALES_INVOICES.append({"id": invoice_id, "firm_id": "firm-sc-1", "client_id": CLIENT_A, "status": status})
+    stores.CLIENT_SALES_INVOICE_LINES.append({
         "id": "line-1", "sales_invoice_id": invoice_id, "service_catalogue_id": service_id,
         "description": "linked line", "hsn_sac": "", "quantity": 1, "rate_paise": 100,
     })
@@ -77,7 +78,7 @@ def _seed_hsn(hsn_code: str, hsn_type: str = "services", firm_id: str = USER["fi
     legally reference `hsn_code` (Decision C: HSN/SAC only from the firm's
     own library — the library stays firm-wide even though Products/Services
     are client-owned)."""
-    MOCK_LIBRARY.append({
+    stores.FIRM_HSN_LIBRARY.append({
         "id": f"lib-{hsn_code}", "firm_id": firm_id, "hsn_code": hsn_code,
         "description": "seeded for test", "hsn_type": hsn_type,
         "gst_rate_pct": 18.0, "is_active": True, "source": "manual",
@@ -392,7 +393,7 @@ def test_hsn_in_library_is_accepted(client):
 
 def test_retired_library_code_is_rejected_on_new_create(client):
     _seed_hsn("998231")
-    MOCK_LIBRARY[0]["is_active"] = False
+    stores.FIRM_HSN_LIBRARY[0]["is_active"] = False
     r = client.post("/api/service-catalogue/", json={
         "client_id": CLIENT_A, "name": "GST Return Filing", "hsn_sac": "998231",
         "gst_rate_bps": 1800, "default_rate_paise": 500000,

@@ -289,7 +289,6 @@ def test_rent_under_one_clause_reads_as_before():
 
 def test_a_typed_deduction_divides_the_payees_earlier_rows_by_clause(monkeypatch):
     import routers.tds_workspace as mod
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     db = FakeDB()
     db.seed("tds_deductions", {"id": "t1", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": None, "deductee_pan": PAN,
                                "section": TECHNICAL, "transaction_date": "2026-06-10", "payment_amount_paise": 40_000_00,

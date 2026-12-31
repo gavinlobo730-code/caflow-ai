@@ -38,7 +38,7 @@ LINK_SECONDS = 600
 #: A job still running this long after it started belonged to a server that went away.
 ABANDONED_AFTER = timedelta(hours=2)
 
-_prod_db = db_provider.service_db_or_none
+_prod_db = db_provider.service_db
 
 
 def _now() -> datetime:

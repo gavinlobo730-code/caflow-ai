@@ -27,6 +27,7 @@ import pytest
 from domain import memory_pipeline as memory
 from repositories import memory_repository as repo_mod
 from tests.health_double import StoredScoresFrom
+from tests import stores
 
 FIRM = "f1"   # the firm the stored-scores double answers for
 CLIENTS = [{"id": "c1", "client_name": "One", "status": "active"}, {"id": "c2", "client_name": "Two", "status": "active"}]
@@ -91,25 +92,25 @@ def test_the_portfolio_figure_is_still_the_mean_of_the_scores_that_exist_and_non
 
 def test_a_row_that_carries_the_old_defaults_is_cleared_by_the_next_run(monkeypatch):
     """The real in-memory repository: a profile created the old way, then computed."""
-    monkeypatch.setattr(repo_mod, "MOCK_FIRM_PROFILES", [])
+    stores.FIRM_PROFILES.hold([])
     monkeypatch.setattr(memory, "_get_client_repo", lambda: _Clients(CLIENTS))
     monkeypatch.setattr(memory, "_get_health_repo", lambda: StoredScoresFrom([{"id": "c1", "health_score": 30}]))
     old = {"id": "x", "firm_id": FIRM, "portfolio_compliance_score": 75, "common_risk_categories": ["gst_delay", "document_missing"],
            "portfolio_health_trend": "declining", "billing_recovery_rate": 85, "team_utilisation_trend": "stable",
            "revenue_growth_trend": "stable", "avg_revenue_per_client_paise": 0, "common_bottleneck_types": []}
-    repo_mod.MOCK_FIRM_PROFILES.append(old)
+    stores.FIRM_PROFILES.append(old)
     row = memory.memory_pipeline.compute_firm_profile(FIRM)
     assert row["portfolio_compliance_score"] == 30.0
     for key in NOT_COMPUTED:
         assert row[key] is None, f"{key} still holds {row[key]!r}"
-    stored = repo_mod.MOCK_FIRM_PROFILES
+    stored = stores.FIRM_PROFILES
     assert len(stored) == 1 and stored[0]["firm_id"] == FIRM, "the old row was updated and not joined by a second"
     assert stored[0]["portfolio_compliance_score"] == 30.0 and all(stored[0][key] is None for key in NOT_COMPUTED), (
         "the stored row, and not only the one returned, is cleared")
 
 
 def test_a_new_row_starts_with_nothing_for_them_in_memory(monkeypatch):
-    monkeypatch.setattr(repo_mod, "MOCK_FIRM_PROFILES", [])
+    stores.FIRM_PROFILES.hold([])
     row = repo_mod.memory_repo.upsert_firm_profile("firm-new-b90", {})
     for key in (*NOT_COMPUTED, "portfolio_compliance_score"):
         assert row[key] is None, f"{key} starts as {row[key]!r}"
@@ -121,10 +122,10 @@ def _dict_literals_in(func) -> list[dict]:
             for n in ast.walk(tree) if isinstance(n, ast.Dict)]
 
 
-def test_a_new_row_in_the_database_branch_starts_with_nothing_for_them_too():
-    """Both branches of `upsert_firm_profile` build a record; each must start the figures as `None`, not as a number or a list."""
+def test_a_new_row_starts_with_nothing_for_them_too():
+    """`upsert_firm_profile` builds the record and starts the figures as `None`, not as a number or a list."""
     records = [d for d in _dict_literals_in(repo_mod.MemoryRepository.upsert_firm_profile) if "firm_id" in d and "is_current" in d]
-    assert len(records) == 2, "the in-memory branch and the database branch each build a new record"
+    assert len(records) == 1, "one place builds a new record"
     for record in records:
         for key in (*NOT_COMPUTED, "portfolio_compliance_score"):
             node = record[key]

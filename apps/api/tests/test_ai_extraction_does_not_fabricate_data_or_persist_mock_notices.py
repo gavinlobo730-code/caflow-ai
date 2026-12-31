@@ -23,8 +23,10 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from tests._route_answer import from_response
+from tests import stores
 
 FIRM_A = "firm-aaa"
+ITS_CLIENTS = {FIRM_A: ["c-001"]}
 PARTNER_A = {"id": "u-a", "auth_user_id": "u-a", "firm_id": FIRM_A, "role": "Partner", "email": "a@f"}
 def _text_pdf() -> bytes:
     """A real PDF WITH a text layer — what a digitally generated invoice is.
@@ -95,7 +97,7 @@ class TestInvoiceExtractionV1:
         assert r.status_code == 503
         body = from_response(r)
         assert body["success"] is False
-        assert body["data"] is None
+        assert list(body["data"] or {}) in ([], ["document_url"]), "the file may be kept; nothing was read off it"
         assert "not configured" in body["error"]
         # Never leak which AI provider/env var backs this feature — an
         # internal implementation detail, and not actionable for the CA
@@ -116,7 +118,7 @@ class TestInvoiceExtractionV1:
         assert r.status_code == 502
         body = from_response(r)
         assert body["success"] is False
-        assert body["data"] is None
+        assert list(body["data"] or {}) in ([], ["document_url"]), "the file may be kept; nothing was read off it"
         assert "Sample Vendor" not in str(body)
         assert "_is_mock" not in str(body)
 
@@ -261,7 +263,7 @@ class TestInvoiceExtractionV1:
 
 class TestNoticeExtractionV2:
     def _reset(self, mod):
-        mod._MOCK_NOTICES.clear()
+        stores.GOVERNMENT_NOTICES.clear()
 
     def test_successful_extraction_persists_the_notice_for_review_and_no_task(self, monkeypatch):
         """The notice is STAGED (ai-16): the row exists, awaiting a CA, and no task
@@ -289,8 +291,8 @@ class TestNoticeExtractionV2:
         assert body["success"] is True
         assert body["data"]["reference_no"] == "REAL-REF-42"
         assert body["data"]["ca_approved"] is False
-        assert len(mod._MOCK_NOTICES) == 1
-        stored = list(mod._MOCK_NOTICES.values())[0]
+        assert len(stores.GOVERNMENT_NOTICES) == 1
+        stored = list(stores.GOVERNMENT_NOTICES.values())[0]
         assert stored["reference_no"] == "REAL-REF-42"
         assert stored["task_id"] is None
         assert stored["firm_id"] == FIRM_A
@@ -307,11 +309,11 @@ class TestNoticeExtractionV2:
         assert r.status_code == 503
         body = from_response(r)
         assert body["success"] is False
-        assert body["data"] is None
+        assert list(body["data"] or {}) in ([], ["document_url"]), "the file may be kept; nothing was read off it"
         assert "not configured" in body["error"]
         assert "GROQ" not in body["error"]
         # Nothing must be persisted for a failed/unavailable extraction.
-        assert mod._MOCK_NOTICES == {}
+        assert stores.GOVERNMENT_NOTICES == {}
         assert "REF-MOCK-001" not in str(body)
 
     def test_groq_failure_persists_nothing(self, monkeypatch):
@@ -327,8 +329,8 @@ class TestNoticeExtractionV2:
         assert r.status_code == 502
         body = from_response(r)
         assert body["success"] is False
-        assert body["data"] is None
-        assert mod._MOCK_NOTICES == {}
+        assert list(body["data"] or {}) in ([], ["document_url"]), "the file may be kept; nothing was read off it"
+        assert stores.GOVERNMENT_NOTICES == {}
         assert "REF-MOCK-001" not in str(body)
 
     def test_mock_extract_helper_removed(self):
@@ -365,7 +367,6 @@ class TestCreateTaskForNoticeSchema:
                 assert name == "tasks"
                 return _FakeTable()
 
-        monkeypatch.setattr(mod, "_USE_MOCK", False)
         notice = {
             "notice_type": "gst_scrutiny", "authority": "GSTN",
             "reference_no": "REF-1", "response_due_date": "2026-08-01",

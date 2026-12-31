@@ -246,7 +246,7 @@ def by_precedence(rules: list[dict]) -> list[dict]:
 
     Sorted HERE as well as in the three queries that fetch rules, because the
     ordering is a property of the rules and not of one SQL statement: a caller
-    that assembles a list itself (mock mode, a test double, a future in-memory
+    that assembles a list itself (a test double, a future in-memory
     path) gets the same answer.
     """
     return sorted(

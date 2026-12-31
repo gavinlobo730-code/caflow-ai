@@ -45,10 +45,8 @@ WHAT IT DOES DO THAT THE SCREEN COULD NOT
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Optional
-from uuid import uuid4
 
 from domain.income_tax.ais import (
     TRANSACTION_TYPES,
@@ -62,14 +60,6 @@ from core import db_provider
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.ais")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# Mock-mode stores. Same shape as the tables migration 352 creates, so the
-# service body below is one code path with two backends rather than two
-# implementations of the feature.
-_MOCK_UPLOADS: dict[str, dict] = {}
-_MOCK_RECORDS: dict[str, dict] = {}
-_MOCK_RECONS: dict[str, dict] = {}
 
 STATUSES = ("not_reviewed", "matched", "amount_mismatch", "not_in_books",
             "explained")
@@ -508,10 +498,6 @@ def _insert_upload(row: dict) -> str:
     invisible to both, which is how a column the schema does not have reaches
     production. Same convention as ageing_schedule_service._write.
     """
-    if _USE_MOCK:
-        row = {"id": str(uuid4()), "created_at": _now(), **row}
-        _MOCK_UPLOADS[row["id"]] = row
-        return row["id"]
     res = privileged_for(_supabase()).table("ais_uploads").insert({
         "firm_id": row["firm_id"],
         "client_id": row["client_id"],
@@ -530,12 +516,6 @@ def _insert_upload(row: dict) -> str:
 
 
 def _find_upload_by_hash(firm_id, client_id, ay, digest) -> Optional[dict]:
-    if _USE_MOCK:
-        for u in _MOCK_UPLOADS.values():
-            if (u["firm_id"] == firm_id and u["client_id"] == client_id
-                    and u["assessment_year"] == ay and u.get("file_hash") == digest):
-                return u
-        return None
     res = (_supabase().table("ais_uploads")
            .select("*")
            .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -545,19 +525,12 @@ def _find_upload_by_hash(firm_id, client_id, ay, digest) -> Optional[dict]:
 
 
 def _get_upload(firm_id: str, upload_id: str) -> Optional[dict]:
-    if _USE_MOCK:
-        u = _MOCK_UPLOADS.get(upload_id)
-        return u if u and u["firm_id"] == firm_id else None
     res = (_supabase().table("ais_uploads").select("*")
            .eq("id", upload_id).eq("firm_id", firm_id).limit(1).execute())
     return (res.data or [None])[0]
 
 
 def _uploads_for(firm_id, client_id, ay) -> list[dict]:
-    if _USE_MOCK:
-        return [dict(u) for u in _MOCK_UPLOADS.values()
-                if u["firm_id"] == firm_id and u["client_id"] == client_id
-                and (ay is None or u["assessment_year"] == ay)]
     q = (_supabase().table("ais_uploads").select("*")
          .eq("firm_id", firm_id).eq("client_id", client_id))
     if ay:
@@ -568,13 +541,6 @@ def _uploads_for(firm_id, client_id, ay) -> list[dict]:
 def _insert_records(rows: list[dict]) -> list[dict]:
     if not rows:
         return []
-    if _USE_MOCK:
-        saved = []
-        for r in rows:
-            r = {"id": str(uuid4()), "created_at": _now(), **r}
-            _MOCK_RECORDS[r["id"]] = r
-            saved.append(r)
-        return saved
     return privileged_for(_supabase()).table("ais_records").insert([{
         "firm_id": r["firm_id"],
         "client_id": r["client_id"],
@@ -591,49 +557,29 @@ def _insert_records(rows: list[dict]) -> list[dict]:
 
 
 def _records_for_upload(firm_id: str, upload_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return [dict(r) for r in _MOCK_RECORDS.values()
-                if r["firm_id"] == firm_id and r["upload_id"] == upload_id]
     return (_supabase().table("ais_records").select("*")
             .eq("firm_id", firm_id).eq("upload_id", upload_id)
             .execute().data) or []
 
 
 def _records_for_year(firm_id: str, client_id: str, ay: str) -> list[dict]:
-    if _USE_MOCK:
-        return [dict(r) for r in _MOCK_RECORDS.values()
-                if r["firm_id"] == firm_id and r["client_id"] == client_id
-                and r["assessment_year"] == ay]
     return (_supabase().table("ais_records").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("assessment_year", ay).execute().data) or []
 
 
 def _get_record(firm_id: str, record_id: str) -> Optional[dict]:
-    if _USE_MOCK:
-        r = _MOCK_RECORDS.get(record_id)
-        return dict(r) if r and r["firm_id"] == firm_id else None
     res = (_supabase().table("ais_records").select("*")
            .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute())
     return (res.data or [None])[0]
 
 
 def _delete_record(firm_id: str, client_id: str, record_id: str) -> None:
-    if _USE_MOCK:
-        _MOCK_RECORDS.pop(record_id, None)
-        for key, w in list(_MOCK_RECONS.items()):
-            if w["record_id"] == record_id:
-                _MOCK_RECONS.pop(key, None)
-        return
     (privileged_for(_supabase()).table("ais_records").delete()
      .eq("id", record_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
 
 
 def _recons_for_year(firm_id: str, client_id: str, ay: str) -> list[dict]:
-    if _USE_MOCK:
-        return [dict(w) for w in _MOCK_RECONS.values()
-                if w["firm_id"] == firm_id and w["client_id"] == client_id
-                and w["assessment_year"] == ay]
     return (_supabase().table("ais_reconciliations").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("assessment_year", ay).execute().data) or []
@@ -641,11 +587,6 @@ def _recons_for_year(firm_id: str, client_id: str, ay: str) -> list[dict]:
 
 def _insert_recons(rows: list[dict]) -> None:
     if not rows:
-        return
-    if _USE_MOCK:
-        for r in rows:
-            r = {"id": str(uuid4()), "created_at": _now(), "updated_at": _now(), **r}
-            _MOCK_RECONS[r["record_id"]] = r
         return
     privileged_for(_supabase()).table("ais_reconciliations").insert([{
         "firm_id": r["firm_id"],
@@ -661,13 +602,6 @@ def _insert_recons(rows: list[dict]) -> None:
 
 
 def _upsert_recon(row: dict) -> dict:
-    if _USE_MOCK:
-        prior = _MOCK_RECONS.get(row["record_id"]) or {}
-        saved = {"id": prior.get("id") or str(uuid4()),
-                 "created_at": prior.get("created_at") or _now(),
-                 **row, "updated_at": _now()}
-        _MOCK_RECONS[row["record_id"]] = saved
-        return saved
     res = (privileged_for(_supabase()).table("ais_reconciliations")
            .upsert({
                "firm_id": row["firm_id"],
@@ -698,22 +632,11 @@ def _restate_totals(firm_id: str, client_id: str, upload_id: str) -> None:
         "total_amount_paise": sum(int(r.get("amount_paise") or 0) for r in rows),
         "total_tds_paise": sum(int(r.get("tds_deducted_paise") or 0) for r in rows),
     }
-    if _USE_MOCK:
-        if upload_id in _MOCK_UPLOADS:
-            _MOCK_UPLOADS[upload_id].update(patch)
-        return
     (privileged_for(_supabase()).table("ais_uploads").update({
         "record_count": patch["record_count"],
         "total_amount_paise": patch["total_amount_paise"],
         "total_tds_paise": patch["total_tds_paise"],
      }).eq("id", upload_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
-
-
-def _reset_mock_state() -> None:
-    """Tests only."""
-    _MOCK_UPLOADS.clear()
-    _MOCK_RECORDS.clear()
-    _MOCK_RECONS.clear()
 
 
 __all__ = [

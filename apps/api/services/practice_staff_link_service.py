@@ -49,7 +49,7 @@ def the_member_may_be_linked(db, firm_id: str, client_id: Optional[str], staff_u
 
     `employee_id` is the employee the link is being written ON (None while that employee is being created), so that writing
     the link an employee already carries is not refused as a duplicate of itself."""
-    if db is None or not staff_user_id:
+    if not staff_user_id:
         return
     practice = get_internal_client_id(firm_id)
     if not practice or str(practice) != str(client_id or ""):
@@ -79,7 +79,7 @@ def roster(db, firm_id: str) -> dict:
     `payroll_enabled` is None when the switch could not be read (never False: "not switched on" sends a Partner to switch it on).
     A firm with no practice client answers `practice_client_id: None` and an empty list, which is a fact and not a failure."""
     practice = get_internal_client_id(firm_id)
-    if db is None or not practice:
+    if not practice:
         return {"practice_client_id": None, "payroll_enabled": False, "employees": []}
     try:
         resp = (privileged_for(db).table("client_payroll_settings").select("payroll_enabled")

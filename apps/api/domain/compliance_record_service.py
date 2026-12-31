@@ -303,8 +303,8 @@ def _earlier_only_for(record: dict) -> str:
 
 
 # The handle the `filings` row is written through, or None where there is
-# no database (mock mode). One function so a test can hand in a double.
-_filing_db = db_provider.request_db_or_none
+# no database. One function so a test can hand in a double.
+_filing_db = db_provider.request_db
 
 
 def _close_the_period(record: dict, filed_date: Optional[str], arn: Optional[str]) -> dict:
@@ -338,10 +338,6 @@ def _close_the_period(record: dict, filed_date: Optional[str], arn: Optional[str
         return {"recorded": False, "reason": filings.not_recorded_reason(otype),
                 "locked_from": None, "locked_to": None}
     db = _filing_db()
-    if db is None:
-        return {"recorded": False,
-                "reason": "Recording a filing needs the database, so no period was locked.",
-                "locked_from": None, "locked_to": None}
     row = filings.record_obligation_filing(db, record=record, filed_date=filed_date or "", arn=arn)
     if not row:
         return {"recorded": False,

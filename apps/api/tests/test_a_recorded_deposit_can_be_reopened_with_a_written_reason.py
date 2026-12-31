@@ -31,11 +31,13 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories import compliance_records_repository as repo_module
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as obligations
-from tests.e2e_harness import FakeDB
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
+ITS_MEMBERS = {"F1": ["u1"]}
 
 def _user(role="Partner", **extra):
     return {"id": "u1", "firm_id": "F1", "role": role, "email": f"{role.lower()}@f1.test",
@@ -47,10 +49,8 @@ def world(monkeypatch):
     import routers.compliance_ops as ops
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
-    db = FakeDB()
-    db.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
-    monkeypatch.setattr(crs, "_filing_db", lambda: db)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
+    stores.CURRENT.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
     audited: list = []
     timeline: list = []
     monkeypatch.setattr(au, "log_event", lambda *a, **k: audited.append((a, k)))
@@ -60,7 +60,7 @@ def world(monkeypatch):
     state = {"user": _user()}
     app.dependency_overrides[get_current_user] = lambda: state["user"]
     yield TestClient(app, raise_server_exceptions=False), state, audited, timeline
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _obl(obligation_type="ESI_DEPOSIT", status="Filed", start="2026-06-01", end="2026-06-30", firm="F1", **extra):
@@ -339,7 +339,7 @@ def test_a_row_somebody_changed_between_the_read_and_the_write_is_not_overwritte
     real = compliance_records_repo.update_clearing
 
     def somebody_else_first(id, firm_id, data, clear, only_if_status=None, **kw):
-        row = _row(rec)
+        row = next(r for r in stores.COMPLIANCE_RECORDS_ROWS if r["id"] == rec["id"])
         row.update(status="Ready To File", filed_date=None, acknowledgement_no=None)          # A's reopen
         row.update(status="Filed", filed_date="2026-07-12", acknowledgement_no="CHALLAN-2")   # the corrected filing
         row["status"] = "Ready To File"                                                       # ... and a third change in flight
@@ -389,7 +389,6 @@ def test_against_the_database_the_update_sends_explicit_nulls_and_drops_other_no
         def table(self, _name):
             return _Q()
 
-    monkeypatch.setattr(repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(repo_module, "_get_db", lambda: _DB())
 
     compliance_records_repo.update_clearing("r1", "F1", {"status": "Ready To File", "notes": None},
@@ -406,12 +405,12 @@ def test_against_the_database_the_update_sends_explicit_nulls_and_drops_other_no
     assert all(k in payload and payload[k] is None for k in ("last_escalated_tier", "last_escalated_on"))
 
 
-def test_against_the_mock_store_the_update_refuses_another_firm_and_a_changed_status(world):
+def test_the_update_refuses_another_firm_and_a_changed_status(world):
     rec = _obl()
-    assert compliance_records_repo.update_clearing(rec["id"], "F2", {"status": "Ready To File"}, clear=("filed_date",)) is None
+    assert compliance_records_repo.update_clearing(rec["id"], "F2", {"status": "Ready To File"}, clear=("filed_date",), client_id="C1") is None
     assert _row(rec)["status"] == "Filed" and _row(rec)["filed_date"] == "2026-07-10"
-    assert compliance_records_repo.update_clearing(rec["id"], "F1", {"status": "Ready To File"}, clear=("filed_date",),
+    assert compliance_records_repo.update_clearing(rec["id"], "F1", {"status": "Ready To File"}, clear=("filed_date",), client_id="C1",
                                                    only_if_status=("In Progress",)) is None
     assert _row(rec)["status"] == "Filed"
-    assert compliance_records_repo.update_clearing(rec["id"], "F1", {"status": "Ready To File"}, clear=("filed_date",),
+    assert compliance_records_repo.update_clearing(rec["id"], "F1", {"status": "Ready To File"}, clear=("filed_date",), client_id="C1",
                                                    only_if_status=("Filed",))["status"] == "Ready To File"

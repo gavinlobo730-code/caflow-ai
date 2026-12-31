@@ -28,6 +28,7 @@ from services import bill_of_materials_service as svc
 from tests.e2e_harness import FakeDB
 
 FIRM, CLIENT, OTHER = "FIRM-B", "CLI-B", "CLI-OTHER"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 ACTOR = {"id": "u-bom-1", "auth_user_id": "auth-bom-1", "firm_id": FIRM, "role": "Partner"}
 
 

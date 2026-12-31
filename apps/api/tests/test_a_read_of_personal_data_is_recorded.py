@@ -23,6 +23,7 @@ from fastapi import HTTPException
 
 from services import personal_data_access as P
 from tests._schema_checked_db import SchemaCheckedDB
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 ROUTERS = API / "routers"
@@ -194,15 +195,16 @@ def test_every_record_names_the_route_it_is_made_on():
 @pytest.fixture
 def table(monkeypatch):
     db = SchemaCheckedDB({"personal_data_access_log": []})
-    monkeypatch.setattr(P.db_provider, "service_db_or_none", lambda: db)
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(P.db_provider, name, lambda: db)
     return db
 
 
 @pytest.fixture(autouse=True)
 def _fresh():
-    P._MOCK.clear()
+    stores.PERSONAL_DATA_ACCESS_LOG.clear()
     yield
-    P._MOCK.clear()
+    stores.PERSONAL_DATA_ACCESS_LOG.clear()
 
 
 def test_a_record_writes_the_tables_own_columns(table):
@@ -218,7 +220,8 @@ def test_a_read_that_cannot_be_recorded_is_refused_in_words(monkeypatch):
     class Broken:
         def table(self, name):
             raise RuntimeError("connection reset")
-    monkeypatch.setattr(P.db_provider, "service_db_or_none", lambda: Broken())
+    for name in ("service_db", "service_db_or_none"):
+        monkeypatch.setattr(P.db_provider, name, lambda: Broken())
     with pytest.raises(HTTPException) as e:
         P.record(EXEC, kind="document", what="a document", route="/api/client-documents/{doc_id}/download-url", client_id=CLIENT)
     assert e.value.status_code == 503 and e.value.detail == P.NOT_RECORDED

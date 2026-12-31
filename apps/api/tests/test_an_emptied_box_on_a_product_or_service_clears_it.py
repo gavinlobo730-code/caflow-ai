@@ -31,14 +31,15 @@ import routers.service_catalogue as sc
 from core.auth import get_current_user
 from models.clearable import clearable_fields
 from models.service_catalogue import ServiceCatalogueUpdateIn
-from routers.firm_hsn_library import MOCK_LIBRARY
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 from tests._route_answer import from_response
+from tests import stores
 
 FIRM = "firm-clear-ps"
 USER = {"id": "u-1", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a-1", "email": "p@firm.test"}
 CLIENT = "client-ps-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 CLEARED = ("description", "category", "notes", "hsn_sac", "unit", "purchase_price_paise", "reorder_level_units",
            "income_account_id")
 
@@ -51,19 +52,18 @@ def test_what_the_product_or_service_edit_may_clear():
 def client(monkeypatch):
     # The file is about the route's own behaviour, so it runs the route as it runs with no database configured, whatever the
     # environment of the run says.
-    monkeypatch.setattr(sc, "_USE_MOCK", True)
-    sc.MOCK_SERVICES.clear()
-    MOCK_LIBRARY.clear()
+    stores.SERVICE_CATALOGUE.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
     app = FastAPI()
     app.include_router(sc.router)
     app.dependency_overrides[get_current_user] = lambda: USER
     yield TestClient(app, raise_server_exceptions=False)
-    sc.MOCK_SERVICES.clear()
-    MOCK_LIBRARY.clear()
+    stores.SERVICE_CATALOGUE.clear()
+    stores.FIRM_HSN_LIBRARY.clear()
 
 
 def _library(code):
-    MOCK_LIBRARY.append({"id": f"lib-{code}", "firm_id": FIRM, "hsn_code": code, "description": "seeded", "hsn_type": "goods",
+    stores.FIRM_HSN_LIBRARY.append({"id": f"lib-{code}", "firm_id": FIRM, "hsn_code": code, "description": "seeded", "hsn_type": "goods",
                          "gst_rate_pct": 18.0, "is_active": True, "source": "manual"})
 
 
@@ -78,7 +78,7 @@ def _good(client, **over):
 
 
 def _row(sid):
-    return next(s for s in sc.MOCK_SERVICES if s["id"] == sid)
+    return next(s for s in stores.SERVICE_CATALOGUE if s["id"] == sid)
 
 
 @pytest.mark.parametrize("empty", [None, "", "   "])
@@ -126,7 +126,7 @@ def test_an_edit_that_sends_nothing_is_still_refused(client):
 
 def test_a_cleared_code_is_not_looked_up_and_a_code_that_is_sent_still_is(client):
     sid = _good(client)
-    MOCK_LIBRARY.clear()   # the library no longer holds 7214, or anything
+    stores.FIRM_HSN_LIBRARY.clear()   # the library no longer holds 7214, or anything
     out = client.patch(f"/api/service-catalogue/{sid}", json={"hsn_sac": None}).json()
     assert out["success"] is True, out
     assert _row(sid)["hsn_sac"] is None

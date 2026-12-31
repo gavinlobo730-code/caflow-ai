@@ -26,6 +26,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 @pytest.fixture(autouse=True)

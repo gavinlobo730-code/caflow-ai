@@ -94,7 +94,6 @@ def test_the_import_asks_accounting_write():
 @pytest.fixture
 def feed(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(tl, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     return db

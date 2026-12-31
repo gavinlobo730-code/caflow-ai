@@ -11,7 +11,7 @@ identical.
 
 The fallback is deliberate and not free: it reads the client's whole movement
 history into Python, which is exactly what the rule forbids in production. It
-exists because mock mode and local dev have no SQL functions at all, it logs
+exists because the tests' in-memory databases have no SQL functions at all, it logs
 loudly when it is reached, and it is the reason the parity test exists.
 
 THE PROSE IS ATTACHED HERE AND NOT EMITTED BY EITHER HALF. The bands' LABELS
@@ -114,16 +114,6 @@ def ageing(db, firm_id: str, client_id: str, as_of: Optional[str] = None,
         raise HTTPException(status_code=422,
                             detail="client_id is required — stock is client-owned")
     at = _as_of(as_of)
-
-    if db is None:
-        # No database at all — mock mode. An empty register in the right shape,
-        # never a fabricated one.
-        return _with_words({
-            "as_of": at, "bands": list(stock_ageing.BAND_KEYS), "items": [],
-            "total_qty_by_band": {k: "0" for k in stock_ageing.BAND_KEYS},
-            "total_value_by_band": {k: 0 for k in stock_ageing.BAND_KEYS},
-            "total_value_paise": 0, "total_items": 0,
-        })
 
     if hasattr(db, "rpc"):
         try:

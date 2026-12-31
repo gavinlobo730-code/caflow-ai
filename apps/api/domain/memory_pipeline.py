@@ -2,7 +2,6 @@
 Phase 13 — AI Memory & Compounding Intelligence Pipeline
 Transforms raw event data into structured semantic memory.
 """
-import os
 import logging
 from datetime import date, datetime, timezone
 from typing import Any, Optional
@@ -12,7 +11,6 @@ from core.observability import capture_soft_failure
 
 logger = logging.getLogger("caflow.memory")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 #: The firm profile's figures that nothing computes. Each is written as NOTHING on every run (and starts as nothing on a new row,
 #: `memory_repository.upsert_firm_profile`): they used to be filled by the database's column defaults, a portfolio score of 75, a

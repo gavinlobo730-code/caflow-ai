@@ -98,7 +98,7 @@ def export_time_entries(
     Export filtered time entries.
 
     `effective_client_ids` is the caller's M2 assignment scope (None means
-    "every client in the firm" — a firm-wide role, or mock/dev): entries
+    "every client in the firm" — a firm-wide role): entries
     whose client_id falls outside it are dropped before the file is built,
     mirroring the router's own list_entries -> filter_by_client. A
     client-less entry (internal/admin work) is always kept.

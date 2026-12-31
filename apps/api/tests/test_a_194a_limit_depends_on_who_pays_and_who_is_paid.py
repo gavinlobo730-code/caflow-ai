@@ -40,6 +40,7 @@ from domain.tds import section_rates as sr
 from domain.tds.tds_computer import TDSComputer
 from models.parties import VendorIn, VendorUpdateIn
 from services import vendor_tds
+from tests import stores
 
 FY = "2025-26"
 ENGINE = TDSComputer()
@@ -241,10 +242,9 @@ def test_update_door_refuses_the_same_two_things():
 def stored(monkeypatch):
     monkeypatch.setattr(ve, "can_access_client", lambda u, c: True)
     monkeypatch.setattr(ve, "assert_client_access", lambda u, c: None)
-    monkeypatch.setattr(ve, "_USE_MOCK", True)
     row = {"id": "V1", "firm_id": "F", "client_id": "C1", "name": "Depositor",
            "tds_section": "194A", "interest_threshold_class": "bank_deposit"}
-    monkeypatch.setattr(ve, "MOCK_VENDORS", [row])
+    stores.VENDORS.hold([row])
     return row
 
 
@@ -276,7 +276,7 @@ def test_a_patch_can_take_a_class_back_with_the_word_for_it(stored):
 
 def _withhold(vendor, amount_rs, on="2025-08-10"):
     return vendor_tds.resolve_resident_tds(
-        vendor, vendor.get("tds_section"), _rs(amount_rs), on, "F", None)
+        vendor, vendor.get("tds_section"), _rs(amount_rs), on, "F", stores.CURRENT)
 
 
 def test_a_bill_reads_the_class_off_the_supplier():

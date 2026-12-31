@@ -240,7 +240,7 @@ def _compute_stock_out_fifo(prev_qty: Decimal, prev_value_paise: int,
 
 def ledger_writer(request_db):
     """The client the stock ledger and the item's cached stock figures are WRITTEN with: the privileged one where there is one,
-    the caller's own where there is no other (mock mode, a test double), and None staying None. The ledger's running totals
+    the caller's own where there is no other (a test double), and None staying None. The ledger's running totals
     are what every later movement chains from and its deltas are what closing stock is summed from and what ties to the
     Inventory control account, and `service_catalogue.stock_qty_units`, `avg_cost_paise` and `stock_version` are a copy of
     its last row (what the catalogue's Stock column, the product form's "stock already started" gate, the item block of the

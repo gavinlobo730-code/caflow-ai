@@ -1,14 +1,16 @@
-"""Module 9.0 / M3 — assignment repository CRUD (mock store)."""
+"""Module 9.0 / M3 — assignment repository CRUD."""
 import pytest
-import repositories.assignment_repository as mod
 from repositories.assignment_repository import assignment_repo
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1", "C2"]}
 
 
 @pytest.fixture(autouse=True)
 def _clear():
-    mod._MOCK_ASSIGNMENTS.clear()
+    stores.USER_CLIENT_ASSIGNMENTS.clear()
     yield
-    mod._MOCK_ASSIGNMENTS.clear()
+    stores.USER_CLIENT_ASSIGNMENTS.clear()
 
 
 def test_create_and_list():

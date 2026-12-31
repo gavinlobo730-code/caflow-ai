@@ -94,7 +94,6 @@ def world(monkeypatch):
     monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
     monkeypatch.setattr(auth, "get_service_supabase", lambda: db)
     monkeypatch.setattr(auth, "decode_supabase_jwt", lambda token: {"sub": token, "iat": 1_900_000_000, "exp": 4_000_000_000})
-    monkeypatch.setattr(customers_router, "_USE_MOCK", False)
     auth._user_lookup_cache.clear()
     yield db
     auth._user_lookup_cache.clear()

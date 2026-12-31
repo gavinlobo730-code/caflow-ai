@@ -678,15 +678,7 @@ def _benchmark_rows(firm_id: str, fy: str, allowed) -> list:
 
 
 def _client_period_metrics(firm_id: str, fy: str) -> list[dict]:
-    """One firm-year of stored rows, or [] in mock mode.
-
-    Mock mode has no sweep and so no rows: the benchmark answers an empty
-    distribution rather than inventing one, which is the same posture every
-    other report takes there.
-    """
-    import os
-    if not os.environ.get("SUPABASE_URL"):
-        return []
+    """One firm-year of stored rows."""
     from core.supabase_client import get_supabase
     from core.db_paging import fetch_all
 

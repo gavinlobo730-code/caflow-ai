@@ -99,10 +99,7 @@ def _lines_for(asset: dict) -> list[dict]:
     class _DB:
         def table(self, *a, **k): raise AssertionError("should not query")
 
-    orig_find, orig_create, orig_mock = K._find_account, K._create_journal, None
-    import services.phase2_journal_service as mod
-    orig_mock = mod._USE_MOCK
-    mod._USE_MOCK = False
+    orig_find, orig_create = K._find_account, K._create_journal
     K._find_account = _Acct()
     K._create_journal = lambda **kw: _create(**kw)
     try:
@@ -118,7 +115,6 @@ def _lines_for(asset: dict) -> list[dict]:
             K.journal_for_asset_acquisition(asset, "f1", "c1")
     finally:
         K._find_account, K._create_journal = orig_find, orig_create
-        mod._USE_MOCK = orig_mock
     return captured["lines"]
 
 

@@ -64,7 +64,6 @@ def books(world, monkeypatch):  # noqa: F811
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: world)
     monkeypatch.setattr(obb, "privileged_for", lambda _db: world)
     monkeypatch.setattr(ods, "privileged_for", lambda _db: world)
-    monkeypatch.setattr(customers_router, "_USE_MOCK", False)
     monkeypatch.setattr(opening_router, "assert_client_access", lambda *_a: None)
     monkeypatch.setattr(customers_router, "assert_client_access", lambda *_a: None)
     next(c for c in world.rows("customers") if c["id"] == "asha")["opening_balance_paise"] = 80_000

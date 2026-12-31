@@ -26,13 +26,13 @@ from domain.payroll import employee_import as imp
 from domain.payroll import greater_chennai as gc
 from domain.payroll import handoff
 from domain.payroll.professional_tax import classify_for_employee
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from models.payroll import EmployeeIn, EmployeeUpdateIn
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as ob
 from services import greater_chennai_tax_service as svc
 from services import pt_payment_closes_obligation as closes
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "state-professional-tax"
 FIRM, CLIENT = "firm-1", "client-1"
@@ -316,7 +316,6 @@ def test_the_calendar_carries_the_two_dates_only_where_somebody_works_there():
 
 def test_the_staff_say_whether_everybody_is_inside(monkeypatch):
     from core import db_provider
-    monkeypatch.setattr(ob, "_USE_MOCK", False)
     for bodies, want in ((("greater_chennai",), (True, True)), (("greater_chennai", None), (True, False)), ((None, "greater_chennai"), (True, False)),
                          (("elsewhere",), (False, False))):
         db = FakeDB()
@@ -332,14 +331,14 @@ def test_the_staff_say_whether_everybody_is_inside(monkeypatch):
 def calendar(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(closes, "ist_today", lambda: date(2026, 10, 5))
     yield compliance_records_repo.create({
         "firm_id": FIRM, "client_id": CLIENT, "compliance_type": "Payroll", "obligation_type": "PT_TN_CHENNAI_DEPOSIT", "period_start": "2026-04-01",
         "period_end": "2026-09-30", "period_label": "x", "due_date": "2026-09-30", "status": "Not Started"})
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 @pytest.mark.parametrize("over, closed, says", [

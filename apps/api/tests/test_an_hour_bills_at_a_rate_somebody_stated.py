@@ -35,10 +35,14 @@ import services.billing_service as billing
 import services.time_rates_service as rates
 from core.auth import get_current_user
 from domain.billing import time_rate as rule
+from tests import stores
+from tests._memory_unbilled import group_unbilled
 
 FIRM, OTHER_FIRM = "firm-time-1", "firm-time-2"
 CLIENT, OTHER_CLIENT = "client-time-1", "client-time-2"
 USER_ID = "u-prep"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: [USER_ID]}
 PARTNER = {"id": "u-ptr", "firm_id": FIRM, "role": "Partner", "email": "p@f.in"}
 PREPARER = {"id": USER_ID, "firm_id": FIRM, "role": "Executive", "email": "e@f.in"}
 
@@ -119,7 +123,7 @@ def test_the_unbilled_value_is_minutes_times_rate_over_sixty_summed_across_users
     entries = [_entry(60, 100000, user_id="a") | {"user_id": "a", "id": "1"},
                _entry(90, 200000) | {"user_id": "b", "id": "2"},
                _entry(50, None, 120000) | {"user_id": "c", "id": "3"}]   # the legacy fallback
-    g = billing.group_unbilled(entries)
+    g = group_unbilled(entries)
     expected = (60 * 100000) // 60 + (90 * 200000) // 60 + (50 * 120000) // 60
     assert g["total_value_paise"] == expected == 100000 + 300000 + 100000
     assert g["total_minutes"] == 200 and g["no_rate"]["count"] == 0
@@ -128,7 +132,7 @@ def test_the_unbilled_value_is_minutes_times_rate_over_sixty_summed_across_users
 def test_an_entry_with_no_rate_is_listed_as_no_rate_and_adds_nothing():
     entries = [_entry(60, 100000) | {"id": "priced"},
                _entry(120) | {"id": "unrated", "description": "Audit fieldwork"}]
-    g = billing.group_unbilled(entries)
+    g = group_unbilled(entries)
     assert g["total_value_paise"] == 100000, "the unrated two hours are NOT counted as zero rupees"
     assert g["priced_minutes"] == 60 and g["total_minutes"] == 180
     nr = g["no_rate"]
@@ -141,13 +145,13 @@ def test_an_entry_with_no_rate_is_listed_as_no_rate_and_adds_nothing():
 
 
 def test_a_stated_zero_rate_is_priced_at_nothing_and_is_not_on_the_no_rate_list():
-    g = billing.group_unbilled([_entry(60, 0)])
+    g = group_unbilled([_entry(60, 0)])
     assert g["no_rate"]["count"] == 0 and g["total_value_paise"] == 0
     assert g["by_client"]["C1"]["count"] == 1
 
 
 def test_billed_non_billable_and_zero_minute_entries_are_not_unbilled_work():
-    g = billing.group_unbilled([
+    g = group_unbilled([
         _entry(60, 100000) | {"billed_invoice_id": "INV1"},
         _entry(60, 100000) | {"is_billable": False},
         _entry(0, 100000)])
@@ -156,7 +160,7 @@ def test_billed_non_billable_and_zero_minute_entries_are_not_unbilled_work():
 
 def test_the_no_rate_list_is_bounded_and_the_count_is_not():
     many = [_entry(10) | {"id": f"x{i}"} for i in range(rule.NO_RATE_LIST_LIMIT + 25)]
-    g = billing.group_unbilled(many)
+    g = group_unbilled(many)
     assert g["no_rate"]["count"] == rule.NO_RATE_LIST_LIMIT + 25
     assert len(g["no_rate"]["entries"]) == rule.NO_RATE_LIST_LIMIT
 
@@ -200,7 +204,6 @@ def test_the_database_path_reads_the_aggregate_and_lists_the_unrated(monkeypatch
         def rpc(self, fn, params): return _Rpc(fn, params)
         def table(self, name): return _Q(name)
 
-    monkeypatch.setattr(billing, "_USE_MOCK", False)
     monkeypatch.setattr(billing, "_db", lambda: _DB())
     monkeypatch.setattr("core.supabase_client.get_service_supabase", lambda: _DB())
     out = billing.unbilled_work(FIRM)
@@ -235,18 +238,17 @@ class _Repo:
 
 @pytest.fixture
 def world(monkeypatch):
-    rates.reset_mock_stores()
     repo = _Repo()
     monkeypatch.setattr(tt, "time_tracking_repo", repo)
     monkeypatch.setattr("routers.time_tracking._now", lambda: "2026-10-01T10:00:00+00:00")
-    rates.MOCK_USER_RATES[USER_ID] = 200000
-    rates.MOCK_ENGAGEMENTS.extend([
+    stores.CURRENT.seed("users", {"id": USER_ID, "firm_id": FIRM, "full_name": "Asha", "role": "Executive", "is_active": True})
+    stores.USER_BILL_RATES[USER_ID] = 200000
+    stores.FEE_ENGAGEMENTS_ROWS.extend([
         {"id": "eng-1", "firm_id": FIRM, "client_id": CLIENT, "service_type": "GST Filing",
          "status": "Active", "billable_rate_paise": None},
         {"id": "eng-other", "firm_id": FIRM, "client_id": OTHER_CLIENT, "service_type": "Audit",
          "status": "Active", "billable_rate_paise": 900000}])
     yield repo
-    rates.reset_mock_stores()
 
 
 def _client(user=PREPARER, *routers):
@@ -267,19 +269,19 @@ def test_a_timer_for_a_client_with_one_active_engagement_stores_the_engagement_a
 
 
 def test_the_engagements_override_beats_the_persons_default(world):
-    rates.MOCK_ENGAGEMENTS[0]["billable_rate_paise"] = 350000
+    stores.FEE_ENGAGEMENTS_ROWS[0]["billable_rate_paise"] = 350000
     _client().post("/api/time-entries/start", json={"client_id": CLIENT})
     assert world.rows[0]["billable_rate_paise"] == 350000
 
 
 def test_a_stated_zero_override_makes_the_engagements_hours_bill_at_nothing(world):
-    rates.MOCK_ENGAGEMENTS[0]["billable_rate_paise"] = 0
+    stores.FEE_ENGAGEMENTS_ROWS[0]["billable_rate_paise"] = 0
     _client().post("/api/time-entries/start", json={"client_id": CLIENT})
     assert world.rows[0]["billable_rate_paise"] == 0
 
 
 def test_two_active_engagements_choose_none_and_the_answer_says_why(world):
-    rates.MOCK_ENGAGEMENTS.append({"id": "eng-2", "firm_id": FIRM, "client_id": CLIENT,
+    stores.FEE_ENGAGEMENTS_ROWS.append({"id": "eng-2", "firm_id": FIRM, "client_id": CLIENT,
                                    "service_type": "ITR", "status": "In Progress",
                                    "billable_rate_paise": 500000})
     res = _client().post("/api/time-entries/start", json={"client_id": CLIENT})
@@ -290,7 +292,7 @@ def test_two_active_engagements_choose_none_and_the_answer_says_why(world):
 
 
 def test_a_named_engagement_is_used_and_prices_the_hour(world):
-    rates.MOCK_ENGAGEMENTS.append({"id": "eng-2", "firm_id": FIRM, "client_id": CLIENT,
+    stores.FEE_ENGAGEMENTS_ROWS.append({"id": "eng-2", "firm_id": FIRM, "client_id": CLIENT,
                                    "service_type": "ITR", "status": "In Progress",
                                    "billable_rate_paise": 500000})
     _client().post("/api/time-entries/start", json={"client_id": CLIENT, "engagement_id": "eng-2"})
@@ -317,18 +319,18 @@ def test_non_billable_time_carries_no_rate(world):
 
 
 def test_with_no_rate_anywhere_the_row_says_none_and_the_answer_says_it_will_be_listed_as_no_rate(world):
-    rates.MOCK_USER_RATES.clear()
+    stores.USER_BILL_RATES.clear()
     res = _client().post("/api/time-entries/start", json={"client_id": CLIENT})
     assert world.rows[0]["billable_rate_paise"] is None
     assert "no rate" in res.json()["data"]["rate"]["notes"][-1]
 
 
 def test_stopping_looks_again_for_a_rate_that_is_still_missing(world):
-    rates.MOCK_USER_RATES.clear()
+    stores.USER_BILL_RATES.clear()
     c = _client()
     c.post("/api/time-entries/start", json={"client_id": CLIENT})
     assert world.rows[0]["billable_rate_paise"] is None
-    rates.MOCK_USER_RATES[USER_ID] = 150000          # a partner records it while the timer runs
+    stores.USER_BILL_RATES[USER_ID] = 150000          # a partner records it while the timer runs
     world.rows[0]["user_id"] = USER_ID
     res = c.post("/api/time-entries/te1/stop")
     assert res.status_code == 200, res.text
@@ -340,7 +342,7 @@ def test_stopping_never_replaces_a_rate_the_entry_already_carries(world):
     c = _client()
     c.post("/api/time-entries/start", json={"client_id": CLIENT})
     assert world.rows[0]["billable_rate_paise"] == 200000
-    rates.MOCK_USER_RATES[USER_ID] = 999999          # the rate changes while the timer runs
+    stores.USER_BILL_RATES[USER_ID] = 999999          # the rate changes while the timer runs
     world.rows[0]["user_id"] = USER_ID
     c.post("/api/time-entries/te1/stop")
     assert world.rows[0]["billable_rate_paise"] == 200000, (
@@ -387,7 +389,7 @@ def test_the_entries_list_says_no_rate_rather_than_zero(world):
 
 
 def test_the_engagement_picker_is_served_without_the_fee_economics(world):
-    rates.MOCK_ENGAGEMENTS[0]["billable_rate_paise"] = 350000
+    stores.FEE_ENGAGEMENTS_ROWS[0]["billable_rate_paise"] = 350000
     data = _client().get(f"/api/time-entries/engagement-choices?client_id={CLIENT}").json()["data"]
     assert data["default_engagement_id"] == "eng-1"
     assert [e["id"] for e in data["engagements"]] == ["eng-1"]
@@ -404,10 +406,10 @@ def test_a_partner_sets_and_clears_a_persons_default_rate(world):
     c = _client(PARTNER, billing_router)
     assert c.put(f"/api/billing/staff-billable-rates/{USER_ID}",
                  json={"default_billable_rate_paise": 275000}).status_code == 200
-    assert rates.MOCK_USER_RATES[USER_ID] == 275000
+    assert stores.USER_BILL_RATES[USER_ID] == 275000
     assert c.put(f"/api/billing/staff-billable-rates/{USER_ID}",
                  json={"default_billable_rate_paise": None}).status_code == 200
-    assert rates.MOCK_USER_RATES[USER_ID] is None, "NULL clears it; it is not stored as 0"
+    assert stores.USER_BILL_RATES[USER_ID] is None, "NULL clears it; it is not stored as 0"
 
 
 @pytest.mark.parametrize("bad", [-5, 12.5])
@@ -421,7 +423,7 @@ def test_a_rate_is_whole_non_negative_paise(world, bad):
     assert res.status_code == 422
     if bad < 0:
         assert "whole number of paise" in res.json()["detail"]
-    assert rates.MOCK_USER_RATES[USER_ID] == 200000, "a refused rate must change nothing"
+    assert stores.USER_BILL_RATES[USER_ID] == 200000, "a refused rate must change nothing"
 
 
 def test_only_a_partner_may_set_what_an_hour_bills_at(world):
@@ -433,12 +435,12 @@ def test_only_a_partner_may_set_what_an_hour_bills_at(world):
 
 def test_a_partner_sets_and_clears_an_engagement_override(world, monkeypatch):
     monkeypatch.setattr(engagements_router.engagement_repo, "find_by_id",
-                        lambda eid, *, firm_id: next((e for e in rates.MOCK_ENGAGEMENTS if e["id"] == eid), None))
+                        lambda eid, *, firm_id: next((e for e in stores.FEE_ENGAGEMENTS_ROWS if e["id"] == eid), None))
     c = _client(PARTNER, engagements_router)
     assert c.put("/api/engagements/eng-1/billable-rate", json={"billable_rate_paise": 450000}).status_code == 200
-    assert rates.MOCK_ENGAGEMENTS[0]["billable_rate_paise"] == 450000
+    assert stores.FEE_ENGAGEMENTS_ROWS[0]["billable_rate_paise"] == 450000
     assert c.put("/api/engagements/eng-1/billable-rate", json={"billable_rate_paise": None}).status_code == 200
-    assert rates.MOCK_ENGAGEMENTS[0]["billable_rate_paise"] is None, (
+    assert stores.FEE_ENGAGEMENTS_ROWS[0]["billable_rate_paise"] is None, (
         "its own door, because PATCH drops every null and an override set once could never come off")
 
 

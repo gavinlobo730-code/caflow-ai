@@ -161,7 +161,7 @@ def _upload_bill_document(
     /api/purchase-bills/{id}/document-url mints a fresh one on read), or None
     when storage isn't configured or the upload fails. A failed attachment
     must never block extraction or manual bill entry."""
-    if not os.environ.get("SUPABASE_URL") or not firm_id:
+    if not firm_id:
         return None
     try:
         # The server's client, bound to this firm's and client's folder (POST-A-339): `extract_invoice` has asked whether the

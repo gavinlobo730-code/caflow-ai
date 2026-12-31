@@ -403,7 +403,7 @@ def _book_facts(question: str, client_id: str, current_user: dict) -> list:
     if not keys:
         return []
     from core.permissions import can_user
-    return book_lookups.run(keys, firm_id, client_id, db_provider.service_db_or_none(), ist_today(),
+    return book_lookups.run(keys, firm_id, client_id, db_provider.service_db(), ist_today(),
                             may=lambda resource, action: can_user(current_user, resource, action), question=question)
 
 
@@ -529,7 +529,7 @@ async def _prepared(request: AssistantRequest, current_user: dict, api_key: str)
         return ai_draft_service.Prepared(str(why), None)
     if asked is None:
         return None
-    return await asyncio.to_thread(ai_draft_service.prepare, asked, db=db_provider.service_db_or_none(), current_user=current_user, client_id=str(request.client_id), today=today,
+    return await asyncio.to_thread(ai_draft_service.prepare, asked, db=db_provider.service_db(), current_user=current_user, client_id=str(request.client_id), today=today,
                                    may=lambda resource, action: can_user(current_user, resource, action))
 
 

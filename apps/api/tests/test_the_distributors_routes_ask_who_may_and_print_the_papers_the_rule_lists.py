@@ -23,10 +23,13 @@ import services.isd_records_service as records
 from core import authz
 from core.auth import get_current_user
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import isd_pdf_service as printed
 from tests._isd_books import CLIENT, FIRM, ISD, KA, MAY, MH, OTHER, a_bill, a_client_with_a_distributor, a_suppliers_note, filed, issue, turned_over, used_by
+from tests import stores
+
+ITS_MEMBERS = {"FIRM-I": ["U-1"]}
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 USER = {"id": "U-1", "auth_user_id": "A-1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test"}
 
@@ -176,7 +179,7 @@ def test_a_paper_of_another_client_or_one_received_is_not_found(db):
 def calendar(monkeypatch, db):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(crs, "_filing_db", lambda: db)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
@@ -184,7 +187,7 @@ def calendar(monkeypatch, db):
         "firm_id": FIRM, "client_id": CLIENT, "compliance_type": "GST", "obligation_type": kind, "period_label": kind, "period_start": "2026-05-01", "period_end": "2026-05-31",
         "due_date": "2026-06-13", "status": "Not Started"}) for kind in ("GSTR6", "GSTR3B")}
     yield made
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _filed_through_the_door(user=None):

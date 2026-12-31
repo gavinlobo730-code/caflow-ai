@@ -27,7 +27,7 @@ WEB = Path(__file__).resolve().parents[2] / "web"
 
 def _rec(**over):
     row = {"firm_id": FIRM, "client_id": "C-1", "compliance_type": "GST", "obligation_type": "GSTR3B",
-           "period_label": "October 2026", "due_date": "2026-11-20", "status": "Not Started"}
+           "period_label": "October 2026", "period_start": "2026-10-01", "period_end": "2026-10-31", "due_date": "2026-11-20", "status": "Not Started"}
     row.update(over)
     return compliance_records_repo.create(row)
 

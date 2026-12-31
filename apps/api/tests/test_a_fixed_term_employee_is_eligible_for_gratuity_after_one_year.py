@@ -219,6 +219,8 @@ import routers.payroll as pr                                      # noqa: E402
 from fastapi import HTTPException                                 # noqa: E402
 from tests.e2e_harness import FakeDB, wire_e2e                    # noqa: E402
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+
 FIRM = "FIRM-526"
 CALLER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "auth-1", "email": "ca@f.test", "role": "Partner"}
 

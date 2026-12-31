@@ -41,7 +41,6 @@ def db(monkeypatch):
                                      "status": "issued", "total_paise": 1_18_000_00, "is_opening": False, "deleted_at": None})
     x.seed("credit_notes", {"id": "N1", "firm_id": FIRM, "client_id": CLIENT, "credit_note_no": "CN/001", "credit_note_date": "2026-10-07",
                             "status": "issued", "total_paise": 11_800_00, "deleted_at": None})
-    monkeypatch.setattr(store, "_USE_MOCK", False)
     monkeypatch.setattr(store, "_writer", lambda: x)
     return x
 

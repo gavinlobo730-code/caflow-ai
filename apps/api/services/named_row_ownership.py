@@ -11,7 +11,7 @@ THE GAP
 WHAT THIS DOES
     One read per named row, under the firm AND the client, BEFORE anything is written. A row that is not there (another client's,
     another firm's, deleted or invented) is a 404 in the same words a missing row gets, so the answer does not say which it was.
-    It asks nothing when no id is named or when there is no database (mock mode).
+    It asks nothing when no id is named or when there is no database.
 
 A MEMBER OF THE FIRM IS THE SAME QUESTION ONE LEVEL UP (POST-A-361, part 2)
     A request that names a person (an assignee, a reviewer, a capacity row's person) names a row of `users`, which belongs to the FIRM
@@ -79,7 +79,7 @@ def member_is_the_firms(db, firm_id: str, member_id) -> None:
     lookup (`user_repo.find_by_id`) leaves them out, and a person who has been removed is not somebody to hand work to. The read is made with
     the privileged client and filtered by the id AND the firm, the same reasoning as the bank account below: the filter is the assertion."""
     named = _named(member_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(privileged_for(db).table("users").select("id").eq("id", named).eq("firm_id", firm_id)
                  .is_("deleted_at", None).limit(1))
@@ -100,11 +100,11 @@ def member_reaches_client(db, firm_id: str, member_id, client_id) -> None:
     open that client (a Partner, or a member assigned to it). An obligation's preparer, reviewer and approver, a task's assignee
     and an engagement's people are told about the client by name in the nightly mails, and they do the work inside it; naming
     somebody the firm's own assignments keep out of the client handed them both a notice they should not read and work they could
-    not open. Asks nothing when no person or no client is named, or when there is no database (mock mode), like the others here.
+    not open. Asks nothing when no person or no client is named, or when there is no database, like the others here.
     A deleted member, a stranger or an invented id is the 404 `member_is_the_firms` gives, in its words."""
     from core.authz import member_reaches_client as _reaches   # core.authz imports the database provider; kept out of import time
     named = _named(member_id)
-    if db is None or named is None or not _named(client_id):
+    if named is None or not _named(client_id):
         return
     rows = _find(privileged_for(db).table("users").select("id, role").eq("id", named).eq("firm_id", firm_id)
                  .is_("deleted_at", None).limit(1))
@@ -119,7 +119,7 @@ def member_auth_id_is_the_firms(db, firm_id: str, auth_user_id) -> None:
     firm who has not been deleted. Nothing named, nothing asked. A `users.id` is NOT an answer here: it is not an auth id, and the database
     would refuse it."""
     named = _named(auth_user_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(privileged_for(db).table("users").select("id").eq("auth_user_id", named).eq("firm_id", firm_id)
                  .is_("deleted_at", None).limit(1))
@@ -130,7 +130,7 @@ def member_auth_id_is_the_firms(db, firm_id: str, auth_user_id) -> None:
 def vendor_is_the_clients(db, firm_id: str, client_id: str, vendor_id) -> None:
     """404 "That vendor was not found." unless `vendor_id` is a vendor of this firm and this client. Nothing named, nothing asked."""
     named = _named(vendor_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("vendors").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -141,7 +141,7 @@ def vendor_is_the_clients(db, firm_id: str, client_id: str, vendor_id) -> None:
 def customer_is_the_clients(db, firm_id: str, client_id: str, customer_id) -> None:
     """404 "That customer was not found." unless `customer_id` is a customer of this firm and this client."""
     named = _named(customer_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("customers").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -152,7 +152,7 @@ def customer_is_the_clients(db, firm_id: str, client_id: str, customer_id) -> No
 def purchase_bill_is_the_clients(db, firm_id: str, client_id: str, bill_id) -> None:
     """404 "That bill was not found." (the words `purchase_cycle_service.bill_of_client` uses) unless the bill is this client's."""
     named = _named(bill_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("purchase_bills").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -163,7 +163,7 @@ def purchase_bill_is_the_clients(db, firm_id: str, client_id: str, bill_id) -> N
 def bank_account_is_the_clients(db, firm_id: str, client_id: str, bank_account_id) -> None:
     """404 "That bank account was not found." unless the bank account is this client's."""
     named = _named(bank_account_id)
-    if db is None or named is None:
+    if named is None:
         return
     # A bank table is read with the privileged client, after the caller's firm and client are asserted (POST-A-339); the filter below
     # is that assertion, so the account has to be this firm's and this client's whoever is asking.
@@ -176,7 +176,7 @@ def bank_account_is_the_clients(db, firm_id: str, client_id: str, bank_account_i
 def sales_invoice_is_the_clients(db, firm_id: str, client_id: str, invoice_id) -> None:
     """404 "That invoice was not found." unless the sales invoice is this client's."""
     named = _named(invoice_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("client_sales_invoices").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -220,9 +220,7 @@ def note_invoice_is_its_customers(db, firm_id: str, client_id: str, data: dict, 
         NULL with the same request (`data` is changed in place), unless that invoice is in fact the new customer's;
       * anything else asks nothing. `cleared` says the request itself takes the link away (`models.clearable.draft_only_clears`).
 
-    One read, under the firm and the client. Nothing is asked in mock mode (no database)."""
-    if db is None:
-        return
+    One read, under the firm and the client. Nothing is asked with no database."""
     named = _named(data.get("sales_invoice_id"))
     asked = named or _link_left_behind(data, stored, "customer_id", "sales_invoice_id", cleared)
     if asked is None:
@@ -244,8 +242,6 @@ def note_invoice_is_its_customers(db, firm_id: str, client_id: str, data: dict, 
 def note_bill_is_its_suppliers(db, firm_id: str, client_id: str, data: dict, stored: Optional[dict] = None, *, cleared: bool = False) -> None:
     """A purchase debit or credit note is raised against a bill of ITS OWN supplier: `note_invoice_is_its_customers`, on the purchase
     side, in the same three cases and the same order (POST-A-553)."""
-    if db is None:
-        return
     named = _named(data.get("purchase_bill_id"))
     asked = named or _link_left_behind(data, stored, "vendor_id", "purchase_bill_id", cleared)
     if asked is None:
@@ -267,7 +263,7 @@ def note_bill_is_its_suppliers(db, firm_id: str, client_id: str, data: dict, sto
 def client_document_is_the_clients(db, firm_id: str, client_id: str, document_id) -> None:
     """404 "That document was not found." unless the stored file (`client_documents`) is this client's."""
     named = _named(document_id)
-    if db is None or named is None:
+    if named is None:
         return
     # The document tables are read with the privileged client, after the caller's firm and client are asserted (POST-A-339, the same
     # reasoning as the bank account above): the filter is the assertion.
@@ -288,7 +284,7 @@ def rcm_document_is_the_clients(db, firm_id: str, client_id: str, rcm_document_i
     """404 "That document was not found." unless the reverse-charge document (`rcm_documents`: a self-invoice or a payment voucher)
     is this client's and not deleted (POST-A-711: an e-invoice record names a self-invoice since migration 844)."""
     named = _named(rcm_document_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("rcm_documents").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").limit(1))
@@ -301,7 +297,7 @@ def recorded_document_is_the_clients(db, firm_id: str, client_id: str, kind: str
     client's (migration 860). `kind` is the word the refusal uses: "credit note", "debit note" or "delivery challan". A deleted note is
     not there to be named; a challan is never deleted, only cancelled."""
     named = _named(row_id)
-    if db is None or named is None:
+    if named is None:
         return
     if kind == "credit note":
         query = db.table("credit_notes").select("id").is_("deleted_at", "null")
@@ -316,7 +312,7 @@ def recorded_document_is_the_clients(db, firm_id: str, client_id: str, kind: str
 def journal_entry_is_the_clients(db, firm_id: str, client_id: str, journal_entry_id) -> None:
     """404 "That journal entry was not found." unless the ledger entry is this client's."""
     named = _named(journal_entry_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("journal_entries").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -330,7 +326,7 @@ def mca_company_is_the_clients(db, firm_id: str, client_id: str, company_id) -> 
     A director and a filing each name a company by a plain foreign key, which any company in the database satisfies: a director of client
     A stored under client B's company then shows in B's company view, which lists directors by company and firm (POST-A-353)."""
     named = _named(company_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("mca_companies").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -341,7 +337,7 @@ def mca_company_is_the_clients(db, firm_id: str, client_id: str, company_id) -> 
 def task_is_the_clients(db, firm_id: str, client_id: str, task_id) -> None:
     """404 "That task was not found." unless the task (not deleted) is this client's."""
     named = _named(task_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("tasks").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").limit(1))
@@ -354,7 +350,7 @@ def task_of_the_firm(db, firm_id: str, task_id) -> Optional[dict]:
     there is no database. For a request that names a task and no client: the CALLER's reach of the task's own client is then the question
     (see `routers/time_tracking._the_task_is_the_callers`)."""
     named = _named(task_id)
-    if db is None or named is None:
+    if named is None:
         return None
     rows = _find(db.table("tasks").select("id, client_id").eq("id", named).eq("firm_id", firm_id).is_("deleted_at", "null").limit(1))
     if not rows:
@@ -369,7 +365,7 @@ def signed_letter_is_the_clients(db, firm_id: str, client_id: str, letter_id) ->
     """404 "That engagement letter was not found." unless the letter (not deleted) is this client's, and 422 when it is not signed (POST-B-332).
     The database refuses another client's letter as well (migration 880); this answers first, and only this knows that a draft agreed nothing."""
     named = _named(letter_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("engagements").select("id, status").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).eq("is_deleted", False).limit(1))
@@ -383,7 +379,7 @@ def lead_is_the_firms(db, firm_id: str, lead_id) -> None:
     """404 "That lead was not found." unless the lead is this firm's. A lead belongs to the FIRM (it has no client yet), so the question is
     asked of the firm alone; the foreign key on a proposal's `lead_id` is satisfied by any firm's lead."""
     named = _named(lead_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("leads").select("id").eq("id", named).eq("firm_id", firm_id).limit(1))
     if not rows:
@@ -393,7 +389,7 @@ def lead_is_the_firms(db, firm_id: str, lead_id) -> None:
 def year_end_engagement_is_the_clients(db, firm_id: str, client_id: str, engagement_id) -> None:
     """404 "That year-end engagement was not found." unless the year-end engagement is this client's."""
     named = _named(engagement_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("year_end_engagements").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -404,7 +400,7 @@ def year_end_engagement_is_the_clients(db, firm_id: str, client_id: str, engagem
 def payroll_run_is_the_clients(db, firm_id: str, client_id: str, run_id) -> None:
     """404 "That payroll run was not found." unless the payroll run is this client's."""
     named = _named(run_id)
-    if db is None or named is None:
+    if named is None:
         return
     # A payroll table is read with the privileged client, after the caller's firm and client are asserted (POST-A-339); the filter below is
     # that assertion, so the run has to be this firm's and this client's whoever is asking.
@@ -419,7 +415,7 @@ def itr_filing_is_the_clients(db, firm_id: str, client_id: str, filing_id) -> No
     the earlier return's acknowledgement number and filing date from the filing it names, so a sibling client's filing would have had its
     receipt copied into this client's return (POST-A-353)."""
     named = _named(filing_id)
-    if db is None or named is None:
+    if named is None:
         return
     rows = _find(db.table("itr_filings").select("id").eq("id", named)
             .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
@@ -431,7 +427,7 @@ def service_is_the_practices(db, firm_id: str, service_id) -> None:
     """404 "That service was not found." unless the service (`service_catalogue`) is one of the practice's own, which is the firm's
     INTERNAL client's (a retainer is billed out of the practice's catalogue, not out of the client being billed)."""
     named = _named(service_id)
-    if db is None or named is None:
+    if named is None:
         return
     from services.internal_client_service import get_internal_client_id
     internal = get_internal_client_id(firm_id)
@@ -447,7 +443,7 @@ def service_is_the_practices(db, firm_id: str, service_id) -> None:
 def letter_template_is_the_firms(db, firm_id: str, template_id) -> None:
     """404 "That letter template was not found." unless the engagement-letter template is one the firm keeps (POST-A-201)."""
     named = _named(template_id)
-    if db is None or named is None:
+    if named is None:
         return
     if not _find(db.table("engagement_templates").select("id").eq("id", named).eq("firm_id", firm_id).eq("is_deleted", False).limit(1)):
         raise _not_found("letter template")

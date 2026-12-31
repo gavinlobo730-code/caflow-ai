@@ -19,8 +19,8 @@ from fastapi import HTTPException
 import routers.mca_workspace as mw
 import services.compliance_obligation_service as ob
 from core.ist_clock import ist_today
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
+from tests import stores
 
 PARTNER = {"id": "u1", "auth_user_id": "a1", "firm_id": "F", "role": "Partner"}
 COMPANY = {"id": "co-1", "firm_id": "F", "client_id": "C", "cin": "U25111MH2025PTC999999", "company_name": "Demo",
@@ -32,16 +32,16 @@ def company(monkeypatch):
     audited = []
     monkeypatch.setattr(mw, "log_event", lambda *a, **k: audited.append((a, k)))
     monkeypatch.setattr(mw, "_visible_or_none", lambda user, rec: rec)
-    mw._MOCK_COMPANIES.clear()
-    mw._MOCK_COMPANIES[COMPANY["id"]] = dict(COMPANY)
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.MCA_COMPANIES.clear()
+    stores.MCA_COMPANIES[COMPANY["id"]] = dict(COMPANY)
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     import services.audit_service as au
     import services.timeline_service as ts
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield audited
-    mw._MOCK_COMPANIES.clear()
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.MCA_COMPANIES.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _patch(**fields):
@@ -51,7 +51,7 @@ def _patch(**fields):
 def test_the_agm_and_the_incorporation_date_are_recorded_and_audited(company):
     out = _patch(last_agm_date="2026-09-25", incorporation_date="2025-10-01", registered_address=" Unit 7, Pune ")
     assert out["data"]["last_agm_date"] == "2026-09-25" and out["data"]["registered_office"] == "Unit 7, Pune"
-    assert mw._MOCK_COMPANIES["co-1"]["last_agm_date"] == "2026-09-25"
+    assert stores.MCA_COMPANIES["co-1"]["last_agm_date"] == "2026-09-25"
     (args, kwargs), = company
     assert args[1:4] == ("mca_company", "co-1", "update") and kwargs["new_data"]["last_agm_date"] == "2026-09-25"
 
@@ -69,7 +69,8 @@ def test_what_cannot_be_true_is_refused_and_nothing_changes(company, fields, wor
     with pytest.raises(HTTPException) as e:
         _patch(**fields)
     assert e.value.status_code == 422 and words in e.value.detail
-    assert mw._MOCK_COMPANIES["co-1"] == COMPANY and not company
+    held = stores.MCA_COMPANIES["co-1"]
+    assert {k: held[k] for k in COMPANY} == COMPANY and not company
 
 
 def test_another_firms_or_an_unseen_company_is_not_found(company, monkeypatch):

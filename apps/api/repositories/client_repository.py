@@ -1,13 +1,7 @@
-import os
 from typing import Optional
 from repositories.base import BaseRepository
 from core import db_provider
 from core.db_paging import fetch_all
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-if _USE_MOCK:
-    from mock_data import MOCK_CLIENTS, CLIENT_INDEX
 
 
 _get_db = db_provider.request_db
@@ -47,13 +41,6 @@ class ClientRepository(BaseRepository[dict]):
         # so a single forgotten check cannot leak another firm's client. When
         # omitted, callers MUST themselves enforce firm membership (e.g. via
         # _assert_firm in the router) — see SECURITY.md for the isolation model.
-        if _USE_MOCK:
-            c = CLIENT_INDEX.get(id)
-            if not c or c.get("deleted_at"):
-                return None
-            if firm_id and c.get("firm_id") != firm_id:
-                return None
-            return c
         query = _get_db().table("clients").select("*").eq("id", id).is_("deleted_at", None)
         if firm_id:
             query = query.eq("firm_id", firm_id)
@@ -73,19 +60,6 @@ class ClientRepository(BaseRepository[dict]):
         # from every client-population surface by default. Partner-scoped callers
         # that genuinely need it (e.g. the Practice workspace) pass
         # include_internal=True explicitly.
-        if _USE_MOCK:
-            clients = [c for c in MOCK_CLIENTS if not c.get("deleted_at")]
-            if firm_id:
-                clients = [c for c in clients if c.get("firm_id") == firm_id]
-            if not include_internal:
-                clients = [c for c in clients if not c.get("is_internal", False)]
-            if not include_archived:
-                clients = [c for c in clients if c.get("status") != "archived"]
-            if not include_test:
-                clients = [c for c in clients if not c.get("is_test", False)]
-            if status:
-                clients = [c for c in clients if c.get("status") == status]
-            return clients
 
         query = _get_db().table("clients").select("*").is_("deleted_at", None)
         if firm_id:
@@ -107,9 +81,6 @@ class ClientRepository(BaseRepository[dict]):
         `find_all` ends in one request, and PostgREST answers at most its row cap, so a firm with more clients than that had the later ones named "Unknown" on a screen that took their names from it.
         A screen that needs NAMES, and nothing else of a client, reads this: two columns, every row, no order promised. A name that is null on a row is returned as it is stored, as `find_all` returned it.
         """
-        if _USE_MOCK:
-            return {c["id"]: c.get("client_name", "Unknown")
-                    for c in self.find_all(firm_id=firm_id, include_archived=include_archived)}
         if include_archived:
             rows = fetch_all(lambda: _get_db().table("clients").select("id, client_name")
                              .is_("deleted_at", None).eq("firm_id", firm_id).eq("is_internal", False),
@@ -122,29 +93,10 @@ class ClientRepository(BaseRepository[dict]):
         return {r["id"]: r.get("client_name", "Unknown") for r in rows}
 
     def create(self, data: dict) -> dict:
-        if _USE_MOCK:
-            import uuid
-            record = {
-                "id": str(uuid.uuid4()),
-                "is_test": False,
-                **data,
-                "created_at": self.now_iso(),
-                "updated_at": self.now_iso(),
-                "deleted_at": None,
-            }
-            MOCK_CLIENTS.append(record)
-            CLIENT_INDEX[record["id"]] = record
-            return record
         result = _writer().table("clients").insert({**data, "created_at": self.now_iso(), "updated_at": self.now_iso()}).execute()
         return result.data[0]
 
     def update(self, id: str, data: dict, firm_id: Optional[str] = None) -> Optional[dict]:
-        if _USE_MOCK:
-            client = CLIENT_INDEX.get(id)
-            if not client or client.get("deleted_at"):
-                return None
-            client.update({**data, "updated_at": self.now_iso()})
-            return client
         result = (_writer().table("clients").update({**data, "updated_at": self.now_iso()})
                   .eq("id", id).eq("firm_id", _firm_required(firm_id)).execute())
         return result.data[0] if result.data else None
@@ -169,15 +121,6 @@ class ClientRepository(BaseRepository[dict]):
         }, firm_id=firm_id)
 
     def soft_delete(self, id: str, actor_id: Optional[str] = None, firm_id: Optional[str] = None) -> bool:
-        if _USE_MOCK:
-            client = CLIENT_INDEX.get(id)
-            if not client:
-                return False
-            client["deleted_at"] = self.now_iso()
-            client["is_deleted"] = True
-            client["deleted_by"] = actor_id
-            client["updated_at"] = self.now_iso()
-            return True
         result = _writer().table("clients").update({
             "deleted_at": self.now_iso(),
             "is_deleted": True,

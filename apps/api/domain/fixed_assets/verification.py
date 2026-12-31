@@ -2,7 +2,7 @@
 
 A count is made on one day, and it accounts for every asset the client HELD on that day: bought on or before it, not deleted, and not
 disposed of on or before it. `public.fixed_asset_held_on` says the same in the database (both functions of 592 ask it); this is its
-mock-mode twin, pinned to it by `tests/test_592_..._pg.py`.
+in-memory twin, pinned to it by `tests/test_592_..._pg.py`.
 
 A finding is one of four, and none of them moves anything in the register: an asset found elsewhere is moved by a movement (591), which
 the person records, and a damaged one is a fact for the CA, never an accounting entry made here.

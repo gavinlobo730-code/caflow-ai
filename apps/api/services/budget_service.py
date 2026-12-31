@@ -37,8 +37,6 @@ WHAT IT DOES NOT DO
 from __future__ import annotations
 
 import logging
-import os
-import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -49,12 +47,6 @@ from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.budget")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# Mock-mode store, keyed exactly as the unique index is
-# (firm_id, client_id, account_id, fy) — so a mock-mode double cannot accept a
-# duplicate the database would refuse.
-MOCK_BUDGETS: dict[tuple[str, str, str, str], dict] = {}
 
 # Only these two types are budgeted. A balance-sheet account has no annual
 # "spend", and offering one would invite a CA to budget cash.
@@ -74,10 +66,6 @@ def list_budgets(firm_id: str, client_id: str, fy: str, db=None) -> dict[str, in
     """{account_id: budget_paise} for one client-year. Missing means the CA has
     not budgeted that account — which is a DIFFERENT fact from a budget of
     zero, and the two are kept apart all the way to the screen."""
-    if _USE_MOCK and db is None:
-        return {k[2]: int(v["budget_paise"])
-                for k, v in MOCK_BUDGETS.items()
-                if k[0] == firm_id and k[1] == client_id and k[3] == fy}
     db = db or _db()
     rows = fetch_all(
         lambda: db.table("account_budgets")
@@ -93,17 +81,6 @@ def set_budget(firm_id: str, client_id: str, account_id: str, fy: str,
     """Record one account's budget for the year. Upsert on the unique key, so
     a CA correcting a figure updates the row rather than accumulating rows —
     the same shape the screen's inline edit has always had."""
-    key = (firm_id, client_id, account_id, fy)
-    if _USE_MOCK and db is None:
-        row = MOCK_BUDGETS.get(key) or {
-            "id": str(uuid.uuid4()), "firm_id": firm_id, "client_id": client_id,
-            "account_id": account_id, "fy": fy, "created_by": actor_id,
-            "created_at": _now(),
-        }
-        row.update({"budget_paise": int(budget_paise), "updated_by": actor_id,
-                    "updated_at": _now()})
-        MOCK_BUDGETS[key] = row
-        return row
     db = db or _db()
     existing = (db.table("account_budgets").select("id")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -135,9 +112,6 @@ def clear_budget(firm_id: str, client_id: str, account_id: str, fy: str,
     writing zero: "not budgeted" and "budgeted at nil" are different
     statements, and a variance against a nil budget is not the same as no
     variance at all."""
-    key = (firm_id, client_id, account_id, fy)
-    if _USE_MOCK and db is None:
-        return MOCK_BUDGETS.pop(key, None) is not None
     db = db or _db()
     res = (privileged_for(db).table("account_budgets").delete()
            .eq("firm_id", firm_id).eq("client_id", client_id)

@@ -26,10 +26,12 @@ from fastapi.testclient import TestClient
 from core.auth import get_current_user
 from core.ist_clock import ist_today
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_month_books as books
 from tests.e2e_harness import FakeDB
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
 
 REASON = "No tax was deducted in this month."
 
@@ -43,18 +45,18 @@ def world(monkeypatch):
     import routers.compliance_ops as ops
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     db = FakeDB()
     db.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
     monkeypatch.setattr(crs, "_filing_db", lambda: db)
-    monkeypatch.setattr(ops.db_provider, "request_db_or_none", lambda: db)
+    monkeypatch.setattr(ops.db_provider, "request_db", lambda: db)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     app = FastAPI()
     app.include_router(ops.router)
     app.dependency_overrides[get_current_user] = lambda: _user()
     yield TestClient(app, raise_server_exceptions=False), db
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _month(otype, year=2025, mon=10, status="Not Started"):
@@ -94,12 +96,12 @@ def test_the_door_takes_both_deposits_and_the_screen_is_told():
 
 def test_the_door_refuses_a_month_when_nobody_hands_it_the_books():
     """The rule layer cannot ask the books itself: a caller that hands it no answer gets a refusal, never a record."""
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     rec = _month(books.SALARY)
     with pytest.raises(crs.ValidationError, match="could not be asked"):
         crs.compliance_record_service.mark_not_required(rec["id"], REASON, firm_id="F1")
     assert _status(rec) == "Not Started"
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 @pytest.mark.parametrize("slips,ok", [((0, 0), True), ((0, 125000), False)])
@@ -150,15 +152,6 @@ def test_a_month_not_over_waits(world):
     rec = _month(books.NON_SALARY, year=today.year, mon=today.month)
     r = _post(client, rec)
     assert r.status_code == 422 and "not over yet" in r.json()["detail"] and _status(rec) == "Not Started"
-
-
-def test_books_that_cannot_be_read_are_not_taken_as_nothing(world, monkeypatch):
-    client, _db = world
-    import routers.compliance_ops as ops
-    monkeypatch.setattr(ops.db_provider, "request_db_or_none", lambda: None)
-    rec = _month(books.NON_SALARY)
-    r = _post(client, rec)
-    assert r.status_code == 422 and "could not be read" in r.json()["detail"] and _status(rec) == "Not Started"
 
 
 def _quarter(otype, year=2025, mon=10, status="Not Started"):

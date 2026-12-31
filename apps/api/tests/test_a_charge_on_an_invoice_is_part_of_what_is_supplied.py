@@ -34,7 +34,6 @@ def db(monkeypatch):
     d = FakeDB()
     wire_e2e(monkeypatch, d, [si, grs])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
-    monkeypatch.setattr(si, "_USE_MOCK", False)
     d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "gstin": "27AAAAA0000A1Z2", "state_code": "27"})
     d.seed("customers", {"id": "CUST", "firm_id": FIRM, "client_id": CLIENT, "name": "Beta Ltd", "gstin": "27BBBBB1111B1ZN", "state_code": "27",
                          "is_active": True})
@@ -134,7 +133,6 @@ def test_a_note_corrects_a_charge_with_or_without_the_goods_and_takes_the_invoic
     """A credit note for freight alone names no product: it is an amount on the invoice's own ledger, and Table 12 counts no quantity for it."""
     mod = cn if kind == "credit" else sdn
     wire_e2e(monkeypatch, db, [mod])
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     rods = db.seed("chart_of_accounts", {"firm_id": FIRM, "client_id": CLIENT, "account_type": "Revenue", "name": "Rod sales", "is_active": True})
     db.table("service_catalogue").update({"income_account_id": rods["id"]}).eq("id", "ROD").execute()
     made = si.create_invoice(_invoice([GOODS, BOOKS, _charge()]), CALLER)["data"]

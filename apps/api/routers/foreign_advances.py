@@ -10,7 +10,6 @@ Prefix: /api/foreign-advances
 row by the two older routes; a note in rupees is applied here. The rules live in `services/foreign_advance_service.py`.
 """
 import logging
-import os
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -23,7 +22,6 @@ from models.iso_date import OptionalIsoDate
 from models.common import api_response
 from services import foreign_advance_service as advances
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.foreign_advances")
 
 router = APIRouter(prefix="/api/foreign-advances", tags=["foreign-advances"])
@@ -68,8 +66,6 @@ def _answered(what: str, make):
 @router.get("/{kind}/{paid_id}")
 def read_foreign_advance(kind: Kind, paid_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
     """What is left of the advance and where it can go."""
-    if _USE_MOCK:
-        return api_response(True, None)
     db, side, paid = _advance_in_reach(current_user, kind, paid_id)
     return _answered("read this advance", lambda: advances.position(db, current_user["firm_id"], side, paid))
 
@@ -77,8 +73,6 @@ def read_foreign_advance(kind: Kind, paid_id: str, current_user: dict = Depends(
 @router.post("/{kind}/{paid_id}/preview")
 def preview_foreign_advance(kind: Kind, paid_id: str, body: ApplyIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """What applying it would do. Writes nothing."""
-    if _USE_MOCK:
-        return api_response(True, None)
     db, side, paid = _advance_in_reach(current_user, kind, paid_id)
     return _answered("work out this advance", lambda: advances.said(side, advances.plan(
         db, current_user["firm_id"], side, paid, [a.model_dump() for a in body.allocations], body.applied_on)))
@@ -87,8 +81,6 @@ def preview_foreign_advance(kind: Kind, paid_id: str, body: ApplyIn, current_use
 @router.post("/{kind}/{paid_id}/apply")
 def apply_foreign_advance(kind: Kind, paid_id: str, body: ApplyIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """Apply it: the documents, what is left of the advance and the exchange difference are written together or not at all."""
-    if _USE_MOCK:
-        return api_response(True, None)
     db, side, _paid = _advance_in_reach(current_user, kind, paid_id)
     return _answered("apply this advance", lambda: advances.apply(
         db, current_user["firm_id"], side, paid_id, [a.model_dump() for a in body.allocations], body.applied_on, current_user))

@@ -128,8 +128,6 @@ def _moved(rest, invoice: dict) -> str:  # noqa: F811
 
 
 def test_a_retry_moves_the_line_that_was_refused_and_puts_both_in_one_entry(world, monkeypatch):
-    import services.phase2_journal_service as journals
-    monkeypatch.setattr(journals, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", world.service)
     monkeypatch.setattr("core.supabase_client.get_service_supabase", world.service)
     db = world.service()

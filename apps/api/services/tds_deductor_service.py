@@ -22,8 +22,6 @@ def deductor_sources(db, firm_id: str, client_id: str) -> tuple[dict, dict]:
     """
     identity: dict = {}
     client: dict = {}
-    if db is None:
-        return identity, client
     try:
         identity = (db.table("client_statutory_identity")
                     .select("tan")

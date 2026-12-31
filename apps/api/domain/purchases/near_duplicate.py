@@ -170,7 +170,7 @@ def near_duplicates(
 
     `existing` is already scoped to the client and the vendor by the caller —
     this function does not read a database, so the same rule serves the create
-    path, the preflight endpoint and the mock-mode doubles without a second
+    path, the preflight endpoint and the test doubles without a second
     implementation. Cancelled and soft-deleted rows are dropped here rather
     than in the query, so a caller that forgets the filter still behaves.
     """

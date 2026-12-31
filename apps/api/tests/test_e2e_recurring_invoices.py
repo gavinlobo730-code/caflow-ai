@@ -26,7 +26,6 @@ def _setup(monkeypatch):
     import routers.sales_invoices as si
     db = FakeDB()
     wire_e2e(monkeypatch, db, [si])           # generation reuses sales create_invoice
-    monkeypatch.setattr(ris, "_USE_MOCK", False)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "gstin": "27ABCDE1234F1Z5"})
     db.seed("customers", {"id": "CUST", "firm_id": FIRM, "client_id": "CLI",
                           "name": "Acme", "state_code": "27", "credit_days": 15, "is_active": True})

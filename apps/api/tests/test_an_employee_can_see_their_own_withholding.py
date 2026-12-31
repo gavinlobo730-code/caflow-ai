@@ -39,6 +39,7 @@ from tests.e2e_harness import FakeDB
 FY = "2026-27"
 FIRM = "F1"
 CLIENT = "C1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 EMP = "E1"
 PARTNER = {"id": "u1", "firm_id": FIRM, "role": "Partner", "email": "p@f1.test"}
 EMPLOYEE_CTX = {

@@ -270,14 +270,14 @@ def test_the_assistants_look_ups_run_on_the_servers_client():
     tree = ast.parse((API_ROOT / "routers" / "assistant.py").read_text(encoding="utf-8"))
     body = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_book_facts")
     run = next(n for n in ast.walk(body) if isinstance(n, ast.Call) and ast.unparse(n.func) == "book_lookups.run")
-    assert ast.unparse(run.args[3]) == "db_provider.service_db_or_none()" and any(k.arg == "may" for k in run.keywords)
+    assert ast.unparse(run.args[3]) == "db_provider.service_db()" and any(k.arg == "may" for k in run.keywords)
 
 
 def test_an_ai_draft_reads_the_books_on_the_servers_client():
     import ast
     tree = ast.parse((API_ROOT / "routers" / "assistant.py").read_text(encoding="utf-8"))
     asked = {ast.unparse(n) for n in ast.walk(tree) if isinstance(n, ast.Call) and "ai_draft_service.prepare" in {ast.unparse(a) for a in (n.func, *n.args)}}
-    assert asked and all("db=db_provider.service_db_or_none()" in a for a in asked), asked
+    assert asked and all("db=db_provider.service_db()" in a for a in asked), asked
     figures = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and "ai_draft_service.invoice_figures(" in ast.unparse(n))
     assert "db_provider.service_db_or_503(" in ast.unparse(figures), "the figures of a card are worked on the caller's own sign-in"
 

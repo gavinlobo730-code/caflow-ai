@@ -11,25 +11,23 @@ from unittest.mock import patch
 
 import pytest
 
-import routers.lifecycle as lc
-import routers.engagement_letters as el
 from routers.engagement_letters import (
     reject_engagement, delete_engagement, list_engagements, RejectIn,
 )
 from routers.lifecycle import revert_lead_after_engagement_closed
+from tests import stores
 
 FIRM = "firm-aaa"
-USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
+ITS_ROWS = {"leads": [{"id": "L1", "firm_id": FIRM, "client_id": None}]}
+USER = {"id": "u-mgr-row", "auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
 
 
 @contextmanager
 def mock_world(leads, engagements):
-    with patch.object(lc, "_MOCK_LEADS", leads), \
-         patch.object(el, "_MOCK_ENGAGEMENTS", engagements), \
-         patch.object(el, "_MOCK_EVENTS", []), \
-         patch.object(el, "_MOCK_TEMPLATES", []), \
-         patch("routers.engagement_letters._db", return_value=None), \
-         patch("routers.lifecycle._db", return_value=None), \
+    with stores.LEADS.holding(leads), \
+         stores.ENGAGEMENTS.holding(engagements), \
+         stores.ENGAGEMENT_EVENTS.holding([]), \
+         stores.ENGAGEMENT_TEMPLATES.holding([]), \
          patch("routers.lifecycle.timeline_service"), \
          patch("routers.engagement_letters.log_event"), \
          patch("routers.lifecycle.log_event"):
@@ -37,7 +35,7 @@ def mock_world(leads, engagements):
 
 
 def _lead(stage="Engagement Sent", **o):
-    b = {"id": "L1", "firm_id": FIRM, "stage": stage, "is_converted": False,
+    b = {"id": "L1", "firm_id": FIRM, "stage": stage, "is_converted": False, "assigned_to": USER["auth_user_id"],
          "company_name": "Patel Foods", "email": "owner@patelfoods.in", "notes": "hot lead"}
     b.update(o)
     return b
@@ -110,7 +108,7 @@ class TestDeleteRevertsLead:
         eng = _eng(status="Draft")
         with mock_world([lead], [eng]):
             delete_engagement("E1", current_user=USER)
-            res = list_engagements(current_user=USER)
+            res = list_engagements(status=None, client_id=None, lead_id=None, current_user=USER)
         assert res["data"]["total"] == 0
 
     def test_cannot_delete_a_signed_letter(self):

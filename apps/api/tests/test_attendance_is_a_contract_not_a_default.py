@@ -53,6 +53,7 @@ import pytest
 from domain.payroll import attendance as att
 import routers.payroll as pr
 from tests.payroll_create_path import create_path_source
+from tests import stores
 
 
 # ── the identity ─────────────────────────────────────────────────────────────
@@ -206,21 +207,18 @@ def test_the_cutoff_day_itself_is_not_overdue():
     assert att.cutoff_state("2026-08", 5, date(2026, 9, 5))["overdue"] is False
 
 
-# ── the endpoints, in mock mode ──────────────────────────────────────────────
+# ── the endpoints ──────────────────────────────────────────────
 
 CLIENT = "11111111-1111-1111-1111-111111111111"
 USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
+ITS_CLIENTS = {"f1": [CLIENT]}
+ITS_ROWS = {"payroll_employees": [{"id": e, "firm_id": "f1", "client_id": CLIENT, "name": e, "status": "active"} for e in ("a", "b")]}
 
 
 @pytest.fixture()
-def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "_db", lambda: None)
+def scoped(monkeypatch):
     monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
-    pr._MOCK_ATTENDANCE.clear()
-    pr._MOCK_PAYROLL_SETTINGS.clear()
     yield
-    pr._MOCK_ATTENDANCE.clear()
-    pr._MOCK_PAYROLL_SETTINGS.clear()
 
 
 def _put(rows, month="2026-08"):
@@ -229,44 +227,44 @@ def _put(rows, month="2026-08"):
         AttendanceIn(client_id=CLIENT, month=month, rows=rows), USER)
 
 
-def test_only_the_employees_sent_are_written(mock_mode):
+def test_only_the_employees_sent_are_written(scoped):
     """THE SECOND HALF OF THE HEADLINE. The old Save wrote the firm's whole
     roster; this writes two rows because two were sent."""
     res = _put([{"employee_id": "a", "working_days": 26, "days_present": 26},
                 {"employee_id": "b", "working_days": 26, "days_present": 24,
                  "casual_leaves": 2}])
     assert res["success"] and res["data"]["saved"] == 2
-    assert len(pr._MOCK_ATTENDANCE) == 2
+    assert len(stores.ATTENDANCE) == 2
 
 
-def test_a_refused_row_writes_nothing_at_all(mock_mode):
+def test_a_refused_row_writes_nothing_at_all(scoped):
     from fastapi import HTTPException
     with pytest.raises(HTTPException) as e:
         _put([{"employee_id": "a", "working_days": 26, "days_present": 26},
               {"employee_id": "b", "working_days": 26, "days_present": 40}])
     assert e.value.status_code == 422
-    assert pr._MOCK_ATTENDANCE == {}, "the good row must not be written either"
+    assert stores.ATTENDANCE == {}, "the good row must not be written either"
 
 
-def test_a_saved_row_carries_when_it_was_entered(mock_mode):
+def test_a_saved_row_carries_when_it_was_entered(scoped):
     _put([{"employee_id": "a", "working_days": 26, "days_present": 26}])
-    [row] = list(pr._MOCK_ATTENDANCE.values())
+    [row] = list(stores.ATTENDANCE.values())
     assert row["entered_at"], "a figure that decides somebody's pay records when it was set"
 
 
-def test_the_endpoint_reports_a_bad_month_rather_than_computing_it(mock_mode):
+def test_the_endpoint_reports_a_bad_month_rather_than_computing_it(scoped):
     from fastapi import HTTPException
     with pytest.raises(HTTPException) as e:
         pr.get_attendance(client_id=CLIENT, month="2026-13", current_user=USER)
     assert e.value.status_code == 422
 
 
-def test_the_cutoff_is_patch_shaped_and_clears_explicitly(mock_mode):
+def test_the_cutoff_is_patch_shaped_and_clears_explicitly(scoped):
     from models.payroll import PayrollSettingsIn
     pr.put_payroll_settings(PayrollSettingsIn(client_id=CLIENT, inputs_due_day=5), USER)
-    assert pr._MOCK_PAYROLL_SETTINGS[("f1", CLIENT)]["inputs_due_day"] == 5
+    assert stores.CLIENT_PAYROLL_SETTINGS[("f1", CLIENT)]["inputs_due_day"] == 5
     pr.put_payroll_settings(PayrollSettingsIn(client_id=CLIENT, inputs_due_day=None), USER)
-    assert pr._MOCK_PAYROLL_SETTINGS[("f1", CLIENT)]["inputs_due_day"] is None
+    assert stores.CLIENT_PAYROLL_SETTINGS[("f1", CLIENT)]["inputs_due_day"] is None
 
 
 def test_a_cutoff_day_that_does_not_exist_in_february_is_refused():

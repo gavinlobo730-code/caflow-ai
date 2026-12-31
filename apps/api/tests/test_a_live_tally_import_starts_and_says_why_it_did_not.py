@@ -48,7 +48,7 @@ from fastapi.testclient import TestClient
 import domain.tally.migration_service as svc
 import routers.tally_migration as tm
 from core.auth import get_current_user
-from services import timeline_service as tl
+from tests import stores
 
 FIRM = "firm-1"
 PARTNER = {"id": "u-partner", "auth_user_id": "a-partner", "firm_id": FIRM,
@@ -63,14 +63,13 @@ ONE_CUSTOMER = """<ENVELOPE><BODY><DATA>
 def _clean_mock_store(monkeypatch):
     # Mock mode, whatever the environment says: these tests exercise the
     # router, and the service's real branch is covered below on a fake.
-    monkeypatch.setattr(svc, "_USE_MOCK", True)
     monkeypatch.setattr(tm, "assert_client_access", lambda user, cid: None)
     monkeypatch.setattr(tm, "can_access_client", lambda user, cid: True)
-    svc._MOCK_JOBS.clear()
-    svc._MOCK_ITEMS.clear()
+    stores.TALLY_MIGRATION_JOBS.clear()
+    stores.TALLY_MIGRATION_ITEMS.clear()
     yield
-    svc._MOCK_JOBS.clear()
-    svc._MOCK_ITEMS.clear()
+    stores.TALLY_MIGRATION_JOBS.clear()
+    stores.TALLY_MIGRATION_ITEMS.clear()
 
 
 @pytest.fixture
@@ -123,14 +122,14 @@ def test_a_live_import_answers_200_and_its_background_import_actually_runs(clien
 def test_a_client_job_records_its_start_on_that_clients_timeline(client):
     """The timeline note is written in the shape log() accepts, onto the
     client's timeline, naming the job — and only where there IS a client."""
-    tl.MOCK_TIMELINE_EVENTS.clear()
+    stores.CLIENT_TIMELINE_EVENTS.clear()
 
     job_id = _job(client)
     r = client.post(f"/api/tally-migration/jobs/{job_id}/import", json={"is_dry_run": False})
 
     assert r.status_code == 200, r.text
-    notes = [e for e in tl.MOCK_TIMELINE_EVENTS if e["entity_id"] == job_id]
-    assert len(notes) == 1, tl.MOCK_TIMELINE_EVENTS
+    notes = [e for e in stores.CLIENT_TIMELINE_EVENTS if e["entity_id"] == job_id]
+    assert len(notes) == 1, stores.CLIENT_TIMELINE_EVENTS
     assert notes[0]["client_id"] == "client-1"
     assert notes[0]["firm_id"] == FIRM, "client_timeline_events.firm_id is NOT NULL"
     assert notes[0]["title"] == "Tally import started"
@@ -140,16 +139,16 @@ def test_a_firm_level_job_writes_no_timeline_note(client):
     """client_timeline_events.client_id is a NOT NULL uuid, so a job with no
     client has nowhere to put one — the old call sent client_id="". No such job
     can be made any more; one made earlier can still be run."""
-    tl.MOCK_TIMELINE_EVENTS.clear()
+    stores.CLIENT_TIMELINE_EVENTS.clear()
     job_id = _parsed(client, svc.create_migration_job(FIRM, "Old", "tally.xml", "2025-26", "u-partner", ["customers"])["id"])
     client.post(f"/api/tally-migration/jobs/{job_id}/import", json={"is_dry_run": False})
-    assert not [e for e in tl.MOCK_TIMELINE_EVENTS if e.get("entity_id") == job_id]
+    assert not [e for e in stores.CLIENT_TIMELINE_EVENTS if e.get("entity_id") == job_id]
 
 
 def test_a_job_does_not_claim_to_have_imported_a_kind_nothing_writes(client):
     """Every kind the reader makes is written since POST-C-154. The rule stays for the next kind that is read before it is written."""
     job_id = _job(client)
-    svc._MOCK_ITEMS[job_id][0]["item_type"] = "cost_centre"
+    stores.TALLY_MIGRATION_ITEMS[job_id][0]["item_type"] = "cost_centre"
     client.post(f"/api/tally-migration/jobs/{job_id}/import", json={"is_dry_run": False})
 
     job = client.get(f"/api/tally-migration/jobs/{job_id}").json()["data"]
@@ -166,7 +165,7 @@ def test_a_customer_or_vendor_job_must_name_its_client_before_it_is_created(clie
     assert r.status_code == 422, r.text
     detail = r.json()["detail"]
     assert "customers and vendors" in detail and "client" in detail
-    assert not svc._MOCK_JOBS, "a job that can only fail must not be created"
+    assert not stores.TALLY_MIGRATION_JOBS, "a job that can only fail must not be created"
 
 
 # ── The write path, on a fake PostgREST ──────────────────────────────────────
@@ -241,7 +240,6 @@ def _item(i, item_type, status="validated", **data):
 def real(monkeypatch):
     def _make(items, client_id="client-1"):
         st = _Store(items, {"id": "job-1", "firm_id": FIRM, "client_id": client_id})
-        monkeypatch.setattr(svc, "_USE_MOCK", False)
         monkeypatch.setattr(svc, "_supabase", lambda: st)
         return st
     return _make
@@ -332,7 +330,6 @@ class _Expired:
 
 def test_a_crashed_detached_import_marks_the_job_error_through_the_service_client(monkeypatch):
     service = _Store([], {"id": "job-1", "firm_id": FIRM})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: _Expired())
     monkeypatch.setattr(svc, "_service_supabase", lambda: service)
 

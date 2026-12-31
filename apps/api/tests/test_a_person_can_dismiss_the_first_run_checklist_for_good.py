@@ -75,7 +75,6 @@ def world(monkeypatch):
     for uid, firm in (("u-p1", FIRM), ("u-p2", FIRM), ("u-m1", FIRM), ("u-e1", FIRM), ("u-x1", OTHER)):
         db.seed("users", {"id": uid, "firm_id": firm, "email": f"{uid}@f.in", "is_active": True, "status": "active",
                           "created_at": BORN, "deleted_at": None, "first_run_dismissed_at": None})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_db", lambda: db)
     monkeypatch.setattr(onboarding, "get_service_supabase", lambda: db)
     return db

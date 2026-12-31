@@ -85,7 +85,6 @@ def fake_db(monkeypatch):
     audit: list[dict] = []
     holder = {"controller": lambda event: _Resp(data=[])}
 
-    monkeypatch.setattr(credit_notes, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase",
                         lambda: _FakeDB(recorder, holder["controller"]))
     monkeypatch.setattr(

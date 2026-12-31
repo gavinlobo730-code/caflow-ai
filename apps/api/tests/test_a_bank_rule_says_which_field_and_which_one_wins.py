@@ -46,6 +46,8 @@ from domain.banking.rules import (
 from models.banking import MatchingRuleIn, MatchingRuleUpdateIn
 from pydantic import ValidationError
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+
 
 def _rule(**over):
     r = {"id": "R", "rule_name": "r", "is_active": True,
@@ -236,13 +238,11 @@ def test_the_rules_screen_lists_them_in_precedence_order(monkeypatch):
     opposite of the truth, and the remedy a CA reaches for then is to delete
     and re-create a rule, which loses its TRUSTED flag.
     """
-    import core.authz as authz
     import routers.banking as banking_router
     from tests.test_bank_matching import FakeDB, FIRM, CLIENT
 
     db = FakeDB()
     monkeypatch.setattr(banking_router, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     rows = db.store.setdefault("bank_matching_rules", [])
     for rid, priority, created in (("broad", 100, "2026-04-01"),
                                    ("narrow", 10, "2026-07-01"),

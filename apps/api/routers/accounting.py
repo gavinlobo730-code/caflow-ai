@@ -1,7 +1,6 @@
 """
 Accounting router — Chart of Accounts, Journal Entries, Ledger, Trial Balance, P&L, Balance Sheet.
 """
-import os
 import logging
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -13,7 +12,6 @@ from models.common import api_response
 from models.accounting import AccountIn, AccountType, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn, LedgerUseIn
 from domain.accounting import journal_source as JS
 from domain.accounting.voucher_numbers import cited_as
-from domain.accounting_service import accounting_service
 from domain.reporting import ReportingService
 from domain.reporting.cash_flow import HOW_THE_CASH_IS_SORTED
 from domain.reporting.cash_book import (
@@ -21,7 +19,7 @@ from domain.reporting.cash_book import (
 )
 from services.journal_posting_service import journal_posting_service
 from services import journal_approval_rule, journal_party_service
-from core.exceptions import (NotFoundError, ValidationError, log_door_failure, postgres_message,
+from core.exceptions import (ValidationError, log_door_failure, postgres_message,
                              document_failure_detail)
 from core.observability import capture_posting_failure, capture_soft_failure
 from core.permissions import rbac
@@ -71,7 +69,6 @@ def _reporting_service(current_user: Optional[dict] = None) -> ReportingService:
     return scoped_reporting_service(current_user)
 
 
-
 router = APIRouter(prefix="/api/accounting", tags=["accounting"])
 _logger = logging.getLogger("caflow.accounting")
 
@@ -105,8 +102,6 @@ def list_accounts(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _prod_db()
-    if db is None:
-        return api_response(True, accounting_service.list_accounts())
     q = (db.table("chart_of_accounts")
          .select("id, account_code, account_name, account_type, account_subtype, "
                  "parent_id, client_id, is_active")
@@ -131,8 +126,6 @@ def recent_accounts(
     """
     assert_client_access(current_user, client_id)
     db = _prod_db()
-    if db is None:
-        return api_response(True, {"ids": [], "documents_read": 0, "window": 0})
     from domain.account_recent import read_recent_accounts
     try:
         return api_response(True, read_recent_accounts(db, used_on, current_user["firm_id"], client_id, limit))
@@ -157,7 +150,7 @@ def create_account(
     """
     if client_id:
         assert_client_access(current_user, client_id)
-    # Asked before either store is written, so mock mode refuses what production refuses.
+    # Asked before either store is written, so nothing is written for a code that is refused.
     code = (data.code or "").strip()
     if not code:
         raise HTTPException(
@@ -166,21 +159,6 @@ def create_account(
                    "and matched by, and UNIQUE (firm_id, client_id, account_code) "
                    "enforces it.")
     db = _prod_db()
-    if db is None:
-        # The mock store keys an account by the TABLE's column names and is handed the same fields the insert below writes; it was
-        # handed the model's own (`code`, `name`) and answered every create with a KeyError, a 500 (found seeding the demo firm, PRE-A-004).
-        try:
-            return api_response(True, accounting_service.create_account({
-                "account_code": code, "account_name": data.name,
-                "account_type": data.account_type.value if hasattr(data.account_type, "value") else str(data.account_type),
-                "account_subtype": (data.account_subtype or "").strip() or None, "parent_id": data.parent_id,
-                "parent_group": (data.parent_group or "").strip() or None,
-                "sub_group": (data.sub_group or "").strip() or None,
-                "schedule_iii_mapping": (data.schedule_iii_mapping or "").strip() or None,
-                "is_active": data.is_active,
-                "client_id": client_id, "firm_id": current_user.get("firm_id")}))
-        except ValidationError as e:
-            raise HTTPException(status_code=422, detail=str(e)) from e
     try:
         # Payload written INLINE with literal keys — see
         # services/ageing_schedule_service._write for why.
@@ -268,19 +246,6 @@ def _insert_into_firm_chart(db, firm_id: str, rows: list[AccountImportRow]) -> N
     } for r in rows]).execute()
 
 
-def _mock_firm_chart(firm_id: str, rows: list[AccountImportRow] | None = None) -> set[str]:
-    """Mock mode: the codes of the firm's shared chart, after adding `rows` where the single create keeps them."""
-    for r in rows or []:
-        accounting_service.create_account({
-            "account_code": r.account_code.strip(), "account_name": r.account_name.strip(),
-            "account_type": r.account_type.value, "account_subtype": _clean(r.account_subtype),
-            "parent_group": _clean(r.parent_group), "sub_group": _clean(r.sub_group),
-            "schedule_iii_mapping": _clean(r.schedule_iii_mapping), "is_active": True,
-            "client_id": None, "firm_id": firm_id})
-    return {(a.get("account_code") or "").strip().upper() for a in accounting_service.list_accounts()
-            if a.get("firm_id") in (None, firm_id) and not a.get("client_id")}
-
-
 @router.post("/accounts/import")
 def import_accounts(body: AccountImportIn, current_user: dict = Depends(rbac("accounting", "write"))):
     """Add an imported chart of accounts to the firm's SHARED chart, in one statement (POST-A-619, 12-12-2026, IST).
@@ -306,15 +271,10 @@ def import_accounts(body: AccountImportIn, current_user: dict = Depends(rbac("ac
             f"The file gives the same account code more than once ({', '.join(sorted(set(twice)))}). "
             "Each code may appear once; nothing was imported."))
     db = _prod_db()
-    existing = _firm_chart_codes(db, firm_id) if db is not None else _mock_firm_chart(firm_id)
+    existing = _firm_chart_codes(db, firm_id)
     new = [r for r in body.accounts if r.account_code.strip().upper() not in existing]
     skipped = len(body.accounts) - len(new)
-    if new and db is None:
-        try:
-            _mock_firm_chart(firm_id, new)
-        except ValidationError as e:
-            raise HTTPException(status_code=422, detail=str(e)) from e
-    elif new:
+    if new:
         try:
             _insert_into_firm_chart(db, firm_id, new)
         except Exception as e:                                      # noqa: BLE001
@@ -327,24 +287,6 @@ def import_accounts(body: AccountImportIn, current_user: dict = Depends(rbac("ac
 
 
 _NO_COLUMN = frozenset({"description"})
-
-
-def _assert_account_scope(current_user: dict, account_id: str) -> dict:
-    """Resolve a Chart-of-Accounts row and check the caller may reach its client.
-
-    chart_of_accounts.client_id is NULLABLE (migration 003: NULL = firm-level
-    template) — can_access_client(user, None) is always True, so a firm-level
-    account is never refused. ONE fixed message covers missing and hidden alike
-    (year_end.py's `_assert_engagement_scope` shape), not the id-embedded
-    NotFoundError text this endpoint used before.
-    """
-    try:
-        account = accounting_service.get_account(account_id)
-    except NotFoundError as _cause:
-        raise HTTPException(status_code=404, detail="Account not found.") from _cause
-    if not can_access_client(current_user, account.get("client_id")):
-        raise HTTPException(status_code=404, detail="Account not found.")
-    return account
 
 
 @router.get("/emi")
@@ -435,7 +377,7 @@ def list_ledger_uses(current_user: dict = Depends(rbac("accounting", "read"))):
     """Each thing the product posts by itself, and the practice's ledger it finds for it: marked, found by its name, none, or two that could
     be it (POST-B-174). The practice's own chart only; a client's own ledgers are found beside it."""
     db = _prod_db()
-    return api_response(True, control_ledger_service.uses(db, current_user["firm_id"]) if db is not None else [])
+    return api_response(True, control_ledger_service.uses(db, current_user["firm_id"]))
 
 
 @router.put("/ledger-uses")
@@ -443,8 +385,6 @@ def say_what_a_ledger_is_for(data: LedgerUseIn, current_user: dict = Depends(rba
     """Mark the ledger the product should post something to. Refused where the ledger it finds now holds entries, because those would stay
     behind (`control_ledger_service.say_what_it_is_for`)."""
     db = _prod_db()
-    if db is None:
-        raise HTTPException(status_code=422, detail="There is no chart of accounts to mark.")
     _account_in_reach(db, data.account_id, current_user)
     try:
         control_ledger_service.say_what_it_is_for(db, firm_id=current_user["firm_id"], account_id=data.account_id, key=data.key)
@@ -460,13 +400,6 @@ def update_account(account_id: str, data: AccountUpdateIn, current_user: dict = 
     Wrote to MOCK_ACCOUNTS before, so the change was reported as saved and was
     not — for anyone, including the firm that asked."""
     db = _prod_db()
-    if db is None:
-        _assert_account_scope(current_user, account_id)
-        try:
-            return api_response(True, accounting_service.update_account(
-                account_id, data.model_dump(exclude_none=True)))
-        except NotFoundError as e:
-            raise HTTPException(status_code=404, detail=str(e)) from e
 
     fields = data.model_dump(exclude_none=True)
     if not fields:
@@ -584,17 +517,14 @@ def _create_journal_entry(data: JournalEntryIn, current_user: dict):
         payload = data.model_dump()
         payload["firm_id"] = current_user["firm_id"]
         db = _prod_db()
-        if db is None:
-            entry = accounting_service.create_journal_entry(payload)  # dev/demo in-memory
-        else:
-            from services import named_row_ownership
-            from services.manual_journal_service import manual_journal_service
-            # A stored document named on the entry has to be this client's (POST-A-163).
-            named_row_ownership.attachments_are_the_clients(db, current_user["firm_id"], data.client_id, data.attachments)
-            # created_by FKs to public.users.id (internal id), not the Supabase auth id.
-            entry = manual_journal_service.create(
-                db, current_user["firm_id"], payload, actor_id=current_user.get("id")
-            )
+        from services import named_row_ownership
+        from services.manual_journal_service import manual_journal_service
+        # A stored document named on the entry has to be this client's (POST-A-163).
+        named_row_ownership.attachments_are_the_clients(db, current_user["firm_id"], data.client_id, data.attachments)
+        # created_by FKs to public.users.id (internal id), not the Supabase auth id.
+        entry = manual_journal_service.create(
+            db, current_user["firm_id"], payload, actor_id=current_user.get("id")
+        )
     except HTTPException:
         raise
     except ValidationError as e:
@@ -647,7 +577,7 @@ def _create_journal_entry(data: JournalEntryIn, current_user: dict):
     return api_response(True, entry)
 
 
-# Production Supabase client, or None in mock/dev (no SUPABASE_URL).
+# The privileged client.
 #
 # Every caller (journal get/edit/discard/post/reverse, the journals queue)
 # is already rbac()-gated, so this is the privileged path. get_supabase()
@@ -656,7 +586,7 @@ def _create_journal_entry(data: JournalEntryIn, current_user: dict):
 # design, so a direct PostgREST write can never bypass the posting kernel —
 # so every edit/post/discard 500'd with "The server is not permitted to
 # write this table." Same fix as routers/fixed_assets.py (PR #626).
-_prod_db = db_provider.service_db_or_none
+_prod_db = db_provider.service_db
 
 
 class TrialBalanceRowIn(BaseModel):
@@ -788,13 +718,6 @@ def import_vouchers_endpoint(
     from domain.accounting import voucher_import as vi
     legs = [vi.Leg(**l.model_dump()) for l in data.legs]
     db = _prod_db()
-    if db is None:
-        # No database: the same SHAPE as the real answer, claiming nothing was
-        # posted (there is nowhere to post it).
-        return api_response(True, {
-            "status": data.status, "dry_run": data.dry_run, "vouchers": 0,
-            "created": 0, "would_create": 0, "already_recorded": 0, "rejected": 0,
-            "created_paise": 0, "would_create_paise": 0, "results": []})
     from services import voucher_import_service
     try:
         out = voucher_import_service.import_vouchers(
@@ -846,8 +769,6 @@ def get_journal_entry(
     the ledger cannot disagree.
     """
     db = _prod_db()
-    if not db:
-        raise HTTPException(404, detail="Journal entry not found.")
     _assert_journal_scope_db(db, current_user, entry_id)
     from services.manual_journal_service import manual_journal_service
     return api_response(True, manual_journal_service.get(
@@ -876,8 +797,6 @@ def update_journal_entry(
     Deleting a posted entry remains impossible; that is still a reversal.
     """
     db = _prod_db()
-    if not db:
-        raise HTTPException(404, detail="Journal entry not found.")
     _assert_journal_scope_db(db, current_user, entry_id)
     from services.manual_journal_service import manual_journal_service
 
@@ -942,8 +861,6 @@ def discard_journal_entry(
     deleted voucher, the books do not.
     """
     db = _prod_db()
-    if not db:
-        raise HTTPException(status_code=404, detail="Journal entry not found.")
     _assert_journal_scope_db(db, current_user, entry_id)
 
     row = (db.table("journal_entries")
@@ -1032,8 +949,6 @@ def get_year_lock(current_user: dict = Depends(rbac("accounting", "read"))):
     """Current year-lock state for the firm: {locked_financial_years, pin_set}.
     The PIN itself is never returned to the client."""
     db = _prod_db()
-    if not db:
-        return api_response(True, {"locked_financial_years": [], "pin_set": False})
     from services.year_lock_service import get_state
     return api_response(True, get_state(db, current_user["firm_id"]))
 
@@ -1044,11 +959,6 @@ def set_year_lock(data: YearLockIn, current_user: dict = Depends(rbac("accountin
     The ONLY sanctioned writer of firms.locked_financial_years; a DB trigger
     (migration 136) blocks every other session from changing it directly."""
     db = _prod_db()
-    if not db:
-        return api_response(True, {
-            "locked_financial_years": [data.financial_year] if data.lock else [],
-            "pin_set": bool(data.pin),
-        })
     from services.year_lock_service import set_lock
     state = set_lock(
         db, current_user["firm_id"], data.financial_year, data.lock,
@@ -1069,8 +979,6 @@ def reset_year_lock_pin(data: YearLockPinResetIn, current_user: dict = Depends(r
     sets a new one. Its own audit event; the other Partners are told in the product."""
     require_a_fresh_authenticator_code(current_user)
     db = _prod_db()
-    if not db:
-        return api_response(True, {"pin_set": False, "partners_told": 0})
     from services.year_lock_service import reset_pin
     return api_response(True, reset_pin(
         db, current_user["firm_id"], data.reason,
@@ -1091,8 +999,6 @@ def list_journals_queue(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _prod_db()
-    if not db:
-        return api_response(True, [])
     return api_response(True, journal_posting_service.list_journals(
         db, current_user["firm_id"], client_id, status,
         allowed_client_ids=effective_client_ids(current_user)))
@@ -1149,8 +1055,6 @@ def journal_parties(
     """Which of the client's accounts take a customer or a supplier on a manual journal's line, and the client's customers or suppliers (POST-B-180)."""
     assert_client_access(current_user, client_id)
     db = _prod_db()
-    if db is None:
-        return api_response(True, {"accounts": {"customer": None, "vendor": None}, "parties": None})
     return api_response(True, journal_party_service.journal_party_choices(db, current_user["firm_id"], client_id, kind))
 
 
@@ -1164,8 +1068,6 @@ def journal_party_open_documents(
     """The open invoices of a customer, or bills of a supplier, that a manual journal's line can settle (POST-B-186)."""
     assert_client_access(current_user, client_id)
     db = _prod_db()
-    if db is None:
-        return api_response(True, {"documents": [], "in_foreign_currency": 0, "stopped_at": None})
     return api_response(True, journal_party_service.documents_a_journal_can_settle(db, current_user["firm_id"], client_id, kind, party_id))
 
 
@@ -1206,8 +1108,6 @@ def post_draft_journal(journal_id: str, current_user: dict = Depends(rbac("accou
     CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT"""
     journal_approval_rule.assert_may_post(current_user)
     db = _prod_db()
-    if not db:
-        return api_response(True, {"id": journal_id, "is_posted": True})
     _assert_draft_scope(db, current_user, journal_id)
     # journal_entries.posted_by holds a public.users.id (same id space as
     # created_by, which is FK-enforced) — not the Supabase auth id.
@@ -1231,9 +1131,7 @@ def post_draft_journal(journal_id: str, current_user: dict = Depends(rbac("accou
 # journal_posting_service.post_draft, against the production ledger, FY-lock
 # enforced and audited.
 #
-# `accounting_service.post_journal_entry` is NOT deleted — it is the in-memory
-# engine's own method, and mock-mode tests exercise it directly. What is gone is
-# the HTTP route that exposed it as if it were the production path.
+# The in-memory engine itself went with POST-A-043.
 
 @router.post("/journal/{entry_id}/reverse")
 def reverse_journal_entry(
@@ -1248,8 +1146,6 @@ def reverse_journal_entry(
     Audit trail: reversal_of field links back to original entry id.
     """
     try:
-        if not os.environ.get("SUPABASE_URL"):
-            return api_response(True, {"id": "mock-reversal", "reversal_of": entry_id})
         from core.supabase_client import get_supabase
         from services.phase2_journal_service import phase2_journal_service
         db = get_supabase()
@@ -1427,7 +1323,7 @@ def get_day_book(
     THE SCREEN AND THE PDF/EXCEL FILE READ THIS AND NOTHING ELSE. The screen used to read `journal_entries`
     with every entry's lines embedded, in the browser, which is a read proportional to the ledger to answer a
     list, and which left the export nothing to be the same as. The page is cut in the database
-    (`public.day_book_page`, migration 517, with `builders.day_book` as its mock-mode twin) and each entry's
+    (`public.day_book_page`, migration 517, with `builders.day_book` as its in-memory twin) and each entry's
     debit and credit totals are summed there, so the lines never cross the wire.
 
     `has_more` is true when entries exist beyond this page in the period; the screen says so and the file is
@@ -1488,8 +1384,6 @@ def get_cash_book(
     end_date = query_day(end_date, "end_date")
     db = _prod_db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"accounts": [], "negative_days": [], "clean": True})
 
     accounts = (db.table("chart_of_accounts")
                 .select("id, account_code, account_name, account_type, account_subtype")
@@ -1699,19 +1593,7 @@ def get_ledger_span(
         ids = effective_client_ids(current_user)
         scoped = None if ids is None else sorted(ids)
 
-    # MOCK MODE HAS NO LEDGER TO SPAN, AND SAYING SO IS NOT THE SAME AS FAILING.
-    # Every other endpoint in this router goes through `_prod_db()`, which
-    # returns None without SUPABASE_URL; this one called `get_supabase()`
-    # directly, which RAISES "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be
-    # set" (ACC-26). The blast radius was small — `useLedgerSpan.ts` catches it
-    # and the period picker falls back to the financial year, and Render sets
-    # the variable so production never saw it — but a 500 that the browser has
-    # to swallow is not how this router answers "there is nothing here".
-    # An empty span is exactly what the fallback wants and what an empty ledger
-    # returns anyway.
     db = _prod_db()
-    if db is None:
-        return api_response(True, {"first_entry_date": None, "last_entry_date": None})
     from services.ledger_span_service import ledger_span
     return api_response(True, ledger_span(db, current_user["firm_id"], scoped))
 

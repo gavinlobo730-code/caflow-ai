@@ -23,8 +23,10 @@ import pytest
 from fastapi import HTTPException
 
 import routers.engagement_letters as el
+from tests import stores
 
 FIRM, MINE, THEIRS = "firm-1", "client-mine", "client-theirs"
+ITS_ROWS = {"leads": [{"id": "lead-1", "firm_id": FIRM, "client_id": None, "created_by": "u1"}]}
 USER = {"id": "u1", "firm_id": FIRM, "role": "manager"}
 
 
@@ -46,14 +48,14 @@ def deny(monkeypatch):
 
 @pytest.fixture
 def seeded(monkeypatch):
-    monkeypatch.setattr(el, "_MOCK_ENGAGEMENTS", [
+    stores.ENGAGEMENTS.hold([
         {"id": "E-MINE", "firm_id": FIRM, "client_id": MINE, "status": "Draft"},
         {"id": "E-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "status": "Sent"},
         # No client_id at all: raised against a lead, before they are a client.
         {"id": "E-LEAD", "firm_id": FIRM, "client_id": None,
          "lead_id": "lead-1", "status": "Draft"},
     ])
-    monkeypatch.setattr(el, "_MOCK_EVENTS", [])
+    stores.ENGAGEMENT_EVENTS.hold([])
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -68,7 +70,7 @@ def test_another_managers_engagement_is_refused(deny, seeded):
 
 
 def test_your_own_engagement_still_resolves(deny, seeded):
-    assert el._assert_engagement_scope(None, USER, "E-MINE") == MINE
+    assert el._assert_engagement_scope(stores.CURRENT, USER, "E-MINE") == MINE
     assert deny == [MINE]
 
 
@@ -106,23 +108,23 @@ def test_deleting_another_clients_engagement_is_refused(deny, seeded):
     with pytest.raises(HTTPException) as e:
         el.delete_engagement("E-THEIRS", current_user=USER)
     assert e.value.status_code == 404
-    assert [e_["id"] for e_ in el._MOCK_ENGAGEMENTS] == ["E-MINE", "E-THEIRS", "E-LEAD"]
+    assert [e_["id"] for e_ in stores.ENGAGEMENTS] == ["E-MINE", "E-THEIRS", "E-LEAD"]
 
 
 def test_an_unknown_engagement_is_the_same_404_as_a_forbidden_one(deny, seeded):
     """Two reasons, one answer — otherwise the status code is an oracle for
     which engagement ids exist."""
     with pytest.raises(HTTPException) as missing:
-        el._assert_engagement_scope(None, USER, "no-such-id")
+        el._assert_engagement_scope(stores.CURRENT, USER, "no-such-id")
     with pytest.raises(HTTPException) as hidden:
-        el._assert_engagement_scope(None, USER, "E-THEIRS")
+        el._assert_engagement_scope(stores.CURRENT, USER, "E-THEIRS")
     assert missing.value.status_code == hidden.value.status_code == 404
 
 
 def test_the_lookup_is_still_firm_scoped(seeded):
     """Assignment scope is an ADDITION to tenant scope, not a replacement."""
     other_firm = {"id": "u2", "firm_id": "firm-2", "role": "partner"}
-    assert el._engagement_owner(None, other_firm, "E-MINE") == (False, None)
+    assert el._engagement_owner(stores.CURRENT, other_firm, "E-MINE") == (False, None)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -133,8 +135,8 @@ def test_an_engagement_raised_against_a_lead_is_not_404d_for_having_no_client(de
     """`engagements.client_id` is nullable — the letter may precede the client
     existing. Collapsing "no client_id" into "not found" would 404 every
     pre-client engagement in the firm."""
-    assert el._engagement_owner(None, USER, "E-LEAD") == (True, None)
-    assert el._assert_engagement_scope(None, USER, "E-LEAD") is None
+    assert el._engagement_owner(stores.CURRENT, USER, "E-LEAD") == (True, None)
+    assert el._assert_engagement_scope(stores.CURRENT, USER, "E-LEAD") is None
     # It IS still put to the check — as a firm-level resource, which is what
     # assert_client_access(user, None) means.
     assert deny == [None]
@@ -175,7 +177,7 @@ def test_templates_are_reachable_by_anyone_in_the_firm(monkeypatch):
     mode, not a safe default."""
     monkeypatch.setattr(el, "assert_client_access",
                         lambda *_a: pytest.fail("templates have no client to scope to"))
-    monkeypatch.setattr(el, "_MOCK_TEMPLATES", [
+    stores.ENGAGEMENT_TEMPLATES.hold([
         {"id": "T1", "firm_id": FIRM, "name": "Audit", "service_type": "audit",
          "is_deleted": False, "content": "", "version": 1, "is_default": True},
     ])
@@ -187,7 +189,7 @@ def test_a_template_from_another_firm_is_still_out_of_reach(monkeypatch):
     """Exempt from CLIENT scope, not from tenant scope. (The handler seeds six
     firm defaults when it finds none of its own, so the assertion is that the
     OTHER firm's template is absent, not that the list is empty.)"""
-    monkeypatch.setattr(el, "_MOCK_TEMPLATES", [
+    stores.ENGAGEMENT_TEMPLATES.hold([
         {"id": "T1", "firm_id": "firm-2", "name": "Audit", "service_type": "audit",
          "is_deleted": False, "content": "", "version": 1, "is_default": True},
     ])

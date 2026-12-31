@@ -143,6 +143,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def test_get_sales_invoice_pdf_fetches_and_renders_the_real_line_items(monkeypatch):

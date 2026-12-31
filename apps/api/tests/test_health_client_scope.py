@@ -16,9 +16,11 @@ import pytest
 from fastapi import HTTPException
 
 import routers.health as hl
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_CLIENTS = {FIRM: [MINE]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Manager"}
 
 
@@ -40,19 +42,18 @@ def deny(monkeypatch):
 
     monkeypatch.setattr(hl, "assert_client_access", _assert)
     monkeypatch.setattr(hl, "can_access_client", _can)
-    monkeypatch.setattr(hl, "_db", lambda: None)
     return seen
 
 
 @pytest.fixture(autouse=True)
 def _clear_mock_stores():
-    hl._MOCK_SCORES.clear()
-    hl._MOCK_OVERRIDES.clear()
-    hl._MOCK_ALERTS.clear()
+    stores.HEALTH_SCORES.clear()
+    stores.HEALTH_OVERRIDES.clear()
+    stores.HEALTH_ALERTS.clear()
     yield
-    hl._MOCK_SCORES.clear()
-    hl._MOCK_OVERRIDES.clear()
-    hl._MOCK_ALERTS.clear()
+    stores.HEALTH_SCORES.clear()
+    stores.HEALTH_OVERRIDES.clear()
+    stores.HEALTH_ALERTS.clear()
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -64,10 +65,12 @@ def test_calculating_another_clients_score_is_refused(deny):
         hl.calculate_score(THEIRS, current_user=USER)
     assert e.value.status_code == 404
     assert deny == [THEIRS]
-    assert THEIRS not in hl._MOCK_SCORES
+    assert THEIRS not in stores.HEALTH_SCORES
 
 
 def test_calculating_your_own_clients_score_still_works(deny):
+    stores.CURRENT.seed("compliance_records", {"id": "r1", "firm_id": USER["firm_id"], "client_id": MINE, "obligation_type": "GSTR3B", "period_label": "Apr 2026",
+                                               "period_start": "2026-04-01", "period_end": "2026-04-30", "due_date": "2026-05-20", "status": "Filed"})
     out = hl.calculate_score(MINE, current_user=USER)
     assert out["data"]["client_id"] == MINE
     assert deny == [MINE]
@@ -84,7 +87,7 @@ def _override_body():
 def test_creating_an_override_for_another_client_is_refused(deny):
     with pytest.raises(HTTPException):
         hl.create_override(THEIRS, _override_body(), current_user=USER)
-    assert hl._MOCK_OVERRIDES == []
+    assert stores.HEALTH_OVERRIDES == []
 
 
 def test_creating_an_override_for_your_own_client_still_works(deny):
@@ -98,7 +101,7 @@ def test_creating_an_override_for_your_own_client_still_works(deny):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _seed_overrides():
-    hl._MOCK_OVERRIDES.extend([
+    stores.HEALTH_OVERRIDES.extend([
         {"id": "O-MINE", "firm_id": FIRM, "client_id": MINE, "is_active": True},
         {"id": "O-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "is_active": True},
         {"id": "O-ALIEN", "firm_id": "firm-2", "client_id": "c-x", "is_active": True},
@@ -142,7 +145,7 @@ def test_deactivating_another_clients_override_is_refused(deny):
     _seed_overrides()
     with pytest.raises(HTTPException):
         hl.deactivate_override("O-THEIRS", current_user=USER)
-    assert [o["is_active"] for o in hl._MOCK_OVERRIDES if o["id"] == "O-THEIRS"] == [True]
+    assert [o["is_active"] for o in stores.HEALTH_OVERRIDES if o["id"] == "O-THEIRS"] == [True]
 
 
 def test_deactivating_your_own_override_still_works(deny):
@@ -156,7 +159,7 @@ def test_deactivating_your_own_override_still_works(deny):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _seed_alerts():
-    hl._MOCK_ALERTS.extend([
+    stores.HEALTH_ALERTS.extend([
         {"id": "A-MINE", "firm_id": FIRM, "client_id": MINE, "is_resolved": False, "severity": "warning"},
         {"id": "A-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "is_resolved": False, "severity": "critical"},
         {"id": "A-ALIEN", "firm_id": "firm-2", "client_id": "c-x", "is_resolved": False, "severity": "critical"},
@@ -200,7 +203,7 @@ def test_resolving_another_clients_alert_is_refused(deny):
     _seed_alerts()
     with pytest.raises(HTTPException):
         hl.resolve_alert("A-THEIRS", hl.AlertResolveIn(), current_user=USER)
-    assert [a["is_resolved"] for a in hl._MOCK_ALERTS if a["id"] == "A-THEIRS"] == [False]
+    assert [a["is_resolved"] for a in stores.HEALTH_ALERTS if a["id"] == "A-THEIRS"] == [False]
 
 
 def test_resolving_your_own_alert_still_works(deny):

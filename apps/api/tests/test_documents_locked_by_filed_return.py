@@ -36,6 +36,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "firm-1"
 CLIENT = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1",
         "email": "ca@f.test", "role": "Partner"}
 
@@ -399,14 +400,6 @@ def test_an_open_period_is_open_for_an_advance_tax_client_too(monkeypatch):
 
     receipt_service._assert_open_where_a_receipt_feeds_a_return(
         db, FIRM, CLIENT, "2026-06-20")          # nothing filed — no raise
-
-
-def test_mock_mode_has_no_filings_to_read(monkeypatch):
-    """`db is None` is the in-memory path; there is no `filings` table there and
-    a receipt must still be creatable."""
-    from services import receipt_service
-    receipt_service._assert_open_where_a_receipt_feeds_a_return(
-        None, FIRM, CLIENT, "2026-06-20")        # no raise
 
 
 def test_both_receipt_paths_ask_before_they_write():

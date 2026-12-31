@@ -100,7 +100,6 @@ def test_the_scope_check_is_made_and_the_no_database_branch_answers_the_same_sha
     _, checked = served
     _ask()
     assert checked == [CLIENT]
-    monkeypatch.setattr(cs, "_db", lambda: None)
     out = _ask(limit=10)
     assert out == {"deliveries": [], "returned": 0, "has_more": False, "limit": 10, "max_limit": MAX_LIST_LIMIT}
     assert checked == [CLIENT, CLIENT]

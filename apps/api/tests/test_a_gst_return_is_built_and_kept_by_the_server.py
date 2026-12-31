@@ -27,6 +27,8 @@ from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "firm-1"
 CLIENT = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u2"]}
 GSTIN = "27AAPFU0939F1ZV"          # checksum-valid (tests/fixtures/gstin.json)
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "p@f.test", "role": "Partner"}
 A_WARNING = _gst_answers.problem("a warning", severity="warning")
@@ -37,7 +39,6 @@ EXECUTIVE = {"id": "u2", "firm_id": FIRM, "auth_user_id": "u2", "email": "e@f.te
 def db(monkeypatch):
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     wire_e2e(monkeypatch, d, [gw])
     monkeypatch.setattr(gw.period_validation_service, "validate_posting_date", lambda *a, **k: None)
     return d

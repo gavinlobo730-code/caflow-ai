@@ -109,6 +109,8 @@ def test_a_correction_of_a_posted_entry_sends_the_names(db, monkeypatch):
     sent = {}
 
     class _Rpc:
+        data = None
+
         def execute(self):
             return self
     monkeypatch.setattr(db, "rpc", lambda fn, params: sent.update(params) or _Rpc())

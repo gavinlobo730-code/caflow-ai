@@ -24,17 +24,18 @@ from fastapi import HTTPException
 from core.exceptions import ValidationError
 from core.ist_clock import ist_today
 from domain.compliance_record_service import compliance_record_service
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
+from tests import stores
 
 FIRM = "FIRM-RETURN-PERIOD-TEST"
 CLIENT = "CLIENT-RETURN-PERIOD-TEST"
-ACTOR = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firm.test"}
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ACTOR = {"id": "u1", "role": "Partner", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firm.test"}
 
 
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     # Both real writers of audit_log/task_timeline are best-effort in
     # _audit_transition, but silence them anyway so an accidental import-time
     # side effect elsewhere in the suite cannot turn a real assertion failure
@@ -44,14 +45,14 @@ def _isolate(monkeypatch):
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _make(obligation_type, period_end, status="Ready To File", compliance_type="GST"):
     return compliance_records_repo.create({
         "firm_id": FIRM, "client_id": CLIENT, "compliance_type": compliance_type,
         "obligation_type": obligation_type, "period_start": "2026-04-01",
-        "period_end": period_end, "due_date": "2026-05-20", "status": status,
+        "period_end": period_end, "due_date": "2026-05-20", "status": status, "period_label": "Apr 2026",
     })
 
 
@@ -119,7 +120,7 @@ def test_a_manual_record_with_no_obligation_type_is_never_gated():
     rec = compliance_records_repo.create({
         "firm_id": FIRM, "client_id": CLIENT, "compliance_type": "GSTR-3B",
         "period_start": "2026-04-01", "period_end": future_end,
-        "due_date": "2026-05-20", "status": "Ready To File",
+        "due_date": "2026-05-20", "status": "Ready To File", "period_label": "Apr 2026",
     })
     assert "obligation_type" not in rec or rec.get("obligation_type") is None
     updated = compliance_record_service.update_record(rec["id"], {"status": "Filed"}, firm_id=FIRM, actor=ACTOR)

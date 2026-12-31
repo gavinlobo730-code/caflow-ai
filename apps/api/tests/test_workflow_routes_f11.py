@@ -15,6 +15,7 @@ exercised end to end).
 """
 import pytest
 from fastapi.testclient import TestClient
+from tests import stores as tables
 
 _USER = {
     "auth_user_id": "u-partner", "id": "u-partner", "firm_id": "firm-1",
@@ -47,7 +48,7 @@ def _client_belongs_to_firm(monkeypatch):
     from repositories import client_repository
     monkeypatch.setattr(
         client_repository.client_repo, "find_by_id",
-        lambda cid, fid=None: {"id": cid, "firm_id": _USER["firm_id"]},
+        lambda cid, firm_id=None: {"id": cid, "firm_id": _USER["firm_id"]},
     )
 
 
@@ -56,22 +57,20 @@ def clear_workflow_state():
     """Isolate each test AND restore the import-time seeds afterwards — the
     mock stores are module globals shared across the whole pytest session
     (e.g. system templates seeded at import that other suites assert on)."""
-    from repositories import workflow_repository as wr
-    from repositories.task_repository import MOCK_TASKS, TASK_INDEX
-    stores = (wr.MOCK_TEMPLATES, wr.MOCK_STEPS, wr.MOCK_INSTANCES,
-              wr.MOCK_ACTION_LOGS, wr.MOCK_EXECUTIONS, wr.MOCK_FAILURES,
-              wr.MOCK_APPROVALS, wr.MOCK_SCHEDULES, MOCK_TASKS)
+    stores = (tables.WORKFLOW_TEMPLATES, tables.WORKFLOW_STEPS, tables.WORKFLOW_INSTANCES,
+              tables.WORKFLOW_ACTION_LOGS, tables.WORKFLOW_EXECUTIONS, tables.WORKFLOW_FAILURES,
+              tables.WORKFLOW_APPROVALS, tables.WORKFLOW_SCHEDULES, tables.TASKS_ROWS)
     snapshots = [list(s) for s in stores]
-    task_index_snapshot = dict(TASK_INDEX)
+    task_index_snapshot = dict(tables.TASKS)
     for s in stores:
         s.clear()
-    TASK_INDEX.clear()
+    tables.TASKS.clear()
     yield
     for s, snap in zip(stores, snapshots, strict=False):
         s.clear()
         s.extend(snap)
-    TASK_INDEX.clear()
-    TASK_INDEX.update(task_index_snapshot)
+    tables.TASKS.clear()
+    tables.TASKS.update(task_index_snapshot)
 
 
 _HEADERS: dict = {}  # auth comes from the dependency override
@@ -135,8 +134,7 @@ def test_trigger_creates_real_task(client):
     assert run["status"] == "completed", run
 
     # The task must EXIST in the task store — not a fabricated id (F12).
-    from repositories.task_repository import MOCK_TASKS
-    matching = [t for t in MOCK_TASKS if t.get("title") == "File GSTR-3B"]
+    matching = [t for t in tables.TASKS_ROWS if t.get("title") == "File GSTR-3B"]
     assert len(matching) == 1
     assert matching[0]["client_id"] == "c-001"
     assert matching[0]["firm_id"] == "firm-1"

@@ -31,6 +31,8 @@ from core.auth import get_current_user
 
 FIRM = "F1"
 CLIENT = "C1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u2"]}
 OTHER_CLIENT = "C2"
 EXEC = {"id": "u2", "firm_id": FIRM, "role": "Executive", "email": "e@f1.test", "auth_user_id": "auth-exec"}
 PARTNER = {"id": "u0", "firm_id": FIRM, "role": "Partner", "email": "p@f1.test", "auth_user_id": "auth-partner"}
@@ -47,7 +49,6 @@ FY = "2026-27"
 def app_db(monkeypatch):
     import routers.tds_workspace as mod
     db = FakeDB()
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(mod, "log_event", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     monkeypatch.setattr("core.supabase_client.get_service_supabase", lambda: db)

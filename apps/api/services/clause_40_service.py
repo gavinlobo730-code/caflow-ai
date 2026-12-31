@@ -145,9 +145,7 @@ def _window(fy: str) -> tuple[str, str]:
 
 
 def production_totals(db, firm_id: str, client_id: str, start: str, end: str) -> Optional[dict]:
-    """The year's production runs in value, or None where they could not be read. With no database there are none."""
-    if db is None:
-        return {}
+    """The year's production runs in value, or None where they could not be read."""
     try:
         out = privileged_for(db).rpc("production_year_totals", {"p_firm": firm_id, "p_client": client_id, "p_from": start, "p_to": end}).execute().data
         if isinstance(out, dict) and "materials" in out:
@@ -163,7 +161,7 @@ def _stock_ledgers(db, reporting, firm_id: str, client_id: str, start: str, end:
     held = set(marks) & stock_ids
     if not held:
         return {}
-    entered, _last = stock_position_service.ledgers_opened_in(privileged_for(db) if db is not None else None, firm_id, client_id, sorted(held), start, end)
+    entered, _last = stock_position_service.ledgers_opened_in(privileged_for(db), firm_id, client_id, sorted(held), start, end)
     rows = {str(r["account_id"]): r for r in reporting.trial_balance(firm_id, client_id, end, start_date=start).get("lines") or []}
 
     def net(row: dict, debit: str, credit: str) -> int:
@@ -250,8 +248,8 @@ def answer(db, firm_id: str, client_id: str, financial_year: str, current_user: 
         return None, "The caller's scope was not given, so the Profit & Loss could not be read for this clause."
     from routers.accounting import _reporting_service
     reporting = _reporting_service(current_user)
-    concern = _client(db, firm_id, client_id).get("clause_40_concern") if db is not None else None
-    marks = _marks(db, firm_id, client_id) if db is not None else {}
+    concern = _client(db, firm_id, client_id).get("clause_40_concern")
+    marks = _marks(db, firm_id, client_id)
     chart = {str(a["id"]): a for a in _accounts(db, firm_id, client_id)} if concern == c40.MANUFACTURING else {}
     first = int(str(financial_year)[:4])
     prior = "%d-%02d" % (first - 1, first % 100)                  # the preceding year's label: 2025-26 -> 2024-25

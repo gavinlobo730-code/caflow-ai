@@ -63,6 +63,10 @@ DOMAIN = API / "domain"
 # module path (relative to apps/api) -> why nothing imports it.
 # Entries may be REMOVED as each is wired up. Adding one needs a reason.
 NO_READER_YET: dict[str, str] = {
+    "domain/reporting/document_register.py":
+        "THE PYTHON TWIN OF A DATABASE FUNCTION. Production asks `public.document_register` (migration 820); this is the same rule for a database "
+        "with no functions, which since POST-A-043 only the tests have (`tests/e2e_harness.py` answers the function with it), and "
+        "`tests/test_document_register_parity_pg.py` holds the two identical.",
     "domain/law/passages.py":
         "NOT A RULE THE PRODUCT APPLIES. It cuts the stored law texts into the passages the assistant quotes and holds each word by word to its source; "
         "`scripts/build_law_texts.py` runs it by hand when a text is added, and what it wrote (`domain/law/texts/*.json.xz`) is what the product reads, "

@@ -209,7 +209,6 @@ def year_end(monkeypatch):
     import services.year_end_financial_service as mod
     from tests import test_the_year_end_statements_use_the_chart_of_accounts as base
     monkeypatch.setattr(base, "_LINES", _BOOKS)
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
     return mod.generate_financial_statements(base._Books(accounts=_CHART), client_id="C1", firm_id="F1", fy_start="2026-04-01",
                                              fy_end="2027-03-31", with_accounts=True)
 

@@ -21,7 +21,7 @@ from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 router = APIRouter(prefix="/api/payroll/pf-rate", tags=["payroll"])
 
 
@@ -46,8 +46,6 @@ def read_pf_rate(client_id: str, current_user: dict = Depends(rbac("payroll", "r
     """The kind of employer the client was recorded as, and what the notification says about who is on the list."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, _answer(None))
     assert_practice_payroll_is_the_partners(client_id, current_user)
     return api_response(True, _answer(pf_rate_service.of_client(db, current_user["firm_id"], client_id).reduced))
 
@@ -57,8 +55,6 @@ def read_pf_rate(client_id: str, current_user: dict = Depends(rbac("payroll", "r
 def record_pf_rate(body: PfRateIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, _answer(None))
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
     return api_response(True, _answer(pf_rate_service.record(

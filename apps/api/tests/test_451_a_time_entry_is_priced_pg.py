@@ -34,6 +34,7 @@ import uuid
 import pytest
 
 from domain.billing import time_rate
+from tests._memory_unbilled import group_unbilled_entries
 
 _ADMIN = os.environ.get("HARNESS_PG")
 
@@ -208,7 +209,7 @@ def _strip(answer: dict) -> dict:
 def test_the_sql_summary_and_its_python_twin_are_one_answer(db):
     entries = _seed_entries(db)
     sql = _strip(_sql_answer(db))
-    py = _strip(time_rate.fold_unbilled(time_rate.group_unbilled_entries(entries)))
+    py = _strip(time_rate.fold_unbilled(group_unbilled_entries(entries)))
     assert sql == py
 
 
@@ -241,7 +242,7 @@ def test_the_client_filter_is_the_same_rule_on_fewer_rows(db):
     entries = _seed_entries(db)
     only_a = [e for e in entries if e["client_id"] == CLIENT_A]
     sql = _strip(_sql_answer(db, CLIENT_A))
-    py = _strip(time_rate.fold_unbilled(time_rate.group_unbilled_entries(only_a)))
+    py = _strip(time_rate.fold_unbilled(group_unbilled_entries(only_a)))
     assert sql == py and CLIENT_B not in sql["by_client"]
 
 

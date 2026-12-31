@@ -217,7 +217,7 @@ def breakdown(lines: Iterable[dict]) -> Breakdown:
     `party_kind`. Resolution happens in the service because it is a database
     read; which sources CAN resolve is `PARTY_SOURCES`, above.
 
-    This is the mock-mode twin of `public.party_ledger_as_at`. Both are run
+    This is the in-memory twin of `public.party_ledger_as_at`. Both are run
     over every scenario by tests/test_party_ledger_parity_pg.py.
 
     A line whose party the service could NOT resolve — a document row that has

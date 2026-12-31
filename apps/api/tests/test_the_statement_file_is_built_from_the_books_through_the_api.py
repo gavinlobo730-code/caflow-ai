@@ -14,6 +14,12 @@ import routers.tds_statement_file as route
 from core.auth import get_current_user
 from tests.test_a_deductee_row_names_the_challan_that_paid_it import FIRM, _bill, _setup
 
+ITS_MEMBERS = {"FIRM-A": ["u-int"]}
+ITS_CLIENTS = {"FIRM-A": ["CLI"]}
+ITS_MEMBERS = {"FIRM-A": ["u-int"]}
+
+
+
 AT = "/api/tds/statement-file"
 ASK = {"client_id": "CLI", "financial_year": "2025-26", "quarter": "Q1"}
 PERSON = {"client_id": "CLI", "name": "Ravi  Kulkarni", "designation": "Partner", "pan": "abcpk1234l", "address": "4 Lake View", "city": "Pune",

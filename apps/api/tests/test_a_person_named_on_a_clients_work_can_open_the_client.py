@@ -39,11 +39,13 @@ import routers.tasks as tasks_router
 from core.auth import get_current_user
 from services import named_row_ownership as nro
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 FIRM = "11111111-1111-1111-1111-111111111111"
 A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+ITS_CLIENTS = {FIRM: [B, A]}
 PARTNER = {"id": "partner-1", "firm_id": FIRM, "auth_user_id": "auth-p", "role": "Partner", "email": "p@example.test"}
 WORDS = getattr(nro, "NOT_ASSIGNED_TO_THE_CLIENT", "(the sentence is missing)")
 
@@ -57,6 +59,7 @@ def staff(monkeypatch):
     db.seed("users", {"id": "partner-1", "firm_id": FIRM, "role": "Partner", "full_name": "Priya Partner"})
     db.seed("users", {"id": "exec-a", "firm_id": FIRM, "role": "Executive", "full_name": "Asha Exec"})
     db.seed("users", {"id": "manager-x", "firm_id": FIRM, "role": "Manager", "full_name": "Mohan Manager"})
+    db.seed("user_client_assignments", {"user_id": "exec-a", "client_id": A, "firm_id": FIRM, "access": "full", "ends_on": None})
     wire_e2e(monkeypatch, db, [])
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
     monkeypatch.setattr(authz, "is_client_assigned", lambda uid, cid, fid: (str(uid), str(cid)) in ASSIGNED and fid == FIRM)
@@ -95,7 +98,7 @@ def test_the_door_refuses_in_a_sentence_after_the_strangers_404_and_asks_nothing
     with pytest.raises(HTTPException) as stranger:
         nro.member_reaches_client(staff, FIRM, "no-such-member", A)
     assert (stranger.value.status_code, stranger.value.detail) == (404, "That team member was not found.")
-    for person, client, db in ((None, B, staff), ("", B, staff), ("exec-a", None, staff), ("exec-a", "", staff), ("exec-a", B, None)):
+    for person, client, db in ((None, B, staff), ("", B, staff), ("exec-a", None, staff), ("exec-a", "", staff)):
         assert nro.member_reaches_client(db, FIRM, person, client) is None
     assert "Partner can assign them" in WORDS and "Team, Assignments" in WORDS
 
@@ -172,8 +175,8 @@ def task_store(monkeypatch, staff):
     users = {u["id"]: u for u in staff.rows("users")}
     import repositories.user_repository as ur
     monkeypatch.setattr(ur.user_repo, "find_by_id", lambda uid, firm_id=None: users.get(uid))
-    monkeypatch.setattr(tasks_router.client_repo, "find_by_id", lambda cid, fid=None: {"id": cid, "firm_id": FIRM})
-    monkeypatch.setattr(tasks_router.task_repo, "find_by_id", lambda tid: rows.get(tid))
+    monkeypatch.setattr(tasks_router.client_repo, "find_by_id", lambda cid, firm_id=None: {"id": cid, "firm_id": FIRM})
+    monkeypatch.setattr(tasks_router.task_repo, "find_by_id", lambda tid, firm_id=None: rows.get(tid))
     monkeypatch.setattr(tasks_router.task_repo, "create", lambda row: rows.setdefault("task-new", {"id": "task-new", **row}))
     monkeypatch.setattr(tasks_router.task_repo, "update", lambda tid, row, *, firm_id: rows[tid].update(row) or rows[tid])
     monkeypatch.setattr(tasks_router, "log_activity", lambda *a, **k: None)
@@ -272,12 +275,11 @@ def test_the_nightly_reminder_goes_to_the_people_who_can_open_the_client_and_nam
 # ── the unread count ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_the_unread_count_counts_what_the_list_shows(monkeypatch):
     import repositories.notifications_repository as nr
-    monkeypatch.setattr(nr, "_USE_MOCK", True)
-    monkeypatch.setattr(nr, "MOCK_NOTIFICATIONS", [
-        {"id": "1", "is_read": False, "client_id": None},
-        {"id": "2", "is_read": False, "client_id": A},
-        {"id": "3", "is_read": False, "client_id": B},
-        {"id": "4", "is_read": True, "client_id": A},
+    stores.NOTIFICATIONS_ROWS.hold([
+        {"id": "1", "firm_id": FIRM, "user_id": "u", "is_archived": False, "is_read": False, "client_id": None},
+        {"id": "2", "firm_id": FIRM, "user_id": "u", "is_archived": False, "is_read": False, "client_id": A},
+        {"id": "3", "firm_id": FIRM, "user_id": "u", "is_archived": False, "is_read": False, "client_id": B},
+        {"id": "4", "firm_id": FIRM, "user_id": "u", "is_archived": False, "is_read": True, "client_id": A},
     ])
     repo = nr.notifications_repo
     assert repo.count_unread() == 3
@@ -311,7 +313,6 @@ class _Recorder:
 def _production_count(monkeypatch, **kw):
     import repositories.notifications_repository as nr
     rec = _Recorder()
-    monkeypatch.setattr(nr, "_USE_MOCK", False)
     monkeypatch.setattr(nr, "_get_db", lambda: type("D", (), {"table": staticmethod(lambda name: rec)})())
     assert nr.notifications_repo.count_unread(**kw) == 7
     return rec.calls

@@ -52,7 +52,6 @@ SCOPE — why a sync triggered from one screen may not touch another's leg
     exactly where it is, for the screen that owns it to reconcile. An account the
     service cannot attribute to a leg is never touched by a scoped call.
 """
-import os
 import uuid
 import logging
 from typing import Optional
@@ -64,7 +63,6 @@ from core.db_paging import fetch_all_in
 from core.ist_clock import ist_today
 from core.db_provider import privileged_for
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.opening_balance")
 
 # entry_type MUST be one of the values allowed by the journal_entries CHECK
@@ -334,8 +332,6 @@ def post_opening_balances(
     the screen whose job is to reconcile the whole opening position. See the module
     docstring for what went wrong without it.
     """
-    if _USE_MOCK:
-        return {"posted": False, "mock": True, "reason": "no DB configured"}
 
     db = _db()
     customers, vendors, banks = _fetch_masters(db, firm_id, client_id)
@@ -379,9 +375,6 @@ def opening_balance_status(firm_id: str, client_id: str) -> dict:
     changed since posting, or a stale/partial position). Lets the UI surface
     "₹X opening balances are not yet reflected in the ledger".
     """
-    if _USE_MOCK:
-        return {"needs_posting": False, "ar_paise": 0, "ap_paise": 0, "bank_paise": 0,
-                "expected_total_paise": 0, "posted_total_paise": 0, "has_opening_journal": False}
 
     db = _db()
     customers, vendors, banks = _fetch_masters(db, firm_id, client_id)

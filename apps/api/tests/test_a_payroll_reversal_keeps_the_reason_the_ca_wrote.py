@@ -35,6 +35,7 @@ from tests.e2e_harness import FakeDB
 from tests._split_screens import read_screen
 
 FIRM = "FIRM-REV"
+ITS_CLIENTS = {FIRM: ["CLI"]}
 PARTNER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "auth-1", "email": "ca@f.test", "role": "Partner"}
 REASON = "Wrong attendance imported for September"
 

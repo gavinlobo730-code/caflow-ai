@@ -19,6 +19,8 @@ from fastapi.testclient import TestClient
 from routers.hsn import router as hsn_router, _pct_to_bps, _rank_library_rows
 from core.auth import get_current_user
 
+ITS_CLIENTS = {"firm-hsn-0001": ["client-xyz"]}
+
 USER = {"id": "u-hsn-1", "firm_id": "firm-hsn-0001", "role": "Partner"}
 
 

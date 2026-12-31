@@ -176,6 +176,8 @@ from fastapi.testclient import TestClient       # noqa: E402
 import routers.itr_workspace as itrw            # noqa: E402
 from core.auth import get_current_user          # noqa: E402
 
+ITS_CLIENTS = {"F1": ["C1"]}
+
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
            "email": "p@f1.test", "auth_user_id": "auth-partner"}
 

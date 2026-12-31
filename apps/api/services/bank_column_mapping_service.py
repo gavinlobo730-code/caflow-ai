@@ -2,7 +2,7 @@
 
 The mapping itself is validated and applied in `domain/banking/normalizer`;
 this module only stores and retrieves it. The split matters: the normalizer is
-pure and runs in mock mode with no database, so the rule about what a valid
+pure and reads no database, so the rule about what a valid
 mapping is stays testable without one.
 """
 from __future__ import annotations
@@ -70,7 +70,7 @@ def find_mapping(db, firm_id: str, bank_account_id: str,
     can tell a CA that the mapping came from elsewhere in the practice rather
     than presenting it as this account's own settled answer.
     """
-    if not db or not bank_account_id or not fingerprint:
+    if not bank_account_id or not fingerprint:
         return None
     try:
         rows = (privileged_for(db).table("bank_statement_column_mappings").select("*")
@@ -107,8 +107,6 @@ def list_mappings(db, firm_id: str, client_id: Optional[str] = None,
     A FAILED READ RAISES. It used to be logged and answered as an empty list, which a screen that exists to show "what a bank
     taught us" would have drawn as "nothing has been taught", a different statement from "could not be read". The two other
     functions here that tolerate a failure (`find_mapping`) do so on purpose, because an import must not be blocked by a lookup."""
-    if not db:
-        return []
     q = privileged_for(db).table("bank_statement_column_mappings").select(LIST_COLUMNS).eq("firm_id", firm_id)
     if client_id:
         q = q.eq("client_id", client_id)
@@ -144,8 +142,6 @@ def save_mapping(db, firm_id: str, client_id: str, bank_account_id: str,
         "mapping": columns,
         "created_by": actor_id,
     }
-    if not db:
-        return {**row, "id": "mock-mapping-id"}
 
     existing = find_mapping(db, firm_id, bank_account_id, fingerprint)
     if existing and existing.get("match_scope") == "account":
@@ -182,8 +178,6 @@ def save_mapping(db, firm_id: str, client_id: str, bank_account_id: str,
 
 
 def delete_mapping(db, firm_id: str, mapping_id: str) -> bool:
-    if not db:
-        return True
     try:
         (privileged_for(db).table("bank_statement_column_mappings").delete()
          .eq("firm_id", firm_id).eq("id", mapping_id).execute())

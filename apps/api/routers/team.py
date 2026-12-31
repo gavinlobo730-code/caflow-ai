@@ -20,7 +20,7 @@ from datetime import date
 from typing import Annotated, Optional
 
 from domain.day_text import day_text
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from models.common import api_response
 from models.fy import FYLabel
 from models.iso_date import OptionalIsoDate
@@ -83,9 +83,7 @@ def team_performance(
     work waited with them, the hours they logged and how many of them on engagements with an hour budget, the clients they carry and
     the late filings on those clients; what those cost is `/performance/late-filings`. Counted in the database (`public.team_performance`, migrations 802 and 926) for
     the caller's own clients. Whoever may manage the team reads it (`team` `write`, a Partner's to start with)."""
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="The team's figures are counted in the database, which is not connected here.")
+    db = db_provider.service_db()
     start, end = fy_bounds(financial_year)
     scope = effective_client_ids(current_user)
     rows = db.rpc("team_performance", {
@@ -107,9 +105,7 @@ def team_late_filings(
     whose cost cannot be told says why and is counted apart. What the law charges for the delay, not what the client paid."""
     from domain.practice import late_cost
     from services import late_filing_cost_service
-    db = db_provider.service_db_or_none()
-    if db is None:
-        raise HTTPException(status_code=503, detail="Late filings are listed from the database, which is not connected here.")
+    db = db_provider.service_db()
     start, end = fy_bounds(financial_year)
     scope = effective_client_ids(current_user)
     filings = late_filing_cost_service.late_filings(db, current_user["firm_id"], start, end, sorted(scope) if scope is not None else None)
@@ -174,7 +170,7 @@ def save_appraisal(
 ):
     """Record or change one member's appraisal for a year. The member is asked to be the firm's first."""
     from services import named_row_ownership, team_appraisal_service
-    named_row_ownership.member_is_the_firms(db_provider.service_db_or_none(), current_user["firm_id"], member_id)
+    named_row_ownership.member_is_the_firms(db_provider.service_db(), current_user["firm_id"], member_id)
     row = team_appraisal_service.save(
         current_user["firm_id"], member_id, financial_year, rating=body.rating, notes=body.notes,
         increment_monthly_paise=body.increment_monthly_paise, increment_effective_from=body.increment_effective_from,

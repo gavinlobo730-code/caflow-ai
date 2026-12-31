@@ -8,6 +8,10 @@ from core.permissions import can
 import services.billing_service as billing
 from domain.billing import time_rate
 from routers.time_tracking import ManualEntryCreate, EntryUpdate
+from tests._memory_unbilled import group_unbilled
+from tests import stores
+
+ITS_MEMBERS = {"F1": ["u1"]}
 
 
 def _worth(minutes, billable, hourly):
@@ -19,9 +23,9 @@ def _worth(minutes, billable, hourly):
 
 @pytest.fixture(autouse=True)
 def _clear():
-    billing.MOCK_COST_RATES.clear()
+    stores.USER_COST_RATES.clear()
     yield
-    billing.MOCK_COST_RATES.clear()
+    stores.USER_COST_RATES.clear()
 
 
 def test_unbilled_value_paise_arithmetic():
@@ -53,7 +57,7 @@ def test_group_unbilled_filters_and_groups():
         {"client_id": "C2", "task_id": "T3", "duration_minutes": 0,
          "is_billable": True, "billable_rate_paise": 100000, "billed_invoice_id": None},
     ]
-    g = billing.group_unbilled(entries)
+    g = group_unbilled(entries)
     assert g["total_minutes"] == 90
     assert g["total_value_paise"] == 150000           # 100000 + 50000
     assert g["by_client"]["C1"] == {"minutes": 90, "value_paise": 150000, "count": 2}

@@ -14,7 +14,6 @@ production — a lookup through it would name nobody but the caller.
 import pytest
 
 import core.supabase_client as sc
-import repositories.user_repository as ur
 import services.compliance_obligation_service as svc
 from tests.e2e_harness import FakeDB as SharedDB
 
@@ -29,6 +28,7 @@ class _Db:
     def table(self, name):
         self.asked.append(name)
         return SharedDB.over(self.tables).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.tables).rpc(fn, params)
 
 
 CLIENTS = [
@@ -52,8 +52,6 @@ def live(monkeypatch):
     service = _Db({"clients": CLIENTS, "users": USERS})
     # What the caller's own client sees of `users`: only themselves.
     callers = _Db({"clients": CLIENTS, "users": [USERS[0]]})
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
-    monkeypatch.setattr(ur, "_USE_MOCK", False)
     monkeypatch.setattr(sc, "get_supabase", lambda: callers)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: service)
     monkeypatch.setattr(svc, "_this_year_and_still_open", lambda firm_id, since: [dict(r) for r in RECORDS])

@@ -24,14 +24,7 @@ def set_budget(firm_id: str, engagement_id: str, minutes: Optional[int], fee_pai
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     values = {"budget_minutes": minutes, "budget_fee_paise": fee_paise, "budget_alert_percent": alert_percent}
-    db = db_provider.service_db_or_none()
-    if db is None:
-        from repositories.engagement_repository import engagement_repo
-        e = engagement_repo.find_by_id(engagement_id, firm_id=firm_id)
-        if not e or e.get("firm_id") != firm_id:
-            raise HTTPException(status_code=404, detail="Engagement not found")
-        e.update(values)
-        return {"engagement_id": engagement_id, **values}
+    db = db_provider.service_db()
     res = db.table("fee_engagements").update({
         "budget_minutes": minutes, "budget_fee_paise": fee_paise, "budget_alert_percent": alert_percent,
     }).eq("firm_id", firm_id).eq("id", engagement_id).execute()
@@ -41,9 +34,9 @@ def set_budget(firm_id: str, engagement_id: str, minutes: Optional[int], fee_pai
 
 
 def _entries_by_engagement(firm_id: str, engagement_ids: list[str]) -> dict[str, list[dict]]:
-    db = db_provider.service_db_or_none()
+    db = db_provider.service_db()
     out: dict[str, list[dict]] = {i: [] for i in engagement_ids}
-    if db is None or not engagement_ids:
+    if not engagement_ids:
         return out
     rows = fetch_all_in(
         lambda: db.table("time_entries").select("id, engagement_id, duration_minutes, billable_rate_paise").eq("firm_id", firm_id),
@@ -68,8 +61,8 @@ def tell_when_a_budget_is_reached(firm_id: str, before: Optional[Mapping[str, An
     read. A Partner, because a fee is a Partner's and the budgets are on their own screen."""
     # An entry's engagement is its own client's (`time_rates_service` refuses another's), so an entry with no client has none.
     engagement_id, client_id = (after or {}).get("engagement_id"), (after or {}).get("client_id")
-    db = db_provider.service_db_or_none()
-    if db is None or not engagement_id or not client_id or not after:
+    db = db_provider.service_db()
+    if not engagement_id or not client_id or not after:
         return 0
     try:
         found = (db.table("fee_engagements").select("id, client_id, service_type, budget_minutes, budget_fee_paise, budget_alert_percent")

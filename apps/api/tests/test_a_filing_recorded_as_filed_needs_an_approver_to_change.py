@@ -26,6 +26,8 @@ from tests._route_answer import answer
 
 FIRM = "firm-1"
 CLIENT = "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["mgr", "exec", "exec2", "mgr2"]}
 FILING = "filing-1"
 
 
@@ -41,7 +43,6 @@ MANAGER = _user("Manager", "mgr")
 def world(monkeypatch):
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
-    monkeypatch.setattr(mw, "_USE_MOCK", False)
     wire_e2e(monkeypatch, d, [mw])
     d.seed("mca_filings", {
         "id": FILING, "firm_id": FIRM, "client_id": CLIENT, "form_type": "AOC-4", "status": "not_started",

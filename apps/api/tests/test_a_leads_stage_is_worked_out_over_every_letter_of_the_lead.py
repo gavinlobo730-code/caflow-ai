@@ -30,6 +30,7 @@ import ast
 import inspect
 
 import routers.lifecycle as lc
+from tests import stores
 
 
 class _Query:
@@ -81,7 +82,7 @@ def _world(monkeypatch, *, privileged: bool):
     """The caller sees the lead and the SENT letter; the SIGNED letter is of a client they are not assigned to."""
     as_the_caller = _Db({"leads": [dict(LEAD)], "engagements": [dict(SENT)]})
     as_the_server = _Db({"leads": [dict(LEAD)], "engagements": [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT), dict(SENT)]})
-    monkeypatch.setattr(lc, "_db", lambda: as_the_caller)
+    stores.serve(as_the_caller, monkeypatch)
     monkeypatch.setattr(lc.db_provider, "service_db_or_none", lambda: as_the_server if privileged else None)
     monkeypatch.setattr(lc, "_audit_lead_stage_revert", lambda *a, **k: None)
     return as_the_caller, as_the_server

@@ -235,7 +235,6 @@ LEDGERS = {"State Bank 1234": "Asset", "CGST": "Liability", "SGST": "Liability",
 def world(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [obs, tos, tbi, tls, tds, si, pb, inv, grs])
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: db)
     monkeypatch.setattr(svc, "_service_supabase", lambda: db)
     for mod in (db_provider, pd, tos, obs, tls, tvs, tds, si, pb):

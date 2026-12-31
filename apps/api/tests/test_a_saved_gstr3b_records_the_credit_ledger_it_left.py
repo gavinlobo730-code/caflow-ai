@@ -49,7 +49,6 @@ TEN_COLUMNS = (
 def db(monkeypatch):
     d = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     wire_e2e(monkeypatch, d, [gw])
     d.seed("clients", {
         "id": CLIENT, "firm_id": FIRM, "client_name": "Acme Industries",

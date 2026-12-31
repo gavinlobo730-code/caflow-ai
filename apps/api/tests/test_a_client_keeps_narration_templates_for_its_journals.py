@@ -30,6 +30,7 @@ from tests.e2e_harness import FakeDB
 API = pathlib.Path(__file__).resolve().parents[1]
 FIRM, OTHER_FIRM = "F1", "F2"
 CLIENT, SIBLING = "C1", "C2"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 CALLER = {"firm_id": FIRM, "id": "member-internal-id", "auth_user_id": "member-sign-in-id", "email": "ca@f.test", "role": "Partner"}
 
 
@@ -204,8 +205,3 @@ def test_the_routes_ask_the_manual_journals_own_permissions():
         assert "assert_client_access(current_user" in fns[name], name
 
 
-def test_without_a_database_the_routes_say_so(monkeypatch):
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    with pytest.raises(HTTPException) as exc:
-        _list()
-    assert exc.value.status_code == 503 and "database" in exc.value.detail

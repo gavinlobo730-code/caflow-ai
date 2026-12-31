@@ -36,6 +36,7 @@ from domain.income_tax.capital_gains_engine import (
     CII_BY_FY, cii_for, cii_is_notified, compute_capital_gains,
 )
 from tests._split_screens import read_screen
+from tests import stores
 
 WEB = Path("../web")
 
@@ -250,10 +251,9 @@ def test_the_computation_screen_marks_a_snapshot_reviewed():
 
 
 def test_a_filing_cannot_leave_draft_on_an_unreviewed_computation():
-    from domain.income_tax import computation_workspace as cw
     from domain.income_tax import itr_workflow as wf
-    cw._MOCK_SNAPSHOTS["snap-1"] = {"id": "snap-1", "firm_id": "F", "status": "draft"}
-    wf._MOCK_FILINGS["fil-1"] = {
+    stores.TAX_COMPUTATION_SNAPSHOTS["snap-1"] = {"id": "snap-1", "firm_id": "F", "status": "draft"}
+    stores.ITR_FILINGS["fil-1"] = {
         "id": "fil-1", "firm_id": "F", "status": "draft",
         "computation_snapshot_id": "snap-1"}
     try:
@@ -261,23 +261,22 @@ def test_a_filing_cannot_leave_draft_on_an_unreviewed_computation():
             wf.transition_itr_status("F", "fil-1", "review", "u1")
         assert "still 'draft'" in str(exc.value)
     finally:
-        cw._MOCK_SNAPSHOTS.pop("snap-1", None)
-        wf._MOCK_FILINGS.pop("fil-1", None)
+        stores.TAX_COMPUTATION_SNAPSHOTS.pop("snap-1", None)
+        stores.ITR_FILINGS.pop("fil-1", None)
 
 
 def test_a_reviewed_computation_lets_the_filing_move():
-    from domain.income_tax import computation_workspace as cw
     from domain.income_tax import itr_workflow as wf
-    cw._MOCK_SNAPSHOTS["snap-2"] = {"id": "snap-2", "firm_id": "F", "status": "reviewed"}
-    wf._MOCK_FILINGS["fil-2"] = {
+    stores.TAX_COMPUTATION_SNAPSHOTS["snap-2"] = {"id": "snap-2", "firm_id": "F", "status": "reviewed"}
+    stores.ITR_FILINGS["fil-2"] = {
         "id": "fil-2", "firm_id": "F", "status": "draft",
         "computation_snapshot_id": "snap-2"}
     try:
         out = wf.transition_itr_status("F", "fil-2", "review", "u1")
         assert out["status"] == "review"
     finally:
-        cw._MOCK_SNAPSHOTS.pop("snap-2", None)
-        wf._MOCK_FILINGS.pop("fil-2", None)
+        stores.TAX_COMPUTATION_SNAPSHOTS.pop("snap-2", None)
+        stores.ITR_FILINGS.pop("fil-2", None)
 
 
 def test_a_filing_that_pins_no_snapshot_is_allowed_through():
@@ -286,27 +285,26 @@ def test_a_filing_that_pins_no_snapshot_is_allowed_through():
     snapshot to pin, and refusing them would make the pin mandatory by
     accident."""
     from domain.income_tax import itr_workflow as wf
-    wf._MOCK_FILINGS["fil-3"] = {"id": "fil-3", "firm_id": "F", "status": "draft"}
+    stores.ITR_FILINGS["fil-3"] = {"id": "fil-3", "firm_id": "F", "status": "draft"}
     try:
         assert wf.transition_itr_status("F", "fil-3", "review", "u1")["status"] == "review"
     finally:
-        wf._MOCK_FILINGS.pop("fil-3", None)
+        stores.ITR_FILINGS.pop("fil-3", None)
 
 
 def test_the_check_runs_only_on_the_way_out_of_draft():
     """Re-asking it in review would block the review → draft step a reviewer
     uses to send a return back."""
-    from domain.income_tax import computation_workspace as cw
     from domain.income_tax import itr_workflow as wf
-    cw._MOCK_SNAPSHOTS["snap-4"] = {"id": "snap-4", "firm_id": "F", "status": "draft"}
-    wf._MOCK_FILINGS["fil-4"] = {
+    stores.TAX_COMPUTATION_SNAPSHOTS["snap-4"] = {"id": "snap-4", "firm_id": "F", "status": "draft"}
+    stores.ITR_FILINGS["fil-4"] = {
         "id": "fil-4", "firm_id": "F", "status": "review",
         "computation_snapshot_id": "snap-4"}
     try:
         assert wf.transition_itr_status("F", "fil-4", "draft", "u1")["status"] == "draft"
     finally:
-        cw._MOCK_SNAPSHOTS.pop("snap-4", None)
-        wf._MOCK_FILINGS.pop("fil-4", None)
+        stores.TAX_COMPUTATION_SNAPSHOTS.pop("snap-4", None)
+        stores.ITR_FILINGS.pop("fil-4", None)
 
 
 # ── PAY-04: a draft run has deducted nothing ─────────────────────────────────

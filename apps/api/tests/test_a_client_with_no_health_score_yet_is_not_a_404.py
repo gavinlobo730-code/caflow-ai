@@ -23,6 +23,7 @@ import routers.health as health
 from tests.e2e_harness import FakeDB
 
 FIRM = "FIRM-A"
+ITS_CLIENTS = {FIRM: ["practice-books", "scored", "never-calculated"]}
 PARTNER = {"firm_id": FIRM, "id": "ptr-a", "auth_user_id": "ptr-a", "role": "Partner"}
 
 

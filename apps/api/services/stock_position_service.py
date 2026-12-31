@@ -10,7 +10,7 @@ holds the two identical.
 
 The fallback is deliberate and not free: it reads the client's whole movement
 history into Python, which is exactly what the rule forbids in production. It
-exists because mock mode and local dev have no SQL functions at all, it logs
+exists because the tests' in-memory databases have no SQL functions at all, it logs
 loudly when it is reached, and it is the reason the parity test exists.
 """
 from __future__ import annotations
@@ -87,11 +87,6 @@ def position(db, firm_id: str, client_id: str, as_of: Optional[str] = None,
                             detail="client_id is required — stock is client-owned")
     at = _as_of(as_of)
 
-    if db is None:
-        # No database at all — mock mode. An empty register in the right shape,
-        # never a fabricated one.
-        return {"as_of": at, "items": [], "total_value_paise": 0, "total_items": 0}
-
     if hasattr(db, "rpc"):
         try:
             res = db.rpc("stock_position_as_at", {
@@ -134,7 +129,7 @@ def ledgers_opened_in(db, firm_id: str, client_id: str, account_ids: list[str], 
     """What opening-balance entries dated in the period put into each of these ledgers, and the last day one was dated: `opening_position`'s rule for a ledger.
 
     One line an item at most, and none after a client's first year. An entry later reversed is left out: its reversal takes the same sum off again."""
-    if db is None or not account_ids:
+    if not account_ids:
         return {}, None
 
     def lines_q():
@@ -181,12 +176,10 @@ def movement_totals(db, firm_id: str, client_id: str, start: str, end: str) -> d
     """A period's stock movements totalled per item and movement kind, the posted production runs' yields, and how many runs are
     part-way through posting or reversal (POST-B-217, Form 3CD clause 35). Tries `public.stock_movement_totals` (migration 815)
     first; falls back to `domain/reporting/stock_movement_totals.py` over the rows, which is the same rule, pinned by
-    `tests/test_stock_movement_totals_parity_pg.py`. The fallback reads the period's rows and is for mock mode and local
-    development, as `position`'s is; it logs loudly when it is reached with a database that has the function."""
+    `tests/test_stock_movement_totals_parity_pg.py`. The fallback reads the period's rows and is for the tests'
+    in-memory databases, as `position`'s is; it logs loudly when it is reached with a database that has the function."""
     from domain.reporting import stock_movement_totals
 
-    if db is None:
-        return {"movements": [], "yields": [], "runs_in_flight": 0}
     if hasattr(db, "rpc"):
         try:
             res = db.rpc("stock_movement_totals", {

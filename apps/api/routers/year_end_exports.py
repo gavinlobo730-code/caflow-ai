@@ -17,10 +17,9 @@ from models.common import api_response
 from core.permissions import rbac
 from services.audit_service import log_event
 # M2 audit finding: every endpoint below resolved its engagement by firm_id
-# alone (_get_engagement, live mode) or not checked its client at all
-# (_mock_engagement, mock mode); list_exports and get_download_url didn't
-# resolve the engagement at all, applying only an inline firm_id filter in
-# live mode and no tenancy check whatsoever in mock mode. get_download_url
+# alone (_get_engagement); list_exports and get_download_url didn't
+# resolve the engagement at all, applying only an inline firm_id filter.
+# get_download_url
 # is the sharpest one — it hands back a live, signed download URL to the
 # export PDF (a client's complete financial-statements pack), so an
 # unassigned caller reaching it was a real exfiltration path, not just a
@@ -31,16 +30,10 @@ from core.ist_clock import ist_now
 from core.storage_door import StoragePathRefused, storage_folder
 from services import ind_as_service, personal_data_access, trade_payables_split_service
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 _STORAGE_BUCKET = "year-end-exports"
 
 router = APIRouter(prefix="/year-end", tags=["year-end-exports"])
-
-# ── Mock store ────────────────────────────────────────────────────────────────
-# engagement_id → list of export records
-_MOCK_EXPORTS: dict[str, list[dict]] = {}
-
 
 def _with_firm_name(eng: dict) -> dict:
     """The engagement plus the names its documents print: the practice's, the client's, and those of the people who submitted and approved it.
@@ -156,8 +149,6 @@ def _get_statements_data(db, eng: dict) -> dict:
 
 
 def _get_notes_data(db, engagement_id: str, firm_id: str) -> list:
-    if db is None:
-        return []
     rows = (
         db.table("year_end_notes")
         .select("*")
@@ -171,8 +162,6 @@ def _get_notes_data(db, engagement_id: str, firm_id: str) -> list:
 
 
 def _get_adjustments_data(db, engagement_id: str, firm_id: str) -> list:
-    if db is None:
-        return []
     rows = (
         db.table("year_end_adjustments")
         .select("*")
@@ -245,31 +234,11 @@ def export_financial_statements(
 ):
     """Generate financial statements PDF, upload to storage, record export."""
     from services.year_end_pdf_service import generate_financial_statements_pdf
-    from services.year_end_financial_service import generate_financial_statements
 
     # M2 audit finding: engagement resolved by firm_id alone (live) or not
     # checked at all (mock) — never checked the caller's assignment to its
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        statements = generate_financial_statements(None, eng["client_id"], eng["firm_id"],
-                                                    eng["fy_start"], eng["fy_end"])
-        pdf_bytes = generate_financial_statements_pdf(_with_firm_name(eng), statements)
-        record = _create_export_record(
-            engagement_id=engagement_id,
-            firm_id=eng["firm_id"],
-            client_id=eng["client_id"],
-            financial_year=eng["financial_year"],
-            export_type="financial_statements",
-            storage_path=_storage_path(eng["firm_id"], eng["client_id"],
-                                        eng["financial_year"], f"financial_statements_{engagement_id[:8]}.pdf"),
-            file_size_bytes=len(pdf_bytes),
-            actor_id=current_user.get("auth_user_id"),
-            notes=data.notes,
-        )
-        _MOCK_EXPORTS.setdefault(engagement_id, []).append(record)
-        return api_response(True, record)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -303,25 +272,6 @@ def export_notes(
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
 
-    if _USE_MOCK:
-        from routers.year_end_notes import _MOCK_NOTES
-        notes = _MOCK_NOTES.get(engagement_id, [])
-        pdf_bytes = generate_notes_pdf(_with_firm_name(eng), notes)
-        record = _create_export_record(
-            engagement_id=engagement_id,
-            firm_id=eng["firm_id"],
-            client_id=eng["client_id"],
-            financial_year=eng["financial_year"],
-            export_type="notes",
-            storage_path=_storage_path(eng["firm_id"], eng["client_id"],
-                                        eng["financial_year"], f"notes_{engagement_id[:8]}.pdf"),
-            file_size_bytes=len(pdf_bytes),
-            actor_id=current_user.get("auth_user_id"),
-            notes=data.notes,
-        )
-        _MOCK_EXPORTS.setdefault(engagement_id, []).append(record)
-        return api_response(True, record)
-
     from core.supabase_client import get_supabase
     db = get_supabase()
     notes = _get_notes_data(db, engagement_id, current_user["firm_id"])
@@ -343,35 +293,11 @@ def export_complete_pack(
 ):
     """Generate complete year-end pack PDF (Cover + BS + P&L + Notes + Adjustments + Approvals)."""
     from services.year_end_pdf_service import generate_complete_pack_pdf
-    from services.year_end_financial_service import generate_financial_statements
 
     # M2 audit finding: engagement resolved by firm_id alone (live) or not
     # checked at all (mock) — never checked the caller's assignment to its
     # client.
     eng = _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        statements = generate_financial_statements(None, eng["client_id"], eng["firm_id"],
-                                                    eng["fy_start"], eng["fy_end"])
-        from routers.year_end_notes import _MOCK_NOTES
-        from routers.year_end_adjustments import _MOCK_ADJUSTMENTS
-        notes       = _MOCK_NOTES.get(engagement_id, [])
-        adjustments = _MOCK_ADJUSTMENTS.get(engagement_id, [])
-        pdf_bytes   = generate_complete_pack_pdf(_with_firm_name(eng), statements, notes, adjustments)
-        record = _create_export_record(
-            engagement_id=engagement_id,
-            firm_id=eng["firm_id"],
-            client_id=eng["client_id"],
-            financial_year=eng["financial_year"],
-            export_type="complete_pack",
-            storage_path=_storage_path(eng["firm_id"], eng["client_id"],
-                                        eng["financial_year"], f"complete_pack_{engagement_id[:8]}.pdf"),
-            file_size_bytes=len(pdf_bytes),
-            actor_id=current_user.get("auth_user_id"),
-            notes=data.notes,
-        )
-        _MOCK_EXPORTS.setdefault(engagement_id, []).append(record)
-        return api_response(True, record)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -398,13 +324,9 @@ def list_exports(
     engagement_id: str,
     current_user: dict = Depends(rbac("year_end", "read")),
 ):
-    # M2 audit finding: never resolved the engagement at all — live mode
-    # applied only an inline firm_id filter on year_end_exports, mock mode
-    # had no tenancy check whatsoever.
+    # M2 audit finding: never resolved the engagement at all, and
+    # applied only an inline firm_id filter on year_end_exports.
     _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        return api_response(True, _MOCK_EXPORTS.get(engagement_id, []))
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -431,17 +353,6 @@ def get_download_url(
     # live download URL to another client's export PDF was reachable by
     # any same-firm caller, not just those assigned to that client.
     eng = _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        exports = _MOCK_EXPORTS.get(engagement_id, [])
-        export  = next((e for e in exports if e["id"] == export_id), None)
-        if not export:
-            raise HTTPException(status_code=404, detail="Export not found")
-        return api_response(True, {
-            "export_id":   export_id,
-            "download_url":"https://mock-storage.caflow.ai/mock-signed-url",
-            "expires_in_seconds": 3600,
-        })
 
     from core.supabase_client import get_supabase
     db = get_supabase()

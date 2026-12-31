@@ -32,6 +32,7 @@ from domain.tds.residency import deduction_section_refusal
 from domain.tds.tds_computer import TDSComputer, pan_is_a_companys
 from services import vendor_tds
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 
@@ -221,10 +222,10 @@ def test_a_pan_says_whether_its_holder_is_a_company():
 
 def test_the_bill_path_charges_a_firms_insurance_commission_at_the_firms_rate():
     firm = {"id": "V1", "pan": "AAAFK1234F", "tds_section": "194D"}
-    assert vendor_tds.resolve_resident_tds(firm, "194D", 1_00_000 * RS, "2026-08-10", "F", None).tds_paise == 2_000 * RS
-    assert vendor_tds.resolve_resident_tds(firm, "194D", 1_00_000 * RS, "2024-08-10", "F", None).tds_paise == 5_000 * RS
+    assert vendor_tds.resolve_resident_tds(firm, "194D", 1_00_000 * RS, "2026-08-10", "F", stores.CURRENT).tds_paise == 2_000 * RS
+    assert vendor_tds.resolve_resident_tds(firm, "194D", 1_00_000 * RS, "2024-08-10", "F", stores.CURRENT).tds_paise == 5_000 * RS
     company = {**firm, "pan": "AAACK1234F"}
-    assert vendor_tds.resolve_resident_tds(company, "194D", 1_00_000 * RS, "2026-08-10", "F", None).tds_paise == 10_000 * RS
+    assert vendor_tds.resolve_resident_tds(company, "194D", 1_00_000 * RS, "2026-08-10", "F", stores.CURRENT).tds_paise == 10_000 * RS
 
 
 # ── The Finance (No. 2) Act 2024's three rates, from 1 October 2024 ──────────────────────────────────

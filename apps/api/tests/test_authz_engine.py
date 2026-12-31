@@ -10,6 +10,10 @@ from fastapi import HTTPException
 
 import core.authz as authz
 
+ITS_CLIENTS = {"F1": ["anything"]}
+ITS_MEMBERS = {"F1": ["u-e"]}
+
+
 PARTNER = {"id": "u-p", "firm_id": "F1", "role": "Partner"}
 MANAGER = {"id": "u-m", "firm_id": "F1", "role": "Manager"}
 EXECUTIVE = {"id": "u-e", "firm_id": "F1", "role": "Executive"}
@@ -23,7 +27,6 @@ def enforced(monkeypatch):
     Executive u-e is assigned to {C1}; everyone else has no assignments.
     C1/C2/C9 all belong to firm F1 (every fixture user's firm); C-OTHER
     belongs to a different firm, F2, for cross-firm regression tests."""
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
 
     def fake_assigned(user):
         return {"C1"} if user.get("id") == "u-e" else set()
@@ -111,11 +114,10 @@ def test_assert_client_access_raises_404(enforced):
     assert ei.value.status_code == 404
 
 
-def test_mock_mode_is_permissive(monkeypatch):
-    # In dev/test (mock) mode, assignment checks are permissive (no DB).
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
-    assert authz.can_access_client(EXECUTIVE, "anything") is True
-    assert authz.effective_client_ids(EXECUTIVE) is None
+def test_a_member_with_no_assignment_sees_no_client():
+    """There is no mode in which the question is not asked (POST-A-043)."""
+    assert authz.can_access_client(EXECUTIVE, "nobodys") is False
+    assert authz.effective_client_ids({**EXECUTIVE, "id": "somebody-new"}) == set()
 
 
 def test_filter_by_client(enforced):

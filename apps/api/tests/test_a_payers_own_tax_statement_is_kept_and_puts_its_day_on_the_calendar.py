@@ -10,21 +10,22 @@ import pytest
 from fastapi import HTTPException
 
 import routers.challan_statements as door
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from models.challan_statement import ChallanStatementFiledIn, ChallanStatementIn
 from repositories.compliance_records_repository import compliance_records_repo
 from services import challan_statement_service as service
 from services import compliance_obligation_service as obligations
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, CLIENT, OTHER = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
+ITS_CLIENTS = {"firm-001": [CLIENT]}
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@f.test", "role": "Partner"}
 LAKH = 1_00_000 * 100
 
 
 @pytest.fixture(autouse=True)
 def world(monkeypatch):
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     import services.audit_service as au
     import services.timeline_service as ts
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
@@ -36,13 +37,12 @@ def world(monkeypatch):
     monkeypatch.setattr(service, "privileged_for", lambda d: d)
     monkeypatch.setattr(service, "ist_today", lambda: date(2026, 12, 29))
     kept = []
-    monkeypatch.setattr(door, "_USE_MOCK", False)
     monkeypatch.setattr(door, "_db", lambda: db)
     monkeypatch.setattr(door, "assert_client_access", lambda *_a, **_k: None)
     monkeypatch.setattr(door, "log_event", lambda *a, **k: kept.append((a[3], k.get("old_data"), k.get("new_data"))))
     db.kept = kept
     yield db
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def flat(on="2026-12-05", price=80, **more):
@@ -55,7 +55,7 @@ def add(body=None, client=CLIENT):
 
 
 def due():
-    return [r for r in MOCK_COMPLIANCE_RECORDS if r["obligation_type"] == service.OBLIGATION_TYPE and not r.get("deleted_at")]
+    return [r for r in stores.COMPLIANCE_RECORDS_ROWS if r["obligation_type"] == service.OBLIGATION_TYPE and not r.get("deleted_at")]
 
 
 FILED = ChallanStatementFiledIn(acknowledgement_no="AK12345", filed_on="2026-12-20", paid_on="2026-12-20", bsr_code="0510308", challan_serial="00042")

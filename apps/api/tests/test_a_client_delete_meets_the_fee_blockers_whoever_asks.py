@@ -73,11 +73,7 @@ class _Db:
 def world(monkeypatch):
     """Database mode, the three ordinary repos empty, and two clients: the caller's own sign-in (`request`) and the
     privileged one (`service`)."""
-    import repositories.engagement_repository as er
-    import repositories.invoice_repository as ir
     monkeypatch.setenv("SUPABASE_URL", "http://db.invalid")
-    monkeypatch.setattr(er, "_USE_MOCK", False)
-    monkeypatch.setattr(ir, "_USE_MOCK", False)
 
     state = {"request": _Db(), "service": _Db()}
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: state["request"])

@@ -154,7 +154,6 @@ def test_superseded_profiles_past_ninety_days_go_with_their_snapshots_and_a_curr
                      prof(THEIRS, OTHER_FIRM, CLIENT_B, 1, "false", 400)]) + ";"
         + "INSERT INTO client_profile_history (firm_id, client_id, profile_id, profile_version, snapshot) VALUES "
         + f"('{FIRM}', '{CLIENT_A}', '{OLD}', 1, '{{}}'), ('{FIRM}', '{CLIENT_A}', '{RECENT}', 2, '{{}}');")
-    monkeypatch.setattr(retention, "_USE_MOCK", False)
     monkeypatch.setattr(retention, "_get_db", lambda: _Deleting(world, role="service_role"))
     assert retention.forget_old_versions(FIRM)["deleted"] == 1
     assert set(_val(world, "SELECT string_agg(id::text, ',') FROM client_profiles").split(",")) == {CURRENT, RECENT, THEIRS}

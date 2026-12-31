@@ -14,6 +14,8 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import routers.payroll as pr
+from tests import stores
+from tests.e2e_harness import FakeDB
 from models.payroll import EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn
 
 
@@ -78,114 +80,29 @@ def test_compute_pf_helper_accepts_wages_directly():
 #    until migration 237) — the fix catches the concurrent-insert unique
 #    violation and turns it into the same friendly 409 the app-level check gives.
 
-class _Resp:
-    def __init__(self, data):
-        self.data = data
+class _RunsRefuse(FakeDB):
+    """The in-memory database, whose insert of a payroll run fails with `error`."""
 
-
-class _Q:
-    def __init__(self, store, table, control):
-        self.s, self.t = store, table
-        self.control = control
-        self.op = "select"
-        self.payload = None
-        self.f = []
-        self.f_in = []
-
-    def insert(self, p):
-        self.op, self.payload = "insert", p
-        return self
-
-    def update(self, p):
-        self.op, self.payload = "update", p
-        return self
-
-    def select(self, *a, **k):
-        self.op = "select"
-        return self
-
-    def eq(self, k, v):
-        self.f.append((k, v))
-        return self
-
-    def in_(self, k, vals):
-        # The run header's totals write is conditional on the run still being unreleased (POST-A-254).
-        self.f_in.append((k, set(vals)))
-        return self
-
-    def order(self, *a, **k):
-        return self
-
-    def limit(self, n):
-        return self
-
-    def maybe_single(self):
-        # Added for assert_payroll_enabled's settings read (migration 332).
-        # Without it the read RAISES, and the gate now — correctly — turns a
-        # failed read into a 503 rather than reporting payroll as switched off.
-        # These tests are about the duplicate-run race, so the stub has to be
-        # able to answer the question.
-        self._single = True
-        return self
-
-    def _match(self):
-        rows = self.s.setdefault(self.t, [])
-        return [r for r in rows
-                if all(r.get(k) == v for k, v in self.f)
-                and all(r.get(k) in vs for k, vs in self.f_in)]
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if getattr(self, "_single", False):
-            m = self._match()
-            return _Resp(m[0] if m else None)
-        if self.op == "insert":
-            if self.t == "payroll_runs" and self.control.get("fail_next_run_insert"):
-                self.control["fail_next_run_insert"] = False
-                raise Exception(
-                    'duplicate key value violates unique constraint '
-                    '"uq_payroll_runs_firm_client_month"'
-                )
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in items:
-                rec = dict(p)
-                rec.setdefault("id", f"{self.t}-{len(rows) + 1}")
-                rows.append(rec)
-                ins.append(rec)
-            return _Resp(ins)
-        m = self._match()
-        if self.op == "update":
-            for r in m:
-                r.update(self.payload)
-            return _Resp(m)
-        return _Resp(m)
-
-
-class FakeDB:
-    def __init__(self):
-        self.store = {}
-        self.control = {"fail_next_run_insert": False}
+    def __init__(self, error: str):
+        super().__init__()
+        self.error = error
 
     def table(self, name):
-        return _Q(self.store, name, self.control)
+        query = super().table(name)
+        if name == "payroll_runs":
+            answer = query.execute
+
+            def execute():
+                if query._op == "insert":
+                    raise Exception(self.error)
+                return answer()
+            query.execute = execute
+        return query
 
 
 FIRM, CLIENT = "firm-1", "client-1"
-USER = {"firm_id": FIRM, "auth_user_id": "u1"}
-
-
-def _payroll_client(db):
-    """Payroll switched ON for this client (migration 332).
-
-    A firm that runs payroll for a client has said so; without the row every
-    write below is refused, which is the gate working rather than a fixture
-    detail. Returns the db so it can wrap a constructor inline.
-    """
-    db.store.setdefault("client_payroll_settings", []).append(
-        {"id": "cps-1", "firm_id": FIRM, "client_id": CLIENT,
-         "payroll_enabled": True})
-    return db
+ITS_CLIENTS = {FIRM: [CLIENT]}
+USER = {"firm_id": FIRM, "auth_user_id": "u1", "id": "u1", "role": "Partner"}
 
 
 @pytest.fixture(autouse=True)
@@ -195,51 +112,37 @@ def _no_side_effects(monkeypatch):
 
 
 def test_create_run_concurrent_insert_collision_returns_friendly_409(monkeypatch):
-    db = _payroll_client(FakeDB())
-    monkeypatch_db = db
+    db = _RunsRefuse('duplicate key value violates unique constraint "uq_payroll_runs_firm_client_month"')
     # No existing row — the app-level duplicate SELECT genuinely finds
     # nothing (this is exactly the race: another request's insert lands
     # between this SELECT and this request's own INSERT).
-    db.control["fail_next_run_insert"] = True
     import routers.payroll as pr_mod
-    monkeypatch.setattr(pr_mod, "_db", lambda: monkeypatch_db)
+    stores.serve(db, monkeypatch)
     with pytest.raises(HTTPException) as exc_info:
         pr_mod.create_run(PayrollRunIn(client_id=CLIENT, month="2026-06"), USER)
     assert exc_info.value.status_code == 409
     assert "already exists" in exc_info.value.detail
     # No orphan run row left behind by the failed insert.
-    assert db.store.get("payroll_runs", []) == []
+    assert db.rows("payroll_runs") == []
 
 
 def test_create_run_happy_path_still_works_with_the_new_try_except(monkeypatch):
-    db = _payroll_client(FakeDB())
+    db = FakeDB()
     import routers.payroll as pr_mod
-    monkeypatch.setattr(pr_mod, "_db", lambda: db)
+    stores.serve(db, monkeypatch)
     result = pr_mod.create_run(PayrollRunIn(client_id=CLIENT, month="2026-07"), USER)
     assert result["success"] is True
     assert result["data"]["month"] == "2026-07"
     assert result["data"]["status"] == "draft"
-    assert len(db.store["payroll_runs"]) == 1
+    assert len(db.rows("payroll_runs")) == 1
 
 
 def test_create_run_other_db_errors_still_propagate_unmasked(monkeypatch):
     """A non-unique-violation insert failure must NOT be swallowed into the
     friendly 409 — only a genuine constraint collision should be reinterpreted."""
-    FakeDB()
-
-    class _BoomQ(_Q):
-        def execute(self):
-            if self.op == "insert" and self.t == "payroll_runs":
-                raise Exception("connection reset by peer")
-            return super().execute()
-
-    class _BoomDB(FakeDB):
-        def table(self, name):
-            return _BoomQ(self.store, name, self.control)
-
-    boom_db = _payroll_client(_BoomDB())
+    boom_db = _RunsRefuse("connection reset by peer")
     import routers.payroll as pr_mod
-    monkeypatch.setattr(pr_mod, "_db", lambda: boom_db)
+    stores.serve(boom_db, monkeypatch)
     with pytest.raises(Exception) as exc_info:
         pr_mod.create_run(PayrollRunIn(client_id=CLIENT, month="2026-08"), USER)
     assert not isinstance(exc_info.value, HTTPException)

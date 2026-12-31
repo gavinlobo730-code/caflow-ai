@@ -21,10 +21,10 @@ import routers.purchase_bills as bills
 import routers.sales_invoices as invoices
 from core.auth import get_current_user
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from models.client import ClientCreate, ClientUpdate
 from repositories.compliance_records_repository import compliance_records_repo
 from tests._gst_tds_books import CLIENT, DEDUCTOR, FIRM, MH, SEPTEMBER, a_bill, a_client_that_deducts, deduct
+from tests import stores
 
 USER = {"id": "U-1", "auth_user_id": "A-1", "firm_id": FIRM, "role": "Partner", "email": "p@f.test"}
 OF_A_DEDUCTOR, OF_AN_OPERATOR = "27AAAAA0000A1DB", "27AAAAA0000A1CD"
@@ -114,7 +114,7 @@ def test_a_month_is_worked_through_the_routes_from_the_bill_to_the_filing(db, mo
 def calendar(monkeypatch, db):
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setattr(crs, "_filing_db", lambda: db)
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
@@ -122,7 +122,7 @@ def calendar(monkeypatch, db):
         compliance_records_repo.create({"firm_id": FIRM, "client_id": CLIENT, "compliance_type": "GST", "obligation_type": kind, "period_label": kind, "period_start": first, "period_end": last,
                                         "due_date": "2026-10-10", "status": "Not Started"})
     yield
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def test_recording_the_return_closes_its_own_month_s_deadline_and_locks_nothing(db, calendar):
@@ -141,8 +141,6 @@ def test_a_deadline_that_cannot_be_closed_is_said_and_the_filing_stays(db, monke
 
 
 def test_a_bill_tax_was_deducted_from_and_an_invoice_a_customer_deducted_from_are_not_cancelled(db, monkeypatch):
-    monkeypatch.setattr(bills, "_USE_MOCK", False)
-    monkeypatch.setattr(invoices, "_USE_MOCK", False)
     monkeypatch.setattr(bills, "_assert_bill_scope", lambda *a, **k: None)
     monkeypatch.setattr(invoices, "_assert_invoice_scope", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda *a, **k: db)

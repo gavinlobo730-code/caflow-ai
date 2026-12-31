@@ -115,7 +115,7 @@ def at_my_time(monkeypatch):
     db.seed("time_entries", _e("2026-11-10T04:00:00+00:00", 500, user=SOMEONE))     # somebody else's time
     db.seed("time_entries", _e("2026-11-10T04:00:00+00:00", 700, firm="F2"))        # another firm's
     monkeypatch.setattr(tt_repo_module, "_get_db", lambda: db)
-    monkeypatch.setattr(tt_repo_module.db_provider, "service_db_or_none", lambda: None)
+    monkeypatch.setattr(tt_repo_module.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(ist_clock, "ist_today", lambda: date(2026, 11, 11))
     return db
 
@@ -175,6 +175,7 @@ class _Rpc:
 def test_with_a_database_the_sum_is_asked_of_it_with_the_instants_that_bound_the_indian_days(monkeypatch):
     db = _Rpc({"total_minutes": 7, "billable_minutes": 5, "entries_count": 1, "running": 0, "by_client": []})
     monkeypatch.setattr(tt_repo_module.db_provider, "service_db_or_none", lambda: db)
+    monkeypatch.setattr(tt_repo_module.db_provider, "service_db", lambda: db)
     monkeypatch.setattr(tt_repo_module, "_get_db", lambda: (_ for _ in ()).throw(AssertionError("the rows were fetched")))
     out = tt_repo_module.time_tracking_repo.get_summary(FIRM, ME, date(2026, 11, 9), date(2026, 11, 15))
     assert out["total_minutes"] == 7
@@ -184,5 +185,6 @@ def test_with_a_database_the_sum_is_asked_of_it_with_the_instants_that_bound_the
 
 def test_a_reply_that_is_not_a_summary_is_raised_not_answered_from_the_twin(monkeypatch):
     monkeypatch.setattr(tt_repo_module.db_provider, "service_db_or_none", lambda: _Rpc([]))
+    monkeypatch.setattr(tt_repo_module.db_provider, "service_db", lambda: _Rpc([]))
     with pytest.raises(ValueError, match="not a summary"):
         tt_repo_module.time_tracking_repo.get_summary(FIRM, ME, date(2026, 11, 9), date(2026, 11, 15))

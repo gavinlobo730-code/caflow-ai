@@ -11,10 +11,8 @@ Never imports directly without preview step.
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterator
-from uuid import uuid4
 
 from domain.tally import documents, export_reader, party_identifiers
 from core import db_provider
@@ -25,11 +23,6 @@ from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.tally.migration")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-_MOCK_JOBS: dict[str, dict] = {}
-_MOCK_ITEMS: dict[str, list] = {}
-
 
 _supabase = db_provider.request_db
 
@@ -186,33 +179,6 @@ def create_migration_job(
     source_file_size_bytes: int | None = None,
     client_id: str | None = None,
 ) -> dict:
-    if _USE_MOCK:
-        job: dict = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "client_id": client_id,
-            "name": name,
-            "description": description,
-            "source_file_name": source_file_name,
-            "source_file_size_bytes": source_file_size_bytes,
-            "import_types": import_types or [],
-            "target_financial_year": target_financial_year,
-            "status": "uploaded",
-            "total_items": 0,
-            "imported_items": 0,
-            "failed_items": 0,
-            "validation_errors": [],
-            "import_audit_log": [],
-            "is_dry_run": True,
-            "dry_run_report": None,
-            "rollback_data": None,
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-        }
-        _MOCK_JOBS[job["id"]] = job
-        _MOCK_ITEMS[job["id"]] = []
-        return job
 
     sb = _supabase()
     row = {
@@ -232,8 +198,6 @@ def create_migration_job(
 
 
 def list_migration_jobs(firm_id: str) -> list[dict]:
-    if _USE_MOCK:
-        return [_with_run_message(j) for j in _MOCK_JOBS.values() if j["firm_id"] == firm_id]
     sb = _supabase()
     res = sb.table("tally_migration_jobs").select("*").eq("firm_id", firm_id).order(
         "created_at", desc=True
@@ -242,9 +206,6 @@ def list_migration_jobs(firm_id: str) -> list[dict]:
 
 
 def get_migration_job(firm_id: str, job_id: str) -> dict | None:
-    if _USE_MOCK:
-        j = _MOCK_JOBS.get(job_id)
-        return _with_run_message(j) if j and j["firm_id"] == firm_id else None
     sb = _supabase()
     res = sb.table("tally_migration_jobs").select("*").eq("id", job_id).eq(
         "firm_id", firm_id
@@ -485,13 +446,6 @@ def save_migration_items(
     job_id: str,
     items: list[dict],
 ) -> None:
-    if _USE_MOCK:
-        rows = [{"id": str(uuid4()), "firm_id": firm_id, "job_id": job_id, **item}
-                for item in items]
-        _MOCK_ITEMS[job_id] = rows
-        if job_id in _MOCK_JOBS:
-            _MOCK_JOBS[job_id]["total_items"] = len(items)
-        return
 
     sb = _supabase()
     rows = [{"firm_id": firm_id, "job_id": job_id, **item} for item in items]
@@ -509,7 +463,7 @@ def save_migration_items(
 def known_from_masters(firm_id: str, client_id: str | None) -> tuple[dict[str, str], dict[str, str]]:
     """What the client's masters files said of the voucher types the firm made in Tally and of its tax ledgers, the latest file's word last. A day book
     says neither itself."""
-    if _USE_MOCK or not client_id:
+    if not client_id:
         return {}, {}
     rows = fetch_all(lambda: _supabase().table("tally_migration_jobs").select("id, created_at, voucher_types, tax_ledgers").eq("firm_id", firm_id)
                      .eq("client_id", client_id), label="tally.known_from_masters")
@@ -523,7 +477,7 @@ def known_from_masters(firm_id: str, client_id: str | None) -> tuple[dict[str, s
 
 def keep_for_a_day_book(firm_id: str, job_id: str, export: "export_reader.TallyExport") -> None:
     """Hold what this file defines on its job, for the day book that is read after it."""
-    if (export.voucher_types or export.tax_ledgers) and not _USE_MOCK:
+    if (export.voucher_types or export.tax_ledgers):
         privileged_for(_supabase()).table("tally_migration_jobs").update({
             "voucher_types": export.voucher_types or None, "tax_ledgers": export.tax_ledgers or None,
         }).eq("id", job_id).eq("firm_id", firm_id).execute()
@@ -531,13 +485,10 @@ def keep_for_a_day_book(firm_id: str, job_id: str, export: "export_reader.TallyE
 
 def get_migration_preview(firm_id: str, job_id: str) -> dict:
     """Return preview of all items to be imported, grouped by type."""
-    if _USE_MOCK:
-        items = _MOCK_ITEMS.get(job_id, [])
-    else:
-        sb = _supabase()
-        # Paged: the CA approves what this returns, so a truncated preview is
-        # consent given to a list that was never shown in full.
-        items = _all_items(sb, job_id, firm_id)
+    sb = _supabase()
+    # Paged: the CA approves what this returns, so a truncated preview is
+    # consent given to a list that was never shown in full.
+    items = _all_items(sb, job_id, firm_id)
 
     by_type: dict[str, list] = {}
     errors_count = 0
@@ -638,38 +589,6 @@ def _when_all_is_in(sb: Any, client_id: str | None, year: str | None, waiting: l
     return openings(sb, client_id, year, [])[1] if waiting and openings is not None else []
 
 
-def _mock_import(job_id: str, is_dry_run: bool) -> dict:
-    job = _MOCK_JOBS.get(job_id, {})
-    items = _MOCK_ITEMS.get(job_id, [])
-    total = len(items)
-    # The same WRITTEN_ITEM_TYPES rule as the real branch, so a dev run of
-    # a ledger-only job does not claim to have imported it either.
-    failed = sum(1 for i in items if i.get("status") == "failed")
-    not_written: dict[str, int] = {}
-    for i in items:
-        if i.get("status") != "failed" and i.get("item_type") not in WRITTEN_ITEM_TYPES:
-            t = i.get("item_type") or "item"
-            not_written[t] = not_written.get(t, 0) + 1
-    writable = total - failed - sum(not_written.values())
-    message = _not_written_sentence(not_written) if not_written else None
-    report = {
-        "total": total,
-        "imported": writable if not is_dry_run else 0,
-        "failed": failed,
-        "skipped": (total - failed) if is_dry_run else sum(not_written.values()),
-        "not_written": sum(not_written.values()),
-        "is_dry_run": is_dry_run,
-        "message": message,
-    }
-    job["status"] = "completed" if not is_dry_run else "previewing"
-    job["imported_items"] = report["imported"]
-    job["failed_items"] = failed
-    job["is_dry_run"] = is_dry_run
-    job["import_audit_log"] = _summary_entry(job["status"], message)
-    job["dry_run_report"] = report if is_dry_run else None
-    return report
-
-
 def _run_sentence(failed_now: int, first_failure: str | None, invalid: int, not_written: dict[str, int], said: list[str]) -> str | None:
     # What the CA is told about this run, in words. The counts alone cannot
     # say WHY, and "3 failed" with no reason sends somebody to the logs they
@@ -704,8 +623,6 @@ def execute_import(
     `openings(db, client_id, financial_year, items)` brings in the parties' balances, unpaid bills and the stock once every party of the job exists, and answers
     what became of each item. A live job that holds one and is given no way to write it is refused, never reported as done.
     """
-    if _USE_MOCK:
-        return _mock_import(job_id, is_dry_run)
 
     sb = _supabase()
     # Firm-scoped job fetch: gives the importer the job's target client_id
@@ -922,12 +839,6 @@ def run_import_detached(firm_id: str, job_id: str, actor_id: str, openings: "Imp
         from core.exceptions import document_failure_detail
         reason = document_failure_detail(e, action="finish the Tally import")
         now = datetime.now(timezone.utc).isoformat()
-        if _USE_MOCK:
-            job = _MOCK_JOBS.get(job_id)
-            if job and job.get("firm_id") == firm_id:
-                job.update({"status": "error", "updated_at": now,
-                            "import_audit_log": _summary_entry("error", reason)})
-            return
         try:
             _service_supabase().table("tally_migration_jobs").update({
                 # 'error', not 'failed'. Production's status CHECK admits ten
@@ -1031,8 +942,6 @@ def _import_single_item(
 def waiting_documents(firm_id: str, job_id: str, drafts: Callable[[Any, list[dict]], list[dict]]) -> list[dict]:
     """The invoices and bills this job made that are still drafts, in the order they go in the books (`drafts(db, items)` says which), then the receipts and
     payments that wait for them, in the order of their days."""
-    if _USE_MOCK:
-        return []
     sb = _supabase()
     items = _all_items(sb, job_id, firm_id, columns="id, item_type, tally_id, tally_data, created_record_id, created_record_type", status="imported")
     made = [i for i in items if i["item_type"] in DOCUMENT_ITEM_TYPES and i.get("created_record_id")]
@@ -1118,13 +1027,6 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str,
 
     What is deleted goes back to `validated` with no record named, so a second rollback asks only about what is left and a later import can
     create it again; the job stays `completed`, with the sentence, until nothing of it is left."""
-    if _USE_MOCK:
-        job = _MOCK_JOBS.get(job_id, {})
-        job["status"] = "rolled_back"
-        job["rolled_back_at"] = datetime.now(timezone.utc).isoformat()
-        job["rolled_back_by"] = actor_id
-        _MOCK_ITEMS[job_id] = []
-        return {"rolled_back": True, "message": "Rollback completed"}
 
     sb = _supabase()
     # Ownership check FIRST: without it, any authenticated user who guessed a

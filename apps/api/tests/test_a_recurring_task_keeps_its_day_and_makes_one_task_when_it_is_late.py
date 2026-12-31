@@ -23,6 +23,7 @@ from domain.practice import recurring_task_dates as dates
 from services import recurring_task_service as svc
 
 FIRM = "firm-1"
+ITS_CLIENTS = {FIRM: ["c1"]}
 D = date.fromisoformat
 
 

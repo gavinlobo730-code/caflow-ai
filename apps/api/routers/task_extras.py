@@ -264,7 +264,7 @@ def add_comment(task_id: str, body: CommentIn, current_user: dict = Depends(rbac
     if problem:
         raise HTTPException(status_code=422, detail=problem)
     firm_id = current_user["firm_id"]
-    db = db_provider.service_db_or_none()
+    db = db_provider.service_db()
     mentioned = list(dict.fromkeys(m for m in body.mentions if m))
     for member_id in mentioned:
         # A REQUEST THAT NAMES A PERSON ASKS WHETHER THEY ARE A MEMBER OF THE CALLER'S FIRM, and whether they can open the client the

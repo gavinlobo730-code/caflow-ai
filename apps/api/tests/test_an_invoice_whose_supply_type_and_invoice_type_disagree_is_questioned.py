@@ -12,6 +12,7 @@ import pytest
 from domain.gst import supply_classification as SC
 from routers import sales_invoices as si
 from services.gst_return_service import _supply_type_on_the_gstr3b
+from tests import stores
 
 CALLER = {"auth_user_id": "a1", "id": "u1", "firm_id": "f1", "role": "Partner", "permissions": None}
 SUPPLY = ("taxable", "zero_rated", "nil_rated", "exempt", "non_gst")
@@ -62,9 +63,8 @@ def test_every_invoice_whose_return_row_is_not_the_supply_type_it_shows_is_quest
 def test_the_saved_invoice_and_the_editor_say_the_same_sentence(monkeypatch):
     row = {"id": "INV-SEZ", "firm_id": "f1", "client_id": "c1", "invoice_date": "2026-06-10", "supply_type": "taxable",
            "invoice_type": "SEZ_with_payment", "supply_state_code": "27", "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 1800_00}
-    monkeypatch.setattr(si, "_USE_MOCK", True)
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES", [row, {**row, "id": "INV-OK", "supply_type": "zero_rated"}])
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICE_LINES", [])
+    stores.CLIENT_SALES_INVOICES.hold([row, {**row, "id": "INV-OK", "supply_type": "zero_rated"}])
+    stores.CLIENT_SALES_INVOICE_LINES.hold([])
     monkeypatch.setattr(si, "_assert_invoice_scope", lambda *a, **k: None)
     saved = si.get_invoice("INV-SEZ", current_user=CALLER)["data"]["classification_notice"]
     asked = si.classification_notice(supply_type="taxable", invoice_type="SEZ_with_payment", place_of_supply="27",

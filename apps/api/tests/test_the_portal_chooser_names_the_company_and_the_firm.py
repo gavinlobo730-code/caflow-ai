@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import services.portal_access_service as pa
-from mock_data import CLIENT_INDEX
+from tests import stores
 
 API = Path(__file__).resolve().parents[1]
 
@@ -44,7 +44,6 @@ class _DB:
 
 
 def test_each_choice_is_the_company_and_its_firm_read_by_firm_and_client(monkeypatch):
-    monkeypatch.setattr(pa, "_USE_MOCK", False)
     db = _DB({
         "clients": [
             {"id": "K1", "firm_id": "F1", "client_name": "Sharma Textiles", "legal_name": "Sharma Textiles Pvt Ltd"},
@@ -71,19 +70,18 @@ def test_each_choice_is_the_company_and_its_firm_read_by_firm_and_client(monkeyp
 
 
 def test_no_membership_asks_nothing(monkeypatch):
-    monkeypatch.setattr(pa, "_USE_MOCK", False)
     db = _DB({"clients": [], "firms": []})
     assert pa.membership_labels([], db=db) == []
     assert db.asked == []
 
 
 def test_mock_mode_names_the_company_from_the_mock_client():
-    CLIENT_INDEX["CL-LBL"] = {"id": "CL-LBL", "firm_id": "F-LBL", "client_name": "Label Co"}
+    stores.CLIENTS["CL-LBL"] = {"id": "CL-LBL", "firm_id": "F-LBL", "client_name": "Label Co"}
     try:
         assert pa.membership_labels([{"client_id": "CL-LBL", "firm_id": "F-LBL", "name": "A Person"}]) == [
             {"client_id": "CL-LBL", "company": "Label Co", "firm": None}]
     finally:
-        CLIENT_INDEX.pop("CL-LBL", None)
+        stores.CLIENTS.pop("CL-LBL", None)
 
 
 def test_the_route_answers_with_the_labels_and_never_the_contacts_name():

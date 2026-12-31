@@ -282,7 +282,6 @@ def test_the_route_audits_the_lines_corrected_by_id_and_not_by_what_they_now_say
     ch = _draft(db)
     ln = _line(db, ch)
     events = []
-    monkeypatch.setattr(route, "_mock", lambda: False)
     monkeypatch.setattr(route, "_db", lambda: db)
     monkeypatch.setattr(route, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: events.append((a, k)))

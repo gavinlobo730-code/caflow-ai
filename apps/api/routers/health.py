@@ -157,13 +157,7 @@ def _calculate_scores_or_say_a_read_was_lost(db, client_id: str, firm_id: str) -
 
 # ─── In-memory mock stores ────────────────────────────────────────────────────
 
-_MOCK_SCORES:    dict[str, dict] = {}   # client_id → score row
-_MOCK_HISTORY:   list[dict]      = []
-_MOCK_OVERRIDES: list[dict]      = []
-_MOCK_ALERTS:    list[dict]      = []
-
-
-_db = db_provider.request_db_or_none
+_db = db_provider.request_db
 _service_db = db_provider.service_db_or_none
 
 
@@ -227,8 +221,6 @@ def _bank_gap_db(db, client_id: str, firm_id: str, before: date) -> Optional[ban
     return bank_age.earliest(*gaps)
 
 
-
-
 # ─── Pydantic Models ──────────────────────────────────────────────────────────
 
 class OverrideIn(BaseModel):
@@ -277,11 +269,6 @@ HARD_OVERRIDE_REASONS = {
     "bank_recon_6months":       "Bank reconciliation not done > 6 months",
     "critical_ai_insight_14d":  "Open critical AI insight unacknowledged > 14 days",
 }
-
-
-def _detect_hard_override_mock(client_id: str) -> Optional[str]:
-    """Mock hard override detection — always None in mock mode."""
-    return None
 
 
 def _detect_hard_override_with_reason_db(db, client_id: str, firm_id: str) -> tuple[Optional[str], Optional[str]]:
@@ -620,7 +607,7 @@ def _dim_client_responsiveness_db(db, client_id: str, firm_id: str) -> int:
 #: Keys `_calculate_scores_*` returns that are NOT columns of `health_scores`.
 #: `dimensions` IS one (jsonb); these two are not, and the returned dict is
 #: spread into an upsert at two call sites — so sending them raises PGRST204
-#: against a real database and passes in mock mode, which is exactly the shape
+#: against a real database and passed in a store of dicts, which is exactly the shape
 #: migration 291 had to repair on `form_26as_reconciliations`.
 _NOT_COLUMNS = ("overridden_dimensions", "ignored_overrides")
 
@@ -628,11 +615,6 @@ _NOT_COLUMNS = ("overridden_dimensions", "ignored_overrides")
 def _columns_only(scores: dict) -> dict:
     """The half of a computed score that `health_scores` can store."""
     return {k: v for k, v in scores.items() if k not in _NOT_COLUMNS}
-
-
-def _overrides_mock(client_id: str) -> list[dict]:
-    return [o for o in _MOCK_OVERRIDES
-            if o.get("client_id") == client_id and o.get("is_active")]
 
 
 def _overrides_db(db, client_id: str, firm_id: str) -> list[dict]:
@@ -661,65 +643,6 @@ def _overrides_db(db, client_id: str, firm_id: str) -> list[dict]:
 
 # ─── Score calculation ────────────────────────────────────────────────────────
 
-def _calculate_scores_mock(client_id: str) -> dict:
-    """
-    Mock calculation — representative values for UI development.
-    All arithmetic is integer — never float.
-    """
-    dim_scores = {
-        "compliance_health":     88,
-        "accounting_quality":    90,
-        "work_progress":         75,
-        "document_health":       85,
-        "ai_risk_signals":       70,
-        "open_notices":          100,
-        "client_responsiveness": 48,
-    }
-
-    # The CA's own corrections replace their dimensions FIRST, and the hard
-    # override is applied AFTER — so a manual override can raise a score and
-    # still not mask a Chapter 16 Critical condition, which the create_override
-    # handler's own comment names as the thing to prevent.
-    _applied = apply_overrides(dim_scores, _overrides_mock(client_id),
-                               as_at=ist_today())
-    dim_scores = _applied.scores
-    overall_score = _applied.overall_score
-    band = _grade(overall_score)
-    hard_override = _detect_hard_override_mock(client_id)
-    if hard_override:
-        band = "Critical"
-        overall_score = min(overall_score, 34)
-
-    return {
-        **as_payload(_applied),
-        **{f"{k}_score": v for k, v in dim_scores.items()},
-        "dimensions": {
-            k: {
-                "score":    v,
-                "weight":   DIMENSION_WEIGHTS_BP[k],           # stored as bp int
-                "weighted": (v * DIMENSION_WEIGHTS_BP[k]) // 10000,
-            }
-            for k, v in dim_scores.items()
-        },
-        "overall_score":  overall_score,
-        "grade":          band,
-        "health_grade":   band,      # legacy alias
-        "trend":          "+0",
-        "hard_override":  hard_override,
-        "hard_override_reason": HARD_OVERRIDE_REASONS.get(hard_override) if hard_override else None,
-        "is_critical":    is_critical(overall_score, hard_override),
-        "is_at_risk":     is_at_risk(overall_score),
-        # Legacy flat columns kept for backward-compat with existing DB rows
-        "compliance_score":        dim_scores["compliance_health"],
-        "accounting_score":        dim_scores["accounting_quality"],
-        "documents_score":         dim_scores["document_health"],
-        "responsiveness_score":    dim_scores["client_responsiveness"],
-        "relationship_risk_score": 100,
-        "financial_risk_score":    dim_scores["open_notices"],
-        "engagement_health_score": dim_scores["work_progress"],
-    }
-
-
 def _calculate_scores_db(db, client_id: str, firm_id: str) -> dict:
     """
     Real DB score calculation — Product Bible Chapter 16 dimensions.
@@ -740,7 +663,7 @@ def _calculate_scores_db(db, client_id: str, firm_id: str) -> dict:
         "client_responsiveness": _dim_client_responsiveness_db(db, client_id, firm_id),
     }
 
-    # See the mock twin above: overrides first, hard override last.
+    # Overrides first, the hard override last: a CA may raise a dimension and still cannot hide a missed notice deadline.
     _applied = apply_overrides(dim_scores, _overrides_db(db, client_id, firm_id),
                                as_at=ist_today())
     dim_scores = _applied.scores
@@ -782,33 +705,6 @@ def _calculate_scores_db(db, client_id: str, firm_id: str) -> dict:
 
 
 # ─── Dimension detail factors ─────────────────────────────────────────────────
-
-def _dimension_detail_mock(client_id: str, dimension: str) -> list[dict]:
-    """Mock dimension detail factors for UI development."""
-    details: dict[str, list[dict]] = {
-        "compliance_health": [
-            {"label": "GSTR-1 overdue (Apr 2026)", "impact": -25, "action_label": "File Now", "action_url": f"/clients/{client_id}/compliance/gst"},
-            {"label": "Late GSTR-3B filing (Mar 2026)", "impact": -8, "action_label": "View Filing", "action_url": f"/clients/{client_id}/compliance/gst"},
-        ],
-        "accounting_quality": [],
-        "work_progress": [
-            {"label": "ITR preparation overdue by 12 days", "impact": -15, "action_label": "Assign Staff", "action_url": f"/clients/{client_id}/tasks"},
-        ],
-        "document_health": [
-            {"label": "Bank statement request pending 5 days", "impact": -15, "action_label": "Send Reminder", "action_url": f"/clients/{client_id}/documents"},
-        ],
-        "ai_risk_signals": [
-            {"label": "Turnover spike detected — possible scrutiny risk", "impact": -20, "action_label": "Acknowledge", "action_url": f"/clients/{client_id}/ai-insights"},
-            {"label": "TDS mismatch in 26AS vs books", "impact": -10, "action_label": "Review", "action_url": f"/clients/{client_id}/ai-insights"},
-        ],
-        "open_notices": [],
-        "client_responsiveness": [
-            {"label": "No portal login in 22 days", "impact": -20, "action_label": "Send Access Link", "action_url": f"/clients/{client_id}/portal"},
-            {"label": "Document request pending > 7 days", "impact": -10, "action_label": "Follow Up", "action_url": f"/clients/{client_id}/documents"},
-        ],
-    }
-    return details.get(dimension, [])
-
 
 def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> list[dict]:
     """
@@ -998,22 +894,6 @@ def get_client_health(
     # client-controllable).
     effective_firm = current_user.get("firm_id", "")
 
-    if not db:
-        scores = _MOCK_SCORES.get(client_id) or _calculate_scores_mock(client_id)
-        return api_response(True, {
-            "client_id":     client_id,
-            "client_name":   scores.get("client_name", "—"),
-            "overall_score": scores["overall_score"],
-            "grade":         scores["grade"],
-            "trend":         scores.get("trend", "+0"),
-            "dimensions":    scores.get("dimensions", {}),
-            "hard_override": scores.get("hard_override"),
-            "hard_override_reason": scores.get("hard_override_reason"),
-            "is_critical":   scores["is_critical"],
-            "is_at_risk":    scores["is_at_risk"],
-            "last_calculated_at": scores.get("last_calculated_at"),
-        })
-
     raw = db.table("health_scores").select("*").eq("client_id", client_id).eq("firm_id", effective_firm).limit(1).execute().data or []
     if not raw:
         # No score YET is not the same as no such client — assert_client_access
@@ -1076,14 +956,6 @@ def get_dimension_detail(
     # firm scope always comes from the authenticated caller — see get_client_health.
     effective_firm = current_user.get("firm_id", "")
 
-    if not db:
-        factors = _dimension_detail_mock(client_id, dimension)
-        return api_response(True, {
-            "client_id": client_id,
-            "dimension": dimension,
-            "factors":   factors,
-        })
-
     factors = _dimension_detail_db(db, client_id, effective_firm, dimension)
     return api_response(True, {
         "client_id": client_id,
@@ -1101,14 +973,6 @@ def list_scores(
     current_user: dict = Depends(rbac("client", "read")),
 ):
     db = _db()
-    if not db:
-        result = list(_MOCK_SCORES.values())
-        if is_critical is not None:
-            result = [s for s in result if s.get("is_critical") == is_critical]
-        if is_at_risk is not None:
-            result = [s for s in result if s.get("is_at_risk") == is_at_risk]
-        result.sort(key=lambda s: s.get("overall_score", 100))
-        return api_response(True, filter_by_client(current_user, result))
 
     q = db.table("health_scores").select("*").eq("firm_id", current_user["firm_id"])
     if is_critical is not None:
@@ -1137,37 +1001,6 @@ def calculate_score(
     db = _db()
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
-
-    if not db:
-        scores = _calculate_scores_mock(client_id)
-        old = _MOCK_SCORES.get(client_id)
-        old_overall = old.get("overall_score") if old else None
-        if old_overall is not None:
-            scores["trend"] = f"{scores['overall_score'] - old_overall:+d}"
-
-        row = {
-            "id":                str(uuid.uuid4()),
-            "client_id":         client_id,
-            "firm_id":           firm_id,
-            "last_calculated_at": now,
-            # Stripped here too although the mock store would take anything:
-            # a mock row whose SHAPE differs from the production one is how a
-            # slice comes to pass under test and fail against a database.
-            **_columns_only(scores),
-        }
-        _MOCK_SCORES[client_id] = row
-        _MOCK_HISTORY.append({**row, "id": str(uuid.uuid4()), "score_id": row["id"]})
-
-        if old_overall is not None and old_overall != scores["overall_score"]:
-            timeline_service.log(
-                client_id, "lifecycle", "Health Score Changed",
-                f"Health score changed from {old_overall} to {scores['overall_score']} ({scores['grade']})",
-                "warning" if scores["is_at_risk"] else "info",
-                firm_id=firm_id,
-            )
-
-        _expire_what_was_cached_from_the_scores(firm_id)
-        return api_response(True, row)
 
     client = db.table("clients").select("id, client_name, is_internal").eq("id", client_id).eq("firm_id", firm_id).maybe_single().execute().data
     if not client:
@@ -1282,11 +1115,8 @@ def _assert_override_scope(current_user: dict, override_id: str) -> dict:
     health_overrides.client_id is NOT NULL (migration 059)."""
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        row = next((o for o in _MOCK_OVERRIDES if o["id"] == override_id), None)
-    else:
-        rows = db.table("health_overrides").select("*").eq("id", override_id).limit(1).execute().data
-        row = rows[0] if rows else None
+    rows = db.table("health_overrides").select("*").eq("id", override_id).limit(1).execute().data
+    row = rows[0] if rows else None
     if (not row or row.get("firm_id") != firm_id
             or not can_access_client(current_user, row.get("client_id"))):
         raise HTTPException(status_code=404, detail="Override not found")
@@ -1339,12 +1169,6 @@ def list_overrides(
     """
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        rows = [o for o in _MOCK_OVERRIDES
-                if o.get("client_id") == client_id and o.get("is_active")]
-        scored = _MOCK_SCORES.get(client_id) or {}
-        dims = {k: int(scored.get(f"{k}_score", 100) or 100) for k in DIMENSIONS}
-        return api_response(True, _annotate_overrides(rows, dims))
 
     firm_id = current_user["firm_id"]
     res = (db.table("health_overrides").select("*")
@@ -1498,8 +1322,6 @@ def recalculate_all(
     every client in the firm regardless of the caller's own assignment."""
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        return api_response(True, {"updated": 0, "failed": 0, "unscored": 0, "message": "No DB — mock mode"})
 
     clients = clients_to_score(db, firm_id)
     eff = effective_client_ids(current_user)
@@ -1535,10 +1357,6 @@ def create_override(
         "override_by":    current_user.get("auth_user_id"),
     }
 
-    if not db:
-        _MOCK_OVERRIDES.append(row)
-        return api_response(True, row)
-
     db_row = {k: v for k, v in row.items() if k != "id"}
     res = privileged_for(db).table("health_overrides").insert(db_row).execute()
     return api_response(True, (res.data or [row])[0])
@@ -1550,19 +1368,12 @@ def deactivate_override(
     override_id: str,
     current_user: dict = Depends(rbac("client", "write")),
 ):
-    # M2 audit finding: row-addressed by override_id, firm-scoped only in
-    # live mode and not even that in mock mode — health_overrides.client_id
+    # M2 audit finding: row-addressed by override_id and firm-scoped only:
+    # health_overrides.client_id
     # was never checked before deactivating.
     held = _assert_override_scope(current_user, override_id)
     db = _db()
     firm_id = current_user["firm_id"]
-
-    if not db:
-        for i, o in enumerate(_MOCK_OVERRIDES):
-            if o["id"] == override_id:
-                _MOCK_OVERRIDES[i]["is_active"] = False
-                return api_response(True, {"override_id": override_id, "is_active": False})
-        raise HTTPException(status_code=404, detail="Override not found")
 
     privileged_for(db).table("health_overrides").update({
         "is_active": False,
@@ -1579,11 +1390,8 @@ def _assert_alert_scope(current_user: dict, alert_id: str) -> dict:
     health_alerts.client_id is NOT NULL (migration 059)."""
     db = _db()
     firm_id = current_user["firm_id"]
-    if not db:
-        row = next((a for a in _MOCK_ALERTS if a["id"] == alert_id), None)
-    else:
-        rows = db.table("health_alerts").select("*").eq("id", alert_id).limit(1).execute().data
-        row = rows[0] if rows else None
+    rows = db.table("health_alerts").select("*").eq("id", alert_id).limit(1).execute().data
+    row = rows[0] if rows else None
     if (not row or row.get("firm_id") != firm_id
             or not can_access_client(current_user, row.get("client_id"))):
         raise HTTPException(status_code=404, detail="Alert not found")
@@ -1599,13 +1407,6 @@ def list_alerts(
     if client_id:
         assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        result = [a for a in _MOCK_ALERTS if not a.get("is_resolved")]
-        if client_id:
-            result = [a for a in result if a.get("client_id") == client_id]
-        if severity:
-            result = [a for a in result if a.get("severity") == severity]
-        return api_response(True, filter_by_client(current_user, result))
 
     q = db.table("health_alerts").select("*").eq("firm_id", current_user["firm_id"]).eq("is_resolved", False)
     if client_id:
@@ -1622,21 +1423,13 @@ def resolve_alert(
     data: AlertResolveIn,
     current_user: dict = Depends(rbac("client", "write")),
 ):
-    # M2 audit finding: row-addressed by alert_id, firm-scoped only in live
-    # mode and not even that in mock mode — health_alerts.client_id was
+    # M2 audit finding: row-addressed by alert_id and firm-scoped only:
+    # health_alerts.client_id was
     # never checked before resolving.
     _assert_alert_scope(current_user, alert_id)
     db = _db()
     firm_id = current_user["firm_id"]
     now = datetime.now(timezone.utc).isoformat()
-
-    if not db:
-        for i, a in enumerate(_MOCK_ALERTS):
-            if a["id"] == alert_id:
-                _MOCK_ALERTS[i]["is_resolved"] = True
-                _MOCK_ALERTS[i]["resolved_at"] = now
-                return api_response(True, _MOCK_ALERTS[i])
-        raise HTTPException(status_code=404, detail="Alert not found")
 
     update = {
         "is_resolved":  True,

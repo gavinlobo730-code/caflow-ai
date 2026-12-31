@@ -18,6 +18,8 @@ WHY THIS FILE EXISTS
 import pytest
 from fastapi import HTTPException
 
+from tests import stores
+
 from domain.reporting import (
     Account, JournalEntry, JournalLine, InMemoryLedgerSource, ReportingService,
 )
@@ -25,6 +27,7 @@ from domain.reporting import ratios as R
 from domain.reporting.schedule_iii import build_schedule_iii
 
 FIRM, CLIENT = "firm-ratio", "client-ratio"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 FY, START, END = "2026-27", "2026-04-01", "2027-03-31"
 L = 1_00_000_00
 
@@ -182,7 +185,7 @@ def test_an_empty_preceding_year_is_treated_as_no_preceding_year(svc):
     Comparing against it makes every ratio an infinite move needing an
     explanation the CA cannot write, because nothing happened."""
     from services import ratio_analysis_service as svc_mod
-    out = svc_mod.ratio_note(svc, None, FIRM, CLIENT, FY)
+    out = svc_mod.ratio_note(svc, stores.CURRENT, FIRM, CLIENT, FY)
     assert out["has_prior_year"] is False
     assert out["preceding_fy"] is None
     assert "no_preceding_year" in [g["code"] for g in out["gaps"]]
@@ -191,7 +194,7 @@ def test_an_empty_preceding_year_is_treated_as_no_preceding_year(svc):
 
 def test_the_note_is_dated_and_scoped(svc):
     from services import ratio_analysis_service as svc_mod
-    out = svc_mod.ratio_note(svc, None, FIRM, CLIENT, FY)
+    out = svc_mod.ratio_note(svc, stores.CURRENT, FIRM, CLIENT, FY)
     assert out["fy"] == FY
     assert out["period"] == {"start": START, "end": END}
     assert len(out["ratios"]) == 11
@@ -212,7 +215,6 @@ USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "p@f.in", "r
 @pytest.fixture(autouse=True)
 def _no_db(monkeypatch):
     import routers.accounting as ac
-    monkeypatch.setattr(ac, "_prod_db", lambda: None)
     monkeypatch.setattr(ac, "assert_client_access", lambda *a, **k: None)
 
 
@@ -270,6 +272,7 @@ def test_clearing_the_principal_repaid_reaches_the_database_layer():
     import routers.accounting as ac
     from routers.accounting import RatioInputsIn
     body = RatioInputsIn(client_id=CLIENT, fy=FY, principal_repaid_paise=None)
-    with pytest.raises(HTTPException) as e:
-        ac.put_schedule_iii_ratio_inputs(body, USER)
-    assert e.value.status_code == 503, e.value.detail       # no DB in mock mode, NOT 422
+    ac.put_schedule_iii_ratio_inputs(body.model_copy(update={"principal_repaid_paise": 5_00_000}), USER)
+    ac.put_schedule_iii_ratio_inputs(body, USER)
+    [kept] = stores.CURRENT.rows("schedule_iii_ratio_inputs")
+    assert kept["principal_repaid_paise"] is None

@@ -34,14 +34,12 @@ from __future__ import annotations
 
 from typing import Any
 import logging
-import os
 
 from core.db_paging import fetch_all
 from core import db_provider
 from core.db_provider import privileged_for
 
 logger = logging.getLogger("caflow.bank_trusted_rules")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 # Per client per run. At ~5 round trips a post from Singapore to Mumbai this is
 # a few minutes at most; a backlog beyond it is carried to the next run.
@@ -66,8 +64,6 @@ def _clients_with_trusted_rules(db, firm_id: str) -> list[str]:
 
 def run_trusted_rules_for_firm(firm_id: str, db=None) -> dict:
     """Returns a per-client summary the scheduler stores in scheduler_runs."""
-    if _USE_MOCK and db is None:
-        return {"clients": {}, "passed": 0, "failed": 0, "skipped_mock": True}
     from services.bank_entry_service import bank_entry_service, REDRAFT_CHUNK, PASS_CHUNK
     db = db or _get_db()
     out: dict = {"clients": {}, "passed": 0, "failed": 0}

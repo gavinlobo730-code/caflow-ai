@@ -1405,7 +1405,7 @@ def _credit_available(result: GSTR3BResult, purchases: Sequence[PurchaseTransact
     # asks the reconciliation header, migration 341 — passes it explicitly.
     #
     # The fallback is kept, and kept as a fallback rather than a required
-    # argument, because the direct-compute path and the mock-mode callers have
+    # argument, because the direct-compute path and the in-memory callers have
     # no header table to ask and their old behaviour is the safe one for them:
     # it never caps where it should not, it only fails to cap where it should.
     if have_2b is None:

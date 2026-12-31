@@ -232,6 +232,16 @@ def _default(spec: dict, now: datetime) -> object:
     return text
 
 
+def give_plain_defaults(table: str, row: dict) -> None:
+    """The defaults that are a plain value (a yes or no, a number, a word), on a row a test put straight into a table: a stored row holds them. A stamp or an id
+    the test left out is left out."""
+    for name, spec in _SCHEMA.get(table, {}).items():
+        if name not in row and spec.get("nullable") == "NO" and "(" not in str(spec.get("default") or "("):
+            value = _default(spec, datetime.now(timezone.utc))
+            if isinstance(value, (bool, int)) or (isinstance(value, str) and spec.get("type") in ("text", "character varying")):
+                row[name] = value
+
+
 def as_inserted(table: str, row: dict, *, sent: frozenset[str] = frozenset()) -> dict:
     """`row` with the columns it left out, as Postgres stores it.
 

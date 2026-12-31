@@ -23,7 +23,10 @@ from models.invoices import SalesInvoiceIn, InvoiceLineIn, ReceiptIn, ReceiptAll
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id
 
 
+
 FIRM = "FIRM-A"
+ITS_CLIENTS = {"FIRM-B": ["CLI"]}
+ITS_ROWS = {"customers": [{"id": "CUST", "firm_id": FIRM, "client_id": "CLI"}]}
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 OTHER = {"firm_id": "FIRM-B", "auth_user_id": "u2", "email": "ca@firmb.test", "role": "Partner"}
 
@@ -159,7 +162,7 @@ def test_sales_cycle_receipt_cannot_allocate_foreign_invoice(monkeypatch):
             amount_paise=1_180_000,
             allocations=[ReceiptAllocationIn(sales_invoice_id=inv_id, allocated_paise=1_180_000)],
         ), OTHER)
-    assert ei.value.status_code == 422            # F1: foreign invoice rejected
+    assert ei.value.status_code == 404            # F1: another firm's client is not found, let alone its invoice
 
     inv = db.table("client_sales_invoices").select("*").eq("id", inv_id).execute().data[0]
     assert inv["paid_paise"] == 0                 # AR not mutated

@@ -17,7 +17,7 @@ WHY THIS DELEGATES TO SQL
     Answering the question a second time in Python would create two definitions
     of "closed" that agree right up until the day one of them is changed.
 
-    There is a Python twin all the same, because mock mode and the in-memory
+    There is a Python twin all the same, because the in-memory
     test sources have no SQL functions at all. That is CLAUDE.md's own exception
     — MOVE the rule, and where a Python one must survive, pin the two with a
     parity test. tests/test_period_lock_reason_parity_pg.py runs every scenario
@@ -184,8 +184,8 @@ def _reason(db, fn_name: str, twin, firm_id: str, client_id: Optional[str],
     if cache is not None and cache.get(key) is True:
         return None
     if not hasattr(db, "rpc"):
-        # NOT A POSTGRES-BACKED SOURCE. These are SQL functions, and mock mode
-        # and the in-memory test sources have no SQL functions at all —
+        # NOT A POSTGRES-BACKED SOURCE. These are SQL functions, and
+        # the in-memory test sources have none at all —
         # CLAUDE.md's rule for exactly this is a Python twin pinned to the SQL
         # by a parity test, which is what `twin` is. This branch is the ABSENCE
         # of the capability, not its failure: a source that HAS rpc and raises

@@ -26,11 +26,13 @@ import functools
 import json
 import re
 import uuid
-from datetime import datetime, timezone
+from types import SimpleNamespace
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, NamedTuple, Optional
 
 from services.numbering import NUMBER_SERIES as _NUMBER_SERIES
+from tests._memory_claims import MemoryClaimStore
 
 
 # --------------------------------------------------------------------------- #
@@ -99,6 +101,8 @@ _UNIQUE: dict[str, list[tuple[str, ...]]] = {
     # period can be taken up again. A double that does not enforce it cannot see
     # that (accounting-22), and a test pins this tuple to the migration.
     "late_interest_charges": [("sales_invoice_id", "period_to")],
+    # One link in force for an address (migration 740s): the claim of a first link is an insert, and the second of two at once is refused by this key.
+    "signup_links": [("email",)],
     **{table: [tuple(scope) + (field,)]
        for table, (field, scope) in _NUMBER_SERIES.items()},
 }
@@ -247,6 +251,10 @@ def _all(said: list[Optional[bool]]) -> Optional[bool]:
     return False if False in said else (None if None in said else True)
 
 
+#: A table -> the rows that go with one of its own (`ON DELETE CASCADE`), for the deletes the product leans on it for. Held to the real keys by
+#: `test_the_test_double_answers_as_postgrest_does_pg.py`.
+_GOES_WITH = {"ai_conversations": (("ai_messages", "conversation_id"),)}
+
 #: How two tables one read joins are tied: {(this table, the one embedded): (this one's column, the other's, whether there are many)}. Every pair the server's code
 #: embeds is here, and tests/test_the_test_double_answers_as_postgrest_does_pg.py holds each to the key the database has.
 _TIED_BY = {
@@ -256,6 +264,13 @@ _TIED_BY = {
     ("bill_upload_items", "purchase_bills"): "bill_id", ("credit_notes", "client_sales_invoices"): "sales_invoice_id",
     ("sales_debit_notes", "client_sales_invoices"): "sales_invoice_id", ("carried_over_voucher_parties", "carried_over_vouchers"): "voucher_id",
     ("onboarding_tasks", "onboarding_workflows"): "workflow_id",
+    # Every document whose lines carry a code: `routers/firm_hsn_library._USAGE_CHECKS` names them.
+    ("client_sales_invoice_lines", "client_sales_invoices"): "sales_invoice_id", ("credit_note_lines", "credit_notes"): "credit_note_id",
+    ("debit_note_lines", "debit_notes"): "debit_note_id", ("sales_debit_note_lines", "sales_debit_notes"): "debit_note_id",
+    ("purchase_credit_note_lines", "purchase_credit_notes"): "credit_note_id", ("recurring_invoice_template_lines", "recurring_invoice_templates"): "template_id",
+    ("recurring_purchase_bill_template_lines", "recurring_purchase_bill_templates"): "template_id", ("sales_quotation_lines", "sales_quotations"): "quotation_id",
+    ("sales_order_lines", "sales_orders"): "order_id", ("delivery_challan_lines", "delivery_challans"): "challan_id",
+    ("purchase_order_lines", "purchase_orders"): "order_id", ("goods_receipt_lines", "goods_receipt_notes"): "receipt_id",
 }
 RELATIONS: dict[tuple[str, str], tuple[str, str, bool]] = {
     **{(one, other): (column, "id", False) for (one, other), column in _TIED_BY.items()},
@@ -284,6 +299,33 @@ def _parsed_select(cols: str) -> tuple[frozenset[str], list[_Embed]]:
         relation, *hints = name.strip().split("!")
         embeds.append(_Embed(alias.strip(), relation, "inner" in hints, inside.rstrip()[:-1]))
     return frozenset(plain), embeds
+
+
+def _as_json(vals: Any) -> Any:
+    """What a containment filter was handed: an array, or an object written as JSON text or given as a dict."""
+    if isinstance(vals, str):
+        return json.loads(vals)
+    return dict(vals) if isinstance(vals, dict) else list(vals)
+
+
+def _read(row: dict, col: str) -> Any:
+    """A column, or a value inside a jsonb one (`payload->>user_id`, as text; `payload->person`, as it is held)."""
+    name, *path = re.split(r"(->>?)", col)
+    at = row.get(name)
+    for how, key in zip(path[::2], path[1::2], strict=True):
+        at = at.get(key) if isinstance(at, dict) else None
+        if how == "->>" and at is not None:
+            at = at if isinstance(at, str) else json.dumps(at)
+    return at
+
+
+def _holds(big: Any, small: Any) -> bool:
+    """jsonb `big @> small`, and the same of an array column."""
+    if isinstance(big, dict) and isinstance(small, dict):
+        return all(k in big and _holds(big[k], v) for k, v in small.items())
+    if isinstance(big, (list, tuple)) and isinstance(small, (list, tuple)):
+        return all(any(_holds(b, v) for b in big) for v in small)
+    return type(big) is type(small) and big == small if isinstance(big, (dict, list, tuple)) or isinstance(small, (dict, list, tuple)) else big == small
 
 
 class _Query:
@@ -332,6 +374,7 @@ class _Query:
         # Named by nobody, it is the primary key, which PostgREST looks up.
         self._on_conflict = [c.strip() for c in str(kw.get("on_conflict") or "id").split(",")
                              if c.strip()]
+        self._ignore_duplicates = bool(kw.get("ignore_duplicates"))
         return self
 
     def delete(self, **_k):
@@ -350,7 +393,7 @@ class _Query:
     def ilike(self, col, pat): return self._add("ilike", col, pat)
     def or_(self, expr): return self._add("or", None, expr)
     # An array column holding every one of the values (PostgREST `cs`, Postgres `@>`): a portal upload is found by its request's tag.
-    def contains(self, col, vals): return self._add("contains", col, list(vals))
+    def contains(self, col, vals): return self._add("contains", col, _as_json(vals))
     # An array column sharing any value (PostgREST `ov`, Postgres `&&`): the GST rate list is looked up by the chapters of a document's codes.
     def overlaps(self, col, vals): return self._add("overlaps", col, list(vals))
 
@@ -358,6 +401,8 @@ class _Query:
     def not_(self):
         self._negate = True
         return self
+
+    def contained_by(self, col, vals): return self._add("contained_by", col, _as_json(vals))
 
     def _add(self, kind, col, val):
         if self._negate:
@@ -434,14 +479,14 @@ class _Query:
             return None if said is None else not said
         if kind == "or":
             return cls._or_expr(row, val)
-        rv = row.get(col) if col is not None else None
+        rv = _read(row, col) if col is not None else None
         if kind == "is":   # null / true / false: the one comparison an empty column answers
             if val in (None, "null"):
                 return rv is None
             if val in (True, "true", False, "false"):
                 return rv is (str(val).lower() == "true")
             raise NotImplementedError(f"FakeDB is.{val!r}: PostgREST takes null, true, false or unknown")
-        if kind not in ("eq", "neq", "gt", "gte", "lt", "lte", "in", "like", "ilike", "contains", "overlaps"):
+        if kind not in ("eq", "neq", "gt", "gte", "lt", "lte", "in", "like", "ilike", "contains", "contained_by", "overlaps"):
             raise NotImplementedError(f"FakeDB filter not implemented: {kind}")
         if rv is None or val is None:
             return None
@@ -450,7 +495,9 @@ class _Query:
         if kind in ("like", "ilike"):
             return cls._pattern(rv, val, re.IGNORECASE if kind == "ilike" else 0)
         if kind == "contains":
-            return isinstance(rv, (list, tuple)) and all(v in rv for v in val)
+            return _holds(rv, val)
+        if kind == "contained_by":
+            return _holds(val, rv)
         if kind == "overlaps":
             return isinstance(rv, (list, tuple)) and any(v in rv for v in val)
         a, b = cls._as_held(rv, val)
@@ -580,6 +627,8 @@ class _Query:
             self.db.sent.append((self._op, self.table, self._payload))
         # A read leaves no trace of itself: a test that compares the whole store before and after sees only what was written.
         rows = self.db._tables.setdefault(self.table, []) if self._op != "select" else self.db._tables.get(self.table, [])
+        if self.table == "who_has_a_client" and self.table not in self.db._tables:
+            rows = self.db._who_has_a_client()
         # Before anything reads or filters: rows seeded straight into
         # _tables never went through insert(), and a stored generated column
         # is not optional in Postgres.
@@ -589,6 +638,8 @@ class _Query:
             payload = self._payload if isinstance(self._payload, list) else [self._payload]
             conflict = getattr(self, "_on_conflict", []) if self._op == "upsert" else []
             inserted = []
+            for p in payload:
+                self.db.give_way(self.table, p)
             appended_before = len(rows)
             sent = frozenset(k for p in payload for k in p) if len(payload) > 1 else frozenset()
             for p in payload:
@@ -598,6 +649,8 @@ class _Query:
                     existing = next(
                         (x for x in rows
                          if tuple(x.get(c) for c in conflict) == key), None)
+                    if existing is not None and self._ignore_duplicates:
+                        continue                # ON CONFLICT DO NOTHING: the row stands, and the answer does not hold it
                     if existing is not None:
                         # ON CONFLICT DO UPDATE: the row is AMENDED in place,
                         # keeping its id and every column the payload omits.
@@ -631,6 +684,9 @@ class _Query:
         if self._op == "delete":
             matched = [r for r in rows if self._match(r)]
             self.db._tables[self.table] = [r for r in rows if not self._match(r)]
+            gone = {r.get("id") for r in matched}
+            for child, column in _GOES_WITH.get(self.table, ()):
+                self.db._tables[child] = [r for r in self.db.rows(child) if r.get(column) not in gone]
             return _Result([dict(r) for r in matched])
 
         # select
@@ -661,18 +717,83 @@ class _Query:
 # --------------------------------------------------------------------------- #
 #  FakeDB
 # --------------------------------------------------------------------------- #
+class _Bucket:
+    def __init__(self, files: dict[str, bytes]):
+        self.files = files
+
+    def upload(self, path: str, file, file_options: Optional[dict] = None):
+        if path in self.files and (file_options or {}).get("upsert") != "true":
+            raise RuntimeError("The resource already exists")
+        self.files[path] = file.read_bytes() if hasattr(file, "read_bytes") else bytes(file)
+        return {"path": path}
+
+    def download(self, path: str) -> bytes:
+        if path not in self.files:
+            raise RuntimeError("Object not found")
+        return self.files[path]
+
+    def create_signed_url(self, path: str, expires_in: int):
+        return {"signedURL": f"https://files.test/{path}?expires={expires_in}"} if path in self.files else {"signedURL": None}
+
+    def create_signed_urls(self, paths, expires_in: int):
+        return [{"path": p, **self.create_signed_url(p, expires_in)} for p in paths]
+
+    def remove(self, paths):
+        return [{"name": p} for p in paths if self.files.pop(p, None) is not None]
+
+    def get_public_url(self, path: str) -> str:
+        return f"https://files.test/public/{path}"
+
+
+class MemoryAuth:
+    """The sign-in service beside the tables: it opens a sign-in link for an address, as `auth.admin.generate_link` does."""
+
+    def __init__(self):
+        self.asked: list[dict] = []
+        self.admin = self
+
+    def generate_link(self, params: dict):
+        self.asked.append(dict(params))
+        kind = params["type"]
+        return SimpleNamespace(properties=SimpleNamespace(hashed_token=f"hash-{kind}-{len(self.asked)}", verification_type=kind,
+                                                          action_link=f"https://signin.test/{kind}"))
+
+
+class MemoryStorage:
+    """The file store beside the tables: `files(bucket)` is what one bucket holds, by key."""
+
+    def __init__(self):
+        self._buckets: dict[str, dict[str, bytes]] = {}
+
+    def files(self, bucket: str) -> dict[str, bytes]:
+        return self._buckets.setdefault(bucket, {})
+
+    def from_(self, bucket: str) -> _Bucket:
+        return _Bucket(self.files(bucket))
+
+
 class FakeDB:
     """In-memory Supabase client double. `.table(name)` returns a fresh query."""
 
+    #: Rows every double of the running test starts from: the clients and members its file names (`tests/conftest.database`).
+    holds_from_the_start: dict[str, list[dict]] = {}
+
     def __init__(self):
-        self._tables: dict[str, list[dict]] = {}
+        self._tables: dict[str, list[dict]] = {t: [dict(r) for r in rows] for t, rows in self.holds_from_the_start.items()}
+        self._given = {id(r) for rows in self._tables.values() for r in rows}
         #: Every write as it was asked for: (insert/update/upsert/delete, table, payload). A stored row has every column of the table, so what the code NAMED is here.
         self.sent: list[tuple[str, str, Any]] = []
+        #: What the four claim functions of migration 471 answer from.
+        self.claims = MemoryClaimStore()
+        self.storage = MemoryStorage()
+        self.auth = MemoryAuth()
 
     @classmethod
     def over(cls, tables: dict[str, list[dict]]) -> "FakeDB":
         """The same double over a test's own `{table: rows}`, which it reads and writes in place."""
         db = cls()
+        for name, rows in db._tables.items():
+            tables.setdefault(name, rows)
         db._tables = tables
         return db
 
@@ -682,6 +803,14 @@ class FakeDB:
     def rpc(self, fn: str, params: Optional[dict] = None) -> "_Rpc":
         return _Rpc(self, fn, params or {})
 
+    def _who_has_a_client(self) -> list[dict]:
+        """Migration 1001's view, of the assignments a member has of their own: a client of the firm, until its last day."""
+        from core.ist_clock import ist_today
+        today = ist_today().isoformat()
+        of_the_firm = {(r.get("id"), r.get("firm_id")) for r in self._tables.get("clients", [])}
+        return [{"access": "full", "ends_on": None, **r} for r in self._tables.get("user_client_assignments", [])
+                if (r.get("client_id"), r.get("firm_id")) in of_the_firm and not (r.get("ends_on") and str(r["ends_on"]) < today)]
+
     # convenience for tests/harness
     def inserted(self, table: str) -> list[dict]:
         """The rows the code asked to insert, with only the columns it named: a stored row has them all."""
@@ -690,9 +819,21 @@ class FakeDB:
     def seed(self, table: str, row: dict) -> dict:
         r = dict(row)
         r.setdefault("id", str(uuid.uuid4()))
-        self._tables.setdefault(table, []).append(r)
+        held = self._tables.setdefault(table, [])
+        self.give_way(table, r)
+        held.append(r)
         _apply_generated(table, [r])
         return r
+
+    #: What names one row of a table the test was given rows of, where it is not the id.
+    _ONE_ROW_FOR = {"client_payroll_settings": ("client_id",), "user_client_assignments": ("user_id", "client_id")}
+
+    def give_way(self, table: str, row: dict) -> None:
+        """A test's own row for a client or a member its file names takes the place of the one it was given."""
+        key = self._ONE_ROW_FOR.get(table, ("id",))
+        held = self._tables.get(table)
+        if held and all(row.get(k) is not None for k in key):
+            held[:] = [h for h in held if not (id(h) in self._given and all(h.get(k) == row[k] for k in key))]
 
     def rows(self, table: str) -> list[dict]:
         return self._tables.setdefault(table, [])
@@ -715,7 +856,7 @@ def with_lines(db: "FakeDB", kind: str, header: dict) -> dict:
     up to its lines before it posts it (POST-A-335), and a bare header is exactly what that question refuses. `header` is the dict
     `db.seed` returned (the stored row), and it is returned again changed in place."""
     heads = [int(header.get(k) or 0) for k in ("cgst_paise", "sgst_paise", "igst_paise")]
-    header.setdefault("total_gst_paise", sum(heads))
+    header["total_gst_paise"] = header.get("total_gst_paise") or sum(heads)
     if kind == "purchase_bill":
         header.setdefault("net_payable_paise", int(header.get("total_paise") or 0) - int(header.get("tds_paise") or 0))
     table, fk = _LINE_TABLE[kind]
@@ -753,11 +894,120 @@ class _Rpc:
             raise Exception(f"FakeDB: unsupported rpc {self.fn!r}")
         return _Result(handler())
 
+    def _fn_increment_message_count(self) -> Optional[int]:
+        """Migration 156: one more message in the conversation, and how many that makes."""
+        row = next((r for r in self.db.rows("ai_conversations") if r.get("id") == self.params.get("conv_id")), None)
+        if row is None:
+            return None
+        row["message_count"] = int(row.get("message_count") or 0) + 1
+        return row["message_count"]
+
+    def _fn_move_a_removed_members_sign_in(self) -> dict:
+        """Migration 941: the sign-in leaves the row of somebody removed and is linked to the invitation, or nothing changes."""
+        auth_id, invite_id, firm_id = (self.params.get(k) for k in ("p_auth_user_id", "p_invite_id", "p_firm_id"))
+        users = self.db.rows("users")
+        old = next((u for u in users if u.get("auth_user_id") == auth_id), None)
+        if old is None or not old.get("deleted_at"):
+            raise _DatabaseRefusal("SI001", "move_a_removed_members_sign_in: this sign-in is not one a removed member left")
+        invited = next((u for u in users if u.get("id") == invite_id and u.get("firm_id") == firm_id and not u.get("auth_user_id") and u.get("invite_token")
+                        and u.get("is_active") is not False and not u.get("deleted_at")), None)
+        if invite_id is not None and invited is None:
+            raise _DatabaseRefusal("SI002", "move_a_removed_members_sign_in: the invitation is no longer open")
+        marks = {k: old.get(k) for k in ("sessions_revoked_at", "other_sessions_revoked_at", "other_sessions_kept_session_id")}
+        old.update({"auth_user_id": None, "former_auth_user_id": auth_id})
+        self.db.seed("audit_log", {"firm_id": old.get("firm_id"), "actor_id": auth_id, "actor_email": old.get("email"), "entity_type": "user",
+                                   "entity_id": str(old["id"]), "action": "sign_in_unlinked"})
+        if invited is not None:
+            former = invited.get("former_auth_user_id")
+            invited.update({"auth_user_id": auth_id, "status": "active", "invite_token": None, "invite_expires_at": None, **marks,
+                            "former_auth_user_id": None if former == auth_id else former})
+        return {"joined": invite_id, **marks}
+
+    def _fn_timesheet_week_totals(self) -> list[dict]:
+        """Migration 924, by the Python twin its own real-Postgres test holds it to."""
+        from datetime import timedelta
+        from core.ist_clock import ist_date_of
+        from domain.practice.timesheet import totals
+        p = self.params
+        mine = [e for e in self.db.rows("time_entries") if e.get("firm_id") == p["p_firm"]]
+        return list(totals(mine, ist_date_of(p["p_from"]), ist_date_of(p["p_to"]) - timedelta(days=1)).values())
+
+    def _fn_apply_due_date_extensions(self) -> int:
+        """Migration 838: each obligation takes the date of the latest live extension that covers it, or its rule's own date again."""
+        p, moved = self.params, 0
+        live = [e for e in self.db.rows("due_date_extensions") if not e.get("withdrawn_at")]
+        state = {c.get("id"): c.get("state_code") for c in self.db.rows("clients")}
+        asked = {"obligation_type": p.get("p_obligation_type"), "firm_id": p.get("p_firm_id"), "client_id": p.get("p_client_id")}
+        for r in self.db.rows("compliance_records"):
+            if r.get("deleted_at") or any(v is not None and r.get(k) != v for k, v in asked.items()):
+                continue
+            rule = str(r.get("statutory_due_date") or r.get("due_date"))[:10]
+            covers = [e for e in live if e.get("obligation_type") == r.get("obligation_type") and r.get("period_start")
+                      and str(e["covers_from"]) <= str(r["period_start"]) <= str(e["covers_to"])
+                      and (e.get("state_codes") is None or state.get(r.get("client_id")) in e["state_codes"])
+                      and (e.get("extends_from") is None or str(e["extends_from"]) == rule) and str(e["extended_due_date"]) > rule]
+            best = max(covers, key=lambda e: (str(e["extended_due_date"]), str(e.get("recorded_at"))), default=None)
+            to = {"due_date": best["extended_due_date"], "statutory_due_date": rule, "due_date_extension_id": best["id"]} if best else (
+                {"due_date": rule, "statutory_due_date": None, "due_date_extension_id": None} if r.get("due_date_extension_id") else None)
+            if to and any(str(r.get(k)) != str(v) for k, v in to.items()):
+                r.update(to)
+                moved += 1
+        return moved
+
+    def _fn_get_cash_payments_above_threshold(self) -> list[dict]:
+        """Migration 288: what the client paid in cash to one account in one day, where it comes to more than the limit."""
+        p, days = self.params, {}
+        accounts = {a["id"]: a for a in self.db.rows("chart_of_accounts")}
+        entries = {e["id"]: e for e in self.db.rows("journal_entries") if e.get("firm_id") == p["p_firm_id"] and e.get("client_id") == p["p_client_id"]
+                   and e.get("is_posted") is True and not e.get("deleted_at")}
+        lines: dict[str, list[dict]] = {}
+        for line in self.db.rows("journal_lines"):
+            if line.get("journal_entry_id") in entries:
+                lines.setdefault(line["journal_entry_id"], []).append(line)
+        for eid, of_it in lines.items():
+            other = max((x for x in of_it if (x.get("debit_paise") or 0) > 0), key=lambda x: x["debit_paise"], default=None)
+            name = accounts.get(other["account_id"], {}).get("account_name") if other else None
+            for x in of_it:
+                a = accounts.get(x.get("account_id"), {})
+                if (x.get("credit_paise") or 0) > 0 and a.get("account_type") == "Asset" and any("cash" in str(a.get(k) or "").lower() for k in ("account_name", "account_subtype")):
+                    days.setdefault((str(entries[eid]["entry_date"]), name or "Unallocated"), []).append((x["credit_paise"], eid, entries[eid].get("narration") or ""))
+        return [{"journal_entry_id": max(paid)[1], "narration": paid[0][2] if len(paid) == 1 else f"{len(paid)} cash payments to {who} on this date",
+                 "amount_paise": sum(x[0] for x in paid), "entry_date": day, "counterparty_account": who, "entry_count": len(paid)}
+                for (day, who), paid in days.items() if sum(x[0] for x in paid) > p["p_threshold_paise"]]
+
+    def _fn_is_fy_locked(self) -> Optional[bool]:
+        """Migration 020: whether the firm has locked the financial year the day falls in; no answer for a firm the database does not hold."""
+        from core.ist_clock import ist_fy_label
+        day = date.fromisoformat(str(self.params["p_date"])[:10])
+        firm = next((r for r in self.db.rows("firms") if r.get("id") == self.params["p_firm_id"]), None)
+        return None if firm is None else ist_fy_label(day) in (firm.get("locked_financial_years") or [])
+
+    def _fn_claim_scheduler_job(self) -> dict:
+        p = self.params
+        return self.db.claims.claim(p["p_job_name"], p["p_run_date"], p["p_firm_id"], p.get("p_claim_key") or "", owner=p["p_owner"],
+                                    lease_seconds=p.get("p_lease_seconds", 600), force=bool(p.get("p_force")),
+                                    retry_failed_after_seconds=p.get("p_retry_failed_after_seconds") or 0)
+
+    def _fn_renew_scheduler_claim(self) -> bool:
+        return self.db.claims.renew(self.params["p_id"], self.params["p_owner"], self.params.get("p_lease_seconds", 600))
+
+    def _fn_finish_scheduler_claim(self) -> bool:
+        return self.db.claims.finish(self.params["p_id"], self.params["p_owner"], self.params["p_status"])
+
+    def _fn_prune_scheduler_claims(self) -> int:
+        return self.db.claims.prune(self.params["p_older_than_days"])
+
     def _fn_tables_empty_for_client(self) -> list[str]:
         """Migration 952. The double answers only for tables it has been given rows for: of the rest it cannot say they exist, so an export asks each as before."""
         firm, client = self.params["p_firm_id"], self.params["p_client_id"]
         return [name for name, rows in self.db._tables.items()
                 if rows and not any(r.get("firm_id") == firm and r.get("client_id") in (client, None) for r in rows)]
+
+    def _fn_unbilled_time_summary(self) -> list[dict]:
+        from tests._memory_unbilled import group_unbilled_entries
+        p = self.params
+        return group_unbilled_entries([r for r in self.db.rows("time_entries") if r.get("firm_id") == p["p_firm_id"]
+                                       and p.get("p_client_id") in (None, r.get("client_id"))])
 
     def _fn_replace_loan_schedule(self):
         """Migration 984: a loan's schedule and its instalments, together; an instalment whose bank line is in the books stays."""
@@ -853,6 +1103,15 @@ class _Rpc:
         for i, person in enumerate(p["p_payees"], 1):
             self.db.seed("tds_challan_statement_payees", {"firm_id": p["p_firm_id"], "client_id": p["p_client_id"], "statement_id": p["p_statement_id"], "position": i, **person})
         return p["p_statement_id"]
+
+    def _fn_time_entry_summary(self):
+        """Mirror migration 586 with its own twin: one member's finished time between two instants
+        (`tests/test_time_entry_summary_parity_pg.py` holds the twin to the SQL)."""
+        from datetime import datetime, timedelta
+        from domain.time_summary import summarise
+        p = self.params
+        rows = [r for r in self.db.rows("time_entries") if r.get("firm_id") == p["p_firm"] and r.get("user_id") == p["p_user"]]
+        return summarise(rows, datetime.fromisoformat(p["p_from"]).date(), datetime.fromisoformat(p["p_to"]).date() - timedelta(days=1))
 
     def _fn_document_register(self):
         """Mirror migration 820 with its own twin: one firm's, one client's invoices or bills, summed per month, per party and
@@ -1366,6 +1625,10 @@ class _Rpc:
     # journal_period_lock_reason is migration 267's delegate to the same
     # function, kept because edit_posted_journal calls it by that name.
     _fn_journal_period_lock_reason = _fn_period_lock_reason
+
+    def _fn_replace_gstr2b_reconciliation(self):
+        from tests._gstr2b_replaced import Replaced
+        return Replaced(self.db, self.params).execute().data
 
     def _fn_period_closure_reason(self):
         """Migration 361's other entry point — the DELIBERATE closures only,
@@ -2433,12 +2696,8 @@ def wire_e2e(monkeypatch, db: FakeDB, router_modules: list) -> None:
     monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
 
     # Journals must actually post (else reconciliation can't be asserted).
-    import services.phase2_journal_service as pjs
-    monkeypatch.setattr(pjs, "_USE_MOCK", False)
 
     for mod in router_modules:
-        if hasattr(mod, "_USE_MOCK"):
-            monkeypatch.setattr(mod, "_USE_MOCK", False)
         if hasattr(mod, "log_event"):
             monkeypatch.setattr(mod, "log_event", _noop)
         if hasattr(mod, "_record_hsn_preferences"):

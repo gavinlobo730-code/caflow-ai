@@ -22,9 +22,9 @@ from core import db_provider
 from core.permissions import Role
 from domain.practice import questionnaire_lists, questionnaires as rule
 from repositories import client_repository
-from repositories.task_repository import MOCK_TASKS
 from services import portal_notice_service, portal_upload_service, questionnaire_service as svc
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, CLIENT, OTHER = "f-207", "c-207", "c-other"
 PARTNER = {"auth_user_id": "a-1", "id": "u-1", "firm_id": FIRM, "email": "p@test.example", "full_name": "Priya Partner", "role": Role.PARTNER.value}
@@ -44,7 +44,7 @@ def world(monkeypatch):
     from core.portal_auth import get_current_portal_client
     from main import app
     db = FakeDB()
-    for name in ("service_db_or_none", "request_db_or_none"):
+    for name in ("service_db", "service_db_or_none", "request_db"):
         monkeypatch.setattr(db_provider, name, lambda: db)
     for module in (db_provider, svc):
         monkeypatch.setattr(module, "privileged_for", lambda d: d)
@@ -55,8 +55,8 @@ def world(monkeypatch):
     monkeypatch.setattr(portal_notice_service, "client_answered", lambda f, c, row, version, name=None: answered.append((c, version, name)))
     monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, firm_id=None: {"id": cid, "firm_id": FIRM, "client_name": "X"})
     db.seed("users", {"id": "u-1", "firm_id": FIRM, "role": "Partner", "deleted_at": None})
-    tasks = list(MOCK_TASKS)
-    MOCK_TASKS.clear()
+    tasks = list(stores.TASKS_ROWS)
+    stores.TASKS_ROWS.clear()
     w = type("W", (), {})()
     w.db, w.told, w.answered, w.logged = db, told, answered, logged
     w.api, w.user, w.portal = TestClient(app), dict(PARTNER), dict(PORTAL)
@@ -67,7 +67,7 @@ def world(monkeypatch):
     finally:
         app.dependency_overrides.pop(get_current_user, None)
         app.dependency_overrides.pop(get_current_portal_client, None)
-        MOCK_TASKS[:] = tasks
+        stores.TASKS_ROWS[:] = tasks
 
 
 def _ok(response):
@@ -149,7 +149,7 @@ def test_a_client_saves_part_way_tells_nobody_and_sends_when_ready(world):
     assert row["state"] == "answered" and [(line["words"], line["answer"]) for line in row["lines"]] == [
         ("Did you sell anything?", "Yes"), ("What?", "A flat"), ("The papers", "Not answered"), ("Rent received", "₹12,000.00")]
     assert world.answered == [(CLIENT, 1, "Meena Shah")]
-    [task] = MOCK_TASKS
+    [task] = stores.TASKS_ROWS
     assert task["client_id"] == CLIENT and "Work out the gain" in task["description"]
 
 
@@ -158,7 +158,7 @@ def test_sending_again_keeps_the_first_and_marks_what_changed(world):
     _send(world, qid, {"sold": "yes", "what": "A flat"})
     _send(world, qid, {"sold": "no", "what": "A flat"})
     row = _staff(world, qid)
-    assert [v["version"] for v in row["versions"]] == [2, 1] and len(MOCK_TASKS) == 1, "one task, however often it is sent"
+    assert [v["version"] for v in row["versions"]] == [2, 1] and len(stores.TASKS_ROWS) == 1, "one task, however often it is sent"
     assert {line["key"]: line.get("was") for line in row["lines"]} == {"sold": "Yes", "rent": None}
     kept = [r["answers"] for r in sorted(world.db.rows("client_questionnaire_answers"), key=lambda r: r["version"])]
     assert kept == [{"sold": "yes", "what": "A flat"}, {"sold": "no"}], "an answer to a question no longer asked is not sent"

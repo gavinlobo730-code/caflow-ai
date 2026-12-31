@@ -56,7 +56,7 @@ WHY THIS FILE EXISTS BESIDE THE SQL
     public.stock_position_as_at (migration 363) is what production runs: the
     answer is one row per item and the input is every movement for years, so
     CLAUDE.md's reporting rule puts the aggregation in the database. This is the
-    identical rule for everything with no DATABASE_URL — mock mode, local dev,
+    identical rule for everything with no SQL functions —
     the in-memory suite — and tests/test_stock_position_parity_pg.py runs every
     scenario through both and asserts the documents are equal.
 """

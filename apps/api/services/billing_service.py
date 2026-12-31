@@ -20,8 +20,6 @@ Design guarantees (Batch 3):
   the existing draft->issue transition (reused), which is Partner-gated for the
   internal client.
 """
-import os
-import uuid
 import logging
 from datetime import date, datetime, timezone
 from typing import Any, Optional
@@ -41,16 +39,10 @@ from domain.billing import practice_sac, time_rate
 from core import db_provider
 from core.db_provider import privileged_for
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.billing")
 
 # The SAC on a fee line is the one a Partner chose for the schedule (`billing_schedules.sac_code`, POST-A-606); there is no
 # constant. `domain/billing/practice_sac.py` holds the codes and says why there is no default.
-
-# In-memory stores (mock mode only) — mirrors the convention in sales_invoices.py.
-MOCK_BILLING_SCHEDULES: list[dict] = []
-MOCK_CLIENT_LINKS: list[dict] = []
-
 
 _db = db_provider.request_db
 
@@ -101,16 +93,6 @@ def ensure_customer_link(firm_id: str, practice_client_id: str, internal_client_
     """Return the internal-client customer id linked to this practice client,
     creating the customer + link on first use. The UNIQUE(firm_id, client_id) on
     client_firm_customer_links is the authoritative single-link guarantee (G3)."""
-    if _USE_MOCK:
-        for lk in MOCK_CLIENT_LINKS:
-            if lk["firm_id"] == firm_id and lk["client_id"] == practice_client_id:
-                return lk["internal_customer_id"]
-        cust_id = str(uuid.uuid4())
-        MOCK_CLIENT_LINKS.append({
-            "id": str(uuid.uuid4()), "firm_id": firm_id,
-            "client_id": practice_client_id, "internal_customer_id": cust_id,
-        })
-        return cust_id
 
     db = _db()
     existing = (
@@ -200,12 +182,6 @@ def _refresh_the_customer_snapshot(db, firm_id: str, practice_client_id: str, in
 # ── Idempotency lookup ───────────────────────────────────────────────────────
 
 def _find_generated(firm_id: str, schedule_id: str, period: str) -> Optional[dict]:
-    if _USE_MOCK:
-        from routers.sales_invoices import MOCK_SALES_INVOICES
-        for inv in MOCK_SALES_INVOICES:
-            if inv.get("billing_schedule_id") == schedule_id and inv.get("billing_period") == period:
-                return inv
-        return None
     res = (
         _db().table("client_sales_invoices").select("*")
         .eq("firm_id", firm_id).eq("billing_schedule_id", schedule_id)
@@ -219,9 +195,6 @@ def _stamp_billing_fields(firm_id: str, invoice: dict, schedule_id: str, period:
     authoritative duplicate backstop; on conflict we drop the just-created draft
     and return the invoice that won."""
     fields = {"billing_schedule_id": schedule_id, "billing_period": period, "source": "billing"}
-    if _USE_MOCK:
-        invoice.update(fields)
-        return invoice
     invoice_id = invoice["id"]
     try:
         upd = (privileged_for(_db()).table("client_sales_invoices").update(fields)
@@ -251,7 +224,7 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
     """Idempotently generate a DRAFT sales invoice for one schedule/period.
     Returns {invoice, period, created, idempotent}."""
     internal_id = get_internal_client_id(firm_id)
-    if not internal_id and not _USE_MOCK:
+    if not internal_id:
         raise HTTPException(status_code=409,
                             detail="Provision the firm's practice (internal client) before billing.")
     cadence = schedule.get("cadence", "monthly")
@@ -274,7 +247,6 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
     if practice_sac.sac_problem(sac_code):
         raise HTTPException(status_code=409, detail=practice_sac.NEEDS_A_CODE)
 
-    internal_id = internal_id or "mock-internal"
     customer_id = ensure_customer_link(firm_id, schedule["client_id"], internal_id)
 
     line = SalesInvoiceLineIn(
@@ -310,9 +282,6 @@ def _advance_schedule(firm_id: str, schedule: dict, cadence: str) -> None:
     updates: dict[str, Any] = {"next_run_date": nxt}
     if nxt is None:  # one_time schedule completes after a single run
         updates["is_active"] = False
-    if _USE_MOCK:
-        schedule.update(updates)
-        return
     # The server's own client (POST-A-879): the schedule was read under the firm and its client asked for by the route.
     (privileged_for(_db()).table("billing_schedules").update(updates)
      .eq("id", schedule["id"]).eq("firm_id", firm_id).eq("client_id", schedule["client_id"]).execute())
@@ -321,9 +290,6 @@ def _advance_schedule(firm_id: str, schedule: dict, cadence: str) -> None:
 # ── Schedules ────────────────────────────────────────────────────────────────
 
 def list_schedules(firm_id: str, active_only: bool = False) -> list[dict]:
-    if _USE_MOCK:
-        out = [s for s in MOCK_BILLING_SCHEDULES if s["firm_id"] == firm_id]
-        return [s for s in out if s.get("is_active", True)] if active_only else out
     q = _db().table("billing_schedules").select("*").eq("firm_id", firm_id)
     if active_only:
         q = q.eq("is_active", True)
@@ -331,9 +297,6 @@ def list_schedules(firm_id: str, active_only: bool = False) -> list[dict]:
 
 
 def get_schedule(firm_id: str, schedule_id: str) -> Optional[dict]:
-    if _USE_MOCK:
-        return next((s for s in MOCK_BILLING_SCHEDULES
-                     if s["id"] == schedule_id and s["firm_id"] == firm_id), None)
     res = (_db().table("billing_schedules").select("*")
            .eq("id", schedule_id).eq("firm_id", firm_id).limit(1).execute())
     return res.data[0] if res.data else None
@@ -357,16 +320,10 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
     }
     # The cadence is measured from the day the schedule starts on (migration 511).
     payload["anchor_date"] = payload["next_run_date"]
-    if not _USE_MOCK:
-        # `billing_schedules.service_id` is a global foreign key: a service of another firm pinned that firm's service as in use (POST-A-353).
-        from services import named_row_ownership
-        named_row_ownership.service_is_the_practices(_db(), firm_id, payload["service_id"])
-        named_row_ownership.signed_letter_is_the_clients(_db(), firm_id, payload["client_id"], payload["engagement_letter_id"])
-    if _USE_MOCK:
-        payload["id"] = str(uuid.uuid4())
-        payload["created_at"] = datetime.now(timezone.utc).isoformat()
-        MOCK_BILLING_SCHEDULES.append(payload)
-        return payload
+    # `billing_schedules.service_id` is a global foreign key: a service of another firm pinned that firm's service as in use (POST-A-353).
+    from services import named_row_ownership
+    named_row_ownership.service_is_the_practices(_db(), firm_id, payload["service_id"])
+    named_row_ownership.signed_letter_is_the_clients(_db(), firm_id, payload["client_id"], payload["engagement_letter_id"])
     # The INSERT names its columns in a LITERAL so
     # tests/test_backend_columns_exist_pg.py can check every one against the
     # real schema — a payload passed by name is invisible to it, and a wrong
@@ -441,17 +398,9 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
         return get_schedule(firm_id, schedule_id)
 
     # `db` is injectable so the DATABASE branch below can be exercised without
-    # one: it is the only statement of the firm filter that mock mode cannot
-    # reach, and a negative control that deleted it passed the whole suite.
+    # one: it is the only statement of the firm filter, and a negative
+    # control that deleted it once passed the whole suite.
     # Same convention recurring_invoice_service states for the same reason.
-    if _USE_MOCK and db is None:
-        row = next((s for s in MOCK_BILLING_SCHEDULES
-                    if s["id"] == schedule_id and s["firm_id"] == firm_id), None)
-        if row is None:
-            return None
-        row.update(fields)
-        row["updated_at"] = datetime.now(timezone.utc).isoformat()
-        return row
 
     if "service_id" in fields:
         # Asked only when the service CHANGES: the retainer screen sends the stored one back on every edit, and a schedule that already names
@@ -470,9 +419,8 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
     # ONE mechanism, not two. The `.eq("firm_id", …)` on the UPDATE is what
     # scopes this — a schedule belonging to another firm matches no row, so
     # `res.data` is empty and the caller gets None. A `get_schedule` pre-check
-    # would say the same thing a round trip earlier and, being the only
-    # statement of the rule that mock mode cannot reach, would go untested:
-    # a negative control that deleted it passed the whole suite.
+    # would say the same thing a round trip earlier and, being a second
+    # statement of the rule, would go untested.
     # `client_id` is the client the route asserted: the server's own client answers to no row policy, so the write names it (POST-A-879).
     res = (privileged_for(db or _db()).table("billing_schedules").update(fields)
            .eq("id", schedule_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
@@ -485,26 +433,6 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
 # `cost_rates_by_user` below: cost is that rate times the hours the member recorded, and a member with no rate is
 # unknown there, never zero. It is not what an hour BILLS at, which is `default_billable_rate_paise`.
 
-MOCK_COST_RATES: dict = {}   # mock-mode staff cost rates {user_id: paise}
-
-
-def group_unbilled(entries: list[dict]) -> dict:
-    """Group billable, not-yet-billed time entries by client and by work item.
-    Pure: filters is_billable AND billed_invoice_id IS NULL. No cost, no margin.
-
-    The same assembler the database path uses (`fold_unbilled`), so the in-memory
-    answer and the SQL function's cannot be two answers: work with no rate is the
-    `no_rate` section and adds nothing to any value."""
-    answer = time_rate.fold_unbilled(time_rate.group_unbilled_entries(entries))
-    answer["no_rate"]["entries"] = [
-        {k: e.get(k) for k in ("id", "user_id", "client_id", "task_id", "description",
-                               "started_at", "duration_minutes", "engagement_id")}
-        for e in entries
-        if (g := time_rate.entry_group(e)) is not None and not g["priced"]
-    ][:time_rate.NO_RATE_LIST_LIMIT]
-    return answer
-
-
 def unbilled_work(firm_id: str, client_id: Optional[str] = None) -> dict:
     """Unbilled-work view: billable, not-yet-billed time grouped by client and
     work item with its billable value (integer paise), and — apart — the time that
@@ -515,8 +443,6 @@ def unbilled_work(firm_id: str, client_id: Optional[str] = None) -> dict:
     proportional to the work and capped silently at ~1000 rows, so a busy firm's
     total came back short by whatever the cap removed, with no error.
     """
-    if _USE_MOCK:
-        return group_unbilled([])
     db = _db()
     params: dict = {"p_firm_id": firm_id}
     if client_id:
@@ -561,8 +487,6 @@ def cost_rates_by_user(firm_id: str) -> dict[str, Optional[int]]:
     because a figure is built from it."""
     from core.db_paging import fetch_all
     from domain.practice import profitability
-    if _USE_MOCK:
-        return profitability.clean_cost_rates(MOCK_COST_RATES)
     rows = fetch_all(
         lambda: db_provider.service_db().table("users").select("id, cost_rate_paise").eq("firm_id", firm_id),
         key="id", label="staff cost rates",
@@ -572,11 +496,7 @@ def cost_rates_by_user(firm_id: str) -> dict[str, Optional[int]]:
 
 def list_staff_cost_rates(firm_id: str) -> list[dict]:
     """Staff cost rates (partner-visible), one row per member: `id`, `full_name`, `role`, `is_active`, `cost_rate_paise`
-    (None when nobody has said). The same keys in mock and live mode: the mock used to answer `user_id` where the
-    database answers `id`, so a screen written against one would have shown nothing against the other."""
-    if _USE_MOCK:
-        return [{"id": uid, "full_name": None, "role": None, "is_active": True, "cost_rate_paise": rate}
-                for uid, rate in MOCK_COST_RATES.items()]
+    (None when nobody has said)."""
     # The privileged client, naming the firm: `users` shows a signed-in caller their own row only (migrations 153 and 506),
     # so read as the caller this listed one person, the Partner asking, as though that were the firm's staff. The route has
     # asked billing:read and the statement is pinned to the caller's firm.
@@ -589,9 +509,6 @@ def set_staff_cost_rate(firm_id: str, user_id: str, cost_rate_paise: Optional[in
     """Set a staff member's cost rate (integer paise, or None to clear)."""
     if cost_rate_paise is not None and int(cost_rate_paise) < 0:
         raise HTTPException(status_code=422, detail="cost_rate_paise must be non-negative")
-    if _USE_MOCK:
-        MOCK_COST_RATES[user_id] = cost_rate_paise
-        return {"user_id": user_id, "cost_rate_paise": cost_rate_paise}
     # THE PRIVILEGED CLIENT, deliberately (ledger POST-A-320): migration 153 left the signed-in role UPDATE on `users.full_name`
     # and nothing else (migration 194 undid that and 246 granted it again, so the grant that stands is 246's), so under the caller's own sign-in (USE_USER_JWT, the production default) this update was refused with
     # 42501 for everyone, a Partner included, while a double accepted it. The route (`rbac("billing", "write")`) has already

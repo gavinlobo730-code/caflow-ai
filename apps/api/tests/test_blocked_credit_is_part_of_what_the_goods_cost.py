@@ -270,7 +270,6 @@ def test_the_expense_account_nets_to_zero_across_the_two_journals(monkeypatch):
     }
 
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr("services.phase2_journal_service._USE_MOCK", False)
     phase2_journal_service.journal_for_purchase_bill(bill, FIRM, CLIENT)
     apply_purchase_to_inventory(db, firm_id=FIRM, client_id=CLIENT, bill=bill)
 

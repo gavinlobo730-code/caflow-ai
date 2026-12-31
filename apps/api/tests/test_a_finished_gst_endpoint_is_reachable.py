@@ -160,12 +160,6 @@ def test_table_11_computed_is_the_clients_own_flag_not_a_constant():
     reader = inspect.getsource(gst_advance_service.advance_tax_applicable)
     assert '.eq("firm_id", firm_id)' in reader, reader
 
-    # The mock branch keeps a literal, and that is correct there — mock mode
-    # has no clients table to read. It must stay the OFF one: a mock that
-    # claimed Table 11 was computed would be inventing a client setting.
-    src = inspect.getsource(gw.gstr1_advances)
-    assert '"table_11_computed": False' in src
-    assert '"table_11_computed": True' not in src
 
 
 def test_the_screen_states_which_kind_of_empty_table_11_it_is_showing():

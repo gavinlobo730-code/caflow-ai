@@ -25,7 +25,6 @@ FIRM = "FIRM-A"
 
 @pytest.fixture
 def world(monkeypatch):
-    monkeypatch.setattr(billing_service, "_USE_MOCK", False)
     db = FakeDB()
     monkeypatch.setattr(billing_service, "_db", lambda: db)
     db.seed("clients", {"id": "PC-1", "firm_id": FIRM, "client_name": "Old Name Traders", "gstin": None, "pan": "AAAAA0000A", "state_code": "27"})

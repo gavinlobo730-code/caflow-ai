@@ -30,7 +30,7 @@ itself stays `rule_36_4.assess`, in Python and nowhere else: the function only
 leaves out bills it would allow, and
 `tests/test_the_16_4_radar_candidates_parity_pg.py` holds that choice equal to
 the pass's. So what crosses the wire is proportional to the answer. Where the
-function cannot be called (mock mode, or a database the migration has not
+function cannot be called (a test double, or a database the migration has not
 reached) the bills are read and judged here as before, which is the twin the
 parity test compares with; the call failing is logged, never silent.
 

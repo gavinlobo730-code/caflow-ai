@@ -191,9 +191,3 @@ def test_anything_but_a_list_is_a_failure_not_an_answer(bad):
     assert db.journal_lines_reads == 1, "a malformed function result must fall back, not be rendered"
 
 
-# ── Mock mode (no database) is untouched ─────────────────────────────────────
-
-def test_mock_mode_still_answers_with_no_database():
-    out = svc.allocation(None, FIRM, CLIENT, FY)
-    assert out.centres == ()
-    assert out.unallocated is None

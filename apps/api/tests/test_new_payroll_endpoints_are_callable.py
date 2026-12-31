@@ -20,18 +20,21 @@ import pytest
 
 import routers.payroll as pr
 from models.payroll import DeclarationIn, DeclarationVerifyIn
+from tests import stores
 
 CLIENT = "11111111-1111-1111-1111-111111111111"
 EMPLOYEE = "22222222-2222-2222-2222-222222222222"
+ITS_CLIENTS = {"f1": [CLIENT]}
 USER = {"id": "u1", "firm_id": "f1", "auth_user_id": "a1", "role": "Partner"}
 
 
 @pytest.fixture(autouse=True)
 def _no_db(monkeypatch):
-    """Mock mode: every handler takes its `if not db` branch and returns the
-    empty shape. That is enough — the bug this file exists for happens BEFORE
-    any query, in the guards and the argument wiring."""
-    monkeypatch.setattr(pr, "_db", lambda: None)
+    """One client on payroll and one employee of theirs. That is enough — the bug this file exists for happens BEFORE any query, in the guards and the
+    argument wiring."""
+    stores.CURRENT.seed("payroll_employees", {"id": EMPLOYEE, "firm_id": "f1", "client_id": CLIENT, "name": "Asha", "date_of_joining": "2020-04-01",
+                                              "basic_paise": 50_000_00, "status": "active", "is_active": True})
+    stores.CURRENT.seed("payroll_it_declarations", {"id": "d1", "firm_id": "f1", "client_id": CLIENT, "employee_id": EMPLOYEE, "fy": "2026-27", "status": "submitted"})
     monkeypatch.setattr(pr, "assert_client_access", lambda *a, **k: None)
 
 

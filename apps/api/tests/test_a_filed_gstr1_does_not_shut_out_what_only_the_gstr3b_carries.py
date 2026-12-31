@@ -26,6 +26,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 
 API = pathlib.Path(__file__).resolve().parent.parent
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
 
 #: (file, function) -> why no GSTR-1 reports what it writes. A path is added by naming the box of the GSTR-3B that carries it.

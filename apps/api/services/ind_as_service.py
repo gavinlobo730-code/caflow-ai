@@ -61,8 +61,8 @@ def read(db, *, firm_id: str, client_id: str) -> dict:
 
 def for_return(firm_id: str, client_id: str, fy: str) -> Optional[dict]:
     """What is recorded of the client's standards for the year a return is for, or None where there is no database."""
-    db = db_provider.service_db_or_none()
-    return view(_client(db, firm_id, client_id), fy) if db is not None else None
+    db = db_provider.service_db()
+    return view(_client(db, firm_id, client_id), fy)
 
 
 def record(db, *, firm_id: str, client_id: str, framework: Optional[str], from_fy: Optional[str]) -> tuple[dict, dict]:
@@ -152,8 +152,8 @@ def schedule_iii(svc, *, firm_id: str, client_id: Optional[str], start: Optional
     """The Schedule III statements in the form this client's standards call for: Division II for a year that follows Ind AS, Division I for
     every other, with `framework` saying which and why. The all-clients view adds unrelated companies together and stays in Division I."""
     from services import earnings_per_share_service, trade_payables_split_service
-    db: Any = db_provider.service_db_or_none() if client_id else None
-    if db is None or not client_id:
+    db: Any = db_provider.service_db() if client_id else None
+    if not client_id:
         return trade_payables_split_service.on_schedule_iii(svc.schedule_iii(firm_id, client_id, start, end), firm_id, client_id)
     client = _client(db, firm_id, client_id)
     is_ind_as = client.get("accounting_framework") == IND_AS and follows_ind_as(client, _year_of(None, end))
@@ -190,8 +190,8 @@ def on_year_end(statements: dict, firm_id: str, client_id: str) -> dict:
     them."""
     from services import earnings_per_share_service, trade_payables_split_service
     fy_end = str(statements.get("fy_end") or "")[:10]
-    db = db_provider.service_db_or_none()
-    if db is None or not fy_end:
+    db = db_provider.service_db()
+    if not fy_end:
         return statements
     client = _client(db, firm_id, client_id)
     fy = _year_of(None, fy_end)

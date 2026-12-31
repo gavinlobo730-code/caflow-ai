@@ -22,6 +22,7 @@ from services.phase2_journal_service import phase2_journal_service as js
 from tests.e2e_harness import FakeDB, wire_e2e
 
 
+
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 OTHER = {"firm_id": "FIRM-B", "auth_user_id": "u2", "email": "ca@firmb.test", "role": "Partner"}
@@ -155,7 +156,9 @@ def test_bank_txn_lines_zero_amount_rejected():
 def test_banking_foreign_firm_sees_no_accounts(monkeypatch):
     bk, db = _setup(monkeypatch)
     bk.create_bank_account(BankAccountIn(client_id="CLI", bank_name="HDFC", account_no="0001"), CALLER)
-    assert bk.list_bank_accounts(client_id="CLI", current_user=OTHER)["data"] == []
+    with pytest.raises(HTTPException) as e:
+        bk.list_bank_accounts(client_id="CLI", current_user=OTHER)
+    assert e.value.status_code == 404
 
 
 def test_banking_foreign_firm_cannot_set_account(monkeypatch):

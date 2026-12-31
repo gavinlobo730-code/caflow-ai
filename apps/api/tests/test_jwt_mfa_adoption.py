@@ -10,6 +10,9 @@ import core.security_config as cfg
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
+#: The two real accessors: the suite puts an in-memory database behind the module's own names for the length of each test.
+GET_SUPABASE, GET_SERVICE_SUPABASE = sc.get_supabase, sc.get_service_supabase
+
 
 def test_get_supabase_is_service_when_flag_off(monkeypatch):
     monkeypatch.setattr(cfg, "use_user_jwt", lambda: False)
@@ -17,7 +20,7 @@ def test_get_supabase_is_service_when_flag_off(monkeypatch):
     monkeypatch.setattr(sc, "get_user_supabase", lambda t: "USER:" + t)
     h = sc.set_request_token("tok")
     try:
-        assert sc.get_supabase() == "SERVICE"
+        assert GET_SUPABASE() == "SERVICE"
     finally:
         sc.reset_request_token(h)
 
@@ -28,7 +31,7 @@ def test_get_supabase_is_user_when_flag_on_and_token(monkeypatch):
     monkeypatch.setattr(sc, "get_user_supabase", lambda t: "USER:" + t)
     h = sc.set_request_token("tok123")
     try:
-        assert sc.get_supabase() == "USER:tok123"
+        assert GET_SUPABASE() == "USER:tok123"
     finally:
         sc.reset_request_token(h)
 
@@ -40,7 +43,7 @@ def test_get_supabase_falls_back_to_service_without_token(monkeypatch):
     monkeypatch.setattr(sc, "get_user_supabase", lambda t: "USER:" + t)
     h = sc.set_request_token(None)
     try:
-        assert sc.get_supabase() == "SERVICE"
+        assert GET_SUPABASE() == "SERVICE"
     finally:
         sc.reset_request_token(h)
 
@@ -51,7 +54,7 @@ def test_service_accessor_never_downgrades(monkeypatch):
     monkeypatch.setattr(sc, "get_user_supabase", lambda t: "USER:" + t)
     h = sc.set_request_token("tok")
     try:
-        assert sc.get_service_supabase() == "SERVICE"
+        assert GET_SERVICE_SUPABASE() == "SERVICE"
     finally:
         sc.reset_request_token(h)
 

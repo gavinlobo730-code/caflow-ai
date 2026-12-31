@@ -66,7 +66,6 @@ def test_a_setting_that_is_not_a_window_deletes_nothing(monkeypatch, value):
 
 def test_the_nightly_run_prunes_and_says_so_only_when_rows_went(monkeypatch):
     db = FakeDB()
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     monkeypatch.setattr(job, "_get_db", lambda: db)
     monkeypatch.setattr("jobs.memory_job.is_firm_active", lambda firm_id: True)
     import routers.health as hl

@@ -16,7 +16,6 @@ read as the caller and written with the server's own client in the person's name
 """
 from __future__ import annotations
 
-import os
 import uuid
 from typing import Annotated, Literal
 
@@ -35,7 +34,6 @@ from services import personal_data_access
 
 router = APIRouter(prefix="/api/income-tax/notices", tags=["income_tax"])
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 BUCKET = "Documents"
 LINK_SECONDS = 300
@@ -49,9 +47,6 @@ ALLOWED = ("pdf", "doc", "docx", "png", "jpg", "jpeg")
 
 Slot = Literal["notice", "response"]
 
-_MOCK_NOTICES: dict[str, dict] = {}
-
-
 def _storage(firm_id: str, client_id: str, notice_id: str):
     """The bucket as the SERVER, bound to THIS notice's own folder, `{firm}/{client}/notices/{notice}/` (`core/storage_door`,
     POST-A-339): the route has asked who the caller is and whether they may touch the client, and the door will not store, sign
@@ -61,7 +56,7 @@ def _storage(firm_id: str, client_id: str, notice_id: str):
 
 
 def _db():
-    return None if _USE_MOCK else db_provider.request_db()
+    return db_provider.request_db()
 
 
 def _take_out_again(path: str, firm_id: str, client_id: str, notice_id: str) -> None:
@@ -82,12 +77,9 @@ def _take_out_again(path: str, firm_id: str, client_id: str, notice_id: str) -> 
 def _notice(current_user: dict, notice_id: str) -> dict:
     """The notice, if it is in the caller's firm and the caller is assigned to its client; one fixed 404 otherwise."""
     db = _db()
-    if db is None:
-        row = _MOCK_NOTICES.get(notice_id)
-    else:
-        found = (db.table("government_notices").select("id, firm_id, client_id, notice_type, notice_storage_path, response_storage_path")
-                 .eq("id", notice_id).eq("firm_id", current_user["firm_id"]).execute().data or [])
-        row = found[0] if found else None
+    found = (db.table("government_notices").select("id, firm_id, client_id, notice_type, notice_storage_path, response_storage_path")
+             .eq("id", notice_id).eq("firm_id", current_user["firm_id"]).execute().data or [])
+    row = found[0] if found else None
     if (not row or row.get("firm_id") != current_user["firm_id"] or row.get("notice_type") not in INCOME_TAX_TYPES
             or not can_access_client(current_user, row.get("client_id"))):
         raise HTTPException(status_code=404, detail="Notice not found")
@@ -112,9 +104,6 @@ def attach_to_notice(
             f"{safe_path_segment(notice_id, field='notice_id')}/{uuid.uuid4()}_{accepted.storage_name}")
 
     db = _db()
-    if db is None:
-        _MOCK_NOTICES[notice_id][column] = path
-        return api_response(True, {"slot": slot, "storage_path": path})
 
     store = _storage(current_user["firm_id"], notice["client_id"], notice_id)
     stored = store.upload(path, accepted.content, accepted.content_type)
@@ -155,8 +144,6 @@ def notice_attachment_link(
     path = notice.get(SLOTS[slot])
     if not path:
         raise HTTPException(status_code=404, detail=f"This notice has no {slot} document.")
-    if _USE_MOCK:
-        return api_response(True, {"download_url": None})
     # The column is writable over PostgREST, so the key is only signed if it sits under this notice's own folder.
     if not (isinstance(path, str) and ".." not in path
             and path.startswith(f"{current_user['firm_id']}/{notice['client_id']}/notices/{notice_id}/")):

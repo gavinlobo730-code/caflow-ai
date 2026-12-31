@@ -27,6 +27,7 @@ import pytest
 import routers.portal_self as portal_self
 import services.employee_portal_service as eps
 from core.permissions import PERMISSIONS
+from tests import stores
 
 API = pathlib.Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
@@ -38,13 +39,10 @@ JWT = {"auth_user_id": "auth-asha", "email": "asha@acme-traders.com"}
 
 @pytest.fixture
 def a_pending_invitation(monkeypatch):
-    monkeypatch.setattr(eps, "_USE_MOCK", True)
-    eps.reset_mock_stores()
-    eps.MOCK_EMPLOYEES.append({
+    stores.PAYROLL_EMPLOYEES.append({
         "id": "emp-1", "firm_id": "f1", "client_id": "c1", "name": "Asha", "email": JWT["email"], "auth_user_id": None,
         "portal_invite_token_hash": eps.stored_form("tok-1"), "portal_invite_expires_at": "2099-01-01T00:00:00+00:00"})
     yield
-    eps.reset_mock_stores()
 
 
 def _accept():
@@ -58,7 +56,7 @@ def test_a_member_of_staff_who_accepts_is_answered_as_one(monkeypatch, a_pending
     answer = _accept()
     assert answer["success"] is True and answer["data"]["staff_sign_in"] is True
     assert asked == ["auth-asha"], "the staff link was read for something other than the caller's own verified sign-in"
-    assert eps.MOCK_EMPLOYEES[0]["auth_user_id"] == "auth-asha" and eps.MOCK_EMPLOYEES[0]["portal_enabled"] is True
+    assert stores.PAYROLL_EMPLOYEES[0]["auth_user_id"] == "auth-asha" and stores.PAYROLL_EMPLOYEES[0]["portal_enabled"] is True
 
 
 def test_somebody_who_is_not_staff_is_answered_as_not(monkeypatch, a_pending_invitation):
@@ -79,7 +77,7 @@ def test_a_read_that_fails_is_reported_and_the_invitation_is_still_accepted(monk
     answer = _accept()
     assert answer["data"]["staff_sign_in"] is False
     assert reported == [("the staff table could not be read", "employee_portal.staff_sign_in_read")]
-    assert eps.MOCK_EMPLOYEES[0]["auth_user_id"] == "auth-asha", "a failed read of the staff link undid the acceptance"
+    assert stores.PAYROLL_EMPLOYEES[0]["auth_user_id"] == "auth-asha", "a failed read of the staff link undid the acceptance"
 
 
 def test_the_request_cannot_say_it_is_staff():

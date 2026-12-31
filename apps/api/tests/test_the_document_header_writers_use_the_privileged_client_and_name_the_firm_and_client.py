@@ -90,7 +90,7 @@ MOVED = {
     ("services/purchase_payment_service.py", "create_single_bill_payment"),
     ("services/purchase_payment_service.py", "_record_foreign_payment"),
     ("services/purchase_payment_service.py", "create_foreign_payment_core"),
-    ("services/receipt_service.py", "create_receipt_core"),
+    ("services/receipt_service.py", "create_receipt_core"),          # none either since POST-A-043: its one path is the function
     # POST-A-095: a foreign receipt is one database transaction (`settle_receipt_atomic`, migration 781), so `create_foreign_receipt`
     # writes no header at all; it stays on the list with a count of none so a header write that comes back is a red test.
     ("services/receipt_service.py", "create_foreign_receipt"),
@@ -217,7 +217,7 @@ def test_a_moved_function_goes_through_the_door_and_calls_it_for_every_move_it_m
         "_create_foreign_payment": 0,
         "update_allocations_core": 0, "create_payment_core": 0, "create_foreign_payment_core": 0,
         "create_single_bill_payment": 0, "_record_foreign_payment": 0,
-        "create_receipt_core": 1, "create_foreign_receipt": 0, "reverse_receipt": 0, "reverse_payment": 0, "_undo": 0,
+        "create_receipt_core": 0, "create_foreign_receipt": 0, "reverse_receipt": 0, "reverse_payment": 0, "_undo": 0,
         "_unsettle": 1,
     }
     for rel, fn in sorted(MOVED):
@@ -250,9 +250,9 @@ def test_every_call_to_the_door_names_a_literal_header_table_the_firm_the_client
             assert isinstance(actor, ast.Name), f"{rel}:{node.lineno} actor is not the person the caller was handed: {ast.unparse(actor)}"
     # 7 in the invoice and bill lifecycle, 5 in the money paths (12 until the foreign receipt became one database transaction, POST-A-095; 11 until the four shapes of a
     # supplier payment did, POST-A-575, and the bill's recomputing writer that nothing called went with them) and 1 in the bank path (3 with the store of party credit,
-    # until POST-A-972); the four notes had 16 until their issue became one too (POST-A-585), and undoing and moving a receipt or a payment had 4 until POST-A-971. A
-    # vacuous pass would find none.
-    assert seen >= 9, seen
+    # until POST-A-972); the four notes had 16 until their issue became one too (POST-A-585), and undoing and moving a receipt or a payment had 4 until POST-A-971, and
+    # the plain receipt had one for a client that could not run the function, which only a test was, until POST-A-043. A vacuous pass would find none.
+    assert seen >= 8, seen
 
 
 def test_every_caller_that_undoes_a_settlement_names_the_person():
@@ -792,29 +792,6 @@ def _received_bill(currency="INR", rate=None, total=500_000, no="B-331-3", vendo
     return party, bill
 
 
-def _assert_settlement_write(write, doc_id):
-    assert write["label"] == "privileged", write
-    assert {("id", doc_id), ("firm_id", FIRM), ("client_id", "CLI")} <= _filters(write), write
-    assert any(col == "paid_paise" for _kind, col, _v in write["filters"]), f"no compare-and-set on paid_paise: {write}"
-
-
-def _assert_audited_like(audit_calls, entity, doc_id, writes, pre):
-    """One audit row per write: the actor, what was written, and what was REPLACED, which is what the row held before the first
-    write and what the previous write left after it (paid amount, status and, where the write carries it, the foreign amount)."""
-    audits = _audited(audit_calls, entity, doc_id)
-    assert [a["new_data"] for a in audits] == [w["payload"] for w in writes], (audits, writes)
-    assert all(a["actor_id"] == "auth-u1" and a["actor_email"] == "ca@f.test" for a in audits), audits
-    state = {"paid_paise": int(pre.get("paid_paise") or 0), "status": pre.get("status"), "paid_txn": int(pre.get("paid_txn") or 0)}
-    for audit, write in zip(audits, writes, strict=True):
-        old = audit["old_data"]
-        assert old["paid_paise"] == state["paid_paise"] and old["status"] == state["status"], (old, state)
-        if "paid_txn" in write["payload"]:
-            assert old["paid_txn"] == state["paid_txn"], (old, state)
-        for column in state:
-            if column in write["payload"]:
-                state[column] = write["payload"][column]
-
-
 def test_a_foreign_receipt_settles_its_invoice_inside_the_database_function_and_not_through_the_header_door(foreign, two_clients):
     """POST-A-095. A receipt in a foreign currency is recorded by `settle_receipt_atomic` (migration 781): the entry, the receipt, the
     allocation, the invoice's two paid amounts and the exchange-difference record are one transaction, so the API issues no header
@@ -1063,34 +1040,6 @@ def test_reversing_a_vendor_payment_gives_the_bill_its_money_back_inside_the_dat
     assert _header_writes(statements, "purchase_bills") == _header_writes(statements, "purchase_payments") == []
     row = _row(db, "purchase_bills", bill["id"])
     assert (row["paid_paise"], row["status"]) == (0, "received") and _payment_row(db, made["data"]["id"])["is_reversed"] is True
-
-
-class _NoRpcClient(_Client):
-    """The request's client with the atomic receipt function hidden, to force create_receipt_core down its fallback."""
-
-    def __getattr__(self, attr):
-        if attr == "rpc":
-            raise AttributeError(attr)
-        return super().__getattr__(attr)
-
-
-def test_the_receipt_fallback_settles_its_invoice_as_the_api_and_audits_it(world, two_clients):
-    import services.receipt_service as rs
-    db = world[0]
-    statements, attempts, audit_calls, install = two_clients
-    party, inv = _issued_invoice(total=500_000, no="INV-331-12")
-    pre = _row(db, "client_sales_invoices", inv["id"])
-    install()
-    made = rs.create_receipt_core(FIRM, {
-        "client_id": "CLI", "customer_id": party["id"], "receipt_date": "2026-06-10", "amount_paise": 200_000,
-        "allocations": [{"sales_invoice_id": inv["id"], "allocated_paise": 200_000}]}, CALLER, _NoRpcClient(db, "request", attempts))
-    assert made
-    assert attempts == []
-    (write,) = _header_writes(statements, "client_sales_invoices")
-    _assert_settlement_write(write, inv["id"])
-    assert write["payload"] == {"paid_paise": 200_000, "status": "partially_paid"}
-    assert _row(db, "client_sales_invoices", inv["id"])["paid_paise"] == 200_000
-    _assert_audited_like(audit_calls, "sales_invoice", inv["id"], [write], pre)
 
 
 def test_reversing_a_payment_that_settled_several_bills_gives_each_bill_its_money_back_inside_the_database_function(world, two_clients):

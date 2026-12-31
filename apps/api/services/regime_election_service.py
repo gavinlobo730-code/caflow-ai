@@ -25,11 +25,8 @@ from domain.income_tax import regime_election as rule
 from services.compliance_obligation_service import fy_end_year
 
 
-
 def recorded_elections(db, firm_id: str, client_id: str) -> list[dict]:
     """The client's recorded years, in time order."""
-    if db is None:
-        return []
     rows = fetch_all(lambda: (privileged_for(db).table("regime_elections").select("id, financial_year, action, form_10iea_filed_on, form_10iea_acknowledgement, created_at").eq("firm_id", firm_id).eq("client_id", client_id)),
                      label="regime_elections")
     return sorted(rows, key=lambda r: str(r.get("financial_year")))

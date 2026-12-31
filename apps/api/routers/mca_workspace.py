@@ -23,7 +23,6 @@ Companies Act 2013:
 """
 from __future__ import annotations
 
-import os
 import uuid
 import logging
 from datetime import datetime, date
@@ -50,13 +49,6 @@ from models.iso_date import OptionalIsoDate, PatchIsoDate, a_real_date
 
 router = APIRouter(prefix="/api/mca-workspace", tags=["mca_workspace"])
 _logger = logging.getLogger("caflow.mca_workspace")
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-# ── Mock stores ───────────────────────────────────────────────────────────────
-_MOCK_COMPANIES: dict[str, dict] = {}
-_MOCK_DIRECTORS: dict[str, dict] = {}
-_MOCK_FILINGS: dict[str, dict] = {}
 
 
 def _optional_day(value: Optional[str], name: str, *, already_happened: bool = False) -> Optional[str]:
@@ -243,7 +235,7 @@ def _visible_or_none(current_user: dict, rec: Optional[dict]) -> Optional[dict]:
     return rec
 
 
-def _load_or_none(current_user: dict, table: str, mock_store: dict,
+def _load_or_none(current_user: dict, table: str, 
                   row_id: str) -> Optional[dict]:
     """Read a row the caller may see, or None.
 
@@ -252,14 +244,11 @@ def _load_or_none(current_user: dict, table: str, mock_store: dict,
     status or the filing's SRN has already been written. The read is added so
     the refusal happens first.
     """
-    if _USE_MOCK:
-        rec = mock_store.get(row_id)
-    else:
-        from core.supabase_client import get_supabase
-        rows = (get_supabase().table(table).select("*")
-                .eq("id", row_id).eq("firm_id", current_user.get("firm_id"))
-                .execute().data)
-        rec = rows[0] if rows else None
+    from core.supabase_client import get_supabase
+    rows = (get_supabase().table(table).select("*")
+            .eq("id", row_id).eq("firm_id", current_user.get("firm_id"))
+            .execute().data)
+    rec = rows[0] if rows else None
     return _visible_or_none(current_user, rec)
 
 
@@ -296,11 +285,8 @@ def list_companies(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            rows = [c for c in _MOCK_COMPANIES.values() if c["client_id"] == client_id]
-        else:
-            from core.supabase_client import get_supabase
-            rows = get_supabase().table("mca_companies").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
+        from core.supabase_client import get_supabase
+        rows = get_supabase().table("mca_companies").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
         return api_response(True, rows)
     except HTTPException:
         raise
@@ -339,11 +325,8 @@ def create_company(
             "created_at": datetime.utcnow().isoformat(),
         }
 
-        if _USE_MOCK:
-            _MOCK_COMPANIES[record["id"]] = record
-        else:
-            from core.supabase_client import get_supabase
-            get_supabase().table("mca_companies").insert(record).execute()
+        from core.supabase_client import get_supabase
+        get_supabase().table("mca_companies").insert(record).execute()
 
         log_event(firm_id, "mca_company", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -370,7 +353,7 @@ def update_company(
 
     A recorded AGM moves the open AOC-4 and MGT-7 of the year it adopts to the days it sets (a filed one keeps its own). A day
     that has not come is refused for either date, as is an AGM before the company was incorporated."""
-    company = _load_or_none(current_user, "mca_companies", _MOCK_COMPANIES, company_id)
+    company = _load_or_none(current_user, "mca_companies", company_id)
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
     today = ist_today().isoformat()
@@ -396,21 +379,18 @@ def update_company(
     if not updates:
         raise HTTPException(status_code=422, detail="Say what to record: a date, the registered office or the capital.")
     firm_id = current_user["firm_id"]
-    if _USE_MOCK:
-        _MOCK_COMPANIES[company_id] = {**company, **updates}
-    else:
-        from core.supabase_client import get_supabase
-        # Every column is named in a literal (the column check reads only those); a field the request left out keeps its value.
-        done = (get_supabase().table("mca_companies").update({
-                    "incorp_date": updates.get("incorp_date", company.get("incorp_date")),
-                    "last_agm_date": updates.get("last_agm_date", company.get("last_agm_date")),
-                    "registered_office": updates.get("registered_office", company.get("registered_office")),
-                    "authorized_capital_paise": updates.get("authorized_capital_paise", company.get("authorized_capital_paise")),
-                    "paid_up_capital_paise": updates.get("paid_up_capital_paise", company.get("paid_up_capital_paise")),
-                })
-                .eq("id", company_id).eq("firm_id", firm_id).execute().data) or []
-        if not done:
-            raise HTTPException(status_code=409, detail="The company was not changed. Read it again and retry.")
+    from core.supabase_client import get_supabase
+    # Every column is named in a literal (the column check reads only those); a field the request left out keeps its value.
+    done = (get_supabase().table("mca_companies").update({
+                "incorp_date": updates.get("incorp_date", company.get("incorp_date")),
+                "last_agm_date": updates.get("last_agm_date", company.get("last_agm_date")),
+                "registered_office": updates.get("registered_office", company.get("registered_office")),
+                "authorized_capital_paise": updates.get("authorized_capital_paise", company.get("authorized_capital_paise")),
+                "paid_up_capital_paise": updates.get("paid_up_capital_paise", company.get("paid_up_capital_paise")),
+            })
+            .eq("id", company_id).eq("firm_id", firm_id).execute().data) or []
+    if not done:
+        raise HTTPException(status_code=409, detail="The company was not changed. Read it again and retry.")
     log_event(firm_id, "mca_company", company_id, "update", actor_id=current_user.get("auth_user_id"),
               old_data={k: company.get(k) for k in updates}, new_data=updates)
     moved: list[dict] = []
@@ -425,18 +405,14 @@ def get_company(company_id: str, current_user: dict = Depends(rbac("mca", "read"
     """Get company with its directors."""
     try:
         firm_id = current_user["firm_id"]
-        company = _load_or_none(current_user, "mca_companies", _MOCK_COMPANIES,
+        company = _load_or_none(current_user, "mca_companies", 
                                 company_id)
         if not company:
             raise HTTPException(status_code=404, detail="Company not found")
         # The directors ride along on the company's own check — same client by
         # construction, and the query is scoped to this company and this firm.
-        if _USE_MOCK:
-            directors = [d for d in _MOCK_DIRECTORS.values()
-                         if d.get("company_id") == company_id]
-        else:
-            from core.supabase_client import get_supabase
-            directors = get_supabase().table("mca_directors").select("*").eq("company_id", company_id).eq("firm_id", firm_id).execute().data or []
+        from core.supabase_client import get_supabase
+        directors = get_supabase().table("mca_directors").select("*").eq("company_id", company_id).eq("firm_id", firm_id).execute().data or []
 
         return api_response(True, {**company, "directors": directors})
     except HTTPException:
@@ -454,11 +430,8 @@ def list_directors(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            rows = [d for d in _MOCK_DIRECTORS.values() if d["client_id"] == client_id]
-        else:
-            from core.supabase_client import get_supabase
-            rows = get_supabase().table("mca_directors").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
+        from core.supabase_client import get_supabase
+        rows = get_supabase().table("mca_directors").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
         return api_response(True, rows)
     except HTTPException:
         raise
@@ -475,11 +448,10 @@ def create_director(
     try:
         assert_client_access(current_user, body.client_id)
         firm_id = current_user["firm_id"]
-        if not _USE_MOCK:
-            # `company_id` is a plain foreign key to `mca_companies`, which any company in the database satisfies (POST-A-353).
-            from core.supabase_client import get_supabase
-            from services import named_row_ownership
-            named_row_ownership.mca_company_is_the_clients(get_supabase(), firm_id, body.client_id, body.company_id)
+        # `company_id` is a plain foreign key to `mca_companies`, which any company in the database satisfies (POST-A-353).
+        from core.supabase_client import get_supabase
+        from services import named_row_ownership
+        named_row_ownership.mca_company_is_the_clients(get_supabase(), firm_id, body.client_id, body.company_id)
         din = body.din.strip()
         err = validate_din(din)
         if err:
@@ -510,11 +482,8 @@ def create_director(
             "created_at": datetime.utcnow().isoformat(),
         }
 
-        if _USE_MOCK:
-            _MOCK_DIRECTORS[record["id"]] = record
-        else:
-            from core.supabase_client import get_supabase
-            get_supabase().table("mca_directors").insert(record).execute()
+        from core.supabase_client import get_supabase
+        get_supabase().table("mca_directors").insert(record).execute()
 
         log_event(firm_id, "mca_director", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -552,17 +521,13 @@ def update_director(
 
         # Read first: this writes KYC status and cessation dates onto a named
         # director (Companies Act §164/§167). A check after the write is none.
-        if _load_or_none(current_user, "mca_directors", _MOCK_DIRECTORS,
+        if _load_or_none(current_user, "mca_directors", 
                          director_id) is None:
             raise HTTPException(status_code=404, detail="Director not found")
 
-        if _USE_MOCK:
-            _MOCK_DIRECTORS[director_id].update(updates)
-            rec = _MOCK_DIRECTORS[director_id]
-        else:
-            from core.supabase_client import get_supabase
-            rows = get_supabase().table("mca_directors").update(updates).eq("id", director_id).eq("firm_id", firm_id).execute().data
-            rec = rows[0] if rows else {}
+        from core.supabase_client import get_supabase
+        rows = get_supabase().table("mca_directors").update(updates).eq("id", director_id).eq("firm_id", firm_id).execute().data
+        rec = rows[0] if rows else {}
 
         log_event(firm_id, "mca_director", director_id, "update",
                   actor_id=current_user.get("auth_user_id"), new_data=updates)
@@ -587,26 +552,16 @@ def list_filings(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            rows = [f for f in _MOCK_FILINGS.values() if f["client_id"] == client_id]
-            if company_id:
-                rows = [f for f in rows if f.get("company_id") == company_id]
-            if form_type:
-                rows = [f for f in rows if f.get("form_type") == form_type]
-            if status:
-                rows = [f for f in rows if f.get("status") == status]
-            rows = rows[offset:offset + limit]
-        else:
-            from core.supabase_client import get_supabase
-            sb = get_supabase()
-            q = sb.table("mca_filings").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
-            if company_id:
-                q = q.eq("company_id", company_id)
-            if form_type:
-                q = q.eq("form_type", form_type)
-            if status:
-                q = q.eq("status", status)
-            rows = q.range(offset, offset + limit - 1).execute().data or []
+        from core.supabase_client import get_supabase
+        sb = get_supabase()
+        q = sb.table("mca_filings").select("*").eq("firm_id", firm_id).eq("client_id", client_id)
+        if company_id:
+            q = q.eq("company_id", company_id)
+        if form_type:
+            q = q.eq("form_type", form_type)
+        if status:
+            q = q.eq("status", status)
+        rows = q.range(offset, offset + limit - 1).execute().data or []
 
         return api_response(True, rows)
     except HTTPException:
@@ -616,9 +571,7 @@ def list_filings(
 
 
 def _client_name(firm_id: str, client_id: str) -> Optional[str]:
-    """The client's name as the firm-level list shows it, read under the firm; None in mock mode or when the row is not found."""
-    if _USE_MOCK:
-        return None
+    """The client's name as the firm-level list shows it, read under the firm; None with no database or when the row is not found."""
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("clients").select("client_name").eq("id", client_id).eq("firm_id", firm_id).limit(1)
             .execute().data) or []
@@ -627,13 +580,10 @@ def _client_name(firm_id: str, client_id: str) -> Optional[str]:
 
 def _client_companies(firm_id: str, client_id: str) -> list[dict]:
     """The client's companies (`id`, `company_name`, `cin`, `is_active`), in name order; every one, active or not."""
-    if _USE_MOCK:
-        rows = [c for c in _MOCK_COMPANIES.values() if c.get("firm_id") == firm_id and c.get("client_id") == client_id]
-    else:
-        from core.supabase_client import get_supabase
-        from core.db_paging import fetch_all
-        rows = fetch_all(lambda: get_supabase().table("mca_companies").select("id,company_name,cin,is_active")
-                         .eq("firm_id", firm_id).eq("client_id", client_id), label="mca_workspace.client_companies")
+    from core.supabase_client import get_supabase
+    from core.db_paging import fetch_all
+    rows = fetch_all(lambda: get_supabase().table("mca_companies").select("id,company_name,cin,is_active")
+                     .eq("firm_id", firm_id).eq("client_id", client_id), label="mca_workspace.client_companies")
     return sorted(rows, key=lambda c: (str(c.get("company_name") or "").casefold(), str(c.get("id"))))
 
 
@@ -705,10 +655,9 @@ def create_filing(
     try:
         assert_client_access(current_user, body.client_id)
         firm_id = current_user["firm_id"]
-        if not _USE_MOCK:
-            from core.supabase_client import get_supabase
-            from services import named_row_ownership
-            named_row_ownership.mca_company_is_the_clients(get_supabase(), firm_id, body.client_id, body.company_id)
+        from core.supabase_client import get_supabase
+        from services import named_row_ownership
+        named_row_ownership.mca_company_is_the_clients(get_supabase(), firm_id, body.client_id, body.company_id)
         valid_forms = _ANNUAL_FORMS | _EVENT_FORMS
         if body.form_type not in valid_forms:
             raise HTTPException(status_code=422, detail=f"Invalid form_type. Must be one of: {sorted(valid_forms)}")
@@ -784,14 +733,11 @@ def create_filing(
             "created_at": datetime.utcnow().isoformat(),
         }
 
-        if _USE_MOCK:
-            _MOCK_FILINGS[record["id"]] = record
-        else:
-            # The privileged client (POST-A-442): the signed-in role's write on `mca_filings` is taken away by the migration that
-            # follows, and every check its policies made is this route's, made above: `mca:write`, the client and the company.
-            from core.supabase_client import get_supabase
-            from core.db_provider import privileged_for
-            privileged_for(get_supabase()).table("mca_filings").insert(record).execute()
+        # The privileged client (POST-A-442): the signed-in role's write on `mca_filings` is taken away by the migration that
+        # follows, and every check its policies made is this route's, made above: `mca:write`, the client and the company.
+        from core.supabase_client import get_supabase
+        from core.db_provider import privileged_for
+        privileged_for(get_supabase()).table("mca_filings").insert(record).execute()
 
         log_event(firm_id, "mca_filing", record["id"], "create",
                   actor_id=current_user.get("auth_user_id"), new_data=record)
@@ -812,22 +758,14 @@ def _company_facts(firm_id: str, filing: dict) -> tuple[list[dict], set[str]]:
         # A legacy row can carry no client (the base table's column is nullable): nothing is read for nobody, and the
         # closer answers that the filing names no client. `.eq("client_id", None)` is not a null test to PostgREST.
         return [], set()
-    if _USE_MOCK:
-        companies = [c for c in _MOCK_COMPANIES.values()
-                     if c.get("firm_id") == firm_id and c.get("client_id") == client_id and c.get("is_active", True)]
-        forms = set(closes.forms_for_obligation(form)) or {form}
-        filed = [f for f in _MOCK_FILINGS.values()
-                 if f.get("firm_id") == firm_id and f.get("client_id") == client_id and f.get("form_type") in forms
-                 and f.get("status") == "filed"]
-    else:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        companies = (db.table("mca_companies").select("id,company_name,cin").eq("firm_id", firm_id)
-                     .eq("client_id", client_id).eq("is_active", True).execute().data) or []
-        # MGT-7 and MGT-7A discharge one obligation, so a company that filed either has filed it (POST-A-734).
-        filed = (db.table("mca_filings").select("company_id,company_cin,cin,financial_year,period").eq("firm_id", firm_id)
-                 .eq("client_id", client_id).in_("form_type", list(closes.forms_for_obligation(form)) or [form])
-                 .eq("status", "filed").execute().data) or []
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+    companies = (db.table("mca_companies").select("id,company_name,cin").eq("firm_id", firm_id)
+                 .eq("client_id", client_id).eq("is_active", True).execute().data) or []
+    # MGT-7 and MGT-7A discharge one obligation, so a company that filed either has filed it (POST-A-734).
+    filed = (db.table("mca_filings").select("company_id,company_cin,cin,financial_year,period").eq("firm_id", firm_id)
+             .eq("client_id", client_id).in_("form_type", list(closes.forms_for_obligation(form)) or [form])
+             .eq("status", "filed").execute().data) or []
     return companies, closes.companies_that_filed(filed, closes.filing_year(filing), companies)
 
 
@@ -946,7 +884,7 @@ def update_filing_status(
 
         # Read first: marking a filing "filed" writes the MCA21 SRN and
         # acknowledgement onto it (Companies Act §92/§137/§139).
-        existing = _load_or_none(current_user, "mca_filings", _MOCK_FILINGS, filing_id)
+        existing = _load_or_none(current_user, "mca_filings", filing_id)
         if existing is None:
             raise HTTPException(status_code=404, detail="Filing not found")
         filing_date, refusal = _judged_filing_date(existing, body.filing_date)
@@ -958,27 +896,23 @@ def update_filing_status(
         if existing.get("status") == "filed" and not can_user(current_user, "mca", "approve"):
             raise HTTPException(status_code=403, detail="This filing is recorded as filed, so only someone who may approve MCA filings can change or reopen it.")
 
-        if _USE_MOCK:
-            _MOCK_FILINGS[filing_id].update(updates)
-            rec = _MOCK_FILINGS[filing_id]
+        # The privileged client (POST-A-442), naming the firm and the client: the route asked `mca:write`, `mca:approve` for a
+        # filed filing and the client (`_load_or_none`), which is what migration 493's policies asked of a signed-in write. A legacy
+        # row can carry no client (the base column is nullable), and `.eq("client_id", None)` is not a null test to PostgREST.
+        from core.supabase_client import get_supabase
+        from core.db_provider import privileged_for
+        db = privileged_for(get_supabase())
+        if existing.get("client_id"):
+            rows = (db.table("mca_filings").update(updates).eq("id", filing_id).eq("firm_id", firm_id)
+                    .eq("client_id", existing["client_id"]).execute().data)
         else:
-            # The privileged client (POST-A-442), naming the firm and the client: the route asked `mca:write`, `mca:approve` for a
-            # filed filing and the client (`_load_or_none`), which is what migration 493's policies asked of a signed-in write. A legacy
-            # row can carry no client (the base column is nullable), and `.eq("client_id", None)` is not a null test to PostgREST.
-            from core.supabase_client import get_supabase
-            from core.db_provider import privileged_for
-            db = privileged_for(get_supabase())
-            if existing.get("client_id"):
-                rows = (db.table("mca_filings").update(updates).eq("id", filing_id).eq("firm_id", firm_id)
-                        .eq("client_id", existing["client_id"]).execute().data)
-            else:
-                rows = (db.table("mca_filings").update(updates).eq("id", filing_id).eq("firm_id", firm_id)
-                        .is_("client_id", "null").execute().data)
-            if not rows:
-                # A refused UPDATE affects zero rows without an error; reading that as success would tell the CA a
-                # filing was recorded when the database declined to move it.
-                raise HTTPException(status_code=409, detail="The filing was not changed. Check that you may approve MCA filings.")
-            rec = rows[0]
+            rows = (db.table("mca_filings").update(updates).eq("id", filing_id).eq("firm_id", firm_id)
+                    .is_("client_id", "null").execute().data)
+        if not rows:
+            # A refused UPDATE affects zero rows without an error; reading that as success would tell the CA a
+            # filing was recorded when the database declined to move it.
+            raise HTTPException(status_code=409, detail="The filing was not changed. Check that you may approve MCA filings.")
+        rec = rows[0]
 
         log_event(firm_id, "mca_filing", filing_id, "status_change",
                   actor_id=current_user.get("auth_user_id"), new_data=updates)
@@ -1032,19 +966,16 @@ def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
     firm_id = current_user["firm_id"]
     allowed = effective_client_ids(current_user)
 
-    if _USE_MOCK:
-        rows = list(_MOCK_COMPANIES.values())
-    else:
-        from core.supabase_client import get_supabase
-        q = (get_supabase().table("mca_companies")
-             .select("id, client_id, cin, company_name, company_category, last_agm_date, is_active")
-             .eq("firm_id", firm_id))
-        # An EMPTY set means no clients, never "no filter".
-        if allowed is not None:
-            if not allowed:
-                return api_response(True, {"deadlines": [], "without_agm_date": []})
-            q = q.in_("client_id", sorted(allowed))
-        rows = q.execute().data or []
+    from core.supabase_client import get_supabase
+    q = (get_supabase().table("mca_companies")
+         .select("id, client_id, cin, company_name, company_category, last_agm_date, is_active")
+         .eq("firm_id", firm_id))
+    # An EMPTY set means no clients, never "no filter".
+    if allowed is not None:
+        if not allowed:
+            return api_response(True, {"deadlines": [], "without_agm_date": []})
+        q = q.in_("client_id", sorted(allowed))
+    rows = q.execute().data or []
 
     if allowed is not None:
         rows = [r for r in rows if r.get("client_id") in allowed]
@@ -1225,13 +1156,8 @@ def filing_history(
     assert_client_access(current_user, client_id)
     try:
         firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            rows = [f for f in _MOCK_FILINGS.values()
-                    if f["client_id"] == client_id and f.get("status") == "filed"]
-            rows = rows[offset:offset + limit]
-        else:
-            from core.supabase_client import get_supabase
-            rows = get_supabase().table("mca_filings").select("*").eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "filed").range(offset, offset + limit - 1).execute().data or []
+        from core.supabase_client import get_supabase
+        rows = get_supabase().table("mca_filings").select("*").eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "filed").range(offset, offset + limit - 1).execute().data or []
         return api_response(True, rows)
     except HTTPException:
         raise

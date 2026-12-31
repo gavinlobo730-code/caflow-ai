@@ -851,7 +851,7 @@ class BankPostingService:
             The screen has shown an "Undo" button on every posted row since the
             queue was built, wired to bank_matching_service.unmatch — which
             begins by REFUSING a posted transaction. Every click was a 409. It
-            survived because the route has a mock-mode early return that claims
+            survived because the route had an early return for the suite that claimed
             success without touching anything, so the whole suite exercised a
             no-op.
 
@@ -1081,7 +1081,7 @@ class BankPostingService:
         # the GL said the customer owes again, the sub-ledger said they had
         # paid. Five documents ended up in that state on a live firm.
         #
-        # The mock-mode FakeDB has no CHECK constraints and accepted "unpaid"
+        # The in-memory FakeDB has no CHECK constraints and accepted "unpaid"
         # happily, which is why 7,000 tests passed over it. The guard that
         # actually holds is test_bank_undo_status_vocabulary_pg.py: it reads the
         # allowed values out of the real schema.

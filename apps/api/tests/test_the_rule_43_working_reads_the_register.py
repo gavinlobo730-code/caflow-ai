@@ -270,7 +270,6 @@ def test_rule_43_is_a_ground_the_register_already_accepts():
 @pytest.fixture
 def _wired(monkeypatch, db):
     monkeypatch.setattr(gw, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(gw, "_USE_MOCK", False)
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     return db
@@ -305,7 +304,6 @@ def test_the_endpoint_turns_a_bad_period_into_422(_wired):
 
 
 def test_the_endpoint_is_client_scoped(monkeypatch, db):
-    monkeypatch.setattr(gw, "_USE_MOCK", True)
     called = {}
     monkeypatch.setattr(gw, "assert_client_access",
                         lambda user, cid: called.setdefault("cid", cid))

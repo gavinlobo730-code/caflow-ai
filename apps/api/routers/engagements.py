@@ -150,7 +150,7 @@ def create_engagement(
     # no key on any of them, only on the client and the firm), so nothing in the database asks about them and this check is the only one:
     # each named person is asked about here, before the row is written.
     # And each can open the client the engagement is for (POST-A-451): they do its work inside the client.
-    _db = db_provider.request_db_or_none()
+    _db = db_provider.request_db()
     named_row_ownership.member_is_the_firms(_db, firm_id, body.assigned_to)
     named_row_ownership.member_is_the_firms(_db, firm_id, body.reviewer_id)
     named_row_ownership.member_is_the_firms(_db, firm_id, body.partner_id)
@@ -197,7 +197,7 @@ def update_engagement(
             # The letter it came from is the other client's: the link goes with the move, or the database refuses the edit (migration 880).
             updates["engagement_letter_id"] = None
 
-    _db = db_provider.request_db_or_none()
+    _db = db_provider.request_db()
     # POST-A-451: each person the engagement will name can open the client it will be for. A person carried over to a client moved in
     # is asked too, and a person newly named on the same client.
     named_row_ownership.member_is_the_firms(_db, firm_id, updates.get("assigned_to"))

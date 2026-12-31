@@ -7,18 +7,14 @@ has one implementation.
 """
 from __future__ import annotations
 
-import os
 from typing import Optional
 
 from core.authz import effective_client_ids
-from domain.reporting import ReportingService, SupabaseLedgerSource, mock_ledger_source
+from domain.reporting import ReportingService, SupabaseLedgerSource
 
 
 def scoped_reporting_service(current_user: Optional[dict] = None) -> ReportingService:
-    """Trial balance, profit and loss and balance sheet over the production ledger when Supabase is configured, else the
-    in-memory seed. `current_user` is optional only so a job can build an unscoped engine on purpose; a request passes it."""
+    """Trial balance, profit and loss and balance sheet over the ledger. `current_user` is optional only so a job can build an unscoped engine on purpose; a request passes it."""
     allowed = effective_client_ids(current_user) if current_user else None
-    if os.environ.get("SUPABASE_URL"):
-        from core.supabase_client import get_supabase
-        return ReportingService(SupabaseLedgerSource(get_supabase(), allowed))
-    return ReportingService(mock_ledger_source(allowed))
+    from core.supabase_client import get_supabase
+    return ReportingService(SupabaseLedgerSource(get_supabase(), allowed))

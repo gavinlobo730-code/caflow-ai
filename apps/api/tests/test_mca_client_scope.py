@@ -23,6 +23,7 @@ from fastapi import HTTPException
 
 import routers.mca_workspace as mw
 from tests._route_answer import answer
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -138,14 +139,14 @@ def test_creating_a_filing_under_another_client_is_refused(deny):
 
 @pytest.fixture
 def rows(monkeypatch):
-    for store, pfx in ((mw._MOCK_COMPANIES, "CO"), (mw._MOCK_DIRECTORS, "DIR"),
-                       (mw._MOCK_FILINGS, "FIL")):
+    for store, pfx in ((stores.MCA_COMPANIES, "CO"), (stores.MCA_DIRECTORS, "DIR"),
+                       (stores.MCA_FILINGS, "FIL")):
         monkeypatch.setitem(store, f"{pfx}-MINE",
-                            {"id": f"{pfx}-MINE", "client_id": MINE,
+                            {"id": f"{pfx}-MINE", "client_id": MINE, "firm_id": USER["firm_id"],
                              "status": "not_started", "form_type": "AOC-4",
                              "financial_year": "2025-26"})
         monkeypatch.setitem(store, f"{pfx}-THEIRS",
-                            {"id": f"{pfx}-THEIRS", "client_id": THEIRS,
+                            {"id": f"{pfx}-THEIRS", "client_id": THEIRS, "firm_id": USER["firm_id"],
                              "status": "not_started", "form_type": "AOC-4",
                              "financial_year": "2025-26"})
 
@@ -179,8 +180,8 @@ def test_the_directors_ride_along_on_the_companys_own_check(rows, deny, monkeypa
     """get_company returns the company AND its directors. The directors are the
     same client by construction, so one check covers both — but only if the
     company check actually runs before they are gathered."""
-    monkeypatch.setitem(mw._MOCK_DIRECTORS, "D-IN-CO",
-                        {"id": "D-IN-CO", "client_id": MINE, "company_id": "CO-MINE"})
+    monkeypatch.setitem(stores.MCA_DIRECTORS, "D-IN-CO",
+                        {"id": "D-IN-CO", "firm_id": USER["firm_id"], "client_id": MINE, "company_id": "CO-MINE"})
     out = answer(mw.get_company, "CO-MINE", current_user=USER)
     assert [d["id"] for d in out["data"]["directors"]] == ["D-IN-CO"]
 
@@ -189,12 +190,13 @@ def test_the_directors_ride_along_on_the_companys_own_check(rows, deny, monkeypa
 
 def test_another_clients_director_cannot_be_updated(rows, deny):
     """KYC status and cessation dates on a real person's DIN."""
+    before = dict(stores.MCA_DIRECTORS["DIR-THEIRS"])
     out = answer(mw.update_director, "DIR-THEIRS",
                              mw.UpdateDirectorRequest(kyc_status="verified"),
                              current_user=USER)
     assert out["success"] is False
     assert out["error"] == "Director not found"
-    assert "kyc_status" not in mw._MOCK_DIRECTORS["DIR-THEIRS"], \
+    assert dict(stores.MCA_DIRECTORS["DIR-THEIRS"]) == before, \
         "the KYC status was written anyway"
 
 
@@ -203,7 +205,7 @@ def test_your_own_director_can_still_be_updated(rows, deny):
                              mw.UpdateDirectorRequest(kyc_status="verified"),
                              current_user=USER)
     assert out["success"] is True
-    assert mw._MOCK_DIRECTORS["DIR-MINE"]["kyc_status"] == "verified"
+    assert stores.MCA_DIRECTORS["DIR-MINE"]["kyc_status"] == "verified"
 
 
 def _filed():
@@ -217,15 +219,15 @@ def test_another_clients_filing_cannot_be_marked_filed(rows, deny, monkeypatch):
     out = answer(mw.update_filing_status, "FIL-THEIRS", _filed(), current_user=USER)
     assert out["success"] is False
     assert out["error"] == "Filing not found"
-    assert mw._MOCK_FILINGS["FIL-THEIRS"]["status"] == "not_started"
-    assert "srn" not in mw._MOCK_FILINGS["FIL-THEIRS"], "the SRN was written anyway"
+    assert stores.MCA_FILINGS["FIL-THEIRS"]["status"] == "not_started"
+    assert "srn" not in stores.MCA_FILINGS["FIL-THEIRS"], "the SRN was written anyway"
 
 
 def test_your_own_filing_can_still_be_marked_filed(rows, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
     out = answer(mw.update_filing_status, "FIL-MINE", _filed(), current_user=USER)
     assert out["success"] is True
-    assert mw._MOCK_FILINGS["FIL-MINE"]["srn"] == "R99999999"
+    assert stores.MCA_FILINGS["FIL-MINE"]["srn"] == "R99999999"
 
 
 def test_a_missing_filing_looks_the_same_as_a_forbidden_one(rows, deny, monkeypatch):
@@ -285,7 +287,6 @@ def live_db(monkeypatch):
         {"id": "FIL-ALIEN", "firm_id": "firm-2", "client_id": "c-x",
          "status": "not_started"},
     ])
-    monkeypatch.setattr(mw, "_USE_MOCK", False)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     return db
 

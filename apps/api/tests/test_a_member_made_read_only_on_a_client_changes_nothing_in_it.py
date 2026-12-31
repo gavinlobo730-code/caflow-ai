@@ -23,9 +23,13 @@ import core.authz as authz
 import core.permissions as perms
 from core.auth import get_current_user
 from services.internal_client_service import require_client_access
+from tests import stores
 
 FIRM = "firm-ro"
 CLIENT, OTHER = "00000000-0000-4000-8000-00000000c0a1", "00000000-0000-4000-8000-00000000c0a2"
+ITS_CLIENTS = {FIRM: [CLIENT, OTHER]}
+ITS_MEMBERS = {FIRM: ["exec-1"]}
+ITS_ROWS = {"users": [{"id": "exec-1", "firm_id": FIRM, "client_id": CLIENT}]}
 EXEC = {"id": "exec-1", "auth_user_id": "a-exec", "firm_id": FIRM, "role": "Executive", "email": "e@ro.in"}
 PARTNER = {"id": "partner-1", "auth_user_id": "a-partner", "firm_id": FIRM, "role": "Partner", "email": "p@ro.in"}
 
@@ -71,7 +75,6 @@ def test_a_look_another_client_a_firm_row_and_a_partner_are_let_through(read_onl
 
 
 def test_a_partner_is_never_read_only_and_the_database_is_not_even_asked(monkeypatch):
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
 
     def boom():
         raise AssertionError("asked the database about a Partner")
@@ -145,17 +148,17 @@ def test_route_change_actions_reads_a_routes_own_guards():
 def switch(monkeypatch):
     import repositories.assignment_repository as repo_mod
     import routers.assignments as A
-    monkeypatch.setattr(repo_mod, "_MOCK_ASSIGNMENTS", [{"id": "asg-1", "firm_id": FIRM, "user_id": "exec-1", "client_id": CLIENT}])
+    stores.USER_CLIENT_ASSIGNMENTS.hold([{"id": "asg-1", "firm_id": FIRM, "user_id": "exec-1", "client_id": CLIENT}])
     events = []
     monkeypatch.setattr(A, "log_event", lambda *a, **k: events.append((a, k)))
-    monkeypatch.setattr(A.client_repo, "find_by_id", lambda cid, firm: {"id": cid, "firm_id": firm, "is_internal": False})
+    monkeypatch.setattr(A.client_repo, "find_by_id", lambda cid, firm_id=None: {"id": cid, "firm_id": firm_id, "is_internal": False})
     return A, repo_mod, events
 
 
 def test_a_partner_makes_an_assignment_read_only_and_full_again_and_it_is_logged(switch):
     A, repo_mod, events = switch
     out = A.set_assignment_access(A.AccessBody(user_id="exec-1", client_id=CLIENT, access="read_only"), current_user=PARTNER)
-    assert out["data"]["access"] == "read_only" and repo_mod._MOCK_ASSIGNMENTS[0]["access"] == "read_only"
+    assert out["data"]["access"] == "read_only" and stores.USER_CLIENT_ASSIGNMENTS[0]["access"] == "read_only"
     listed = A.list_user_assignments("exec-1", current_user=PARTNER)["data"]
     assert listed["client_ids"] == [CLIENT] and listed["read_only_client_ids"] == [CLIENT]
     A.set_assignment_access(A.AccessBody(user_id="exec-1", client_id=CLIENT, access="full"), current_user=PARTNER)
@@ -173,7 +176,6 @@ def test_a_member_not_assigned_to_the_client_is_told_to_be_assigned_first(switch
 
 def test_a_partner_member_cannot_be_made_read_only(switch, monkeypatch):
     A, _repo, _events = switch
-    monkeypatch.setattr(A, "_USE_MOCK", False)
     monkeypatch.setattr(A.user_repo, "find_by_id", lambda uid, firm_id=None: {"id": uid, "firm_id": firm_id, "role": "Partner"})
     with pytest.raises(HTTPException) as e:
         A.set_assignment_access(A.AccessBody(user_id="exec-1", client_id=CLIENT, access="read_only"), current_user=PARTNER)

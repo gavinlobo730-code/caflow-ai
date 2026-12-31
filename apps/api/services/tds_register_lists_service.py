@@ -42,12 +42,6 @@ def _window(rows: list, limit: int, has_more: bool, rows_field: str, **extra) ->
     return {rows_field: rows, "has_more": has_more, "limit": limit, "max_limit": TDS_LIST_MAX, **extra}
 
 
-def _sorted_latest_first(rows: list, field: str) -> list:
-    """`field` descending and then the id ascending: the order the database is asked for, for the in-memory store."""
-    ordered = sorted(rows, key=lambda r: str(r.get("id") or ""))
-    return sorted(ordered, key=lambda r: str(r.get(field) or ""), reverse=True)
-
-
 def _cut(rows: list, limit: int, offset: int) -> tuple[list, bool]:
     return split(rows[offset:offset + probe(limit)], limit)
 
@@ -77,14 +71,6 @@ def deductions(db, firm_id: str, client_id: str, *, quarter: Optional[str], limi
     return _window(rows, limit, has_more, "deductions", totals=screen_counts.deduction_totals(every))
 
 
-def deductions_in_memory(all_rows: list, *, quarter: Optional[str], limit: int, offset: int,
-                         financial_year: Optional[str] = None) -> dict:
-    rows = [d for d in all_rows
-            if (not quarter or d.get("quarter") == quarter) and (not financial_year or d.get("financial_year") == financial_year)]
-    window, has_more = _cut(_sorted_latest_first(rows, "transaction_date"), limit, offset)
-    return _window(window, limit, has_more, "deductions", totals=screen_counts.deduction_totals(rows))
-
-
 # ── challans ─────────────────────────────────────────────────────────────────
 
 def challans(db, firm_id: str, client_id: str, *, from_date: Optional[str], to_date: Optional[str], limit: int, offset: int) -> dict:
@@ -102,14 +88,6 @@ def challans(db, firm_id: str, client_id: str, *, from_date: Optional[str], to_d
     from services import tds_challan_ledger_service as ledger_link
     ledger_link.annotate_links(db, firm_id=firm_id, client_id=client_id, rows=rows)
     return _window(rows, limit, has_more, "challans")
-
-
-def challans_in_memory(all_rows: list, *, from_date: Optional[str], to_date: Optional[str], limit: int, offset: int) -> dict:
-    rows = [c for c in all_rows
-            if (not from_date or str(c.get("payment_date") or "") >= from_date)
-            and (not to_date or str(c.get("payment_date") or "") <= to_date)]
-    window, has_more = _cut(_sorted_latest_first(rows, "payment_date"), limit, offset)
-    return _window(window, limit, has_more, "challans")
 
 
 # ── challans with no ledger entry, across clients ───────────────────────────
@@ -194,12 +172,6 @@ def unlinked_challans(db, firm_id: str, *, client_ids: Optional[set], client_id:
     return _unlinked_window(rows, names, limit=limit, offset=offset, today=ist_today())
 
 
-def unlinked_challans_in_memory(all_rows: list, *, client_ids: Optional[set], client_id: Optional[str], limit: int, offset: int) -> dict:
-    rows = [r for r in all_rows if not r.get("journal_entry_id") and (not client_id or r.get("client_id") == client_id)
-            and (client_ids is None or str(r.get("client_id")) in client_ids)]
-    return _unlinked_window(rows, {}, limit=limit, offset=offset, today=ist_today())
-
-
 # ── returns ──────────────────────────────────────────────────────────────────
 
 def returns(db, firm_id: str, client_id: str, *, limit: int, offset: int) -> dict:
@@ -210,11 +182,6 @@ def returns(db, firm_id: str, client_id: str, *, limit: int, offset: int) -> dic
     return _window(rows, limit, has_more, "returns", counts=screen_counts.return_counts(every, today=ist_today()))
 
 
-def returns_in_memory(all_rows: list, *, limit: int, offset: int) -> dict:
-    window, has_more = _cut(_sorted_latest_first(all_rows, "due_date"), limit, offset)
-    return _window(window, limit, has_more, "returns", counts=screen_counts.return_counts(all_rows, today=ist_today()))
-
-
 # ── certificates ─────────────────────────────────────────────────────────────
 
 def certificates(db, firm_id: str, client_id: str, *, limit: int, offset: int) -> dict:
@@ -223,11 +190,6 @@ def certificates(db, firm_id: str, client_id: str, *, limit: int, offset: int) -
     every = fetch_all(lambda: db.table("tds_certificates").select("id, status").eq("firm_id", firm_id).eq("client_id", client_id),
                       label="tds.lists.certificates")
     return _window(rows, limit, has_more, "certificates", counts=screen_counts.certificate_counts(every))
-
-
-def certificates_in_memory(all_rows: list, *, limit: int, offset: int) -> dict:
-    window, has_more = _cut(_sorted_latest_first(all_rows, "created_at"), limit, offset)
-    return _window(window, limit, has_more, "certificates", counts=screen_counts.certificate_counts(all_rows))
 
 
 # ── §197 lower-deduction certificates (POST-A-293) ───────────────────────────
@@ -249,8 +211,3 @@ def lower_deduction_certificates(db, firm_id: str, client_id: str, *, limit: int
                    vendors=sorted(({"id": v["id"], "name": v.get("name")} for v in vendors), key=lambda v: (str(v["name"] or ""), v["id"])))
 
 
-def lower_deduction_certificates_in_memory(all_rows: list, *, limit: int, offset: int, vendors: list | None = None) -> dict:
-    window, has_more = _cut(_sorted_latest_first(all_rows, "valid_from"), limit, offset)
-    return _window(window, limit, has_more, "lower_deduction_certificates",
-                   vendors=sorted(({"id": v["id"], "name": v.get("name")} for v in (vendors or [])),
-                                  key=lambda v: (str(v["name"] or ""), v["id"])))

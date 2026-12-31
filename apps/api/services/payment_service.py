@@ -341,8 +341,7 @@ def _apply_event(db, payment: dict, event, firm_id: str) -> None:
         try:
             receipt = _settle(db, payment, event)
         except Exception:
-            # F7 follow-up: journal_for_receipt now re-raises instead of swallowing
-            # posting failures, so a GL error here must not stick this payment in
+            # F7 follow-up: a posting failure is raised and not swallowed, so a GL error here must not stick this payment in
             # 'capturing' forever. Revert to the event's (captured) status — the
             # gateway DID capture the money, we just haven't reconciled a receipt
             # yet — so the claim condition (receipt_id IS NULL, status !=

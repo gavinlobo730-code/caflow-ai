@@ -10,7 +10,6 @@ either module decides.
 # transmitted or posted; the tax invoice is still raised by hand from the
 # Sales screen, which is the document that declares the supply.
 """
-import os
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -33,10 +32,6 @@ from services import trade_document_service as paper
 from core import db_provider
 
 router = APIRouter(prefix="/api/sales-cycle", tags=["sales_cycle"])
-
-
-def _mock() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 # Every route here is already rbac()-gated. get_supabase() is the
@@ -116,8 +111,6 @@ def list_quotations(
     assert_client_access(current_user, client_id)
     if kind and kind not in oc.QUOTE_KINDS:
         raise HTTPException(status_code=422, detail=f"Unknown kind {kind!r}.")
-    if _mock():
-        return api_response(True, [])
     return api_response(True, svc.list_quotations(
         _db(), current_user.get("firm_id"), client_id, kind))
 
@@ -129,8 +122,6 @@ def quotation_lines(
     current_user: dict = Depends(rbac("invoice", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, [])
     svc.row_of_client(_db(), "sales_quotations", current_user.get("firm_id"), quotation_id, client_id, "quotation")
     return api_response(True, svc.quotation_lines(
         _db(), current_user.get("firm_id"), quotation_id))
@@ -143,10 +134,6 @@ def create_quotation(
     current_user: dict = Depends(rbac("invoice", "write")),
 ):
     assert_client_access(current_user, payload.client_id)
-    if _mock():
-        return api_response(True, {"id": "mock-quotation",
-                                   "kind": payload.kind,
-                                   "document_no": payload.document_no})
     return api_response(True, svc.create_quotation(
         _db(), current_user.get("firm_id"), payload.model_dump(),
         current_user.get("id")))
@@ -163,8 +150,6 @@ def update_quotation(
     """Amend a quotation. A converted or cancelled one is refused — raise a
     new document, which costs nothing."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"id": quotation_id})
     svc.row_of_client(_db(), "sales_quotations", current_user.get("firm_id"), quotation_id, client_id, "quotation")
     return api_response(True, svc.update_quotation(
         _db(), current_user.get("firm_id"), quotation_id,
@@ -179,8 +164,6 @@ def _quotation_as_paper(db, row: dict) -> paper.TradeDocument:
 def download_quotation_pdf(quotation_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "read"))):
     """The quotation or proforma invoice as the page the customer is given (POST-B-204). Its own words say it is not a tax invoice. Transmits nothing."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
     db = _db()
     row = svc.row_of_client(db, "sales_quotations", current_user["firm_id"], quotation_id, client_id, "quotation")
     return paper.trade_document_pdf(db, current_user["firm_id"], client_id, _quotation_as_paper(db, row))
@@ -190,8 +173,6 @@ def download_quotation_pdf(quotation_id: str, client_id: str = Query(...), curre
 def quotation_sends(quotation_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "read"))):
     """Who it was mailed to and when, what the mail service answered, and what stops the page or the mail today."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"send_to": None, "cannot_print": None, "cannot_send": None, "moves": [], "sends": []})
     db = _db()
     row = svc.row_of_client(db, "sales_quotations", current_user["firm_id"], quotation_id, client_id, "quotation")
     return api_response(True, paper.how_a_trade_document_was_sent(db, current_user["firm_id"], client_id, _quotation_as_paper(db, row)))
@@ -201,8 +182,6 @@ def quotation_sends(quotation_id: str, client_id: str = Query(...), current_user
 def send_quotation(quotation_id: str, payload: SendTradeDocumentIn, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "write"))):
     """Mail it to the customer, once, by this click. A draft that goes out becomes `sent`."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"sent": True, "sent_to": payload.to_email, "said": None})
     db = _db()
     row = svc.row_of_client(db, "sales_quotations", current_user["firm_id"], quotation_id, client_id, "quotation")
     return api_response(True, paper.send_trade_document(db, current_user, client_id, _quotation_as_paper(db, row), typed=payload.to_email))
@@ -217,8 +196,6 @@ def list_orders(
     current_user: dict = Depends(rbac("invoice", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, [])
     return api_response(True, svc.list_orders(
         _db(), current_user.get("firm_id"), client_id, only_open))
 
@@ -231,10 +208,6 @@ def order_position(
 ):
     """What this order still has open, per line. Derived, never stored."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"order": None, "lines": [],
-                                   "status_would_be": "confirmed",
-                                   "gaps": [svc.INVOICED_QUANTITY_IS_NOT_LINKED]})
     svc.row_of_client(_db(), "sales_orders", current_user.get("firm_id"), order_id, client_id, "sales order")
     return api_response(True, svc.order_open_position(
         _db(), current_user.get("firm_id"), order_id))
@@ -251,8 +224,6 @@ def order_invoice_seed(
     billing more than was ordered. The permission is the one that create path asks (`accounting:write`), because the only use of the
     answer is to raise an invoice: a member who cannot save one is refused here, before filling one in."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        raise HTTPException(status_code=503, detail="Raising an invoice from an order reads the order's lines, which needs the database.")
     svc.row_of_client(_db(), "sales_orders", current_user.get("firm_id"), order_id, client_id, "sales order")
     return api_response(True, svc.invoice_seed_from_order(_db(), current_user.get("firm_id"), order_id))
 
@@ -264,9 +235,6 @@ def create_order(
     current_user: dict = Depends(rbac("invoice", "write")),
 ):
     assert_client_access(current_user, payload.client_id)
-    if _mock():
-        return api_response(True, {"id": "mock-order",
-                                   "document_no": payload.document_no})
     return api_response(True, svc.create_order(
         _db(), current_user.get("firm_id"), payload.model_dump(),
         current_user.get("id")))
@@ -283,8 +251,6 @@ def update_order(
     """Amend a sales order. An order with a delivery against it keeps its
     lines — a challan was already checked for over-delivery against them."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"id": order_id})
     svc.row_of_client(_db(), "sales_orders", current_user.get("firm_id"), order_id, client_id, "sales order")
     return api_response(True, svc.update_order(
         _db(), current_user.get("firm_id"), order_id, payload.model_dump()))
@@ -298,8 +264,6 @@ def list_challans(
     current_user: dict = Depends(rbac("invoice", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, [])
     return api_response(True, svc.list_challans(
         _db(), current_user.get("firm_id"), client_id))
 
@@ -313,11 +277,6 @@ def challan_particulars(
     """Rule 55's nine clauses against this challan, the three copies, and the
     s.143 or s.31(7) clock it is running. Writes nothing."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"challan": None, "lines": [],
-                                   "particulars": [], "missing": [],
-                                   "copies": [], "clock": {},
-                                   "ca_review_required": True})
     db = _db()
     svc.row_of_client(db, "delivery_challans", current_user.get("firm_id"), challan_id, client_id, "delivery challan")
     # Rule 55(1)(ii)'s consigner is the CLIENT whose goods are moving — not the CA firm (`svc.consigner_of`, which the issue door reads too).
@@ -330,8 +289,6 @@ def challan_particulars(
 def download_challan_pdf(challan_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("invoice", "read"))):
     """The issued challan in the three marked copies of CGST Rule 55(2), for the vehicle, the transporter and the client's file (POST-A-922). Transmits nothing."""
     assert_client_access(current_user, client_id)
-    if _mock():
-        raise HTTPException(status_code=501, detail="PDF not available in mock mode")
     db, firm_id = _db(), current_user.get("firm_id")
     svc.row_of_client(db, "delivery_challans", firm_id, challan_id, client_id, "delivery challan")
     consigner = svc.consigner_of(db, firm_id, client_id)
@@ -344,10 +301,6 @@ def create_challan(
     current_user: dict = Depends(rbac("invoice", "write")),
 ):
     assert_client_access(current_user, payload.client_id)
-    if _mock():
-        return api_response(True, {"id": "mock-challan",
-                                   "document_no": payload.document_no,
-                                   "reason": payload.reason})
     return api_response(True, svc.create_challan(
         _db(), current_user.get("firm_id"), payload.model_dump(),
         current_user.get("id")))
@@ -380,10 +333,6 @@ def itc_04_statement(
     # portal by the principal.
     """
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"client_id": client_id, "readings": [],
-                                   "outstanding": [], "gaps": [],
-                                   "ca_review_required": True})
     from services import itc_04_service
     try:
         return api_response(True, itc_04_service.statement(
@@ -414,8 +363,6 @@ def record_challan_return(
     checked against the line's own challan.
     """
     assert_client_access(current_user, payload.client_id)
-    if _mock():
-        return api_response(True, {"id": "mock-return", "challan_id": challan_id})
     from services import itc_04_service
     from services.audit_service import log_event
     db = _db()
@@ -444,8 +391,6 @@ def retract_challan_return(
     followed by a correction on the portal, and the screen says so. # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     assert_client_access(current_user, payload.client_id)
-    if _mock():
-        return api_response(True, {"id": lot_id, "challan_id": challan_id})
     from services import itc_04_service
     from services.audit_service import log_event
     firm_id = current_user.get("firm_id")
@@ -473,8 +418,6 @@ def issue_challan(
     """
     from services.audit_service import log_event
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"id": challan_id, "status": "issued"})
     db = _db()
     firm_id = current_user.get("firm_id")
     svc.row_of_client(db, "delivery_challans", firm_id, challan_id, client_id, "delivery challan")
@@ -517,10 +460,6 @@ def update_challan(
     """
     from services.audit_service import log_event
     assert_client_access(current_user, client_id)
-    if _mock():
-        return api_response(True, {"id": challan_id,
-                                   "received_back_on": payload.received_back_on,
-                                   "status": payload.status or "draft"})
     firm_id = current_user.get("firm_id")
     before = svc.row_of_client(_db(), "delivery_challans", firm_id, challan_id, client_id, "delivery challan")
     sent = payload.model_dump()

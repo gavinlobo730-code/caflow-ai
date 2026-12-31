@@ -3,7 +3,7 @@
 `domain/practice/realization.fold_worth` prices each ENTRY from its own rate, floored once per entry, so the engagement view,
 the client view and the member view of the same entries add to the same total, and no minute is lost or counted twice between
 "priced" and "unpriced". A rule that priced a GROUP (the floor of a sum) would fail this. And the worth a screen shows is the
-one `time_rate.entry_group` gives the same entry on the unbilled-work screen: they are one reading of what an hour is worth.
+one `entry_group` gives the same entry on the unbilled-work screen: they are one reading of what an hour is worth.
 
 It is its own module, importing `tests/_property.py` before Hypothesis, for that helper's rule: where `CI` is set a missing
 Hypothesis is an ERROR and not a silent skip, and a skip here must not take the rule's example tests with it.
@@ -16,6 +16,7 @@ from hypothesis import given, strategies as st
 
 from domain.billing import time_rate
 from domain.practice import realization as rule
+from tests._memory_unbilled import entry_group
 
 _rate = st.one_of(st.none(), st.integers(0, 10 ** 7))
 _entries = st.lists(st.fixed_dictionaries({
@@ -77,7 +78,7 @@ def test_a_realization_is_given_only_where_every_billable_minute_is_priced(entri
 def test_realization_and_the_unbilled_work_screen_price_the_same_hour_the_same(entries):
     """One function says what an hour is worth: an unbilled entry's value on its screen is the worth realization gives it."""
     for e in entries:
-        grouped = time_rate.entry_group({**e, "task_id": None, "billed_invoice_id": None})
+        grouped = entry_group({**e, "task_id": None, "billed_invoice_id": None})
         worth = rule.fold_worth([e], "engagement_id")
         if grouped is None:
             assert not worth or sum(w.billable_minutes for w in worth.values()) == 0

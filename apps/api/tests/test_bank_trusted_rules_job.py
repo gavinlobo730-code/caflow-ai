@@ -18,6 +18,18 @@ import jobs.bank_trusted_rules_job as job
 import services.bank_entry_service as bes
 from tests.test_bank_entry_service import _db, _rule, _line, _row, _Poster, RENT
 from tests.test_bank_matching import FIRM, CLIENT
+from tests import stores
+
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+ITS_MEMBERS = {"firm-1": ["mgr-1"]}
+ITS_ROWS = {"users": [{"id": "mgr-1", "auth_user_id": "mgr-1", "firm_id": "firm-1", "role": "Manager"}]}
+
+
+
+
+
+
+
 
 
 def test_it_is_a_known_job_between_the_audit_and_the_memory_pipeline():
@@ -29,7 +41,7 @@ def test_run_daily_jobs_includes_it_and_gates_it(monkeypatch):
     calls = []
     monkeypatch.setattr(job, "run_trusted_rules_for_firm",
                         lambda fid, db=None: calls.append(fid) or {"passed": 0, "failed": 0, "clients": {}})
-    sched._MOCK_RUNS.clear()
+    stores.SCHEDULER_RUNS.clear()
     first = sched.run_daily_jobs(firm_id="F1", force=True)
     assert "bank_trusted_rules" in first["firms"]["F1"] and calls == ["F1"]
     second = sched.run_daily_jobs(firm_id="F1")
@@ -37,16 +49,9 @@ def test_run_daily_jobs_includes_it_and_gates_it(monkeypatch):
     assert calls == ["F1"]
 
 
-def test_mock_mode_does_nothing_and_says_so(monkeypatch):
-    monkeypatch.setattr(job, "_USE_MOCK", True)
-    assert job.run_trusted_rules_for_firm("F1") == {"clients": {}, "passed": 0, "failed": 0,
-                                                    "skipped_mock": True}
-
-
 def test_the_sweep_proposes_then_passes_only_what_a_trusted_rule_drafted(monkeypatch):
     poster = _Poster()
     monkeypatch.setattr(bes.bank_posting_service, "post", poster)
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     db = _db()
     _rule(db, rid="trusted", pattern="CHARGES", is_trusted=True, trusted_by="mgr-1",
           trusted_at="2026-09-03T00:00:00Z")
@@ -72,7 +77,6 @@ def test_the_sweep_proposes_then_passes_only_what_a_trusted_rule_drafted(monkeyp
 def test_a_client_with_no_trusted_rule_is_not_touched(monkeypatch):
     poster = _Poster()
     monkeypatch.setattr(bes.bank_posting_service, "post", poster)
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     db = _db()
     _rule(db, rid="plain", pattern="CHARGES")
     _line(db, "c1", "NEFT CHARGES")
@@ -84,7 +88,6 @@ def test_a_client_with_no_trusted_rule_is_not_touched(monkeypatch):
 def test_a_refusal_is_counted_left_on_the_row_and_not_retried(monkeypatch):
     poster = _Poster(refuse={"c1": "Financial year 2026-27 is locked."})
     monkeypatch.setattr(bes.bank_posting_service, "post", poster)
-    monkeypatch.setattr(job, "_USE_MOCK", False)
     db = _db()
     _rule(db, rid="trusted", is_trusted=True, trusted_by="mgr-1", trusted_at="2026-09-03T00:00:00Z")
     _line(db, "c1", "NEFT CHARGES")

@@ -221,6 +221,12 @@ def portal_day(value) -> "date | None":
     return value if isinstance(value, date) else None
 
 
+def stored_portal_day(day: str) -> str:
+    """A day `portal_day` read, written out as what its timestamptz column holds for it: midnight UTC of that day. A value that already carries its time
+    is kept as it is."""
+    return day if "T" in day else f"{day}T00:00:00+00:00"
+
+
 def ist_day_window(date_from, date_to) -> tuple["str | None", "str | None"]:
     """The instants that bound a range of INDIAN days, as `(start, end)` for `.gte(col, start).lt(col, end)`.
 

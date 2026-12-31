@@ -29,11 +29,15 @@ import routers.accounting as acct
 from core.permissions import can_user
 from models.accounting import JournalEntryIn
 from services import journal_approval_rule as rule
+from tests import stores
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "f-456"
 MINE = "c-mine"
 THEIRS = "c-theirs"
+ITS_ROWS = {"firms": [{"id": FIRM}]}
+ITS_CLIENTS = {FIRM: [MINE]}
+ITS_MEMBERS = {FIRM: ["u-m"]}
 PARTNER = {"id": "u-p", "firm_id": FIRM, "auth_user_id": "a-p", "email": "p@f.test", "role": "Partner"}
 MANAGER = {"id": "u-m", "firm_id": FIRM, "auth_user_id": "a-m", "email": "m@f.test", "role": "Manager"}
 EXECUTIVE = {"id": "u-e", "firm_id": FIRM, "auth_user_id": "a-e", "email": "e@f.test", "role": "Executive"}
@@ -44,9 +48,7 @@ MANAGER_GRANTED_APPROVE = {**MANAGER, "id": "u-mg", "permission_overrides": {"ac
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
     monkeypatch.delenv("SUPABASE_URL", raising=False)
-    rule.reset_mock_store()
     yield
-    rule.reset_mock_store()
 
 
 def _entry(status: str) -> JournalEntryIn:
@@ -131,12 +133,18 @@ def test_the_draft_post_route_admits_what_the_create_route_admits():
 
 
 def test_a_manager_posts_a_draft_while_the_firm_does_not_require_approval_and_not_where_it_does():
+    for account in ("a1", "a2"):
+        stores.CURRENT.seed("chart_of_accounts", {"id": account, "firm_id": FIRM, "client_id": MINE, "account_name": account, "account_type": "Asset", "is_active": True})
+    for draft in ("J1", "J2"):
+        stores.CURRENT.seed("journal_entries", {"id": draft, "firm_id": FIRM, "client_id": MINE, "entry_date": "2025-04-01", "reference_no": draft, "narration": "n", "entry_type": "Journal", "is_posted": False, "status": "draft"})
+        for n, account in enumerate(("a1", "a2")):
+            stores.CURRENT.seed("journal_lines", {"id": f"{draft}-{n}", "journal_entry_id": draft, "account_id": account, "debit_paise": 1000 * (1 - n), "credit_paise": 1000 * n})
     assert acct.post_draft_journal("J1", current_user=MANAGER)["success"] is True
     rule.set_required(FIRM, True)
     with pytest.raises(HTTPException) as refused:
-        acct.post_draft_journal("J1", current_user=MANAGER)
+        acct.post_draft_journal("J2", current_user=MANAGER)
     assert refused.value.status_code == 403 and refused.value.detail == rule.REFUSAL_TO_POST
-    assert acct.post_draft_journal("J1", current_user=PARTNER)["success"] is True
+    assert acct.post_draft_journal("J2", current_user=PARTNER)["success"] is True
 
 
 # ── live mode: the draft's scope, the correction and the delete ───────────────────────────────────────────────────
@@ -263,10 +271,12 @@ def test_a_database_without_migration_681_reads_as_off_and_any_other_failure_ref
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     missing = _PgError("column firms.manual_journals_need_approval does not exist", "42703")
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: _Failing(missing))
+    monkeypatch.setattr(db_provider, "service_db", lambda: _Failing(missing))
     assert rule.approval_required(FIRM) is False
     assert rule.may_post(MANAGER) is True
 
     monkeypatch.setattr(db_provider, "service_db_or_none", lambda: _Failing(_PgError("connection reset", "08006")))
+    monkeypatch.setattr(db_provider, "service_db", lambda: _Failing(_PgError("connection reset", "08006")))
     with pytest.raises(HTTPException) as unreadable:
         rule.assert_may_post(MANAGER)
     assert unreadable.value.status_code == 503 and unreadable.value.detail == rule.UNREADABLE

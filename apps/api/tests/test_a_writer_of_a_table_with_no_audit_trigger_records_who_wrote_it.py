@@ -73,7 +73,6 @@ def purchase_cycle_driven(monkeypatch):
     import routers.purchase_cycle as pc
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     monkeypatch.setattr(pc, "assert_client_access", lambda user, cid, **k: None)
-    monkeypatch.setattr(pc, "_db", lambda: None)
     for name in ("order_of_client", "receipt_of_client"):
         monkeypatch.setattr(pc.svc, name, lambda *a, **k: None)
     monkeypatch.setattr(pc.svc, "update_order", lambda db, firm, oid, patch: {"id": oid})

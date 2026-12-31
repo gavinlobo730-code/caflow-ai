@@ -28,12 +28,10 @@ from the accountant) is the practice writing to its own client, so it carries
 the practice's name and a Reply-To that reaches it. Nothing here ever mails a
 client's CUSTOMER: an invoice-type mail names the client and has its own path.
 
-STORES. Mock mode (no SUPABASE_URL) keeps the preferences and the log in
-process, the way `portal_access_service` keeps its contacts, so the whole flow
-runs in the mock suite. Against a database the service role is used and EVERY
-query carries `.eq("firm_id", …)`: this module runs from the daily sweep, where
-there is no caller's JWT, and from a portal CLIENT's request, whose JWT could
-not read `users`, `clients` or the assignment table at all.
+STORES. The service role is used and EVERY query carries `.eq("firm_id", …)`:
+this module runs from the daily sweep, where there is no caller's JWT, and from
+a portal CLIENT's request, whose JWT could not read `users`, `clients` or the
+assignment table at all.
 """
 from __future__ import annotations
 
@@ -47,16 +45,10 @@ from typing import Callable, Iterable, Optional
 from core.ist_clock import ist_today
 from core.urls import frontend_base
 from domain import practice_notices as rules
-from domain.identity.assignment_term import live_rows
 from services import email_outbox_service, email_service
 from core import db_provider
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.practice_mail")
-
-# Mock stores (mock/dev mode only).
-MOCK_PREFERENCES: dict[tuple[str, str], dict] = {}
-MOCK_LOG: list[dict] = []
 
 _IN_CHUNK = 150
 _DONE_TASK_STATUSES = frozenset({"completed", "cancelled"})
@@ -85,11 +77,6 @@ def mail_enabled() -> bool:
     return os.environ.get("PRACTICE_MAIL_ENABLED", "").strip().lower() in _SWITCH_ON
 
 
-def reset_mock_stores() -> None:  # test helper
-    MOCK_PREFERENCES.clear()
-    MOCK_LOG.clear()
-
-
 _db = db_provider.service_db
 
 
@@ -99,9 +86,6 @@ def chosen_preferences(firm_id: str, user_id: str) -> dict[str, bool]:
     """The person's EXPLICIT rows only: `{event_type: email_enabled}`."""
     if not user_id:
         return {}
-    if _USE_MOCK:
-        return {e: bool(r["email_enabled"]) for (u, e), r in MOCK_PREFERENCES.items()
-                if u == str(user_id) and r.get("firm_id") == firm_id}
     rows = (_db().table("user_notification_preferences")
             .select("event_type, email_enabled")
             .eq("firm_id", firm_id).eq("user_id", user_id).execute().data) or []
@@ -126,9 +110,6 @@ def set_preference(firm_id: str, user_id: str, event_type: str, email_enabled: b
     now = datetime.now(timezone.utc).isoformat()
     row = {"firm_id": firm_id, "user_id": str(user_id), "event_type": event_type,
            "email_enabled": email_enabled, "updated_at": now}
-    if _USE_MOCK:
-        MOCK_PREFERENCES[(str(user_id), event_type)] = row
-        return dict(row)
     # The payload is written out at the call so `tests/_backend_query_parser` can
     # read its keys against the real schema; passing `row` by name would make this
     # write invisible to that check (its unreadable budget is exact).
@@ -154,11 +135,6 @@ def _sent_keys(firm_id: str, keys: list[str]) -> set[str]:
     """Which of these dedupe keys already have a SENT row."""
     if not keys:
         return set()
-    if _USE_MOCK:
-        wanted = set(keys)
-        return {r["dedupe_key"] for r in MOCK_LOG
-                if r.get("firm_id") == firm_id and r.get("status") == "sent"
-                and r.get("dedupe_key") in wanted}
     found: set[str] = set()
     for i in range(0, len(keys), _IN_CHUNK):
         rows = (_db().table("practice_email_log").select("dedupe_key")
@@ -203,10 +179,6 @@ def _record(firm_id: str, event_type: str, recipient: dict, email: str, kind: st
             "detail": detail,
         } for ref in refs]
 
-    if _USE_MOCK:
-        MOCK_LOG.extend({**r, "created_at": datetime.now(timezone.utc).isoformat()}
-                        for r in rows())
-        return
     try:
         _db().table("practice_email_log").insert([{
             "id": ids[ref],
@@ -256,8 +228,8 @@ def deliver(firm_id: str, event_type: str, recipient: dict, refs: list[Ref],
     backoff. The result is `queued` — accepted for delivery, not delivered — and
     callers that count mails treat it as `sent`. The switch is asked AGAIN when the
     row is drained (a mail queued before somebody turned the practice's mail off is
-    cancelled, not sent), and so is the person's own preference. In mock mode (no
-    database) the mail is posted as before.
+    cancelled, not sent), and so is the person's own preference. With no database the mail is posted
+    at once.
     """
     if not mail_enabled():
         return "skipped_switched_off"
@@ -354,13 +326,6 @@ def mark_not_delivered(firm_id: str, log_ids: Iterable[str], detail: str) -> int
     if not ids:
         return 0
     try:
-        if _USE_MOCK:
-            n = 0
-            for r in MOCK_LOG:
-                if r.get("firm_id") == firm_id and str(r.get("id")) in ids and r.get("status") == "sent":
-                    r.update(status="failed", dedupe_key=None, detail=detail)
-                    n += 1
-            return n
         res = (_db().table("practice_email_log")
                .update({"status": "failed", "dedupe_key": None, "detail": detail})
                .eq("firm_id", firm_id).eq("status", "sent").in_("id", ids).execute())
@@ -374,10 +339,6 @@ def mark_not_delivered(firm_id: str, log_ids: Iterable[str], detail: str) -> int
 def recent_log(firm_id: str, user_id: str, limit: int = 50) -> list[dict]:
     """The mails sent to THIS person, newest first — "why did I not get it?"."""
     limit = max(1, min(int(limit), 200))
-    if _USE_MOCK:
-        mine = [r for r in MOCK_LOG if r.get("firm_id") == firm_id
-                and r.get("recipient_user_id") == str(user_id)]
-        return list(reversed(mine))[:limit]
     return ((_db().table("practice_email_log")
              .select("id, event_type, ref_type, ref_id, tier, sent_for_date, status, created_at")
              .eq("firm_id", firm_id).eq("recipient_user_id", user_id)
@@ -401,10 +362,6 @@ def client_names(firm_id: str, client_ids: Iterable[str]) -> dict[str, str]:
     wanted = sorted({str(c) for c in client_ids if c})
     if not wanted:
         return {}
-    if _USE_MOCK:
-        from mock_data import CLIENT_INDEX
-        return {c: (CLIENT_INDEX.get(c) or {}).get("client_name") or "your client"
-                for c in wanted if (CLIENT_INDEX.get(c) or {}).get("firm_id") in (None, firm_id)}
     out: dict[str, str] = {}
     for i in range(0, len(wanted), _IN_CHUNK):
         rows = (_db().table("clients").select("id, client_name, legal_name")
@@ -423,8 +380,6 @@ def practice_sender(firm_id: str) -> tuple[Optional[str], Optional[str]]:
     or a blank value is None and the mail goes as the product's default sender
     rather than failing over a header.
     """
-    if _USE_MOCK:
-        return None, None
     try:
         r = (_db().table("firms").select("name, email").eq("id", firm_id)
              .limit(1).execute().data) or []
@@ -443,11 +398,7 @@ def staff_for_client(firm_id: str, client_id: str) -> list[dict]:
     Service role, because the caller is a portal CLIENT: their JWT has no
     `users` row, so every one of these reads would come back empty under it.
     """
-    if _USE_MOCK:
-        from repositories.assignment_repository import _MOCK_ASSIGNMENTS
-        rows = live_rows([a for a in _MOCK_ASSIGNMENTS if a.get("firm_id") == firm_id and a.get("client_id") == client_id], ist_today())
-    else:
-        rows = (_db().table("who_has_a_client").select("user_id").eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []
+    rows = (_db().table("who_has_a_client").select("user_id").eq("firm_id", firm_id).eq("client_id", client_id).execute().data) or []
     ids = [r["user_id"] for r in rows]
     people = [p for p in (_staff_member(firm_id, i) for i in dict.fromkeys(ids))
               if p and p.get("is_active") is not False]
@@ -574,18 +525,13 @@ def _recently_mailed(firm_id: str, event_type: str, today: date) -> dict[tuple[s
     """{(address, ref_id): latest day a SENT mail covered it} within the window
     an overdue reminder is held back for."""
     since = (today - timedelta(days=rules.OVERDUE_RENOTIFY_DAYS)).isoformat()
-    if _USE_MOCK:
-        rows = [r for r in MOCK_LOG if r.get("firm_id") == firm_id
-                and r.get("event_type") == event_type and r.get("status") == "sent"
-                and str(r.get("sent_for_date")) >= since]
-    else:
-        from core.db_paging import fetch_all
-        rows = fetch_all(
-            lambda: _db().table("practice_email_log")
-            .select("id, recipient_email, ref_id, sent_for_date")
-            .eq("firm_id", firm_id).eq("event_type", event_type)
-            .eq("status", "sent").gte("sent_for_date", since),
-            label="practice_mail_service.recently_mailed")
+    from core.db_paging import fetch_all
+    rows = fetch_all(
+        lambda: _db().table("practice_email_log")
+        .select("id, recipient_email, ref_id, sent_for_date")
+        .eq("firm_id", firm_id).eq("event_type", event_type)
+        .eq("status", "sent").gte("sent_for_date", since),
+        label="practice_mail_service.recently_mailed")
     out: dict[tuple[str, str], date] = {}
     for r in rows:
         key = (str(r.get("recipient_email") or "").strip().lower(), str(r.get("ref_id")))

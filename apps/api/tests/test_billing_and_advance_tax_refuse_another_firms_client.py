@@ -28,7 +28,12 @@ import routers.income_tax as income_tax_router
 from routers.billing import BillingScheduleIn
 from routers.income_tax import SaveAdvanceTaxRequest
 from tests.e2e_harness import FakeDB
+from tests import stores
 
+# The practice's own client, whose catalogue a retainer is billed out of.
+ITS_ROWS = {"firms": [{"id": "F1", "internal_client_id": "INT"}],
+            "clients": [{"id": "INT", "firm_id": "F1", "client_name": "The practice", "is_internal": True}],
+            "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "INT", "name": "Retainer", "kind": "service"}]}
 PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "email": "p1@f1.test"}
 
 
@@ -37,7 +42,6 @@ def enforced(monkeypatch):
     """Mirrors test_authz_engine.py's fixture: force the real (non-mock)
     client-ownership enforcement path. C1 belongs to F1 (every fixture
     user's firm); C-OTHER belongs to a different firm, F2."""
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
 
     def fake_belongs(client_id, firm_id):
         if client_id == "C-OTHER":
@@ -49,11 +53,11 @@ def enforced(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_billing_mock_stores():
-    billing_service.MOCK_BILLING_SCHEDULES.clear()
-    billing_service.MOCK_CLIENT_LINKS.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
     yield
-    billing_service.MOCK_BILLING_SCHEDULES.clear()
-    billing_service.MOCK_CLIENT_LINKS.clear()
+    stores.BILLING_SCHEDULES.clear()
+    stores.CLIENT_FIRM_CUSTOMER_LINKS.clear()
 
 
 # ── Billing: create_schedule client-ownership guard ──────────────────────────
@@ -83,7 +87,6 @@ def test_create_schedule_accepts_own_firms_client(enforced):
 # firm's PAN/GSTIN.
 
 def test_ensure_customer_link_rejects_cross_firm_client(monkeypatch):
-    monkeypatch.setattr(billing_service, "_USE_MOCK", False)
     db = FakeDB()
     monkeypatch.setattr(billing_service, "_db", lambda: db)
     db.seed("clients", {"id": "PC-OTHER", "firm_id": "FIRM-B", "client_name": "Other Firm's Client",
@@ -96,7 +99,6 @@ def test_ensure_customer_link_rejects_cross_firm_client(monkeypatch):
 
 
 def test_ensure_customer_link_accepts_own_firm_client(monkeypatch):
-    monkeypatch.setattr(billing_service, "_USE_MOCK", False)
     db = FakeDB()
     monkeypatch.setattr(billing_service, "_db", lambda: db)
     db.seed("clients", {"id": "PC-1", "firm_id": "FIRM-A", "client_name": "Own Client",

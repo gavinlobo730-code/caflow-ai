@@ -27,6 +27,11 @@ import re
 from pathlib import Path
 
 import pytest
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["client-001"]}
+ITS_ROWS = {"chart_of_accounts": [{"id": "ACC-CR", "firm_id": "F1", "client_id": None}, {"id": "ACC-DR", "firm_id": "F1", "client_id": None}]}
+
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
@@ -34,12 +39,11 @@ WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
 
 @pytest.fixture(autouse=True)
 def _clean():
-    from services import recurring_journal_service as svc
-    svc.MOCK_JOURNAL_TEMPLATES.clear()
-    svc.MOCK_JOURNAL_RUNS.clear()
+    stores.RECURRING_JOURNAL_TEMPLATES.clear()
+    stores.RECURRING_JOURNAL_RUNS.clear()
     yield
-    svc.MOCK_JOURNAL_TEMPLATES.clear()
-    svc.MOCK_JOURNAL_RUNS.clear()
+    stores.RECURRING_JOURNAL_TEMPLATES.clear()
+    stores.RECURRING_JOURNAL_RUNS.clear()
 
 
 def _lines(amount=5_00_000):
@@ -278,7 +282,7 @@ def test_run_due_advances_past_what_it_generated(monkeypatch):
     out = svc.run_due("F1", as_of="2026-03-15")
     assert [g["occurrence"] for g in out["generated"]] == [
         "2026-01-01", "2026-02-01", "2026-03-01"]
-    assert t["next_run_date"] == "2026-04-01"
+    assert stores.held("recurring_journal_templates", t["id"])["next_run_date"] == "2026-04-01"
 
 
 def test_running_twice_generates_nothing_the_second_time(monkeypatch):
@@ -297,7 +301,7 @@ def test_a_template_past_its_end_date_is_archived(monkeypatch):
     _patched(monkeypatch, _Journal())
     t = _make(start_date="2026-01-01", end_date="2026-02-28")
     svc.run_due("F1", as_of="2026-06-01")
-    assert t["status"] == "archived"
+    assert stores.held("recurring_journal_templates", t["id"])["status"] == "archived"
 
 
 # ── the endpoint ────────────────────────────────────────────────────────────

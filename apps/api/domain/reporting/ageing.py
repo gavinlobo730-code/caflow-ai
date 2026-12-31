@@ -17,7 +17,7 @@ WHY THIS FILE EXISTS BESIDE THE SQL
     public.schedule_iii_ageing (migration 303) is what production runs: the
     answer is twenty-four numbers and the input is every open document, so
     CLAUDE.md's reporting rule puts the aggregation in the database. This is the
-    identical rule for everything with no DATABASE_URL — mock mode, local dev,
+    identical rule for everything with no SQL functions —
     the in-memory suite — and tests/test_schedule_iii_ageing_parity_pg.py runs
     every scenario through BOTH and asserts the documents are equal, so the two
     cannot drift.

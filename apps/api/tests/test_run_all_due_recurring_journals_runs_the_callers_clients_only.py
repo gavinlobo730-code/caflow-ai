@@ -21,16 +21,18 @@ Runs in the mock-mode job: no database is needed.
 from __future__ import annotations
 
 import pytest
+from tests import stores
+
+ITS_ROWS = {"chart_of_accounts": [{"id": "ACC-CR", "firm_id": "F1", "client_id": None}, {"id": "ACC-DR", "firm_id": "F1", "client_id": None}]}
 
 
 @pytest.fixture(autouse=True)
 def _clean():
-    from services import recurring_journal_service as svc
-    svc.MOCK_JOURNAL_TEMPLATES.clear()
-    svc.MOCK_JOURNAL_RUNS.clear()
+    stores.RECURRING_JOURNAL_TEMPLATES.clear()
+    stores.RECURRING_JOURNAL_RUNS.clear()
     yield
-    svc.MOCK_JOURNAL_TEMPLATES.clear()
-    svc.MOCK_JOURNAL_RUNS.clear()
+    stores.RECURRING_JOURNAL_TEMPLATES.clear()
+    stores.RECURRING_JOURNAL_RUNS.clear()
 
 
 class _Journal:
@@ -121,7 +123,6 @@ def test_the_real_scope_function_gives_a_manager_with_no_assignments_the_empty_s
     import core.authz as authz
     import routers.recurring_journals as mod
     journal, _t1, _t2 = _world(monkeypatch)
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
     monkeypatch.setattr(authz, "assigned_client_ids", lambda _user: set())
     monkeypatch.setattr(mod, "effective_client_ids", authz.effective_client_ids)
     out = mod.run_due(client_id=None, as_of="2026-04-02", current_user={"id": "u1", "firm_id": "F1", "role": "Manager"})

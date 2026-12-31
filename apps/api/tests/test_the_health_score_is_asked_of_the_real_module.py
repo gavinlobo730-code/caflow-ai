@@ -115,4 +115,4 @@ def test_every_hard_override_the_router_can_name_has_a_reason():
 def test_both_score_paths_of_the_router_force_critical_and_cap_at_34():
     source = ROUTER.read_text(encoding="utf-8")
     forced = re.findall(r'if hard_override:\s*\n\s*band = "Critical"\s*\n\s*overall_score = min\(overall_score, 34\)', source)
-    assert len(forced) == 2, "the mock path and the database path must each force Critical and cap the score at 34"
+    assert len(forced) == 1, "the scoring path must force Critical and cap the score at 34"

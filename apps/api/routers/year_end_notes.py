@@ -7,7 +7,6 @@ Notes can be locked individually (immutable after locking).
 Reference: Companies Act 2013, Schedule III — Notes to Accounts.
 All monetary values: integer paise (BIGINT). Never float.
 """
-import os
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -26,10 +25,9 @@ from core.permissions import rbac
 from services.audit_service import audited
 from services.audit_service import log_event
 # M2 audit finding: every endpoint below resolved its engagement by firm_id
-# alone (_get_engagement_db, live mode) or not checked its client at all
-# (_mock_engagement, mock mode); list_notes, get_note and lock_note didn't
+# alone (_get_engagement_db); list_notes, get_note and lock_note didn't
 # resolve the engagement at all, applying only an inline firm_id filter on
-# year_end_notes in live mode and no tenancy check whatsoever in mock mode.
+# year_end_notes.
 # Delegates to year_end.py's own _assert_engagement_scope rather than a
 # fifth copy of the same check.
 from routers.year_end import _assert_engagement_scope
@@ -37,7 +35,6 @@ from domain.money_sentence import rupee_text
 from services import fixed_asset_note_service
 from services.ind_as_service import follows_ind_as
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 router = APIRouter(prefix="/year-end", tags=["year-end-notes"])
 
@@ -58,11 +55,6 @@ router = APIRouter(prefix="/year-end", tags=["year-end-notes"])
 _AUTO_NOTE_TYPES   = {"accounting_policies", "fixed_assets", "share_capital", "loans"}
 _MANUAL_NOTE_TYPES = {"related_party", "contingent_liabilities", "gst_tds"}
 _ALL_NOTE_TYPES    = _AUTO_NOTE_TYPES | _MANUAL_NOTE_TYPES
-
-# ── Mock store ────────────────────────────────────────────────────────────────
-# engagement_id → list of note dicts
-_MOCK_NOTES: dict[str, list[dict]] = {}
-
 
 # ── Request models ────────────────────────────────────────────────────────────
 
@@ -129,14 +121,6 @@ def _compute_fixed_assets_note_data(db, firm_id: str, client_id: str, fy_end: Op
     are also compared: where the classes do not sum to the ledger's figure, the
     difference is stated rather than absorbed.
     """
-    if db is None:
-        return {
-            "gross_block_paise": 0, "accumulated_dep_paise": 0,
-            "net_block_paise": 0, "depreciation_charge_paise": 0,
-            "classes": [], "note_type": "fixed_assets", "is_auto_generated": True,
-            "requires_ca_review": True,
-            "review_note": "Fixed assets register unavailable — figures require manual entry.",
-        }
 
     fy_start, fy_last = _fy_window(fy_end)
     # EVERY asset, disposed included — see (2) above. A soft-deleted one is a
@@ -453,11 +437,6 @@ def _compute_accounting_policies_data(
         # on their behalf.
         "requires_ca_review": True,
     }
-    if db is None:
-        blank["review_note"] = (
-            "Books unavailable — every accounting policy requires the CA's input."
-        )
-        return blank
 
     data = dict(blank)
 
@@ -634,7 +613,7 @@ def _compute_gl_schedule_balances(
     note has to be checked against the face of the Balance Sheet, and the
     Fixed Assets note is struck from the asset REGISTER — a different source
     from the ledger, which is exactly why the two can disagree."""
-    if db is None or not fy_start or not fy_end:
+    if not fy_start or not fy_end:
         return None
     from services.year_end_financial_service import generate_financial_statements
     try:
@@ -874,13 +853,9 @@ def list_notes(
     engagement_id: str,
     current_user: dict = Depends(rbac("year_end", "read")),
 ):
-    # M2 audit finding: never resolved the engagement at all — live mode
-    # applied only an inline firm_id filter on year_end_notes, mock mode
-    # had no tenancy check whatsoever.
+    # M2 audit finding: never resolved the engagement at all, and
+    # applied only an inline firm_id filter on year_end_notes.
     _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        return api_response(True, _MOCK_NOTES.get(engagement_id, []))
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -916,9 +891,8 @@ def generate_notes(
         raise HTTPException(status_code=403, detail="Engagement is locked")
 
     db: Any = None
-    if not _USE_MOCK:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
+    from core.supabase_client import get_supabase
+    db = get_supabase()
 
     computed = {
         "accounting_policies": _compute_accounting_policies_data(
@@ -972,10 +946,6 @@ def generate_notes(
         }
         generated_notes.append(note)
 
-    if _USE_MOCK:
-        _MOCK_NOTES[engagement_id] = generated_notes
-        return api_response(True, generated_notes)
-
     # Regenerate the unlocked notes only.
     #
     # This used to be an unfiltered DELETE over the engagement. A partner locks
@@ -1015,13 +985,6 @@ def get_note(
     # M2 audit finding: never resolved the engagement at all.
     _assert_engagement_scope(current_user, engagement_id)
 
-    if _USE_MOCK:
-        notes = _MOCK_NOTES.get(engagement_id, [])
-        note = next((n for n in notes if n["id"] == note_id), None)
-        if not note:
-            raise HTTPException(status_code=404, detail="Note not found")
-        return api_response(True, note)
-
     from core.supabase_client import get_supabase
     db = get_supabase()
     row = (
@@ -1055,18 +1018,6 @@ def update_note(
     eng = _assert_engagement_scope(current_user, engagement_id)
     if eng.get("status") == "locked":
         raise HTTPException(status_code=403, detail="Engagement is locked")
-
-    if _USE_MOCK:
-        notes = _MOCK_NOTES.get(engagement_id, [])
-        note = next((n for n in notes if n["id"] == note_id), None)
-        if not note:
-            raise HTTPException(status_code=404, detail="Note not found")
-        if note.get("is_locked"):
-            raise HTTPException(status_code=403, detail="Note is locked and cannot be modified")
-        updates = data.model_dump(exclude_none=True)
-        note.update(updates)
-        note["updated_at"] = now
-        return api_response(True, note)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -1109,19 +1060,6 @@ def lock_note(
 
     # M2 audit finding: never resolved the engagement at all.
     _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        notes = _MOCK_NOTES.get(engagement_id, [])
-        note = next((n for n in notes if n["id"] == note_id), None)
-        if not note:
-            raise HTTPException(status_code=404, detail="Note not found")
-        if note.get("is_locked"):
-            raise HTTPException(status_code=409, detail="Note is already locked")
-        note["is_locked"]  = True
-        note["locked_by"]  = current_user.get("auth_user_id")
-        note["locked_at"]  = now
-        note["updated_at"] = now
-        return api_response(True, note)
 
     from core.supabase_client import get_supabase
     db = get_supabase()

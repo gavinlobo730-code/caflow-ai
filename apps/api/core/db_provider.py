@@ -27,16 +27,17 @@ WHICH ONE
                           (routers/payroll's `_db` says so), and a privileged one where RLS was
                           wanted is a quiet widening of access.
     request_db_or_none()  / service_db_or_none()
-                          the same, or None where SUPABASE_URL is unset: mock mode and local
-                          development, where a route answers from an in-memory fixture.
+                          the same, or None where SUPABASE_URL is unset. No route has a second answer
+                          to give then (POST-A-043): it is for what does without one, a best-effort
+                          note, a guard that asks nothing, or a test that hands in its own.
     service_db_or_503(detail)
                           the privileged client, or an HTTP 503 carrying `detail` where there is no
-                          database. For a route that has no in-memory answer to give (the cheque
+                          database. For a route that says so itself (the cheque
                           register, price lists, interest, the credit-ledger opening): saying so is
                           better than a 500 from `None.table(...)`.
     privileged_for(db)    the client a query on a PAYROLL, BANK or DOCUMENT table is made with
                           (POST-A-339): the privileged one wherever a database is configured, and the
-                          client the caller handed in only where none is (mock mode, and the tests'
+                          client the caller handed in only where none is (the tests'
                           doubles, which answer from Python), labelled with the person of the request in
                           flight so the audit triggers still record who made the write
                           (core/acting_client.py, migration 547). A service that takes a `db` parameter
@@ -71,10 +72,6 @@ def request_db():
 def service_db():
     from core.supabase_client import get_service_supabase
     return get_service_supabase()
-
-
-def request_db_or_none():
-    return request_db() if _configured() else None
 
 
 def service_db_or_none():

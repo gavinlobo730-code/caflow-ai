@@ -17,8 +17,8 @@ WHY THERE IS A DOOR
     shrinks.
 
 WHAT THE DOOR DOES FOR A WRITER
-    * It runs the statement on the privileged client where there is one, and on the caller's own where there is none (mock mode
-      and a test double, as `domain.inventory_service.ledger_writer` does), so a test that patches the caller's client keeps
+    * It runs the statement on the privileged client where there is one, and on the caller's own where there is none (a
+    test double, as `domain.inventory_service.ledger_writer` does), so a test that patches the caller's client keeps
       seeing the statement.
     * The privileged client carries no row security, so the statement names the document's id, its firm AND its client itself
       (a document that is not this client's matches nothing, exactly as a document the caller could not see did), and a writer
@@ -74,7 +74,7 @@ _START = {
 
 def header_writer(request_db):
     """The client a header is WRITTEN with: the privileged one where there is one, the caller's own where there is no other
-    (mock mode, a test double), and None staying None."""
+    (a test double), and None staying None."""
     if not request_db:
         return request_db
     from core import db_provider

@@ -2,7 +2,6 @@
 Timeline REST endpoint — exposes client_timeline_events for the UI audit trail.
 """
 import logging
-import os
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -17,8 +16,6 @@ from models.fy import FYLabel, OptionalFYLabel
 _logger = logging.getLogger("caflow.timeline")
 
 router = APIRouter(prefix="/api/timeline", tags=["timeline"])
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 def _window(rows: list[dict], limit: int):
@@ -56,28 +53,11 @@ def list_timeline_events(
     never returned.
     """
     # Hoisted ABOVE the mock branch: it returns real (mock) events and used to
-    # sit before this check, so the whole in-memory test run — which is where
-    # _USE_MOCK is true — exercised the unguarded path. Same placement bug as
+    # sit before this check, so the whole in-memory test run
+    # exercised the unguarded path. Same placement bug as
     # currencies.get_currency_policy.
     from core.authz import assert_client_access
     assert_client_access(current_user, client_id)
-
-    if _USE_MOCK:
-        from services.timeline_service import MOCK_TIMELINE_EVENTS
-        firm_id = current_user.get("firm_id")
-        events = [e for e in MOCK_TIMELINE_EVENTS if e["client_id"] == client_id and e.get("firm_id") == firm_id]
-        if category:
-            events = [e for e in events if e.get("category") == category]
-        if severity:
-            events = [e for e in events if e.get("severity") == severity]
-        if financial_year:
-            events = [e for e in events if e.get("financial_year") == financial_year]
-        if entity_type:
-            events = [e for e in events if e.get("entity_type") == entity_type]
-        if entity_id:
-            events = [e for e in events if str(e.get("entity_id")) == str(entity_id)]
-        events = sorted(events, key=lambda e: e["created_at"], reverse=True)
-        return _window(events[offset: offset + probe(limit)], limit)
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -189,8 +169,6 @@ def pin_timeline_event(
     from core.authz import assert_client_access
 
     firm_id = current_user.get("firm_id")
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="Pinning needs a live database.")
     from core import db_provider
     from core.supabase_client import get_supabase
     # The privileged client carrying the signed-in person (POST-A-619), so the pin does not lean on the signed-in role's grant

@@ -8,7 +8,6 @@ transmits anything to any portal; `services.gst_return_service
 """
 from __future__ import annotations
 
-import os
 
 from typing import Annotated, Literal, Optional
 
@@ -24,10 +23,6 @@ from models.common import api_response
 from models.gst_period import PeriodMMYYYY
 
 router = APIRouter(prefix="/api/ecommerce-operator", tags=["ecommerce_operator"])
-
-
-def _mock_enabled() -> bool:
-    return not os.environ.get("SUPABASE_URL")
 
 
 class SupplyIn(BaseModel):
@@ -133,8 +128,6 @@ def list_supplies(
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"registered": [], "unregistered": [], "amendments": [], "unregistered_amendments": []})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import ecommerce_operator_service as eco_svc
@@ -169,8 +162,6 @@ def record_supply(
     err = validate_gstin(supplier_gstin)
     if err:
         raise HTTPException(status_code=422, detail=err)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-supply", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import ecommerce_operator_service as eco_svc
@@ -202,8 +193,6 @@ def delete_supply(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": supply_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import ecommerce_operator_service as eco_svc
     from services.audit_service import log_event
@@ -220,8 +209,6 @@ def record_unregistered_supply(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, data.client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-unreg-supply", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import ecommerce_operator_service as eco_svc
@@ -248,8 +235,6 @@ def delete_unregistered_supply(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": supply_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import ecommerce_operator_service as eco_svc
     from services.audit_service import log_event
@@ -277,8 +262,6 @@ def record_amendment(
         if err:
             raise HTTPException(status_code=422, detail=err)
     _refuse_an_original_month_that_is_not_earlier(data.original_period, data.period)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-amendment", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import ecommerce_operator_service as eco_svc
@@ -310,8 +293,6 @@ def delete_amendment(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": amendment_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import ecommerce_operator_service as eco_svc
     from services.audit_service import log_event
@@ -334,8 +315,6 @@ def record_unregistered_amendment(
     if not original_eid or not revised_eid:
         raise HTTPException(status_code=422, detail="Both the original and the revised Enrolment ID are required.")
     _refuse_an_original_month_that_is_not_earlier(data.original_period, data.period)
-    if _mock_enabled():
-        return api_response(True, {"id": "mock-unreg-amendment", **data.model_dump()})
     from core.supabase_client import get_supabase
     from services import client_gst_registration_service as regs
     from services import ecommerce_operator_service as eco_svc
@@ -361,8 +340,6 @@ def delete_unregistered_amendment(
     current_user: dict = Depends(rbac("gst", "compute")),
 ):
     assert_client_access(current_user, client_id)
-    if _mock_enabled():
-        return api_response(True, {"id": amendment_id, "deleted": True})
     from core.supabase_client import get_supabase
     from services import ecommerce_operator_service as eco_svc
     from services.audit_service import log_event

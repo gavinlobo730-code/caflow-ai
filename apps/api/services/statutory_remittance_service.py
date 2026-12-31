@@ -134,7 +134,7 @@ def record(
     _validate(scheme, wage_month, state, status, submitted, paid_on)
     if scheme == LWF:
         # A State the firm recorded itself is one of its own (`lwf_service.acts`); with no database there is nothing recorded.
-        _validate_the_fund(wage_month, state, status, lwf_service.acts(db, firm_id) if db else lwf.ACTS)
+        _validate_the_fund(wage_month, state, status, lwf_service.acts(db, firm_id))
 
     if status == PAID and not paid_on:
         # The honest fallback for a CA recording both at once: ESIC generates

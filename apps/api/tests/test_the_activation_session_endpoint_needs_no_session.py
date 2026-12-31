@@ -14,6 +14,7 @@ from fastapi import Depends
 
 import routers.portal_self as portal_self
 import services.employee_portal_service as eps
+from tests import stores
 
 
 def test_the_endpoint_takes_no_auth_dependency():
@@ -47,9 +48,7 @@ def test_calling_it_end_to_end_returns_something_the_browser_can_redeem(monkeypa
     """Through the ROUTER function, not employee_portal_service directly —
     a wiring mistake (a renamed field on the request body, say) is invisible
     to a test that only calls the service."""
-    monkeypatch.setattr(eps, "_USE_MOCK", True)
-    eps.reset_mock_stores()
-    eps.MOCK_EMPLOYEES.append({
+    stores.PAYROLL_EMPLOYEES.append({
         "id": "emp-1", "firm_id": "f1", "client_id": "c1", "name": "Test Employee",
         "email": "employee@example.test", "auth_user_id": None,
         # The stored form of an invitation the server mailed (POST-A-552): the only kind a sign-in is opened for.
@@ -64,8 +63,6 @@ def test_calling_it_end_to_end_returns_something_the_browser_can_redeem(monkeypa
 
 
 def test_an_unknown_token_still_answers_the_generic_404(monkeypatch):
-    monkeypatch.setattr(eps, "_USE_MOCK", True)
-    eps.reset_mock_stores()
     from fastapi import HTTPException
     body = portal_self.MintEmployeeActivationSessionBody(token="not-a-real-token")
     with pytest.raises(HTTPException) as exc:

@@ -10,7 +10,6 @@ Status flow:
 
 Reference: CA firm review workflow standards.
 """
-import os
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -32,7 +31,6 @@ from services.audit_service import log_event
 from routers.year_end import _assert_engagement_scope
 from core.observability import capture_soft_failure
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 router = APIRouter(prefix="/year-end", tags=["year-end-reviews"])
 
@@ -45,12 +43,6 @@ def _role_gte(role: str, minimum: str) -> bool:
     except ValueError:
         # A role outside the hierarchy is below every minimum: the answer is no.
         return False
-
-
-def _update_mock_engagement(engagement_id: str, updates: dict) -> dict:
-    from routers.year_end import _MOCK_ENGAGEMENTS
-    _MOCK_ENGAGEMENTS[engagement_id].update(updates)
-    return _MOCK_ENGAGEMENTS[engagement_id]
 
 
 def _record_review_event(db, engagement_id: str, firm_id: str, event_type: str,
@@ -115,19 +107,6 @@ def submit_for_review(
 
     eng = _assert_engagement_scope(current_user, engagement_id)
 
-    if _USE_MOCK:
-        if eng["status"] != "draft":
-            raise HTTPException(
-                status_code=422,
-                detail=f"Can only submit a draft engagement. Current status: {eng['status']}",
-            )
-        return api_response(True, _update_mock_engagement(engagement_id, {
-            "status":       "in_review",
-            "submitted_by": current_user.get("id"),
-            "submitted_at": now,
-            "updated_at":   now,
-        }))
-
     from core.supabase_client import get_supabase
     db = get_supabase()
     if eng["status"] != "draft":
@@ -180,19 +159,6 @@ def approve_review(
         )
 
     eng = _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        if eng["status"] != "in_review":
-            raise HTTPException(
-                status_code=422,
-                detail=f"Can only approve an in_review engagement. Current status: {eng['status']}",
-            )
-        return api_response(True, _update_mock_engagement(engagement_id, {
-            "status":      "approved",
-            "approved_by": current_user.get("id"),
-            "approved_at": now,
-            "updated_at":  now,
-        }))
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -247,19 +213,6 @@ def request_revision(
 
     eng = _assert_engagement_scope(current_user, engagement_id)
 
-    if _USE_MOCK:
-        if eng["status"] != "in_review":
-            raise HTTPException(
-                status_code=422,
-                detail=f"Can only request revision for an in_review engagement. Current: {eng['status']}",
-            )
-        return api_response(True, _update_mock_engagement(engagement_id, {
-            "status":              "draft",
-            "revision_requested_by": current_user.get("id"),
-            "revision_comment":    data.comment,
-            "updated_at":          now,
-        }))
-
     from core.supabase_client import get_supabase
     db = get_supabase()
     if eng["status"] != "in_review":
@@ -313,20 +266,6 @@ def final_approve(
         )
 
     eng = _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        if eng["status"] != "approved":
-            raise HTTPException(
-                status_code=422,
-                detail=f"Can only final-approve an approved engagement. Current: {eng['status']}",
-            )
-        return api_response(True, _update_mock_engagement(engagement_id, {
-            "status":           "locked",
-            "final_approved_by": current_user.get("id"),
-            "final_approved_at":now,
-            "locked_at":        now,
-            "updated_at":       now,
-        }))
 
     from core.supabase_client import get_supabase
     db = get_supabase()
@@ -430,22 +369,11 @@ def reopen(
             detail=f"Only a locked engagement can be reopened. Current: {eng['status']}",
         )
 
-    updates = {
-        "status":       "approved",
-        "locked_at":    None,
-        "reopened_at":  now,
-        "reopened_by":  current_user.get("id"),
-        "reopen_reason": reason,
-        "updated_at":   now,
-    }
-    if _USE_MOCK:
-        return api_response(True, _update_mock_engagement(engagement_id, updates))
-
     from core.supabase_client import get_supabase
     db = get_supabase()
-    # Written out again as a LITERAL rather than passing `updates`: only a
+    # Written out as a LITERAL: only a
     # literal dict has column names test_backend_columns_exist_pg.py can read
-    # and check against the real schema. The mock branch above takes the dict.
+    # and check against the real schema.
     updated = (
         db.table("year_end_engagements")
         .update({"status": "approved", "locked_at": None, "reopened_at": now,
@@ -533,20 +461,6 @@ def get_review_state(
 ):
     """The three-step timeline + full audit history the review page renders."""
     eng = _assert_engagement_scope(current_user, engagement_id)
-
-    if _USE_MOCK:
-        # Mock mode has no audit table -- synthesize one entry reflecting the
-        # engagement's current status so the frontend's history[0].to_status
-        # (its sole source for "what state is this in") stays correct.
-        history = []
-        if eng["status"] != "draft":
-            history = [{
-                "id": engagement_id, "engagement_id": engagement_id,
-                "action": "current_status", "performed_by": "—",
-                "performed_at": eng.get("updated_at"), "comment": None,
-                "from_status": None, "to_status": eng["status"],
-            }]
-        return api_response(True, {"steps": _build_steps(eng, {}), "history": history})
 
     from core.supabase_client import get_supabase
     db = get_supabase()

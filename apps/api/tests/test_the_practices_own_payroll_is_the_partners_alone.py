@@ -232,6 +232,10 @@ def test_the_route_scan_tells_a_list_from_a_door():
 
 import services.payroll_report_service as prs  # noqa: E402
 
+ITS_MEMBERS = {FIRM: ["u-m"]}
+ITS_CLIENTS = {FIRM: [A_CLIENT]}
+
+
 B_CLIENT = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
 
 

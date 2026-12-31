@@ -25,10 +25,8 @@ arrangement).
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Any, Optional
-from uuid import uuid4
 
 from domain.income_tax import foreign_assets as fa
 from domain.income_tax import foreign_tax_credit as ftc
@@ -42,9 +40,6 @@ from core import db_provider
 from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.income_tax_worksheets")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-_MOCK_ROWS: dict[tuple, dict] = {}
 
 KINDS: tuple[str, ...] = tuple(PAYLOADS)
 
@@ -146,9 +141,6 @@ def save(*, firm_id: str, client_id: str, fy: str, kind: str, payload: dict,
 # ── I/O, both backends ──────────────────────────────────────────────────────
 
 def _find(firm_id: str, client_id: str, fy: str, kind: str) -> Optional[dict]:
-    if _USE_MOCK:
-        row = _MOCK_ROWS.get((firm_id, client_id, fy, kind))
-        return dict(row) if row else None
     res = (_supabase().table("income_tax_worksheets").select("*")
            .eq("firm_id", firm_id).eq("client_id", client_id)
            .eq("financial_year", fy).eq("worksheet_kind", kind)
@@ -164,18 +156,6 @@ def saved_payload(*, firm_id: str, client_id: str, fy: str, kind: str) -> Option
 
 def _upsert(*, firm_id: str, client_id: str, fy: str, kind: str,
             payload: dict, user_id: str) -> dict:
-    if _USE_MOCK:
-        prior = _MOCK_ROWS.get((firm_id, client_id, fy, kind)) or {}
-        saved = {
-            "id": prior.get("id") or str(uuid4()),
-            "firm_id": firm_id, "client_id": client_id,
-            "financial_year": fy, "worksheet_kind": kind,
-            "payload_json": payload, "updated_by": user_id,
-            "created_at": prior.get("created_at") or _now(),
-            "updated_at": _now(),
-        }
-        _MOCK_ROWS[(firm_id, client_id, fy, kind)] = saved
-        return dict(saved)
     res = (privileged_for(_supabase()).table("income_tax_worksheets")
            .upsert({
                "firm_id": firm_id,
@@ -190,6 +170,3 @@ def _upsert(*, firm_id: str, client_id: str, fy: str, kind: str,
     return (res.data or [{}])[0]
 
 
-def _reset_mock_state() -> None:
-    """Tests only."""
-    _MOCK_ROWS.clear()

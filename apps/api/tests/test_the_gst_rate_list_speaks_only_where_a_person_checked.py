@@ -46,8 +46,6 @@ def world(monkeypatch):
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: db)
     monkeypatch.setattr(platform, "get_service_supabase", lambda: db)
-    for module in (hsn, library, catalogue):
-        monkeypatch.setattr(module, "_USE_MOCK", False)
     monkeypatch.setattr(catalogue, "assert_client_access", lambda user, client: None)
     yield db
     svc.forget()

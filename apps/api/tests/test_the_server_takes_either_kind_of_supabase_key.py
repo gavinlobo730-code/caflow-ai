@@ -78,7 +78,7 @@ def _use_every_service(client) -> None:
 @pytest.mark.parametrize("key, bearer", [(OLD_SERVER, f"Bearer {OLD_SERVER}"), (SECRET, None)])
 def test_the_servers_own_client(server, monkeypatch, key, bearer):
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", key)
-    client = sc.get_service_supabase()
+    client = sc._service_client()
     _use_every_service(client)
     client.auth.admin._request("GET", "admin/users/u1/factors", xform=lambda r: r)
     assert [p.split("?")[0] for p, _ in server] == ["/rest/v1/firms", "/rest/v1/rpc/anything", "/storage/v1/bucket", "/auth/v1/admin/users/u1/factors"]
@@ -108,7 +108,7 @@ def test_a_public_key_in_the_servers_setting_is_refused_and_not_run_on(server, m
     """Row security answers a public key with nothing, and nothing would have been shown as if it were the books."""
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", key)
     with pytest.raises(RuntimeError, match="holds the PUBLIC key"):
-        sc.get_service_supabase()
+        sc._service_client()
     assert server == []
 
 

@@ -25,9 +25,9 @@ from fastapi import HTTPException
 
 import routers.portal as portal_router
 import routers.portal_access as portal_access_router
-import domain.portal_service as portal_svc
 import services.portal_access_service as portal_access_svc
 from tests._route_answer import answer
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -56,10 +56,10 @@ def deny(monkeypatch):
     return seen
 
 
-@pytest.fixture(autouse=True)
-def _clear_mock_stores():
-    portal_svc.reset_mock_stores()
-    portal_access_svc.reset_mock_stores()
+def _ask_for(firm_id: str, client_id: str, title: str) -> dict:
+    """A document request on the table, as the route leaves one."""
+    return stores.CURRENT.seed("document_requests", {"firm_id": firm_id, "client_id": client_id, "title": title, "status": "pending", "is_urgent": False,
+                                                     "created_at": "2026-10-01T00:00:00+00:00"})
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -84,7 +84,7 @@ def test_creating_a_document_request_for_a_hidden_client_is_refused(deny):
             current_user=MANAGER_USER,
         )
     assert exc.value.status_code == 404
-    assert portal_svc.list_document_requests(FIRM, THEIRS) == []
+    assert stores.CURRENT.rows("document_requests") == []
 
 
 def test_creating_a_document_request_for_an_own_client_is_allowed(deny):
@@ -100,15 +100,15 @@ def test_creating_a_document_request_for_an_own_client_is_allowed(deny):
 # ══════════════════════════════════════════════════════════════════════════
 
 def test_completing_a_hidden_clients_document_request_is_refused(deny):
-    req = portal_svc.create_document_request(FIRM, THEIRS, "Upload PAN")
+    req = _ask_for(FIRM, THEIRS, "Upload PAN")
     resp = answer(portal_router.complete_document_request, req["id"], current_user=MANAGER_USER)
     assert resp["success"] is False and resp["status_code"] == 404
     assert resp["error"] == "Document request not found"
-    assert portal_svc.list_document_requests(FIRM, THEIRS)[0]["status"] == "pending"
+    assert stores.CURRENT.rows("document_requests")[0]["status"] == "pending"
 
 
 def test_completing_an_own_clients_document_request_is_allowed(deny):
-    req = portal_svc.create_document_request(FIRM, MINE, "Upload PAN")
+    req = _ask_for(FIRM, MINE, "Upload PAN")
     resp = portal_router.complete_document_request(req["id"], current_user=MANAGER_USER)
     assert resp["success"] is True
     assert resp["data"]["status"] == "fulfilled"
@@ -116,7 +116,7 @@ def test_completing_an_own_clients_document_request_is_allowed(deny):
 
 def test_completing_a_missing_document_request_matches_the_hidden_message(deny):
     resp_missing = answer(portal_router.complete_document_request, "does-not-exist", current_user=MANAGER_USER)
-    req = portal_svc.create_document_request(FIRM, THEIRS, "Upload PAN")
+    req = _ask_for(FIRM, THEIRS, "Upload PAN")
     resp_hidden = answer(portal_router.complete_document_request, req["id"], current_user=MANAGER_USER)
     assert resp_missing["success"] is False and resp_missing["status_code"] == 404 and resp_hidden["success"] is False
     assert resp_missing["error"] == resp_hidden["error"] == "Document request not found"
@@ -144,7 +144,7 @@ def test_sending_a_message_for_a_hidden_client_is_refused(deny):
             current_user=MANAGER_USER,
         )
     assert exc.value.status_code == 404
-    assert portal_svc.list_messages(FIRM, THEIRS) == []
+    assert stores.CURRENT.rows("portal_messages") == []
 
 
 def test_sending_a_message_for_an_own_client_is_allowed(deny):

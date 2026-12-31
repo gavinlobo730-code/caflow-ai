@@ -25,8 +25,6 @@ from datetime import date
 import pytest
 
 from domain.ai import statutory_brief
-from domain.ai_copilot_service import AICopilotService
-from domain.compliance_engine import tds_return_due_dates_for_fy
 from domain.income_tax.capital_gains_engine import compute_capital_gains
 from domain.payroll import annexure2, exceptions, form24q, identity
 from domain.tds import section_rates, vocabulary
@@ -95,16 +93,6 @@ def test_the_ai_is_told_the_collection_rates_moved_and_which_table_a_partner_is_
     assert "did NOT change with" not in block
     assert "s.85 of the Finance Act 2026" in block and "scrap" in block and "collects 2%" in block
     assert "s.194T -> s.393(3)" in block and "remuneration s.393(3)" in block
-
-
-def test_the_copilots_stand_in_answer_gives_the_engines_dates_and_the_rules_certificate_days():
-    r62 = _flat("income-tax/income-tax-rules-1962-part-*.txt")
-    assert "Within fifteen days from the due date for furnishing the statement of tax deducted at source under rule 31A" in r62
-    said = AICopilotService()._mock_response("when is the TDS return due?")
-    for row in tds_return_due_dates_for_fy(2027):
-        assert f"{row['due_date'].day} {row['due_date']:%B}" in said, row
-    assert "31st of the month" not in said
-    assert "Form 16 (130), once a year, by 15 June" in said and "within 15 days of the return's due date" in said
 
 
 # ── notes, narrations and refusals ───────────────────────────────────────────

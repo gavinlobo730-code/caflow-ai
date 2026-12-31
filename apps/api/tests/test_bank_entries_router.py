@@ -28,6 +28,10 @@ import services.bank_entry_service as bes
 from tests.test_bank_entry_service import _db, _rule, _line, _row, _Poster, CHARGES, RENT
 from tests.test_bank_matching import FIRM, CLIENT
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+ITS_MEMBERS = {"firm-1": ["executive-1", "Executive-1", "manager-1"]}
+
+
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 client = TestClient(app)
 

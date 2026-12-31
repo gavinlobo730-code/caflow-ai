@@ -20,6 +20,7 @@ import io
 import pytest
 from fastapi import HTTPException, UploadFile
 from fastapi.testclient import TestClient
+from tests import stores
 
 import routers.it_notice_attachments as na
 import routers.shared_reports as sr
@@ -119,8 +120,7 @@ def reports(monkeypatch):
     ])
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: type("S", (), {"table": db.table, "storage": db.storage})())
-    monkeypatch.setattr(sc, "get_service_supabase", lambda: type("S", (), {"storage": db.service_storage})())
-    monkeypatch.setattr(sr, "_USE_MOCK", False)
+    monkeypatch.setattr(sc, "get_service_supabase", lambda: type("S", (), {"table": stores.beside(db).table, "storage": db.service_storage})())
     monkeypatch.setattr(sr, "can_access_client", lambda user, client: client != "unassigned")
     return db
 
@@ -172,14 +172,13 @@ def notices(monkeypatch):
         {**NOTICE, "id": "gst", "notice_type": "gst_scrutiny"},          # a notice, and not an income-tax one (POST-B-123)
         {**NOTICE, "id": "n4", "notice_storage_path": f"{FIRM}/{CLIENT}/notices/n4/old.pdf"},
     ])
-    monkeypatch.setattr(na, "_USE_MOCK", False)
     monkeypatch.setattr(na, "_db", lambda: db)
     # The REAL door runs (`core/storage_door`, POST-A-339) over the server's client, whose bucket is the one recorder below. The
     # caller's own Storage client is not reachable any more: `service_storage` is a second name for the same recorder, so the
     # clean-up tests still read "the server removed it".
     import core.supabase_client as sc
     db.service_storage = db.storage
-    monkeypatch.setattr(sc, "get_service_supabase", lambda: type("S", (), {"storage": db.storage})())
+    monkeypatch.setattr(sc, "get_service_supabase", lambda: type("S", (), {"table": stores.beside(db).table, "storage": db.storage})())
     monkeypatch.setattr(na, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(na, "can_access_client", lambda user, client: client != "unassigned")
     events: list = []

@@ -19,6 +19,7 @@ from fastapi import HTTPException
 
 import routers.year_end as ye
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import stores
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -52,7 +53,7 @@ def deny(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_mock_store():
-    ye._MOCK_ENGAGEMENTS.clear()
+    stores.YEAR_END_ENGAGEMENTS.clear()
 
 
 def _seed(engagement_id, client_id, firm_id=FIRM, **extra):
@@ -60,7 +61,7 @@ def _seed(engagement_id, client_id, firm_id=FIRM, **extra):
         "id": engagement_id, "firm_id": firm_id, "client_id": client_id,
         "financial_year": "2024-25", "status": "draft", **extra,
     }
-    ye._MOCK_ENGAGEMENTS[engagement_id] = row
+    stores.YEAR_END_ENGAGEMENTS[engagement_id] = row
     return row
 
 

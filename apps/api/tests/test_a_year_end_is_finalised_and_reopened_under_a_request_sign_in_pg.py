@@ -129,9 +129,6 @@ def world(pg_template, monkeypatch):
 
         monkeypatch.setattr(core.supabase_client, "get_supabase", lambda *a, **k: w.partner_db)
         monkeypatch.setattr(core.db_provider, "service_db_or_none", lambda: w.service_db)
-        monkeypatch.setattr(routers.year_end, "_USE_MOCK", False)
-        monkeypatch.setattr(routers.year_end_reviews, "_USE_MOCK", False)
-        monkeypatch.setattr(core.authz, "_USE_MOCK", False)
         monkeypatch.setattr(core.authz, "_client_belongs_to_firm", lambda client_id, firm_id: True)
         monkeypatch.setattr(services.year_lock_service, "log_event", lambda *a, **k: w.audit.append((a, k)))
         monkeypatch.setattr(routers.year_end_reviews, "log_event", lambda *a, **k: None)

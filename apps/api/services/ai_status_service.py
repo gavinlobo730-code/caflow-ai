@@ -116,14 +116,11 @@ def status(db: Any, firm_id: str) -> dict:
         configured = probe.configured(p)
         history: Optional[dict] = None
         history_unread: Optional[str] = None
-        if db is None:
-            history_unread = "This server has no database, so no usage history is kept."
-        else:
-            try:
-                history = _firm_history(db, firm_id, p)
-            except Exception:                                    # noqa: BLE001
-                _logger.warning("ai status: could not read the usage history", exc_info=True)
-                history_unread = "The usage history could not be read just now."
+        try:
+            history = _firm_history(db, firm_id, p)
+        except Exception:                                    # noqa: BLE001
+            _logger.warning("ai status: could not read the usage history", exc_info=True)
+            history_unread = "The usage history could not be read just now."
         word = gateway.provider_status(p, configured)
         providers.append({
             "provider": p,

@@ -73,7 +73,6 @@ def world(monkeypatch):
         fake.seed("chart_of_accounts", {"firm_id": FIRM, "client_id": CLIENT, "system_account_key": key, "account_name": name,
                                         "is_active": True})
     import core.supabase_client as sc_client
-    monkeypatch.setattr(sc, "_USE_MOCK", False)
     monkeypatch.setattr(sc_client, "get_supabase", lambda: fake)
     monkeypatch.setattr(sc, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(sc, "_assert_service_scope", lambda *a, **k: None)

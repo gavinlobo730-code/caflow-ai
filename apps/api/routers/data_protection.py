@@ -49,9 +49,6 @@ RequestStatus = Literal["open", "answered", "refused", "withdrawn"]
 BreachStatus = Literal["open", "closed"]
 MAX_PAGE = 200
 
-#: Mock mode's rows (no database), keyed by table: the service's own dict, so a portal's request and the staff screen share it.
-_MOCK: dict[str, list[dict]] = data_rights_service.MOCK
-
 NOT_FOUND_REQUEST = "That request is not in this firm's register."
 NOT_FOUND_BREACH = "That breach is not in this firm's register."
 
@@ -147,11 +144,7 @@ def _jsonable(row: dict) -> dict:
 # ── reading and writing ─────────────────────────────────────────────────────────────────────────────────────────────
 
 def _window(table: str, firm_id: str, *, status: Optional[str], order: str, limit: int, offset: int) -> tuple[list[dict], int]:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        rows = [r for r in _MOCK[table] if r["firm_id"] == firm_id and (status is None or r["status"] == status)]
-        rows.sort(key=lambda r: (str(r.get(order) or ""), str(r["id"])), reverse=True)
-        return rows[offset:offset + limit], len(rows)
+    db = db_provider.service_db()
     if table == "data_principal_requests":
         q = (db.table("data_principal_requests")
              .select("id, client_id, kind, requester_name, requester_contact, about, received_on, respond_by, status, outcome, "
@@ -172,9 +165,7 @@ def _window(table: str, firm_id: str, *, status: Optional[str], order: str, limi
 
 
 def _one(table: str, firm_id: str, row_id: str) -> Optional[dict]:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return next((dict(r) for r in _MOCK[table] if r["id"] == row_id and r["firm_id"] == firm_id), None)
+    db = db_provider.service_db()
     if table == "data_principal_requests":
         rows = (db.table("data_principal_requests")
                 .select("id, client_id, kind, requester_name, requester_contact, received_on, respond_by, status, outcome, closed_on")
@@ -189,10 +180,7 @@ def _one(table: str, firm_id: str, row_id: str) -> Optional[dict]:
 def _insert(table: str, row: dict) -> dict:
     if table == "data_principal_requests":
         return data_rights_service.insert_request(row)
-    db = db_provider.service_db_or_none()
-    if db is None:
-        _MOCK[table].append(dict(row))
-        return dict(row)
+    db = db_provider.service_db()
     made = db_provider.privileged_for(db).table("personal_data_breaches").insert({
         "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "discovered_at": row["discovered_at"],
         "what_happened": row["what_happened"], "data_affected": row["data_affected"],
@@ -203,13 +191,7 @@ def _insert(table: str, row: dict) -> dict:
 
 
 def _update(table: str, firm_id: str, row_id: str, change: dict) -> dict:
-    db = db_provider.service_db_or_none()
-    if db is None:
-        for r in _MOCK[table]:
-            if r["id"] == row_id and r["firm_id"] == firm_id:
-                r.update(change)
-                return dict(r)
-        raise HTTPException(status_code=404, detail=NOT_FOUND_REQUEST if table == "data_principal_requests" else NOT_FOUND_BREACH)
+    db = db_provider.service_db()
     writer = db_provider.privileged_for(db)
     if table == "data_principal_requests":
         done = (writer.table("data_principal_requests").update(change).eq("firm_id", firm_id).eq("id", row_id).execute().data) or []

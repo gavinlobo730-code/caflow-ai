@@ -26,6 +26,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.tables).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.tables).rpc(fn, params)
 
 
 def _sale(**over):

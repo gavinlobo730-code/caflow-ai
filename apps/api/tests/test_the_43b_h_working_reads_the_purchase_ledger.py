@@ -282,7 +282,6 @@ def test_the_endpoint_is_client_scoped(monkeypatch):
     seen = {}
     monkeypatch.setattr(it, "assert_client_access",
                         lambda user, cid: seen.setdefault("cid", cid))
-    monkeypatch.setattr(it, "_db", lambda: None)
     it.msme_section_43bh(client_id=CLIENT, fy=FY, current_user=USER)
     assert seen["cid"] == CLIENT
 
@@ -334,9 +333,10 @@ def test_a_period_over_forty_five_is_STORED_and_capped_only_in_the_engine():
     their own contract does not say."""
     from services.ageing_schedule_service import classify
     from domain.income_tax.section_43b_h import limit_days
-    with pytest.raises(HTTPException) as e:      # no db configured — 503, not 422
-        classify(None, FIRM, CLIENT, "vendor", "v1", {"msmed_agreement_days": 60})
-    assert e.value.status_code == 503
+    from tests import stores
+    stores.VENDORS.hold([{"id": "v1", "firm_id": FIRM, "client_id": CLIENT, "name": "A small supplier"}])
+    classify(stores.CURRENT, FIRM, CLIENT, "vendor", "v1", {"msmed_agreement_days": 60})
+    assert stores.VENDORS[0]["msmed_agreement_days"] == 60
     assert limit_days(60)[0] == 45
 
 
@@ -389,7 +389,6 @@ def test_the_endpoint_answers_section_16_in_mock_mode_too(monkeypatch):
     backend answered — the `capital_wip` shape, where a key present on one
     path and absent on the other is a null nobody can tell from a nil."""
     monkeypatch.setattr(it, "assert_client_access", lambda *a, **k: None)
-    monkeypatch.setattr(it, "_db", lambda: None)
     out = it.msme_section_43bh(client_id=CLIENT, fy=FY, current_user=USER)
     assert "msmed_interest" in out["data"]
     # Nothing is late in mock mode, so nothing is owed: a nil, with no rate needed (POST-A-596).

@@ -27,7 +27,6 @@ PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u
 def enforced(monkeypatch):
     """Force the real (non-mock) client-ownership enforcement path. C1
     belongs to F1 (every fixture user's firm); C-OTHER belongs to F2."""
-    monkeypatch.setattr(authz, "_USE_MOCK", False)
 
     def fake_belongs(client_id, firm_id):
         if client_id == "C-OTHER":
@@ -170,7 +169,6 @@ def test_create_mca_filing_rejects_foreign_client(enforced):
 def test_create_mca_filing_accepts_own_firm(enforced, monkeypatch):
     import routers.mca_workspace as m
     # Its own company store: the point is the firm boundary, and companies another test left for C1 would make the filing name one.
-    monkeypatch.setattr(m, "_MOCK_COMPANIES", {})
     # An AOC-4 names its financial year: without one it could never close its obligation, and the door refuses it (POST-A-291).
     body = m.CreateFilingRequest(client_id="C1", form_type="AOC-4", financial_year="2025-26", due_date="2026-10-30")
     resp = m.create_filing(body, PARTNER_F1)

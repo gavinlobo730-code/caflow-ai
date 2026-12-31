@@ -26,6 +26,7 @@ FIRM, CLIENT = "firm-1", "client-1"
 class FakeDB:
     def __init__(self): self.store = {}
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
     # Deliberately NO .rpc: phase2_journal_service branches on hasattr(db,
     # "rpc") and takes the atomic post_journal_atomic path when it exists.
     # post_draft's period lock is silenced in the fixture instead — see there.
@@ -249,6 +250,7 @@ class _ReportFakeDB:
         ], "journal_entries": rows, "client_sales_invoices": [], "receipts": [],
             "receipt_allocations": [], "credit_notes": [], "purchase_bills": [], "purchase_payments": []}
     def table(self, n): return SharedDB.over(self.t).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.t).rpc(fn, params)
 
 
 def test_drafts_excluded_from_ledger_and_trial_balance(monkeypatch):

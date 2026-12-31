@@ -22,6 +22,9 @@ from domain.payroll import handoff
 from domain.payroll.professional_tax import LEVYING_STATES, MODELLED_STATES
 from models.payroll import PTRegistrationIn
 from repositories.compliance_records_repository import compliance_records_repo
+from tests import stores
+
+ITS_CLIENTS = {"f1": ["c1"]}
 
 FY = "2026-27"
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "state-professional-tax"
@@ -154,7 +157,6 @@ def test_the_states_come_from_the_registrations_and_the_staff_of_this_client_onl
             {"firm_id": "f2", "client_id": "c1", "state": "AS", "ptrc_number": "x"}],
     }
     from core import db_provider
-    monkeypatch.setattr(ob, "_USE_MOCK", False)
     monkeypatch.setattr(db_provider, "service_db", lambda: type("D", (), {"table": lambda self, t: _Rows(tables[t])})())
     assert ob.professional_tax_states_for("Payroll", "c1", "f1") == [ob.PtState("KA"), ob.PtState("MH", "annual", FY)]
     assert ob.professional_tax_states_for("GST Returns", "c1", "f1") == [], "only a payroll engagement brings them"
@@ -195,11 +197,10 @@ def test_a_client_said_to_file_yearly_after_monthly_keeps_only_the_rows_it_owes_
 
 @pytest.fixture
 def mock_mode(monkeypatch):
-    monkeypatch.setattr(pr, "_db", lambda: None)
     monkeypatch.setattr(pr, "assert_payroll_enabled", lambda *_a, **_k: None)
-    pr._MOCK_PT_REGISTRATIONS.clear()
+    stores.CLIENT_PT_REGISTRATIONS.clear()
     yield
-    pr._MOCK_PT_REGISTRATIONS.clear()
+    stores.CLIENT_PT_REGISTRATIONS.clear()
 
 
 def test_the_answer_and_its_year_are_recorded_together_and_cleared_together(mock_mode, monkeypatch):
@@ -236,7 +237,7 @@ def test_a_calendar_that_cannot_be_written_does_not_lose_the_answer(mock_mode, m
     monkeypatch.setattr(ob, "generate_due", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("down")))
     out = pr.put_pt_registration(PTRegistrationIn(client_id="c1", state="MH", return_frequency="annual", return_frequency_fy=FY), USER)
     assert out["success"] and "could not be added" in out["data"]["calendar"]
-    assert pr._MOCK_PT_REGISTRATIONS[("f1", "c1", "MH")]["return_frequency"] == "annual"
+    assert stores.CLIENT_PT_REGISTRATIONS[("f1", "c1", "MH")]["return_frequency"] == "annual"
 
 
 # ── the hand-off panel ────────────────────────────────────────────────────────

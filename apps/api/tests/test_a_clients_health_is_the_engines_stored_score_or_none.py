@@ -28,6 +28,7 @@ import domain.memory_pipeline as memory
 from domain.health.client_scores import attach
 from tests.e2e_harness import FakeDB
 from tests.health_double import CappedAtMaxRows, StoredScoresFrom
+from tests import stores
 
 FIRM = "f1"
 
@@ -66,7 +67,6 @@ def test_the_repository_reads_this_firms_rows_only(monkeypatch):
     db.seed("health_scores", {"id": "1", "firm_id": FIRM, "client_id": "a", "overall_score": 34, "is_critical": True,
                               "is_at_risk": False, "last_calculated_at": "2026-10-19T18:10:26+00:00"})
     db.seed("health_scores", {"id": "2", "firm_id": "other-firm", "client_id": "b", "overall_score": 90})
-    monkeypatch.setattr(repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(repo_module, "_get_db", lambda: db)
     rows = repo_module.health_scores_repo.find_all(firm_id=FIRM)
     assert [(r["client_id"], r["overall_score"]) for r in rows] == [("a", 34)]
@@ -77,7 +77,6 @@ def test_one_client_is_read_by_its_key(monkeypatch):
     db = FakeDB()
     for i, client in enumerate(("a", "b")):
         db.seed("health_scores", {"id": str(i), "firm_id": FIRM, "client_id": client, "overall_score": 30 + i})
-    monkeypatch.setattr(repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(repo_module, "_get_db", lambda: db)
     assert [r["client_id"] for r in repo_module.health_scores_repo.find_all(firm_id=FIRM, client_id="b")] == ["b"]
     assert [r["client_id"] for r in repo_module.health_scores_repo.find_all(firm_id=FIRM)] == ["a", "b"]
@@ -86,7 +85,6 @@ def test_one_client_is_read_by_its_key(monkeypatch):
 def test_without_a_database_nothing_is_scored(monkeypatch):
     """There is no in-memory health_scores table, and the mock clients carry no score: an empty list is the honest answer."""
     import repositories.health_scores_repository as repo_module
-    monkeypatch.setattr(repo_module, "_USE_MOCK", True)
     assert repo_module.health_scores_repo.find_all(firm_id=FIRM) == []
 
 
@@ -95,7 +93,6 @@ def test_without_a_database_nothing_is_scored(monkeypatch):
 def test_a_read_that_names_no_firm_is_refused_in_either_mode(monkeypatch, mock, no_firm):
     """A read with no firm would be a read of every firm's scores (the real client filters on `firm_id = None`, mock returned all)."""
     import repositories.health_scores_repository as repo_module
-    monkeypatch.setattr(repo_module, "_USE_MOCK", mock)
     monkeypatch.setattr(repo_module, "_get_db", lambda: pytest.fail("the database was asked"))
     with pytest.raises(ValueError):
         repo_module.health_scores_repo.find_all(firm_id=no_firm)
@@ -108,7 +105,6 @@ def test_a_firm_of_more_clients_than_one_response_holds_is_read_whole(monkeypatc
     for i in range(2350):
         db.seed("health_scores", {"id": f"{i:05d}", "firm_id": FIRM, "client_id": f"c{i}", "overall_score": 50})
     db.seed("health_scores", {"id": "99999", "firm_id": "other-firm", "client_id": "x", "overall_score": 5})
-    monkeypatch.setattr(repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(repo_module, "_get_db", lambda: CappedAtMaxRows(db))
     assert len(repo_module.health_scores_repo.find_all(firm_id=FIRM)) == 2350
 
@@ -429,12 +425,11 @@ def test_an_expiry_that_fails_is_reported_under_the_operation_it_lost(monkeypatc
 
 def test_the_summary_cache_expires_only_this_firms_summaries_of_this_kind(monkeypatch):
     import repositories.ai_copilot_repository as repo_module
-    monkeypatch.setattr(repo_module, "_USE_MOCK", True)
     rows = [{"firm_id": FIRM, "summary_type": "executive", "entity_id": "a", "is_stale": False},
             {"firm_id": FIRM, "summary_type": "executive", "entity_id": "b", "is_stale": False},
             {"firm_id": FIRM, "summary_type": "compliance", "entity_id": "a", "is_stale": False},
             {"firm_id": "other-firm", "summary_type": "executive", "entity_id": "a", "is_stale": False}]
-    monkeypatch.setattr(repo_module, "MOCK_SUMMARIES", rows)
+    stores.AI_SUMMARIES.hold(rows)
     repo_module.ai_copilot_repo.expire_summaries(FIRM, "executive")
     assert [r["is_stale"] for r in rows] == [True, True, False, False]
 
@@ -463,7 +458,6 @@ def test_the_real_cache_expiry_addresses_the_firm_and_the_kind(monkeypatch):
         def execute(self):
             seen.append(("filters", tuple(self.filters)))
 
-    monkeypatch.setattr(repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(repo_module, "_write_db", lambda: _Update())
     repo_module.ai_copilot_repo.expire_summaries(FIRM, "executive")
     assert seen == [("table", "ai_summaries"), ("update", {"is_stale": True}),
@@ -478,25 +472,22 @@ def test_the_service_caches_the_dashboard_under_the_kind_the_health_screen_expir
     assert source.count("EXECUTIVE_SUMMARY") >= 3 and '"executive", scope' not in source
 
 
-def _calculate_one(monkeypatch, expire, *, with_database=True):
+def _calculate_one(monkeypatch, expire):
     import routers.health as hl
-    monkeypatch.setattr(hl, "_MOCK_SCORES", {})
-    monkeypatch.setattr(hl, "_MOCK_HISTORY", [])
-    monkeypatch.setattr(hl, "_db", (lambda: _Database()) if with_database else (lambda: None))
+    stores.HEALTH_SCORES.hold({})
+    stores.HEALTH_SCORE_HISTORY.hold([])
+    monkeypatch.setattr(hl, "_db", lambda: _Database())
     monkeypatch.setattr(hl, "assert_client_access", lambda user, client_id: None)
     monkeypatch.setattr(hl, "_calculate_scores_db", lambda db, client_id, firm_id: {
-        "overall_score": 70, "health_grade": "Fair", "grade": "Fair", "is_at_risk": False})
-    monkeypatch.setattr(hl, "_calculate_scores_mock", lambda client_id: {
         "overall_score": 70, "health_grade": "Fair", "grade": "Fair", "is_at_risk": False})
     import repositories.ai_copilot_repository as repo_module
     monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda firm_id, kind: expire(firm_id, kind))
     return hl.calculate_score(client_id="c-a", current_user={"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"})
 
 
-@pytest.mark.parametrize("with_database", [True, False])
-def test_calculating_one_client_expires_the_dashboard(monkeypatch, with_database):
+def test_calculating_one_client_expires_the_dashboard(monkeypatch):
     asked: list = []
-    out = _calculate_one(monkeypatch, lambda firm_id, kind: asked.append((firm_id, kind)), with_database=with_database)
+    out = _calculate_one(monkeypatch, lambda firm_id, kind: asked.append((firm_id, kind)))
     assert out["success"] is True and asked == [(FIRM, "executive")]
 
 

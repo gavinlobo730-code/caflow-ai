@@ -39,7 +39,6 @@ from core import db_provider
 
 logger = logging.getLogger("caflow.health_scores_job")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 _get_db = db_provider.service_db
 
@@ -86,8 +85,6 @@ def prune_history(db, firm_id: str, keep_days: int, today=None) -> int:
 def run_health_scores_for_firm(firm_id: str) -> dict:
     """Calculate every client's health score for one firm and summarise the outcome."""
     from jobs.memory_job import is_firm_active
-    if _USE_MOCK:
-        return {"skipped": "no database"}
     if not is_firm_active(firm_id):
         return {"skipped": "firm inactive"}
 

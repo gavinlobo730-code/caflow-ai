@@ -46,7 +46,6 @@ def sent(monkeypatch):
             data = []
         return R()
 
-    monkeypatch.setattr(tta, "_USE_MOCK", False)
     monkeypatch.setattr(tta, "_get_db", lambda: _Db())
     monkeypatch.setattr(SyncQueryRequestBuilder, "execute", _no_network)
     return record

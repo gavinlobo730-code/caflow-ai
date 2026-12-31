@@ -69,7 +69,7 @@ repositories/workflow_repository.py | WorkflowRepository.list_waiting_delays | w
 repositories/workflow_repository.py | WorkflowRepository.log_action | workflow_action_logs | insert | 1 | child-by-parent | source=repositories/workflow_repository.py::_assert_owns_run chain=fd8388b28e
 routers/banking.py | _delete_blockers._rows | <dynamic> | read | 1 | from-scoped-row | source=routers/banking.py::delete_bank_account chain=d11c62ac74
 routers/bills_of_entry.py | update_bill_of_entry | call:lines_name_the_bills_own_lines | read | 1 | from-scoped-row | source=routers/bills_of_entry.py::update_bill_of_entry chain=48762407f9
-routers/credit_notes.py | create_credit_note | call:put_on | read | 1 | from-scoped-row | source=routers/credit_notes.py::create_credit_note chain=9f72ca2f46
+routers/credit_notes.py | create_credit_note | call:put_on | read | 1 | from-scoped-row | source=routers/credit_notes.py::create_credit_note chain=0c1e303265
 routers/credit_notes.py | create_credit_note_keyed | call:create_credit_note | read | 1 | from-scoped-row | source=routers/credit_notes.py::create_credit_note chain=93c7deb636
 routers/credits_held.py | take_an_application_back | call:application | read | 1 | from-scoped-row | source=services/party_refund_service.py::application chain=2f09660515
 routers/credits_held.py | take_an_application_back | call:take_back | read | 1 | from-scoped-row | source=services/party_refund_service.py::application chain=66ccdf1677
@@ -98,13 +98,9 @@ routers/portal_self.py | portal_memberships | call:list_portal_memberships | rea
 routers/proposal_public.py | _load | proposals | read | 1 | bearer-token | token=sign_token chain=175075c9e0
 routers/purchase_bills.py | _create_purchase_bill_core | purchase_bill_lines | insert | 1 | child-by-parent | source=routers/purchase_bills.py::_create_purchase_bill_core chain=d620c66893
 routers/purchase_payments.py | _allocations_for_bill | purchase_payment_allocations | read | 1 | child-by-parent | source=routers/purchase_payments.py::list_purchase_payments chain=522751cb18
-routers/purchase_payments.py | _create_purchase_payment | call:create_payment_core | read | 1 | gated-in-function | gate=assert_client_access chain=e7e7629277
-routers/purchase_payments.py | create_purchase_payment | call:_create_purchase_payment | read | 1 | gated-in-function | gate=assert_client_access chain=ab0dd2d5d6
 routers/purchase_payments.py | list_purchase_payments | call:_allocations_for_bill | read | 1 | from-scoped-row | source=routers/purchase_payments.py::list_purchase_payments chain=32d879f20e
 routers/rcm_documents.py | issue_document | call:issue | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=9f31dae681
-routers/receipts.py | _create_receipt | call:create_receipt_core | read | 1 | gated-in-function | gate=assert_client_access chain=fb38ed5334
-routers/receipts.py | create_receipt | call:_create_receipt | read | 1 | gated-in-function | gate=assert_client_access chain=531547ac41
-routers/sales_invoices.py | _invoices_totals_in_rupees | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::_create_invoice_core chain=1540c5e975
+routers/sales_invoices.py | _invoices_totals_in_rupees | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::_create_invoice_core chain=a9bc62a5a0
 routers/sales_invoices.py | _reprice_the_edited_lines | call:put_on | read | 1 | from-scoped-row | source=routers/sales_invoices.py::update_invoice chain=533ad5c20d
 routers/sales_invoices.py | _write_the_invoices_lines | client_sales_invoice_lines | insert | 1 | child-by-parent | source=routers/sales_invoices.py::_create_invoice_core chain=a8bf875e29
 routers/service_catalogue.py | bulk_create_services | clients | read | 1 | gated-in-function | gate=_assert_batch_scope chain=6bfb04569a
@@ -219,26 +215,18 @@ services/payment_service.py | process_webhook | call:_resolve_payment | read | 1
 services/payroll_report_service.py | employee_year_totals | payroll_slips | read | 1 | child-by-parent | source=services/payroll_report_service.py::employee_year_totals._runs chain=74126082b9
 services/period_lock_service.py | reason_from_tables | filings | read | 1 | gated-by-route | route=routers/debit_notes.py::create_debit_note_keyed via=create_debit_note chain=0ba6d36b11
 services/person_answer_service.py | <module> | payroll_slips | read | 1 | child-by-parent | source=services/person_answer_service.py::<module> chain=29039159b9
-services/phase2_journal_service.py | Phase2JournalService._create_journal | journal_lines | insert | 1 | child-by-parent | source=services/phase2_journal_service.py::Phase2JournalService._create_journal chain=5a6ac83b7b
-services/phase2_journal_service.py | Phase2JournalService._currency_kwargs | clients | read | 1 | helper-of-allowlisted-call | chain=642feb22c7
 services/phase2_journal_service.py | Phase2JournalService._payroll_by_centre | payroll_slips | read | 1 | child-by-parent | source=routers/payroll.py::_run_client_id chain=c7d372eea5
 services/phase2_journal_service.py | Phase2JournalService._payroll_employer_contribution | payroll_slips | read | 1 | child-by-parent | source=routers/payroll.py::_run_client_id chain=2d3be4f370
 services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_by_centre | read | 1 | from-scoped-row | source=routers/payroll.py::_run_client_id chain=3d0c116e9f
 services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_employer_contribution | read | 1 | from-scoped-row | source=routers/payroll.py::_run_client_id chain=34b87f8b40
-services/phase2_journal_service.py | Phase2JournalService.journal_for_purchase_payment | call:_currency_kwargs | read | 1 | helper-of-allowlisted-call | chain=20c9769976
-services/phase2_journal_service.py | Phase2JournalService.journal_for_receipt | call:_currency_kwargs | read | 1 | helper-of-allowlisted-call | chain=c3ab704eba
 services/portal_access_service.py | _bind | client_portal_users | update | 1 | helper-of-allowlisted-call | chain=c02e1e9400
 services/portal_access_service.py | _find_all_active_by_auth | client_portal_users | read | 1 | helper-of-allowlisted-call | chain=fcff8b79ef
 services/portal_access_service.py | _find_by_invite_token | client_portal_users | read | 1 | bearer-token | token=invite_token chain=f899e520df
 services/portal_access_service.py | accept_portal_invite | call:_bind | update | 1 | bearer-token | token=invite_token chain=83c30bd24b
 services/portal_access_service.py | list_portal_memberships | call:_find_all_active_by_auth | read | 1 | principal-lookup | chain=8810e42703
-services/purchase_payment_service.py | create_payment_core | call:journal_for_purchase_payment | read | 1 | gated-by-route | route=routers/purchase_payments.py::create_purchase_payment via=_create_purchase_payment chain=92785ebd21
 services/rcm_document_service.py | _bill_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/rcm_document_service.py::_bill_or_none chain=402389b4b6
 services/rcm_document_service.py | issue | call:preview_self_invoice | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=66249d9d13
 services/rcm_document_service.py | preview_self_invoice | call:_bill_lines | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=cd11655fc9
-services/receipt_service.py | _receipt_in_mock_mode | call:journal_for_receipt | read | 1 | helper-of-allowlisted-call | chain=06c10cbd29
-services/receipt_service.py | create_receipt_core | call:_receipt_in_mock_mode | read | 1 | helper-of-allowlisted-call | chain=614d58a9f9
-services/receipt_service.py | create_receipt_core | receipt_allocations | insert | 1 | child-by-parent | source=services/receipt_service.py::create_receipt_core chain=d6c13df44c
 services/recurring_invoice_service.py | create_template | recurring_invoice_template_lines | insert | 1 | child-by-parent | source=services/named_row_ownership.py::customer_is_the_clients chain=afb3a32989
 services/recurring_invoice_service.py | update_template | recurring_invoice_template_lines | insert | 1 | child-by-parent | source=services/recurring_invoice_service.py::update_template chain=4a5ea0df32
 services/recurring_journal_service.py | _insert_lines | recurring_journal_template_lines | insert | 1 | child-by-parent | source=services/recurring_journal_service.py::get_template chain=7969bf86a2

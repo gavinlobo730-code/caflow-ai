@@ -29,6 +29,11 @@ from services.bank_entry_service import bank_entry_service as svc
 from tests.test_bank_entry_service import CHARGES, RENT, _db, _line, _Poster, _row, _rule
 from tests.test_bank_matching import CLIENT, FIRM
 
+ITS_CLIENTS = {"firm-1": ["client-1"]}
+ITS_MEMBERS = {"firm-1": ["manager-1", "executive-1", "mgr-1"]}
+
+
+
 client = TestClient(app)
 LOAN = "acc-loan"
 ANSWER_NEEDED = {"rate": None, "interstate": False}     # a person's bulk pass that carries no answer

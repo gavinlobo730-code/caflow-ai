@@ -11,7 +11,6 @@ Guardrail G1: every endpoint here is Partner-only (see the "practice" RBAC
 resource). The internal client is excluded from all client-population surfaces
 by Guardrail G2 (clients_external + repository/router exclusions).
 """
-import os
 import logging
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
@@ -26,7 +25,6 @@ from core.observability import capture_soft_failure
 
 router = APIRouter(prefix="/api/practice", tags=["practice"])
 _logger = logging.getLogger("caflow.practice")
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 
 _db = db_provider.request_db
@@ -50,7 +48,7 @@ def get_practice(current_user: dict = Depends(rbac("practice", "read"))):
     # nothing is provisioned — an absent key and a null key read the same to a
     # screen and are different bugs.
     identity: Optional[dict] = None
-    if not _USE_MOCK and firm_id:
+    if firm_id:
         firm = _db().table("firms").select("pan").eq("id", firm_id).maybe_single().execute().data
         firm_has_pan = bool(firm and firm.get("pan"))
         if internal_client_id:
@@ -79,9 +77,6 @@ def provision_practice(current_user: dict = Depends(rbac("practice", "write"))):
     provisioning existed (Part A1). Returns the internal client id and an
     actionable message when it could not be provisioned."""
     firm_id = current_user.get("firm_id")
-    if _USE_MOCK:
-        return api_response(True, {"internal_client_id": None, "provisioned": False,
-                                   "message": "Provisioning is a no-op in mock mode."})
     # `gstin`, or gstin_of answers None — the same trap a narrow projection
     # sets for `is_opening` (see domain/accounting/opening_documents).
     # domain/firm/identity.COLUMNS is the list; it is spelled out here rather
@@ -124,9 +119,6 @@ def update_practice_identity(
     internal_client_id = get_internal_client_id(firm_id)
     if not internal_client_id:
         raise HTTPException(status_code=409, detail="No practice client provisioned yet. Provision it first.")
-    if _USE_MOCK:
-        return api_response(True, {"internal_client_id": internal_client_id, "updated": False,
-                                   "message": "Identity update is a no-op in mock mode."})
 
     update: dict = {}
     if body.pan is not None:

@@ -19,13 +19,9 @@ from domain.pan import is_pan
 from domain.tds import no_deduction_declaration as rules
 from domain.tds.nothing_deducted import Declared
 
-MOCK: dict[str, dict] = {}
-
-
-
 def _db():
-    db = db_provider.service_db_or_none()
-    return db_provider.privileged_for(db) if db is not None else None
+    db = db_provider.service_db()
+    return db_provider.privileged_for(db)
 
 
 def _refuse(sentence: str, status: int = 422) -> NoReturn:
@@ -103,21 +99,14 @@ def _check_fields(fields: dict) -> None:
 def _check_vendor(db, firm_id: str, client_id: str, vendor_id: Optional[str]) -> None:
     if not vendor_id:
         return
-    if db is None:
-        from routers.vendors import MOCK_VENDORS
-        ok = any(v.get("id") == vendor_id and v.get("client_id") == client_id and v.get("firm_id") == firm_id for v in MOCK_VENDORS)
-    else:
-        ok = bool((db.table("vendors").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
-                   .eq("id", vendor_id).limit(1).execute().data))
+    ok = bool((db.table("vendors").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+               .eq("id", vendor_id).limit(1).execute().data))
     if not ok:
         _refuse("That supplier is not one of this client's.")
 
 
 def _payer_tan(db, firm_id: str, client_id: str) -> tuple[Optional[str], bool]:
     """(the client's own TAN, or None, and whether the read failed). A failed read is not "no TAN recorded"."""
-    if db is None:
-        from services.mock_statutory_identity import MOCK_IDENTITY
-        return (MOCK_IDENTITY.get((firm_id, client_id), {}).get("tan") or None), False
     try:
         rows = (db.table("client_statutory_identity").select("tan").eq("firm_id", firm_id).eq("client_id", client_id)
                 .limit(1).execute().data) or []
@@ -137,20 +126,16 @@ def _check_number(db, firm_id: str, client_id: str, fy: str, number: str, curren
         problem = rules.number_problem(number, fy, _payer_tan(db, firm_id, client_id)[0])
         if problem:
             _refuse(problem)
-    if db is None:
-        clash = any(r["firm_id"] == firm_id and r["client_id"] == client_id and r["financial_year"] == fy
-                    and (r.get("identification_number") or "") == number and r["id"] != current_id for r in MOCK.values())
-    else:
-        rows = (db.table("no_deduction_declarations").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
-                .eq("financial_year", fy).eq("identification_number", number).limit(2).execute().data) or []
-        clash = any(r["id"] != current_id for r in rows)
+    rows = (db.table("no_deduction_declarations").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("financial_year", fy).eq("identification_number", number).limit(2).execute().data) or []
+    clash = any(r["id"] != current_id for r in rows)
     if clash:
         _refuse(f"Number {number} is already on another declaration of this client's tax year {fy}; each declaration has its "
                 "own (rule 29C(3); rule 211(3)).", status=409)
 
 
 def _check_return(db, firm_id: str, client_id: str, return_id: Optional[str]) -> None:
-    if not return_id or db is None:
+    if not return_id:
         return
     rows = (db.table("tds_returns").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("id", return_id).limit(1).execute().data) or []
@@ -200,9 +185,6 @@ def record(firm_id: str, client_id: str, actor_internal_id: Optional[str], field
     row = {"id": str(uuid.uuid4()), **_row(firm_id, client_id, fields), "created_by": actor_internal_id,
            "created_at": ist_now().isoformat(), "updated_at": ist_now().isoformat(), "withdrawn_at": None}
     db = _db()
-    if db is None:
-        MOCK[row["id"]] = row
-        return _shown(None, dict(row))
     made = (db.table("no_deduction_declarations").insert({
         "id": row["id"], "firm_id": row["firm_id"], "client_id": row["client_id"], "vendor_id": row["vendor_id"],
         "declarant_name": row["declarant_name"], "declarant_pan": row["declarant_pan"], "form": row["form"],
@@ -219,18 +201,14 @@ def record(firm_id: str, client_id: str, actor_internal_id: Optional[str], field
 
 def _get(firm_id: str, client_id: str, declaration_id: str) -> dict:
     db = _db()
-    if db is None:
-        row = MOCK.get(declaration_id)
-        found = row if row and row["firm_id"] == firm_id and row["client_id"] == client_id else None
-    else:
-        rows = (db.table("no_deduction_declarations")
-                .select("id, firm_id, client_id, vendor_id, declarant_name, declarant_pan, form, financial_year, received_on, "
-                        "manner, identification_number, income_nature, declared_amount_paise, aggregate_income_paise, "
-                        "estimated_total_income_paise, "
-                        "aged_sixty_or_more, exemption_regime, copy_delivered_on, tds_return_id, note, created_by, created_at, "
-                        "updated_at, withdrawn_at")
-                .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", declaration_id).limit(1).execute().data) or []
-        found = rows[0] if rows else None
+    rows = (db.table("no_deduction_declarations")
+            .select("id, firm_id, client_id, vendor_id, declarant_name, declarant_pan, form, financial_year, received_on, "
+                    "manner, identification_number, income_nature, declared_amount_paise, aggregate_income_paise, "
+                    "estimated_total_income_paise, "
+                    "aged_sixty_or_more, exemption_regime, copy_delivered_on, tds_return_id, note, created_by, created_at, "
+                    "updated_at, withdrawn_at")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", declaration_id).limit(1).execute().data) or []
+    found = rows[0] if rows else None
     if not found:
         _refuse("That declaration was not found.", status=404)
     return found
@@ -243,9 +221,6 @@ def correct(firm_id: str, client_id: str, declaration_id: str, fields: dict) -> 
     _check(firm_id, client_id, fields, current_id=declaration_id, recorded_number=current.get("identification_number"))
     row = _row(firm_id, client_id, fields)
     db = _db()
-    if db is None:
-        MOCK[declaration_id] = {**current, **row, "updated_at": ist_now().isoformat()}
-        return _shown(None, dict(MOCK[declaration_id]))
     made = (db.table("no_deduction_declarations").update({
         "vendor_id": row["vendor_id"], "declarant_name": row["declarant_name"], "declarant_pan": row["declarant_pan"],
         "form": row["form"], "financial_year": row["financial_year"], "received_on": row["received_on"], "manner": row["manner"],
@@ -265,9 +240,6 @@ def withdraw(firm_id: str, client_id: str, declaration_id: str) -> dict:
         return _shown(_db(), current)
     now = ist_now().isoformat()
     db = _db()
-    if db is None:
-        MOCK[declaration_id] = {**current, "withdrawn_at": now, "updated_at": now}
-        return _shown(None, dict(MOCK[declaration_id]))
     made = (db.table("no_deduction_declarations").update({"withdrawn_at": now, "updated_at": now})
             .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", declaration_id).execute().data) or [current]
     return _shown(db, made[0])
@@ -276,17 +248,14 @@ def withdraw(firm_id: str, client_id: str, declaration_id: str) -> dict:
 def _of_the_year(db, firm_id: str, client_id: str, fy: str) -> list[dict]:
     """The client's declarations for one tax year, received order. A register is small (a payer's depositors for a year), so it is read whole,
     a page at a time by the shared pager, and never cut short silently."""
-    if db is None:
-        rows = [dict(r) for r in MOCK.values() if r["firm_id"] == firm_id and r["client_id"] == client_id and r["financial_year"] == fy]
-    else:
-        from core.db_paging import fetch_all
-        rows = fetch_all(lambda: (db.table("no_deduction_declarations")
-                                  .select("id, firm_id, client_id, vendor_id, declarant_name, declarant_pan, form, financial_year, "
-                                          "received_on, manner, identification_number, income_nature, declared_amount_paise, "
-                                          "aggregate_income_paise, estimated_total_income_paise, aged_sixty_or_more, exemption_regime, "
-                                          "copy_delivered_on, tds_return_id, note, created_by, created_at, updated_at, withdrawn_at")
-                                  .eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", fy)),
-                         label="no_deduction_declarations")
+    from core.db_paging import fetch_all
+    rows = fetch_all(lambda: (db.table("no_deduction_declarations")
+                              .select("id, firm_id, client_id, vendor_id, declarant_name, declarant_pan, form, financial_year, "
+                                      "received_on, manner, identification_number, income_nature, declared_amount_paise, "
+                                      "aggregate_income_paise, estimated_total_income_paise, aged_sixty_or_more, exemption_regime, "
+                                      "copy_delivered_on, tds_return_id, note, created_by, created_at, updated_at, withdrawn_at")
+                              .eq("firm_id", firm_id).eq("client_id", client_id).eq("financial_year", fy)),
+                     label="no_deduction_declarations")
     return sorted(rows, key=lambda r: (str(r["received_on"]), r["id"]))
 
 

@@ -62,7 +62,6 @@ def rows(monkeypatch):
             assert name == "client_instructions"
             return _Query(table)
 
-    monkeypatch.setattr(kb, "_USE_MOCK", False)
     monkeypatch.setattr(kb, "_db", lambda: _Db())
     monkeypatch.setattr(kb, "_assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(kb, "_emit_instruction_event", lambda *a, **k: None)

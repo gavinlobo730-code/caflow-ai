@@ -14,6 +14,7 @@ from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM, CLIENT, OTHER = "firm-1", "client-1", "client-2"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 
 
 class _Resp:
@@ -23,6 +24,7 @@ class _Resp:
 class FakeDB:
     def __init__(self): self.store = {}
     def table(self, n): return SharedDB.over(self.store).table(n)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _db(*, opening=100000, opening_date="2026-04-01", client_id=CLIENT):
@@ -332,12 +334,10 @@ def _call(br, **kw):
 
 
 def test_the_endpoint_returns_the_standard_envelope(monkeypatch):
-    import core.authz as authz
     import routers.banking as br
     db = _db()
     _txn(db, "a", "2026-04-01", credit=10000)
     monkeypatch.setattr(br, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     res = _call(br, bank_account_id="ba-1", client_id=CLIENT)
     assert res["success"] is True and res["error"] is None
     assert res["data"]["lines"][0]["balance_paise"] == 110000
@@ -345,13 +345,11 @@ def test_the_endpoint_returns_the_standard_envelope(monkeypatch):
 
 def test_the_endpoint_is_read_only(monkeypatch):
     """A register must not mutate anything — it is a view over the statement."""
-    import core.authz as authz
     import routers.banking as br
     db = _db()
     _txn(db, "a", "2026-04-01", credit=10000)
     before = [dict(r) for r in db.store["bank_transactions"]]
     monkeypatch.setattr(br, "_db", lambda: db)
-    monkeypatch.setattr(authz, "_USE_MOCK", True)
     _call(br, bank_account_id="ba-1")
     assert db.store["bank_transactions"] == before
 

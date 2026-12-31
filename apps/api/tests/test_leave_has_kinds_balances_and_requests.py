@@ -16,6 +16,7 @@ from services import leave_service as S
 from tests.e2e_harness import FakeDB
 
 FIRM, CLIENT = "F1", "C1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@f1.test"}
 TODAY = date(2026, 12, 7)
 SUNDAY = {6}

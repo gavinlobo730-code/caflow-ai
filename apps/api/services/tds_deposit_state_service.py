@@ -72,7 +72,7 @@ def read(db, firm_id: str, client_id: str, *, position: Optional[tuple[int, int]
 
 
 def assemble(client_id: str, deductions: list, challans: list, position: Optional[tuple[int, int]]) -> dict:
-    """The answer, from rows already read (also what mock mode serves). `position` None is a position that was not read."""
+    """The answer, from rows already read. `position` None is a position that was not read."""
     judgement = deposit_state.judge(deductions, challans, due_date_of=_due_date_of, today=ist_today())
     states = judgement.states
     rows = {}

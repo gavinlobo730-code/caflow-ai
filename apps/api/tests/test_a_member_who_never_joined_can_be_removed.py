@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 import routers.identity as idmod
 from core.auth import get_current_user
 from routers.identity import router as identity_router
+from tests import stores
 
 PARTNER = {"id": "p", "firm_id": "F1", "role": "Partner", "email": "p@f", "auth_user_id": "auth-p"}
 MANAGER = {"id": "m", "firm_id": "F1", "role": "Manager", "email": "m@f", "auth_user_id": "auth-m"}
@@ -109,19 +110,16 @@ def test_another_firms_member_is_not_found_and_only_a_partner_may_remove(store):
 
 
 def test_the_real_store_deletes_only_a_never_joined_row_of_the_firm(monkeypatch):
-    # Mock mode: the repository's own condition, not the fake's.
+    # The repository's own condition, not the fake's.
     import repositories.user_repository as ur
-    monkeypatch.setattr(ur, "_USE_MOCK", True)
     rows = [
         {"id": "a", "firm_id": "F1", "auth_user_id": None},
         {"id": "b", "firm_id": "F1", "auth_user_id": "auth-b"},
         {"id": "c", "firm_id": "F2", "auth_user_id": None},
     ]
-    monkeypatch.setattr(ur, "MOCK_TEAM_MEMBERS", rows, raising=False)
+    stores.USERS.hold(rows)
     repo = ur.UserRepository()
-    monkeypatch.setattr(ur.UserRepository, "_mock_row", staticmethod(
-        lambda uid, firm_id: next((u for u in rows if u["id"] == uid and u["firm_id"] == firm_id), None)))
     assert repo.delete_never_joined("b", firm_id="F1") is None, "a member who signed in"
     assert repo.delete_never_joined("c", firm_id="F1") is None, "another firm's"
     assert repo.delete_never_joined("a", firm_id="F1")["id"] == "a"
-    assert [u["id"] for u in rows] == ["b", "c"]
+    assert [u["id"] for u in stores.USERS] == ["b", "c"]

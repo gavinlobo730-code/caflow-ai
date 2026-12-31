@@ -26,7 +26,6 @@ before the column existed. Any other failure to read the setting is a 503 for so
 from __future__ import annotations
 
 import logging
-import os
 
 from fastapi import HTTPException
 
@@ -35,9 +34,6 @@ from core.permissions import can_user
 _logger = logging.getLogger("caflow.journal_approval_rule")
 
 _COLUMN = "manual_journals_need_approval"
-
-#: Mock mode (no SUPABASE_URL): the firm's answer, held in the process.
-_MOCK_SETTING: dict[str, bool] = {}
 
 #: The refusal, said once, so the five doors cannot word it differently.
 REFUSAL_TO_POST = ("This firm has every manual journal approved before it posts, and you may not approve. Save the entry as a draft: it waits in "
@@ -48,14 +44,6 @@ UNREADABLE = ("Could not read whether this firm has manual journals approved bef
               "moment, or save it as a draft.")
 
 
-def _use_mock() -> bool:
-    return not os.environ.get("SUPABASE_URL")
-
-
-def reset_mock_store() -> None:  # test helper
-    _MOCK_SETTING.clear()
-
-
 def _names_the_missing_column(error: Exception) -> bool:
     text = str(error).lower()
     return _COLUMN in text and (getattr(error, "code", None) in ("42703", "PGRST204") or "42703" in text
@@ -64,13 +52,9 @@ def _names_the_missing_column(error: Exception) -> bool:
 
 def approval_required(firm_id: str) -> bool:
     """Whether the firm has a Partner approve every manual journal. Raises 503 when the answer cannot be read (see the module docstring)."""
-    if _use_mock():
-        return bool(_MOCK_SETTING.get(firm_id, False))
     from core import db_provider
 
-    db = db_provider.service_db_or_none()
-    if db is None:
-        return bool(_MOCK_SETTING.get(firm_id, False))
+    db = db_provider.service_db()
     try:
         rows = db.table("firms").select("id, manual_journals_need_approval").eq("id", firm_id).limit(1).execute().data or []
     except Exception as exc:  # noqa: BLE001 — only the missing column is answered; anything else is a refusal, never a guess
@@ -125,15 +109,9 @@ def describe(user: dict) -> dict:
 
 def set_required(firm_id: str, required: bool) -> bool:
     """Record the firm's answer. Scoped to the caller's own firm by the caller; returns what was stored."""
-    if _use_mock():
-        _MOCK_SETTING[firm_id] = bool(required)
-        return bool(required)
     from core import db_provider
 
-    db = db_provider.service_db_or_none()
-    if db is None:
-        _MOCK_SETTING[firm_id] = bool(required)
-        return bool(required)
+    db = db_provider.service_db()
     try:
         res = db.table("firms").update({"manual_journals_need_approval": bool(required)}).eq("id", firm_id).execute()
     except Exception as exc:  # noqa: BLE001 — a database without the column cannot hold the answer; said so rather than raised raw

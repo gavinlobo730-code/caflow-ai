@@ -1,15 +1,8 @@
-import os
-import uuid
 from typing import Optional, Sequence
 from core.db_paging import fetch_all
 from repositories.base import BaseRepository
 from core import db_provider
-from domain.practice.compliance_overdue import FILED, is_filed
-
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
-
-if _USE_MOCK:
-    from mock_data import MOCK_COMPLIANCE_RECORDS
+from domain.practice.compliance_overdue import FILED
 
 
 _get_db = db_provider.request_db
@@ -26,15 +19,6 @@ def _writer():
 def _scope_or_refuse(firm_id: Optional[str], client_id: Optional[str], what: str) -> None:
     if not firm_id or not client_id:
         raise ValueError(f"{what} needs the firm and the client: the privileged client has no row security of its own")
-
-
-def _mock_in_scope(record: dict, firm_id: Optional[str], client_id: Optional[str]) -> bool:
-    """The mock twin of the `.eq("firm_id")` / `.eq("client_id")` the database writes carry, for a caller that named them."""
-    if firm_id and record.get("firm_id") and str(record["firm_id"]) != str(firm_id):
-        return False
-    if client_id and str(record.get("client_id")) != str(client_id):
-        return False
-    return True
 
 
 def _the_practice(firm_id: Optional[str], client_id: Optional[str], include_practice: bool) -> Optional[str]:
@@ -54,38 +38,9 @@ def _the_practice(firm_id: Optional[str], client_id: Optional[str], include_prac
     return str(practice) if practice else None
 
 
-def _mock_find_all(firm_id, client_id, practice, status, compliance_type, exclude_statuses, due_from, due_to) -> list[dict]:
-    """The mock twin of `find_all`'s query, filter for filter.
-
-    Mirrors the real branch's unconditional `.is_("deleted_at", "null")` — a soft-deleted row
-    (compliance_obligation_service's GST-frequency reconciliation is the first writer) must not keep reappearing as
-    "existing" on the next generation run, in mock mode any more than in production."""
-    records = [r for r in MOCK_COMPLIANCE_RECORDS if not r.get("deleted_at")]
-    if firm_id:
-        records = [r for r in records if r.get("firm_id") == firm_id]
-    if client_id:
-        records = [r for r in records if r["client_id"] == client_id]
-    if practice:
-        records = [r for r in records if str(r.get("client_id")) != practice]
-    if status:
-        records = [r for r in records if r["status"] == status]
-    if compliance_type:
-        records = [r for r in records if r["compliance_type"] == compliance_type]
-    if exclude_statuses:
-        records = [r for r in records if r.get("status") not in exclude_statuses]
-    if due_from:
-        records = [r for r in records if str(r.get("due_date") or "")[:10] >= due_from]
-    if due_to:
-        records = [r for r in records if str(r.get("due_date") or "")[:10] <= due_to]
-    return records
-
-
 class ComplianceRecordsRepository(BaseRepository[dict]):
 
     def find_by_id(self, id: str, firm_id: Optional[str] = None) -> Optional[dict]:
-        if _USE_MOCK:
-            return next((r for r in MOCK_COMPLIANCE_RECORDS
-                        if r["id"] == id and not r.get("deleted_at") and (not firm_id or r.get("firm_id") in (None, firm_id))), None)
         query = _get_db().table("compliance_records").select("*").eq("id", id).is_("deleted_at", "null")
         if firm_id:
             query = query.eq("firm_id", firm_id)
@@ -109,8 +64,6 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
 
         WITH NO CLIENT NAMED THE PRACTICE'S OWN ROWS ARE LEFT OUT (`_the_practice`, POST-A-534)."""
         practice = _the_practice(firm_id, client_id, include_practice)
-        if _USE_MOCK:
-            return _mock_find_all(firm_id, client_id, practice, status, compliance_type, exclude_statuses, due_from, due_to)
 
         def make_query():
             q = _get_db().table("compliance_records").select("*").is_("deleted_at", "null")
@@ -149,8 +102,6 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
         """Lightweight row count (no full-row fetch) — for metrics that need a
         total across the firm's entire history without paying to transfer it.
         With no client named, the practice's own rows are not counted (`_the_practice`)."""
-        if _USE_MOCK:
-            return len(self.find_all(firm_id=firm_id, client_id=client_id))
         practice = _the_practice(firm_id, client_id, False)
         query = _get_db().table("compliance_records").select("id", count="exact").is_("deleted_at", "null")
         if firm_id:
@@ -163,10 +114,6 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
         return result.count or 0
 
     def create(self, data: dict) -> dict:
-        if _USE_MOCK:
-            record = {"id": str(uuid.uuid4()), **data, "created_at": self.now_iso(), "updated_at": self.now_iso()}
-            MOCK_COMPLIANCE_RECORDS.append(record)
-            return record
         payload = {k: v for k, v in data.items() if v is not None}
         _scope_or_refuse(payload.get("firm_id"), payload.get("client_id"), "create")
         payload.setdefault("created_at", self.now_iso())
@@ -175,14 +122,7 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
         return result.data[0]
 
     def update(self, id: str, data: dict, *, firm_id: Optional[str] = None, client_id: Optional[str] = None) -> Optional[dict]:
-        """Writes only the row of `firm_id` and `client_id`. Both are required against the database; in mock mode a caller that names
-        them is held to them too, and an older test that names neither is not."""
-        if _USE_MOCK:
-            record = self.find_by_id(id)
-            if not record or not _mock_in_scope(record, firm_id, client_id):
-                return None
-            record.update({**data, "updated_at": self.now_iso()})
-            return record
+        """Writes only the row of `firm_id` and `client_id`. Both are required."""
         _scope_or_refuse(firm_id, client_id, "update")
         payload = {k: v for k, v in data.items() if v is not None}
         payload["updated_at"] = self.now_iso()
@@ -211,14 +151,6 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
             raise ValueError(f"update_clearing may only clear {self.CLEARABLE + self.CLEARABLE_RECORD}, not {bad}")
         if not firm_id:
             raise ValueError("update_clearing needs the firm")
-        if _USE_MOCK:
-            record = self.find_by_id(id)
-            if not record or str(record.get("firm_id")) != str(firm_id) or not _mock_in_scope(record, firm_id, client_id):
-                return None
-            if only_if_status is not None and record.get("status") not in only_if_status:
-                return None
-            record.update({**data, **{c: None for c in clear}, "updated_at": self.now_iso()})
-            return record
         _scope_or_refuse(firm_id, client_id, "update_clearing")
         payload = {k: v for k, v in data.items() if v is not None}
         payload.update({c: None for c in clear})
@@ -237,13 +169,6 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
         if not firm_id:
             raise ValueError("stamp_closing_tds_challans needs the firm")
         ids = sorted({str(c) for c in challan_ids if c})
-        if _USE_MOCK:
-            record = self.find_by_id(id)
-            if (not record or str(record.get("firm_id")) != str(firm_id) or not _mock_in_scope(record, firm_id, client_id)
-                    or not is_filed(record.get("status"))):
-                return False
-            record.update({"closing_tds_challan_ids": ids, "updated_at": self.now_iso()})
-            return True
         _scope_or_refuse(firm_id, client_id, "stamp_closing_tds_challans")
         result = (_writer().table("compliance_records")
                   .update({"closing_tds_challan_ids": ids, "updated_at": self.now_iso()})
@@ -260,13 +185,6 @@ class ComplianceRecordsRepository(BaseRepository[dict]):
         free a stale monthly obligation's period_start so the correctly
         shaped quarterly (or vice versa) one can be inserted there."""
         now = self.now_iso()
-        if _USE_MOCK:
-            record = next((r for r in MOCK_COMPLIANCE_RECORDS if r["id"] == id), None)
-            if not record or not _mock_in_scope(record, firm_id, client_id):
-                return False
-            record["deleted_at"] = now
-            record["updated_at"] = now
-            return True
         _scope_or_refuse(firm_id, client_id, "soft_delete")
         result = (
             _writer().table("compliance_records")

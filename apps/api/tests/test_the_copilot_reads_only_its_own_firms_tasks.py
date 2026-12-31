@@ -13,6 +13,7 @@ compliance_records history 2x/3x independently within a single request.
 
 import domain.ai_copilot_service as mod
 from repositories.task_repository import task_repo
+from tests import stores
 
 
 class _CountingComplianceRepo:
@@ -34,11 +35,10 @@ class _CountingComplianceRepo:
 def test_task_repo_find_overdue_scopes_to_firm():
     """repositories/task_repository.py: find_overdue(firm_id=...) must only
     return the caller's own firm's overdue tasks, not every firm's."""
-    from mock_data import MOCK_TASKS
-    original = list(MOCK_TASKS)
+    original = list(stores.TASKS_ROWS)
     try:
-        MOCK_TASKS.clear()
-        MOCK_TASKS.extend([
+        stores.TASKS_ROWS.clear()
+        stores.TASKS_ROWS.extend([
             {"id": "t1", "firm_id": "firm-A", "client_id": "c1", "status": "open", "due_date": "2020-01-01"},
             {"id": "t2", "firm_id": "firm-B", "client_id": "c2", "status": "open", "due_date": "2020-01-01"},
         ])
@@ -51,8 +51,8 @@ def test_task_repo_find_overdue_scopes_to_firm():
         result_all = task_repo.find_overdue()
         assert {t["id"] for t in result_all} == {"t1", "t2"}
     finally:
-        MOCK_TASKS.clear()
-        MOCK_TASKS.extend(original)
+        stores.TASKS_ROWS.clear()
+        stores.TASKS_ROWS.extend(original)
 
 
 def test_build_context_compliance_branch_fetches_once(monkeypatch):

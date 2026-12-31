@@ -34,9 +34,11 @@ from services.gst_return_service import (
     gstr9_summary_from_returns,
 )
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM = "FIRM-A"
 CLIENT = "CLI"
+ITS_CLIENTS = {FIRM: [CLIENT]}
 FY = "2025-26"
 GSTIN = "27ABCDE1234F1Z5"
 
@@ -379,21 +381,21 @@ USER = {"id": "U1", "firm_id": FIRM, "role": "Partner",
 
 @pytest.fixture(autouse=True)
 def _clean_mock_stores():
-    gw._MOCK_GSTR1.clear()
-    gw._MOCK_GSTR3B.clear()
+    stores.GSTR1_RETURNS.clear()
+    stores.GSTR3B_RETURNS.clear()
     yield
-    gw._MOCK_GSTR1.clear()
-    gw._MOCK_GSTR3B.clear()
+    stores.GSTR1_RETURNS.clear()
+    stores.GSTR3B_RETURNS.clear()
 
 
 def _seed_shared_store():
     # As save_gstr1 stores it: no return_type key at all (the DB column's
     # default supplies 'gstr1' in Postgres).
-    gw._MOCK_GSTR1["M1"] = {"id": "M1", "firm_id": FIRM, "client_id": CLIENT,
+    stores.GSTR1_RETURNS["M1"] = {"id": "M1", "firm_id": FIRM, "client_id": CLIENT,
                             "period": "042025", "gstin": GSTIN,
                             "status": "draft", "total_taxable_paise": 0}
     # As save_gstr9 stores it: same store, return_type='gstr9'.
-    gw._MOCK_GSTR1["A1"] = {"id": "A1", "firm_id": FIRM, "client_id": CLIENT,
+    stores.GSTR1_RETURNS["A1"] = {"id": "A1", "firm_id": FIRM, "client_id": CLIENT,
                             "period": f"FY{FY}", "financial_year": FY,
                             "return_type": "gstr9", "gstin": GSTIN,
                             "status": "draft", "total_taxable_paise": 0}

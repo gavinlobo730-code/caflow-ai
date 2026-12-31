@@ -52,7 +52,7 @@ API = Path(__file__).resolve().parents[1]
 PRIVILEGED_CALLS = {"privileged_for", "service_db", "service_db_or_none", "service_db_or_503", "get_service_supabase"}
 
 #: Every way a module obtains the caller's OWN client.
-REQUEST_GETTERS = {"get_supabase", "request_db", "request_db_or_none", "get_user_client", "get_request_supabase",
+REQUEST_GETTERS = {"get_supabase", "request_db", "get_user_client", "get_request_supabase",
                    "get_user_supabase", "get_anon_supabase"}
 
 #: module -> why the shape check replaces the per-query check.
@@ -397,7 +397,7 @@ def test_a_table_that_is_not_sensitive_is_left_alone():
 def test_the_shape_check_names_each_way_a_wholly_privileged_module_could_stop_being_one():
     ok = _HEAD + '_db = db_provider.service_db_or_none\ndef h():\n    db = _db()\n    return db.table("payroll_runs")\n'
     assert shape_problems("routers/payroll.py", ok) == []
-    assert shape_problems("routers/payroll.py", ok.replace("service_db_or_none", "request_db_or_none"))
+    assert shape_problems("routers/payroll.py", ok.replace("service_db_or_none", "request_db"))
     assert shape_problems("routers/payroll.py", ok + 'def k():\n    from core.supabase_client import get_supabase\n    return get_supabase()\n')
     assert shape_problems("routers/payroll.py", ok + 'def k(x):\n    db = x\n    return db\n')
 

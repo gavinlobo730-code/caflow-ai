@@ -14,7 +14,6 @@ It decides nothing. `domain/cash_flow/forecast.py` is the rule and
 """
 from __future__ import annotations
 
-import os
 
 from fastapi import APIRouter, Depends, Query
 
@@ -34,15 +33,13 @@ _MIN_MONTHS, _MAX_MONTHS, _DEFAULT_MONTHS = 1, 24, 6
 def _service(current_user: dict):
     """A reporting engine scoped to THIS caller's own book (ACC-17), and the
     raw client for the document reads."""
-    from domain.reporting.service import ReportingService, mock_ledger_source
+    from domain.reporting.service import ReportingService
     from domain.reporting.sources import SupabaseLedgerSource
 
     allowed = effective_client_ids(current_user)
-    if os.environ.get("SUPABASE_URL"):
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        return ReportingService(SupabaseLedgerSource(db, allowed)), db
-    return ReportingService(mock_ledger_source(allowed)), None
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+    return ReportingService(SupabaseLedgerSource(db, allowed)), db
 
 
 def _serialise(f) -> dict:

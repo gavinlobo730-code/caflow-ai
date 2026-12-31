@@ -11,7 +11,6 @@ from repositories.task_repository import task_repo
 from repositories.ai_insights_repository import ai_insights_repo
 from repositories.engagement_repository import engagement_repo
 from repositories.invoice_repository import invoice_repo
-from mock_data import MOCK_ACTIVITY_LOGS
 from core import db_provider
 from services import client_document_store, workflow_events
 from services.audit_service import log_event
@@ -24,14 +23,6 @@ from domain.practice.compliance_overdue import is_filed, is_settled, overdue_rec
 
 router = APIRouter(prefix="/api/clients", tags=["clients"])
 _logger = logging.getLogger("caflow.clients")
-
-
-def _supabase_enabled() -> bool:
-    """True when a real Supabase backend is configured (i.e. not mock mode).
-    Mirrors the _db() guard used elsewhere so DB-only blocker checks are skipped
-    in mock mode and never crash on a missing client."""
-    import os
-    return bool(os.environ.get("SUPABASE_URL"))
 
 
 def _assert_firm(client: dict, current_user: dict) -> None:
@@ -63,7 +54,7 @@ def _could_not_check(what: str) -> HTTPException:
 
 def _document_count(firm_id: str, client_id: str) -> int:
     """How many live documents the client has in the one store."""
-    return client_document_store.live_count(db_provider.request_db() if _supabase_enabled() else None, firm_id, client_id)
+    return client_document_store.live_count(db_provider.request_db(), firm_id, client_id)
 
 
 def _document_blocker(firm_id: str, client_id: str) -> list[str]:
@@ -106,49 +97,35 @@ def _check_delete_blockers(client_id: str, firm_id: str, client_pan: str | None 
 
     blockers += _document_blocker(firm_id, client_id)
 
-    # ── Active fee engagements (fee_engagements table; DB-only, skip in mock) ──
+    # ── Active fee engagements (fee_engagements table) ──
     # Ongoing billing relationships must be closed before the client is removed. A COUNT, read with the privileged
     # client (see the docstring), so a caller who may delete a client but not read fees still meets this blocker.
-    if _supabase_enabled():
-        try:
-            n = engagement_repo.count_active_for_client(firm_id, client_id)
-        except Exception as exc:
-            raise _could_not_check("active fee engagements") from exc
-        if n > 0:
-            blockers.append(f"{n} active fee engagement(s)")
+    try:
+        n = engagement_repo.count_active_for_client(firm_id, client_id)
+    except Exception as exc:
+        raise _could_not_check("active fee engagements") from exc
+    if n > 0:
+        blockers.append(f"{n} active fee engagement(s)")
 
     # ── Active engagement letters (engagements table) ──────────────────────────
     # CGST Act Section 31 — a live engagement letter documents an active mandate.
     _TERMINAL_LETTER_STATUSES = ("Rejected", "Expired")
-    active_letters = 0
-    if _supabase_enabled():
-        try:
-            from core.supabase_client import get_supabase
-            res = (
-                get_supabase()
-                .table("engagements")
-                .select("id, status")
-                .eq("firm_id", firm_id)
-                .eq("client_id", client_id)
-                .execute()
-            )
-            active_letters = len([
-                e for e in (res.data or [])
-                if e.get("status") not in _TERMINAL_LETTER_STATUSES
-            ])
-        except Exception as exc:
-            raise _could_not_check("active engagement letters") from exc
-    else:
-        try:
-            from routers.engagement_letters import _MOCK_ENGAGEMENTS
-            active_letters = len([
-                e for e in _MOCK_ENGAGEMENTS
-                if e.get("firm_id") == firm_id
-                and e.get("client_id") == client_id
-                and e.get("status") not in _TERMINAL_LETTER_STATUSES
-            ])
-        except Exception:
-            active_letters = 0
+    try:
+        from core.supabase_client import get_supabase
+        res = (
+            get_supabase()
+            .table("engagements")
+            .select("id, status")
+            .eq("firm_id", firm_id)
+            .eq("client_id", client_id)
+            .execute()
+        )
+        active_letters = len([
+            e for e in (res.data or [])
+            if e.get("status") not in _TERMINAL_LETTER_STATUSES
+        ])
+    except Exception as exc:
+        raise _could_not_check("active engagement letters") from exc
     if active_letters > 0:
         blockers.append(f"{active_letters} active engagement letter(s)")
 
@@ -161,9 +138,9 @@ def _check_delete_blockers(client_id: str, firm_id: str, client_pan: str | None 
     if n_invoices > 0:
         blockers.append(f"{n_invoices} fee invoice(s) on record")
 
-    # ── DSC records registered to this client's PAN (firm-scoped, DB-only) ──────
+    # ── DSC records registered to this client's PAN (firm-scoped) ──────
     # dsc_records is firm-scoped (no client_id) but carries a pan column.
-    if client_pan and _supabase_enabled():
+    if client_pan:
         try:
             from core.supabase_client import get_supabase
             reader: Any = get_supabase()
@@ -224,9 +201,6 @@ def get_client_workspace(client_id: str = Path(...), current_user: dict = Depend
     insights = ai_insights_repo.find_all(firm_id=firm_id, client_id=client_id)
     client_tasks = task_repo.find_all(firm_id=firm_id, client_id=client_id)
 
-    # activity_logs: no dedicated repo yet — filter mock by client_id as read-only fallback
-    activity = [a for a in MOCK_ACTIVITY_LOGS if a.get("client_id") == client_id]
-
     open_tasks = [t for t in client_tasks if t.get("status") != "completed"]
     completed_tasks = [t for t in client_tasks if t.get("status") == "completed"]
     today_iso = ist_today().isoformat()
@@ -237,7 +211,6 @@ def get_client_workspace(client_id: str = Path(...), current_user: dict = Depend
         "profile": client,
         "compliance_tasks": tasks,
         "upcoming_deadlines": upcoming,
-        "recent_activity": sorted(activity, key=lambda a: a.get("created_at", ""), reverse=True)[:10],
         "ai_insights": [i for i in insights if i.get("status") in ("open", "acknowledged")],
         "open_tasks": open_tasks,
         "completed_tasks": completed_tasks[:5],
@@ -347,7 +320,7 @@ def update_client(client_id: str, body: ClientUpdate, current_user: dict = Depen
         raise HTTPException(
             status_code=409,
             detail="The firm's own PAN, GSTIN and state are changed in the practice's identity settings, not here.")
-    # Read BEFORE client_repo.update(): in mock mode CLIENT_INDEX hands back
+    # Read BEFORE client_repo.update(): a repository may hand back
     # the SAME mutable dict from both find_by_id and update, so capturing the
     # pre-change frequency after the write would silently read the value the
     # write just set (old == new always, every switch a no-op).

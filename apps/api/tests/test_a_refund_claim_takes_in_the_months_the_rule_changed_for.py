@@ -11,6 +11,8 @@ from domain.gst import refund_rule_89 as rule
 from domain.reporting import refund_document
 from tests.test_the_refund_of_unused_credit_is_worked_from_the_books_and_the_returns import CLIENT, FIRM, L, World, _cells, _turnover
 
+ITS_CLIENTS = {"F": ["C"]}
+
 HEADS = ("igst", "cgst", "sgst", "cess")
 
 

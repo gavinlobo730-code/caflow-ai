@@ -19,6 +19,9 @@ from models.inventory import StockAdjustmentIn, NrvWritedownIn, NrvWritedownPrev
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
+ITS_CLIENTS = {FIRM: [MINE]}
+ITS_ROWS = {"service_catalogue": [{"id": "PROD-1", "firm_id": FIRM, "client_id": MINE, "name": "Bearings", "kind": "good",
+                                   "stock_qty_units": 10, "stock_value_paise": 10000, "avg_cost_paise": 1000}]}
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Manager"}
 
 
@@ -26,9 +29,7 @@ USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Manager"}
 def deny(monkeypatch):
     """Refuse THEIRS, allow everything else. Patches assert_client_access on
     the router module, mirroring the other *_client_scope.py test files in
-    this sweep. Forces mock mode so the "your own client still works"
-    assertions don't depend on ambient SUPABASE_URL state left over from
-    another test module."""
+    this sweep."""
     seen = []
 
     def _assert(user, client_id):
@@ -37,7 +38,6 @@ def deny(monkeypatch):
             raise HTTPException(status_code=404, detail="Not found")
 
     monkeypatch.setattr(inv, "assert_client_access", _assert)
-    monkeypatch.setattr(inv, "_USE_MOCK", True)
     return seen
 
 

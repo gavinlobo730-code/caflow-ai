@@ -15,6 +15,9 @@ import services.compliance_obligation_service as ob
 from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
 from domain.mca.annual_filing_pack import annual_filing_pack
+from tests import stores
+
+ITS_CLIENTS = {"f": ["c"]}
 
 ACT = Path(__file__).resolve().parents[3] / "docs/compliance/sources/companies-act/companies-act-2013-s137-1-and-2.txt"
 OPC, OTHER, BOTH = (True, False), (False, True), (True, True)
@@ -98,7 +101,6 @@ def test_the_company_master_says_which_kind_and_a_struck_off_company_is_not_coun
         def execute(self):
             return type("R", (), {"data": self.rows})()
     import core.supabase_client as sc
-    monkeypatch.setattr(ob, "_USE_MOCK", False)
     for rows, kinds in (([{"company_category": "OPC", "is_active": True}], OPC),
                         ([{"company_category": "Private Limited", "is_active": True}, {"company_category": "OPC", "is_active": False}], OTHER),
                         ([{"company_category": "OPC", "is_active": True}, {"company_category": "Section 8", "is_active": True}], BOTH),
@@ -108,8 +110,7 @@ def test_the_company_master_says_which_kind_and_a_struck_off_company_is_not_coun
 
 
 def _firm_calendar(monkeypatch, company):
-    monkeypatch.setattr(mw, "_USE_MOCK", True)
-    monkeypatch.setattr(mw, "_MOCK_COMPANIES", {"1": {"client_id": "c", "company_name": "Solo (OPC) Private Limited", "cin": "X", **company}})
+    stores.MCA_COMPANIES.hold({"1": {"id": "1", "firm_id": "f", "client_id": "c", "company_name": "Solo (OPC) Private Limited", "cin": "X", **company}})
     monkeypatch.setattr(mw, "effective_client_ids", lambda _u: None)
     route = next(r for r in mw.router.routes if r.path.endswith("/calendar/firm"))
     return route.endpoint(current_user={"firm_id": "f"})["data"]

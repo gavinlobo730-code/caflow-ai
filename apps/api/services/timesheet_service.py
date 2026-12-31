@@ -18,7 +18,6 @@ from core.ist_clock import ist_date_of, ist_day_window, ist_today
 from domain.day_text import day_text
 from domain.practice import timesheet as rules
 from repositories.notifications_repository import notifications_repo
-from repositories.time_tracking_repository import time_tracking_repo
 from repositories.user_repository import user_repo
 from services import named_row_ownership
 from services.audit_service import log_event
@@ -64,10 +63,10 @@ def _name(people: Mapping[str, dict], user_id: Optional[str]) -> Optional[str]:
 def assert_time_may_change(user: Mapping[str, Any], member_id: Optional[str], *stamps: Optional[str]) -> None:
     """409 when any of these moments lies in a week of the member's that is sent or approved. The database's trigger holds the same; this says it first, in
     words for whoever is asking. No database (local development) holds no week."""
-    db = db_provider.request_db_or_none()
+    db = db_provider.request_db()
     days = {ist_date_of(s) for s in stamps if s}
     days.discard(None)
-    if db is None or not days or not member_id:
+    if not days or not member_id:
         return
     starts = sorted({rules.week_of(d).isoformat() for d in days if d})
     rows = (db_provider.privileged_for(db).table("timesheet_weeks").select("status").eq("firm_id", user["firm_id"]).eq("user_id", member_id)
@@ -159,10 +158,8 @@ def take_back(user: Mapping[str, Any], start: date) -> dict:
 def _totals(db, firm_id: str, start: date) -> dict[str, dict]:
     """Every member's finished time of one week, one row a member, summed by the database. The twin runs where the database is a test double."""
     first, end = ist_day_window(start.isoformat(), rules.last_day(start).isoformat())
-    if db_provider.service_db_or_none() is not None:
-        rows = db.rpc("timesheet_week_totals", {"p_firm": firm_id, "p_from": first, "p_to": end}).execute().data or []
-        return {str(r["user_id"]): {**r, "client_ids": [str(c) for c in (r.get("client_ids") or [])]} for r in rows}
-    return rules.totals(time_tracking_repo.find_all(firm_id=firm_id, date_from=start.isoformat(), date_to=rules.last_day(start).isoformat()), start, rules.last_day(start))
+    rows = db.rpc("timesheet_week_totals", {"p_firm": firm_id, "p_from": first, "p_to": end}).execute().data or []
+    return {str(r["user_id"]): {**r, "client_ids": [str(c) for c in (r.get("client_ids") or [])]} for r in rows}
 
 
 def _reaches_all(user: Mapping[str, Any], total: Mapping[str, Any]) -> bool:
@@ -273,6 +270,6 @@ def _tell(user: Mapping[str, Any], member_id: str, start: date, decision: str, n
             "body": f"{who} approved your week {week}." if decision == "approve" else f"{who} sent back your week {week}: {note}",
             "action_url": f"/time?tab=week&week={start.isoformat()}", "metadata": {"entity_type": "timesheet_week", "week_start": start.isoformat()},
             "is_read": False, "is_archived": False,
-        }, db=db_provider.service_db_or_none())
+        }, db=db_provider.service_db())
     except Exception:                                                                                       # noqa: BLE001 - said above
         _logger.warning("could not tell member %s about their week %s", member_id, start, exc_info=True)

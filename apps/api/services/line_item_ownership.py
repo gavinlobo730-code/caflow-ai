@@ -46,14 +46,12 @@ def assert_items_are_the_clients(db, firm_id: str, client_id: str, lines: Iterab
     out, so a draft's edit is checked against everything else). A document whose lines name no order line, which is every document but
     a sales invoice raised from an order, asks nothing more. And a line of any of them may name a cost centre, which is the client's too.
 
-    `lines` are the request's lines, as dicts or models. `db` is a client that can read `service_catalogue` (None in mock mode,
+    `lines` are the request's lines, as dicts or models. `db` is a client that can read `service_catalogue` (None with no database,
     which has no catalogue, and then nothing is asked). Names the offending lines by their 1-based position.
 
     `known` is a set the CALLER keeps across documents of one client (a bulk import): ids already found to be the client's
     are not asked again and each newly found one is added, so a batch costs one read per distinct item and not per invoice.
     Only ids that were FOUND are ever added, never a refused one."""
-    if db is None:
-        return
     lines = list(lines)
     named = [(n, _item_id(line)) for n, line in enumerate(lines, 1)]
     owned: set[str] = set(known) if known is not None else set()
@@ -98,7 +96,7 @@ def _field(line, name: str):
 
 class ItemOwner(NamedTuple):
     """Whose catalogue a builder's lines are checked against: a client to read it with, the firm, the client, and optionally
-    the set a bulk import keeps. A line builder takes `owner=None` for "nothing to ask" (mock mode has no catalogue)."""
+    the set a bulk import keeps. A line builder takes `owner=None` for "nothing to ask" (there is no catalogue)."""
     db: object
     firm_id: str
     client_id: str

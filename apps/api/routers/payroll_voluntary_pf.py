@@ -19,7 +19,7 @@ from services import personal_data_access, voluntary_pf_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 from services.payroll_access_service import assert_payroll_enabled, employee_of_client as _employee_of_client
 
-_db = db_provider.service_db_or_none
+_db = db_provider.service_db
 router = APIRouter(prefix="/api/payroll/voluntary-pf", tags=["payroll"])
 
 
@@ -44,8 +44,6 @@ def list_voluntary_pf(client_id: str, employee_id: str, current_user: dict = Dep
     """One employee's recorded choices, the earliest first, and what the screen says about them."""
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"rows": [], "notes": voluntary_pf.NOTES, "from_month": voluntary_pf.FROM_MONTH})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     _employee_of_client(db, current_user, employee_id, client_id)
     rows = voluntary_pf_service.rows(db, current_user["firm_id"], client_id, employee_id)
@@ -59,8 +57,6 @@ def list_voluntary_pf(client_id: str, employee_id: str, current_user: dict = Dep
 def record_voluntary_pf(body: VoluntaryPfIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"saved": 1})
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
     employee = _employee_of_client(db, current_user, body.employee_id, body.client_id,
@@ -73,8 +69,6 @@ def record_voluntary_pf(body: VoluntaryPfIn, current_user: dict = Depends(rbac("
 def stop_voluntary_pf(choice_id: str, body: StopVoluntaryPfIn, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, body.client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"saved": 1})
     assert_practice_payroll_is_the_partners(body.client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], body.client_id)
     return api_response(True, voluntary_pf_service.stop(
@@ -85,8 +79,6 @@ def stop_voluntary_pf(choice_id: str, body: StopVoluntaryPfIn, current_user: dic
 def remove_voluntary_pf(choice_id: str, client_id: str, current_user: dict = Depends(rbac("payroll", "write"))):
     assert_client_access(current_user, client_id)
     db = _db()
-    if not db:
-        return api_response(True, {"removed": 0})
     assert_practice_payroll_is_the_partners(client_id, current_user)
     assert_payroll_enabled(db, current_user["firm_id"], client_id)
     return api_response(True, voluntary_pf_service.remove(

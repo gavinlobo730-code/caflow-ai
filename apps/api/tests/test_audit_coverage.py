@@ -15,7 +15,10 @@ kwargs (actor_id, actor_email, old_data, new_data).
 import io
 from unittest.mock import patch, MagicMock
 
+ITS_CLIENTS = {"firm-audit-0001": ["client-1"]}
+
 FIRM_ID = "firm-audit-0001"
+ITS_MEMBERS = {FIRM_ID: ["user-assignee-1"]}
 
 USER_MANAGER = {
     "auth_user_id": "u-mgr-1",
@@ -131,7 +134,6 @@ class TestLeadAuditCoverage:
         body = LeadIn(company_name="Patel Industries", source="referral", stage="Lead")
 
         with patch("routers.lifecycle.log_event") as mock_log, \
-             patch("routers.lifecycle._db", return_value=None), \
              patch("routers.lifecycle.timeline_service"):
             result = create_lead(body, current_user=USER_MANAGER)
 

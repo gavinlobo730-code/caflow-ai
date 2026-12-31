@@ -33,11 +33,14 @@ from fastapi.testclient import TestClient
 from core.auth import get_current_user
 from core.ist_clock import ist_today
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import gst_filing_record_service as filings
 from services import period_lock_service
 from tests.e2e_harness import FakeDB
+from tests import stores
+
+ITS_CLIENTS = {"F1": ["C1"]}
+
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
            "email": "p@f1.test", "auth_user_id": "auth-partner"}
@@ -48,7 +51,7 @@ def world(monkeypatch):
     import routers.compliance_ops as ops
     import services.audit_service as au
     import services.timeline_service as ts
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     db = FakeDB()
     db.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
     monkeypatch.setattr(crs, "_filing_db", lambda: db)
@@ -58,7 +61,7 @@ def world(monkeypatch):
     app.include_router(ops.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER
     yield TestClient(app, raise_server_exceptions=False), db
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 def _obl(obligation_type="GSTR3B", start="2026-06-01", end="2026-06-30",
@@ -342,31 +345,14 @@ def test_a_retry_after_a_failure_writes_the_same_row(world, monkeypatch):
     def once_then_fail_the_status(*a, **k):
         calls["n"] += 1
         return real(*a, **k)
-    monkeypatch.setattr(filings, "record_obligation_filing", once_then_fail_the_status)
-    monkeypatch.setattr(compliance_records_repo, "update",
-                        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("write failed")))
-    assert _mark(client, rec, filed_date="2026-07-20").status_code == 500
+    with monkeypatch.context() as broken:
+        broken.setattr(filings, "record_obligation_filing", once_then_fail_the_status)
+        broken.setattr(compliance_records_repo, "update",
+                       lambda *a, **k: (_ for _ in ()).throw(RuntimeError("write failed")))
+        assert _mark(client, rec, filed_date="2026-07-20").status_code == 500
     assert len(db.rows("filings")) == 1           # locked, obligation still open
-    monkeypatch.undo()
-    monkeypatch.setattr(crs, "_filing_db", lambda: db)
-    monkeypatch.setattr(filings, "record_obligation_filing", real)
-
     assert _mark(client, rec, filed_date="2026-07-20").status_code == 200
     assert len(db.rows("filings")) == 1           # the retry refreshed it
-
-
-def test_without_a_database_the_response_says_no_period_was_locked(monkeypatch):
-    """Mock mode has no `filings`. The tick still records and the answer is
-    honest about it, rather than claiming a lock."""
-    MOCK_COMPLIANCE_RECORDS.clear()
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    rec = _obl("GSTR3B")
-    out = crs.compliance_record_service.mark_filed(
-        rec["id"], firm_id="F1", filed_date="2026-07-20")
-    MOCK_COMPLIANCE_RECORDS.clear()
-    assert out["status"] == "Filed"
-    assert out["filing_lock"]["recorded"] is False
-    assert "database" in out["filing_lock"]["reason"]
 
 
 # ── the rule, not a spelling ─────────────────────────────────────────────────
@@ -408,7 +394,7 @@ def test_only_update_record_moves_an_obligation_to_filed():
     found: set[tuple[str, str]] = set()
     for path in list(root.glob("**/*.py")):
         rel = path.relative_to(root).as_posix()
-        if rel.startswith(("tests/", "migrations/", "scripts/")) or rel == "mock_data.py":
+        if rel.startswith(("tests/", "migrations/", "scripts/")):
             continue
         tree = ast.parse(path.read_text())
         for fn in ast.walk(tree):

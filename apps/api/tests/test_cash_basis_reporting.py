@@ -604,14 +604,6 @@ def test_report_totals_reconcile_with_lines_both_bases():
         _assert_report_consistency(svc, basis)
 
 
-def test_mock_ledger_source_runs_and_balances():
-    from domain.reporting import mock_ledger_source
-    svc = ReportingService(mock_ledger_source())
-    for basis in ("accrual", "cash"):
-        tb = svc.trial_balance("firm-001", "c-001", "2025-12-31", basis=basis)
-        assert tb["is_balanced"]
-
-
 # ── Migration tolerance: system_account_key may or may not exist yet ───────────
 # SupabaseLedgerSource must work whether or not migration 092 has been applied,
 # so deployment order between the migration and the backend no longer matters.

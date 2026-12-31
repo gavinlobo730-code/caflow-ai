@@ -10,7 +10,6 @@ when they could not read them, they do not show none.
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Any, Mapping, Optional, Sequence
 
@@ -22,7 +21,6 @@ from repositories.user_repository import user_repo
 
 _log = logging.getLogger("caflow.identity.devices")
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _service_db = db_provider.service_db
 
 
@@ -110,7 +108,7 @@ def tell_partners(member: Mapping[str, Any], ip: Optional[str], user_agent: Opti
                 "metadata": {"member_id": member.get("id")},
                 "is_read": False,
                 "is_archived": False,
-            }, db=None if _USE_MOCK else _service_db())
+            }, db=_service_db())
             written += 1
         except Exception:                                               # noqa: BLE001
             _log.warning("could not write the second-device notice for Partner %s", person.get("id"), exc_info=True)
@@ -125,7 +123,7 @@ def _already_told(firm_id: Optional[str], partner_id: Optional[str], member_id: 
     try:
         rows = notifications_repo.find_all(firm_id=firm_id, user_id=partner_id, unread_only=True,
                                            notification_type=devices.SECOND_DEVICE_NOTIFICATION_TYPE, limit=50,
-                                           db=None if _USE_MOCK else _service_db())
+                                           db=_service_db())
     except Exception:                                                   # noqa: BLE001
         return False
     for row in rows or []:

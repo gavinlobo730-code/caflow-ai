@@ -8,10 +8,8 @@ Reference: Companies Act 2013, Schedule III, Part I (Balance Sheet) and Part II 
 """
 import hashlib
 import json
-import os
 from typing import Any, Dict, cast
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 # ── Schedule III line codes ───────────────────────────────────────────────────
 # Companies Act 2013, Schedule III. The taxonomy itself lives in
@@ -36,146 +34,6 @@ from domain.reporting.year_end_lines import (        # noqa: E402
 # only honest end-of-data signal.
 from core.db_paging import fetch_all, fetch_all_in          # noqa: E402
 from domain.money_sentence import rupee_text
-
-
-def _mock_statements(client_id: str, firm_id: str, fy_start: str, fy_end: str) -> Dict[str, Any]:
-    """
-    Return representative mock Schedule III data for dev/test.
-    All values in integer paise. Never float.
-    """
-    balance_sheet: dict[str, Any] = {
-        "equity_and_liabilities": {
-            line: 0 for line in BS_EQUITY_LIABILITY_LINES
-        },
-        "assets": {
-            line: 0 for line in BS_ASSET_LINES
-        },
-    }
-    profit_loss: dict[str, Any] = {
-        "income": {line: 0 for line in PL_INCOME_LINES},
-        "expenses": {line: 0 for line in PL_EXPENSE_LINES},
-        "profit_before_exceptional_paise": 0,
-        "exceptional_items_paise": 0,
-        "profit_before_tax_paise": 0,
-        "tax_expense_paise": 0,
-        "profit_after_tax_paise": 0,
-    }
-
-    # Representative mock values (integer paise). These figures are chosen so
-    # the sheet BALANCES, which it previously did not: share capital 1,00,000 +
-    # reserves 50,000 + payables 25,000 + borrowings 30,000 + other 5,000 came
-    # to 2,10,000 against assets of 2,10,000, and then a mock PAT of 62,000 was
-    # added to reserves without any asset to match it — so mock mode served an
-    # is_balanced=False balance sheet and, unlike the real path, never
-    # validated, so nothing ever said so. Dev, demo and every test that runs
-    # without SUPABASE_URL saw it.
-    #
-    # Now the assets carry the year's profit too: the 62,000 earned is held as
-    # cash, so cash_and_bank is 50,000 + 62,000.
-    balance_sheet["equity_and_liabilities"]["share_capital"]         = 100_000_00  # 1,00,000 rupees in paise
-    balance_sheet["equity_and_liabilities"]["reserves_and_surplus"]  = 50_000_00
-    balance_sheet["equity_and_liabilities"]["trade_payables"]        = 25_000_00
-    balance_sheet["equity_and_liabilities"]["short_term_borrowings"] = 30_000_00
-    balance_sheet["equity_and_liabilities"]["other_current_liabilities"] = 5_000_00
-
-    balance_sheet["assets"]["tangible_assets"]         = 80_000_00
-    balance_sheet["assets"]["trade_receivables"]       = 60_000_00
-    balance_sheet["assets"]["cash_and_bank"]           = 50_000_00
-    balance_sheet["assets"]["inventories"]             = 20_000_00
-
-    # The surplus already on the books before this year — the mock's own
-    # brought-forward figure, held in the 50,000 of reserves seeded above.
-    surplus_brought_forward = 50_000_00
-
-    profit_loss["income"]["revenue_from_operations"] = 200_000_00
-    profit_loss["income"]["other_income"]            = 5_000_00
-    profit_loss["expenses"]["employee_benefit_expense"]      = 80_000_00
-    profit_loss["expenses"]["other_expenses"]                = 50_000_00
-    profit_loss["expenses"]["depreciation_and_amortisation"] = 10_000_00
-    profit_loss["expenses"]["finance_costs"]                 = 3_000_00
-
-    total_income   = sum(profit_loss["income"].values())
-    total_expenses = sum(profit_loss["expenses"].values())
-    pbt  = total_income - total_expenses
-    # Mock mode mirrors the real path: the charge is whatever is provided for,
-    # and nothing is provided for here. See the long note in
-    # generate_financial_statements — a flat percentage of book profit is not
-    # a tax computation under any Indian rate.
-    tax  = 0
-    pat  = pbt - tax
-
-    profit_loss["profit_before_exceptional_paise"] = pbt   # the sample books hold no exceptional item
-    profit_loss["profit_before_tax_paise"] = pbt
-    profit_loss["tax_expense_paise"]       = tax
-    profit_loss["profit_after_tax_paise"]  = pat
-
-    # The year's profit lands in reserves AND in the asset that holds it. Only
-    # the first half used to happen, which is what unbalanced the mock.
-    balance_sheet["equity_and_liabilities"]["reserves_and_surplus"] += pat
-    balance_sheet["assets"]["cash_and_bank"] += pat
-
-    # Compute totals (all integer paise)
-    total_equity_liabilities = sum(balance_sheet["equity_and_liabilities"].values())
-    total_assets             = sum(balance_sheet["assets"].values())
-
-    # Build trial balance for hashing
-    raw_balances = {
-        **{f"el_{k}": v for k, v in balance_sheet["equity_and_liabilities"].items()},
-        **{f"a_{k}": v  for k, v in balance_sheet["assets"].items()},
-    }
-
-    return {
-        "balance_sheet": {
-            **balance_sheet,
-            "total_equity_and_liabilities_paise": total_equity_liabilities,
-            "total_assets_paise":                 total_assets,
-            "is_balanced":                        total_equity_liabilities == total_assets,
-            "surplus_brought_forward_paise": surplus_brought_forward,
-            "profit_for_the_year_paise":     pat,
-            "surplus_carried_forward_paise": surplus_brought_forward + pat,
-        },
-        "profit_loss":          profit_loss,
-        # Mock mode returns the same SHAPE as the real path, key for key. It
-        # used to omit "comparatives" entirely; both current readers reach for
-        # it defensively (.get / ?? null) so nothing crashed, but a mock whose
-        # shape differs from production is a mock that hides the bugs it exists
-        # to surface. There is no preceding period to invent here, and
-        # Schedule III para 5 excepts the first statements after
-        # incorporation — so it is an explicit None, not a column of zeros.
-        "comparatives":         None,
-        # No ledger to inspect in mock mode, so nothing that looks like a
-        # hand-posted close. Present so the shape matches the real path —
-        # test_mock_mode_returns_the_same_shape_as_the_real_path.
-        "closing_entry_dates":  [],
-        # Schedule III para 4 applies to the mock statements too — a demo that
-        # presents to the rupee shows a presentation the statute no longer
-        # permits. Struck by the same helper as the real path, so the two
-        # cannot drift.
-        "rounding": _rounding_block(
-            total_income,
-            None,
-            {
-                "bs_eq_lib": balance_sheet["equity_and_liabilities"],
-                "bs_assets": balance_sheet["assets"],
-                "pl_income": profit_loss["income"],
-                "pl_expense": profit_loss["expenses"],
-                "total_eq_lib": total_equity_liabilities,
-                "total_assets": total_assets,
-                "total_income": total_income,
-                "total_expense": total_expenses,
-                "before_exceptional": pbt, "exceptional": 0,
-                "pbt": pbt, "tax": tax, "pat": pat,
-                "surplus_brought_forward": surplus_brought_forward,
-                "surplus_carried_forward": surplus_brought_forward + pat,
-            },
-            None,
-        ),
-        "trial_balance_hash":   compute_trial_balance_hash(raw_balances),
-        "fy_start":             fy_start,
-        "fy_end":               fy_end,
-        "client_id":            client_id,
-        "firm_id":              firm_id,
-    }
 
 
 def _closing_entries_in(raw_lines: list, mapping_lookup: dict,
@@ -701,8 +559,6 @@ def generate_financial_statements(
     4. Aggregate by schedule_line.
     5. Validate: total_assets == total_equity_and_liabilities (1 paise tolerance).
     """
-    if _USE_MOCK:
-        return _mock_statements(client_id, firm_id, fy_start, fy_end)
 
     all_balances = _balances_to(supabase=supabase, client_id=client_id, firm_id=firm_id, fy_end=fy_end)
 

@@ -15,8 +15,8 @@ domain/banking/entry.py. This service is the database half:
 WHAT THIS SERVICE NEVER DOES
     Post through anything but bank_posting_service.post. Invent a ledger.
     Pass a PROPOSED draft in bulk. Learn from a line that is not posted.
-    Write entry_state — the trigger owns it (the Python twin is for reads in
-    mock mode only).
+    Write entry_state — the trigger owns it (the Python twin is for
+    the tests' in-memory databases).
 
 WHY EVERYTHING IS CHUNKED
     A client can have three thousand open lines. Drafting one is a few
@@ -161,7 +161,7 @@ class BankEntryService:
             # PostgREST hands the filter value straight to Postgres, which
             # answers 22P02 `invalid input syntax for type uuid` for anything
             # that is not one. The sentinel here was the string "-": every
-            # mock-mode test accepted it (the fake compares strings) and
+            # in-memory test accepted it (the fake compares strings) and
             # production returned 500 on every read the moment a CA picked such
             # an account from the Entries account filter. The nil uuid is a
             # real uuid, is never generated, and so matches nothing without
@@ -371,7 +371,7 @@ class BankEntryService:
 
     def _annotate(self, db, firm_id: str, rows: list[dict]) -> None:
         """What every reader of a line needs and no column holds: the kind,
-        the parsed narration, the state in mock mode, GST eligibility and the
+        the parsed narration, the state where the row does not carry it, GST eligibility and the
         splits. Cheap — one query for the splits, none for the rest."""
         for t in rows:
             t["kind"] = E.kind_for(t)

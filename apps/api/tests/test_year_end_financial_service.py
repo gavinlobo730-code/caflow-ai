@@ -40,7 +40,6 @@ see generate_financial_statements' own "3b" comment.
 """
 import pytest
 
-import services.year_end_financial_service as yefs
 from services.year_end_financial_service import generate_financial_statements
 
 FIRM = "firm-1"
@@ -52,7 +51,6 @@ def _force_real_db_path(monkeypatch):
     """This module's mock branch (_USE_MOCK) returns canned demo figures --
     force the real (DB-driven) aggregation path under test, using the stub
     Supabase client instead of an actual database."""
-    monkeypatch.setattr(yefs, "_USE_MOCK", False)
 
 
 class _Query:
@@ -214,9 +212,6 @@ def _line(account_id, debit, credit, entry_date, client_id=CLIENT, firm_id=FIRM,
         },
     }
 
-
-_RETAINED = {"account_id": "retained", "firm_id": FIRM,
-             "schedule_line": "reserves_and_surplus", "normal_balance": "credit"}
 
 _MAPPINGS = [
     {"account_id": "bank", "firm_id": FIRM, "schedule_line": "cash_and_bank", "normal_balance": "debit"},
@@ -858,36 +853,6 @@ def test_a_loss_making_history_reduces_equity():
     assert bs["equity_and_liabilities"]["reserves_and_surplus"] == -40_000_00
     assert bs["surplus_brought_forward_paise"] == -40_000_00
     assert bs["profit_for_the_year_paise"] == 0
-
-
-def test_mock_mode_serves_a_balance_sheet_that_balances():
-    """Dev, demo and every test that runs without SUPABASE_URL take this path.
-    It used to add a mock PAT to reserves with no asset to match it and then
-    report is_balanced=False — and unlike the real path it never validates, so
-    nothing said so."""
-    import services.year_end_financial_service as yefs
-    s = yefs._mock_statements(CLIENT, FIRM, "2024-04-01", "2025-03-31")
-    bs = s["balance_sheet"]
-    assert bs["total_assets_paise"] == bs["total_equity_and_liabilities_paise"]
-    assert bs["is_balanced"] is True
-
-
-def test_mock_mode_returns_the_same_shape_as_the_real_path():
-    """A mock whose shape differs from production hides the bugs it exists to
-    surface. 'comparatives' was absent entirely; both readers reach for it
-    defensively, so nothing crashed and nothing noticed."""
-    import services.year_end_financial_service as yefs
-    mock = yefs._mock_statements(CLIENT, FIRM, "2024-04-01", "2025-03-31")
-    real = generate_financial_statements(
-        StubSupabase(_MULTI_YEAR, _MAPPINGS), CLIENT, FIRM,
-        fy_start="2024-04-01", fy_end="2025-03-31")
-    assert set(mock) == set(real), (
-        f"mock-only keys {set(mock) - set(real)}, real-only keys {set(real) - set(mock)}"
-    )
-    assert set(mock["balance_sheet"]) == set(real["balance_sheet"])
-    # Schedule III para 5's first-statements exception: an explicit None, not
-    # a column of zeros, which would assert a period that existed and was nil.
-    assert mock["comparatives"] is None
 
 
 # ── A hand-posted close blanks its own year's P&L ─────────────────────────────

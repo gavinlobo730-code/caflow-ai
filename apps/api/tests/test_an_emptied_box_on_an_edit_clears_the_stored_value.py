@@ -203,18 +203,6 @@ def test_a_due_date_given_still_works_out_the_credit_days_as_it_always_did(monke
     assert row["due_date"] == "2026-06-01" and row["credit_days"] == 52, "terms never contradict the real due date"
 
 
-def test_the_mock_mode_branch_of_the_invoice_edit_clears_too(monkeypatch):
-    """With no database the route edits an in-memory list and returns the merged row: the cleared fields must be None there as well."""
-    monkeypatch.setattr(si, "_USE_MOCK", True)
-    monkeypatch.setattr(si, "MOCK_SALES_INVOICES", [{"id": "MI-1", "status": "issued", "client_id": "CLI", "invoice_date": "2026-04-10",
-                                                      "due_date": "2026-04-25", "notes": "n", "reference_no": "r"}])
-    out = si.update_invoice("MI-1", SalesInvoiceUpdateIn(notes=None, reference_no=None, due_date=None), CALLER)
-    assert out["success"] is True, out
-    row = out["data"]
-    assert row["notes"] is None and row["reference_no"] is None
-    assert row["due_date"] == "2026-04-25", "a null due date is not a clear in mock mode either"
-
-
 # ── the purchase bill ────────────────────────────────────────────────────────────────────────────────────────
 
 def _bill_setup(monkeypatch):
@@ -267,17 +255,6 @@ def test_a_bills_due_date_and_credit_days_sent_as_null_are_not_a_clear(monkeypat
     assert out["success"] is True, out
     row = _stored(db, "purchase_bills", bill["id"])
     assert row["due_date"] == "2026-04-25", "a due date is corrected and not cleared"
-
-
-def test_the_mock_mode_branch_of_the_bill_edit_clears_too(monkeypatch):
-    monkeypatch.setattr(pb, "_USE_MOCK", True)
-    monkeypatch.setattr(pb, "MOCK_PURCHASE_BILLS", [{"id": "MB-1", "status": "received", "client_id": "CLI", "vendor_id": "VEND", "bill_date": "2026-04-10",
-                                                      "due_date": "2026-04-25", "bill_no": "B-001", "our_reference": "OUR-1", "notes": "n"}])
-    out = pb.update_purchase_bill("MB-1", PurchaseBillUpdateIn(our_reference=None, notes=None, bill_no=None, due_date=None), CALLER)
-    assert out["success"] is True, out
-    row = out["data"]
-    assert row["our_reference"] is None and row["notes"] is None
-    assert row["bill_no"] == "B-001" and row["due_date"] == "2026-04-25"
 
 
 # ── the four notes ──────────────────────────────────────────────────────────────────────────────────────────────

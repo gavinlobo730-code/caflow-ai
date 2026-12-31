@@ -29,7 +29,6 @@ def _task(i, due="2026-10-01", status="in_progress", firm=FIRM, deleted=None):
 @pytest.fixture()
 def repo(monkeypatch):
     import repositories.task_repository as tr
-    monkeypatch.setattr(tr, "_USE_MOCK", False)
 
     def install(rows):
         db = CappedDB({"tasks": rows})

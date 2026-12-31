@@ -25,7 +25,6 @@ CGST Act Section 34: debit/credit notes for change in taxable value or tax.
 IGST Act Sections 7 and 8: Intra-state → CGST+SGST; Inter-state → IGST.
 Integer paise throughout.
 """
-import os
 import uuid
 import logging
 from datetime import datetime, timezone
@@ -62,7 +61,6 @@ from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from services.timeline_service import timeline_service
 from services import tds_register_service
-from services.numbering import sequence_after
 from core.ist_clock import fy_code, ist_fy_label
 from domain.money_sentence import rupee_whole_text
 from services import personal_data_access
@@ -135,24 +133,12 @@ class PurchaseCreditNoteUpdateIn(HowTheBooksTakeIt):
         return registration_choice(v)
 
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.purchase_credit_notes")
 router = APIRouter(prefix="/api/purchase-credit-notes", tags=["purchase_credit_notes"])
-
-MOCK_PURCHASE_CREDIT_NOTES: list[dict] = []
-MOCK_PURCHASE_CREDIT_NOTE_LINES: list[dict] = []
-
-
-
-
-
 
 def _pcn_owner(current_user: dict, pcn_id: str) -> tuple[bool, Optional[str]]:
     """`(row_exists, client_id)` for this purchase credit note, firm-scoped.
     Mirrors credit_notes.py's `_cn_owner` / debit_notes.py's `_dn_owner`."""
-    if _USE_MOCK:
-        d = next((x for x in MOCK_PURCHASE_CREDIT_NOTES if x.get("id") == pcn_id), None)
-        return (d is not None, d.get("client_id") if d else None)
     from core.supabase_client import get_supabase
     rows = (get_supabase().table("purchase_credit_notes").select("client_id")
             .eq("id", pcn_id).eq("firm_id", current_user.get("firm_id"))
@@ -191,7 +177,7 @@ def _compute_line_gst(taxable: int, gst_rate_bps: int, is_interstate: bool) -> t
 
 
 def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOwner] = None):
-    # Every line names an item of the note's own client (POST-A-246); None means there is no catalogue to read (mock mode).
+    # Every line names an item of the note's own client (POST-A-246); None means there is no catalogue to read.
     check_items_are_the_clients(owner, lines_data)
     computed, total_taxable, total_cgst, total_sgst, total_igst = [], 0, 0, 0, 0
     for ln in lines_data:
@@ -230,11 +216,6 @@ def list_purchase_credit_notes(
     """List purchase credit notes for a client (firm-scoped — tenant isolation)."""
     assert_client_access(current_user, client_id)
     try:
-        if _USE_MOCK:
-            res = [d for d in MOCK_PURCHASE_CREDIT_NOTES if d["client_id"] == client_id and not d.get("deleted_at")]
-            if vendor_id:
-                res = [d for d in res if d.get("vendor_id") == vendor_id]
-            return api_response(True, res)
         from core.supabase_client import get_supabase
         db = get_supabase()
         q = (db.table("purchase_credit_notes").select("*")
@@ -277,7 +258,7 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
         is_interstate = bool(data.get("is_interstate"))
         computed, *_ = _compute_lines(
             data.get("lines", []), is_interstate,
-            owner=None if _USE_MOCK else ItemOwner.live(firm_id or "", client_id))
+            owner=ItemOwner.live(firm_id or "", client_id))
         period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
         # ...and not inside a period whose GSTR-3B has already been filed. The
         # FY lock above is the CA's own switch; this is the portal's. A purchase
@@ -286,9 +267,8 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
         # figure wrong in the direction that overstates credit — the mirror of
         # the sales side, which has refused this since SALES-15.
         from core.supabase_client import get_supabase
-        if not _USE_MOCK:
-            period_lock_service.assert_open(
-                get_supabase(), firm_id or "", client_id, data["credit_note_date"], only_in_gstr3b=True)
+        period_lock_service.assert_open(
+            get_supabase(), firm_id or "", client_id, data["credit_note_date"], only_in_gstr3b=True)
         # The FY of the NUMBER comes from the DOCUMENT'S OWN DATE, not from
         # today (SALES-24). A March-dated document keyed in April used to be
         # numbered into next year's series and sat out of order in the year it
@@ -298,7 +278,7 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
         # 31 March between 00:00 and 05:30 IST on 1 April.
         fy = fy_code(data["credit_note_date"])
         # What it comes to, in rupees and in the bill's own currency where that is another (POST-A-585); the tax of a blocked line too, s.17(5) (POST-A-459).
-        money = note_money.for_a_new_note(None if _USE_MOCK else get_supabase(), note_kinds.PURCHASE_CREDIT_NOTE, firm_id or "", client_id, data, computed)
+        money = note_money.for_a_new_note(get_supabase(), note_kinds.PURCHASE_CREDIT_NOTE, firm_id or "", client_id, data, computed)
 
         payload = {
             "firm_id": firm_id, "client_id": client_id, "vendor_id": data["vendor_id"],
@@ -308,14 +288,6 @@ def create_purchase_credit_note(data: PurchaseCreditNoteIn, current_user: dict):
             "is_interstate": is_interstate, **money,
             "status": "draft", "created_at": datetime.now(timezone.utc).isoformat(),
         }
-        if _USE_MOCK:
-            payload["id"] = str(uuid.uuid4())
-            seq = sequence_after(
-                (d.get("credit_note_no") for d in MOCK_PURCHASE_CREDIT_NOTES
-                 if d["client_id"] == client_id), f"PCN-{fy}-")
-            payload["credit_note_no"] = f"PCN-{fy}-{seq:04d}"
-            MOCK_PURCHASE_CREDIT_NOTES.append(payload)
-            return api_response(True, {**payload, "lines": computed})
 
         from core.supabase_client import get_supabase
         from services.numbering import insert_numbered_document_with_lines
@@ -345,12 +317,6 @@ def get_purchase_credit_note(pcn_id: str, current_user: dict = Depends(rbac("acc
     """Get a single purchase credit note with its line items."""
     _assert_pcn_scope(current_user, pcn_id)
     try:
-        if _USE_MOCK:
-            d = next((x for x in MOCK_PURCHASE_CREDIT_NOTES if x["id"] == pcn_id and not x.get("deleted_at")), None)
-            if not d:
-                raise HTTPException(status_code=404, detail=f"Credit note {pcn_id} not found")
-            d["lines"] = [ln for ln in MOCK_PURCHASE_CREDIT_NOTE_LINES if ln.get("credit_note_id") == pcn_id]
-            return api_response(True, d)
         from core.supabase_client import get_supabase
         db = get_supabase()
         resp = (db.table("purchase_credit_notes").select("*").eq("id", pcn_id)
@@ -382,24 +348,6 @@ def update_purchase_credit_note(pcn_id: str, data: PurchaseCreditNoteUpdateIn, c
         lines_data = data.pop("lines", None)
         soft_fields = {"notes", "document_url"}
 
-        if _USE_MOCK:
-            for i, d in enumerate(MOCK_PURCHASE_CREDIT_NOTES):
-                if d["id"] == pcn_id and not d.get("deleted_at"):
-                    if d.get("status") != "draft" and (set(data.keys()) - soft_fields or lines_data is not None):
-                        raise HTTPException(status_code=422, detail="Only a draft credit note can be edited — issue a new credit note to correct an issued one (CGST Act §34).")
-                    put_back_on_a_draft(data, draft_clears, d.get("status"))
-                    computed = []
-                    if lines_data is not None:
-                        is_interstate = data.get("is_interstate", d.get("is_interstate", False))
-                        computed, *_ = _compute_lines(lines_data, is_interstate, owner=None)   # mock mode has no catalogue
-                        note_money.rework(None, note_kinds.PURCHASE_CREDIT_NOTE, "", d, data, computed)
-                        MOCK_PURCHASE_CREDIT_NOTE_LINES[:] = [l for l in MOCK_PURCHASE_CREDIT_NOTE_LINES if l.get("credit_note_id") != pcn_id]
-                        for ln in computed:
-                            MOCK_PURCHASE_CREDIT_NOTE_LINES.append({**ln, "credit_note_id": pcn_id})
-                    MOCK_PURCHASE_CREDIT_NOTES[i] = {**d, **data}
-                    return api_response(True, {**MOCK_PURCHASE_CREDIT_NOTES[i], "lines": computed or [l for l in MOCK_PURCHASE_CREDIT_NOTE_LINES if l.get("credit_note_id") == pcn_id]})
-            raise HTTPException(status_code=404, detail=f"Credit note {pcn_id} not found")
-
         from core.supabase_client import get_supabase
         db = get_supabase()
         firm_id = current_user.get("firm_id")
@@ -422,14 +370,13 @@ def update_purchase_credit_note(pcn_id: str, data: PurchaseCreditNoteUpdateIn, c
                                            cleared="purchase_bill_id" in draft_clears, note="credit note")
         if data.get("credit_note_date"):
             period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
-            if not _USE_MOCK:
-                from core.supabase_client import get_supabase
-                # Both dates: moving a note OUT of a filed period changes that
-                # return's figures as much as moving one in.
-                period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", d.get("client_id"), d.get("credit_note_date"), only_in_gstr3b=True)
-                period_lock_service.assert_open(
-                    get_supabase(), firm_id or "", d.get("client_id"), data["credit_note_date"], only_in_gstr3b=True)
+            from core.supabase_client import get_supabase
+            # Both dates: moving a note OUT of a filed period changes that
+            # return's figures as much as moving one in.
+            period_lock_service.assert_open(
+                get_supabase(), firm_id or "", d.get("client_id"), d.get("credit_note_date"), only_in_gstr3b=True)
+            period_lock_service.assert_open(
+                get_supabase(), firm_id or "", d.get("client_id"), data["credit_note_date"], only_in_gstr3b=True)
 
         computed = None
         if lines_data is not None:
@@ -479,8 +426,6 @@ def upload_purchase_credit_note_document(
     try:
         content = accepted.content
         firm_id = current_user.get("firm_id")
-        if _USE_MOCK:
-            return api_response(True, {"document_url": f"mock/{firm_id}/{safe_client}/purchase_credit_note/{uuid.uuid4()}"})
 
         # The server's client, bound to this firm's and client's folder (POST-A-339): `assert_client_access` above has proved the
         # client is the caller's, and the door will not store a key outside `{firm}/{client}/`.
@@ -500,13 +445,6 @@ def get_purchase_credit_note_document_url(pcn_id: str, current_user: dict = Depe
     debit_notes.py's get_debit_note_document_url."""
     _assert_pcn_scope(current_user, pcn_id)
     try:
-        if _USE_MOCK:
-            d = next((x for x in MOCK_PURCHASE_CREDIT_NOTES if x["id"] == pcn_id), None)
-            if not d:
-                raise HTTPException(status_code=404, detail=f"Credit note {pcn_id} not found")
-            if not d.get("document_url"):
-                raise HTTPException(status_code=404, detail="No document attached to this credit note")
-            return api_response(True, {"url": d["document_url"]})
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -548,14 +486,6 @@ def issue_purchase_credit_note(pcn_id: str, current_user: dict = Depends(rbac("a
     _assert_pcn_scope(current_user, pcn_id)
     try:
         from services.phase2_journal_service import phase2_journal_service
-        if _USE_MOCK:
-            for i, d in enumerate(MOCK_PURCHASE_CREDIT_NOTES):
-                if d["id"] == pcn_id:
-                    if d.get("status") != "draft":
-                        raise HTTPException(status_code=422, detail="Only draft credit notes can be issued")
-                    MOCK_PURCHASE_CREDIT_NOTES[i]["status"] = "issued"
-                    return api_response(True, MOCK_PURCHASE_CREDIT_NOTES[i])
-            raise HTTPException(status_code=404, detail=f"Credit note {pcn_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -648,15 +578,6 @@ def delete_purchase_credit_note(pcn_id: str, current_user: dict = Depends(rbac("
     respectively, independent of whether the row itself still exists."""
     _assert_pcn_scope(current_user, pcn_id)
     try:
-        if _USE_MOCK:
-            for i, d in enumerate(MOCK_PURCHASE_CREDIT_NOTES):
-                if d["id"] == pcn_id and not d.get("deleted_at"):
-                    st = d.get("status")
-                    if st != "draft":
-                        raise HTTPException(status_code=422, detail=f"Cannot delete {_DELETE_BLOCKED.get(st, st)} credit note — only drafts can be deleted")
-                    MOCK_PURCHASE_CREDIT_NOTES.pop(i)
-                    return api_response(True, {"id": pcn_id, "deleted": True})
-            raise HTTPException(status_code=404, detail=f"Credit note {pcn_id} not found")
 
         from core.supabase_client import get_supabase
         db = get_supabase()

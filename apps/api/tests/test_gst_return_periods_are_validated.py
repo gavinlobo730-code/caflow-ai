@@ -25,6 +25,9 @@ from fastapi.testclient import TestClient
 from main import app
 from models.gst_period import OptionalPeriodMMYYYY, normalise_return_period
 
+ITS_CLIENTS = {"firm-001": ["c1"]}
+
+
 pytestmark = pytest.mark.usefixtures("dev_header_auth")
 
 API = pathlib.Path(__file__).resolve().parent.parent

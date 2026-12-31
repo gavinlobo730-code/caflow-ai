@@ -21,16 +21,18 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-import domain.portal_service as portal_store
 from core.permissions import Role
 from domain.ai import groq_text
 from domain.workflow import ai_steps, outside, vocabulary
 from domain.workflow_engine_v2 import AI_STEPS_A_TICK, workflow_engine as engine
 from middleware import rate_limit
 from repositories import client_repository, workflow_repository as wr
-from services import client_document_store, portal_notice_service, workflow_ai_steps as steps_of_ai
+from services import portal_notice_service, workflow_ai_steps as steps_of_ai
+from tests import stores as tables
 
 FIRM = "firm-1"
+ITS_CLIENTS = {FIRM: ["c-1"]}
+ITS_MEMBERS = {FIRM: ["u-manager", "u-exec"]}
 PARTNER = {"auth_user_id": "u-partner", "id": "u-partner", "firm_id": FIRM, "email": "p@test.example", "role": Role.PARTNER.value}
 MANAGER = {**PARTNER, "auth_user_id": "u-manager", "id": "u-manager", "role": Role.MANAGER.value}
 EXECUTIVE = {**PARTNER, "auth_user_id": "u-exec", "id": "u-exec", "role": Role.EXECUTIVE.value}
@@ -52,13 +54,12 @@ AFTER = act("create_task", title="Afterwards")
 
 @pytest.fixture(autouse=True)
 def world(monkeypatch):
-    from repositories.task_repository import MOCK_TASKS, TASK_INDEX
-    stores = (wr.MOCK_TEMPLATES, wr.MOCK_STEPS, wr.MOCK_INSTANCES, wr.MOCK_ACTION_LOGS, wr.MOCK_EXECUTIONS, wr.MOCK_FAILURES, wr.MOCK_APPROVALS, MOCK_TASKS,
-              portal_store._MOCK_DOC_REQUESTS, portal_store._MOCK_MESSAGES, client_document_store.MOCK_ROWS)
-    kept, index = [list(s) for s in stores], dict(TASK_INDEX)
+    stores = (tables.WORKFLOW_TEMPLATES, tables.WORKFLOW_STEPS, tables.WORKFLOW_INSTANCES, tables.WORKFLOW_ACTION_LOGS, tables.WORKFLOW_EXECUTIONS, tables.WORKFLOW_FAILURES, tables.WORKFLOW_APPROVALS, tables.TASKS_ROWS,
+              tables.DOCUMENT_REQUESTS, tables.PORTAL_MESSAGES, tables.CLIENT_DOCUMENTS)
+    kept, index = [list(s) for s in stores], dict(tables.TASKS)
     for s in stores:
         s.clear()
-    TASK_INDEX.clear()
+    tables.TASKS.clear()
     rate_limit.reset()
     asked, mailed = [], []
 
@@ -73,8 +74,9 @@ def world(monkeypatch):
         mailed.append((client_id, subject, text))
         return {"contacts": 1, "emailed": 1, "reason": None}
 
-    state = SimpleNamespace(reply=DRAFT, asked=asked, mailed=mailed, tasks=MOCK_TASKS)
+    state = SimpleNamespace(reply=DRAFT, asked=asked, mailed=mailed, tasks=tables.TASKS_ROWS)
     monkeypatch.setenv("GROQ_API_KEY", "k")
+    monkeypatch.setenv("AI_BOOK_LOOKUP_FIRMS", FIRM)
     monkeypatch.setattr(groq_text, "chat_sync", answers)
     monkeypatch.setattr(portal_notice_service, "workflow_mail", mail)
     monkeypatch.setattr(portal_notice_service, "who_would_be_mailed", lambda _f, _c: {"emails": ["asha@example.invalid"], "why_nobody": None})
@@ -83,8 +85,8 @@ def world(monkeypatch):
     yield state
     for s, was in zip(stores, kept, strict=True):
         s[:] = was
-    TASK_INDEX.clear()
-    TASK_INDEX.update(index)
+    tables.TASKS.clear()
+    tables.TASKS.update(index)
     rate_limit.reset()
 
 
@@ -116,7 +118,7 @@ def run_of(instance_id):
 
 
 def waiting():
-    return [a for a in wr.MOCK_APPROVALS if a["status"] == "pending"]
+    return [a for a in tables.WORKFLOW_APPROVALS if a["status"] == "pending"]
 
 
 def answered(http, decision="approved", **said):
@@ -142,7 +144,7 @@ def test_what_goes_is_what_was_approved_and_the_ais_own_words_are_kept_beside_it
     tick()
     assert answered(http, message="Please send May's statement by Monday.").status_code == 200
     assert world.mailed == [("c-1", DRAFT["subject"], "Please send May's statement by Monday.")]
-    held = wr.MOCK_APPROVALS[0]["context_data"]["proposal"]
+    held = tables.WORKFLOW_APPROVALS[0]["context_data"]["proposal"]
     assert held["changed"] is True and held["drafted"] == DRAFT
     assert run_of(run)["status"] == "completed"
 
@@ -226,9 +228,9 @@ def test_a_document_request_is_the_same_request_a_person_makes(world, http, monk
     monkeypatch.setattr(portal_notice_service, "document_requested", lambda *_a: {"contacts": 0, "emailed": 0, "reason": "The client has no active portal contact."})
     begun(message(purpose="document_request", title="Bank statement, May"))
     tick()
-    assert portal_store._MOCK_DOC_REQUESTS == []
+    assert tables.DOCUMENT_REQUESTS == []
     answer = answered(http)
-    [asked] = portal_store._MOCK_DOC_REQUESTS
+    [asked] = tables.DOCUMENT_REQUESTS
     assert asked["title"] == "Bank statement, May" and asked["description"] == DRAFT["message"]
     assert answer.json()["data"]["outcome"] == "The client has no active portal contact."
 
@@ -245,7 +247,7 @@ def test_a_step_with_no_ai_stops_the_run_and_says_so(world, monkeypatch):
     run = begun(message(), AFTER)
     tick()
     _stopped(run, "not set up")
-    assert world.tasks == [] and [log["status"] for log in wr.MOCK_ACTION_LOGS][-1] == "failed"
+    assert world.tasks == [] and [log["status"] for log in tables.WORKFLOW_ACTION_LOGS][-1] == "failed"
 
 
 @pytest.mark.parametrize("reply, says", [
@@ -278,7 +280,7 @@ def test_one_tick_begins_only_so_many(world):
     tick()
     assert len(waiting()) == AI_STEPS_A_TICK
     tick()
-    assert len(waiting()) == len(wr.MOCK_INSTANCES)
+    assert len(waiting()) == len(tables.WORKFLOW_INSTANCES)
 
 
 def test_a_mail_that_could_not_be_sent_after_an_approval_stops_the_run_in_words(world, http, monkeypatch):
@@ -299,7 +301,7 @@ UPLOAD = {"document_id": "d-1", "doc_type": "other", "client_id": "c-1"}
 
 
 def holds(monkeypatch, text, **over):
-    client_document_store.MOCK_ROWS.append({**DOC, **over})
+    tables.CLIENT_DOCUMENTS.append({**DOC, **over})
     monkeypatch.setattr(steps_of_ai, "_content_of", lambda *_a: text if isinstance(text, bytes) else text.encode())
 
 
@@ -358,7 +360,7 @@ def test_the_clients_messages_are_summed_up_oldest_first_and_none_is_said(world)
     _stopped(run, "sent no message")
     now = datetime.now(timezone.utc)
     for days, from_ca, text in ((1, False, "second"), (2, True, "first"), (90, False, "long ago")):
-        portal_store._MOCK_MESSAGES.append({"id": text, "firm_id": FIRM, "client_id": "c-1", "from_ca": from_ca, "text": text, "created_at": (now - timedelta(days=days)).isoformat()})
+        tables.PORTAL_MESSAGES.append({"id": text, "firm_id": FIRM, "client_id": "c-1", "sender_type": "ca" if from_ca else "client", "body": text, "created_at": (now - timedelta(days=days)).isoformat()})
     world.reply = {"summary": "They wrote."}
     begun(act("ai_summary", of="messages", approver_role="Partner"), data={"again": 1})
     tick()

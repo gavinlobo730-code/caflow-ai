@@ -6,6 +6,7 @@ import pytest
 from services import income_tax_worksheet_service as worksheets
 from services import itr_schedule_rows_service as rows
 from tests.e2e_harness import FakeDB
+from tests import stores
 
 FIRM, CLIENT, OTHER = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333"
 FILING = {"client_id": CLIENT, "financial_year": "2025-26", "assessment_year": "2026-27", "itr_form": "ITR-2"}
@@ -19,12 +20,9 @@ def _gain(gain_id: str, name: str, **over) -> dict:
 
 @pytest.fixture
 def db(monkeypatch):
-    worksheets._reset_mock_state()
     monkeypatch.setattr(rows, "itr_profile_for", lambda client_id, firm_id=None: ("Individual", False))
     monkeypatch.setattr(rows.cgx.cos, "itr_profile_for", lambda client_id, firm_id=None: ("Individual", False))
-    fake = FakeDB()
-    yield fake
-    worksheets._reset_mock_state()
+    yield stores.serve(FakeDB(), monkeypatch)
 
 
 def _sheet(db, computation=None, **filing) -> dict[str, dict]:
@@ -79,11 +77,11 @@ def test_the_houses_are_the_worksheets_and_the_regime_is_the_computations(db):
 
 
 def test_a_worksheet_the_rules_refuse_answers_in_its_own_words(db):
-    worksheets._MOCK_ROWS[(FIRM, CLIENT, "2025-26", "house_property")] = {"payload_json": {"properties": [
-        {"key": str(i), "name": f"Home {i}", "use": "self_occupied"} for i in range(3)]}}
+    db.seed("income_tax_worksheets", {"id": "w", "firm_id": FIRM, "client_id": CLIENT, "financial_year": "2025-26", "worksheet_kind": "house_property", "payload_json": {"properties": [
+        {"key": str(i), "name": f"Home {i}", "use": "self_occupied"} for i in range(3)]}})
     (only,) = _sheet(db)["House property"]["says"]
     assert only.startswith("The house property worksheet could not be worked: ")
 
 
 def test_a_client_with_neither_gets_no_schedule(db):
-    assert _sheet(db) == {} and rows.for_filing(None, firm_id=FIRM, filing=FILING, computation=None) == []
+    assert _sheet(db) == {}

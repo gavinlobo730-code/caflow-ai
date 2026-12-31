@@ -20,7 +20,7 @@ from services.compliance_engine import enrich_compliance_task
 # `tests/test_a_date_bound_at_import_says_so.py` requires.
 _FIXTURES_BUILT_ON = ist_today()
 
-MOCK_TEAM_MEMBERS: list[dict] = [
+TEAM_MEMBERS: list[dict] = [
     {
         "id": "tm-001",
         "name": "Gavin Lobo",
@@ -30,7 +30,7 @@ MOCK_TEAM_MEMBERS: list[dict] = [
     }
 ]
 
-MOCK_CLIENTS: list[dict] = [
+CLIENTS: list[dict] = [
     {
         "id": "c-001",
         "client_name": "Sharma Enterprises",
@@ -177,9 +177,9 @@ def _make_tasks() -> list[dict]:
     ]
     return [enrich_compliance_task(t) for t in raw]
 
-MOCK_COMPLIANCE_TASKS = _make_tasks()
+COMPLIANCE_TASKS = _make_tasks()
 
-MOCK_ACTIVITY_LOGS: list[dict] = [
+ACTIVITY_LOGS: list[dict] = [
     {
         "id": "al-001", "client_id": "c-001", "actor_id": "tm-001",
         "action": "document_uploaded",
@@ -203,7 +203,7 @@ MOCK_ACTIVITY_LOGS: list[dict] = [
     },
 ]
 
-MOCK_AI_INSIGHTS: list[dict] = [
+AI_INSIGHTS: list[dict] = [
     {
         "id": "ai-001",
         "client_id": "c-001",
@@ -241,13 +241,13 @@ MOCK_AI_INSIGHTS: list[dict] = [
     },
 ]
 
-CLIENT_INDEX = {c["id"]: c for c in MOCK_CLIENTS}
+CLIENT_INDEX = {c["id"]: c for c in CLIENTS}
 
 from services.workflow_service import WORKFLOW_TEMPLATES
 
-MOCK_WORKFLOWS = WORKFLOW_TEMPLATES  # templates are the canonical workflow list
+WORKFLOWS = WORKFLOW_TEMPLATES  # templates are the canonical workflow list
 
-MOCK_TASKS: list[dict] = [
+TASKS: list[dict] = [
     # Sharma Enterprises — GSTR-1 urgent
     {
         "id": "task-001", "client_id": "c-001", "workflow_id": "wf-tpl-002",
@@ -340,7 +340,7 @@ MOCK_TASKS: list[dict] = [
     },
 ]
 
-TASK_INDEX = {t["id"]: t for t in MOCK_TASKS}
+TASK_INDEX = {t["id"]: t for t in TASKS}
 
 
 def _seed_compliance_records() -> list[dict]:
@@ -459,9 +459,9 @@ def _seed_compliance_records() -> list[dict]:
     ]
 
 
-MOCK_COMPLIANCE_RECORDS: list[dict] = _seed_compliance_records()
+COMPLIANCE_RECORDS: list[dict] = _seed_compliance_records()
 
-MOCK_ENGAGEMENTS: list[dict] = [
+ENGAGEMENTS: list[dict] = [
     {
         "id": "eng-001",
         "firm_id": "firm-001",
@@ -520,9 +520,9 @@ MOCK_ENGAGEMENTS: list[dict] = [
     },
 ]
 
-ENGAGEMENT_INDEX = {e["id"]: e for e in MOCK_ENGAGEMENTS}
+ENGAGEMENT_INDEX = {e["id"]: e for e in ENGAGEMENTS}
 
-MOCK_INVOICES: list[dict] = [
+INVOICES: list[dict] = [
     {
         "id": "inv-001",
         "firm_id": "firm-001",
@@ -553,9 +553,9 @@ MOCK_INVOICES: list[dict] = [
     },
 ]
 
-INVOICE_INDEX = {i["id"]: i for i in MOCK_INVOICES}
+INVOICE_INDEX = {i["id"]: i for i in INVOICES}
 
-MOCK_TIME_ENTRIES: list[dict] = [
+TIME_ENTRIES: list[dict] = [
     {
         "id": "te-001",
         "firm_id": "firm-001",
@@ -622,4 +622,4 @@ MOCK_TIME_ENTRIES: list[dict] = [
     },
 ]
 
-TIME_ENTRIES_INDEX = {te["id"]: te for te in MOCK_TIME_ENTRIES}
+TIME_ENTRIES_INDEX = {te["id"]: te for te in TIME_ENTRIES}

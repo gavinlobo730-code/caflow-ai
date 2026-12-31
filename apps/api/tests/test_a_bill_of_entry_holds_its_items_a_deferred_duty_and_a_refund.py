@@ -33,7 +33,6 @@ TODAY = date(2026, 7, 20)
 def books(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [door])
-    monkeypatch.setattr(door, "_mock_enabled", lambda: False)
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)
     for module in (deferral, refund, customs_duty_service):

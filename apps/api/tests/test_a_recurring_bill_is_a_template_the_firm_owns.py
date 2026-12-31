@@ -50,6 +50,7 @@ import routers.vendors as ve
 from services import recurring_purchase_bill_service as svc
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 from pydantic import ValidationError
+from tests import stores
 
 FIRM = "FIRM-PUR26"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "u1",
@@ -61,13 +62,13 @@ def _clean_mock_stores():
     # wire_e2e flips every wired module's _USE_MOCK to False, so these stores
     # should stay empty — cleared anyway so a leak from another module's test
     # cannot make one here pass or fail for the wrong reason.
-    svc.MOCK_RECURRING_BILL_TEMPLATES.clear()
-    svc.MOCK_RECURRING_BILL_RUNS.clear()
-    pb.MOCK_PURCHASE_BILLS.clear()
+    stores.RECURRING_PURCHASE_BILL_TEMPLATES.clear()
+    stores.RECURRING_PURCHASE_BILL_RUNS.clear()
+    stores.PURCHASE_BILLS.clear()
     yield
-    svc.MOCK_RECURRING_BILL_TEMPLATES.clear()
-    svc.MOCK_RECURRING_BILL_RUNS.clear()
-    pb.MOCK_PURCHASE_BILLS.clear()
+    stores.RECURRING_PURCHASE_BILL_TEMPLATES.clear()
+    stores.RECURRING_PURCHASE_BILL_RUNS.clear()
+    stores.PURCHASE_BILLS.clear()
 
 
 def _bills(db):

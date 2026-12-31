@@ -574,7 +574,7 @@ def _header_row(parsed: GSTR2BFile, document_count: int,
 
     `reconciled_at` IS STAMPED HERE rather than left to migration 341's
     `DEFAULT now()` (GST-19). The default fires against a real Postgres and
-    against nothing else, so mock mode wrote a header with no timestamp — and
+    against nothing else, so a database double wrote a header with no timestamp — and
     the per-document §16(2)(aa) pass reads that timestamp to tell a bill the
     reconciliation examined from one recorded after it ran. Without it, mock
     mode treats every bill as unexamined and the pass is inert there while it
@@ -602,152 +602,43 @@ def _header_row(parsed: GSTR2BFile, document_count: int,
 def _replace_period(db, *, firm_id: str, client_id: str, period: str,
                     rows: list[dict], parsed: GSTR2BFile,
                     book_bill_count: int, problems: list[str]) -> None:
-    """Replace this period's documents AND header, atomically where possible.
+    """Replace this period's documents AND header in one database transaction.
 
-    WHY THE ATOMICITY MATTERS, and it is not a tidiness argument. Over PostgREST
-    this is four statements and therefore four transactions: delete documents,
-    insert documents, delete header, insert header. Anything interrupting the
-    middle — and `apps/api` runs in Singapore against Postgres in Mumbai, so
-    every one is a cross-region round trip — leaves the period with its previous
-    reconciliation DESTROYED and nothing in its place.
+    WHY ONE TRANSACTION, and it is not a tidiness argument. Written as four statements (delete the documents, insert them, delete the
+    header, insert it), anything interrupting the middle leaves the period with its previous reconciliation DESTROYED and nothing in its
+    place, and it goes wrong in both directions. A failure at the documents leaves the PREVIOUS HEADER standing over none, so
+    `was_reconciled` is true and Rule 36(4) caps the month's ITC AT NIL; a failure at the header leaves the period reading as never
+    reconciled, so nothing caps and the return claims credit §16(2)(aa) may withhold. The first was MEASURED against a real Postgres.
 
-    WHICH WAY IT GOES WRONG DEPENDS ON WHERE IT FAILS, and both directions are
-    reachable. A failure during the DOCUMENT insert destroys the documents and
-    leaves the PREVIOUS HEADER standing — it is deleted later — so
-    `was_reconciled` is true over zero documents and Rule 36(4) caps the month's
-    ITC AT NIL. A failure during the HEADER insert leaves the documents with no
-    header, so the period reads back as never reconciled, `have_2b` is false,
-    nothing caps, and the return claims credit §16(2)(aa) may withhold.
-
-    The first was MEASURED against a real Postgres: a period holding one
-    document and one header came back holding zero documents and one header
-    after a single failed insert. Both are recoverable by re-uploading and both
-    are visible on the screen — but nothing tells the CA to look, and the first
-    puts a wrong figure on a filed return.
-
-    Migration 366's `replace_gstr2b_reconciliation` does the whole replacement
-    in one transaction: it commits entirely or leaves the tables as they were.
-
-    THE FALLBACK IS NOT A SECOND IMPLEMENTATION OF A RULE. Mock mode has no
-    DATABASE_URL and the in-memory source has no SQL functions, so the
-    statement-by-statement path stays for it. Both write the same rows, from the
-    same `rows` list and the same `_header_row`; only the atomicity differs, and
-    atomicity is exactly what an in-memory double cannot offer. That is the same
-    arrangement as cash_flow_report, schedule_iii_ageing and
-    stock_position_as_at — except that those two paths compute, so they are
-    pinned by a parity test, while these two only WRITE.
+    Migration 366's `replace_gstr2b_reconciliation` commits entirely or leaves the tables as they were, and a refusal of it reaches the
+    caller. There is no second way (POST-A-043): the four statements used to be tried after ANY failure of the function, which is the
+    interruption above by another road.
     """
     header = _header_row(parsed, len(rows), book_bill_count, problems)
     # WHICH REGISTRATION'S 2B (POST-B-091, migration 794): the file's GSTIN, or the main one where it names none. Each document row
-    # carries it, and only that registration's earlier reconciliation is replaced, on both paths (the SQL function decides the same).
+    # carries it, and only that registration's earlier reconciliation is replaced (the function decides the same).
     main = _main_gstin(db, firm_id, client_id)
     registration = _normalise_gstin(header.get("gstin")) or main
     rows = [{**r, "registration_gstin": registration} for r in rows]
 
-    rpc = getattr(db, "rpc", None)
-    if callable(rpc):
-        try:
-            rpc("replace_gstr2b_reconciliation", {
-                "p_firm_id": firm_id,
-                "p_client_id": client_id,
-                "p_period": period,
-                # The function takes firm, client and period from its PARAMETERS
-                # and ignores whatever the payload says, so these are stripped
-                # rather than sent — a document row cannot address another firm.
-                "p_documents": [
-                    {k: v for k, v in r.items()
-                     if k not in ("firm_id", "client_id", "return_period")}
-                    for r in rows],
-                "p_header": header,
-            }).execute()
-            return
-        except Exception:
-            # A database that does not yet carry migration 366 — a local dev
-            # copy, or the window between a deploy and the migration job — must
-            # still be able to reconcile. Falling through is strictly better
-            # than refusing: it is the behaviour that shipped for months.
-            _logger.warning(
-                "caflow.gst2b: replace_gstr2b_reconciliation unavailable; "
-                "falling back to a non-atomic replace for %s %s",
-                client_id, period)
-
-    _delete_registrations_period(db, "gstr2a_records", "registration_gstin", firm_id=firm_id, client_id=client_id, period=period,
-                                 registration=registration, main=main)
-    for i in range(0, len(rows), 500):
-        db.table("gstr2a_records").insert(rows[i:i + 500]).execute()
-
-    # Written AFTER the documents so a failed document insert leaves no header
-    # claiming a reconciliation that did not land.
-    _delete_registrations_period(db, "gstr2b_reconciliations", "gstin", firm_id=firm_id, client_id=client_id, period=period,
-                                 registration=registration, main=main)
-    _record_reconciliation(
-        db, firm_id=firm_id, client_id=client_id, period=period,
-        header={**header, "gstin": registration})
+    db.rpc("replace_gstr2b_reconciliation", {
+        "p_firm_id": firm_id,
+        "p_client_id": client_id,
+        "p_period": period,
+        # The function takes firm, client and period from its PARAMETERS
+        # and ignores whatever the payload says, so these are stripped
+        # rather than sent — a document row cannot address another firm.
+        "p_documents": [
+            {k: v for k, v in r.items()
+             if k not in ("firm_id", "client_id", "return_period")}
+            for r in rows],
+        "p_header": header,
+    }).execute()
 
 
 def _main_gstin(db, firm_id: str, client_id: str) -> Optional[str]:
     rows = db.table("clients").select("gstin").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data or []
     return (_normalise_gstin(rows[0].get("gstin")) or None) if rows else None
-
-
-def _delete_registrations_period(db, table: str, column: str, *, firm_id: str, client_id: str, period: str,
-                                 registration: Optional[str], main: Optional[str]) -> None:
-    """The non-atomic path's delete of one registration's month (the SQL function's own rule): a stored row is the registration it
-    names, or the main one where it names none. The table and column are one of two pairs, named by the caller."""
-    if table == "gstr2a_records":
-        named = db.table("gstr2a_records").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
-        unnamed = db.table("gstr2a_records").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
-    else:
-        named = db.table("gstr2b_reconciliations").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
-        unnamed = db.table("gstr2b_reconciliations").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
-    if registration:
-        named.eq(column, registration).execute()
-    if registration == main:
-        unnamed.is_(column, "null").execute()
-
-
-def _record_reconciliation(db, *, firm_id: str, client_id: str, period: str,
-                           header: dict) -> None:
-    """One row per (client, period) saying a 2B was reconciled — see migration 341.
-
-    The NON-ATOMIC path only; _replace_period prefers migration 366's RPC and
-    calls this when the database has no SQL functions (mock mode, local dev).
-
-    Replace, not upsert-by-id: a re-upload for the same period and registration supersedes the earlier answer completely, exactly
-    as the document rows do; the caller deletes that registration's earlier header first (`_delete_registrations_period`), because
-    since migration 794 each registration keeps its own and another registration's must survive.
-    """
-    now = datetime.now(timezone.utc).isoformat()
-    # WRITTEN OUT, not `**header`. tests/test_backend_inserts_supply_every_
-    # required_column_pg.py reads this payload STATICALLY to check it against
-    # the real schema, and a dict spread is opaque to it — the ratchet caught
-    # the spread the moment it was introduced. The keys are restated; the
-    # VALUES still come from the one _header_row, so the two write paths cannot
-    # disagree about what a header says.
-    db.table("gstr2b_reconciliations").insert({
-        "firm_id": firm_id,
-        "client_id": client_id,
-        "return_period": period,
-        "gstin": header["gstin"],
-        "file_return_period": header["file_return_period"],
-        "generated_on": header["generated_on"],
-        "sections_seen": header["sections_seen"],
-        "document_count": header["document_count"],
-        "book_bill_count": header["book_bill_count"],
-        "parsed_ok": header["parsed_ok"],
-        "problems": header["problems"],
-        "credit_igst_paise": header["credit_igst_paise"],
-        "credit_cgst_paise": header["credit_cgst_paise"],
-        "credit_sgst_paise": header["credit_sgst_paise"],
-        "credit_cess_paise": header["credit_cess_paise"],
-        "credit_note_igst_paise": header["credit_note_igst_paise"],
-        "credit_note_cgst_paise": header["credit_note_cgst_paise"],
-        "credit_note_sgst_paise": header["credit_note_sgst_paise"],
-        "credit_note_cess_paise": header["credit_note_cess_paise"],
-        "credit_documents_left_out": header["credit_documents_left_out"],
-        "reconciled_at": now,
-        "updated_at": now,
-    }).execute()
 
 
 def was_reconciled(db, *, firm_id: str, client_id: str, period: str) -> bool:
@@ -802,7 +693,7 @@ def reconciled_at_by_period(db, *, firm_id: str, client_id: str) -> dict[str, st
     and no rows — and that is exactly a period whose every bill would otherwise
     read as unexamined.
 
-    Both write paths stamp it: `_header_row` sets it explicitly so mock mode
+    Both write paths stamp it: `_header_row` sets it explicitly so a test double
     carries one, and migration 366's SQL path writes its own `now()`. A
     re-upload replaces the header, so the value always names the LAST
     reconciliation of that period, which is the one whose match is stored.

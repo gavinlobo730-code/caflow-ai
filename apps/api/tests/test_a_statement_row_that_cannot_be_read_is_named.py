@@ -29,6 +29,10 @@ from domain.banking import StatementParseError
 from domain.banking import normalizer as n
 from main import app
 
+ITS_CLIENTS = {"firm-001": ["client-001"]}
+ITS_ROWS = {"bank_accounts": [{"id": "ba-1", "firm_id": "firm-001", "client_id": "client-001"}]}
+
+
 TWO_COLUMN = (
     "Date,Description,Debit,Credit,Balance\n"
     "01/04/2026,Opening Balance,,,10000.00\n"

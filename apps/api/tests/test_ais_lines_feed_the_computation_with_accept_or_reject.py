@@ -54,12 +54,8 @@ REPO = Path(__file__).resolve().parents[3]
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    ais_service._reset_mock_state()
-    acs._reset_mock_state()
     monkeypatch.setattr(ais_router, "assert_client_access", lambda u, c: None)
     yield
-    ais_service._reset_mock_state()
-    acs._reset_mock_state()
 
 
 def statement(*lines) -> str:

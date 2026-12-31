@@ -121,7 +121,6 @@ def test_a_voucher_of_another_year_of_a_day_to_come_or_whose_sides_differ_is_cou
 def world(monkeypatch):
     db = FakeDB()
     wire_e2e(monkeypatch, db, [obs, tos, tbi, tls])
-    monkeypatch.setattr(svc, "_USE_MOCK", False)
     monkeypatch.setattr(svc, "_supabase", lambda: db)
     for mod in (db_provider, pd, tos, obs, tls, tvs, cov):
         monkeypatch.setattr(mod, "privileged_for", lambda _db: db)

@@ -32,6 +32,7 @@ from tests.e2e_harness import FakeDB, wire_e2e
 FIRM = "11111111-1111-1111-1111-111111111111"
 CLIENT_A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 CLIENT_B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+ITS_CLIENTS = {FIRM: [CLIENT_A, CLIENT_B]}
 BOE_B = "b0e00000-0000-0000-0000-00000000000b"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
 
@@ -45,7 +46,6 @@ def world(monkeypatch):
                                "port_code": "INNSA1", "igst_paise": 1_98_000_00, "assessable_value_paise": 10_00_000_00,
                                "payment_account_id": "ACC-BANK", "status": "draft", "deleted_at": None, "notes": "original"})
     wire_e2e(monkeypatch, db, [boe_router])
-    monkeypatch.setattr(boe_router, "_mock_enabled", lambda: False)
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)
     return db

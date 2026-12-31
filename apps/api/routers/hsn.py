@@ -19,7 +19,6 @@ GST or journal computation without the existing CA-review path. The CA can alway
 override the code, rate, description and unit.
 """
 import asyncio
-import os
 import logging
 from datetime import date
 from typing import Annotated, Literal, Optional
@@ -33,7 +32,6 @@ from domain.gst import cess_in_force
 from domain.gst.goods_or_services import kind_word
 from services import gst_rate_list_service
 
-_USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.hsn")
 
 router = APIRouter(prefix="/api/hsn", tags=["hsn"])
@@ -111,8 +109,6 @@ def rate_list_says(
     """What the GST rate list says of each code (POST-B-107): the rates the notification in force on the day gives it, each with the notification's
     words, and a sentence where the rate used is none of them. A hint and a question: nothing is changed or refused, and no calculation reads it.
     A code no person has checked the entries of has no rates and no sentence. The rule is `domain/gst/rate_list`."""
-    if _USE_MOCK:
-        return api_response(True, {"lines": []})
     from core.supabase_client import get_supabase
     said = gst_rate_list_service.asked(get_supabase(), on, [_coded_rate(x) for x in line])
     return api_response(True, {"lines": said})
@@ -158,8 +154,6 @@ async def search_hsn(
     try:
         term = (q or "").strip()
         like = typed(term)
-        if _USE_MOCK:
-            return api_response(True, [])
 
         # Empty query with a client scope = "recent codes" affordance: show the
         # firm's most recently used codes for this client so the picker is useful

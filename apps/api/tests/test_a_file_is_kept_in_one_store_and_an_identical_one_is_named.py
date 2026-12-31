@@ -117,8 +117,6 @@ def test_a_bank_line_takes_a_live_document_of_its_own_client_only(world):  # noq
 @pytest.mark.parametrize("typed", ["pan card", "scan_004", "identity"])
 def test_the_search_finds_a_document_by_its_name_its_file_or_its_type_and_opens_its_clients_tab(monkeypatch, typed):
     import routers.search as search
-    monkeypatch.setattr(search, "_USE_MOCK", False)
-    monkeypatch.setattr(search, "_db", lambda: None)
     monkeypatch.setattr(search, "get_internal_client_id", lambda firm_id: OURS)
     row = {"id": "d1", "client_id": CLIENT, "description": "PAN card", "file_name": "scan_004.pdf", "doc_type": "Identity"}
     monkeypatch.setattr(search.client_document_store, "for_clients", lambda db, firm_id, allowed, **k: [row])

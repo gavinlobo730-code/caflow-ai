@@ -69,8 +69,6 @@ def gratuity_still_to_answer(client_id: Annotated[str, Query()], current_user: d
     """For the client's own pages: whether the year that ended last still asks for its gratuity."""
     assert_client_access(current_user, client_id)
     year, db = gratuity_provision_service.last_ended_year(), _db()
-    if not db:
-        return api_response(True, {"financial_year": year, "state": G.NOBODY, "said": ""})
     silent = gratuity_provision_service.clients_that_are_silent(db, current_user["firm_id"], year, only=[client_id])
     if not silent:
         return api_response(True, {"financial_year": year, "state": G.SETTLED, "said": ""})
@@ -81,8 +79,6 @@ def gratuity_still_to_answer(client_id: Annotated[str, Query()], current_user: d
 def gratuity_of_the_year(engagement_id: str, current_user: dict = Depends(rbac("year_end", "read"))):
     engagement, db = _assert_engagement_scope(current_user, engagement_id), _db()
     notes = {"formula": G.NOT_A_VALUATION, "tax": G.TAX_NOTE, "short_term": G.SHORT_TERM_NOTE}
-    if not db:
-        return api_response(True, {"state": G.NOBODY, "said": "", "people": 0, "answer": None, "notes": notes, "ledger_paise": None, "ledger_name": None})
     year = str(engagement["financial_year"])
     placed, answer = gratuity_provision_service.where_it_stands(db, engagement["firm_id"], engagement["client_id"], year)
     held, name, unread = None, None, None
@@ -101,8 +97,6 @@ def gratuity_of_the_year(engagement_id: str, current_user: dict = Depends(rbac("
 def gratuity_working(engagement_id: str, current_user: dict = Depends(rbac("payroll", "read"))):
     """Person by person. The figure the "formula" basis records."""
     engagement, db = _assert_engagement_scope(current_user, engagement_id), _db()
-    if not db:
-        return api_response(True, {"rows": [], "earned_paise": 0, "payable_now_paise": 0, "gaps": [], "changed": None})
     client_id = engagement["client_id"]
     assert_practice_payroll_is_the_partners(client_id, current_user)
     working = earned_by_the_staff(db, current_user, client_id, str(engagement["financial_year"]))
@@ -118,8 +112,6 @@ def gratuity_working(engagement_id: str, current_user: dict = Depends(rbac("payr
 def record_gratuity(engagement_id: str, body: ProvisionIn, current_user: dict = Depends(rbac("year_end", "write"))):
     engagement, db = _assert_engagement_scope(current_user, engagement_id), _db()
     _check_engagement_locked(engagement)
-    if not db:
-        return api_response(True, {"saved": 1})
     working = None
     if body.basis == G.FORMULA:
         if not can_user(current_user, "payroll", "read"):
@@ -133,6 +125,4 @@ def record_gratuity(engagement_id: str, body: ProvisionIn, current_user: dict = 
 def withdraw_gratuity(engagement_id: str, current_user: dict = Depends(rbac("year_end", "write"))):
     engagement, db = _assert_engagement_scope(current_user, engagement_id), _db()
     _check_engagement_locked(engagement)
-    if not db:
-        return api_response(True, {"withdrawn": 1})
     return api_response(True, gratuity_provision_service.withdraw_provision(db, engagement, current_user))

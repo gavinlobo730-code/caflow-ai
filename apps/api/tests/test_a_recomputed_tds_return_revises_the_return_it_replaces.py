@@ -37,17 +37,19 @@ from routers.tds_workspace import (
     update_return_status,
 )
 from tests._route_answer import answer
+from tests import stores
 
 PARTNER = {"firm_id": "F-rev", "id": "u-partner", "auth_user_id": "a1",
            "role": "Partner"}
 CLIENT = "C-rev"
+ITS_CLIENTS = {"F-rev": [CLIENT]}
 
 
 @pytest.fixture(autouse=True)
 def _clean_store():
-    tw._MOCK_RETURNS.clear()
+    stores.TDS_RETURNS.clear()
     yield
-    tw._MOCK_RETURNS.clear()
+    stores.TDS_RETURNS.clear()
 
 
 def _computed(**over) -> CreateReturnRequest:
@@ -76,8 +78,8 @@ def test_a_second_save_revises_the_same_row_and_keeps_its_id():
                                      total_deposits_paise=30000), PARTNER)
     assert second["success"] is True
     assert second["data"]["id"] == first
-    assert list(tw._MOCK_RETURNS) == [first], "a second row was written"
-    row = tw._MOCK_RETURNS[first]
+    assert list(stores.TDS_RETURNS) == [first], "a second row was written"
+    row = stores.TDS_RETURNS[first]
     assert row["total_deductions_paise"] == 35000
     assert row["total_deposits_paise"] == 30000
 
@@ -85,10 +87,10 @@ def test_a_second_save_revises_the_same_row_and_keeps_its_id():
 def test_recomputing_an_approved_return_clears_the_approval():
     rid = answer(create_return, _computed(), PARTNER)["data"]["id"]
     _approve(rid)
-    assert tw._MOCK_RETURNS[rid]["ca_approved_by"] == PARTNER["id"]
+    assert stores.TDS_RETURNS[rid]["ca_approved_by"] == PARTNER["id"]
 
     answer(create_return, _computed(total_deductions_paise=35000), PARTNER)
-    row = tw._MOCK_RETURNS[rid]
+    row = stores.TDS_RETURNS[rid]
     assert row["status"] == "pending"
     assert row["ca_approved_by"] is None
     assert row["ca_approved_at"] is None
@@ -98,7 +100,7 @@ def test_the_deductee_lines_are_replaced_an_empty_list_included():
     rid = answer(create_return, _computed(), PARTNER)["data"]["id"]
     answer(create_return, _computed(deductee_details=[], total_deductions_paise=0,
                             total_deposits_paise=0, deductee_count=0), PARTNER)
-    row = tw._MOCK_RETURNS[rid]
+    row = stores.TDS_RETURNS[rid]
     assert row["fvu_json"] == {"deductees": []}
     assert row["deductee_count"] == 0
 
@@ -109,27 +111,27 @@ def test_a_filed_return_is_refused_and_left_as_it_was():
     filed = answer(update_return_status, rid, UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn="123456789012345", filing_date="2025-10-30"), PARTNER)
     assert filed["success"] is True
-    before = copy.deepcopy(tw._MOCK_RETURNS[rid])
+    before = copy.deepcopy(stores.TDS_RETURNS[rid])
 
     with pytest.raises(HTTPException) as e:
         create_return(_computed(total_deductions_paise=99999), PARTNER)
     assert e.value.status_code == 409
     assert "has already been filed (PRN 123456789012345)" in e.value.detail
     assert "correction statement on TRACES" in e.value.detail
-    assert tw._MOCK_RETURNS[rid] == before
+    assert stores.TDS_RETURNS[rid] == before
 
 
 def test_the_quick_create_form_opens_the_existing_return_as_it_stands():
     rid = answer(create_return, _computed(), PARTNER)["data"]["id"]
     _approve(rid)
-    before = copy.deepcopy(tw._MOCK_RETURNS[rid])
+    before = copy.deepcopy(stores.TDS_RETURNS[rid])
 
     res = answer(create_return, CreateReturnRequest(
         client_id=CLIENT, return_type="26Q", quarter="Q2",
         financial_year="2025-26"), PARTNER)
     assert res["success"] is True
     assert res["data"]["id"] == rid
-    assert tw._MOCK_RETURNS[rid] == before, (
+    assert stores.TDS_RETURNS[rid] == before, (
         "a request carrying no figures erased a computed statement or reset "
         "an approval over figures that did not move")
 
@@ -138,7 +140,7 @@ def test_a_different_quarter_is_still_its_own_return():
     q2 = answer(create_return, _computed(), PARTNER)["data"]["id"]
     q3 = answer(create_return, _computed(quarter="Q3"), PARTNER)["data"]["id"]
     assert q2 != q3
-    assert len(tw._MOCK_RETURNS) == 2
+    assert len(stores.TDS_RETURNS) == 2
 
 
 def test_the_refusal_names_the_form_the_periods_own_act_uses():
@@ -206,8 +208,7 @@ class _DB:
 @pytest.fixture
 def against(monkeypatch):
     def _use(db):
-        monkeypatch.setattr(tw, "_USE_MOCK", False)
-        monkeypatch.setattr(sc, "get_supabase", lambda: db)
+        monkeypatch.setattr(sc, "get_supabase", lambda: stores.beside(db))
         monkeypatch.setattr(tw.period_validation_service, "validate_posting_date",
                             lambda *_a, **_k: None)
         monkeypatch.setattr(tw, "log_event", lambda *_a, **_k: None)

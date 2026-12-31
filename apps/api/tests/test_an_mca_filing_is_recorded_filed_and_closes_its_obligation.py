@@ -30,13 +30,13 @@ import pytest
 
 import routers.mca_workspace as mw
 from domain import compliance_record_service as crs
-from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as cos
 from services import mca_filing_closes_obligation as closes
 from services import obligation_closure
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
+from tests import stores
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -50,14 +50,14 @@ def world(monkeypatch):
     import services.audit_service as au
     import services.timeline_service as ts
     d = FakeDB()
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     wire_e2e(monkeypatch, d, [mw])
     monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(mw, "can_access_client", lambda user, client_id: True)
     yield d
-    MOCK_COMPLIANCE_RECORDS.clear()
+    stores.COMPLIANCE_RECORDS_ROWS.clear()
 
 
 _COUNTER = {"n": 0}
@@ -440,65 +440,6 @@ def test_companies_that_filed_reads_the_year_in_either_spelling_and_ignores_what
     assert closes.companies_that_filed(rows, "junk") == set()
 
 
-# ── mock mode: the same answers from the in-memory stores ───────────────────
-
-@pytest.fixture
-def in_memory(world, monkeypatch):
-    monkeypatch.setattr(mw, "_USE_MOCK", True)
-    for store in (mw._MOCK_COMPANIES, mw._MOCK_FILINGS):
-        store.clear()
-    yield
-    for store in (mw._MOCK_COMPANIES, mw._MOCK_FILINGS):
-        store.clear()
-
-
-def _mock_company(name, *, active=True, client=CLIENT, firm=FIRM):
-    row = {"id": _id("co"), "firm_id": firm, "client_id": client, "company_name": name}
-    if not active:
-        row["is_active"] = False
-    mw._MOCK_COMPANIES[row["id"]] = row
-    return row
-
-
-def _mock_filing(*, company=None, form="AOC-4", fy=FY, status="in_progress", client=CLIENT, firm=FIRM, **extra):
-    row = {"id": _id("filing"), "firm_id": firm, "client_id": client, "company_id": (company or {}).get("id"),
-           "form_type": form, "financial_year": fy, "status": status, "srn": None, "filed_date": None, **extra}
-    mw._MOCK_FILINGS[row["id"]] = row
-    return row
-
-
-def test_mock_mode_closes_the_obligation_from_its_own_stores(in_memory):
-    obligation = _obligation()
-    out = _file(_mock_filing(company=_mock_company("Alpha Pvt Ltd")))
-    assert _answer(out)["state"] == "closed" and _now(obligation)["status"] == "Filed"
-
-
-def test_mock_mode_waits_for_the_other_active_company_of_this_client_and_firm_only(in_memory):
-    a = _mock_company("Alpha Pvt Ltd")
-    beta = _mock_company("Beta Pvt Ltd")
-    _mock_company("Wound Up Ltd", active=False)
-    _mock_company("Other Client Ltd", client="client-2")
-    _mock_company("Other Firm Ltd", firm="firm-2")
-    obligation = _obligation()
-    first = _answer(_file(_mock_filing(company=a)))
-    assert first["state"] == "waiting_for_other_companies"
-    assert "Beta Pvt Ltd" in first["message"] and "Wound Up" not in first["message"] and "Other" not in first["message"]
-    assert _now(obligation)["status"] == OPEN
-    assert _answer(_file(_mock_filing(company=beta)))["state"] == "closed"
-    assert _now(obligation)["status"] == "Filed"
-
-
-def test_mock_mode_counts_only_this_forms_filed_filings_of_this_year(in_memory):
-    a, b = _mock_company("Alpha Pvt Ltd"), _mock_company("Beta Pvt Ltd")
-    _mock_filing(company=b, form="MGT-7", status="filed")
-    _mock_filing(company=b, fy="2024-25", status="filed")
-    _mock_filing(company=b, status="in_progress")
-    _mock_filing(company=b, status="filed", client="client-2")
-    _mock_filing(company=b, status="filed", firm="firm-2")
-    _obligation()
-    assert _answer(_file(_mock_filing(company=a)))["state"] == "waiting_for_other_companies"
-
-
 # ── what the firm-level screen writes: a period and a CIN, no year and no company id ─────────────────────────
 
 @pytest.mark.parametrize("text, year", [
@@ -554,12 +495,6 @@ def test_a_period_that_is_not_a_year_leaves_the_obligation_to_the_calendar(world
     answer = _answer(_file(_filing(world, fy=None, period="Apr-2026")))
     assert answer["state"] == "not_closed" and "Compliance" in answer["message"]
     assert _now(obligation)["status"] == OPEN
-
-
-def test_mock_mode_closes_a_filing_that_names_only_a_period(in_memory):
-    obligation = _obligation()
-    out = _file(_mock_filing(fy=None, period="FY 2025-26"))
-    assert _answer(out)["state"] == "closed" and _now(obligation)["status"] == "Filed"
 
 
 @pytest.mark.parametrize("given, held, expected", [

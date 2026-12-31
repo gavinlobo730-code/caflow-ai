@@ -28,6 +28,8 @@ from models.accounting import DisposalIn
 from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
+ITS_CLIENTS = {FIRM: [CLIENT]}
+ITS_MEMBERS = {FIRM: ["u1"]}
 
 
 # ── Fake Supabase (same shape/semantics as test_bank_posting.py's FakeDB) ────
@@ -38,6 +40,7 @@ class FakeDB:
 
     def table(self, name):
         return SharedDB.over(self.store).table(name)
+    def rpc(self, fn, params=None): return SharedDB.over(self.store).rpc(fn, params)
 
 
 def _seed_asset(db, **overrides):
