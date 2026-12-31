@@ -193,7 +193,7 @@ export function CompliancePanel({
         <Row label="Place of supply" value={invoice.supply_state_code || "—"} />
         {posIssues.map((i, k) => (
           <p key={k} className={`text-2xs flex items-start gap-1 ${i.severity === "error" ? "text-state-problem" : "text-state-attention"}`}>
-            <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" /> {i.message}
+            <AlertTriangle size={11} className="mt-0.5 shrink-0" /> {i.message}
           </p>
         ))}
       </div>
@@ -231,7 +231,7 @@ export function CompliancePanel({
             {irn.record?.gst_treatment && invoice.gst_treatment
               && irn.record.gst_treatment !== invoice.gst_treatment && (
               <p className="text-2xs text-state-attention flex items-start gap-1">
-                <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" />
+                <AlertTriangle size={11} className="mt-0.5 shrink-0" />
                 This record says {treatmentLabel(irn.record.gst_treatment)}; the invoice reads{" "}
                 {treatmentLabel(invoice.gst_treatment)}. The invoice is what the GSTR-1 is
                 built from — correct one of them before keying the IRP.
@@ -319,7 +319,7 @@ export function CompliancePanel({
 function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <span className="text-2xs text-ps-hint flex-shrink-0">{label}</span>
+      <span className="text-2xs text-ps-hint shrink-0">{label}</span>
       <span className={`text-2xs min-w-0 text-ps-body text-right ${mono ? "font-mono break-all" : "break-words"}`}>{value}</span>
     </div>
   );
@@ -355,10 +355,10 @@ function EligibilityBlock({ elig, actionLabel, onAction, canAct, permissionsRead
   return (
     <div className="space-y-2">
       {elig.blockers.map((b, i) => (
-        <p key={`b${i}`} className="text-2xs text-state-problem flex items-start gap-1"><XCircle size={11} className="mt-0.5 flex-shrink-0" /> {b}</p>
+        <p key={`b${i}`} className="text-2xs text-state-problem flex items-start gap-1"><XCircle size={11} className="mt-0.5 shrink-0" /> {b}</p>
       ))}
       {elig.warnings.map((w, i) => (
-        <p key={`w${i}`} className="text-2xs text-state-attention flex items-start gap-1"><AlertTriangle size={11} className="mt-0.5 flex-shrink-0" /> {w}</p>
+        <p key={`w${i}`} className="text-2xs text-state-attention flex items-start gap-1"><AlertTriangle size={11} className="mt-0.5 shrink-0" /> {w}</p>
       ))}
       {canAct && (
         <PrimaryBtn disabled={!elig.eligible} onClick={onAction}>{actionLabel}</PrimaryBtn>

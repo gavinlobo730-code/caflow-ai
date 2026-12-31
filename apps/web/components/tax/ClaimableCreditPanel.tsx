@@ -34,7 +34,7 @@ export function ClaimableCreditPanel({ claim, typed, touched, onUse }: {
             {touched && (
               <button
                 onClick={() => onUse(String((claim.tds_claimable_paise ?? 0) / 100))}
-                className="text-3xs text-brand border border-brand-light rounded-md px-2 py-0.5 hover:bg-brand-surface flex-shrink-0"
+                className="text-3xs text-brand border border-brand-light rounded-md px-2 py-0.5 hover:bg-brand-surface shrink-0"
               >
                 Use the 26AS figure
               </button>

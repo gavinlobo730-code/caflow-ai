@@ -429,7 +429,7 @@ function Money({ label, hint, value, onChange, disabled }: {
         <span className="px-2.5 text-sm text-ps-hint bg-ps-bg py-2">₹</span>
         <input inputMode="decimal" value={value} disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 px-3 py-2 text-sm text-right tabular-nums outline-none disabled:bg-ps-bg" />
+          className="flex-1 px-3 py-2 text-sm text-right tabular-nums outline-hidden disabled:bg-ps-bg" />
       </div>
     </label>
   );

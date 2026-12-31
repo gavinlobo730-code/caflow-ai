@@ -147,7 +147,7 @@ export default function ClientKnowledgePage() {
         {/* No Enter-key handler: the debounced effect above already covers
             every keystroke, Enter included, ~300ms after typing stops. */}
         <input aria-label="Search client articles" value={query} onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search this client's titles and text…" className="flex-1 text-sm outline-none" />
+          placeholder="Search this client's titles and text…" className="flex-1 text-sm outline-hidden" />
       </div>
       {error && <div className="text-xs text-state-problem mb-2">{error}</div>}
       {showForm && canAuthor && (

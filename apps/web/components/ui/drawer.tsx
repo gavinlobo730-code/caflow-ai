@@ -120,7 +120,7 @@ export function Drawer({
         aria-label={typeof title === "string" ? title : ariaLabel}
         id={id}
         tabIndex={-1}
-        className={`relative w-full ${widthClass} ${surfaceClass} ${side === "bottom" ? "max-h-[min(85dvh,100%)] rounded-t-2xl" : "h-full"} shadow-xl overflow-y-auto outline-none`}
+        className={`relative w-full ${widthClass} ${surfaceClass} ${side === "bottom" ? "max-h-[min(85dvh,100%)] rounded-t-2xl" : "h-full"} shadow-xl overflow-y-auto outline-hidden`}
       >
         {title !== undefined && (
           <div className="sticky top-0 bg-white border-b border-ps-border px-5 py-3 flex items-center justify-between z-10">

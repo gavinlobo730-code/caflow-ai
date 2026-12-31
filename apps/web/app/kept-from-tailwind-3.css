@@ -1,0 +1,33 @@
+/* WHAT THE BROWSER RESET OF TAILWIND 3 DID, OR LEFT ALONE, AND THE ONE OF TAILWIND 4 DOES NOT: kept so that no screen changed with the version
+   (31-12-2026, POST-A-213). Read between the reset and the utilities, so a class on the element still wins over each line. */
+*, ::before, ::after, ::backdrop, ::file-selector-button { border-color: #e5e7eb; }
+button, [role="button"] { cursor: pointer; }
+:disabled { cursor: default; }
+input::placeholder, textarea::placeholder { color: #9ca3af; opacity: 1; }
+/* A box a person types in keeps the browser's own white, and the grey of one that is switched off. */
+input:where(:not([type="button"], [type="reset"], [type="submit"])), select, textarea { background-color: revert; border-radius: revert; opacity: revert; }
+::file-selector-button { margin: revert; padding: revert; border: revert; border-radius: revert; background-color: revert; color: revert; opacity: revert; }
+/* The pixel a browser gives a table cell. It is written out because it is not in the browser's own sheet, which is what `revert` goes back to. */
+td, th { padding: 1px; }
+/* A date, month or time box is as tall as the box beside it: Tailwind 4 takes a pixel from above and below each part of the date. */
+::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field { padding-block: revert; }
+::-webkit-datetime-edit { display: revert; }
+::-webkit-datetime-edit-fields-wrapper { padding: revert; }
+::-webkit-date-and-time-value { min-height: revert; text-align: revert; }
+
+/* THE GAP OF `space-y-*` IS PUT ABOVE EVERY BLOCK BUT THE FIRST, AND IS THE WHOLE OF THE MARGIN THERE, as in Tailwind 3. Tailwind 4 puts it below every
+   block but the last and adds it to the block's own, which moved 18 screens when it was measured, and leaves a gap under a list that ends in an empty
+   notice waiting for its words. globals.css keeps Tailwind from writing its own (and holds the one a printed page asks for); a step a screen uses and this list does not hold is a failed test
+   (scripts/a-gap-between-blocks-has-its-rule.test.ts, which reads the marketing site too). */
+.space-y-0 > :not([hidden]) ~ :not([hidden]) { margin-top: 0; margin-bottom: 0; }
+.space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; margin-bottom: 0; }
+.space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; margin-bottom: 0; }
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; margin-bottom: 0; }
+.space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; margin-bottom: 0; }
+.space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; margin-bottom: 0; }
+.space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; margin-bottom: 0; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; margin-bottom: 0; }
+.space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; margin-bottom: 0; }
+.space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; margin-bottom: 0; }
+.space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 2rem; margin-bottom: 0; }
+@media not all and (min-width: 640px) { .max-sm\:space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; margin-bottom: 0; } }

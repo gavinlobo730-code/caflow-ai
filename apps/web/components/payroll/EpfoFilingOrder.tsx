@@ -105,7 +105,7 @@ export function EpfoFilingOrder({ clientId }: { clientId: string }) {
         </div>
         {mayDeclare && (
           <button onClick={() => (open ? setOpen(false) : start(order.unknown_between[0] ?? ""))}
-            className="flex-shrink-0 px-2.5 py-1.5 text-xs border border-ps-border bg-white rounded-lg hover:bg-ps-bg text-ps-body">
+            className="shrink-0 px-2.5 py-1.5 text-xs border border-ps-border bg-white rounded-lg hover:bg-ps-bg text-ps-body">
             {open ? "Cancel" : "Declare a month"}
           </button>
         )}

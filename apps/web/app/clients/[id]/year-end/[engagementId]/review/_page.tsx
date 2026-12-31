@@ -304,7 +304,7 @@ export default function ReviewPage() {
           <div className="divide-y divide-ps-border">
             {history.map((h) => (
               <div key={h.id} className="px-4 py-3 flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-ps-muted flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-ps-muted flex items-center justify-center shrink-0 mt-0.5">
                   <User size={10} className="text-ps-label" />
                 </div>
                 <div className="flex-1 min-w-0">

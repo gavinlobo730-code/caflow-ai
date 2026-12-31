@@ -909,7 +909,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               <h2 className="text-sm font-semibold text-ps-ink">Cost Inflation Index (CII) Table</h2>
               <p className="text-xs text-ps-hint mt-0.5">IT Act Section 48 — Base year FY 2001-02 = 100</p>
             </div>
-            <div role="region" aria-label="Cost Inflation Index table" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+            <div role="region" aria-label="Cost Inflation Index table" tabIndex={0} className="overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
               <table className="w-full text-sm">
                 <tbody>
                   <tr>
@@ -976,7 +976,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
             {regLoading ? (
               <TableSkeleton cols={11} bare />
             ) : (
-              <div role="region" aria-label="Capital gains register" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <div role="region" aria-label="Capital gains register" tabIndex={0} className="overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
                 <ListSearch list={list} label="Search the sales of this register" of={selectedClientId} />
                 <table className="w-full text-sm">
                   <thead>

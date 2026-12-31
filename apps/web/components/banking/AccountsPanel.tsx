@@ -1003,7 +1003,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
     }
   }
 
-  const inputCls = "w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
+  const inputCls = "w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand";
 
   return (
     // The shared dialog (POST-A-130): named, modal, Tab kept inside, focus given back. Its close (Escape, a click beside it, its ×) and its

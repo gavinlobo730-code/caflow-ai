@@ -103,7 +103,7 @@ function TaxLanding() {
       </div>
 
       <div className="flex items-center gap-2.5 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-        <AlertTriangle size={14} className="text-state-attention flex-shrink-0" />
+        <AlertTriangle size={14} className="text-state-attention shrink-0" />
         <p className="text-xs font-medium text-state-attention">
           CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal.
           All computations and filings require explicit CA confirmation.
@@ -117,7 +117,7 @@ function TaxLanding() {
             <Link href={`/clients/${clientId}/${mod.href}`}
               key={mod.id}
               className="w-full bg-white rounded-xl border border-ps-border px-5 py-4 flex items-center gap-4 hover:bg-ps-bg hover:border-ps-border-strong text-left transition-colors group">
-              <div className="w-10 h-10 rounded-lg border border-brand-light bg-brand-surface flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-lg border border-brand-light bg-brand-surface flex items-center justify-center shrink-0">
                 <Icon size={18} className="text-brand" />
               </div>
               <div className="flex-1 min-w-0">
@@ -129,7 +129,7 @@ function TaxLanding() {
                 </div>
                 <p className="text-2xs text-ps-label mt-0.5">{mod.desc}</p>
               </div>
-              <ArrowRight size={14} className="text-ps-disabled flex-shrink-0 group-hover:text-ps-hint" />
+              <ArrowRight size={14} className="text-ps-disabled shrink-0 group-hover:text-ps-hint" />
             </Link>
           );
         })}
@@ -151,7 +151,7 @@ function TaxLanding() {
               href={firmToolHref(clientId, tool)}
               className="w-full bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg hover:border-ps-border-strong text-left transition-colors group"
             >
-              <div className="w-9 h-9 rounded-lg border border-ps-border bg-ps-muted flex items-center justify-center flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg border border-ps-border bg-ps-muted flex items-center justify-center shrink-0">
                 <Icon size={16} className="text-brand" />
               </div>
               <div className="flex-1 min-w-0">
@@ -163,7 +163,7 @@ function TaxLanding() {
                 </div>
                 <p className="text-2xs text-ps-label mt-0.5">{tool.desc}</p>
               </div>
-              <ArrowRight size={13} className="text-ps-disabled flex-shrink-0 group-hover:text-ps-hint" />
+              <ArrowRight size={13} className="text-ps-disabled shrink-0 group-hover:text-ps-hint" />
             </Link>
           );
         })}

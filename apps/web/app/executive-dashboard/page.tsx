@@ -469,7 +469,7 @@ function DashboardForAPartner() {
               <div className="space-y-3">
                 {churn_signals.map((sig: { client_name: string; signal: string; risk: string }, i: number) => (
                   <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-state-problem-surface border border-state-problem-border">
-                    <AlertTriangle size={14} className="text-state-problem mt-0.5 flex-shrink-0" />
+                    <AlertTriangle size={14} className="text-state-problem mt-0.5 shrink-0" />
                     <div>
                       <p className="text-sm font-medium text-brand">{sig.client_name}</p>
                       <p className="text-xs text-ps-label mt-0.5">{sig.signal}</p>
@@ -500,7 +500,7 @@ function DashboardForAPartner() {
               <div className="space-y-3">
                 {growth_opportunities.map((opp: { type: string; description: string; count?: number; basis?: string }, i: number) => (
                   <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-state-ready-surface border border-state-ready-border">
-                    <Star size={14} className="text-state-ready mt-0.5 flex-shrink-0" />
+                    <Star size={14} className="text-state-ready mt-0.5 shrink-0" />
                     <div className="flex-1">
                       <p className="text-xs font-semibold text-state-ready uppercase tracking-wide">{opp.type}</p>
                       <p className="text-sm text-brand mt-0.5">{opp.description}</p>

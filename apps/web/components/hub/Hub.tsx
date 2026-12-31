@@ -183,7 +183,7 @@ function HubCard({ tile }: { tile: HubTile }) {
   return (
     <Link
       href={tile.href}
-      className={cn(shell, "block transition-colors hover:border-brand focus:outline-none focus:ring-2 focus:ring-brand")}
+      className={cn(shell, "block transition-colors hover:border-brand focus:outline-hidden focus:ring-2 focus:ring-brand")}
     >
       {body}
     </Link>

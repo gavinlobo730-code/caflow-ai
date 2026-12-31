@@ -211,7 +211,7 @@ export default function ExportsPage() {
       {/* Draft warning banner */}
       {isDraft && (
         <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <AlertTriangle size={14} className="text-state-attention flex-shrink-0" />
+          <AlertTriangle size={14} className="text-state-attention shrink-0" />
           <p className="text-xs font-medium text-state-attention">
             DRAFT — All exports will be watermarked. Approve the engagement to generate final copies.
           </p>

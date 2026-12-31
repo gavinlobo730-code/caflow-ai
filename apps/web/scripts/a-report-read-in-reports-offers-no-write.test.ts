@@ -79,7 +79,7 @@ test("every write on the three moved screens asks income_tax compute, the permis
     ["components/tax/Section32Depreciation.tsx", [
       /actions=\{mayCompute \? addBlock : undefined\}/,
       /\{fixedClientId && mayCompute && <div className="ml-auto">\{addBlock\}<\/div>\}/,
-      /\{mayCompute && \(\n\s*<div className="flex gap-2 flex-shrink-0">/,                                         // 32(1)(iia)
+      /\{mayCompute && \(\n\s*<div className="flex gap-2 shrink-0">/,                                         // 32(1)(iia)
       /\{!mayCompute \? \([\s\S]{0,700}?<Select/,                                                                    // the row
       /\{showAdd && mayCompute && \(/,
     ]],

@@ -137,7 +137,7 @@ export function CostFormulaPanel({ clientId }: { clientId: string }) {
         </div>
         {mayWriteBooks && (
           <button onClick={begin}
-                  className="flex-shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
+                  className="shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
             {policy.is_recorded ? "Change" : "Record"}
           </button>
         )}

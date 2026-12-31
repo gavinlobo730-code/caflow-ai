@@ -99,7 +99,7 @@ export function RowMenu({
       tabIndex={-1}
       data-row-menu
       onKeyDown={onKeyDown}
-      className={`fixed z-50 ${widthClass} bg-white rounded-lg border border-ps-border shadow-lg py-1 text-xs outline-none focus:ring-2 focus:ring-brand`}
+      className={`fixed z-50 ${widthClass} bg-white rounded-lg border border-ps-border shadow-lg py-1 text-xs outline-hidden focus:ring-2 focus:ring-brand`}
       style={{ top: place.top, bottom: place.bottom, left: place.left }}
     >
       {children}

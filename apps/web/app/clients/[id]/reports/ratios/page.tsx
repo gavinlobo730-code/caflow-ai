@@ -161,7 +161,7 @@ export default function ClientRatioNotePage() {
               "Schedule III to the Companies Act 2013, Division I — Additional Regulatory Information, item (xii)"}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
+        <div className="flex items-center gap-2 shrink-0 max-md:flex-wrap">
           <label className="text-2xs text-ps-label">FY</label>
           <Select aria-label="FY"
             value={fy}
@@ -189,7 +189,7 @@ export default function ClientRatioNotePage() {
         <>
           {outstanding > 0 && (
             <div className="flex items-start gap-2.5 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-              <AlertTriangle size={14} className="text-state-attention flex-shrink-0 mt-0.5" />
+              <AlertTriangle size={14} className="text-state-attention shrink-0 mt-0.5" />
               <p className="text-2xs text-state-attention">
                 <span className="font-medium">
                   {outstanding} of {moved} ratio{moved === 1 ? "" : "s"} that moved by more
@@ -293,7 +293,7 @@ function RatioRow({
           )}
         </div>
 
-        <div className="text-right flex-shrink-0 w-40">
+        <div className="text-right shrink-0 w-40">
           <p className="text-sm font-semibold tabular-nums text-ps-ink">
             {r.unavailable_reason ? "Not computed" : formatBps(r.value_bps, r.unit)}
           </p>

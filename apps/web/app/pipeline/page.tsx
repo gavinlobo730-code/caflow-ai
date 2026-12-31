@@ -1185,7 +1185,7 @@ export default function PipelinePage() {
           </div>
         </LoadingRegion>
       ) : (
-      <div role="region" aria-label="Sales pipeline by stage" tabIndex={0} className="flex gap-4 overflow-x-auto pb-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+      <div role="region" aria-label="Sales pipeline by stage" tabIndex={0} className="flex gap-4 overflow-x-auto pb-4 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
         {STAGES.map((stage) => {
           const stageLeads = list.rows.filter((l) => l.stage === stage);
           const colors = STAGE_COLORS[stage];

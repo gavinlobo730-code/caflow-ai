@@ -45,7 +45,7 @@ const EMPTY_FORM: ServiceFormInput = {
   alternateUnit: "", unitsPerAlternate: "", reorderLevel: "",
 };
 
-const inputCls = "w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
+const inputCls = "w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand";
 
 export function ProductServiceFormModal({
   clientId, existing, seedName, onClose, onSaved, onError, onNotice,

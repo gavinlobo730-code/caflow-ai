@@ -47,7 +47,6 @@ class TestNotificationsRepo:
 
     def test_create_notification_via_repo(self):
         from repositories.notifications_repository import notifications_repo
-        before = len(notifications_repo.find_all())
         notif = notifications_repo.create({
             "type": "compliance_due",
             "title": "Test Notification",
@@ -56,8 +55,8 @@ class TestNotificationsRepo:
         })
         assert notif["id"].startswith("notif-")
         assert notif["is_read"] is False
-        after = len(notifications_repo.find_all())
-        assert after == before + 1
+        # Not a count of the list: it stops at fifty, and the tests that ran before this one in the same process may have filled it.
+        assert notif["id"] in [n["id"] for n in notifications_repo.find_all()]
 
     def test_list_passes_firm_id_to_repo(self):
         from routers.notifications import list_notifications

@@ -220,7 +220,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           <Search size={18} className="text-ps-hint shrink-0" />
           <input aria-label="Search"
             type="text"
-            className="flex-1 text-base outline-none text-ps-ink placeholder:text-ps-hint bg-transparent"
+            className="flex-1 text-base outline-hidden text-ps-ink placeholder:text-ps-hint bg-transparent"
             placeholder={`Go to a screen, or find a client, task or journal… (${SCREENS_ONLY_PREFIX} for screens only)`}
             value={query}
             onChange={e => setQuery(e.target.value)}

@@ -116,7 +116,7 @@ function Amount({ paise }: { paise: number }) {
 /** One prescribed table. Columns come from the payload, never from this file. */
 function ScheduleTable({ table }: { table: AgeingTable }) {
   return (
-    <div role="region" aria-label="Ageing schedule" tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+    <div role="region" aria-label="Ageing schedule" tabIndex={0} className="overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
       <table className="w-full text-2xs border-collapse">
         <thead>
           <tr className="border-b border-ps-border bg-ps-bg">
@@ -398,7 +398,7 @@ export default function ClientAgeingSchedulePage() {
               "Schedule III to the Companies Act 2013, as amended by MCA Notification G.S.R. 207(E) dated 24 March 2021"}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
+        <div className="flex items-center gap-2 shrink-0 max-md:flex-wrap">
           <label htmlFor="ageing-as-at" className="text-2xs text-ps-label">As at</label>
           <DateInput id="ageing-as-at" aria-label="Ageing as at"
             value={asOf}
@@ -446,7 +446,7 @@ export default function ClientAgeingSchedulePage() {
 
       {detailError && (
         <div className="flex items-start gap-2.5 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <AlertTriangle size={14} className="text-state-attention flex-shrink-0 mt-0.5" />
+          <AlertTriangle size={14} className="text-state-attention shrink-0 mt-0.5" />
           <p className="text-2xs text-state-attention">{detailError}</p>
         </div>
       )}
@@ -529,7 +529,7 @@ export default function ClientAgeingSchedulePage() {
               </section>
 
               <div className="flex items-start gap-2.5 bg-ps-bg border border-ps-border rounded-xl px-4 py-3">
-                <Info size={13} className="text-ps-hint flex-shrink-0 mt-0.5" />
+                <Info size={13} className="text-ps-hint shrink-0 mt-0.5" />
                 <p className="text-3xs text-ps-label">
                   <span className="font-medium">†</span> &ldquo;Not due&rdquo; is not one of the
                   prescribed columns. It is shown separately because folding not-yet-due balances
@@ -737,7 +737,7 @@ function AdvancesPanel({ kind, section }: {
         <div className="px-4 py-3 bg-state-attention-surface/60 border-b border-state-attention-border space-y-1.5">
           {section.gaps.map((g, i) => (
             <div key={i} className="flex items-start gap-2">
-              <AlertTriangle size={12} className="text-state-attention flex-shrink-0 mt-0.5" />
+              <AlertTriangle size={12} className="text-state-attention shrink-0 mt-0.5" />
               <p className="text-3xs text-state-attention">{g}</p>
             </div>
           ))}
@@ -745,7 +745,7 @@ function AdvancesPanel({ kind, section }: {
       )}
 
       {section.advances.length > 0 && (
-        <div role="region" aria-label={isAr ? "Receipts not set against an invoice" : "Payments not set against a bill"} tabIndex={0} className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+        <div role="region" aria-label={isAr ? "Receipts not set against an invoice" : "Payments not set against a bill"} tabIndex={0} className="overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
           <table className="w-full text-2xs">
             <thead>
               <tr className="border-b border-ps-border text-left text-ps-label bg-ps-bg">
@@ -868,7 +868,7 @@ function PartyList({ kind, lines, loaded }: { kind: "receivables" | "payables"; 
   const keys = Object.keys(lines[0].buckets);
   const label = (k: string) => (k === "not_due" ? "Not due" : `${k} days`);
   return (
-    <div role="region" aria-label={isAr ? "What each customer owes, by age" : "What is owed to each supplier, by age"} tabIndex={0} className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+    <div role="region" aria-label={isAr ? "What each customer owes, by age" : "What is owed to each supplier, by age"} tabIndex={0} className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-ps-border bg-ps-bg text-3xs text-ps-label">
@@ -1167,11 +1167,11 @@ function UnbilledPanel({
           <div className="divide-y divide-ps-border">
             {accounts.map((a) => (
               <div key={a.id} className="px-4 py-2 flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-1.5">
-                <span className="text-3xs text-ps-hint tabular-nums w-14 flex-shrink-0">
+                <span className="text-3xs text-ps-hint tabular-nums w-14 shrink-0">
                   {a.account_code}
                 </span>
                 <span className="text-2xs text-ps-body flex-1 truncate max-sm:whitespace-normal">{a.account_name}</span>
-                <span className="text-3xs text-ps-hint w-16 flex-shrink-0">{a.account_type}</span>
+                <span className="text-3xs text-ps-hint w-16 shrink-0">{a.account_type}</span>
                 <Select aria-label={`Unbilled dues side — ${a.account_code} ${a.account_name}`}
                   value={a.unbilled_dues_side ?? ""}
                   disabled={saving === a.id}

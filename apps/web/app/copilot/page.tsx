@@ -417,7 +417,7 @@ export default function CopilotPage() {
     // its natural height and the region scrolls, as every other page does.
     <div className="h-full flex flex-col bg-ps-bg max-sm:h-auto">
       {/* Header */}
-      <div className="bg-white border-b border-ps-border px-4 sm:px-6 py-4 flex-shrink-0 max-sm:px-4">
+      <div className="bg-white border-b border-ps-border px-4 sm:px-6 py-4 shrink-0 max-sm:px-4">
         <PageHeader
           icon={
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND }}>
@@ -449,7 +449,7 @@ export default function CopilotPage() {
       <div className="flex flex-1 overflow-hidden max-sm:flex-col">
 
         {/* Sidebar — conversation history */}
-        <div className="w-64 bg-white border-r border-ps-border flex flex-col flex-shrink-0 max-sm:w-full max-sm:max-h-40 max-sm:border-r-0 max-sm:border-b">
+        <div className="w-64 bg-white border-r border-ps-border flex flex-col shrink-0 max-sm:w-full max-sm:max-h-40 max-sm:border-r-0 max-sm:border-b">
           <div className="p-3 border-b border-ps-border">
             <NewChatButton onClick={newConversation} disabled={actionInFlight} label="New Conversation" />
           </div>
@@ -468,7 +468,7 @@ export default function CopilotPage() {
                 <Link key={conv.id} href={`/clients/${encodeURIComponent(conv.context_id)}/ai-insights/`}
                   className="block w-full rounded-lg px-3 py-2.5 text-left text-ps-body hover:bg-ps-bg">
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 flex-shrink-0 text-ps-hint">{CONTEXT_ICONS.client}</span>
+                    <span className="mt-0.5 shrink-0 text-ps-hint">{CONTEXT_ICONS.client}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium line-clamp-2">{conv.title}</p>
                       <p className="mt-0.5 text-3xs text-ps-hint">Opens in the client&apos;s AI</p>
@@ -498,7 +498,7 @@ export default function CopilotPage() {
                   }`}
                 >
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 text-ps-hint flex-shrink-0">
+                    <span className="mt-0.5 text-ps-hint shrink-0">
                       {CONTEXT_ICONS[conv.context_type] || <MessageSquare size={14} />}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -580,7 +580,7 @@ export default function CopilotPage() {
                       <Button variant="plain" size="none" disabled={actionInFlight}
                         key={i}
                         onClick={() => sendMessage(q)}
-                        className="flex-shrink-0 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-ps-bg hover:bg-brand-surface hover:border-brand-light text-ps-label transition-colors whitespace-nowrap"
+                        className="shrink-0 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-ps-bg hover:bg-brand-surface hover:border-brand-light text-ps-label transition-colors whitespace-nowrap"
                       >
                         {q}
                       </Button>
@@ -590,7 +590,7 @@ export default function CopilotPage() {
               )}
 
               {/* Input */}
-              <div className="px-4 sm:px-6 py-4 border-t border-ps-border bg-white flex-shrink-0 max-sm:px-4">
+              <div className="px-4 sm:px-6 py-4 border-t border-ps-border bg-white shrink-0 max-sm:px-4">
                 {chatError && (
                   <div role="alert" className="max-w-3xl mx-auto mb-2 flex items-center justify-between gap-3 bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
                     <p className="text-xs text-state-problem">{chatError}</p>

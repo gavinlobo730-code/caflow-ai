@@ -250,7 +250,7 @@ export default function ApprovalsPage() {
                     </div>
 
                     {/* Status badge */}
-                    <div className="flex-shrink-0">
+                    <div className="shrink-0">
                       {approval.status === "approved" && (
                         <span className="flex items-center gap-1 text-xs bg-state-ready-surface text-state-ready px-3 py-1.5 rounded-lg font-medium">
                           <CheckCircle2 size={12} /> Approved

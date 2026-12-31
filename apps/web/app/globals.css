@@ -1,6 +1,22 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* NOT IN CASCADE LAYERS, which is what `@import "tailwindcss"` would give: a rule outside a layer beats every rule inside one, whatever their weight,
+   so the plain rules of this file (the border colour of every element among them) would have beaten every class on every element. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
+@import "./kept-from-tailwind-3.css";
+@import "tailwindcss/utilities.css" source(none);
+@config "../tailwind.config.ts";
+@source not inline("space-y-{0,0.5,1,1.5,2,2.5,3,4,5,6,8}");
+@source not inline("{max-sm:,print:}space-y-{3,4}");
+/* A hover rule holds on a touch screen too, as it always has here: Tailwind 4 would keep it for a mouse, and a button a list shows when its row is
+   pointed at would never appear on a tablet. */
+@custom-variant hover (&:hover);
+/* Tailwind 4 redrew its own palette. The few of its colours used here keep the value they had. */
+@theme {
+  --color-blue-500: #3b82f6;
+  --color-gray-300: #d1d5db;
+  --color-yellow-300: #fde047;
+  --color-yellow-500: #eab308;
+}
 
 /* ─── What is left in this file, and what is NOT ──────────────────────────────
    THE PALETTE LIVES IN `tailwind.config.ts`, NOT HERE. This file used to carry
@@ -442,6 +458,8 @@ body {
 
    It changes nothing on screen: the whole block is inside `@media print`. */
 @media print {
+  /* Tailwind's own is withheld at the top of this file, as every `space-y-*` is. */
+  .print\:space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; margin-bottom: 0; }
   main:has([data-print-scope])
     *:not(:has([data-print-scope])):not([data-print-scope]):not([data-print-scope] *):not([data-print-header]):not([data-print-header] *) {
     display: none !important;

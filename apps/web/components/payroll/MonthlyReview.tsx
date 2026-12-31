@@ -244,7 +244,7 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
           <div className="px-5 py-3 border-t border-ps-border bg-ps-bg space-y-1">
             {variance!.notes.map((n, i) => (
               <p key={i} className="text-xs text-ps-label flex gap-2">
-                <Info size={12} className="mt-0.5 flex-shrink-0 text-ps-hint" />
+                <Info size={12} className="mt-0.5 shrink-0 text-ps-hint" />
                 <span>{n}</span>
               </p>
             ))}
@@ -303,7 +303,7 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
           <div className="px-5 py-3 border-t border-ps-border bg-ps-bg space-y-1">
             {departments.notes.map((n, i) => (
               <p key={i} className="text-xs text-ps-label flex gap-2">
-                <Info size={12} className="mt-0.5 flex-shrink-0 text-ps-hint" />
+                <Info size={12} className="mt-0.5 shrink-0 text-ps-hint" />
                 <span>{n}</span>
               </p>
             ))}
@@ -400,7 +400,7 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
           <div className="px-5 py-3 border-t border-ps-border bg-ps-bg space-y-1">
             {advice.notes.map((n, i) => (
               <p key={i} className="text-xs text-ps-label flex gap-2">
-                <Info size={12} className="mt-0.5 flex-shrink-0 text-ps-hint" />
+                <Info size={12} className="mt-0.5 shrink-0 text-ps-hint" />
                 <span>{n}</span>
               </p>
             ))}

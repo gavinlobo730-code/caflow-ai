@@ -392,7 +392,7 @@ export default function DebitNotes({ clientId, financialYear, onFinancialYearCha
       {registerNotes.length > 0 && (
         <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3">
           <div className="flex items-start gap-2">
-            <AlertTriangle size={14} className="text-state-attention mt-0.5 flex-shrink-0" />
+            <AlertTriangle size={14} className="text-state-attention mt-0.5 shrink-0" />
             <div className="flex-1">
               <p className="text-sm font-medium text-state-attention">
                 Issued. The TDS register has something to settle before the quarter is filed:

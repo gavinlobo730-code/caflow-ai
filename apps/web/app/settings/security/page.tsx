@@ -202,7 +202,7 @@ function ChangePasswordCard() {
     }
   }
 
-  const inputCls = "w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
+  const inputCls = "w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand";
 
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">

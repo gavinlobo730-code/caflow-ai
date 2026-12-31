@@ -193,7 +193,7 @@ export default function XBRLPage() {
       </div>
 
       <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-state-problem flex-shrink-0" />
+        <AlertTriangle size={13} className="text-state-problem shrink-0" />
         <p className="text-xs font-medium text-state-problem">
           CA REVIEW REQUIRED — DO NOT AUTO-FILE XBRL to MCA portal. Partner review mandatory.
         </p>
@@ -249,13 +249,13 @@ export default function XBRLPage() {
               className={`w-full bg-white rounded-xl border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg text-left ${
                 selected?.id === pkg.id ? "border-brand-light" : "border-ps-border"
               }`}>
-              <Code size={16} className="text-brand flex-shrink-0" />
+              <Code size={16} className="text-brand shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink">FY {pkg.financial_year} </p>
                 <p className="text-3xs text-ps-hint">Prepared {formatDate(pkg.created_at)}</p>
                 {pkg.taxonomy_notice && <p className="text-3xs text-ps-hint">{pkg.taxonomy_notice}</p>}
               </div>
-              <span className={`text-3xs font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_COLOR[pkg.status]}`}>
+              <span className={`text-3xs font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLOR[pkg.status]}`}>
                 {STATUS_LABEL[pkg.status] ?? pkg.status.replace(/_/g, " ")}
               </span>
             </button>
@@ -275,7 +275,7 @@ export default function XBRLPage() {
               <p className="text-3xs font-semibold text-state-problem">{PRODUCT_NAME} check errors</p>
               {selected.validation_errors.map((e, i) => (
                 <div key={i} className="flex items-start gap-1.5">
-                  <XCircle size={10} className="text-state-problem mt-0.5 flex-shrink-0" />
+                  <XCircle size={10} className="text-state-problem mt-0.5 shrink-0" />
                   <p className="text-3xs text-state-problem">{e}</p>
                 </div>
               ))}
@@ -287,7 +287,7 @@ export default function XBRLPage() {
               <p className="text-3xs font-semibold text-state-attention">Still needed ({selected.missing_tags.length})</p>
               {selected.missing_tags.map((t, i) => (
                 <div key={i} className="flex items-start gap-1.5">
-                  <AlertTriangle size={10} className="text-state-attention mt-0.5 flex-shrink-0" />
+                  <AlertTriangle size={10} className="text-state-attention mt-0.5 shrink-0" />
                   <p className="text-3xs text-state-attention">{t}</p>
                 </div>
               ))}
@@ -296,7 +296,7 @@ export default function XBRLPage() {
 
           {selected.status === "validated" && selected.validation_errors.length === 0 && (
             <div className="flex items-start gap-2 bg-state-ready-surface border border-state-ready-border rounded-lg p-3">
-              <CheckCircle size={14} className="text-state-ready mt-0.5 flex-shrink-0" />
+              <CheckCircle size={14} className="text-state-ready mt-0.5 shrink-0" />
               <div className="space-y-1">
                 <p className="text-xs text-state-ready">Passed {PRODUCT_NAME}&apos;s completeness check — ready for review</p>
                 <p className="text-3xs text-state-ready">{PRACTICESYNC_CHECK_ONLY}</p>

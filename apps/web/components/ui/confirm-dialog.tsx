@@ -138,7 +138,7 @@ function PromptChoice({ choice }: { choice: NonNullable<PromptOptions["choice"]>
         id="confirm-dialog-choice"
         value={value}
         onChange={(e) => { setValue(e.target.value); choice.onChange(e.target.value); }}
-        className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+        className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm text-ps-ink focus:outline-hidden focus:ring-2 focus:ring-brand"
       >
         {choice.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -160,7 +160,7 @@ function PromptField({ state }: { state: PendingPrompt }) {
     "aria-label": state.label,
     className:
       "w-full rounded-lg border border-ps-border px-3 py-2 text-sm text-ps-ink " +
-      "placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand",
+      "placeholder:text-ps-hint focus:outline-hidden focus:ring-2 focus:ring-brand",
   };
   const submit = () => { if (canSubmit) settlePrompt(text); };
 

@@ -31,7 +31,8 @@
 #     (Next 14 to 15 to 16 and React 18 to 19 were such) and deserves its own review.
 #
 # WHAT IS DELIBERATELY IGNORED, AND UNTIL WHEN (8 October 2026, the owner's decision; ledger items
-# POST-A-171, POST-A-172 and POST-A-213 in docs/open-items/)
+# POST-A-171, POST-A-172 and POST-A-213, which adopted Next 16, Sentry 11, Tailwind 4 and TypeScript 6 on
+# 31 December 2026)
 #     Each entry below is a dependency whose newer version is a MIGRATION and not a bump, held until
 #     after the 1 November 2026 demo. An ignored version produces no pull request and no group
 #     member, so it cannot sit beside the safe bumps as a red check. Delete the entry in the same
@@ -50,9 +51,6 @@
 #                           starting under Render's health check, cannot be run from CI.
 #       python (docker)   minor and major ignored: the lock is compiled for Python 3.11 and the image must stay on
 #                           it; the digest and the patch releases of 3.11 still arrive.
-#       tailwindcss         major ignored in apps/web and apps/marketing: 4 is a migration of its own. (next,
-#                           eslint-config-next and @sentry/nextjs were in this entry until 31 December 2026: Next 16
-#                           and Sentry 11 are adopted, POST-A-213.)
 #       typescript          6 is adopted (POST-A-213, 31 December 2026) and 7 is ignored. 7 is the rewritten
 #                           compiler: its package no longer exports the programming interface about fifty of
 #                           the web app's test scripts read the source with (`import ts from "typescript"`), and
@@ -100,8 +98,6 @@ updates:
       web-minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      - dependency-name: "tailwindcss"
-        update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
@@ -117,8 +113,6 @@ updates:
       marketing-minor-and-patch:
         update-types: ["minor", "patch"]
     ignore:
-      - dependency-name: "tailwindcss"
-        update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 

@@ -230,7 +230,7 @@ export default function PurchasesPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {TABS.filter((t) => !t.requires || !tabsResolved || tabsCan(t.requires[0], t.requires[1])).map((t) => (
             <button
@@ -976,7 +976,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       {registerNotes.length > 0 && (
         <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3">
           <div className="flex items-start gap-2">
-            <AlertTriangle size={14} className="text-state-attention mt-0.5 flex-shrink-0" />
+            <AlertTriangle size={14} className="text-state-attention mt-0.5 shrink-0" />
             <div className="flex-1">
               <p className="text-sm font-medium text-ps-ink">
                 Received. {registerNotes.length} thing{registerNotes.length === 1 ? "" : "s"} the
@@ -1249,7 +1249,7 @@ function DeleteBillModal({
   return (
     <Modal title="Delete draft purchase bill?" maxWidthClass="max-w-md" onClose={() => { if (!deleting) onClose(); }}>
         <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-full bg-state-problem-surface text-state-problem flex-shrink-0"><AlertTriangle size={16} /></div>
+          <div className="p-2 rounded-full bg-state-problem-surface text-state-problem shrink-0"><AlertTriangle size={16} /></div>
           <div>
             <p className="text-xs text-ps-label mt-1">
               <span className="font-mono">{bill.bill_no || "This bill"}</span> will be removed from your purchase

@@ -215,7 +215,7 @@ export default function StatutoryPage() {
         </Card>
 
         <div className="flex items-start gap-2 p-3 bg-state-attention-surface border border-state-attention-border rounded-lg mb-4">
-          <AlertCircle size={15} className="text-state-attention mt-0.5 flex-shrink-0" />
+          <AlertCircle size={15} className="text-state-attention mt-0.5 shrink-0" />
           <p className="text-xs text-state-attention">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
             <strong>CA Review Required.</strong> Review the PF and ESIC figures before they are

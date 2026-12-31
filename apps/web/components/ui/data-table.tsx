@@ -382,7 +382,7 @@ export function DataTable<T>({
               onChange={(e) => setQ(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label="Search"
-              className="w-full rounded-lg border border-ps-border bg-white py-1.5 pl-8 pr-7 text-xs text-ps-body placeholder:text-ps-hint focus:border-ps-hint focus:outline-none"
+              className="w-full rounded-lg border border-ps-border bg-white py-1.5 pl-8 pr-7 text-xs text-ps-body placeholder:text-ps-hint focus:border-ps-hint focus:outline-hidden"
             />
             {q && (
               <button aria-label="Clear search" onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-ps-hint hover:text-ps-label">
@@ -652,7 +652,7 @@ export function DataTable<T>({
                                   // ring says which one (frontend_ux-16). Inset, because
                                   // the table sits in an `overflow-x-auto` wrapper that
                                   // would clip an outer ring on the first and last row.
-                                  clickable && "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
+                                  clickable && "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
                                   lit && "bg-state-attention-surface ring-2 ring-inset ring-state-attention-border")}
                     tabIndex={clickable ? 0 : undefined}
                     data-row-clickable={clickable ? "true" : undefined}
@@ -826,8 +826,8 @@ function FilterControl<T>({
   value: unknown;
   onChange: (v: import("@/lib/table/types").FilterValue) => void;
 }) {
-  const sel = "rounded-lg border border-ps-border bg-white px-2 py-1.5 text-xs text-ps-label focus:border-ps-hint focus:outline-none";
-  const num = "w-24 rounded-lg border border-ps-border bg-white px-2 py-1.5 text-xs text-ps-label focus:border-ps-hint focus:outline-none";
+  const sel = "rounded-lg border border-ps-border bg-white px-2 py-1.5 text-xs text-ps-label focus:border-ps-hint focus:outline-hidden";
+  const num = "w-24 rounded-lg border border-ps-border bg-white px-2 py-1.5 text-xs text-ps-label focus:border-ps-hint focus:outline-hidden";
 
   if (def.type === "select") {
     return (

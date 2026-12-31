@@ -121,7 +121,7 @@ export default function EInvoicePage() {
       </div>
 
       <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-state-problem flex-shrink-0" />
+        <AlertTriangle size={13} className="text-state-problem shrink-0" />
         <p className="text-xs font-medium text-state-problem">
           CA REVIEW REQUIRED — Generate IRN on IRP portal (einvoice1.gst.gov.in) first, then record it on the invoice.
           DO NOT AUTO-SUBMIT.
@@ -208,11 +208,11 @@ export default function EInvoicePage() {
                   </p>
                   <p className={`text-3xs mt-0.5 ${row.linked ? "text-ps-hint" : "text-state-attention"}`}>{row.line}</p>
                 </div>
-                <span className={`text-3xs font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_COLOR[r.status] ?? STATUS_COLOR.draft}`}>
+                <span className={`text-3xs font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLOR[r.status] ?? STATUS_COLOR.draft}`}>
                   {statusWords(r.status)}
                 </span>
                 {target && row.openLabel && (
-                  <Link href={target.href} className="text-3xs text-brand hover:underline flex-shrink-0">{row.openLabel}</Link>
+                  <Link href={target.href} className="text-3xs text-brand hover:underline shrink-0">{row.openLabel}</Link>
                 )}
               </li>
             );

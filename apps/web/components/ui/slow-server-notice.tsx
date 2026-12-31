@@ -78,7 +78,7 @@ export function SlowServerNotice({
         <button
           type="button"
           onClick={() => { restart(); onRetry(); }}
-          className="inline-flex items-center rounded-lg border border-brand-light bg-white px-3 py-1.5 font-medium text-brand transition-colors hover:bg-ps-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="inline-flex items-center rounded-lg border border-brand-light bg-white px-3 py-1.5 font-medium text-brand transition-colors hover:bg-ps-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
         >
           Retry
         </button>

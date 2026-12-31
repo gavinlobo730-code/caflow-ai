@@ -129,7 +129,7 @@ export default function ClientTrendPage() {
         <div className="min-w-0">
           <ReportHeader id="trend" />
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
+        <div className="flex items-center gap-2 shrink-0 max-md:flex-wrap">
           <label className="text-2xs text-ps-label">Years</label>
           <Select aria-label="Years"
             value={years}
@@ -169,13 +169,13 @@ export default function ClientTrendPage() {
         <>
           {/* The banner is the point, not the chrome. */}
           <div className="flex items-start gap-2.5 bg-brand-surface border border-brand-light rounded-xl px-4 py-3">
-            <Info size={14} className="text-brand flex-shrink-0 mt-0.5" />
+            <Info size={14} className="text-brand shrink-0 mt-0.5" />
             <p className="text-2xs text-ps-body">{trend.basis}</p>
           </div>
 
           {trend.dropped_fys.length > 0 && (
             <div className="flex items-start gap-2.5 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-              <AlertTriangle size={14} className="text-state-attention flex-shrink-0 mt-0.5" />
+              <AlertTriangle size={14} className="text-state-attention shrink-0 mt-0.5" />
               <p className="text-2xs text-state-attention">
                 <span className="font-medium">
                   {trend.dropped_fys.join(", ")} left out
@@ -194,7 +194,7 @@ export default function ClientTrendPage() {
               books may be complete. */}
           {trend.unreadable_fys.length > 0 && (
             <div className="flex items-start gap-2.5 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3">
-              <AlertTriangle size={14} className="text-state-problem flex-shrink-0 mt-0.5" />
+              <AlertTriangle size={14} className="text-state-problem shrink-0 mt-0.5" />
               <p className="text-2xs text-state-problem">
                 <span className="font-medium">
                   {trend.unreadable_fys.join(", ")} could not be read
@@ -216,7 +216,7 @@ export default function ClientTrendPage() {
                             && g.code !== "years_unreadable")
                 .map((g) => (
                   <div key={g.code} className="flex items-start gap-2.5">
-                    <Info size={13} className="text-ps-hint flex-shrink-0 mt-0.5" />
+                    <Info size={13} className="text-ps-hint shrink-0 mt-0.5" />
                     <p className="text-3xs text-ps-label">{g.message}</p>
                   </div>
                 ))}

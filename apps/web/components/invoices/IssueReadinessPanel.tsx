@@ -83,7 +83,7 @@ export function IssueReadinessPanel({ invoiceId, checkNonce, unsavedChanges, onS
         </div>
       ) : state.status === "ready" ? (
         <p className="flex items-start gap-1.5 text-state-ready">
-          <CheckCircle2 size={12} className="mt-px flex-shrink-0" aria-hidden />
+          <CheckCircle2 size={12} className="mt-px shrink-0" aria-hidden />
           <span>Nothing is in the way of issuing the draft as saved.</span>
         </p>
       ) : (
@@ -91,7 +91,7 @@ export function IssueReadinessPanel({ invoiceId, checkNonce, unsavedChanges, onS
           {state.blockers.map((b: IssueBlocker, i: number) => (
             <li key={`${b.code}-${i}`} className="space-y-1">
               <p className="flex items-start gap-1.5 text-state-problem">
-                <AlertCircle size={12} className="mt-px flex-shrink-0" aria-hidden />
+                <AlertCircle size={12} className="mt-px shrink-0" aria-hidden />
                 <span>{b.message}</span>
               </p>
               {b.action?.kind === "fix_in_editor" && (

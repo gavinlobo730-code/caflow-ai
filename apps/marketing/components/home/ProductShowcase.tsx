@@ -136,7 +136,7 @@ export function ProductShowcase() {
               keyboard can scroll it too (axe's scrollable-region-focusable,
               found by a trial of the marketing quality pass's axe scan). */}
           <div
-            className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-light"
+            className="overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-light"
             tabIndex={0}
             role="region"
             aria-label={`${tab.label} screen, redrawn by hand`}

@@ -17,7 +17,7 @@ export function StockEffectNotice({ texts, onDismiss }: { texts: readonly string
     <div role="status" data-testid="stock-effect-notice"
       className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3">
       <div className="flex items-start gap-2">
-        <AlertTriangle size={14} className="text-state-attention mt-0.5 flex-shrink-0" aria-hidden />
+        <AlertTriangle size={14} className="text-state-attention mt-0.5 shrink-0" aria-hidden />
         <div className="flex-1">
           <p className="text-sm font-semibold text-ps-body">Stock was not fully recorded</p>
           <ul className="mt-1 space-y-1">
@@ -25,7 +25,7 @@ export function StockEffectNotice({ texts, onDismiss }: { texts: readonly string
           </ul>
         </div>
         <button type="button" onClick={onDismiss} aria-label="Dismiss"
-          className="text-xs text-state-attention hover:underline flex-shrink-0">Dismiss</button>
+          className="text-xs text-state-attention hover:underline shrink-0">Dismiss</button>
       </div>
     </div>
   );

@@ -101,7 +101,7 @@ function KnowledgeInner() {
           <Search size={14} className="text-ps-hint" />
           {/* No Enter-key handler: the debounced effect above already covers every keystroke, Enter included. */}
           <input aria-label="Search articles" value={query} onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search titles and text…" className="flex-1 text-sm outline-none" />
+            placeholder="Search titles and text…" className="flex-1 text-sm outline-hidden" />
         </div>
       </div>
 

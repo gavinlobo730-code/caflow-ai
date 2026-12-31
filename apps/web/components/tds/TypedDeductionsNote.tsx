@@ -42,7 +42,7 @@ export function TypedDeductionsNote({ raw }: { raw: unknown }) {
           </summary>
           {/* The list scrolls sideways in its own box on a narrow screen, so the box can be reached from the keyboard and says what it holds. */}
           <div role="region" aria-label="Deductions typed on the TDS screen that are not on this statement" tabIndex={0}
-            className="mt-2 overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+            className="mt-2 overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
             <table className="w-full text-xs text-ps-body">
               <caption className="sr-only">Deductions typed on the TDS screen for this quarter that are not on this statement</caption>
               <thead>

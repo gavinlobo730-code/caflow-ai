@@ -554,7 +554,7 @@ export default function ClientHealthDetailPage() {
       {/* Hard override banner */}
       {health.hard_override && (
         <div className="flex items-start gap-3 bg-state-problem-surface border border-state-problem-border rounded-lg px-5 py-3">
-          <AlertTriangle size={16} className="text-state-problem mt-0.5 flex-shrink-0" />
+          <AlertTriangle size={16} className="text-state-problem mt-0.5 shrink-0" />
           <div>
             <p className="text-sm font-semibold text-state-problem">Critical Override Active</p>
             <p className="text-xs text-state-problem mt-0.5">

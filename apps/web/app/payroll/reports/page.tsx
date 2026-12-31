@@ -948,7 +948,7 @@ function TdsProjectionTab({ employees, fyOptions }: {
     <SliceState loading={projLoading} error={projError} />
     <div className="space-y-4">
       <div className="flex items-start gap-2 p-3 bg-state-attention-surface border border-state-attention-border rounded-lg">
-        <AlertCircle size={15} className="text-state-attention mt-0.5 flex-shrink-0" />
+        <AlertCircle size={15} className="text-state-attention mt-0.5 shrink-0" />
         <p className="text-xs text-state-attention">
           <strong>IT Act Section 234B/234C — CA Review Required.</strong> TDS projections are estimates
           based on current salary. Any change in salary, investments, or deductions will alter the
@@ -1328,7 +1328,7 @@ function StatutoryDuesCalendarTab() {
     <div className="space-y-4">
       {(overdue > 0 || dueSoon > 0) && (
         <div className={`flex items-start gap-2 p-3 border rounded-lg ${overdue > 0 ? "bg-state-problem-surface border-state-problem-border" : "bg-state-attention-surface border-state-attention-border"}`}>
-          <AlertTriangle size={15} className={`mt-0.5 flex-shrink-0 ${overdue > 0 ? "text-state-problem" : "text-state-attention"}`} />
+          <AlertTriangle size={15} className={`mt-0.5 shrink-0 ${overdue > 0 ? "text-state-problem" : "text-state-attention"}`} />
           <p className={`text-xs ${overdue > 0 ? "text-state-problem" : "text-state-attention"}`}>
             {overdue > 0 && <><strong>{overdue} overdue filing(s)</strong> require immediate attention. </>}
             {dueSoon > 0 && <><strong>{dueSoon} filing(s)</strong> due within the next 7 days.</>}
@@ -1523,7 +1523,7 @@ export default function PayrollReportsPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <AlertCircle size={18} className="text-state-problem mt-0.5 flex-shrink-0" />
+                <AlertCircle size={18} className="text-state-problem mt-0.5 shrink-0" />
                 <div>
                   <p className="font-medium text-ps-ink">Could not load payroll data</p>
                   <p className="text-sm text-ps-label mt-1">{error}</p>
