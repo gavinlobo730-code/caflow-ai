@@ -364,7 +364,12 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   and counted in the report line:** an entry named by no document, by two, or by
   a document of another client or firm, and a reversal whose original has no
   source (on production one Purchase entry no bill names, and its reversal).
-
+  **SINCE 31-12-2026 (POST-A-981) STOCK AND THE CURRENCY REVALUATION ARE NAMED TOO.** A stock adjustment and a write-down to net realisable value were stamped with
+  the stock ledger's own words, opening stock with a third, and a revaluation with nothing: the refusal of an edit could only say "a source document" and the row opened
+  nothing. `stock_adjustment` and `stock_write_down` name the MOVEMENT, and the register asks `GET /api/inventory/movements/{id}` whose item it is and opens that item's
+  ledger on the movement's year with the movement ringed, once (closing it changes the address the link is read from, and must not open it again). `opening_stock` and
+  `currency_revaluation` name no row: the entry is the record. The stock ledger keeps its own words in its own column. Production held none of these entries, so no
+  stored word was changed; one posted under an old word before this went live reads as before.
 - **THE SUPPLIER MASTER IS `public.vendors`, AND `public.suppliers` IS RETIRED**
   (PUR-16). Migration 030 created a second one and `/accounting/suppliers` was
   its only writer, straight over PostgREST; every purchase path — bill

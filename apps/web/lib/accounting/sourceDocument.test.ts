@@ -70,6 +70,13 @@ test("a production run's journal opens the run on the inventory page (POST-B-217
   assert.equal(noRouteReason(row("production_voucher")), "");
 });
 
+test("a stock adjustment and a write-down open the register on the movement they name (POST-A-981)", () => {
+  for (const st of ["stock_adjustment", "stock_write_down"]) {
+    assert.equal(documentTarget(C, row(st))!.href, "/clients/CL-1/inventory?tab=register&doc=D-9");
+  }
+  assert.equal(documentTarget(C, { ...row("currency_revaluation"), source_id: null })!.label, "Currency revaluation");
+});
+
 test("a source with nowhere to go says why, in its own sentence", () => {
   // Empty today. A source that comes back on the map must explain itself, not merely fail to open, and two
   // refusals are two facts: a shared sentence would say the wrong thing about one of them.

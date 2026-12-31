@@ -27,6 +27,7 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 
+from domain.accounting import journal_source as JS
 from domain.currency.conversion import to_base_minor
 from domain.currency import currency_service
 from domain.currency.fx_writer import fx_writer
@@ -348,7 +349,7 @@ class FXRevaluationService:
         return K._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=period_end,
             reference_no=ref, narration=f"Unrealized FX revaluation — {ccy} {item_type} @ {day_text(period_end)}",
-            entry_type="Journal", lines=lines, created_by=actor.get("id"))
+            entry_type="Journal", source_type=JS.FX_REVALUATION, lines=lines, created_by=actor.get("id"))
 
 
 fx_revaluation_service = FXRevaluationService()

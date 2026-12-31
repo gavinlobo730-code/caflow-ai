@@ -68,7 +68,8 @@ def _not_manual_message(entry: dict) -> str:
     to "source document" for an entry posted before its path stamped one."""
     if entry.get("source_type") == JS.CARRIED_OVER_VOUCHER:
         return OLD_BOOKS_ENTRY
-    return (f"This entry was posted automatically from a {JS.label_for(entry.get('source_type'))}. "
+    label = JS.label_for(entry.get("source_type"))
+    return (f"This entry was posted automatically from {'an' if label[0].lower() in 'aeio' else 'a'} {label}. "
             "Correct the document itself — editing its journal would leave the "
             "document and the ledger saying different things.")
 

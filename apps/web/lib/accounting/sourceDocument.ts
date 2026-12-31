@@ -19,8 +19,8 @@
  *
  * SOME SOURCES ARE THE ENTRY ITSELF.
  *     journal_source.ENTRY_IS_THE_RECORD — a manual journal, an opening balance,
- *     a trial-balance import and a voucher brought in from the client's old books
- *     name no row to open, so they carry no
+ *     a trial-balance import, opening stock, a currency revaluation and a voucher
+ *     brought in from the client's old books name no row to open, so they carry no
  *     source_id and the target is the JOURNAL ENTRY, addressed by `entry_id`.
  *     The journal editor renders a posted entry read-only, which is what the
  *     day book's own row click already relies on.
@@ -53,7 +53,7 @@ export interface LedgerRowSource {
 }
 
 /** journal_source.ENTRY_IS_THE_RECORD, in its own spelling. */
-export const ENTRY_IS_THE_RECORD: readonly string[] = ["manual", "Opening", "TrialBalance", "foreign_bank_entry", "carried_over_voucher"];
+export const ENTRY_IS_THE_RECORD: readonly string[] = ["manual", "Opening", "TrialBalance", "foreign_bank_entry", "carried_over_voucher", "opening_stock", "currency_revaluation"];
 
 /** Module + sub-tab per source. The tab ids are the target page's own `TABS`
  *  values — a tab this page does not know is simply a tab the CA has to pick,
@@ -93,6 +93,9 @@ const ROUTES: Record<string, { module: string; tab: string }> = {
   cwip_capitalisation:   { module: "fixed-assets", tab: "cwip" },
   // Manufacturing (POST-B-217): a run's conversion journal and its reversal open the run on the inventory page.
   production_voucher:    { module: "inventory",    tab: "production" },
+  // Stock corrected by hand or written down (POST-A-981): the row names the movement, and the register opens its item's ledger on it.
+  stock_adjustment:      { module: "inventory",    tab: "register" },
+  stock_write_down:      { module: "inventory",    tab: "register" },
   // Banking.
   bank_transaction:      { module: "bank",         tab: "entries" },
   bank_overpayment:      { module: "bank",         tab: "entries" },

@@ -75,7 +75,7 @@ def test_each_item_comes_in_as_tally_holds_it_and_the_ledger_takes_the_value_onc
                    "Free Sample": ("good", "NOS", None, None), "Plain Box": ("good", "NOS", None, None), "Fitting Charge": ("service", None, None, 0)}
     assert _opening(shop) == {"Brass Hinge": (200.0, 400_000), "Steel Wire": (12.5, 3_125_000)}
     entry, = shop.rows("journal_entries")
-    assert (entry["entry_date"], entry["source_type"], entry["created_by"]) == ("2025-04-01", "InventoryOpening", "u1")
+    assert (entry["entry_date"], entry["source_type"], entry["created_by"]) == ("2025-04-01", "opening_stock", "u1")
     assert _stands(shop, "inventory") == 3_525_000, "the control account is the stock register's own total"
     sheet = trial_balance(shop, FIRM, CLIENT)
     assert sheet["total_debit_paise"] == sheet["total_credit_paise"]
