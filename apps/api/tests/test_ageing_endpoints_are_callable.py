@@ -238,7 +238,7 @@ def test_a_broken_function_falls_back_rather_than_500ing():
     query, migration 278), so it is bounded by what is owed."""
     from services import ageing_schedule_service as svc
     db = _RpcDB(blow_up=True)
-    out = svc.schedule(db, "f1", CLIENT, "2026-03-31")
+    out = svc.schedule(db, "f1", CLIENT)
     assert [c[0] for c in db.calls] == ["schedule_iii_ageing"], "it did try the function first"
     assert set(db.tables) == {"client_sales_invoices", "purchase_bills", "vendors",
                               "chart_of_accounts", "schedule_iii_unbilled_reviews"}
@@ -249,12 +249,21 @@ def test_a_broken_function_falls_back_rather_than_500ing():
     assert out["receivables"]["total_paise"] == 0
 
 
+def test_an_earlier_day_that_cannot_be_worked_out_is_an_error_and_never_todays_figures():
+    """What was open on an earlier day is worked out in the database and nowhere else (POST-A-983), so there is nothing to fall back to."""
+    from services import ageing_schedule_service as svc
+    db = _RpcDB(blow_up=True)
+    with pytest.raises(RuntimeError, match="does not exist"):
+        svc.schedule(db, "f1", CLIENT, "2026-03-31")
+    assert [c[0] for c in db.calls] == ["schedule_iii_ageing", "open_on_a_day"] and "client_sales_invoices" not in db.tables
+
+
 def test_a_half_answer_from_the_function_is_a_failure_not_a_report():
     """Anything but a whole schedule is a bug to fall back from, never a thin
     document to render — a note missing its payables table would be signed."""
     from services import ageing_schedule_service as svc
     db = _RpcDB(payload={"receivables": {}})
-    out = svc.schedule(db, "f1", CLIENT, "2026-03-31")
+    out = svc.schedule(db, "f1", CLIENT)
     assert "payables" in out and "gaps" in out
     assert db.tables, "it rendered the half answer instead of falling back"
 

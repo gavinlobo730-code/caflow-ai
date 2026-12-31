@@ -301,3 +301,32 @@ over 68 files is the shape that gets raised until it means nothing.
   translation reserve has no published example and rests on the standard's words.
   What is not in the statements is said under them each time: associates and joint ventures, the cash flow statement, more shares bought or some sold while control goes on, the note on what buying or
   selling a company did. Books kept HERE in another currency are still refused (`domain/currency/policy.py`).
+
+- **AN AGEING FOR AN EARLIER DAY IS WHAT WAS OPEN THAT DAY, WORKED BACK IN THE DATABASE
+  FROM TODAY'S BALANCE** (POST-A-983, migration 1017, 31-12-2026). **WHAT WAS WRONG.** An invoice's `outstanding_paise` is what it owes now.
+  The receivables and payables ageing and the Schedule III note read it and used the day asked for only to choose the column, so the note
+  for 31 March prepared in June left out every invoice paid in April and May. The note said so in words. Two more readers had the same fault
+  and said nothing: the year-end restatement of foreign balances (AS 11 paragraph 11(a): at each balance sheet date, at the closing rate)
+  and the foreign exposure report. Production held no foreign invoice and no prepared ageing on the day this was built.
+
+  **THE RULE.** `public.documents_open_on(firm, client, side, day)` starts from what a document owes now, which the schema holds as one
+  expression, and puts back what came off after the day: money, notes, the part of a credit put against it later, tax deducted under GST and
+  a manual journal's line. What was undone or taken back after the day goes the other way. A document cancelled since stood that day. A day
+  that is today or later is read as it is. `public.credits_open_on` is the other side: what each receipt, payment and note was worth
+  against no document. **A credit put against a document of a later date is an advance until that date**, which is the one place its two
+  columns of days are compared. `public.open_on_a_day` gives both in one value, so the API's cap on rows cannot cut it.
+
+  **WHO ASKS.** `services/open_on_a_day.then` for the two ageing reports, the exposure report and the restatement, and None is its answer for
+  today: the caller reads the books as before. **There is no second way to work it out in the application, so a failure is an error and
+  never today's figures under an earlier date.** `schedule_iii_ageing` and `trade_payables_by_supplier_class` read the first function
+  in the database, so the note and the two parts of Trade payables cannot disagree about a day.
+
+  **WHAT CANNOT BE KNOWN, AND IS SAID ON THE NOTE.** No earlier due date, dispute mark, doubtful mark or MSMED class is kept, so those are
+  today's. A receipt or payment in rupees moved from one document to another keeps no trace of the first outside the edit log, so the split
+  between two documents of one party can differ from what it was; the party's total cannot. A receipt undone before a day was kept for it is
+  on neither side.
+
+  **HOW IT IS HELD.** `_owed` on the bench of migration 955 asks the party's position five ways on every day a scenario names and has them
+  agree: the control account, the opening position of the day after, the printed statement, the open documents less the credits against none
+  and the lines of journals, and the same documents one by one from `tests/open_on_a_day_twin.py`, which is what a test's in-memory
+  database answers with. The files of migrations 955, 1006, 1007, 1009, 1016 and 1017 run it.

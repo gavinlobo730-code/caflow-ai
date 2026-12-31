@@ -26,6 +26,7 @@ from core.db_provider import privileged_for
 from domain.currency.open_in_currency import what_is_open
 from domain.accounting.what_a_note_moves import OWN_DAY_RATE
 from domain.accounting.note_credit import credit_left_on_notes
+from services import open_on_a_day
 from services.note_kinds import issued_abroad
 from services.statement_currency import with_minor_units
 
@@ -75,21 +76,22 @@ class FXReportingService:
         # not a two-term expression. txn_currency and status are NOT NULL on this
         # table, so neq and not-in are exact. The Python guards below stay as
         # belt and braces for test doubles and for a lower-cased currency code.
+        then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.CUSTOMER, _d(as_of))
+
         def _q():
             return (db.table("client_sales_invoices")
                     .select("id, invoice_no, invoice_date, customer_id, status, total_paise, paid_paise, "
                             "credited_paise, debit_note_paise, outstanding_paise, txn_currency, exchange_rate, "
                             "txn_total, paid_txn, credited_txn, debit_note_txn, txn_outstanding")
                     .eq("firm_id", firm_id).eq("client_id", client_id)
-                    .neq("txn_currency", _BASE)
-                    .not_.in_("status", list(_DEAD))
-                    .lte("invoice_date", _d(as_of))
-                    .gt("txn_outstanding", 0))
-        rows = fetch_all(_q)
+                    .neq("txn_currency", _BASE))
+        # An earlier day is what was open at the end of it, whatever has become of the document since.
+        rows = then.rows(_q, label="fx_reporting.invoices_then") if then else fetch_all(
+            lambda: _q().not_.in_("status", list(_DEAD)).lte("invoice_date", _d(as_of)).gt("txn_outstanding", 0))
         out = []
         for r in rows:
             cur = (r.get("txn_currency") or _BASE).upper()
-            if cur == _BASE or (r.get("status") or "") in _DEAD:
+            if cur == _BASE or (then is None and (r.get("status") or "") in _DEAD):
                 continue
             if _d(r.get("invoice_date")) > _d(as_of):
                 continue
@@ -99,33 +101,34 @@ class FXReportingService:
                             "date": _d(r.get("invoice_date")), "currency": cur,
                             "exchange_rate": str(r.get("exchange_rate") or 1), "document_type": "sales_invoice",
                             "foreign_outstanding_minor": left.minor, "base_outstanding_paise": left.paise})
-        return out + self._credit_on_notes(db, firm_id, client_id, as_of, is_bill=False)
+        return out + self._credit_on_notes(db, firm_id, client_id, as_of, is_bill=False, then=then)
 
-    def _credit_on_notes(self, db, firm_id, client_id, as_of: str, *, is_bill: bool) -> list[dict]:
+    def _credit_on_notes(self, db, firm_id, client_id, as_of: str, *, is_bill: bool, then: Optional[open_on_a_day.OpenThen]) -> list[dict]:
         """What is left of the notes in a foreign currency, as lines below nil: it stands in the same account as the invoices or the bills and lowers it (POST-A-585)."""
         return [{"id": n["id"], "doc_no": n["number"], "party_id": n["party_id"], "date": n["date"], "currency": n["currency"],
                  "exchange_rate": n["exchange_rate"], "document_type": n["kind"],
                  "foreign_outstanding_minor": -n["left_minor"], "base_outstanding_paise": -n["left_paise"]}
-                for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill, as_of=_d(as_of), abroad_only=True)]
+                for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill, as_of=_d(as_of), abroad_only=True,
+                                              held=then.held("debit_note" if is_bill else "credit_note") if then else None)]
 
     def _open_foreign_bills(self, db, firm_id, client_id, as_of: str) -> list[dict]:
         # The AP mirror of _open_foreign_invoices above, filtered the same way and
         # for the same reason. 759 bills on the live client, all of them INR.
+        then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.VENDOR, _d(as_of))
+
         def _q():
             return (db.table("purchase_bills")
                     .select("id, bill_no, bill_date, vendor_id, status, net_payable_paise, paid_paise, "
                             "debited_paise, credit_note_paise, outstanding_paise, txn_currency, exchange_rate, "
                             "txn_net_payable, paid_txn, debited_txn, credit_note_txn, txn_outstanding")
                     .eq("firm_id", firm_id).eq("client_id", client_id)
-                    .neq("txn_currency", _BASE)
-                    .not_.in_("status", list(_DEAD))
-                    .lte("bill_date", _d(as_of))
-                    .gt("txn_outstanding", 0))
-        rows = fetch_all(_q)
+                    .neq("txn_currency", _BASE))
+        rows = then.rows(_q, label="fx_reporting.bills_then") if then else fetch_all(
+            lambda: _q().not_.in_("status", list(_DEAD)).lte("bill_date", _d(as_of)).gt("txn_outstanding", 0))
         out = []
         for r in rows:
             cur = (r.get("txn_currency") or _BASE).upper()
-            if cur == _BASE or (r.get("status") or "") in _DEAD:
+            if cur == _BASE or (then is None and (r.get("status") or "") in _DEAD):
                 continue
             if _d(r.get("bill_date")) > _d(as_of):
                 continue
@@ -135,7 +138,7 @@ class FXReportingService:
                             "date": _d(r.get("bill_date")), "currency": cur,
                             "exchange_rate": str(r.get("exchange_rate") or 1), "document_type": "purchase_bill",
                             "foreign_outstanding_minor": left.minor, "base_outstanding_paise": left.paise})
-        return out + self._credit_on_notes(db, firm_id, client_id, as_of, is_bill=True)
+        return out + self._credit_on_notes(db, firm_id, client_id, as_of, is_bill=True, then=then)
 
     def _foreign_bank_balances(self, db, firm_id, client_id) -> list[dict]:
         """Open foreign BANK balances from posted data (Task 5).

@@ -42,7 +42,7 @@ CUSTOMER, AR_ACC, INVOICE, INVOICE_2 = (str(uuid.uuid4()) for _ in range(4))
 #: what the services read; everything else they ask for is not there
 COPIED = ("firms", "clients", "vendors", "customers", "chart_of_accounts", "purchase_bills", "client_sales_invoices", "purchase_payments", "receipts",
           "purchase_payment_allocations", "receipt_allocations", "journal_entries", "journal_lines", "fx_adjustments", "debit_notes", "purchase_credit_notes", "credit_notes",
-          "sales_debit_notes", "credit_note_allocations", "debit_note_allocations", "carried_over_voucher_parties", "party_refunds", "party_refund_lines")
+          "sales_debit_notes", "credit_note_allocations", "debit_note_allocations", "sales_debit_note_allocations", "purchase_credit_note_allocations", "carried_over_voucher_parties", "party_refunds", "party_refund_lines")
 ARGUMENTS = {"settle_payment_atomic": ("p_payment", "p_journal_entry", "p_journal_lines", "p_allocations"),
              "settle_receipt_atomic": ("p_receipt", "p_journal_entry", "p_journal_lines", "p_allocations"),
              "apply_foreign_advance_atomic": ("p_apply", "p_journal_entry", "p_journal_lines"), "post_journal_atomic": ("p_entry", "p_lines"),
@@ -165,8 +165,28 @@ def _apply(live, kind, paid_id, to, on=None):
     return service.apply(live.fresh().twin, book.FIRM, service.SIDES[kind], paid_id, [{"document_id": d, "amount": a} for d, a in to], on, ACTOR)
 
 
+def _open_on(live, kind, on) -> int:
+    """The same position document by document (migration 1017): what each invoice or bill still owed that day, less what the party held against none and what a journal
+    put on their account."""
+    vendor = kind == "payment"
+    party, named, lowers = (book.VENDOR, "vendor", "jl.debit_paise - jl.credit_paise") if vendor else (CUSTOMER, "customer", "jl.credit_paise - jl.debit_paise")
+    documents, paid, noted = ("purchase_bills", "purchase_payments", "debit_notes") if vendor else ("client_sales_invoices", "receipts", "credit_notes")
+    asked = f"'{book.FIRM}', '{book.CLIENT}', '{named}', '{on}'"
+    from tests.open_on_a_day_twin import open_on_a_day
+    today = book._scalar(live.dsn, "SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date::text")
+    assert open_on_a_day(live.fresh().twin.rows, book.FIRM, book.CLIENT, named, on, today) == book._json(live.dsn, f"SELECT public.open_on_a_day({asked})::text"), (kind, on)
+    return int(book._scalar(live.dsn, f"""
+        SELECT (SELECT COALESCE(sum(o.owed_paise), 0) FROM public.documents_open_on({asked}) o JOIN public.{documents} d ON d.id = o.document_id WHERE d.{named}_id = '{party}')
+             - (SELECT COALESCE(sum(c.left_paise), 0) FROM public.credits_open_on({asked}) c
+                 WHERE EXISTS (SELECT 1 FROM public.{paid} p WHERE p.id = c.document_id AND p.{named}_id = '{party}')
+                    OR EXISTS (SELECT 1 FROM public.{noted} n WHERE n.id = c.document_id AND n.{named}_id = '{party}'))
+             - (SELECT COALESCE(sum({lowers}), 0) FROM public.journal_lines jl JOIN public.journal_entries je ON je.id = jl.journal_entry_id
+                 WHERE jl.{named}_id = '{party}' AND jl.settles_invoice_id IS NULL AND jl.settles_bill_id IS NULL AND je.source_type IN ('manual', 'gst_tds')
+                   AND je.client_id = '{book.CLIENT}' AND je.is_posted AND je.deleted_at IS NULL AND je.entry_date <= '{on}')"""))
+
+
 def _owed(live, kind, on):
-    """What the party owes or is owed at the end of that day, asked three ways that must agree."""
+    """What the party owes or is owed at the end of that day, asked four ways that must agree."""
     from services.customer_statement_service import customer_statement_service
     from services.vendor_statement_service import vendor_statement_service
     party, account, service, sign = ((book.VENDOR, book.AP_ACC, vendor_statement_service, -1) if kind == "payment"
@@ -178,6 +198,7 @@ def _owed(live, kind, on):
                                    f"'{book.FIRM}', '{book.CLIENT}', '{party}', '{'vendor' if kind == 'payment' else 'customer'}', '{after}')::text")["opening_balance_paise"]
     printed = service.generate(live.fresh().twin, book.FIRM, book.CLIENT, party, "2026-03-01", on)
     assert ledger == opening == printed["closing_balance_paise"], (kind, on, ledger, opening, printed["closing_balance_paise"])
+    assert _open_on(live, kind, on) == ledger, (kind, on, "document by document", _open_on(live, kind, on), "the ledger", ledger)
     return ledger
 
 

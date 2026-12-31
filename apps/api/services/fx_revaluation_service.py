@@ -33,6 +33,7 @@ from domain.currency import currency_service
 from domain.currency.fx_writer import fx_writer
 from domain.currency.open_in_currency import what_is_open
 from domain.day_text import day_text
+from services import open_on_a_day
 from services.period_validation_service import period_validation_service
 from services.phase2_journal_service import phase2_journal_service as K
 from core.db_paging import fetch_all
@@ -47,47 +48,57 @@ def _next_day(period_end: str) -> str:
 
 class FXRevaluationService:
     def _open_receivables(self, db, firm_id, client_id, period_end):
-        rows = fetch_all(lambda: db.table("client_sales_invoices")
+        # What was open at the end of the period, whatever has been paid since: a year-end is restated months after it (AS 11 paragraph 11(a), POST-A-983).
+        then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.CUSTOMER, period_end)
+
+        def read():
+            return (db.table("client_sales_invoices")
                              .select("id, txn_currency, exchange_rate, total_paise, paid_paise, credited_paise, debit_note_paise, outstanding_paise, txn_total, paid_txn, credited_txn, "
                                      "debit_note_txn, txn_outstanding, status, invoice_date")
                              .eq("firm_id", firm_id).eq("client_id", client_id))
+        rows = then.rows(read, label="fx_revaluation.invoices_then") if then else fetch_all(read)
         out = []
         for r in rows:
             if (r.get("txn_currency") or "INR").upper() == _BASE:
                 continue
-            if (r.get("status") or "") in ("draft", "cancelled", "paid"):
+            if then is None and (r.get("status") or "") in ("draft", "cancelled", "paid"):
                 continue
             if str(r.get("invoice_date") or "")[:10] > str(period_end)[:10]:
                 continue
             left = what_is_open(r, is_bill=False)          # both figures count the notes (CGST Act s.34), as every other reader's do
             if left.minor > 0:
                 out.append(((r.get("txn_currency") or "").upper(), left.minor, left.paise))
-        return out + self._credit_on_notes(db, firm_id, client_id, period_end, is_bill=False)
+        return out + self._credit_on_notes(db, firm_id, client_id, period_end, is_bill=False, then=then)
 
-    def _credit_on_notes(self, db, firm_id, client_id, period_end, *, is_bill: bool):
+    def _credit_on_notes(self, db, firm_id, client_id, period_end, *, is_bill: bool, then):
         """What is left of the notes in a foreign currency, taken OFF what the account is owed: it stands in the same account and is a sum payable in a determinable amount of
         money, which is a monetary item (AS 11 paragraph 7.11), so it moves with the closing rate like the documents beside it (POST-A-585)."""
         from domain.accounting.note_credit import credit_left_on_notes
         return [(n["currency"], -n["left_minor"], -n["left_paise"])
-                for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill, as_of=period_end, abroad_only=True)]
+                for n in credit_left_on_notes(db, firm_id, client_id, is_bill=is_bill, as_of=period_end, abroad_only=True,
+                                              held=then.held("debit_note" if is_bill else "credit_note") if then else None)]
 
     def _open_payables(self, db, firm_id, client_id, period_end):
-        rows = fetch_all(lambda: db.table("purchase_bills")
+        then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.VENDOR, period_end)
+
+        def read():
+            return (db.table("purchase_bills")
                              .select("id, txn_currency, exchange_rate, net_payable_paise, paid_paise, debited_paise, credit_note_paise, outstanding_paise, txn_net_payable, paid_txn, "
                                      "debited_txn, credit_note_txn, txn_outstanding, status, bill_date")
                              .eq("firm_id", firm_id).eq("client_id", client_id))
+        rows = then.rows(read, label="fx_revaluation.bills_then") if then else fetch_all(read)
         out = []
         for r in rows:
             if (r.get("txn_currency") or "INR").upper() == _BASE:
                 continue
-            if (r.get("status") or "") in ("draft", "cancelled", "paid"):
+            if then is None and (r.get("status") or "") in ("draft", "cancelled", "paid"):
                 continue
             if str(r.get("bill_date") or "")[:10] > str(period_end)[:10]:
                 continue
             left = what_is_open(r, is_bill=True)
             if left.minor > 0:
                 out.append(((r.get("txn_currency") or "").upper(), left.minor, left.paise))
-        return out + self._credit_on_notes(db, firm_id, client_id, period_end, is_bill=True)
+        return out + self._credit_on_notes(db, firm_id, client_id, period_end, is_bill=True, then=then)
 
     def _open_bank_balances(self, db, firm_id, client_id, period_end):
         """Open FOREIGN bank balances (Phase 5). Each foreign-currency bank account is

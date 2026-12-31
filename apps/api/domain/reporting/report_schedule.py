@@ -62,25 +62,15 @@ THE FOUR RULES OF A PERIOD
       SHOWS on the screen instead of being silence.
 
 WHAT EACH REPORT CAN HONESTLY SAY ABOUT ITS PERIOD (`ReportKind.shape`). The schedule's period is a fact about WHEN a
-report falls due; whether the document is that period's is a fact about the report, and the three are not alike.
+report falls due; whether the document is that period's is a fact about the report, and the two are not alike.
     * PERIOD  the cash flow statement. It reads the ledger between two dates, so it covers the stretch.
     * AS_AT   the trial balance. It reads `account_period_balances` up to a date, so the document is the position at
               that date: an entry dated after it is not in it. (An entry posted LATER with an earlier date is in it,
               which is what a position is.)
-    * LIVE    the two ageing reports (`customer_statement_service.ar_aging`, `vendor_statement_service.ap_aging`).
-              They read each document's CURRENT `outstanding_paise` (the generated column of migration 278, filtered
-              `> 0` in the query) and use the date they are handed ONLY to age those documents. Nothing in
-              `client_sales_invoices` or `purchase_bills` records what a document owed on an earlier day (a
-              settlement overwrites `paid_paise`), so the set open on a past date cannot be rebuilt from them: an
-              invoice raised on 20 September and paid on 2 October is missing from a September ageing prepared on the
-              5th, and one raised on 3 October is in it. A schedule therefore hands them NO date. They run as of the
-              IST day they are prepared, the document's own header reads 'As at <that day>', and the period names the
-              run (the run table is unique on it) without being what the report shows. Describing them as the
-              position at the period's end, as the first draft of this module did, was a claim the report cannot back,
-              and in one batch it would have sat beside a trial balance that DOES reconstruct the position and so
-              would not tie to it. The `as_of` box on the ageing screens and the export route has the same property
-              (a past date re-ages today's open documents, it does not look back); that is existing behaviour, left
-              alone here and not claimed otherwise. A report becomes AS_AT only by reconstructing the position:
+              The two ageing reports are positions too since 31-12-2026 (POST-A-983): what each document owed at the end of a
+              day is worked out from the dated movements since (`services/open_on_a_day`), so an invoice raised on
+              20 September and paid on 2 October is in a September ageing prepared on the 5th, and one raised on 3 October
+              is not. Until then they read what each document owes NOW and a schedule handed them no date.
               `tests/test_a_scheduled_report_is_one_the_server_can_make_and_goes_only_to_people_it_may.py` drives each
               real report over a book where something happened after the period end and fails a kind that claims more
               than its report does.
@@ -99,7 +89,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Iterable, Iterator, Mapping, Optional, Sequence
 
 from core.ist_clock import fy_bounds, fy_quarters, ist_date_of, ist_fy_label
@@ -117,11 +107,8 @@ HOW_IT_WORKS = (
 #: The report covers a stretch of time (start to end): the cash flow statement.
 PERIOD = "period"
 #: The report is a position AS AT the end of the period, rebuilt from what was recorded up to that date: the trial
-#: balance. Only a report that reconstructs the position may claim this.
+#: balance, the Balance Sheet and the two ageing reports. Only a report that reconstructs the position may claim this.
 AS_AT = "as_at"
-#: The report is what is open on the day it is PREPARED, and the period does not change what it shows: the two ageing
-#: reports (see "what each report can honestly say about its period" above). A schedule hands them no date.
-LIVE = "live"
 
 #: What a scheduled report is prepared and attached as: a PDF and a spreadsheet (the owner's decision of 30 November 2026,
 #: "prepared as PDF and Excel"). The PDF comes first because it is the format every schedulable report's export route offers
@@ -162,8 +149,8 @@ def _no_document(what: str) -> str:
 REPORT_KINDS: tuple[ReportKind, ...] = (
     ReportKind("trial_balance", "Trial Balance", "trial-balance", AS_AT, True),
     ReportKind("cash_flow", "Cash Flow Statement", "cash-flow", PERIOD, True),
-    ReportKind("ar_ageing", "Receivables Ageing", "ar-ageing", LIVE, True),
-    ReportKind("ap_ageing", "Payables Ageing", "ap-ageing", LIVE, True),
+    ReportKind("ar_ageing", "Receivables Ageing", "ar-ageing", AS_AT, True),
+    ReportKind("ap_ageing", "Payables Ageing", "ap-ageing", AS_AT, True),
     # The server makes both statements since POST-B-171 and a schedule may hold either since POST-A-622 (5-12-2026). Neither
     # needed a migration: the schedules table's CHECK has admitted both names since migration 031 (791 kept them), and the
     # register of prepared runs has no check on the kind. A statement that does not add up is refused by the export, and the run
@@ -194,16 +181,15 @@ NOT_SCHEDULABLE_EXPORTS: dict[str, str] = {
 
 #: For each export, the query parameter `report_export_service` reads the period's dates from. Keyed by the export's
 #: own name because the parameter names are that service's vocabulary; `tests/` runs every entry through the
-#: service's own `_document` and checks the dates arrive where the report reads them. The two ageing reports take NO
-#: date: the service reads its own IST day, which is the day the report is prepared and the day its open set is read
-#: (see LIVE). An entry here is a claim that the report looks back to that date, and they do not.
+#: service's own `_document` and checks the dates arrive where the report reads them. An entry here is a claim that the
+#: report looks back to that date.
 _EXPORT_DATE_PARAMS: dict[str, dict[str, str]] = {
     "trial-balance": {"as_of_date": "end"},
     "cash-flow": {"start_date": "start", "end_date": "end"},
     "profit-loss": {"start_date": "start", "end_date": "end"},
     "balance-sheet": {"as_of_date": "end"},
-    "ar-ageing": {},
-    "ap-ageing": {},
+    "ar-ageing": {"as_of": "end"},
+    "ap-ageing": {"as_of": "end"},
 }
 
 
@@ -527,25 +513,15 @@ def schedule_sentence(frequency: str, day: int) -> str:
             f"{_MONTHS[end.month - 1]}.")
 
 
-def slot_sentence(report_type: str, slot: Slot, *, prepared_on: Optional[date] = None) -> str:
+def slot_sentence(report_type: str, slot: Slot) -> str:
     """'Due 5 Oct 2026. Covers 1 Sep 2026 to 30 Sep 2026 (September 2026).' The period in a report's own terms: a
-    cash flow covers a stretch, a trial balance shows the position at the period's end, and an ageing lists what is
-    open on the day it is prepared and does not look back to the period at all.
-
-    `prepared_on` is the IST day a prepared run was made, where the caller has one; the sentence for an ageing then
-    names it. Without it the sentence says 'the day it is prepared', which is true of a run not yet made.
+    cash flow covers a stretch, and a trial balance or an ageing shows the position at the period's end.
     """
     kind = kind_of(report_type)
     due = f"Due {_dmy(slot.due_on)}."
     p = slot.period
     if kind is not None and kind.shape == AS_AT:
         return f"{due} Shows the position as at {_dmy(p.end)}, the end of {p.label}."
-    if kind is not None and kind.shape == LIVE:
-        # A bare IST date only: a datetime is an instant, and its calendar day depends on the zone it is read in.
-        named = prepared_on is not None and isinstance(prepared_on, date) and not isinstance(prepared_on, datetime)
-        day = f"on {_dmy(prepared_on)}, the day it was prepared," if prepared_on is not None and named else "on the day it is prepared,"
-        return (f"{due} Lists the documents open {day} aged from that day. It does not look back to "
-                f"{_dmy(p.end)}, the end of {p.label}; that only says which due date this report is for.")
     return f"{due} Covers {_dmy(p.start)} to {_dmy(p.end)} ({p.label})."
 
 

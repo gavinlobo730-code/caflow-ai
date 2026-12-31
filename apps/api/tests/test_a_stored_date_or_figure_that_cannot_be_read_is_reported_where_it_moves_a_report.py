@@ -86,7 +86,7 @@ def test_the_customer_ageing_counts_an_invoice_it_cannot_date_and_says_so(report
         "due_date": "also garbled", "total_paise": 118000, "paid_paise": 0, "credited_paise": 0, "debit_note_paise": 0,
         "outstanding_paise": 118000, "status": "issued", "deleted_at": None,
     })
-    aging = customer_statement_service.ar_aging(db, "F", "C", as_of="2026-06-30")
+    aging = customer_statement_service.ar_aging(db, "F", "C")
     assert aging["total_outstanding_paise"] == 118000, "the invoice it could not date must still be counted"
     assert "customer_statement.ar_aging.unreadable_date" in reports() and "INV1" in reports()
 

@@ -170,12 +170,12 @@ GAP_UNCLASSIFIED = (
     "micro/small distinction change taxable income, not just presentation.",
 )
 
-GAP_AS_AT = (
-    "as_at_is_current_balance",
-    "Amounts are each document's balance outstanding TODAY, aged against the "
-    "requested date. A document settled between that date and today is not "
-    "included, so the schedule understates the position as at that date. Run "
-    "it at the reporting date for an exact figure.",
+GAP_MARKS_ARE_TODAYS = (
+    "marks_are_todays",
+    "Each amount is what was open on that date. Which receivables are disputed "
+    "or doubtful, each due date and each supplier's MSMED class are as recorded "
+    "today, because no earlier one is kept. A receipt or payment in rupees moved "
+    "since from one document to another counts against the one it is on now.",
 )
 
 
@@ -452,7 +452,7 @@ def build(receivables: Iterable[Receivable], payables: Iterable[Payable],
     if unclassified:
         gaps.append(GAP_UNCLASSIFIED)
     if as_of < today:
-        gaps.append(GAP_AS_AT)
+        gaps.append(GAP_MARKS_ARE_TODAYS)
 
     return {
         "as_of": as_of.isoformat(),

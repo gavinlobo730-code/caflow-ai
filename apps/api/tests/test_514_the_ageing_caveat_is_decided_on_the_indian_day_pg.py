@@ -47,7 +47,8 @@ _NEEDS_PG = pytest.mark.skipif(
     reason="the ageing-caveat proofs require HARNESS_PG + psql",
 )
 
-CAVEAT = "as_at_is_current_balance"
+#: The sentence a past day carries: migration 514's own, and what migration 1017 says in its place. Both are decided on the same day.
+CAVEATS = "('as_at_is_current_balance', 'marks_are_todays')"
 FIRM = "f5140000-0000-0000-0000-000000000001"
 CLIENT = "c5140000-0000-0000-0000-000000000001"
 
@@ -135,8 +136,8 @@ def _caveat_for(dsn: str, zone: str, offset_days: int) -> bool:
     """Whether the caveat is present for a schedule as at (Indian day + offset), in a session whose zone is `zone`."""
     out = _ok(dsn, f"""
         SET timezone = '{zone}';
-        SELECT (public.schedule_iii_ageing('{FIRM}'::uuid, '{CLIENT}'::uuid,
-                    ((now() AT TIME ZONE 'Asia/Kolkata')::date + ({offset_days}))) -> 'gaps') @> '[{{"code": "{CAVEAT}"}}]'::jsonb;""")
+        SELECT EXISTS (SELECT 1 FROM jsonb_array_elements(public.schedule_iii_ageing('{FIRM}'::uuid, '{CLIENT}'::uuid,
+                    ((now() AT TIME ZONE 'Asia/Kolkata')::date + ({offset_days}))) -> 'gaps') g WHERE g ->> 'code' IN {CAVEATS});""")
     return out.splitlines()[-1] == "t"
 
 

@@ -68,6 +68,8 @@ HELPERS = {
     "_answers_checked.py",
     # A router whose work is in a package of modules: what a test replaces in it or reads as source, in all of them (POST-A-039).
     "seams.py",
+    # `public.open_on_a_day` over a double's rows; the bench of migration 955 holds it to the function (POST-A-983).
+    "open_on_a_day_twin.py",
     # A whole GSTR-1 and GSTR-3B answer for the tests that stand one in for the build (POST-A-033).
     "_gst_answers.py",
     # A real PostgREST over a real schema, for the tests that run the server's own client against it (POST-A-040).

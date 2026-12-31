@@ -312,18 +312,15 @@ def test_a_line_on_an_unmarked_account_is_not_unbilled_dues():
 
 
 def test_a_past_reporting_date_says_what_it_excludes():
-    """Amounts are each document's balance outstanding today. Aged against an
-    earlier date, a document settled since is simply absent — the schedule
-    understates and must say so."""
+    """Amounts are what was open that day (POST-A-983). The marks on a document,
+    its due date and its supplier's class are today's, and the note says so."""
     doc = _build(as_of=date(2026, 3, 31), today=date(2026, 9, 1))
-    assert "as_at_is_current_balance" in [g["code"] for g in doc["gaps"]]
-    assert "understates" in dict((g["code"], g["message"]) for g in doc["gaps"])[
-        "as_at_is_current_balance"]
+    assert "as recorded today" in dict((g["code"], g["message"]) for g in doc["gaps"])["marks_are_todays"]
 
 
 def test_todays_schedule_carries_no_as_at_caveat():
     doc = _build(as_of=date(2026, 3, 31), today=date(2026, 3, 31))
-    assert "as_at_is_current_balance" not in [g["code"] for g in doc["gaps"]]
+    assert "marks_are_todays" not in [g["code"] for g in doc["gaps"]]
 
 
 # ── Totals ───────────────────────────────────────────────────────────────────

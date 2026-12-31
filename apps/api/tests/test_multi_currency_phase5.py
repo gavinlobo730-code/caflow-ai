@@ -266,6 +266,12 @@ class _AgingDB:
 
     def table(self, n): return _AgingQ(self.tables.get(n, []))
 
+    def rows(self, n): return self.tables.get(n, [])
+
+    def rpc(self, fn, params):
+        from tests.e2e_harness import _Rpc
+        return _Rpc(self, fn, params)
+
 
 def test_ar_aging_reports_foreign_and_base_outstanding():
     from services.customer_statement_service import customer_statement_service as CS

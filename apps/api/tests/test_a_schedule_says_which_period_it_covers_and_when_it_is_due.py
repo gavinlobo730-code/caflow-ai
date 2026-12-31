@@ -313,35 +313,19 @@ def test_a_slot_is_described_by_what_the_report_shows():
     # A trial balance is the position at the END of the period, rebuilt from what was recorded up to it.
     assert R.slot_sentence("trial_balance", slot) == (
         "Due 5 Oct 2026. Shows the position as at 30 Sep 2026, the end of September 2026.")
-    # An ageing lists what is open on the day it is PREPARED: the period only names the run, and the sentence does
-    # not say the report looks back to it (the books cannot say what a document owed on an earlier day).
-    for live in ("ar_ageing", "ap_ageing"):
-        assert R.slot_sentence(live, slot) == (
-            "Due 5 Oct 2026. Lists the documents open on the day it is prepared, aged from that day. It does not "
-            "look back to 30 Sep 2026, the end of September 2026; that only says which due date this report is for.")
-        assert R.slot_sentence(live, slot, prepared_on=D("2026-10-07")) == (
-            "Due 5 Oct 2026. Lists the documents open on 7 Oct 2026, the day it was prepared, aged from that day. "
-            "It does not look back to 30 Sep 2026, the end of September 2026; that only says which due date this "
-            "report is for.")
+    # And so is an ageing: what each document still owed that day (POST-A-983).
+    for ageing in ("ar_ageing", "ap_ageing"):
+        assert R.slot_sentence(ageing, slot) == R.slot_sentence("trial_balance", slot)
 
 
 def test_a_position_is_claimed_only_for_a_kind_whose_shape_says_it_is_one():
     """The rule behind the table above: 'the position as at' appears in a sentence exactly when the kind's shape is
-    AS_AT, and a LIVE kind's sentence never states a date as the one its figures are of."""
+    AS_AT."""
     slot = R.slots_owed("monthly", 5, since=D("2026-09-20"), today=D("2026-10-05"))[0]
     for kind in (k for k in R.REPORT_KINDS if k.available):
         sentence = R.slot_sentence(kind.id, slot)
         assert ("position as at" in sentence) == (kind.shape == R.AS_AT), kind.id
-        assert ("Lists the documents open" in sentence) == (kind.shape == R.LIVE), kind.id
         assert ("Covers" in sentence) == (kind.shape == R.PERIOD), kind.id
-
-
-def test_a_prepared_day_that_is_an_instant_and_not_a_day_is_not_named():
-    """A datetime is an instant whose calendar day depends on the zone it is read in; only a bare IST date is named."""
-    from datetime import datetime, timezone
-    slot = R.slots_owed("monthly", 5, since=D("2026-09-20"), today=D("2026-10-05"))[0]
-    sentence = R.slot_sentence("ar_ageing", slot, prepared_on=datetime(2026, 10, 7, 20, 0, tzinfo=timezone.utc))
-    assert "the day it is prepared," in sentence and "7 Oct" not in sentence and "8 Oct" not in sentence
 
 
 def test_a_missed_slot_is_written_down_with_the_date_it_fell_due_and_the_period():

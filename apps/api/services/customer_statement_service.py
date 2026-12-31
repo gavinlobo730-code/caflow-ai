@@ -29,7 +29,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from services import foreign_advance_service, journal_party_service, undone_documents
+from services import foreign_advance_service, journal_party_service, open_on_a_day, undone_documents
 from services.carried_over_voucher_service import statement_events
 from domain.accounting.note_credit import credit_left_on_notes
 from services.statement_currency import attach_currency_outstanding, note_in_its_currency, rupees_of_a_note, summarize_by_currency, with_minor_units
@@ -37,7 +37,7 @@ from domain.reporting.party_advances import (
     AdvancePosition,
     AdvanceInput, aging_bucket as _aging_bucket, empty_buckets, left_on_notes, unapplied_advances,
 )
-from core.db_paging import fetch_all
+from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 from core.list_window import probe
 
@@ -328,22 +328,25 @@ class CustomerStatementService:
         open invoice, outstanding = total − paid − credited, bucketed by age from
         due_date (or invoice_date). Adds dual-currency detail on FOREIGN invoices only
         and a per-currency breakdown, so an INR-only client's aging is unchanged.
-        Base amounts stay authoritative and reconcile with the AR sub-ledger / GL."""
+        Base amounts stay authoritative and reconcile with the AR sub-ledger / GL.
+        For an earlier day it is what was open at the end of that day (`services/open_on_a_day`)."""
         today = date.fromisoformat(_d(as_of)) if as_of else ist_today()
+        then = open_on_a_day.then(db, firm_id, client_id, open_on_a_day.CUSTOMER, today)
         # BOTH filters belong in the query (CLAUDE.md, "Reporting performance").
         # This used to fetch every non-deleted invoice the client had ever raised
         # and drop the settled ones in Python — 5,655 rows on the live client, to
         # list the ones still open. outstanding_paise is a generated column
         # (migration 278), which is what lets the arithmetic be a filter at all:
         # PostgREST can compare a column, not a four-term expression.
-        invs = fetch_all(lambda: db.table("client_sales_invoices")
+        def read():
+            return (db.table("client_sales_invoices")
                 .select("id, customer_id, invoice_no, invoice_date, due_date, total_paise, paid_paise, "
                         "credited_paise, debit_note_paise, outstanding_paise, status, txn_currency, "
                         "exchange_rate, txn_total, paid_txn, credited_txn, debit_note_txn, txn_outstanding, is_disputed, considered_doubtful, credit_risk")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
-                .is_("deleted_at", "null")
-                .not_.in_("status", list(_DEAD_INVOICE))
-                .gt("outstanding_paise", 0))
+                .is_("deleted_at", "null"))
+        invs = then.rows(read, label="customer_statement.open_then") if then else fetch_all(
+            lambda: read().not_.in_("status", list(_DEAD_INVOICE)).gt("outstanding_paise", 0))
         cnames = {c["id"]: c.get("name") for c in fetch_all(lambda: db.table("customers").select("id, name")
                   .eq("firm_id", firm_id).eq("client_id", client_id))}
 
@@ -397,7 +400,7 @@ class CustomerStatementService:
         # Its own section, never folded into `buckets`: a customer advance is
         # a LIABILITY, and adding it to the receivables ageing would misstate
         # the Schedule III receivables note this report feeds.
-        advances = self._unapplied_advances(db, firm_id, client_id, cnames, today)
+        advances = self._unapplied_advances(db, firm_id, client_id, cnames, today, then)
 
         # What a manual journal put on somebody's account against no document (POST-B-180): in the control account and on the statement, so in the tie-up.
         by_journal = journal_party_service.on_account_of(db, firm_id, client_id, "customer", cnames, today.isoformat())
@@ -424,8 +427,22 @@ class CustomerStatementService:
             out["by_currency"] = by_ccy
         return out
 
+    def _advances_then(self, db, firm_id: str, client_id: str, cnames: dict, today, then: open_on_a_day.OpenThen) -> AdvancePosition:
+        """The same section for an earlier day: what each receipt and note was still worth against no document then. There is no second figure to check it on, so none is."""
+        held = then.held("receipt")
+        rows = fetch_all_in(lambda: db.table("receipts").select("id, receipt_no, receipt_date, customer_id, txn_currency")
+                            .eq("firm_id", firm_id).eq("client_id", client_id), "id", list(held), label="customer_statement.advances_then")
+        notes = credit_left_on_notes(db, firm_id, client_id, is_bill=False, held=then.held("credit_note"))
+        return unapplied_advances([
+            *left_on_notes(notes, cnames),
+            *(AdvanceInput(kind="receipt", document_id=r["id"], document_no=r.get("receipt_no"), party_id=r.get("customer_id"), party_name=cnames.get(r.get("customer_id")),
+                           document_date=r.get("receipt_date"), settlement_paise=held[str(r["id"])][0], unallocated_paise=held[str(r["id"])][0],
+                           currency=(r.get("txn_currency") or "INR"),
+                           left_minor=held[str(r["id"])][1] if (r.get("txn_currency") or "INR").upper() != "INR" else None) for r in rows),
+        ], today=today, document_label="receipt")
+
     def _unapplied_advances(self, db, firm_id: str, client_id: str,
-                            cnames: dict, today) -> AdvancePosition:
+                            cnames: dict, today, then: Optional[open_on_a_day.OpenThen] = None) -> AdvancePosition:
         """Customer receipts with an unapplied balance, aged.
 
         THE SETTLEMENT IS CASH PLUS THE TAX THE CUSTOMER WITHHELD. IT Act §198
@@ -437,6 +454,8 @@ class CustomerStatementService:
         the cross-check below report a ₹10,000 discrepancy on every receipt
         that carried withholding.
         """
+        if then is not None:
+            return self._advances_then(db, firm_id, client_id, cnames, today, then)
         rcpts = fetch_all(lambda: db.table("receipts")
                  .select("id, receipt_no, receipt_date, customer_id, amount_paise, tds_paise, "
                          "unallocated_paise, refunded_paise, refunded_txn, is_reversed, txn_currency, txn_amount")

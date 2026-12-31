@@ -934,6 +934,13 @@ class _Rpc:
                             "former_auth_user_id": None if former == auth_id else former})
         return {"joined": invite_id, **marks}
 
+    def _fn_open_on_a_day(self) -> dict:
+        """Migration 1017, by the twin the bench of migration 955 holds to it."""
+        from core.ist_clock import ist_today
+        from tests.open_on_a_day_twin import open_on_a_day
+        p = self.params
+        return open_on_a_day(self.db.rows, p["p_firm"], p["p_client"], p["p_kind"], str(p["p_day"])[:10], ist_today().isoformat())
+
     def _fn_timesheet_week_totals(self) -> list[dict]:
         """Migration 924, by the Python twin its own real-Postgres test holds it to."""
         from datetime import timedelta

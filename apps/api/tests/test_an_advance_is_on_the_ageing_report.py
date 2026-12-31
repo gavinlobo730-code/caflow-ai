@@ -297,6 +297,7 @@ def test_a_bill_linked_payment_persists_nil_unapplied(monkeypatch):
 def _ar_db(monkeypatch):
     db = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "test://db")
+    monkeypatch.setattr("core.supabase_client.get_service_supabase", lambda: db)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM})
     db.seed("customers", {"id": "CUST1", "firm_id": FIRM, "client_id": "CLI", "name": "Acme"})
     return db
