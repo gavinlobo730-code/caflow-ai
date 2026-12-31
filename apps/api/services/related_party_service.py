@@ -19,19 +19,25 @@ are different facts on a statutory note.
 """
 from __future__ import annotations
 
-from typing import Any
+from datetime import date
+from typing import Any, Optional
 
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
-from core.ist_clock import fy_bounds, ist_fy_label, preceding_fy
+from core.ist_clock import fy_bounds, ist_fy_label, ist_today, preceding_fy
 from domain.related_party import transfer_pricing as tp
 from domain.related_party.disclosure import (
     Dealings,
     Disclosure,
     Party,
+    Standing,
     build,
+    days_related,
+    not_in_the_year,
     standing_for,
 )
+from services.customer_statement_service import customer_statement_service
+from services.vendor_statement_service import vendor_statement_service
 
 #: Migration 273 gave the s.185/s.186 feature its own table; `public.loans` is
 #: the client's BORROWINGS register and is a different thing entirely. Named
@@ -105,13 +111,22 @@ class RelatedPartyService:
         return {r["id"]: r for r in rows}
 
     # ── the note ─────────────────────────────────────────────────────────
-    def disclosure(self, firm_id: str, client_id: str) -> Disclosure:
+    def disclosure(self, firm_id: str, client_id: str, financial_year: Optional[str] = None) -> Disclosure:
+        """The note of one financial year: the present one unless another is asked for."""
+        year = financial_year or ist_fy_label()
+        start, end = (date.fromisoformat(d) for d in fy_bounds(year))
         roles = self.roles_for_client(firm_id, client_id)
         entity_ids = sorted({r["entity_id"] for r in roles if r.get("entity_id")})
 
         parties: list[Party] = []
+        not_in_year: list[Party] = []
+        days: dict[str, list[tuple[date, date]]] = {}
         for r in roles:
+            held = days_related(r.get("effective_from"), r.get("effective_to"), start, end)
             rule = standing_for(r.get("role") or "", r.get("ownership_percent"))
+            absent = held is None and rule.standing is not Standing.EXCLUDED
+            if absent:
+                rule = not_in_the_year(r.get("role") or "", r.get("effective_from"), r.get("effective_to"), end)
             parties.append(Party(
                 entity_id=r.get("entity_id") or "",
                 name=r.get("entity_name") or "(unnamed entity)",
@@ -123,24 +138,26 @@ class RelatedPartyService:
                 effective_from=r.get("effective_from"),
                 effective_to=r.get("effective_to"),
             ))
+            if absent:
+                not_in_year.append(parties[-1])
+            elif held and rule.standing is not Standing.EXCLUDED and _norm_pan(r.get("pan")):
+                days.setdefault(_norm_pan(r.get("pan")), []).append(held)
 
-        dealings = self._dealings_by_pan(
-            firm_id, client_id, [p.pan for p in parties if p.pan]
-        )
+        dealings = self._dealings_by_pan(firm_id, client_id, days, (start, end), min(end, ist_today()))
         parties = [
             Party(**{**p.__dict__, "dealings": dealings.get(_norm_pan(p.pan))})
             for p in parties
         ]
 
-        this_year = ist_fy_label()
         return build(
             client_id=client_id,
             parties=parties,
             section_185_loans=self._loans(firm_id, client_id, flagged=True),
             entity_relationships=self._entity_edges(firm_id, entity_ids),
             # The year being prepared for and the year whose report falls due in it.
-            transfer_pricing=[tp.assess(fy, self._non_resident_dealings(parties, fy)) for fy in (this_year, preceding_fy(this_year))],
-            financial_year=this_year,
+            transfer_pricing=[tp.assess(fy, self._non_resident_dealings(parties, fy)) for fy in (year, preceding_fy(year))],
+            financial_year=year,
+            not_in_year=not_in_year,
         )
 
     def _non_resident_dealings(self, parties: list[Party], fy: str) -> list[tp.NonResidentDealing]:
@@ -195,17 +212,15 @@ class RelatedPartyService:
         return fetch_all(q, label="related_party_loans")
 
     def _dealings_by_pan(
-        self, firm_id: str, client_id: str, pans: list[str]
+        self, firm_id: str, client_id: str, days: dict[str, list[tuple[date, date]]], year: tuple[date, date], as_at: date
     ) -> dict[str, Dealings]:
-        """What each related party bought and sold, matched on PAN.
+        """What each related party bought and sold in the year while they were one, and what stood between them at `as_at`, matched on PAN.
 
-        FOUR QUERIES IN TOTAL, whatever the number of parties: the customer
-        and vendor masters filtered by PAN, then that client's invoices and
-        bills filtered by the ids those returned. A read per party would be
-        proportional to the note's length rather than to its answer.
+        `days` is the days of the year each PAN was a related party on, one span a role. The invoices and bills are read once for all of them; what
+        stood is asked of the party's own statement, one question for each customer and supplier found, which is a handful.
         """
         self._non_resident_bills = {}
-        wanted = sorted({_norm_pan(p) for p in pans if _norm_pan(p)})
+        wanted = sorted(days)
         if not wanted:
             return {}
 
@@ -229,8 +244,9 @@ class RelatedPartyService:
         if cust_pan:
             rows = fetch_all(
                 lambda: self.db.table("client_sales_invoices")
-                .select("id, customer_id, total_paise, outstanding_paise, status")
+                .select("id, customer_id, invoice_date, total_paise, status")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
+                .gte("invoice_date", year[0].isoformat()).lte("invoice_date", year[1].isoformat())
                 .in_("customer_id", sorted(cust_pan)),
                 label="client_sales_invoices",
             )
@@ -243,8 +259,10 @@ class RelatedPartyService:
         if vend_pan:
             rows = fetch_all(
                 lambda: self.db.table("purchase_bills")
-                .select("id, vendor_id, bill_date, total_paise, net_payable_paise, outstanding_paise, status")
+                .select("id, vendor_id, bill_date, total_paise, status")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
+                # The year before too: the transfer-pricing report of that one falls due in this one.
+                .gte("bill_date", year[0].replace(year=year[0].year - 1).isoformat()).lte("bill_date", year[1].isoformat())
                 .in_("vendor_id", sorted(vend_pan)),
                 label="purchase_bills",
             )
@@ -255,17 +273,24 @@ class RelatedPartyService:
                 if r.get("vendor_id") in non_resident:
                     self._non_resident_bills.setdefault(vend_pan.get(r.get("vendor_id"), ""), []).append(r)
 
+        def in_the_year(rows: list[dict], dated: str, pan: str) -> int:
+            """A bill's `total_paise` is what was billed; its `net_payable_paise` is that less the tax deducted, which is no part of the volume."""
+            return sum(int(r.get("total_paise") or 0) for r in rows if any(a.isoformat() <= str(r.get(dated))[:10] <= b.isoformat() for a, b in days[pan]))
+
+        owed: dict[str, list[int]] = {}                                      # pan -> what each of its accounts owes the client, below nil the other way
+        for customer_id, pan in cust_pan.items():
+            owed.setdefault(pan, []).append(customer_statement_service.owed_at(self.db, firm_id, client_id, customer_id, as_at))
+        for vendor_id, pan in vend_pan.items():
+            owed.setdefault(pan, []).append(-vendor_statement_service.owed_at(self.db, firm_id, client_id, vendor_id, as_at))
+
         out: dict[str, Dealings] = {}
         for pan in wanted:
             out[pan] = Dealings(
                 matched_on_pan=True,
-                sales_paise=sum(int(r.get("total_paise") or 0) for r in sales.get(pan, [])),
-                purchases_paise=sum(int(r.get("net_payable_paise") or 0) for r in bills.get(pan, [])),
-                # `outstanding_paise` is GENERATED on both tables (migration
-                # 278) — read it, never re-subtract. The two note columns'
-                # signs differ between the tables, which is exactly why.
-                receivable_paise=sum(int(r.get("outstanding_paise") or 0) for r in sales.get(pan, [])),
-                payable_paise=sum(int(r.get("outstanding_paise") or 0) for r in bills.get(pan, [])),
+                sales_paise=in_the_year(sales.get(pan, []), "invoice_date", pan),
+                purchases_paise=in_the_year(bills.get(pan, []), "bill_date", pan),
+                receivable_paise=sum(p for p in owed.get(pan, []) if p > 0),
+                payable_paise=-sum(p for p in owed.get(pan, []) if p < 0),
             )
         return out
 
@@ -299,6 +324,8 @@ def as_payload(d: Disclosure) -> dict:
 
     return {
         "client_id": d.client_id,
+        "financial_year": d.financial_year,
+        "as_at": d.as_at,
         "parties": [party(p) for p in d.parties],
         "included_count": len(d.included),
         "undetermined_count": len(d.undetermined),

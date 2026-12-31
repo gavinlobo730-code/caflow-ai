@@ -433,6 +433,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A COMPANY'S PROFIT AND LOSS HAS EXCEPTIONAL ITEMS ON THEIR OWN LINE AND EARNINGS PER SHARE
 - A GROUP'S STATEMENTS ARE WORKED FROM EACH COMPANY'S OWN AND POST NOTHING, AND WHILE ONE IS MISSING THERE ARE NONE
 - AN AGEING FOR AN EARLIER DAY IS WHAT WAS OPEN THAT DAY, WORKED BACK IN THE DATABASE
+- THE RELATED PARTY NOTE IS OF ONE FINANCIAL YEAR, AND ITS BALANCES ARE THOSE OF THE YEAR'S LAST DAY
 
 ### `docs/design-record/screens-and-site.md` (36 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
 

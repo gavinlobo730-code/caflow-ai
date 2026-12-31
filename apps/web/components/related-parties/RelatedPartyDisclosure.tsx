@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,9 @@ import { Callout, StatutoryNotes } from "@/components/ui/callout";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { YearPicker } from "@/components/ui/year-picker";
 import { formatDate } from "@/lib/dates/format";
+import { financialYearOfMonth } from "@/lib/dates/periods";
 import { formatPaise, NO_FIGURE } from "@/lib/money/format";
 import { api } from "@/lib/api";
 import type { RelatedParty, RelatedPartyDisclosure } from "@/lib/api";
@@ -26,11 +28,16 @@ const STANDING_STYLE: Record<string, string> = {
   undetermined: "bg-state-attention-surface text-state-attention",
 };
 
-export function RelatedPartyDisclosureCard({ note, onLinkEntity, couldNotLoad = "The disclosure could not be loaded. The roles below are still current." }: {
+export function RelatedPartyDisclosureCard({ note, onLinkEntity, couldNotLoad = "The disclosure could not be loaded. The roles below are still current.", reading = false, year, onYear }: {
   note: RelatedPartyDisclosure | null;
   /** The page's Link Entity, offered where the note is empty; Reports, which reads, passes none. */
   onLinkEntity?: () => void;
   couldNotLoad?: string;
+  /** The note has been asked for and has not come: it is not said to have failed. */
+  reading?: boolean;
+  /** The financial year the note is of, and how to ask for another. */
+  year: string;
+  onYear: (year: string) => void;
 }) {
   const included = useMemo(
     () => (note?.parties ?? []).filter((p) => p.standing === "included"),
@@ -48,23 +55,33 @@ export function RelatedPartyDisclosureCard({ note, onLinkEntity, couldNotLoad = 
             <h2 className="flex items-center gap-2 text-sm font-semibold text-brand">
               <FileText size={13} /> AS 18 related party disclosure
             </h2>
-            {note && (
-              <Badge className={note.disclosure_required
-                ? "bg-state-attention-surface text-state-attention text-3xs"
-                : "bg-ps-muted text-ps-label text-3xs"}>
-                {note.disclosure_required ? "Disclosure required" : "No related party identified"}
-              </Badge>
-            )}
+            <div className="flex items-center gap-2">
+              {note && (
+                <Badge className={note.disclosure_required
+                  ? "bg-state-attention-surface text-state-attention text-3xs"
+                  : "bg-ps-muted text-ps-label text-3xs"}>
+                  {note.disclosure_required ? "Disclosure required" : "No related party identified"}
+                </Badge>
+              )}
+              <YearPicker value={year} onChange={onYear} size="sm" className="w-auto" />
+            </div>
           </div>
+          {note && included.length > 0 && (
+            <p className="text-2xs text-ps-hint">
+              Sales and purchases are of FY {note.financial_year}. Receivable and payable are as at {formatDate(note.as_at)}.
+            </p>
+          )}
 
-          {!note ? (
+          {!note && reading ? (
+            <LoadingRegion label="Reading the related party disclosure"><SkeletonText lines={4} /></LoadingRegion>
+          ) : !note ? (
             <p className="text-xs text-ps-hint">
               {couldNotLoad}
             </p>
           ) : included.length === 0 ? (
             <EmptyState
               className="py-6"
-              title="No related party has been identified for this client yet"
+              title={`No related party is recorded for this client in FY ${note.financial_year}`}
               description="Link the directors, partners or shareholders with Link Entity and the note builds itself."
               action={
                 onLinkEntity ? (
@@ -165,27 +182,37 @@ export function Section185Loans({ note }: { note: RelatedPartyDisclosure }) {
   );
 }
 
-/** Reports' related party transactions or s.185 loans for one client: the disclosure, read once, drawn to read. */
-export default function RelatedPartyReport({ clientId, part }: { clientId: string; part: "transactions" | "section-185" }) {
+const NOT_READ = "The disclosure could not be read.";
+
+/** The note of one year. An answer that comes back after another was asked for is dropped, and the one on the screen stays until the next arrives. */
+export function useRelatedPartyNote(clientId: string) {
+  const [year, setYear] = useState(() => financialYearOfMonth());
   const [note, setNote] = useState<RelatedPartyDisclosure | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    setNote(null); setFailed(null);
-    api.relatedParties.disclosure(clientId)
-      .then((res) => {
-        if (!live) return;
-        if (!res.success || !res.data) { setFailed(res.error || "The disclosure could not be read."); return; }
-        setNote(objectWithLists<RelatedPartyDisclosure>(res.data, "parties", "section_185_loans", "gaps", "notes"));
-      })
-      .catch((e) => { if (live) setFailed(e instanceof Error ? e.message : "The disclosure could not be read."); });
-    return () => { live = false; };
-  }, [clientId]);
-  if (failed) return <Callout tone="problem">{failed}</Callout>;
-  if (!note) return <LoadingRegion label="Reading the related party disclosure"><SkeletonText lines={4} /></LoadingRegion>;
-  return part === "transactions"
-    ? <RelatedPartyDisclosureCard note={note} couldNotLoad="The disclosure could not be read." />
-    : <Section185Loans note={note} />;
+  const asked = useRef(0);
+  const read = useCallback(async () => {
+    if (!clientId || clientId === "_placeholder") return;
+    const mine = ++asked.current;
+    setFailed(null);
+    try {
+      const res = await api.relatedParties.disclosure(clientId, year);
+      if (mine !== asked.current) return;
+      if (!res.success || !res.data) { setNote(null); setFailed(res.error || NOT_READ); return; }
+      setNote(objectWithLists<RelatedPartyDisclosure>(res.data, "parties", "section_185_loans", "entity_relationships", "gaps", "notes"));
+    } catch (e) {
+      if (mine === asked.current) { setNote(null); setFailed(e instanceof Error ? e.message : NOT_READ); }
+    }
+  }, [clientId, year]);
+  useEffect(() => { void read(); }, [read]);
+  return { year, setYear, note, failed, read };
+}
+
+/** Reports' related party transactions or s.185 loans for one client: the disclosure, drawn to read. */
+export default function RelatedPartyReport({ clientId, part }: { clientId: string; part: "transactions" | "section-185" }) {
+  const { year, setYear, note, failed } = useRelatedPartyNote(clientId);
+  if (!note && !failed) return <LoadingRegion label="Reading the related party disclosure"><SkeletonText lines={4} /></LoadingRegion>;
+  if (part === "transactions") return <RelatedPartyDisclosureCard note={note} couldNotLoad={failed ?? NOT_READ} year={year} onYear={setYear} />;
+  return note ? <Section185Loans note={note} /> : <Callout tone="problem">{failed}</Callout>;
 }
 
 function PartyRow({ party }: { party: RelatedParty }) {

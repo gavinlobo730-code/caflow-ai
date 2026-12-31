@@ -193,7 +193,7 @@ test("the ledger of an account, the related party transactions and the s.185 loa
   }
   // One card, drawn by the page and by Reports: the page passes its Link Entity, Reports passes none.
   assert.match(read("app/clients/[id]/relationships/page.tsx"),
-    /<RelatedPartyDisclosureCard note=\{note\} onLinkEntity=\{\(\) => setAddRoleModal\(true\)\} \/>/);
+    /<RelatedPartyDisclosureCard note=\{note\} [^>]*onLinkEntity=\{\(\) => setAddRoleModal\(true\)\} \/>/);
   const card = read("components/related-parties/RelatedPartyDisclosure.tsx");
   assert.match(card, /onLinkEntity \? \(/, "the Link Entity action is drawn without the page's say-so");
   assert.doesNotMatch(card, /method: "(POST|PUT|PATCH|DELETE)"/);

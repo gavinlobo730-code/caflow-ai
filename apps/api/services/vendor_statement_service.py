@@ -21,7 +21,7 @@ from core.ist_clock import ist_today
 from domain.accounting.opening_documents import without_carried_over
 from domain.currency.open_in_currency import open_minor
 from domain.reporting.age_of_document import days_old
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 from fastapi import HTTPException
@@ -210,6 +210,13 @@ class VendorStatementService:
                           "to replaying the whole history: %s",
                           firm_id, client_id, vendor_id, before, e)
             return None
+
+    def owed_at(self, db, firm_id: str, client_id: str, vendor_id: str, day: date) -> int:
+        """What the supplier was owed at the end of `day`, in paise; below nil where they owed the client. The figure a statement up to that day closes on."""
+        found = self._opening_position(db, firm_id, client_id, vendor_id, (day + timedelta(days=1)).isoformat())
+        if found is not None:
+            return int(found["opening_balance_paise"])
+        return int(self.generate(db, firm_id, client_id, vendor_id, day.isoformat(), day.isoformat())["closing_balance_paise"])
 
     def generate(self, db, firm_id: str, client_id: str, vendor_id: str,
                  start_date: str, end_date: str) -> dict:

@@ -69,11 +69,18 @@ not invent:
   · KMP **remuneration**, which Ind AS 24 requires split by category, is in
     payroll and is not linked to an entity.
 
-⚠️ `VERIFIED` IS FALSE AND EVERY THRESHOLD IS `[S]`-GRADED. Egress is refused
-at this environment's proxy, so AS 18's text is recorded from knowledge rather
-than read. Each constant is pinned exactly by
-`tests/test_who_is_a_related_party.py`, so a later correction is a deliberate
-edit rather than a drift.
+THE NOTE IS OF ONE FINANCIAL YEAR (POST-A-984). Parties are related "if at any
+time during the reporting period" one can control or influence the other
+(paragraph 10.1); what is disclosed is the volume of the transactions "during the
+existence of a related party relationship" and the items outstanding "at the
+balance sheet date" (paragraph 23). `days_related` holds the first two against
+the dates on the role. Until then the note added up every year the client had.
+
+READ. AS 18 as notified in the Companies (Accounting Standards) Rules 2021
+(`docs/compliance/sources/accounting-standards/as-3-15-18-23-from-the-2021-rules.txt`):
+paragraphs 3, 4, 10, 12 to 14, 21 and 23. Reading it moved one answer: no
+paragraph names the BENEFICIARY of a trust, so that role is undetermined and not
+included. Each constant is pinned by `tests/test_who_is_a_related_party.py`.
 
 Prepare-only: this module decides and reports. It posts nothing, files
 nothing, and produces no signed note.
@@ -81,15 +88,16 @@ nothing, and produces no signed note.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum
 from typing import Optional
 
-from core.ist_clock import ist_fy_label
+from core.ist_clock import fy_bounds, ist_fy_label, ist_today
+from domain.day_text import day_text
 from domain.related_party import transfer_pricing as tp
 
-#: Whether the statutory positions below were read from a primary source.
-#: False — see the module docstring. A test pins every figure exactly.
-VERIFIED = False
+#: Whether the statutory positions below were read from a primary source: yes, on 31-12-2026 (see the module docstring).
+VERIFIED = True
 
 
 class Standing(str, Enum):
@@ -100,11 +108,8 @@ class Standing(str, Enum):
     UNDETERMINED = "undetermined"
 
 
-#: AS 23 treats a 20% interest as significant influence, and AS 18 reaches a
-#: shareholder whose interest confers control OR significant influence. Stated
-#: as a named constant rather than written into a branch, because it is a
-#: threshold somebody may need to move and because the answer says which
-#: figure it applied.
+#: AS 18 paragraph 13: a holding of 20 per cent or more of the voting power is presumed to give significant influence and one below it is presumed
+#: not to, in each case unless the contrary can be clearly demonstrated. Paragraph 3(c) reaches a person whose interest gives control or significant influence.
 SIGNIFICANT_INFLUENCE_PERCENT = 20
 
 @dataclass(frozen=True)
@@ -125,9 +130,10 @@ class RoleRule:
 ROLE_RULES: dict[str, RoleRule] = {
     "Director": RoleRule(
         Standing.INCLUDED,
-        "A director is key management personnel — AS 18 reaches a person with "
-        "authority and responsibility for planning, directing and controlling "
-        "the enterprise's activities.",
+        "A managing or whole-time director is key management personnel (AS 18 "
+        "paragraph 14). A non-executive director is not, by that alone: if this "
+        "person is one, leave them out unless they direct the enterprise's "
+        "activities or hold enough shares.",
     ),
     "Partner": RoleRule(
         Standing.INCLUDED,
@@ -147,14 +153,16 @@ ROLE_RULES: dict[str, RoleRule] = {
         "A trustee controls the trust's affairs.",
     ),
     "Beneficiary": RoleRule(
-        Standing.INCLUDED,
-        "A beneficiary of the trust is a related party of it.",
+        Standing.UNDETERMINED,
+        "AS 18 names no beneficiary of a trust. One is reached only if they "
+        "control the trust or significantly influence it, which this record "
+        "does not say.",
     ),
     "Manager": RoleRule(
         Standing.INCLUDED,
-        "A manager is named as key managerial personnel by the Companies Act "
-        "2013 — but a person recorded here as a departmental or branch manager "
-        "is not, so check the appointment before relying on this row.",
+        "A company's manager is usually key management personnel (AS 18 "
+        "paragraph 14), but a person recorded here as a departmental or branch "
+        "manager is not, so check the appointment before relying on this row.",
     ),
     "Shareholder": RoleRule(
         Standing.UNDETERMINED,
@@ -222,6 +230,20 @@ def _pct(v: float) -> str:
     return f"{v:g}%"
 
 
+def days_related(effective_from: Optional[str], effective_to: Optional[str], start: date, end: date) -> Optional[tuple[date, date]]:
+    """The days from `start` to `end` on which a role recorded with these dates was held, or None where there is none. A date left blank is open."""
+    began = max(date.fromisoformat(str(effective_from)[:10]), start) if effective_from else start
+    ended = min(date.fromisoformat(str(effective_to)[:10]), end) if effective_to else end
+    return (began, ended) if began <= ended else None
+
+
+def not_in_the_year(role: str, effective_from: Optional[str], effective_to: Optional[str], end: date) -> RoleRule:
+    """The answer for a role held on no day of the year."""
+    began = str(effective_from or "")[:10]
+    when = f"from {day_text(began)}, after it ended" if began and began > end.isoformat() else f"until {day_text(str(effective_to)[:10])}, before it began"
+    return RoleRule(Standing.EXCLUDED, f"Recorded as {role} {when}, so not a related party in this year by that role.")
+
+
 @dataclass(frozen=True)
 class Dealings:
     """What a related party transacted, where it could be matched at all.
@@ -270,6 +292,9 @@ class Disclosure:
     notes: list[str] = field(default_factory=list)
     #: One entry a year, newest first (`transfer_pricing.assess`).
     transfer_pricing: list[dict] = field(default_factory=list)
+    #: The year the note is of, and the day its balances stand at: the year's last, or today where it has not ended.
+    financial_year: str = ""
+    as_at: str = ""
 
     @property
     def included(self) -> list[Party]:
@@ -298,6 +323,9 @@ STANDING_GAPS: tuple[str, ...] = (
     "records that its counterparty is a related party. They are not below.",
     "Key management personnel remuneration is in payroll and is not linked to "
     "an entity, so it is not totalled here.",
+    "AS 18 paragraph 23 also asks for the provision for doubtful debts due "
+    "from a related party and for what was written off or written back in the "
+    "year. Neither is recorded against a party, so add them if there were any.",
 )
 
 #: Positions this module takes deliberately, printed beside the note so a
@@ -306,6 +334,11 @@ STANDING_NOTES: tuple[str, ...] = (
     "Transactions are matched on the party's PAN against the customer and "
     "vendor masters. A party with no PAN recorded is named with no figures — "
     "that is unknown, not nil.",
+    "Sales and purchases are the invoices and bills dated in the year while "
+    "the person was a related party, with the tax on them, before any tax "
+    "deducted and before any credit or debit note.",
+    "Receivable and payable are what stood between them on the date above, an "
+    "advance counted on the side it is owed.",
     "This is an AS 18 note. Ind AS 24 asks for more, including key management "
     "personnel compensation by category, and is not produced here.",
     "Prepared for review. Nothing here is filed, signed or posted.",
@@ -321,11 +354,13 @@ def build(
     extra_gaps: Optional[list[str]] = None,
     transfer_pricing: Optional[list[dict]] = None,
     financial_year: Optional[str] = None,
+    not_in_year: Optional[list[Party]] = None,
 ) -> Disclosure:
     """Assemble the note. Decides nothing a caller has not already resolved
     through `standing_for` — this exists so the gap list cannot be forgotten
     by a caller building the dataclass directly."""
-    gaps = [*STANDING_GAPS, tp.not_assessed(financial_year or ist_fy_label())]
+    year = financial_year or ist_fy_label()
+    gaps = [*STANDING_GAPS, tp.not_assessed(year)]
     unmatched = [p.name for p in parties
                  if p.standing is Standing.INCLUDED
                  and (p.dealings is None or not p.dealings.matched_on_pan)]
@@ -343,6 +378,8 @@ def build(
             "is recorded: " + ", ".join(sorted(undecided)) +
             ". They are listed apart and are NOT in the note above."
         )
+    if not_in_year:
+        gaps.append("Not in the note, because the role was held on no day of the year: " + "; ".join(f"{p.name}. {p.reason}" for p in not_in_year))
     gaps.extend(extra_gaps or [])
     return Disclosure(
         client_id=client_id,
@@ -352,4 +389,6 @@ def build(
         gaps=gaps,
         notes=list(STANDING_NOTES),
         transfer_pricing=list(transfer_pricing or []),
+        financial_year=year,
+        as_at=min(fy_bounds(year)[1], ist_today().isoformat()),
     )
