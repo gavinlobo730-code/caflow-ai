@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 _STEM = "933_second_copies_of_a_row_rule_are_dropped_and_a_retired_xbrl_table_goes"
@@ -54,6 +55,7 @@ def dsn(pg_template):
         pytest.skip("could not create throwaway db")
     try:
         assert f"{_STEM}.sql" not in pg_template.failed, "migration 933 did not apply, so everything below would pass vacuously"
+        put_the_nine_empty_tables_back(f"{admin} dbname={name}")   # 1013 dropped them; 933 and its rollback name some
         yield f"{admin} dbname={name}"
     finally:
         _psql(f"{admin} dbname=postgres", "-c", f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

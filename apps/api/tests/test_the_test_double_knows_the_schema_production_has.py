@@ -15,6 +15,7 @@ WHAT IS HELD
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -37,7 +38,10 @@ def test_every_table_of_the_snapshot_is_known_unless_a_newer_migration_drops_it(
     meta = sorted(FIXTURES.glob("production_schema_*.meta.json"))[-1]
     snapshot = json.loads(meta.with_name(meta.name.replace(".meta.json", ".json")).read_text(encoding="utf-8"))
     missing = sorted(t for t in snapshot if t.lower() not in REAL_COLUMNS)
-    assert len(missing) <= 10, f"far more snapshot tables than newer migrations drop are unknown to the double: {missing}"
+    since = json.loads(meta.read_text(encoding="utf-8"))["applied_through_migration"]
+    newer = [f for f in (FIXTURES.parents[1] / "migrations").glob("[0-9]*_*.sql") if int(f.name.split("_")[0]) > since and not f.name.endswith("_rollback.sql")]
+    dropped = {t.lower() for f in newer for t in re.findall(r"^\s*DROP TABLE (?:IF EXISTS )?(?:public\.)?(\w+)", f.read_text(encoding="utf-8"), re.M | re.I)}
+    assert not set(missing) - dropped, f"snapshot tables the double does not know, and no newer migration drops: {sorted(set(missing) - dropped)}"
     assert len(REAL_COLUMNS) >= 300
     assert {"id", "firm_id", "client_id", "entry_date"} <= REAL_COLUMNS["journal_entries"]
 

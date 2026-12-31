@@ -32,6 +32,7 @@ from pathlib import Path
 
 import pytest
 
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 from tests.later_retier_788 import MIGRATION_788
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -172,6 +173,7 @@ def db(pg_template):
         pytest.skip("could not create throwaway db")
     try:
         assert not any(f.startswith("786_") for f in pg_template.failed), pg_template.failed
+        put_the_nine_empty_tables_back(f"{admin} dbname={name}")          # 318 names two of them, and 1013 dropped them since
         yield f"{admin} dbname={name}"
     finally:
         _psql(admin_dsn, "-c", f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

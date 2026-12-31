@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -40,6 +41,7 @@ def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:
 
 
 def _run(dsn: str, rollback: bool) -> subprocess.CompletedProcess:
+    put_the_nine_empty_tables_back(dsn)             # this migration was written while they stood (1013 drops them)
     return subprocess.run(["psql", dsn, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", str(_file(rollback))], capture_output=True, text=True)
 
 

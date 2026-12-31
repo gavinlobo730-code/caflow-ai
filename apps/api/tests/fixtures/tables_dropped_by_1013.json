@@ -1,0 +1,104 @@
+{
+ "account_group_mappings": {
+  "account_id": "uuid",
+  "account_name": "text",
+  "account_type": "text",
+  "created_at": "timestamp with time zone",
+  "firm_id": "uuid",
+  "id": "uuid",
+  "is_active": "boolean",
+  "normal_balance": "text",
+  "schedule_line": "text",
+  "sequence_no": "integer",
+  "statement_type": "text",
+  "sub_line": "text",
+  "updated_at": "timestamp with time zone"
+ },
+ "assignment_rules": {
+  "created_at": "timestamp with time zone",
+  "firm_id": "uuid",
+  "id": "uuid",
+  "is_active": "boolean",
+  "priority": "integer",
+  "recurring_config_id": "uuid",
+  "rule_type": "text",
+  "target_value": "text",
+  "updated_at": "timestamp with time zone"
+ },
+ "automation_executions": {
+  "error_message": "text",
+  "executed_at": "timestamp with time zone",
+  "firm_id": "uuid",
+  "id": "uuid",
+  "result_data": "jsonb",
+  "rule_id": "uuid",
+  "status": "text",
+  "trigger_data": "jsonb"
+ },
+ "automation_rules": {
+  "action_config": "jsonb",
+  "action_type": "text",
+  "created_at": "timestamp with time zone",
+  "firm_id": "uuid",
+  "id": "uuid",
+  "is_enabled": "boolean",
+  "name": "text",
+  "trigger_config": "jsonb",
+  "trigger_type": "text"
+ },
+ "escalation_rules": {
+  "created_at": "timestamp with time zone",
+  "days_threshold": "integer",
+  "escalate_to_role": "text",
+  "firm_id": "uuid",
+  "id": "uuid",
+  "is_active": "boolean",
+  "reassign_to_role": "text",
+  "rule_type": "text",
+  "updated_at": "timestamp with time zone"
+ },
+ "gst_portal_snapshots": {
+  "client_id": "uuid",
+  "created_at": "timestamp with time zone",
+  "data": "jsonb",
+  "financial_year": "text",
+  "firm_id": "uuid",
+  "gstin": "text",
+  "id": "uuid",
+  "period": "text",
+  "provider": "text",
+  "snapshot_type": "text",
+  "sync_job_id": "uuid",
+  "synced_at": "timestamp with time zone"
+ },
+ "gst_sync_jobs": {
+  "client_id": "uuid",
+  "completed_at": "timestamp with time zone",
+  "created_at": "timestamp with time zone",
+  "error_message": "text",
+  "firm_id": "uuid",
+  "gstin": "text",
+  "id": "uuid",
+  "scope": "jsonb",
+  "snapshots_created": "integer",
+  "started_at": "timestamp with time zone",
+  "status": "text",
+  "sync_type": "text",
+  "triggered_by": "uuid"
+ },
+ "reminder_settings": {
+  "attach_pdf": "boolean",
+  "enabled": "boolean",
+  "firm_id": "uuid",
+  "interval_days": "integer",
+  "max_reminders": "integer",
+  "updated_at": "timestamp with time zone"
+ },
+ "task_escalations": {
+  "escalated_at": "timestamp with time zone",
+  "escalation_rule_id": "uuid",
+  "escalation_type": "text",
+  "id": "uuid",
+  "task_id": "uuid"
+ }
+}

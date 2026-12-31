@@ -30,6 +30,7 @@ import pytest
 
 from core.permissions import PERMISSIONS, ROLE_HIERARCHY
 from tests import test_rls_role_by_table_matrix_pg as matrix
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = API_ROOT / "tests" / "fixtures"
@@ -96,10 +97,8 @@ ALWAYS_ON_THE_SERVERS_CLIENT = {"credit_note_allocations", "debit_note_allocatio
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
 CLOSED_BY_958 = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
-#: And the ones a later change left with no reader: 1011 (the escalation engine is deleted, POST-A-023) and 1012 (the routes no screen asked are, POST-A-162).
-CLOSED_BY_1012 = ("account_group_mappings", "assignment_rules", "automation_executions", "automation_rules", "gst_portal_snapshots", "gst_sync_jobs",
-                  "itr_filing_versions", "reminder_settings")
-READ_BY_NOBODY = (*CLOSED_BY_958, "escalation_rules", "task_escalations", *CLOSED_BY_1012)
+#: And the one a later change left with no reader: 1012 (the routes no screen asked are deleted, POST-A-162). 1013 dropped the nine empty ones (POST-A-978).
+READ_BY_NOBODY = (*CLOSED_BY_958, "itr_filing_versions")
 
 
 def outside() -> list[str]:
@@ -397,7 +396,16 @@ def test_an_assignment_row_that_names_the_practice_opens_nothing_of_it(world, pr
         assert _reads_the_practice(world, actor, practice) == set(), actor
 
 
+@pytest.fixture()
+def the_nine_958_named(world):
+    """958 and its rollback name tables migration 1013 dropped since: they stand for the length of one test."""
+    put_the_nine_empty_tables_back(world.dsn)
+    yield
+    matrix._ok(world.dsn, next(MIGRATIONS.glob("1013_*_dropped.sql")).read_text(encoding="utf-8"))
+
+
 @needs_pg
+@pytest.mark.usefixtures("the_nine_958_named")
 def test_before_958_it_opened_the_practices_books(world, practice):
     """The negative control, and the size of what was wrong."""
     matrix._ok(world.dsn, ROLLBACK)
@@ -436,6 +444,7 @@ def test_no_update_moves_a_row_into_another_firm_or_a_client_the_caller_does_not
 
 # ── the migration ───────────────────────────────────────────────────────────
 @needs_pg
+@pytest.mark.usefixtures("the_nine_958_named")
 def test_it_is_idempotent_and_leaves_one_read_policy_for_each_table(world):
     names = ", ".join(f"'{t}_read_tier'" for t in tiers())
     count = f"SELECT count(*) || '|' || count(DISTINCT polrelid) FROM pg_policy WHERE polname IN ({names}) AND NOT polpermissive AND polcmd = 'r';"

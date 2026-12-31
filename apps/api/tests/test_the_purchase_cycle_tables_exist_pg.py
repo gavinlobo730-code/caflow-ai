@@ -26,6 +26,8 @@ import uuid
 
 import pytest
 
+from tests._tables_before_879 import put_the_nine_empty_tables_back
+
 _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(
@@ -282,6 +284,7 @@ _BUILT_ON_IT = ("988_a_quotation_a_proforma_and_a_purchase_order_say_who_they_we
 
 
 def _take_off_what_was_built_on_it(db) -> None:
+    put_the_nine_empty_tables_back(db)             # 985's rollback was written while they stood
     for name in _BUILT_ON_IT:
         r = subprocess.run(["psql", db, "-v", "ON_ERROR_STOP=1", "-X", "-q"], input=(MIGRATIONS / name).read_text(encoding="utf-8"), capture_output=True, text=True)
         assert r.returncode == 0, r.stderr

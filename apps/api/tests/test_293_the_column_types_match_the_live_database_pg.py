@@ -38,6 +38,7 @@ from pathlib import Path
 
 import pytest
 from tests._cross_tenant_rows import TRIGGERS_DROPPED
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATION = API_ROOT / "migrations" / "293_reconcile_column_types_with_production.sql"
@@ -162,6 +163,7 @@ def production_shaped(pg_template):
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={dbname}"
     try:
+        put_the_nine_empty_tables_back(dsn)   # 1013 dropped them; the migration under test names some
         undo = _psql(dsn, _TO_PRODUCTION_SHAPE)
         assert undo.returncode == 0, undo.stderr
         seed = _psql(dsn, _SEED)
@@ -309,6 +311,7 @@ def test_it_is_also_a_no_op_on_a_database_that_never_had_the_drift(pg_template):
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={dbname}"
     try:
+        put_the_nine_empty_tables_back(dsn)
         before = _types(dsn)
         run = _psql_file(dsn, MIGRATION)
         assert run.returncode == 0, run.stderr

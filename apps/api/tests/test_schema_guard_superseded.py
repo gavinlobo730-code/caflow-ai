@@ -207,10 +207,10 @@ def test_the_real_migration_history_against_the_real_production_shape(monkeypatc
     } | {
         ("transaction_lines", "cess_paise"),
         ("year_end_reviews", "actor_id"), ("year_end_reviews", "event_type"),
-        ("filings", "firm_id"), ("automation_executions", "firm_id"),
+        ("filings", "firm_id"),
         ("permission_grants", "firm_id"),
     }
-    assert len(observed_missing) == 17
+    assert len(observed_missing) == 16
 
     present: dict[str, list[str]] = {}
     for t, cols in expected.items():

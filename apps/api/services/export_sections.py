@@ -437,10 +437,6 @@ _BESIDE_THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("gst_iff_furnished").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("gst_portal_statement_openings.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("gst_portal_statement_openings").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
-    Section("gst_portal_snapshots.csv", (
-        lambda db, f, c, **kw: privileged_for(db).table("gst_portal_snapshots").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
-    Section("gst_sync_jobs.csv", (
-        lambda db, f, c, **kw: privileged_for(db).table("gst_sync_jobs").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("gstr2b_uploads.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("gstr2b_uploads").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="gst"),
     Section("gstr4_annual_b2b_supplies.csv", (
@@ -634,8 +630,6 @@ FIRM: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("task_templates").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("task_recurring_configs.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("task_recurring_configs").select("*", **kw).eq("firm_id", f),), tier="firm"),
-    Section("task_assignment_rules.csv", (
-        lambda db, f, c, **kw: privileged_for(db).table("assignment_rules").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("timesheet_weeks.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("timesheet_weeks").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("team_appraisals.csv", (
@@ -644,14 +638,8 @@ FIRM: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("data_principal_requests").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("personal_data_breaches.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("personal_data_breaches").select("*", **kw).eq("firm_id", f),), tier="firm"),
-    Section("account_group_mappings.csv", (
-        lambda db, f, c, **kw: privileged_for(db).table("account_group_mappings").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("approval_requests.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("approval_requests").select("*", **kw).eq("firm_id", f),), tier="firm"),
-    Section("automation_rules.csv", (
-        lambda db, f, c, **kw: privileged_for(db).table("automation_rules").select("*", **kw).eq("firm_id", f),), tier="firm"),
-    Section("escalation_rules.csv", (
-        lambda db, f, c, **kw: privileged_for(db).table("escalation_rules").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("fee_receipts.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("fee_receipts").select("*", **kw).eq("firm_id", f),), tier="firm"),
     Section("dtaa_treaty_rates.csv", (
