@@ -272,5 +272,5 @@ list.
   under `<type>_reversal`, so what a payment relieved a bill of on an earlier day still reads the first name); a receipt that had been undone could still be put against invoices (a payment was refused); a
   reversal could be dated before the document it undoes; and moving a receipt deleted every allocation and wrote it again, so one that had not changed read as made today, which is the day GSTR-1 Table 11 measures
   an advance's adjustment by. An allocation that is not changing is not touched, one that grows gets a row for what is added, one that shrinks loses its newest first, and migration 955's rule of one row to a
-  pair is one row to a pair EACH TIME they are put together. No receipt or payment had been undone in production, so nothing there is repaired. **NOT CHANGED:** a statement leaves an undone receipt and its
-  reversal out together, so for a day between the two it reads as if the receipt had never been there, while the ledger on that day holds it (POST-A-975).
+  pair is one row to a pair EACH TIME they are put together. No receipt or payment had been undone in production, so nothing there is repaired. **SINCE:** a statement shows an undone receipt on
+  its day and the other way on the day it was undone (POST-A-975, `ledger-and-money.md`); until then it left both out.

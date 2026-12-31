@@ -26,7 +26,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from services import foreign_advance_service, journal_party_service
+from services import foreign_advance_service, journal_party_service, undone_documents
 from services.carried_over_voucher_service import statement_events
 from domain.accounting.note_credit import credit_left_on_notes
 from services.statement_currency import attach_currency_outstanding, note_in_its_currency, rupees_of_a_note, summarize_by_currency, with_minor_units
@@ -81,6 +81,8 @@ def build_statement(vendor: dict, start: str, end: str,
                                        + (f", dated {day_text(supplier_date.document_day(b))}" if supplier_date.came_late(b) else "")),
                        "credit_paise": _np, "debit_paise": 0,
                        **_ccy_view(b, _np, b.get("txn_net_payable"))})
+        if b.get("undone_on"):
+            events.append(undone_documents.the_other_way(events[-1], b["undone_on"], "cancelled"))
     for cn in (credit_notes or []):
         _ct = rupees_of_a_note(cn)
         events.append({"date": _d(cn.get("credit_note_date")), "rank": 1, "type": "credit_note",
@@ -115,8 +117,13 @@ def build_statement(vendor: dict, start: str, end: str,
                        "particulars": f"Payment {p.get('payment_no', '')}".strip(),
                        "credit_paise": 0, "debit_paise": _amt,
                        **_ccy_view(p, _amt, p.get("txn_amount"))})
+        if p.get("undone_on"):
+            events.append(undone_documents.the_other_way(events[-1], p["undone_on"], undone_documents.how(p)))
 
     events.extend(old_books or [])
+    if opening_position is not None:
+        # As customer_statement_service: a document undone in the window may be older than it, and its own line is in the position already.
+        events = [e for e in events if e["date"] >= start]
     events.sort(key=lambda e: (e["date"], e["rank"], str(e["reference"] or "")))
 
     # Payable-positive running balance. Opening = seed + everything before the
@@ -135,10 +142,12 @@ def build_statement(vendor: dict, start: str, end: str,
         if e["date"] < start or e["date"] > end:
             continue
         running += e["credit_paise"] - e["debit_paise"]
-        billed += e["credit_paise"] if e.get("counts_as", e["type"]) == "bill" else 0
-        paid += e["debit_paise"] if e.get("counts_as", e["type"]) == "payment" else 0
-        debited += e["debit_paise"] if e.get("counts_as", e["type"]) == "debit_note" else 0
-        credited += e["credit_paise"] if e.get("counts_as", e["type"]) == "credit_note" else 0
+        # Net of what was undone in these days, as on a customer's.
+        up, counts_as = e["credit_paise"] - e["debit_paise"], e.get("counts_as", e["type"])
+        billed += up if counts_as == "bill" else 0
+        paid -= up if counts_as == "payment" else 0
+        debited -= up if counts_as == "debit_note" else 0
+        credited += up if counts_as == "credit_note" else 0
         transactions.append({
             "date": e["date"], "type": e["type"], "reference": e["reference"],
             "particulars": e["particulars"], "debit_paise": e["debit_paise"],
@@ -219,22 +228,30 @@ class VendorStatementService:
             return q.gte(col, _d(start_date)).lte(col, _d(end_date))
 
         b = fetch_all(lambda: _window(db.table("purchase_bills")
-             .select("id, bill_no, bill_date, net_payable_paise, status, txn_currency, exchange_rate, txn_net_payable, is_opening")
+             .select("id, bill_no, bill_date, supplier_invoice_date, net_payable_paise, status, txn_currency, exchange_rate, txn_net_payable, is_opening")
              .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id)
              .is_("deleted_at", "null"), "bill_date"))
         # A carried-over bill is part of the opening balance the statement starts from: see customer_statement_service (POST-A-943).
         bills = [x for x in without_carried_over(b) if (x.get("status") or "") not in _DEAD_BILL]
+        # One cancelled since is a line on its day and another on the day it was: see customer_statement_service (POST-A-975).
+        cancelled = fetch_all(lambda: db.table("purchase_bills")
+             .select("id, bill_no, bill_date, supplier_invoice_date, net_payable_paise, txn_currency, exchange_rate, txn_net_payable, is_opening, journal_entry_id")
+             .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id).eq("status", "cancelled")
+             .is_("deleted_at", "null").lte("bill_date", _d(end_date)))
+        bills += undone_documents.with_the_day(db, firm_id, without_carried_over(cancelled))
 
         _pay = fetch_all(lambda: _window(db.table("purchase_payments")
                 .select("id, payment_no, payment_date, amount_paise, is_reversed, "
                         "txn_currency, exchange_rate, txn_amount")
                 .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id),
                 "payment_date"))
-        # A reversed payment no longer represents real money movement (task
-        # #102) — filtered in Python, not .eq(), so a test double lacking the
-        # key (impossible on the real NOT NULL DEFAULT false column) isn't
-        # incorrectly excluded — see customer_statement_service's identical note.
+        # Filtered in Python and not .eq("is_reversed", False): a row lacking the key is not reversed.
         payments = [p for p in _pay if not p.get("is_reversed")]
+        # One undone since is a line on its day, and the other way on the day it was (POST-A-975).
+        undone = fetch_all(lambda: db.table("purchase_payments")
+                .select("id, payment_no, payment_date, amount_paise, txn_currency, exchange_rate, txn_amount, journal_entry_id, cheque_returned_on")
+                .eq("firm_id", firm_id).eq("client_id", client_id).eq("vendor_id", vendor_id).eq("is_reversed", True).lte("payment_date", _d(end_date)))
+        payments += undone_documents.with_the_day(db, firm_id, undone)
         # ap_relief_paise = true AP debit per payment (task #102 FX statement
         # fix, see build_statement's payment loop). fx_adjustments carries the
         # cash/booked-rate delta per document; absent for INR payments (delta

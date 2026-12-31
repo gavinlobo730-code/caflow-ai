@@ -576,6 +576,14 @@ class _Query:
         self._filters.append(("in", col, list(vals)))
         return self
 
+    def gte(self, col, val):
+        self._filters.append((">=", col, val))
+        return self
+
+    def lte(self, col, val):
+        self._filters.append(("<=", col, val))
+        return self
+
     def order(self, col, desc=False):
         self._order = (col, desc)
         return self
@@ -601,6 +609,8 @@ class _Query:
                     where.append(f"{col} IS NULL")
                 else:
                     where.append(f"{col} IS {val}")
+            elif kind in (">=", "<="):
+                where.append(f"{col} {kind} '{val}'")
             elif kind == "in":
                 if not val:
                     where.append("1=0")   # an empty IN() list matches nothing, never everything

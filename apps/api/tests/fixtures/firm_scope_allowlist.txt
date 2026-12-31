@@ -139,8 +139,8 @@ services/firm_closure_notice.py | _still_linked | client_portal_users | read | 1
 services/firm_closure_notice.py | _still_linked | payroll_employees | read | 1 | helper-of-allowlisted-call | chain=b3dccc57ce
 services/firm_closure_notice.py | _still_linked | users | read | 1 | helper-of-allowlisted-call | chain=43c3018946
 services/firm_closure_notice.py | sign_ins_to_remove | call:_still_linked | read | 1 | helper-of-allowlisted-call | chain=f59a57f38f
-services/foreign_advance_service.py | _applied_later | purchase_payment_allocations | read | 1 | child-by-parent | source=services/foreign_advance_service.py::_applied_later chain=cf6b06e553
-services/foreign_advance_service.py | _applied_later | receipt_allocations | read | 1 | child-by-parent | source=services/foreign_advance_service.py::_applied_later chain=dd1e9d8c42
+services/foreign_advance_service.py | _applied_later | purchase_payment_allocations | read | 1 | child-by-parent | source=services/foreign_advance_service.py::_applied_later chain=e196d81e89
+services/foreign_advance_service.py | _applied_later | receipt_allocations | read | 1 | child-by-parent | source=services/foreign_advance_service.py::_applied_later chain=6edcac9c9f
 services/form_3cd_service.py | _clause_22_and_26 | call:for_financial_year | read | 1 | from-scoped-row | source=services/msme_43bh_service.py::_bills chain=06daa521cc
 services/form_3cd_service.py | build | call:_clause_22_and_26 | read | 1 | from-scoped-row | source=services/form_3cd_service.py::build chain=85167f4914
 services/fx_reporting_service.py | FXReportingService._foreign_bank_balances | call:_foreign_bank_balances_python | read | 1 | from-scoped-row | source=services/fx_reporting_service.py::_account_foreign_and_base chain=5979d199f8

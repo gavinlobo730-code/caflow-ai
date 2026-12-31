@@ -29,7 +29,7 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from services import foreign_advance_service, journal_party_service
+from services import foreign_advance_service, journal_party_service, undone_documents
 from services.carried_over_voucher_service import statement_events
 from domain.accounting.note_credit import credit_left_on_notes
 from services.statement_currency import attach_currency_outstanding, note_in_its_currency, rupees_of_a_note, summarize_by_currency, with_minor_units
@@ -90,6 +90,8 @@ def build_statement(customer: dict, start: str, end: str,
                        "particulars": f"Invoice {inv.get('invoice_no', '')}".strip(),
                        "debit_paise": int(inv.get("total_paise") or 0), "credit_paise": 0,
                        **_ccy_view(inv, int(inv.get("total_paise") or 0), inv.get("txn_total"))})
+        if inv.get("undone_on"):
+            events.append(undone_documents.the_other_way(events[-1], inv["undone_on"], "cancelled"))
     for dn in (debit_notes or []):
         events.append({"date": _d(dn.get("debit_note_date")), "rank": 1, "type": "debit_note",
                        "reference": dn.get("debit_note_no"),
@@ -123,8 +125,13 @@ def build_statement(customer: dict, start: str, end: str,
                        "particulars": f"Receipt {r.get('receipt_no', '')}".strip(),
                        "debit_paise": 0, "credit_paise": settlement,
                        **_ccy_view(r, settlement, r.get("txn_amount"))})
+        if r.get("undone_on"):
+            events.append(undone_documents.the_other_way(events[-1], r["undone_on"], undone_documents.how(r)))
 
     events.extend(old_books or [])
+    if opening_position is not None:
+        # The position is every day before the window. A document undone in the window may be older than it, and its own line is in the position already.
+        events = [e for e in events if e["date"] >= start]
     events.sort(key=lambda e: (e["date"], e["rank"], str(e["reference"] or "")))
 
     # Opening = seed balance + everything strictly before the period start —
@@ -144,10 +151,12 @@ def build_statement(customer: dict, start: str, end: str,
         if e["date"] < start or e["date"] > end:
             continue
         running += e["debit_paise"] - e["credit_paise"]
-        invoiced += e["debit_paise"] if e.get("counts_as", e["type"]) == "invoice" else 0
-        received += e["credit_paise"] if e.get("counts_as", e["type"]) == "receipt" else 0
-        credited += e["credit_paise"] if e.get("counts_as", e["type"]) == "credit_note" else 0
-        debited += e["debit_paise"] if e.get("counts_as", e["type"]) == "debit_note" else 0
+        # Each total is net of what was undone in these days, so the four still lead from the opening balance to the closing one.
+        up, counts_as = e["debit_paise"] - e["credit_paise"], e.get("counts_as", e["type"])
+        invoiced += up if counts_as == "invoice" else 0
+        received -= up if counts_as == "receipt" else 0
+        credited -= up if counts_as == "credit_note" else 0
+        debited += up if counts_as == "debit_note" else 0
         transactions.append({
             "date": e["date"], "type": e["type"], "reference": e["reference"],
             "particulars": e["particulars"], "debit_paise": e["debit_paise"],
@@ -245,19 +254,26 @@ class CustomerStatementService:
         # A carried-over invoice is the breakup of the opening balance this statement STARTS from, so it is not counted again as a transaction
         # (POST-A-943). The database's opening position leaves it out the same way (migration 937).
         invoices = [i for i in without_carried_over(inv) if (i.get("status") or "") not in _DEAD_INVOICE]
+        # One cancelled since stood on the books until it was, so it is a line on its day and another on that one, whatever its own day was (POST-A-975).
+        cancelled = fetch_all(lambda: db.table("client_sales_invoices")
+               .select("id, invoice_no, invoice_date, total_paise, txn_currency, exchange_rate, txn_total, is_opening, journal_entry_id")
+               .eq("firm_id", firm_id).eq("client_id", client_id).eq("customer_id", customer_id).eq("status", "cancelled")
+               .is_("deleted_at", "null").lte("invoice_date", _d(end_date)))
+        invoices += undone_documents.with_the_day(db, firm_id, without_carried_over(cancelled))
 
         _rcpt = fetch_all(lambda: _window(db.table("receipts")
                  .select("id, receipt_no, receipt_date, amount_paise, tds_paise, unallocated_paise, "
                          "refunded_paise, is_reversed, txn_currency, exchange_rate, txn_amount")
                  .eq("firm_id", firm_id).eq("client_id", client_id).eq("customer_id", customer_id),
                  "receipt_date"))
-        # A reversed receipt no longer represents real money movement (task
-        # #102) — its journal was reversed and its allocations voided, so it
-        # must not appear as a statement transaction. Filtered in Python (not
-        # .eq("is_reversed", False)) so a row lacking the key — impossible on a
-        # real NOT NULL DEFAULT false column, but common in older test doubles
-        # — is correctly treated as not reversed rather than excluded.
+        # Filtered in Python and not .eq("is_reversed", False): a row lacking the key is not reversed.
         receipts = [r for r in _rcpt if not r.get("is_reversed")]
+        # One undone since (a cheque the bank returned) stood on the books until it was: it is a line on its day, and the other way on that one (POST-A-975).
+        undone = fetch_all(lambda: db.table("receipts")
+                 .select("id, receipt_no, receipt_date, amount_paise, tds_paise, unallocated_paise, refunded_paise, txn_currency, exchange_rate, txn_amount, "
+                         "journal_entry_id, cheque_returned_on")
+                 .eq("firm_id", firm_id).eq("client_id", client_id).eq("customer_id", customer_id).eq("is_reversed", True).lte("receipt_date", _d(end_date)))
+        receipts += undone_documents.with_the_day(db, firm_id, undone)
         # ar_relief_paise = true AR credit per receipt (task #102 FX statement fix,
         # see build_statement's receipt loop for why amount_paise alone is wrong
         # for a foreign receipt). Sourced from receipt_allocations (each row is the

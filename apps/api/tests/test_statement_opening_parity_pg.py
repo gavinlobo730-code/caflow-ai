@@ -75,29 +75,50 @@ def _i(n: int) -> str:
 # ── document builders ────────────────────────────────────────────────────────
 
 def inv(n, when, total, *, status="issued", deleted=False, cur="INR", txn_total=None,
-        customer=CUST, opening=False):
+        customer=CUST, opening=False, entry=None):
     return {"id": _i(n), "firm_id": FIRM, "client_id": CLIENT, "customer_id": customer,
             "invoice_no": f"INV-{n}", "invoice_date": when, "total_paise": total,
             "paid_paise": 0, "credited_paise": 0, "debit_note_paise": 0,
             "status": status, "deleted_at": "2026-01-01T00:00:00+00:00" if deleted else None,
             "txn_currency": cur, "exchange_rate": 83.5,
-            "txn_total": txn_total if txn_total is not None else total, "paid_txn": 0, "is_opening": opening}
+            "txn_total": txn_total if txn_total is not None else total, "paid_txn": 0, "is_opening": opening,
+            "journal_entry_id": _i(700 + entry) if entry else None}
+
+
+def undoings(*rows) -> list[dict]:
+    """Entries and their reversals: (n, the day, the day it was undone or None). Entry n is `_i(700 + n)`."""
+    who = dict(firm_id=FIRM, client_id=CLIENT, narration="n", entry_type="Journal", is_posted=True, source_type="receipt")
+    return [e for n, when, undone in rows for e in (
+        {"id": _i(700 + n), **who, "entry_date": when, "reversal_of": None},
+        *([{"id": _i(800 + n), **who, "entry_date": undone, "reversal_of": _i(700 + n)}] if undone else []))]
 
 
 def rcpt(n, when, amount, *, unallocated=0, reversed_=False, cur="INR", txn_amount=None,
-         customer=CUST, tds=0):
+         customer=CUST, tds=0, entry=None, returned=None):
     return {"id": _i(n), "firm_id": FIRM, "client_id": CLIENT, "customer_id": customer,
             "receipt_no": f"RCT-{n}", "receipt_date": when, "amount_paise": amount,
             "tds_paise": tds, "allocated_paise": 0, "unallocated_paise": unallocated,
-            "is_reversed": reversed_, "txn_currency": cur, "exchange_rate": 83.5,
-            "txn_amount": txn_amount}
+            "is_reversed": reversed_, "txn_currency": cur, "exchange_rate": 83.5, "refunded_paise": 0,
+            "txn_amount": txn_amount, "journal_entry_id": _i(700 + entry) if entry else None, "cheque_returned_on": returned}
 
 
-def alloc(n, receipt_n, amount, *, voided=False, invoice_n=1):
+def alloc(n, receipt_n, amount, *, voided=False, invoice_n=1, later=None):
     # sales_invoice_id is NOT NULL in the real schema, so an allocation always
     # points at an invoice the scenario actually seeded.
     return {"id": _i(n), "receipt_id": _i(receipt_n), "sales_invoice_id": _i(invoice_n),
-            "allocated_paise": amount, "is_voided": voided, "allocated_txn": None}
+            "allocated_paise": amount, "is_voided": voided, "allocated_txn": None, **_later(later)}
+
+
+def _later(of) -> dict:
+    """What a part of a foreign advance put against its document later carries: (the day, what it was carried at, its exchange entry, the day it was taken back, that entry)."""
+    on, carried, entry, back, back_entry = of or (None,) * 5
+    return {"applied_on": on, "advance_paise": carried, "fx_entry_id": _i(700 + entry) if entry else None, "taken_back_on": back,
+            "take_back_entry_id": _i(700 + back_entry) if back_entry else None, **({"allocated_txn": 1_000} if on else {})}
+
+
+def palloc(n, payment_n, amount, *, voided=False, bill_n=1, later=None):
+    return {"id": _i(n), "purchase_payment_id": _i(payment_n), "purchase_bill_id": _i(bill_n), "allocated_paise": amount, "is_voided": voided, "allocated_txn": None,
+            **_later(later)}
 
 
 def cnote(n, when, total, *, status="issued", deleted=False, customer=CUST):
@@ -113,20 +134,22 @@ def sdnote(n, when, total, *, status="issued", customer=CUST):
 
 
 def bill(n, when, net, *, status="received", deleted=False, cur="INR", txn_net=None,
-         vendor=VEND, opening=False):
+         vendor=VEND, opening=False, entry=None):
     return {"id": _i(n), "firm_id": FIRM, "client_id": CLIENT, "vendor_id": vendor,
             "bill_no": f"BILL-{n}", "bill_date": when, "net_payable_paise": net,
             "paid_paise": 0, "debited_paise": 0, "credit_note_paise": 0, "status": status,
             "deleted_at": "2026-01-01T00:00:00+00:00" if deleted else None,
             "txn_currency": cur, "exchange_rate": 83.5,
-            "txn_net_payable": txn_net if txn_net is not None else net, "paid_txn": 0, "is_opening": opening}
+            "txn_net_payable": txn_net if txn_net is not None else net, "paid_txn": 0, "is_opening": opening,
+            "journal_entry_id": _i(700 + entry) if entry else None}
 
 
-def pay(n, when, amount, *, reversed_=False, cur="INR", txn_amount=None, vendor=VEND):
+def pay(n, when, amount, *, reversed_=False, cur="INR", txn_amount=None, vendor=VEND, entry=None, returned=None):
     return {"id": _i(n), "firm_id": FIRM, "client_id": CLIENT, "vendor_id": vendor,
             "payment_no": f"PAY-{n}", "payment_date": when, "amount_paise": amount,
             "is_reversed": reversed_, "txn_currency": cur, "exchange_rate": 83.5,
-            "txn_amount": txn_amount, "unallocated_paise": 0}
+            "txn_amount": txn_amount, "unallocated_paise": 0,
+            "journal_entry_id": _i(700 + entry) if entry else None, "cheque_returned_on": returned}
 
 
 def fxadj(n, payment_n, delta):
@@ -166,7 +189,7 @@ def old_vouchers(*rows) -> dict:
 def _store(**kw) -> dict:
     base = {"client_sales_invoices": [], "receipts": [], "receipt_allocations": [],
             "credit_notes": [], "sales_debit_notes": [], "purchase_bills": [],
-            "purchase_payments": [], "purchase_credit_notes": [], "debit_notes": [],
+            "purchase_payments": [], "purchase_payment_allocations": [], "purchase_credit_notes": [], "debit_notes": [],
             "fx_adjustments": [], "journal_entries": [], "carried_over_vouchers": [], "carried_over_voucher_parties": []}
     base.update(kw)
     return base
@@ -199,6 +222,26 @@ def _customer_scenarios() -> list[tuple[str, dict, int]]:
         receipts=[rcpt(10, BEFORE, 300_000, reversed_=True),
                   rcpt(11, "2026-07-01", 100_000, reversed_=True)],
         receipt_allocations=[alloc(20, 10, 300_000), alloc(21, 11, 100_000)]), 0))
+
+    # Each of these stood on the books until it was undone: before the window, from before it into it, inside it, and from inside it to after it (POST-A-975).
+    out.append(("undone_receipts_and_a_cancelled_invoice_on_both_their_days", _store(
+        journal_entries=undoings((1, BEFORE, "2025-10-01"), (2, BEFORE, "2026-05-05"), (3, "2026-04-28", "2026-05-05"), (4, "2027-03-30", AFTER), (5, BEFORE, "2026-04-20"),
+                                 (6, "2026-06-01", None)),
+        client_sales_invoices=[inv(1, BEFORE, 500_000), inv(2, BEFORE, 60_000, status="cancelled", entry=5), inv(3, "2026-06-01", 7_000, status="cancelled", entry=6)],
+        receipts=[rcpt(10, BEFORE, 11_000, reversed_=True, entry=1), rcpt(11, BEFORE, 22_000, reversed_=True, entry=2, returned="2026-05-05"),
+                  rcpt(12, "2026-04-28", 33_000, unallocated=3_000, tds=1_000, reversed_=True, entry=3), rcpt(13, "2027-03-30", 44_000, reversed_=True, entry=4),
+                  rcpt(14, "2026-06-01", 9_000, reversed_=True, entry=6)],
+        receipt_allocations=[alloc(20, 10, 11_000, voided=True), alloc(21, 11, 22_000, voided=True), alloc(22, 12, 31_000, voided=True), alloc(23, 13, 44_000, voided=True),
+                             alloc(24, 14, 9_000, voided=True)]), 5_000))
+
+    # An advance of USD 1,000 carried at 84,000, one half put against an invoice booked at a lower rate and the other taken back again, and then the receipt itself undone.
+    for name, day in (("before_the_window", "2026-03-20"), ("in_the_window", "2026-05-20"), ("after_it", AFTER)):
+        out.append((f"a_foreign_receipt_applied_later_and_undone_{name}", _store(
+            journal_entries=undoings((1, "2026-01-05", day), (2, "2026-02-10", day), (3, "2026-03-01", day)),
+            client_sales_invoices=[inv(1, "2026-01-20", 835_000, cur="USD", txn_total=10_000)],
+            receipts=[rcpt(10, "2026-01-05", 84_000, cur="USD", txn_amount=1_000, reversed_=True, entry=1)],
+            receipt_allocations=[alloc(20, 10, 41_000, voided=True, later=("2026-02-10", 42_000, 2, None, None)),
+                                 alloc(21, 10, 41_500, voided=True, later=("2026-02-10", 42_000, 2, "2026-03-01", 3))]), 0))
 
     # The Python does NOT filter receipt_allocations on is_voided, so neither may
     # the SQL. This scenario is what would catch it if either side started to.
@@ -302,6 +345,20 @@ def _vendor_scenarios() -> list[tuple[str, dict, int]]:
         purchase_payments=[pay(10, BEFORE, 200_000, reversed_=True),
                            pay(11, "2026-07-01", 50_000, reversed_=True)]), 0))
 
+    out.append(("undone_payments_and_a_cancelled_bill_on_both_their_days", _store(
+        journal_entries=undoings((1, BEFORE, "2025-10-01"), (2, BEFORE, "2026-05-05"), (3, "2026-04-28", "2026-05-05"), (4, "2027-03-30", AFTER), (5, BEFORE, "2026-04-20")),
+        purchase_bills=[bill(1, BEFORE, 500_000), bill(2, BEFORE, 60_000, status="cancelled", entry=5)],
+        purchase_payments=[pay(10, BEFORE, 11_000, reversed_=True, entry=1), pay(11, BEFORE, 22_000, reversed_=True, entry=2, returned="2026-05-05"),
+                           pay(12, "2026-04-28", 33_000, cur="USD", txn_amount=390, reversed_=True, entry=3), pay(13, "2027-03-30", 44_000, reversed_=True, entry=4)],
+        fx_adjustments=[fxadj(50, 12, -500)]), 5_000))
+    for name, day in (("before_the_window", "2026-03-20"), ("in_the_window", "2026-05-20"), ("after_it", AFTER)):
+        out.append((f"a_foreign_payment_applied_later_and_undone_{name}", _store(
+            journal_entries=undoings((1, "2026-01-05", day), (2, "2026-02-10", day), (3, "2026-03-01", day)),
+            purchase_bills=[bill(1, "2026-01-20", 835_000, cur="USD", txn_net=10_000)],
+            purchase_payments=[pay(10, "2026-01-05", 84_000, cur="USD", txn_amount=1_000, reversed_=True, entry=1)],
+            purchase_payment_allocations=[palloc(20, 10, 41_000, voided=True, later=("2026-02-10", 42_000, 2, None, None)),
+                                          palloc(21, 10, 41_500, voided=True, later=("2026-02-10", 42_000, 2, "2026-03-01", 3))]), 0))
+
     # ap_relief = amount + the booked/settlement delta, which is only ever
     # non-zero for a foreign payment.
     out.append(("foreign_payment_carries_the_fx_delta", _store(
@@ -387,16 +444,18 @@ def _q(v) -> str:
     return "'" + str(v).replace("'", "''") + "'"
 
 
+_LATER = ("allocated_txn", "applied_on", "advance_paise", "fx_entry_id", "taken_back_on", "take_back_entry_id")
 _COLUMNS = {
+    "journal_entries": ["id", "firm_id", "client_id", "entry_date", "narration", "entry_type", "is_posted", "source_type", "reversal_of"],
     "client_sales_invoices": ["id", "firm_id", "client_id", "customer_id", "invoice_no",
                               "invoice_date", "total_paise", "paid_paise", "credited_paise",
                               "debit_note_paise", "status", "deleted_at", "txn_currency",
-                              "exchange_rate", "txn_total", "paid_txn", "is_opening"],
+                              "exchange_rate", "txn_total", "paid_txn", "is_opening", "journal_entry_id"],
     "receipts": ["id", "firm_id", "client_id", "customer_id", "receipt_no", "receipt_date",
                  "amount_paise", "tds_paise", "allocated_paise", "unallocated_paise",
-                 "is_reversed", "txn_currency", "exchange_rate", "txn_amount"],
+                 "is_reversed", "txn_currency", "exchange_rate", "txn_amount", "journal_entry_id", "cheque_returned_on"],
     "receipt_allocations": ["id", "receipt_id", "sales_invoice_id", "allocated_paise",
-                            "is_voided"],
+                            "is_voided", *_LATER],
     "credit_notes": ["id", "firm_id", "client_id", "customer_id", "credit_note_no",
                      "credit_note_date", "total_paise", "status", "deleted_at"],
     "sales_debit_notes": ["id", "firm_id", "client_id", "customer_id", "debit_note_no",
@@ -404,10 +463,11 @@ _COLUMNS = {
     "purchase_bills": ["id", "firm_id", "client_id", "vendor_id", "bill_no", "bill_date",
                        "net_payable_paise", "paid_paise", "debited_paise",
                        "credit_note_paise", "status", "deleted_at", "txn_currency",
-                       "exchange_rate", "txn_net_payable", "paid_txn", "is_opening"],
+                       "exchange_rate", "txn_net_payable", "paid_txn", "is_opening", "journal_entry_id"],
     "purchase_payments": ["id", "firm_id", "client_id", "vendor_id", "payment_no",
                           "payment_date", "amount_paise", "is_reversed", "txn_currency",
-                          "exchange_rate", "txn_amount", "unallocated_paise"],
+                          "exchange_rate", "txn_amount", "unallocated_paise", "journal_entry_id", "cheque_returned_on"],
+    "purchase_payment_allocations": ["id", "purchase_payment_id", "purchase_bill_id", "allocated_paise", "is_voided", *_LATER],
     "purchase_credit_notes": ["id", "firm_id", "client_id", "vendor_id", "credit_note_no",
                               "credit_note_date", "total_paise", "status", "deleted_at"],
     "debit_notes": ["id", "firm_id", "client_id", "vendor_id", "debit_note_no",
@@ -416,7 +476,6 @@ _COLUMNS = {
                        "currency", "original_rate", "settlement_rate", "closing_rate",
                        "base_delta_paise", "journal_entry_id", "rate_source", "created_at",
                        "created_by"],
-    "journal_entries": ["id", "firm_id", "client_id", "entry_date", "narration", "entry_type", "is_posted", "source_type"],
     "carried_over_vouchers": ["id", "firm_id", "client_id", "source_key", "voucher_type", "base_type", "voucher_number", "voucher_date", "reference",
                               "total_paise", "fingerprint", "journal_entry_id"],
     "carried_over_voucher_parties": ["id", "firm_id", "client_id", "voucher_id", "line_order", "customer_id", "vendor_id", "voucher_date",
