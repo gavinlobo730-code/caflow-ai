@@ -330,3 +330,18 @@ over 68 files is the shape that gets raised until it means nothing.
   agree: the control account, the opening position of the day after, the printed statement, the open documents less the credits against none
   and the lines of journals, and the same documents one by one from `tests/open_on_a_day_twin.py`, which is what a test's in-memory
   database answers with. The files of migrations 955, 1006, 1007, 1009, 1016 and 1017 run it.
+
+- **THE RELATED PARTY NOTE IS OF ONE FINANCIAL YEAR, AND ITS BALANCES ARE THOSE OF THE YEAR'S LAST DAY** (POST-A-984, 31-12-2026, no
+  migration). **WHAT WAS WRONG.** The AS 18 note added up every invoice and bill the client ever had with a party and printed what is owed
+  today beside it, and named no year. A purchase was counted less the tax deducted from it, which is no part of what was bought.
+
+  **THE RULE** (AS 18 paragraphs 10.1 and 23, read in the stored text). A person is in the note if they were a related party on any day of the
+  year. Their sales and purchases are the invoices and bills dated in the year on days they were one, as billed, with the tax on them. What
+  stood between them is asked of their own statement on the year's last day (`owed_at` on the two statement services; today, where the
+  year has not ended), so an advance is on the side it is owed and a payment made since does not change it. `days_related` holds the
+  dates on the role; a blank date is open; two roles count a day once. Somebody whose role ended before the year is named in the gaps.
+
+  **WHAT READING THE TEXT MOVED.** No paragraph names the beneficiary of a trust, so that role is undetermined where it was included. A
+  non-executive director is not key management personnel by that alone (paragraph 14), and the record does not say which a director is, so
+  the row says to leave one out. Provisions for doubtful debts and amounts written off are asked for by paragraph 23 and are not
+  recorded against a party, so the note says to add them.

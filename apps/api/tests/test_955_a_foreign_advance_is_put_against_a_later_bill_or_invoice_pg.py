@@ -17,7 +17,9 @@ import json
 import os
 import shutil
 import uuid
+from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
@@ -186,18 +188,19 @@ def _open_on(live, kind, on) -> int:
 
 
 def _owed(live, kind, on):
-    """What the party owes or is owed at the end of that day, asked four ways that must agree."""
+    """What the party owes or is owed at the end of that day, asked five ways that must agree."""
     from services.customer_statement_service import customer_statement_service
     from services.vendor_statement_service import vendor_statement_service
     party, account, service, sign = ((book.VENDOR, book.AP_ACC, vendor_statement_service, -1) if kind == "payment"
                                      else (CUSTOMER, AR_ACC, customer_statement_service, 1))
     ledger = sum(sign * (r["debit_paise"] - r["credit_paise"]) for r in book._json(
         live.dsn, f"SELECT public.party_ledger_as_at('{book.FIRM}', '{book.CLIENT}', '{account}', '{on}')::text")["rows"] if r["party_id"] == party)
-    after = book._scalar(live.dsn, f"SELECT ('{on}'::date + 1)::text")
-    opening = book._json(live.dsn, "SELECT public.party_opening_position("
-                                   f"'{book.FIRM}', '{book.CLIENT}', '{party}', '{'vendor' if kind == 'payment' else 'customer'}', '{after}')::text")["opening_balance_paise"]
+    # The database's own answer through the service the related party note asks, and the same service with no database to ask (it replays the documents).
+    asked = SimpleNamespace(rpc=lambda name, a: SimpleNamespace(execute=lambda: SimpleNamespace(data=book._json(
+        live.dsn, f"SELECT public.{name}('{a['p_firm']}', '{a['p_client']}', '{a['p_party']}', '{a['p_kind']}', '{a['p_before']}')::text"))))
+    opening, replayed = (service.owed_at(books, book.FIRM, book.CLIENT, party, date.fromisoformat(on)) for books in (asked, live.fresh().twin))
     printed = service.generate(live.fresh().twin, book.FIRM, book.CLIENT, party, "2026-03-01", on)
-    assert ledger == opening == printed["closing_balance_paise"], (kind, on, ledger, opening, printed["closing_balance_paise"])
+    assert ledger == opening == replayed == printed["closing_balance_paise"], (kind, on, ledger, opening, replayed, printed["closing_balance_paise"])
     assert _open_on(live, kind, on) == ledger, (kind, on, "document by document", _open_on(live, kind, on), "the ledger", ledger)
     return ledger
 

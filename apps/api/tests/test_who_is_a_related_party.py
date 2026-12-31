@@ -5,12 +5,12 @@ role names, against a client screen that offers ELEVEN. So a Karta of an HUF,
 a Proprietor and a Beneficiary of a trust were dropped from a statutory
 disclosure in silence. A note that omits a related party is a WRONG note.
 
-⚠️ EVERY THRESHOLD IS `[S]`-GRADED — egress is refused at this environment's
-proxy, so AS 18's text is recorded from knowledge rather than read. Each
-figure is pinned EXACTLY below, so a later correction is a deliberate edit
-rather than a drift. `disclosure.VERIFIED` is False and a test asserts it,
-because promoting it is a claim about provenance and must be made on purpose.
+AS 18 was read on 31-12-2026 in the text the 2021 Rules notified, which is stored
+(`docs/compliance/sources/accounting-standards/`). Reading it kept every answer but
+one: no paragraph names the beneficiary of a trust, so that role is undetermined.
 """
+from pathlib import Path
+
 import pytest
 
 from domain.related_party import disclosure as d
@@ -18,8 +18,13 @@ from domain.related_party import disclosure as d
 
 # ── the constants, pinned exactly ────────────────────────────────────────────
 
-def test_the_module_does_not_claim_to_be_verified():
-    assert d.VERIFIED is False
+def test_the_text_the_module_says_it_read_is_stored_and_says_so():
+    said = (Path(__file__).resolve().parents[3] / "docs/compliance/sources/accounting-standards/as-3-15-18-23-from-the-2021-rules.txt").read_text(encoding="utf-8")
+    assert d.VERIFIED is True
+    for words in ("during the existence of a related party relationship", "more of the voting power of the enterprise, it is presumed that the investing party does have significant influence",
+                  "A non-executive director of a company is not considered as a key management person", "outstanding items pertaining to related parties at the"):
+        assert words in said, words
+    assert "eneficiary" not in said[said.index("Related Party Disclosures"):said.index("Investments in Associates")]
 
 
 def test_significant_influence_is_twenty_percent():
@@ -28,7 +33,7 @@ def test_significant_influence_is_twenty_percent():
 
 # ── the three the old literal set dropped ────────────────────────────────────
 
-@pytest.mark.parametrize("role", ["Karta (HUF)", "Proprietor", "Beneficiary"])
+@pytest.mark.parametrize("role", ["Karta (HUF)", "Proprietor"])
 def test_the_roles_the_old_set_dropped_are_related_parties(role):
     """The regression this module exists for. Each was offered by the screen
     and absent from the report's literal set, so each vanished from the note

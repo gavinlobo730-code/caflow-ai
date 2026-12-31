@@ -9,6 +9,7 @@ import pytest
 
 import services.related_party_service as service
 from domain.related_party import transfer_pricing as tp
+from tests.e2e_harness import FakeDB
 
 SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
 CRORE = 1_00_00_000_00
@@ -56,36 +57,21 @@ def test_no_such_bill_is_not_known_and_never_not_owed():
     assert out["above_documentation_threshold"] is None and out["sentences"] == []
 
 
-class _Query:
-    def __init__(self, rows):
-        self.rows = rows
-
-    def select(self, *a, **k):
-        return self
-
-    def eq(self, column, value):
-        return _Query([r for r in self.rows if r.get(column, value) == value])
-
-    def in_(self, column, values):
-        return _Query([r for r in self.rows if r.get(column) in values])
-
-
-class _Db:
-    def __init__(self, **tables):
-        self.tables = tables
-
-    def table(self, name):
-        return _Query(self.tables.get(name, []))
+def _db(**tables):
+    db = FakeDB()
+    for name, rows in tables.items():
+        for row in rows:
+            db.seed(name, {"firm_id": "f", "client_id": "c", **row})
+    return db
 
 
 def test_the_note_totals_the_years_bills_of_a_supplier_recorded_as_non_resident_only(monkeypatch):
-    monkeypatch.setattr(service, "fetch_all", lambda q, **k: q().rows)
     monkeypatch.setattr(service, "privileged_for", lambda db: db)
     monkeypatch.setattr(service, "ist_fy_label", lambda: "2026-27")
 
     def bill(i, vendor, day, paise, status="received"):
         return {"id": i, "vendor_id": vendor, "bill_date": day, "total_paise": paise, "net_payable_paise": paise, "outstanding_paise": 0, "status": status}
-    db = _Db(
+    db = _db(
         entity_roles=[{"id": "r1", "entity_id": "e1", "role": "Shareholder", "ownership_percent": 40.0},
                       {"id": "r2", "entity_id": "e1", "role": "Director", "ownership_percent": None},
                       {"id": "r3", "entity_id": "e2", "role": "Director", "ownership_percent": None}],

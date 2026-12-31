@@ -898,6 +898,9 @@ export interface RelatedParty {
 
 export interface RelatedPartyDisclosure {
   client_id: string;
+  /** The year the note is of, and the day its balances stand at: the year's last, or today where it has not ended. */
+  financial_year: string;
+  as_at: string;
   parties: RelatedParty[];
   included_count: number;
   undetermined_count: number;
@@ -6351,9 +6354,9 @@ export const api = {
       request<ApiResp<ClientEntityRole[]>>(
         `/api/relationships/roles?client_id=${encodeURIComponent(clientId)}`),
     /** The AS 18 note. Prepare-only — nothing is filed, signed or posted. */
-    disclosure: (clientId: string) =>
+    disclosure: (clientId: string, financialYear: string) =>
       request<ApiResp<RelatedPartyDisclosure>>(
-        `/api/relationships/related-party-report?client_id=${encodeURIComponent(clientId)}`),
+        `/api/relationships/related-party-report?${new URLSearchParams({ client_id: clientId, financial_year: financialYear })}`),
     /** A window of the firm's entity register by name (`{ entities, has_more, limit, max_limit }`; read it with
      *  `lib/lists/readWindow`). The role form used to ask a CA to paste a UUID copied from another screen. */
     entities: (search?: string, limit: number = 200) =>

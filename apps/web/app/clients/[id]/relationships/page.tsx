@@ -3,7 +3,7 @@
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { useCallback, useEffect, useState } from "react";
-import { RelatedPartyDisclosureCard } from "@/components/related-parties/RelatedPartyDisclosure";
+import { RelatedPartyDisclosureCard, useRelatedPartyNote } from "@/components/related-parties/RelatedPartyDisclosure";
 import { Plus, Network, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,10 +15,9 @@ import { formatDate } from "@/lib/dates/format";
 import { api } from "@/lib/api";
 import type {
   ClientEntityRole,
-  RelatedPartyDisclosure,
   RelationshipEntity,
 } from "@/lib/api";
-import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
+import { arrayOrEmpty } from "@/lib/api/shape";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { windowDescription } from "@/lib/lists/window";
 import { useEntityRegister } from "@/lib/relationships/useEntityRegister";
@@ -87,7 +86,7 @@ export default function ClientRelatedPartiesPage() {
   const mayChange = usePermissions().can("client", "write");
   const { clientId } = useClientNav();
   const [roles, setRoles] = useState<ClientEntityRole[]>([]);
-  const [note, setNote] = useState<RelatedPartyDisclosure | null>(null);
+  const { year, setYear, note, failed: noteFailed, read: readNote } = useRelatedPartyNote(clientId);
   const [matches, setMatches] = useState<CrossClientMatch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,24 +113,11 @@ export default function ClientRelatedPartiesPage() {
     setLoading(true);
     setError(null);
     try {
-      const [rolesRes, noteRes] = await Promise.all([
-        api.relatedParties.roles(clientId),
-        api.relatedParties.disclosure(clientId),
-      ]);
+      const rolesRes = await api.relatedParties.roles(clientId);
       // The envelope before the payload, and the payload before it is treated
       // as a list.
       if (!rolesRes?.success) throw new Error(rolesRes?.error || "Could not load the roles.");
       setRoles(arrayOrEmpty<ClientEntityRole>(rolesRes.data));
-      setNote(
-        noteRes?.success
-          ? objectWithLists<RelatedPartyDisclosure>(
-              noteRes.data,
-              "parties", "section_185_loans",
-              "entity_relationships", "gaps", "notes",
-            )
-          : null
-      );
-
       // Cross-client matches stay a direct read: a plain filtered select with
       // no server-side computation, scoped to THIS client on either end —
       // `cross_client_matches` names two clients and either may be this one.
@@ -165,7 +151,7 @@ export default function ClientRelatedPartiesPage() {
       // seemed to do nothing, and a press that found nothing new changed nothing on the screen either (POST-A-515).
       if (!res?.success) { setError(res?.error ?? "Matches could not be looked for just now."); return; }
       const found = Number((res.data as { new_matches_detected?: number } | null | undefined)?.new_matches_detected ?? 0);
-      await loadAll();
+      await Promise.all([loadAll(), readNote()]);
       setDetectNote(found > 0
         ? `${found} new cross-client match${found === 1 ? "" : "es"} found.`
         : "No new cross-client matches found.");
@@ -191,7 +177,7 @@ export default function ClientRelatedPartiesPage() {
       // Reload rather than prepending the response: adding a director CHANGES
       // THE NOTE, and a screen showing a new row beside a stale disclosure is
       // the more confusing of the two states.
-      await loadAll();
+      await Promise.all([loadAll(), readNote()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to add role");
     } finally {
@@ -208,7 +194,7 @@ export default function ClientRelatedPartiesPage() {
     try {
       const res = await api.relatedParties.removeRole(roleId);
       if (!res?.success) throw new Error(res?.error ?? "Failed to remove role");
-      await loadAll();
+      await Promise.all([loadAll(), readNote()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to remove role");
     } finally {
@@ -253,7 +239,7 @@ export default function ClientRelatedPartiesPage() {
       {detectNote && <Callout tone="note">{detectNote}</Callout>}
 
       {/* ── The disclosure (drawn by the piece Reports draws too) ─────────── */}
-      <RelatedPartyDisclosureCard note={note} onLinkEntity={() => setAddRoleModal(true)} />
+      <RelatedPartyDisclosureCard note={note} reading={!noteFailed} year={year} onYear={setYear} onLinkEntity={() => setAddRoleModal(true)} />
 
       {/* ── The roles the note is built from ───────────────────────────── */}
       <div>

@@ -28,6 +28,7 @@ from core import db_provider
 from core.db_paging import fetch_all, fetch_all_in, fetch_all_ordered, fetch_window
 from core.list_window import probe, split
 from core.db_provider import privileged_for
+from models.fy import OptionalFYLabel
 from models.iso_date import OptionalIsoDate, PatchIsoDate
 from models.clearable import drop_empty, patch_dict, removed_identifier_problem
 from core.observability import capture_soft_failure
@@ -1120,6 +1121,7 @@ def list_client_roles(
 @router.get("/related-party-report")
 def related_party_report(
     client_id: str = Query(...),
+    financial_year: OptionalFYLabel = None,
     current_user: dict = Depends(rbac("client", "read")),
 ):
     """The AS 18 related-party note, for review.
@@ -1150,5 +1152,5 @@ def related_party_report(
 
     from services.related_party_service import RelatedPartyService
     return api_response(True, as_payload(
-        RelatedPartyService(db).disclosure(firm_id, client_id)
+        RelatedPartyService(db).disclosure(firm_id, client_id, financial_year)
     ))
