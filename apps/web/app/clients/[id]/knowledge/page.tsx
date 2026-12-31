@@ -104,10 +104,7 @@ export default function ClientKnowledgePage() {
     }
     const timer = setTimeout(() => load(query), 300);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` is
-    // stable per clientId (see its own deps); including it here would fire
-    // this effect on every render for no reason.
-  }, [clientId, query]);
+  }, [clientId, query, load]);  // `load` changes with the client and with nothing else
 
   async function createArticle(e: React.FormEvent) {
     e.preventDefault();

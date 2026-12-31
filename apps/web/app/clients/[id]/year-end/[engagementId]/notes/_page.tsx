@@ -404,55 +404,57 @@ function FixedAssetMovement({ data }: { data?: NoteData | null }) {
 }
 
 
+interface NoteTable { headers: string[]; rows: (string | number)[][]; summary?: string }
+
+/** A generated note is a table written as JSON. Null for one that is not, which is shown as the text it is. */
+function tableOf(content: string): NoteTable | null {
+  try {
+    const parsed = JSON.parse(content) as Partial<NoteTable> | null;
+    return Array.isArray(parsed?.headers) && Array.isArray(parsed.rows) && parsed.rows.every(Array.isArray) ? (parsed as NoteTable) : null;
+  } catch {
+    return null;
+  }
+}
+
 function AutoNoteContent({ content, locked }: { content: string | null; locked: boolean }) {
   if (!content) {
     return <p className="text-xs text-ps-hint">No content generated yet.</p>;
   }
 
-  // Try to parse as JSON table structure; fall back to raw text
-  try {
-    const parsed = JSON.parse(content) as {
-      headers?: string[];
-      rows?: (string | number)[][];
-      summary?: string;
-    };
-
-    if (parsed.headers && parsed.rows) {
-      return (
-        <div className="space-y-2">
-          {parsed.summary && (
-            <p className="text-xs text-ps-label">{parsed.summary}</p>
-          )}
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
-                  {parsed.headers.map((h, i) => (
-                    <th key={i} className="py-2 px-3 text-left font-semibold text-3xs">{h}</th>
+  const parsed = tableOf(content);
+  if (parsed) {
+    return (
+      <div className="space-y-2">
+        {parsed.summary && (
+          <p className="text-xs text-ps-label">{parsed.summary}</p>
+        )}
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
+                {parsed.headers.map((h, i) => (
+                  <th key={i} className="py-2 px-3 text-left font-semibold text-3xs">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ps-border">
+              {parsed.rows.map((row, ri) => (
+                <tr key={ri} className="hover:bg-ps-bg">
+                  {row.map((cell, ci) => (
+                    <td key={ci} className="py-1.5 px-3 text-ps-body">
+                      {typeof cell === "number"
+                        ? new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2 }).format(cell / 100)
+                        : cell}
+                    </td>
                   ))}
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-ps-border">
-                {parsed.rows.map((row, ri) => (
-                  <tr key={ri} className="hover:bg-ps-bg">
-                    {row.map((cell, ci) => (
-                      <td key={ci} className="py-1.5 px-3 text-ps-body">
-                        {typeof cell === "number"
-                          ? new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2 }).format(cell / 100)
-                          : cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {locked && <p className="text-3xs text-ps-hint">🔒 Locked</p>}
+              ))}
+            </tbody>
+          </table>
         </div>
-      );
-    }
-  } catch {
-    // Not JSON — render as text
+        {locked && <p className="text-3xs text-ps-hint">🔒 Locked</p>}
+      </div>
+    );
   }
 
   return (

@@ -43,6 +43,12 @@ test("a non-string is an empty string, not a throw", () => {
   assert.equal(scrubText(null as unknown as string), "");
 });
 
+test("a key that is part of the path goes too, and an address of ours stays readable", () => {
+  assert.equal(scrubUrl("/api/public/engagement-letters/Zk3vR9_q-LmN0pQrStUvWxYz1234567890abCDefGHi"), "/api/public/engagement-letters/[token]");
+  assert.equal(scrubUrl("https://api.example/api/public/engagement-letters/secretbearertoken123/accept"), "https://api.example/api/public/engagement-letters/[token]/accept");
+  for (const kept of ["/clients/00b1ecb6-6bd4-51f4-a371-e147d2c56229/payroll/", "/api/public/engagement-letters/", "/api/tds-workspace/deductions/2026-27"]) assert.equal(scrubUrl(kept), kept);
+});
+
 test("a route shape groups every client on one screen into one issue", () => {
   assert.equal(
     routeShape("https://caflow-ai.pages.dev/clients/3f2b8c1e-aaaa-4bbb-8ccc-0123456789ab/payroll/?tab=slips#x"),

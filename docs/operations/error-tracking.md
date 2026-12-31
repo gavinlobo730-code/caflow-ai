@@ -117,6 +117,18 @@ stand-in for the ingest host, and loaded in Chromium with a deliberate crash on 
   the page logged was not recorded as a breadcrumb. The eight repeats were held to three by the budget.
 - **With no DSN:** the same crash showed the boundary and produced zero requests to the ingest host.
 
+**Repeated on 31-12-2026 with version 11 of Sentry's kit and Next 16**, because version 11 has no single switch for
+personal data: it has one for each kind (cookies, headers, bodies, addresses' query strings, who is signed in) and each
+is ON unless it is turned off. `lib/monitoring/options.ts` turns every one off and names the parts of the kit that may run, and the type
+check fails when an update adds a kind nobody has decided. The page was loaded with a sign link's token and a PAN in its
+address, had a button named after a client clicked, sent a request with a PAN in its query and a salary in its body, wrote a
+PAN to the console, and then crashed with a PAN, an amount and an account number in the message. Two events arrived. None of
+those values was in them, nor the reader's language, time zone, browser or a signed-in user, and nothing was sent before
+the crash. A render crash caught by the `/sign` boundary arrived with `tags.boundary: "Sign"`.
+One thing did leave on the first try and was closed: a token that is part of a PATH, which is how the letter a client signs is
+fetched (`/api/public/engagement-letters/<token>`), was in the trail of requests before the crash. `scrub.ts` now writes
+`[token]` there.
+
 That proves the wiring, the scrubbing and the budget. It does not prove that a Sentry *project* accepts
 the events or that an alert rule fires: that is steps 1 to 6.
 

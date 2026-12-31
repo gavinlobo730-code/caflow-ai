@@ -69,13 +69,18 @@ const LONG_IDENTIFIER = /(?<![A-Za-z0-9])(?=[A-Za-z0-9]*\d)[A-Za-z0-9]{10,}(?![A
 // A run of seven or more digits, commas allowed: an amount in paise or rupees, a phone number.
 const LONG_NUMBER = /\d[\d,]{5,}\d/g;
 
-/** Origin and path; no query, no fragment. Anything that will not parse is cut at the first `?` or `#`. */
+// A PATH CAN CARRY A KEY TOO: the letter a client signs is asked for at `/api/public/engagement-letters/<the link's own token>`, and whoever holds that token
+// can open the letter. So a part of a path that is 16 or more letters, digits, `-` and `_` with a digit or a capital among them, and is not a UUID, is a token.
+// Every address of ours is words in small letters, which this leaves alone.
+const PATH_TOKEN = /^(?![0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$)(?=.*[0-9A-Z])[\w-]{16,}$/;
+
+/** Origin and path; no query, no fragment, and no token in the path. Anything that will not parse is cut at the first `?` or `#`. */
 export function scrubUrl(raw: string): string {
   if (typeof raw !== "string") return "";
   try {
     const u = new URL(raw, "http://relative.invalid");
     const origin = u.origin === "http://relative.invalid" && !/^[a-z][a-z0-9+.-]*:/i.test(raw) ? "" : u.origin;
-    return `${origin}${u.pathname}`;
+    return `${origin}${u.pathname.split("/").map((part) => (PATH_TOKEN.test(part) ? "[token]" : part)).join("/")}`;
   } catch {
     return raw.split(/[?#]/, 1)[0];
   }

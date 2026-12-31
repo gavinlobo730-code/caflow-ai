@@ -1,7 +1,7 @@
 # apps/web — the PracticeSync product UI
 
 The browser app a practising Chartered Accountant works in: clients, accounting, GST, TDS, income tax, payroll,
-banking, the employee and client portals. Next.js 15 (App Router, React 19), TypeScript, Tailwind, shadcn-style primitives.
+banking, the employee and client portals. Next.js 16 (App Router, React 19), TypeScript, Tailwind, shadcn-style primitives.
 
 It is one of three apps in this repository: the FastAPI backend lives in `apps/api` and the separate public site
 in `apps/marketing`. The design record for all three is [`CLAUDE.md`](../../CLAUDE.md) at the repository root; read the
@@ -55,7 +55,7 @@ pnpm install
 cp .env.local.example .env.local      # then fill in the Supabase values; the API defaults to localhost:8000
 pnpm dev                              # http://localhost:3000, expects apps/api on :8000
 
-pnpm lint                             # next lint
+pnpm lint                             # eslint over app, components and lib
 pnpm exec tsc --noEmit                # type-check the app
 pnpm exec tsc -p tsconfig.test.json   # type-check the test files too (the app config excludes them)
 pnpm test                             # node's built-in runner with --experimental-strip-types

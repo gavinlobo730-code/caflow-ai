@@ -2,7 +2,9 @@
 //   node --experimental-strip-types --test lib/monitoring/options.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DROPPED_INTEGRATIONS, buildSentryOptions } from "./options.ts";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { KEPT_INTEGRATIONS, NOTHING_COLLECTED, buildSentryOptions, maskAttribute } from "./options.ts";
 import { EventBudget } from "./scrub.ts";
 import type { LooseEvent } from "./scrub.ts";
 
@@ -40,26 +42,57 @@ test("it records no screens: no replay key of any kind", () => {
   }
 });
 
-test("default PII is off and every distinct error is sent, the budget being what stops a loop", () => {
+test("the SDK collects nothing by itself and every distinct error is sent, the budget being what stops a loop", () => {
   const o = buildSentryOptions({ dsn: DSN });
-  assert.equal(o?.sendDefaultPii, false);
   assert.equal(o?.sampleRate, 1);
+  // Every switch is off, whatever it is called: a value left out is one the SDK turns ON.
+  const on: string[] = [];
+  const walk = (value: unknown, path: string) => {
+    if (Array.isArray(value)) { if (value.length) on.push(path); return; }
+    if (value && typeof value === "object") { for (const [k, v] of Object.entries(value)) walk(v, path ? `${path}.${k}` : k); return; }
+    if (value !== false && path !== "frameContextLines") on.push(path);
+  };
+  walk(o?.dataCollection, "");
+  assert.deepEqual(on, []);
+  assert.ok(Object.keys(NOTHING_COLLECTED).length >= 13);
+  // The option this replaced is read by nothing in version 11, so finding it here would be a control that does nothing.
+  assert.ok(!("sendDefaultPii" in (o as object)));
 });
 
-test("the default integrations lose every tracing, replay and recording one, and keep the error handlers", () => {
+test("a click says which element it was and never what it was called", () => {
+  assert.equal(maskAttribute("aria-label", "Remove Sharma Traders"), "[text]");
+  assert.equal(maskAttribute("title", "Sharma Traders"), "[text]");
+  assert.equal(maskAttribute("alt", "Sharma Traders"), "[text]");
+  assert.equal(maskAttribute("data-client", "Sharma Traders"), "[text]");
+  assert.equal(maskAttribute("id", "save"), "save");
+});
+
+test("every integration kept by name is one the installed SDK starts by default", async () => {
+  // A rename is silent: a name here that the SDK no longer uses keeps nothing, and `ignoreErrors` stops working without a word.
+  const nextjs = createRequire(import.meta.url).resolve("@sentry/nextjs");
+  const browser = (await import(pathToFileURL(createRequire(nextjs).resolve("@sentry/browser")).href)) as {
+    getDefaultIntegrations: (o: object) => Array<{ name: string }>;
+  };
+  const started = browser.getDefaultIntegrations({}).map((i) => i.name);
+  assert.ok(started.length >= 8, String(started));
+  // The one the Next.js package adds on top of the browser's own.
+  const missing = KEPT_INTEGRATIONS.filter((n) => n !== "NextjsClientStackFrameNormalization" && !started.includes(n));
+  assert.deepEqual(missing, []);
+});
+
+test("no tracing, replay or recording integration is started, nor one nobody has read, and the error handlers are", () => {
   const o = buildSentryOptions({ dsn: DSN });
   const defaults = [
-    "InboundFilters", "FunctionToString", "BrowserApiErrors", "Breadcrumbs", "GlobalHandlers", "LinkedErrors",
+    "EventFilters", "FunctionToString", "BrowserApiErrors", "Breadcrumbs", "GlobalHandlers", "LinkedErrors",
     "Dedupe", "HttpContext", "BrowserTracing", "Replay", "ReplayCanvas", "Feedback", "GraphQLClient",
     "BrowserProfiling", "CaptureConsole", "Console", "BrowserSession",
+    "ConversationId", "CultureContext", "AnIntegrationOfTheNextUpdate",
   ].map((name) => ({ name }));
   const kept = (o?.integrations(defaults) ?? []).map((i) => i.name);
-  // Named here, not read from DROPPED_INTEGRATIONS: a test that loops the list it is testing passes when
-  // someone deletes an entry from it, which is the regression this exists to catch.
-  const mustDrop = ["BrowserTracing", "Replay", "ReplayCanvas", "Feedback", "BrowserProfiling", "BrowserSession", "Console", "CaptureConsole"];
+  // Named here, not read from the list being tested.
+  const mustDrop = ["AnIntegrationOfTheNextUpdate", "ConversationId", "CultureContext", "BrowserTracing", "Replay", "ReplayCanvas", "Feedback", "BrowserProfiling", "BrowserSession", "Console", "CaptureConsole"];
   for (const name of mustDrop) assert.ok(!kept.includes(name), `${name} survived`);
-  for (const name of DROPPED_INTEGRATIONS) assert.ok(!kept.includes(name), `${name} survived`);
-  for (const name of ["GlobalHandlers", "LinkedErrors", "BrowserApiErrors", "Dedupe"]) {
+  for (const name of ["EventFilters", "GlobalHandlers", "LinkedErrors", "BrowserApiErrors", "Dedupe"]) {
     assert.ok(kept.includes(name), `${name} was dropped and is how an uncaught error is seen`);
   }
 });

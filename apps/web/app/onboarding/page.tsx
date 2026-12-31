@@ -125,7 +125,7 @@ function validatePAN(pan: string): boolean {
 // outside production to avoid leaking a live nonce into production logs.
 function otpTrace(step: string, detail: Record<string, unknown> = {}) {
   const safe = process.env.NODE_ENV === "production" ? { ...detail, token: undefined } : detail;
-  // eslint-disable-next-line no-console
+   
   console.info(`[onboarding:otp] ${step}`, safe);
 }
 

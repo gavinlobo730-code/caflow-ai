@@ -315,7 +315,7 @@ export default function ClientsPage() {
     if (!wantsToAddClient(window.location.search)) return;
     window.history.replaceState(null, "", window.location.pathname);
     if (canAdd) { setEditClient(null); setModalOpen(true); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [permissionsResolved, canAdd]);
 
   async function handleArchive() {

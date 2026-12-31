@@ -3,7 +3,6 @@ import { Reveal } from "@/components/motion";
 import { Button } from "@/components/ui";
 import { ArrowRight, Shield } from "@/components/icons";
 import { instrumentSerif, manrope } from "@/lib/fonts";
-import { appLinks } from "@/lib/site";
 import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata = {

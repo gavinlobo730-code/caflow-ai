@@ -11,7 +11,7 @@ import { PRODUCT_NAME } from "../brand.ts";
 // ---------------------------------------------------------------------------
 function devTime(label: string, startMs: number) {
   if (process.env.NODE_ENV === "development") {
-    // eslint-disable-next-line no-console
+     
     console.debug(`[${PRODUCT_NAME}/query] ${label}: ${Date.now() - startMs}ms`);
   }
 }

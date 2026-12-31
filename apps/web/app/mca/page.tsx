@@ -174,7 +174,6 @@ function _nextMsme1(): { date: Date; label: string; period: string } {
 // once, from a version that froze the YEAR as well. This is the same defect one
 // level down: the year moved, the day did not.
 function keyDeadlines() {
-  const agm = _agm();
   const msme1 = _nextMsme1();
   return [
     { label: "ADT-1",      date: _fmtShort(_fromAgm(15)), note: "Section 139 — 15 days from AGM", daysLeft: _daysUntil(_fromAgm(15)) },

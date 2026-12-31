@@ -263,7 +263,7 @@ export default function RisksPage() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const rows = register?.rows ?? [];
+  const rows = useMemo(() => register?.rows ?? [], [register]);
   const counts = register?.counts ?? {};
   const total = counts.total ?? 0;
 

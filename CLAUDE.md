@@ -221,7 +221,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CREDIT NOTE, A DEBIT NOTE AND A DELIVERY CHALLAN PRINT WITH THE PARTICULARS THEIR RULE LISTS, AND A DRAFT DOES NOT
 - A SUPPLIER'S BILL IS RECORDED WITH THE TAX AND THE TOTAL ON ITS OWN PAPER, AND A RUPEE APART IS NOT ROUNDING
 
-### `docs/design-record/engineering-and-ci.md` (27 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (29 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -250,6 +250,8 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE TYPE CHECKER READS THE WHOLE SERVER AND FINDS NOTHING, AND THERE IS NO LIST TO ADD TO
 - NO FUNCTION IS OVER 300 LINES, AND A LONG ONE IS SPLIT BY MOVING STATEMENTS WORD FOR WORD AND PROVING IT
 - THE TESTS' DATABASE DOUBLE IS HELD TO A REAL POSTGREST QUESTION BY QUESTION, AND THE SERVER'S OWN CODE RUNS AGAINST ONE
+- THE TWO SITES RUN ON NEXT 16, AND WHAT THE NEW BUILDER DOES DIFFERENTLY IS HELD IN FOUR PLACES
+- THE CRASH REPORTER NAMES WHAT IT MAY COLLECT, BECAUSE VERSION 11 COLLECTS EVERYTHING IT IS NOT TOLD NOT TO
 
 ### `docs/design-record/filing-and-compliance.md` (17 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
@@ -768,13 +770,13 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 Three apps, not two:
 
 - `apps/api` — FastAPI (Python 3.11). **All** business logic lives here.
-- `apps/web` — Next.js 15, the product. Static export (`output: "export"` in
+- `apps/web` — Next.js 16, the product. Static export (`output: "export"` in
   `next.config.mjs`), deployed to Cloudflare Pages.
 - `apps/marketing` — separate Next.js marketing site, its own Cloudflare Pages project.
 
 ## Tech stack
 
-- Frontend: Next.js 15 (React 19), TypeScript, Tailwind CSS, shadcn/ui primitives in
+- Frontend: Next.js 16 (React 19), TypeScript, Tailwind CSS, shadcn/ui primitives in
   `apps/web/components/ui/` (vendored source — there is no `components.json`, so the
   shadcn CLI will not work; add primitives by hand).
 - Backend: FastAPI (Python 3.11)
@@ -1945,7 +1947,7 @@ third refused a merge):
 
 - `pytest — mock mode (Python 3.11)`
 - `migration apply — real Postgres 16`
-- `lint · typecheck · test · build (Node 22)`, the web app's `next lint`, type check, tests and build. **Run `pnpm lint` in `apps/web`
+- `lint · typecheck · test · build (Node 22)`, the web app's lint, type check, tests and build. **Run `pnpm lint` in `apps/web`
   before pushing a web change**: it refuses an unescaped apostrophe in JSX text (`react/no-unescaped-entities`), which a type check and
   the script tests do not see, and four were found only when this check refused #1177.
 

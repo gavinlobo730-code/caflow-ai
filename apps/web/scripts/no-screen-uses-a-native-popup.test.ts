@@ -15,7 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // THE RULE, held from two sides
 // ─────────────────────────────────────────────────────────────────────────────
-//  1. `no-alert` is an ERROR in .eslintrc.json — the finding's own verify line,
+//  1. `no-alert` is an ERROR in eslint.config.mjs — the finding's own verify line,
 //     and what stops the next one in an editor. `pnpm lint` runs it over app,
 //     components and lib.
 //  2. This file states the same rule over the same tree with the TypeScript parser,
@@ -135,11 +135,12 @@ test("no file under app, components or lib calls a native alert, confirm or prom
     "variant: \"destructive\" })` for a failure:\n  " + offenders.join("\n  "));
 });
 
-test("no-alert is an error in the lint config, which is the other half of the rule", () => {
-  const cfg = JSON.parse(readFileSync(join(WEB, ".eslintrc.json"), "utf8")) as { rules?: Record<string, unknown> };
-  const level = cfg.rules?.["no-alert"];
+test("no-alert is an error in the lint config, which is the other half of the rule", async () => {
+  // The last entry that names a rule is the one ESLint applies.
+  const entries = (await import("../eslint.config.mjs")).default as Array<{ rules?: Record<string, unknown>; files?: unknown }>;
+  const level = entries.filter((e) => e.rules && "no-alert" in e.rules && !e.files).at(-1)?.rules?.["no-alert"];
   assert.ok(level === "error" || level === 2 || (Array.isArray(level) && (level[0] === "error" || level[0] === 2)),
-    `no-alert must be "error" in .eslintrc.json (it is ${JSON.stringify(level)})`);
+    `no-alert must be "error" in eslint.config.mjs (it is ${JSON.stringify(level)})`);
 });
 
 test("useUnsavedChanges has no browser-dialog default: its confirm UI is required", () => {

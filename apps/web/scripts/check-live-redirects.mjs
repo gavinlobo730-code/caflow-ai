@@ -18,7 +18,8 @@
  *   Every page of the app/ tree in the sections that hold a page under a dynamic segment (`clients`, `health` and
  *   `relationships` today, read from the tree, never listed here):
  *     - a page under a dynamic segment, with every `:name` filled in with SAMPLE_VALUE, in the four shapes the export is
- *       asked for: `/a/b`, `/a/b/`, `/a/b.txt` and `/a/b/index.txt` (the last two are the page data a click fetches);
+ *       asked for: `/a/b`, `/a/b/`, `/a/b.txt` and `/a/b/index.txt` (the last two are the page data a click fetches),
+ *       and the two parts of that data fetched ahead of a click (`__next._tree.txt` and the page's own segment);
  *     - a page with no dynamic segment in the same sections (`/health/critical`, the clients list) in `/a/b/` and
  *       `/a/b/index.txt`, because a rule that took a real page for an id would serve the wrong screen with a 200.
  *   The file each address should get is worked out HERE from the page's own shape (every dynamic segment becomes
@@ -89,6 +90,15 @@ export function sectionsOf(shapes) {
 }
 
 /**
+ * The parts of a page's data the browser fetches ahead of a click (Next 16): the page's tree, and the page's own segment. A dynamic
+ * segment is written with its NAME, so the file asked for under a real client is the one built under `_placeholder`.
+ */
+export function pageDataParts(shape) {
+  const named = shape.map((s) => (isDynamic(s) ? "$d$" + s.slice(1) : s)).join(".");
+  return ["__next._tree.txt", `__next.${named}.__PAGE__.txt`];
+}
+
+/**
  * Every address to ask, with the file it should get.
  *
  * @param {Shape[]} shapes
@@ -115,9 +125,11 @@ export function deriveProbes(shapes) {
       add({ kind: "dynamic", page, url: `${base}/`, target: dir });
       add({ kind: "dynamic", page, url: `${base}.txt`, target: `${dir}index.txt` });
       add({ kind: "dynamic", page, url: `${base}/index.txt`, target: `${dir}index.txt` });
+      for (const part of pageDataParts(shape)) add({ kind: "dynamic", page, url: `${base}/${part}`, target: `${dir}${part}` });
     } else {
       add({ kind: "page", page, url: dir, target: dir });
       add({ kind: "page", page, url: `${dir}index.txt`, target: `${dir}index.txt` });
+      for (const part of pageDataParts(shape)) add({ kind: "page", page, url: `${dir}${part}`, target: `${dir}${part}` });
     }
   }
   return { sections, probes };

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Panel, SerifHeading, CineReveal } from "@/components/cinematic";
 import { Button } from "@/components/ui";
 import { Reveal } from "@/components/motion";
-import Link from "next/link";
 import { ArrowRight, Shield, Lock, Users, FileText, Landmark, Sparkles } from "@/components/icons";
 import { Hero } from "@/components/home/Hero";
 import { Ecosystem } from "@/components/home/Ecosystem";
