@@ -31,7 +31,6 @@ from uuid import uuid4
 
 from domain.income_tax import return_type as RT
 from core import db_provider
-from core.db_provider import privileged_for
 
 _logger = logging.getLogger("caflow.itr.workflow")
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -480,57 +479,6 @@ def transition_itr_status(
     ).eq("status", current).execute()
     _refuse_a_step_from_a_moved_status(sb, res, firm_id, filing_id, current)
     return _the_updated_row(res, "move the return on")
-
-
-def save_itr_version(
-    firm_id: str,
-    filing_id: str,
-    json_payload: dict,
-    created_by: str,
-) -> dict:
-    """Save an immutable JSON snapshot of the ITR payload."""
-    if _USE_MOCK:
-        versions = _MOCK_VERSIONS.setdefault(filing_id, [])
-        version_num = len(versions) + 1
-        ver = {
-            "id": str(uuid4()),
-            "firm_id": firm_id,
-            "itr_filing_id": filing_id,
-            "version": version_num,
-            "json_payload": json_payload,
-            "created_by": created_by,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-        versions.append(ver)
-        return ver
-
-    sb = _supabase()
-    # F4 fix: verify the filing itself belongs to this firm before touching its
-    # version history at all -- without this, a firm that merely knew/guessed
-    # another firm's filing_id could both read that firm's version count and
-    # insert a version row against its filing_id (matches the ownership check
-    # transition_itr_status already does above; a version has no owner of its
-    # own, so a firm_id-only filter on itr_filing_versions isn't enough).
-    filing = sb.table("itr_filings").select("id").eq("id", filing_id).eq(
-        "firm_id", firm_id
-    ).maybe_single().execute()
-    if not filing.data:
-        raise ValueError("Filing not found")
-
-    existing = sb.table("itr_filing_versions").select("version").eq(
-        "itr_filing_id", filing_id
-    ).execute()
-    version_num = (max((r["version"] for r in existing.data), default=0) + 1) if existing.data else 1
-
-    row = {
-        "firm_id": firm_id,
-        "itr_filing_id": filing_id,
-        "version": version_num,
-        "json_payload": json_payload,
-        "created_by": created_by,
-    }
-    res = privileged_for(sb).table("itr_filing_versions").insert(row).execute()
-    return res.data[0] if res.data else row
 
 
 def record_filing_acknowledgement(

@@ -169,36 +169,6 @@ def rows(monkeypatch):
                         {"id": "R-THEIRS", "client_id": THEIRS, "status": "ca_approved"})
 
 
-# `get_form26as` (read one Form 26AS upload) was deleted on 21-11-2026 (POST-A-547): no screen opened it.
-@pytest.mark.parametrize("fn,rid", [
-    ("get_challan", "CH-THEIRS"),
-])
-def test_a_row_belonging_to_another_client_reads_as_not_found(fn, rid, rows, deny):
-    out = answer(getattr(tw, fn), rid, current_user=USER)
-    assert out["success"] is False and out["status_code"] == 404
-    assert out["error"] == "Not found"
-
-
-@pytest.mark.parametrize("fn,mine,missing", [
-    ("get_challan", "CH-MINE", "CH-NOPE"),
-])
-def test_forbidden_and_nonexistent_are_byte_for_byte_identical(fn, mine, missing,
-                                                               rows, deny):
-    """If they differed, the response itself would confirm which ids are real."""
-    forbidden = answer(getattr(tw, fn), mine.replace("MINE", "THEIRS"), current_user=USER)
-    absent = answer(getattr(tw, fn), missing, current_user=USER)
-    assert forbidden == absent
-
-
-@pytest.mark.parametrize("fn,rid", [
-    ("get_challan", "CH-MINE"),
-])
-def test_your_own_row_still_reads(fn, rid, rows, deny):
-    out = answer(getattr(tw, fn), rid, current_user=USER)
-    assert out["success"] is True
-    assert out["data"]["id"] == rid
-
-
 # ── Marking a return FILED is the write that matters most ────────────────────
 
 def _file_it(return_id):
@@ -317,32 +287,6 @@ def test_the_live_path_still_files_your_own_return(live_db, deny, monkeypatch):
 # ══════════════════════════════════════════════════════════════════════════════
 # routers/tds.py — the second router, which imported no authz at all
 # ══════════════════════════════════════════════════════════════════════════════
-
-def test_another_clients_filed_returns_are_refused(deny, monkeypatch):
-    reached = []
-    monkeypatch.setattr(td.tds_repo, "get_returns",
-                        lambda **k: reached.append(k) or [])
-    with pytest.raises(HTTPException) as e:
-        td.get_tds_returns(THEIRS, user=USER)
-    assert e.value.status_code == 404
-    assert reached == []
-
-
-def test_another_clients_deductions_are_refused(deny, monkeypatch):
-    reached = []
-    monkeypatch.setattr(td.tds_repo, "get_deductions",
-                        lambda **k: reached.append(k) or [])
-    with pytest.raises(HTTPException) as e:
-        td.get_tds_deductions(THEIRS, financial_year=None, quarter=None, user=USER)
-    assert e.value.status_code == 404
-    assert reached == []
-
-
-def test_your_own_deductions_still_load(deny, monkeypatch):
-    monkeypatch.setattr(td.tds_repo, "get_deductions", lambda **k: [{"id": "d1"}])
-    out = td.get_tds_deductions(MINE, financial_year=None, quarter=None, user=USER)
-    assert out["success"] is True and out["data"] == [{"id": "d1"}]
-
 
 def _from_books(client_id):
     return td.FromBooksRequest(

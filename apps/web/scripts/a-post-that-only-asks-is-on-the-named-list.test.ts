@@ -28,14 +28,12 @@ const ASKS_ONLY: Record<string, string> = {
   "/api/inventory/items/{}/writedown-preview": "routers/inventory.py preview_writedown_stock_to_nrv: domain.inventory_service.preview_nrv_writedown, reads the stock ledger",
   "/api/inventory/items/{}/write-off-credit": "routers/inventory.py write_off_credit: services/write_off_credit_service.credit_to_give_back reads the ledger and the bills; only adjust writes",
   "/api/inventory/nrv-review/preview": "routers/inventory.py preview_nrv_review: services/nrv_review_service.review_sheet reads the goods and their latest ledger rows",
-  "/api/banking/transactions/{}/posting-preview": "routers/banking.py posting_preview: bank_posting_service.preview plans the journal; only post() writes",
   "/api/banking/reconciliations/{}/preview": "routers/banking.py preview_reconciliation: bank_reconciliation_service.preview classifies and ties out; reconcile() writes",
   "/api/payroll/runs/{}/esic/mapped-ips": "routers/payroll.py esic_mapped_ip_check: compares the pasted list with the run's return and stores nothing",
   "/api/payroll/employees/{}/settlement": "routers/payroll.py preview_settlement: composes the settlement; the record door is /settlement/record",
   "/api/payroll/employees/{}/after-leaving": "routers/payroll.py preview_payment_after_leaving: works out the tax on it and stores nothing; the record door is /after-leaving/record",
   "/api/payroll/employees/{}/in-lieu-relief": "routers/payroll.py in_lieu_relief_on_a_payment: section 89 relief by averaging, computed from the body",
   "/api/purchase-cycle/received-not-billed/working": "routers/purchase_cycle.py received_not_billed: goods_accrual_service.view reads what arrived and what stands; record() writes",
-  "/api/billing/preview-run": "routers/billing.py preview_run: billing_service.preview_due lists what would be generated",
   "/api/signup/link/look": "routers/signup.py look: services/signup_link_service.look reads the link's row by the hash of its secret and returns what it was asked for; it signs nobody in, mails nothing and writes nothing",
 };
 

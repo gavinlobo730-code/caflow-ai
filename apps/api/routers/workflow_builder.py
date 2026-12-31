@@ -7,7 +7,7 @@ from typing import Annotated, Optional
 from models.common import api_response
 from models.workflow import (
     WorkflowTemplateIn, WorkflowTemplateUpdate,
-    WorkflowScheduleIn, ApprovalResponseIn,
+    ApprovalResponseIn,
 )
 from core.authz import assert_client_access, effective_client_ids, filter_by_client
 from core.list_window import probe, split
@@ -410,7 +410,8 @@ def get_instance(
         raise HTTPException(404, "Workflow instance not found")
     logs = _repo().list_action_logs(instance_id)
     executions = _repo().list_executions(firm_id, instance_id=instance_id)
-    return api_response(True, {**instance, "action_logs": logs, "audit_trail": executions})
+    failures = _repo().list_failures(firm_id, resolved=None, instance_id=instance_id)
+    return api_response(True, {**instance, "action_logs": logs, "audit_trail": executions, "failures": failures})
 
 
 @router.post("/instances/{instance_id}/cancel")
@@ -424,13 +425,32 @@ def cancel_instance(
     if not instance:
         raise HTTPException(404, "Workflow instance not found")
     if instance["status"] in ("completed", "failed", "cancelled"):
-        raise HTTPException(400, f"Cannot cancel instance in status: {instance['status']}")
+        raise HTTPException(400, "This run has already ended, so there is nothing to stop.")
     # F11/F12 hardening: this call passed (instance_id, "cancelled") into a
     # (firm_id, instance_id, status, ...) signature — a TypeError on every
     # cancel; the builder's write paths had never been exercised end to end.
     updated = _repo().update_instance_status(firm_id, instance_id, "cancelled")
     _repo().log_execution(instance_id, firm_id, "cancelled", {"by": current_user.get("auth_user_id")})
     return api_response(True, updated)
+
+
+@router.post("/failures/{failure_id}/resolve")
+def resolve_failure(
+    failure_id: str,
+    current_user: dict = Depends(rbac("task", "write")),
+):
+    firm_id = current_user["firm_id"]
+    user_id = current_user.get("auth_user_id", "unknown")
+    # Before the write: a failure has no client_id of its own, so its parent
+    # instance is what says whose client this is.
+    existing = _repo().get_failure(firm_id, failure_id)
+    if not existing:
+        raise HTTPException(404, "Failure not found")
+    _assert_instance_scope(current_user, existing["instance_id"])
+    resolved = _repo().resolve_failure(firm_id, failure_id, user_id)
+    if not resolved:
+        raise HTTPException(404, "Failure not found")
+    return api_response(True, resolved)
 
 
 # ── Approvals ─────────────────────────────────────────────────────────────────
@@ -505,72 +525,6 @@ def respond_to_approval(
 
 
 # ── Schedules ─────────────────────────────────────────────────────────────────
-
-@router.get("/schedules")
-def list_schedules(
-    is_active: Optional[bool] = None,
-    current_user: dict = Depends(rbac("task", "read")),
-):
-    firm_id = current_user["firm_id"]
-    schedules = _repo().list_schedules(firm_id, is_active=is_active)
-    # Enrich with template names
-    for s in schedules:
-        template = _repo().get_template(firm_id, s["template_id"])
-        s["template_name"] = template["name"] if template else None
-    return api_response(True, {"schedules": schedules})
-
-
-@router.post("/schedules")
-def create_schedule(
-    payload: WorkflowScheduleIn,
-    current_user: dict = Depends(rbac("task", "write")),
-):
-    firm_id = current_user["firm_id"]
-    user_id = current_user.get("auth_user_id")
-    template = _repo().get_template(firm_id, payload.template_id)
-    if not template:
-        raise HTTPException(404, "Workflow template not found")
-    # Explicit kwargs — the old call passed the whole payload dict as the
-    # template_id positional (TypeError on every schedule creation).
-    schedule = _repo().create_schedule(
-        firm_id,
-        template_id=payload.template_id,
-        name=payload.name,
-        cron_expression=payload.cron_expression,
-        timezone=payload.timezone,
-        user_id=user_id,
-    )
-    return api_response(True, schedule)
-
-
-@router.patch("/schedules/{schedule_id}/toggle")
-def toggle_schedule(
-    schedule_id: str,
-    current_user: dict = Depends(rbac("task", "write")),
-):
-    firm_id = current_user["firm_id"]
-    # Find schedule
-    schedules = _repo().list_schedules(firm_id)
-    schedule = next((s for s in schedules if s["id"] == schedule_id), None)
-    if not schedule:
-        raise HTTPException(404, "Schedule not found")
-    # toggle_schedule(firm_id, schedule_id) flips is_active itself — the old
-    # call passed a third bool that the 2-arg signature rejects (TypeError).
-    updated = _repo().toggle_schedule(firm_id, schedule_id)
-    return api_response(True, updated)
-
-
-@router.delete("/schedules/{schedule_id}")
-def delete_schedule(
-    schedule_id: str,
-    current_user: dict = Depends(rbac("task", "delete")),
-):
-    firm_id = current_user["firm_id"]
-    deleted = _repo().delete_schedule(firm_id, schedule_id)
-    if not deleted:
-        raise HTTPException(404, "Schedule not found")
-    return api_response(True, {"deleted": True})
-
 
 # ── Analytics ─────────────────────────────────────────────────────────────────
 
@@ -657,52 +611,4 @@ def get_analytics(
 
 # ── Failures ──────────────────────────────────────────────────────────────────
 
-@router.get("/failures")
-def list_failures(
-    resolved: Optional[bool] = False,
-    limit: int = 50,
-    current_user: dict = Depends(rbac("task", "read")),
-):
-    firm_id = current_user["firm_id"]
-    failures = _repo().list_failures(firm_id, resolved=resolved, limit=limit)
-    failures = _scope_by_instance(current_user, failures)
-    return api_response(True, {"failures": failures})
-
-
-@router.post("/failures/{failure_id}/resolve")
-def resolve_failure(
-    failure_id: str,
-    current_user: dict = Depends(rbac("task", "write")),
-):
-    firm_id = current_user["firm_id"]
-    user_id = current_user.get("auth_user_id", "unknown")
-    # Before the write: a failure has no client_id of its own, so its parent
-    # instance is what says whose client this is.
-    existing = _repo().get_failure(firm_id, failure_id)
-    if not existing:
-        raise HTTPException(404, "Failure not found")
-    _assert_instance_scope(current_user, existing["instance_id"])
-    resolved = _repo().resolve_failure(firm_id, failure_id, user_id)
-    if not resolved:
-        raise HTTPException(404, "Failure not found")
-    return api_response(True, resolved)
-
-
 # ── Executions (audit trail) ──────────────────────────────────────────────────
-
-@router.get("/executions")
-def list_executions(
-    instance_id: Optional[str] = None,
-    limit: int = Query(100, le=500),
-    current_user: dict = Depends(rbac("task", "read")),
-):
-    # Asking for one instance's trail is a named request — refuse it outright
-    # rather than answer with a silently empty list, which reads as "nothing
-    # happened" instead of "not yours".
-    if instance_id:
-        _assert_instance_scope(current_user, instance_id)
-    firm_id = current_user["firm_id"]
-    executions = _repo().list_executions(firm_id, instance_id=instance_id, limit=limit)
-    if not instance_id:
-        executions = _scope_by_instance(current_user, executions)
-    return api_response(True, {"executions": executions})

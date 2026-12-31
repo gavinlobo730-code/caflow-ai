@@ -38,14 +38,12 @@ import os
 import shutil
 import subprocess
 import uuid
-from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
 
 from tests._signed_in_postgrest import SignedInDb, SignedInError
 
-API_ROOT = Path(__file__).resolve().parents[1]
 _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(
@@ -222,21 +220,6 @@ def test_a_reopen_removes_the_lock_and_the_checks_answer_open_again(world):
     assert [a[3] for a, _k in w.audit] == ["lock", "unlock"], w.audit
 
 
-def test_the_generic_status_route_locks_and_reopens_the_same_way(world):
-    w = world
-    from routers.year_end import EngagementStatusIn, update_engagement_status
-    out = update_engagement_status(ENGAGEMENT, EngagementStatusIn(status="locked"), current_user=PARTNER)
-    assert out["success"], out
-    assert _status(w) == "locked" and [r[0] for r in _locks(w)] == [FY]
-    from services import period_lock_service
-    assert CLOSED in (period_lock_service.closure_reason(w.manager_db, FIRM, CLIENT_A, IN_THE_YEAR) or "")
-
-    out = update_engagement_status(ENGAGEMENT, EngagementStatusIn(status="approved", comment="a §143(1) intimation"), current_user=PARTNER)
-    assert out["success"], out
-    assert _status(w) == "approved" and _locks(w) == [] and _neighbours(w) == NEIGHBOURS
-    assert period_lock_service.closure_reason(w.manager_db, FIRM, CLIENT_A, IN_THE_YEAR) is None
-
-
 def test_locking_a_locked_year_and_unlocking_an_open_one_write_nothing_and_are_not_audited_twice(world):
     w = world
     from services.year_lock_service import set_client_lock
@@ -299,12 +282,7 @@ class _EngagementUpdateFails:
         return getattr(self._inner, attr)
 
 
-def _status_route(w):
-    from routers.year_end import EngagementStatusIn, update_engagement_status
-    return update_engagement_status(ENGAGEMENT, EngagementStatusIn(status="locked"), current_user=PARTNER)
-
-
-@pytest.mark.parametrize("press", [_final_approve, _status_route], ids=["final-approve", "status-route"])
+@pytest.mark.parametrize("press", [_final_approve], ids=["final-approve"])
 def test_a_failure_between_the_two_writes_leaves_the_clients_year_closed_and_a_second_press_finishes_it(world, monkeypatch, press):
     w = world
     import core.supabase_client

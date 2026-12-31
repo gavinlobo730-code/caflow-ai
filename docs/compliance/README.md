@@ -50,7 +50,7 @@ greppable marker naming the section that explains it:
 grep -rn 'TODO(compliance)' apps/api apps/web
 ```
 
-The markers are in `domain/gst/portal_service.py`,
+The markers are in
 `domain/income_tax/itr_json.py`, `domain/payroll/{ecr,esic,statutory,form24q}.py`,
 `domain/tds/section_rates.py`, `domain/dpdp/retention.py`,
 `domain/banking/normalizer.py`, `services/audit_service.py`, and the four

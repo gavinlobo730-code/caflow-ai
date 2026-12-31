@@ -1,7 +1,7 @@
 """
 Task #240 — year-end critical gaps found in a fresh audit pass:
 
-1. year_end_mappings.py's default account-type -> schedule_line map was keyed
+1. The default account-type -> schedule_line map was keyed
    on invented lowercase categories ("bank", "receivable", "fixed_asset",
    "tax_asset", ...) that never matched chart_of_accounts.account_type's real
    CHECK-constrained enum ('Asset', 'Liability', 'Equity', 'Revenue',
@@ -40,20 +40,20 @@ PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u
 
 
 # =============================================================================
-# 1. year_end_mappings.py — Schedule III default-mapping fix
+# 1. The Schedule III default mapping (domain/reporting/year_end_lines)
 # =============================================================================
 
 def test_schedule_line_for_account_classifies_by_real_enum():
-    import routers.year_end_mappings as m
+    import domain.reporting.year_end_lines as m
 
-    assert m._schedule_line_for_account("Asset", "Trade Receivables") == "trade_receivables"
-    assert m._schedule_line_for_account("Asset", "Bank Account") == "cash_and_bank"
-    assert m._schedule_line_for_account("Asset", "Plant & Machinery") == "tangible_assets"
-    assert m._schedule_line_for_account("Liability", "Trade Payables") == "trade_payables"
-    assert m._schedule_line_for_account("Liability", "Short Term Loan") == "short_term_borrowings"
-    assert m._schedule_line_for_account("Equity", "Share Capital") == "share_capital"
-    assert m._schedule_line_for_account("Revenue", "Sales") == "revenue_from_operations"
-    assert m._schedule_line_for_account("Expense", "Salary") == "employee_benefit_expense"
+    assert m.schedule_line_for_account("Asset", "Trade Receivables") == "trade_receivables"
+    assert m.schedule_line_for_account("Asset", "Bank Account") == "cash_and_bank"
+    assert m.schedule_line_for_account("Asset", "Plant & Machinery") == "tangible_assets"
+    assert m.schedule_line_for_account("Liability", "Trade Payables") == "trade_payables"
+    assert m.schedule_line_for_account("Liability", "Short Term Loan") == "short_term_borrowings"
+    assert m.schedule_line_for_account("Equity", "Share Capital") == "share_capital"
+    assert m.schedule_line_for_account("Revenue", "Sales") == "revenue_from_operations"
+    assert m.schedule_line_for_account("Expense", "Salary") == "employee_benefit_expense"
 
 
 def test_schedule_line_for_account_regression_not_defaulted_to_other_current_assets():
@@ -61,20 +61,20 @@ def test_schedule_line_for_account_regression_not_defaulted_to_other_current_ass
     of Accounts) all fell through to "other_current_assets" because the map
     was keyed on categories ("bank", "receivable", "income", ...) that never
     matched the real ('Asset'/'Liability'/'Equity'/'Revenue'/'Expense') enum."""
-    import routers.year_end_mappings as m
+    import domain.reporting.year_end_lines as m
 
-    assert m._schedule_line_for_account("Asset", "Trade Receivables") != "other_current_assets"
-    assert m._schedule_line_for_account("Liability", "Trade Payables") != "other_current_assets"
-    assert m._schedule_line_for_account("Revenue", "Sales") != "other_current_assets"
+    assert m.schedule_line_for_account("Asset", "Trade Receivables") != "other_current_assets"
+    assert m.schedule_line_for_account("Liability", "Trade Payables") != "other_current_assets"
+    assert m.schedule_line_for_account("Revenue", "Sales") != "other_current_assets"
 
 
 def test_schedule_line_for_account_falls_back_gracefully_without_subtype():
-    import routers.year_end_mappings as m
+    import domain.reporting.year_end_lines as m
 
     # No subtype at all -> coarse per-type default, but never a wrong-section one.
-    assert m._schedule_line_for_account("Liability", None) == "other_current_liabilities"
-    assert m._schedule_line_for_account("Revenue", None) == "revenue_from_operations"
-    assert m._schedule_line_for_account("Expense", "") == "other_expenses"
+    assert m.schedule_line_for_account("Liability", None) == "other_current_liabilities"
+    assert m.schedule_line_for_account("Revenue", None) == "revenue_from_operations"
+    assert m.schedule_line_for_account("Expense", "") == "other_expenses"
 
 
 def test_the_chart_of_accounts_classifies_by_real_enum():
@@ -113,39 +113,6 @@ def test_the_chart_of_accounts_classifies_by_real_enum():
                 line("Expense", "Raw Material"),
                 line("Asset", "Widget Deposits", "Long-term Investments")):
         assert got != "other_current_assets", got
-
-
-def test_the_defaults_endpoint_writes_nothing(monkeypatch):
-    """It used to INSERT a row per account in the firm's chart of accounts, on
-    a GET guarded `("year_end", "read")`.
-
-    Two things were wrong. A read-level action wrote. And it froze a DERIVED
-    answer: `schedule_line_for_account` is a pure function of the account, the
-    rows were written once and never re-derived, and a stored row outranks the
-    derivation — so the first CA to open this screen would have permanently
-    detached the year-end statements from their own /accounting/schedule-iii
-    decisions, for every account existing at that moment and no other."""
-    import routers.year_end_mappings as m
-    import core.supabase_client as sc
-
-    monkeypatch.setattr(m, "_USE_MOCK", False)
-    db = FakeDB()
-    monkeypatch.setattr(sc, "get_supabase", lambda: db)
-
-    db.seed("chart_of_accounts", {"id": "a1", "firm_id": "F1", "account_type": "Asset",
-                                  "account_subtype": "Trade Receivables",
-                                  "account_name": "Debtors"})
-    db.seed("chart_of_accounts", {"id": "a2", "firm_id": "F1", "account_type": "Revenue",
-                                  "account_subtype": None, "account_name": "Sales"})
-
-    resp = m.get_default_mappings(PARTNER_F1)
-    assert resp["success"] is True
-    assert resp["data"]["firm_has_mappings"] is False
-    assert resp["data"]["existing_count"] == 0
-    assert db.rows("account_group_mappings") == [], (
-        "the defaults GET wrote mapping rows — it froze the derived "
-        "classification, and a later change to an account's Schedule III "
-        "mapping would then be ignored by the year-end statements forever")
 
 
 # =============================================================================

@@ -82,29 +82,6 @@ class TaskRepository(BaseRepository[dict]):
     def find_by_status(self, status: str, firm_id: Optional[str] = None) -> list[dict]:
         return self.find_all(status=status, firm_id=firm_id)
 
-    def find_open(self, firm_id: Optional[str] = None) -> list[dict]:
-        """Every task that is not completed or deleted, with the columns a COUNT needs, every page.
-
-        The dashboard's open-task counts used `find_all`, which is unpaged and stops at PostgREST's row cap, while
-        `find_overdue` beside it reads every page: a firm with 1,500 open tasks, all overdue, was told 1,500 overdue and
-        1,000 open on one payload. Both halves read every page now, so the figures on one screen agree. (`find_all`
-        keeps its newest-first order for the screens that list tasks; a count has no use for an order.)"""
-        if _USE_MOCK:
-            tasks = [t for t in MOCK_TASKS if t.get("status") != "completed" and not t.get("deleted_at")]
-            if firm_id:
-                tasks = [t for t in tasks if t.get("firm_id") == firm_id]
-            return tasks
-        from core.db_paging import fetch_all
-
-        def open_query():
-            query = (_get_db().table("tasks").select("id, status, due_date, client_id")
-                     .neq("status", "completed").is_("deleted_at", None))
-            if firm_id:
-                query = query.eq("firm_id", firm_id)
-            return query
-
-        return fetch_all(open_query, label="tasks.find_open")
-
     def find_overdue(self, firm_id: Optional[str] = None) -> list[dict]:
         """Overdue (past-due, not completed) tasks. firm_id is optional and
         defaults to None (every firm) only for backward compatibility with
@@ -171,16 +148,5 @@ class TaskRepository(BaseRepository[dict]):
             return True
         result = _get_db().table("tasks").delete().eq("id", id).eq("firm_id", firm_id).execute()
         return bool(result.data)
-
-    def group_by_status(self, firm_id: str) -> dict[str, list[dict]]:
-        # The firm is required, and an empty one is refused: find_all() with no
-        # firm returns EVERY firm's tasks, and a board built from that would carry
-        # everybody else's cards. This had no firm parameter at all until
-        # engineering-28 and its only caller is get_kanban.
-        if not firm_id:
-            raise ValueError("group_by_status needs the firm: without one every firm's tasks are read")
-        from services.task_service import group_tasks_by_status
-        return group_tasks_by_status(self.find_all(firm_id=firm_id))
-
 
 task_repo = TaskRepository()

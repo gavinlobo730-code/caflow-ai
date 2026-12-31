@@ -3,7 +3,7 @@ Compliance Record Engine.
 Manages compliance records lifecycle: Not Started → Filed.
 Risk scoring and client health scores.
 """
-from datetime import date, timedelta
+from datetime import date
 from typing import Optional
 
 from core.exceptions import ValidationError, NotFoundError
@@ -451,83 +451,6 @@ class ComplianceRecordService:
             raise NotFoundError("ComplianceRecord", record_id)
         return {**r, "risk_score": _compute_risk_score(r)}
 
-    def create_record(self, data: dict, firm_id: str) -> dict:
-        client_id = data["client_id"]
-        compliance_type = data["compliance_type"]
-        period_start = data.get("period_start") or ""
-        # App-level dedup for the manual-create path: the generator's
-        # (obligation_type, period_start) uniqueness (migration 108) doesn't
-        # apply here since manual records never set obligation_type — without
-        # this check a CA could freely create duplicate periods for the same
-        # client/compliance_type. Only enforced when a real period is supplied
-        # (an empty period carries no dedup meaning). DB-backed by migration
-        # 168's partial index.
-        if period_start:
-            existing = compliance_records_repo.find_all(
-                firm_id=firm_id, client_id=client_id, compliance_type=compliance_type)
-            if any(str(r.get("period_start") or "")[:10] == str(period_start)[:10] for r in existing):
-                raise ValidationError(
-                    "period_start",
-                    f"A {compliance_type} compliance record for this client and period already exists.")
-        # compliance_records.period_start and period_end are DATE NOT NULL
-        # (migration 003). This wrote "" for a missing period, which Postgres
-        # answers with 22007 invalid_input_syntax_for_type_date and rejects the
-        # WHOLE insert — and None would fail the same insert with 23502. So a
-        # manual record with no period has never been creatable against the
-        # real database, in either direction; the mock suite asserted that it
-        # was because an in-memory dict takes any value. Refusing here is what
-        # production has always enforced, said out loud.
-        period_end = data.get("period_end") or ""
-        due_date = data.get("due_date") or ""
-        # due_date is DATE NOT NULL with no default as well (migration 003), and the route's model carries it as
-        # Optional, so an omitted one reached the insert as None and came back as a 500 (23502). Said in words, here.
-        missing = [n for n, v in (("period_start", period_start),
-                                  ("period_end", period_end),
-                                  ("due_date", due_date)) if not v]
-        if missing:
-            raise ValidationError(
-                missing[0],
-                "A compliance record needs a period and a due date: give period_start, "
-                "period_end and due_date as dates (YYYY-MM-DD). The obligation generator "
-                "derives them from the financial year; a record created by hand "
-                "has to state them, because the table requires them."
-            )
-        # A record is not BORN filed. `update_record` is the one place an
-        # obligation becomes Filed, because that is where the filing is recorded
-        # and the period closed; creating a record already in a terminal status
-        # would be a second way to "Filed" that writes no filing and locks
-        # nothing — the defect this service's Filed path was rewritten to end.
-        if is_settled(data.get("status")):
-            raise ValidationError(
-                "status",
-                f"A compliance record cannot be created as {data['status']}. Create it "
-                f"open and mark it filed, which records the filing date and closes the "
-                f"period, or record it as not required, which keeps the reason.")
-        payload = {
-            "firm_id": firm_id,  # Always from current_user, never from request body
-            "client_id": client_id,
-            # client_name is deliberately NOT written: production's
-            # compliance_records has no such column, and PostgREST answers
-            # PGRST204 to the whole insert rather than ignoring the key. It only
-            # ever reached here as None — which the repository's None-filter
-            # dropped — so it was one caller away from breaking every create.
-            "compliance_type": compliance_type,
-            # NOT NULL too: the key is PRESENT with None when the request omitted it, so a `.get(key, "")` default never
-            # applied and the insert came back 23502.
-            "period_label": data.get("period_label") or "",
-            "period_start": period_start,
-            "period_end": period_end,
-            "status": data.get("status", "Not Started"),
-            "due_date": due_date,
-            "assigned_to": data.get("assigned_to"),
-            "priority": data.get("priority", "medium"),
-            "notes": data.get("notes"),
-            "filed_date": None,
-            "acknowledgement_no": None,
-        }
-        record = compliance_records_repo.create(payload)
-        return {**record, "risk_score": _compute_risk_score(record)}
-
     def update_record(self, record_id: str, data: dict, firm_id: Optional[str] = None,
                       actor: Optional[dict] = None) -> dict:
         record = self.get_record(record_id, firm_id=firm_id)
@@ -829,7 +752,7 @@ class ComplianceRecordService:
         minus deductions). Factored out so callers who already have the
         firm's full compliance_records in memory (e.g. a dashboard summing
         risk across many clients) can score every client without an extra
-        DB round trip per client — see domain/task_service.py.
+        DB round trip per client.
 
         OVERDUE IS DERIVED (`domain/practice/compliance_overdue`): this asked for the stored word "Overdue", which nothing writes
         when a date passes, so a client whose every filing was months late lost nothing and scored 100. `today` is the CA's day."""
@@ -885,48 +808,5 @@ class ComplianceRecordService:
             "missing_documents": missing_docs,
             "breakdown": breakdown,
         }
-
-    def get_firm_summary(self, firm_id: Optional[str] = None, allowed_client_ids: Optional[set] = None) -> dict:
-        """Firm-wide compliance summary. F2: when allowed_client_ids is provided
-        (a non firm-wide caller), aggregate only over those assigned clients;
-        None ⇒ firm-wide (unscoped). Default None preserves existing callers."""
-        all_records = self.list_records(firm_id=firm_id)
-        if allowed_client_ids is not None:
-            all_records = [r for r in all_records if str(r.get("client_id")) in allowed_client_ids]
-        today_d = ist_today()
-        week_end = (today_d + timedelta(days=7)).isoformat()
-        today_str = today_d.isoformat()
-        this_month_start = today_d.replace(day=1).isoformat()
-
-        due_this_week = len([
-            r for r in all_records
-            if not is_settled(r["status"]) and today_str <= r["due_date"] <= week_end
-        ])
-        # Derived by date: nothing writes the stored word "Overdue" when a due date passes (domain/practice/compliance_overdue).
-        overdue = len([r for r in all_records if is_overdue(r, today_d)])
-        ready_for_review = len([r for r in all_records if r["status"] == "Ready For Review"])
-        ready_to_file = len([r for r in all_records if r["status"] == "Ready To File"])
-        filed_this_month = len([
-            r for r in all_records
-            if is_settled(r["status"]) and (r.get("filed_date") or "") >= this_month_start
-        ])
-
-        clients = client_repo.find_all(firm_id=firm_id)
-        if allowed_client_ids is not None:
-            clients = [c for c in clients if str(c.get("id")) in allowed_client_ids]
-        high_risk_clients = sum(
-            1 for c in clients
-            if self.get_client_health_score(c["id"], firm_id=firm_id)["health_score"] < 50
-        )
-
-        return {
-            "due_this_week": due_this_week,
-            "overdue": overdue,
-            "ready_for_review": ready_for_review,
-            "ready_to_file": ready_to_file,
-            "filed_this_month": filed_this_month,
-            "high_risk_clients": high_risk_clients,
-        }
-
 
 compliance_record_service = ComplianceRecordService()

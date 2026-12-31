@@ -112,7 +112,8 @@ def test_reminder_history_is_firm_scoped(monkeypatch):
 
     hist = col.invoice_reminder_history(FIRM, "INV", db=db)
     assert len(hist) == 2
-    assert all(h["firm_id"] == FIRM and h["kind"] == "reminder" for h in hist)
+    mine = {r["id"] for r in db.rows("invoice_deliveries") if r["firm_id"] == FIRM and r["kind"] == "reminder"}
+    assert {h["id"] for h in hist} == mine
 
 
 # --------------------------------------------------------------------------- #

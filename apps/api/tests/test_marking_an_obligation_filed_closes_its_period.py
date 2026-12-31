@@ -46,7 +46,6 @@ PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
 @pytest.fixture
 def world(monkeypatch):
     import routers.compliance_ops as ops
-    import routers.compliance_records as recs
     import services.audit_service as au
     import services.timeline_service as ts
     MOCK_COMPLIANCE_RECORDS.clear()
@@ -57,7 +56,6 @@ def world(monkeypatch):
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     app = FastAPI()
     app.include_router(ops.router)
-    app.include_router(recs.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER
     yield TestClient(app, raise_server_exceptions=False), db
     MOCK_COMPLIANCE_RECORDS.clear()
@@ -300,53 +298,6 @@ def test_a_transition_to_any_other_status_records_nothing(world):
     assert db.rows("filings") == []
 
 
-def test_the_compliance_records_patch_door_records_the_filing_too(world):
-    client, db = world
-    rec = _obl("GSTR3B")
-
-    r = client.patch(f"/api/compliance-records/{rec['id']}",
-                     json={"status": "Filed", "filed_date": "2026-07-20"})
-
-    assert r.status_code == 200, r.text
-    assert "filing_lock" not in r.json()["data"]
-    assert period_lock_service.lock_reason(db, "F1", "C1", "2026-06-15")
-
-
-def test_the_old_filing_date_spelling_is_honoured_not_dropped(world):
-    """`filing_date` was declared on this model and never read, so a caller that
-    sent it got a 200 and lost the date. It is the old spelling of `filed_date`."""
-    client, db = world
-    rec = _obl("GSTR3B")
-
-    r = client.patch(f"/api/compliance-records/{rec['id']}",
-                     json={"status": "Filed", "filing_date": "2026-07-20"})
-
-    assert r.status_code == 200, r.text
-    assert db.rows("filings")[0]["filed_date"] == "2026-07-20"
-
-
-def test_the_patch_door_needs_the_date_for_a_gst_return(world):
-    client, _ = world
-    rec = _obl("GSTR3B")
-
-    r = client.patch(f"/api/compliance-records/{rec['id']}", json={"status": "Filed"})
-
-    assert r.status_code == 422, r.text
-    assert _status(rec) == "Ready To File"
-
-
-def test_a_record_cannot_be_created_already_filed(world):
-    """There is one place an obligation becomes Filed. Creating one already filed
-    would write no filing and lock nothing."""
-    client, db = world
-    r = client.post("/api/compliance-records", json={
-        "client_id": "C1", "compliance_type": "GST", "period_start": "2026-06-01",
-        "period_end": "2026-06-30", "due_date": "2026-07-20", "status": "Filed"})
-
-    assert r.status_code == 422, r.text
-    assert db.rows("filings") == []
-
-
 # ── failure and repetition ───────────────────────────────────────────────────
 
 def test_a_failure_to_record_the_filing_leaves_the_obligation_open(world, monkeypatch):
@@ -440,7 +391,6 @@ def test_only_update_record_moves_an_obligation_to_filed():
     allowed = {
         # (file, enclosing function) → what it writes
         ("domain/compliance_record_service.py", "update_record"): "the one Filed path",
-        ("domain/compliance_record_service.py", "create_record"): "born open; Filed is refused",
         ("services/compliance_obligation_service.py", "assign"): "assignee columns only",
         ("services/compliance_obligation_service.py", "escalate"): "escalation tier columns only",
         ("services/compliance_obligation_service.py", "generate_for_engagement"): "born 'Not Started'",

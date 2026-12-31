@@ -115,53 +115,6 @@ class BankAccountUpdateIn(BaseModel):
         return value
 
 
-class StatementImportRow(BaseModel):
-    """One already-parsed bank-statement line. Parsing happens upstream (Phase B.1)."""
-    transaction_date: IsoDate
-    description: str = ""
-    debit_paise: int = 0
-    credit_paise: int = 0
-    balance_paise: int = 0
-    reference_no: Optional[str] = None
-
-    @model_validator(mode="after")
-    def validate_amounts(self) -> "StatementImportRow":
-        if self.debit_paise < 0 or self.credit_paise < 0:
-            raise ValueError("debit_paise and credit_paise must be non-negative.")
-        return self
-
-
-class StatementImportIn(BaseModel):
-    client_id: str
-    bank_name: str
-    account_number: Optional[str] = None
-    #: REQUIRED (BANK-22). A statement with no bank account is a statement
-    #: nothing downstream can place: `bank_posting_service._resolve_bank` has no
-    #: ledger to post its lines to, `bank_reconciliation_service` has no account
-    #: to reconcile, the bank register has no column to run a balance down, and
-    #: `bank_column_mapping_service.find_mapping` returns None without one, so
-    #: the CA re-maps the same layout every month. `bank_name` and
-    #: `account_number` are free text about a bank; this is the row that IS the
-    #: account. Ownership is checked in `banking_service._import_core`.
-    bank_account_id: str
-    rows: list[StatementImportRow]
-
-    @field_validator("rows")
-    @classmethod
-    def at_least_one_row(cls, v: list) -> list:
-        if not v:
-            raise ValueError("No transactions provided.")
-        return v
-
-    @field_validator("bank_account_id")
-    @classmethod
-    def bank_account_is_named(cls, v: str) -> str:
-        # A required `str` still accepts "". Same reason the field is required.
-        if not (v or "").strip():
-            raise ValueError("Choose the bank account this statement belongs to.")
-        return v.strip()
-
-
 class TransactionAccountIn(BaseModel):
     """Map a bank transaction to a GL (chart_of_accounts) account."""
     account_id: str
@@ -179,42 +132,6 @@ class PostTransactionIn(BaseModel):
     (chart_of_accounts) account; account_id is the counter-account."""
     account_id: str
     bank_account_id: str
-
-
-class PostBankTxnIn(BaseModel):
-    """Banking B.3 post / preview. The category (set in B.2) drives counter
-    resolution + settlement; accounts are supplied only where a GL account must be
-    chosen explicitly (Expense/Salary/Loan/Capital/Interest/Other) or for a
-    Transfer's destination. All optional — the service validates what each
-    category requires."""
-    bank_account_id: Optional[str] = None      # bank's GL account (else derived from the statement)
-    account_id: Optional[str] = None           # explicitly-selected counter GL account
-    to_bank_account_id: Optional[str] = None   # Transfer destination bank/cash account
-    # A bank charge's amount is tax-INCLUSIVE. Supplying a rate splits it into
-    # taxable value + input GST (CGST Act s.16); omitting it posts the gross, as
-    # before. 0 is a real answer ("this charge carries no GST"), so the default
-    # has to be None rather than 0.
-    gst_rate_bps: Optional[int] = None
-    # IGST Act s.12(12) — place of supply for banking services is the recipient's
-    # location. Stated by the CA (a rule can prefill it); never inferred.
-    is_interstate: bool = False
-    # POST-A-615 (migration 857). On money paid out with a rate: the clause of CGST Act s.17(5) that blocks the credit, so the line
-    # posts its whole amount to the ledger chosen and the return shows the tax in Table 4(A)(5) and takes it out in 4(B)(1). On an
-    # inter-State supply received with a rate: the place of supply and the recipient's class, so it reaches Table 3.2. Whether each
-    # fits the line is the posting service's to say in words, not a generic 422.
-    gst_credit_blocked_clause: Optional[str] = Field(default=None, max_length=8)
-    gst_place_of_supply: Optional[str] = Field(default=None, max_length=4)
-    gst_recipient_class: Optional[str] = Field(default=None, max_length=20)
-
-    @field_validator("gst_rate_bps")
-    @classmethod
-    def known_gst_rate(cls, v: Optional[int]) -> Optional[int]:
-        return _validate_gst_rate_bps(v)
-
-    @field_validator("gst_credit_blocked_clause", "gst_place_of_supply", "gst_recipient_class")
-    @classmethod
-    def blank_is_none(cls, v: Optional[str]) -> Optional[str]:
-        return (v or "").strip() or None
 
 
 class BankBatchIn(BaseModel):
@@ -371,11 +288,6 @@ class BankSplitsIn(BaseModel):
 class ReconcileMatchIn(BaseModel):
     bank_transaction_id: str
     journal_entry_id: str
-
-
-class CategorizeIn(BaseModel):
-    """Set a controlled category on a bank transaction (B.2.2)."""
-    category: str
 
 
 class MatchIn(BaseModel):
@@ -905,13 +817,11 @@ class EntriesPassReadyIn(BaseModel):
 class PassEntryIn(BaseModel):
     """Pass ONE line. The GST treatment is the ONLY thing this door takes from
     the caller — there are deliberately no account fields, because Pass applies
-    the DRAFT on the row. A coding the CA chooses themselves goes through
-    `PostBankTxnIn` on `POST /transactions/{id}/post`. Same GST vocabulary as
-    that model, which is what "same vocabulary as PostBankTxnIn" meant; an
-    earlier wording read as though a CA could code a line here."""
+    the DRAFT on the row. A coding the CA chooses themselves is saved on the
+    row first, which redrafts it."""
     gst_rate_bps: Optional[int] = None
     is_interstate: bool = False
-    # The s.17(5) clause and the Table 3.2 place and recipient, as on PostBankTxnIn (POST-A-615): the line's GST treatment, which is
+    # The s.17(5) clause and the Table 3.2 place and recipient, as the draft holds them (POST-A-615): the line's GST treatment, which is
     # what this door takes from the person passing one line.
     gst_credit_blocked_clause: Optional[str] = Field(default=None, max_length=8)
     gst_place_of_supply: Optional[str] = Field(default=None, max_length=4)

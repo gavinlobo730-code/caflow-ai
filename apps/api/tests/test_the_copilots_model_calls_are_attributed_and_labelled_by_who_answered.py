@@ -121,7 +121,5 @@ def test_every_public_model_method_of_the_copilot_service_is_attributed():
                 callers[fn.name] = any(
                     isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
                     and d.func.attr == "attributed" for d in fn.decorator_list)
-    assert set(callers) >= {"chat", "get_client_intelligence", "get_compliance_intelligence",
-                            "get_workflow_intelligence", "get_relationship_intelligence",
-                            "get_executive_dashboard"}
+    assert set(callers) == {"chat", "get_executive_dashboard"}
     assert all(callers.values()), [k for k, v in callers.items() if not v]

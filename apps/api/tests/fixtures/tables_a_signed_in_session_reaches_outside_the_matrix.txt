@@ -11,7 +11,6 @@
 # to the matrix, or no signed-in session reaches it any more) is deleted from here; and a `read` table that gains a write is moved
 # to `write` by hand, so a widened grant is a visible diff.
 account_budgets	read
-account_group_mappings	read
 account_period_balances	read
 advance_tax_payments	read
 ai_conversations	read
@@ -25,11 +24,8 @@ ais_reconciliations	read
 ais_records	read
 ais_uploads	read
 approval_requests	read
-assignment_rules	read
 audit_log	read
 auto_journal_suggestions	read
-automation_executions	read
-automation_rules	read
 billing_schedules	read
 bills_of_entry	read
 capital_gain_reinvestments	read
@@ -86,8 +82,6 @@ goods_receipt_lines	read
 goods_receipt_notes	read
 gst_challans	read
 gst_credit_ledger_openings	read
-gst_portal_snapshots	read
-gst_sync_jobs	read
 gstr2b_uploads	read
 gstr4_annual_b2b_rc_supplies	read
 gstr4_annual_b2b_supplies	read
@@ -107,7 +101,6 @@ invoice_settings	read
 invoice_templates	read
 it_deductions	read
 itc_reversal_register	read
-itr_filing_versions	read
 journal_narration_templates	read
 knowledge_article_versions	read
 late_interest_charges	read
@@ -144,7 +137,6 @@ recurring_purchase_bill_runs	read
 recurring_purchase_bill_template_lines	read
 recurring_purchase_bill_templates	read
 related_party_loans	read
-reminder_settings	read
 sales_debit_note_allocations	read
 sales_debit_note_lines	read
 sales_order_lines	read

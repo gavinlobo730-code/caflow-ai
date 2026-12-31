@@ -56,9 +56,8 @@ def _sync_opening_balances(db, firm_id: str, client_id: str, actor_id) -> bool:
         _logger.error("bank opening-balance sync failed: %s", e)
         return False
 from models.banking import (
-    BankAccountIn, BankAccountUpdateIn, StatementImportIn,
-    TransactionAccountIn, PostBankTxnIn, MatchingRuleIn, MatchingRuleUpdateIn,
-    CategorizeIn, MatchIn, BankMatchMultiIn, BankCostCentreIn, BankMemoIn, BankSplitsIn, BankPayeeIn,
+    BankAccountIn, BankAccountUpdateIn, TransactionAccountIn, MatchingRuleIn, MatchingRuleUpdateIn,
+    MatchIn, BankMatchMultiIn, BankCostCentreIn, BankMemoIn, BankSplitsIn, BankPayeeIn,
     ForeignBankEntryIn, ReturnedChequeIn,
     BankTransferPairIn, BankBatchIn, BankAttachmentIn, BankAttachmentRemoveIn,
     ReconciliationCreateIn, ReconciliationUpdateIn, ReconciliationAdjustmentIn,
@@ -878,38 +877,6 @@ def delete_bank_account(
     return api_response(True, {"deleted": True, "ledger_account_removed": ledger_removed})
 
 
-@router.get("/accounts/{account_id}/balance")
-def bank_account_balance(
-    account_id: str,
-    client_id: str = Query(...),
-    current_user: dict = Depends(rbac("banking", "read")),
-):
-    """Current balance of one bank account (Multi-Currency Phase 5). Always returns the
-    authoritative base (INR) balance; for a foreign-currency account it also returns the
-    foreign balance, both DERIVED from posted journal lines (no stored balance)."""
-    assert_client_access(current_user, client_id)
-    db = _db()
-    if not db:
-        return api_response(True, {"account_id": account_id, "currency": "INR",
-                                   "base_balance_paise": 0, "foreign_balance_minor": None})
-    firm_id = current_user["firm_id"]
-    acct = (privileged_for(db).table("bank_accounts").select("id, currency, coa_account_id, bank_name, account_no")
-            .eq("id", account_id).eq("firm_id", firm_id).eq("client_id", client_id)
-            .limit(1).execute().data or [None])[0]
-    if not acct:
-        raise HTTPException(status_code=404, detail="Bank account not found for this client.")
-    cur = (acct.get("currency") or "INR").upper()
-    base = foreign = 0
-    if acct.get("coa_account_id"):
-        from services.fx_reporting_service import _account_foreign_and_base
-        foreign, base = _account_foreign_and_base(db, firm_id, client_id, acct["coa_account_id"], cur)
-    return api_response(True, {
-        "account_id": account_id, "bank_name": acct.get("bank_name"), "account_no": acct.get("account_no"),
-        "currency": cur, "base_currency": "INR", "base_balance_paise": base,
-        "foreign_balance_minor": (foreign if cur != "INR" else None),
-    })
-
-
 # ─── Statements ───────────────────────────────────────────────────────────────
 
 # Image formats a photographed statement arrives as. A scan is usually a PDF;
@@ -1075,25 +1042,6 @@ def _stated_balance(says) -> dict:
     return {"stated_balance": {"balance_paise": says.stated_balance_paise, "on": says.stated_balance_on}}
 
 
-@router.post("/statements/import")
-def import_statement(
-    data: StatementImportIn,
-    current_user: dict = Depends(rbac("banking", "write")),
-):
-    """Store an already-parsed statement and its lines. (File parsing is Phase B.1.)"""
-    assert_client_access(current_user, data.client_id)
-    db = _db()
-    if not db:
-        return api_response(True, {"statement_id": "mock-id", "imported": len(data.rows)})
-    result = banking_service.import_statement(
-        db, current_user["firm_id"], data.client_id, data.bank_name,
-        data.account_number, [r.model_dump() for r in data.rows],
-        bank_account_id=data.bank_account_id,
-        actor_id=current_user.get("auth_user_id"),
-    )
-    return api_response(True, result)
-
-
 def _layout_for(db, firm_id: str, bank_account_id: str, column_mapping: Optional[str], filename: str, content: bytes,
                 pdf_password: Optional[str]) -> tuple[Optional[dict], str]:
     """(the column layout to read this file by, where it came from). A mapping the CA supplied for THIS upload wins; otherwise one saved
@@ -1125,7 +1073,7 @@ def upload_statement(
     client_id: str = Form(...),
     bank_name: str = Form("Bank"),
     account_number: Optional[str] = Form(None),
-    # REQUIRED (BANK-22) — see models.banking.StatementImportIn for why an
+    # REQUIRED (BANK-22) — see tests/test_a_statement_belongs_to_a_bank_account.py for why an
     # unlinked statement is a statement nothing downstream can place.
     bank_account_id: str = Form(...),
     column_mapping: Optional[str] = Form(None),
@@ -1811,20 +1759,6 @@ def bank_register(
     ))
 
 
-# ─── Matching & Categorization (B.2) ──────────────────────────────────────────
-@router.get("/transactions/{txn_id}/suggestions")
-def transaction_suggestions(
-    txn_id: str,
-    current_user: dict = Depends(rbac("banking", "read")),
-):
-    """Ranked match suggestions with confidence (B.2.1). Suggestions only — no posting."""
-    db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "suggestions": []})
-    _assert_txn_scope(db, current_user, txn_id)
-    return api_response(True, bank_matching_service.suggestions(db, current_user["firm_id"], txn_id))
-
-
 @router.get("/transactions/{txn_id}/candidate-search")
 def transaction_candidate_search(
     txn_id: str,
@@ -1857,21 +1791,6 @@ def transaction_candidate_search(
         q=q, date_from=date_from, date_to=date_to,
         min_amount_paise=min_amount_paise, max_amount_paise=max_amount_paise,
         entity_type=entity_type, party_id=party_id, limit=limit, offset=offset))
-
-
-@router.post("/transactions/{txn_id}/categorize")
-def categorize_transaction(
-    txn_id: str,
-    data: CategorizeIn,
-    current_user: dict = Depends(rbac("banking", "write")),
-):
-    """Set a controlled category (B.2.2). No free-form categories."""
-    db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "category": data.category})
-    _assert_txn_scope(db, current_user, txn_id)
-    return api_response(True, bank_matching_service.categorize(
-        db, current_user["firm_id"], txn_id, data.category))
 
 
 @router.post("/transactions/{txn_id}/match")
@@ -2341,23 +2260,6 @@ def replace_transaction_splits(
     ))
 
 
-@router.post("/transactions/{txn_id}/posting-preview")
-def posting_preview(
-    txn_id: str,
-    data: PostBankTxnIn,
-    current_user: dict = Depends(rbac("banking", "read")),
-):
-    """Proposed balanced journal + settlement effect — NO writes (review drawer)."""
-    db = _db()
-    if not db:
-        return api_response(True, {"transaction_id": txn_id, "lines": []})
-    _assert_txn_scope(db, current_user, txn_id)
-    return api_response(True, bank_posting_service.preview(
-        db, current_user["firm_id"], txn_id, bank_account_id=data.bank_account_id,
-        account_id=data.account_id, to_bank_account_id=data.to_bank_account_id,
-        gst_rate_bps=data.gst_rate_bps, is_interstate=data.is_interstate, gst_facts=_gst_facts(data)))
-
-
 @router.get("/gst-facts")
 def gst_facts_vocabulary(current_user: dict = Depends(rbac("banking", "read"))):
     """What the posting drawer offers for a bank line that carries GST (POST-A-615): the clauses of CGST Act s.17(5), each in the
@@ -2374,40 +2276,6 @@ def _gst_facts(data) -> dict:
     fit the line."""
     return {"blocked_clause": data.gst_credit_blocked_clause, "place_of_supply": data.gst_place_of_supply,
             "recipient_class": data.gst_recipient_class}
-
-
-@router.post("/transactions/{txn_id}/post")
-def post_transaction(
-    txn_id: str,
-    data: PostBankTxnIn,
-    current_user: dict = Depends(rbac("banking", "write")),
-):
-    """
-    Explicitly post a bank transaction to the ledger (B.3.2): category → balanced
-    journal (shared engine) → settlement. Idempotent (one journal per transaction).
-    Human-initiated only; refuses a locked financial year.
-
-    Supplying gst_rate_bps splits a tax-INCLUSIVE bank charge into its taxable
-    value and input GST (CGST Act s.16). The rate and the inter-state flag come
-    from this request — a matching rule may prefill them in the drawer, but the
-    person clicking Post is the one asserting them.
-    CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
-    """
-    db = _db()
-    if not db:
-        return api_response(True, {"id": txn_id, "match_status": "posted", "posted_journal_id": "mock-je"})
-    _assert_txn_scope(db, current_user, txn_id)
-    return api_response(True, bank_posting_service.post(
-        db, current_user["firm_id"], txn_id,
-        bank_account_id=data.bank_account_id, account_id=data.account_id,
-        to_bank_account_id=data.to_bank_account_id,
-        # journal_entries.created_by FKs to public.users.id, not the Supabase
-        # auth id — passing auth_user_id here made every bank post fail with
-        # journal_entries_created_by_fkey. The auth id goes to audit_log only.
-        actor_id=current_user.get("id"),
-        actor_auth_id=current_user.get("auth_user_id"),
-        gst_rate_bps=data.gst_rate_bps, is_interstate=data.is_interstate, gst_facts=_gst_facts(data),
-    ))
 
 
 # ─── Bank entries (migration 322, docs/architecture/09-bank-entries.md) ──────

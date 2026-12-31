@@ -10,7 +10,6 @@ from core.authz import (
 from core.list_window import probe, split
 from core.permissions import rbac
 from models.common import api_response
-from models.fy import FYLabel
 
 router = APIRouter(prefix="/api/memory", tags=["AI Memory Phase 13"])
 
@@ -78,30 +77,6 @@ def _assert_firmwide(current_user: dict, what: str, instead: str) -> None:
 
 # ── Client Profiles ──────────────────────────────────────────────────────────
 
-@router.get("/clients/{client_id}/profile")
-def get_client_profile(
-    client_id: str,
-    current_user: dict = Depends(rbac("copilot", "read")),
-):
-    """Get current semantic memory profile for a client."""
-    assert_client_access(current_user, client_id)
-    firm_id = current_user["firm_id"]
-    profile = _get_repo().get_current_profile(firm_id, client_id)
-    return api_response(True, data={"profile": profile})
-
-
-@router.post("/clients/{client_id}/profile/compute")
-def compute_client_profile(
-    client_id: str,
-    current_user: dict = Depends(rbac("copilot", "write")),
-):
-    """Trigger immediate profile recomputation for a client."""
-    assert_client_access(current_user, client_id)
-    firm_id = current_user["firm_id"]
-    profile = _get_pipeline().compute_client_profile(firm_id, client_id)
-    return api_response(True, data={"profile": profile})
-
-
 #: The most profiles or anomalies one read may ask for. Served to the screen as `max_limit`.
 MEMORY_LIST_MAX = 100
 
@@ -125,16 +100,6 @@ def list_profiles(
 
 
 # ── Firm Profile ─────────────────────────────────────────────────────────────
-
-@router.post("/firm/profile/compute")
-def compute_firm_profile(current_user: dict = Depends(rbac("copilot", "write"))):
-    """Recompute firm-level intelligence."""
-    _assert_firmwide(current_user, "Recomputing the firm profile",
-                     "POST /api/memory/clients/{client_id}/profile/compute")
-    firm_id = current_user["firm_id"]
-    profile = _get_pipeline().compute_firm_profile(firm_id)
-    return api_response(True, data={"profile": profile})
-
 
 # ── Memory Triggers ───────────────────────────────────────────────────────────
 
@@ -187,32 +152,6 @@ def dismiss_trigger(
 
 # ── Client-specific trigger detection ────────────────────────────────────────
 
-@router.post("/clients/{client_id}/detect")
-def detect_client_triggers(
-    client_id: str,
-    current_user: dict = Depends(rbac("copilot", "write")),
-):
-    """Run all trigger detectors for a specific client immediately."""
-    assert_client_access(current_user, client_id)
-    firm_id = current_user["firm_id"]
-    pipeline = _get_pipeline()
-    # No `cash_flow_warnings` key. The detector that filled it was deleted — it
-    # read a "cash flow risk month" derived from how many TASKS the practice had
-    # created in that month; `domain/memory_pipeline.py` carries the whole note
-    # where it stood. Serving the key as a permanent empty list would have said
-    # "we looked and found nothing", which is a different and worse claim.
-    results = {
-        "repeat_issues": pipeline.detect_repeat_issues(firm_id, client_id),
-        "deadline_risks": pipeline.detect_deadline_at_risk(firm_id, client_id),
-        "anomalies": pipeline.detect_pattern_anomalies(firm_id, client_id),
-    }
-    ye = pipeline.detect_year_end_readiness(firm_id, client_id)
-    if ye:
-        results["year_end_report"] = ye
-    total = sum(len(v) if isinstance(v, list) else 1 for v in results.values() if v)
-    return api_response(True, data={"detections": results, "total_triggered": total})
-
-
 # ── Anomalies ─────────────────────────────────────────────────────────────────
 
 @router.get("/anomalies")
@@ -250,28 +189,6 @@ def update_anomaly_status(
 
 
 # ── Year-End Reports ──────────────────────────────────────────────────────────
-
-@router.get("/year-end-reports")
-def list_year_end_reports(
-    limit: int = Query(20, ge=1, le=50),
-    current_user: dict = Depends(rbac("copilot", "read")),
-):
-    firm_id = current_user["firm_id"]
-    reports = filter_by_client(current_user, _get_repo().list_year_end_reports(firm_id, limit=limit))
-    return api_response(True, data={"reports": reports, "count": len(reports)})
-
-
-@router.get("/year-end-reports/{client_id}/{financial_year}")
-def get_year_end_report(
-    client_id: str,
-    financial_year: FYLabel,
-    current_user: dict = Depends(rbac("copilot", "read")),
-):
-    assert_client_access(current_user, client_id)
-    firm_id = current_user["firm_id"]
-    report = _get_repo().get_year_end_report(firm_id, client_id, financial_year)
-    return api_response(True, data={"report": report})
-
 
 # ── Full pipeline run ─────────────────────────────────────────────────────────
 

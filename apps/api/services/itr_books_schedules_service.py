@@ -42,9 +42,7 @@ def _ledger_lines(db: Any, firm_id: str, client_id: str, categories: list[str]) 
 
     The ledger is the one the journals debit (`ledger_pattern` and `_find_account`, so a category is read from the account the posting
     used and not from a second guess), and its line is the one the year-end statements derive for it, the CA's own Schedule III mapping
-    on the account included. A stored `account_group_mappings` row, which the statements let override the derived line, is NOT read (no
-    screen writes one and production holds none); an account such a row moved is on a different line there than here, so its category's
-    net block fails the tie and the split is withheld, never placed.
+    on the account included.
     """
     from services.phase2_journal_service import phase2_journal_service
 

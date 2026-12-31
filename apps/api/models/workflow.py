@@ -229,14 +229,6 @@ class ApprovalOut(BaseModel):
 
 # ── Schedule models ───────────────────────────────────────────────────────────
 
-class WorkflowScheduleIn(BaseModel):
-    template_id: str
-    name: str
-    cron_expression: str
-    timezone: str = "Asia/Kolkata"
-    is_active: bool = True
-
-
 class WorkflowScheduleOut(BaseModel):
     id: str
     firm_id: str

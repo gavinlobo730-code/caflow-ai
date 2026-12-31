@@ -42,7 +42,6 @@ NOT_A_MEMBERS_READ = {
 
 #: The payroll router's reads that carry no person's data, with why. Every other read route of that router records.
 PAYROLL_READS_WITH_NO_PERSON = {
-    "employee_import_template": "a blank CSV template",
     "list_salary_structures": "salary structure templates, no employee",
     "profits_in_lieu_kinds": "the kinds of sum paid in lieu of salary and their limits, no employee",
     "list_runs": "the runs of a client with their totals and headcount, no employee",

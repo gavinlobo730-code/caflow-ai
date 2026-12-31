@@ -136,11 +136,14 @@ function TemplateEditor({
   templateType,
   initial,
   onSave,
+  onForget,
   allowedFields,
 }: {
   templateType: TemplateType;
   initial: Omit<EmailTemplate, "id"> | null;
   onSave: (data: Omit<EmailTemplate, "id">) => Promise<void>;
+  /** Forgets the practice's saved wording, so the mail goes back to the product's own. Absent where nothing is saved. */
+  onForget?: () => Promise<void>;
   /** The merge fields this kind of mail can fill, as the server measured them. Absent for a kind
    *  with no live mail, where every field is offered and the save says it is not applied yet. */
   allowedFields?: string[];
@@ -226,7 +229,18 @@ function TemplateEditor({
         )}
       </div>
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end gap-3 pt-2">
+        {onForget && (
+          <button type="button" disabled={saving} className="text-sm text-ps-label underline disabled:opacity-50"
+            onClick={async () => {
+              if (saving) return;
+              setSaving(true);
+              setError("");
+              try { await onForget(); } catch (e) { setError(e instanceof Error ? e.message : "The saved wording was not removed."); } finally { setSaving(false); }
+            }}>
+            Stop using this wording
+          </button>
+        )}
         <button
           onClick={handleSave}
           disabled={saving}
@@ -298,6 +312,13 @@ export default function EmailTemplatesPage() {
   async function handleSave(data: Omit<EmailTemplate, "id">) {
     await api.emailTemplates.upsert(data);
     showToast("Email template saved", "success");
+    await load();
+  }
+
+  async function handleForget(id: string) {
+    const res = await api.emailTemplates.delete(id) as ApiResp<unknown>;
+    if (!res?.success) throw new Error(res?.error || "The saved wording was not removed.");
+    showToast("This email goes back to its standard wording", "success");
     await load();
   }
 
@@ -375,10 +396,11 @@ export default function EmailTemplatesPage() {
             ) : (
               <ChangePart resource="branding" action="write">
                 <TemplateEditor
-                  key={activeTab}
+                  key={`${activeTab}-${templates[activeTab]?.id ?? "standard"}`}
                   templateType={activeTab}
                   initial={templates[activeTab]}
                   onSave={handleSave}
+                  onForget={templates[activeTab]?.id ? () => handleForget(templates[activeTab]!.id!) : undefined}
                   allowedFields={fieldsByKind[activeTab]}
                 />
               </ChangePart>

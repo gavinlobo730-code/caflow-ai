@@ -16,7 +16,7 @@ Covers:
      routers/ai_copilot.py's `_build_firm_context`, must be scoped to the
      caller's own firm rather than defaulting to a platform-wide query.
 """
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -25,18 +25,7 @@ from core.auth import get_current_user
 from tests._route_answer import from_response
 
 FIRM_A = "firm-aaa"
-FIRM_B = "firm-bbb"
-
-# _build_firm_context also takes the caller (M2 client-assignment scope — it
-# narrows the NAMED client list that goes into the Groq prompt). These are
-# firm-ISOLATION tests, so a Partner (the sole firm-wide role) keeps them
-# testing exactly what they tested before: the firm_id threading, unchanged.
-USER_A = {"id": "ua", "firm_id": FIRM_A, "auth_user_id": "ua", "role": "Partner"}
-USER_B = {"id": "ub", "firm_id": FIRM_B, "auth_user_id": "ub", "role": "Partner"}
 PARTNER_A = {"id": "u-a", "auth_user_id": "u-a", "firm_id": FIRM_A, "role": "Partner", "email": "a@f"}
-PARTNER_B = {"id": "u-b", "auth_user_id": "u-b", "firm_id": FIRM_B, "role": "Partner", "email": "b@f"}
-
-
 def _text_pdf() -> bytes:
     """A real PDF WITH a text layer — what a digitally generated invoice is.
 
@@ -392,217 +381,7 @@ class TestCreateTaskForNoticeSchema:
 
 # ─── 3b. Cross-firm tenancy ──────────────────────────────────────────────────
 
-class TestDashboardSummaryOverdueTasksFirmScoped:
-    """domain/task_service.py get_dashboard_summary: overdue_tasks must only
-    count the caller's own firm. Fixed in R3.5c: task_repo.find_overdue()
-    now takes a firm_id parameter and pushes the scope to the query
-    (repositories/task_repository.py) instead of scanning every firm's
-    tasks and post-filtering in Python — same fix applied to
-    domain/ai_copilot_service.py's call sites (R3.5a)."""
-
-    def test_overdue_tasks_scoped_to_firm(self):
-        from domain.task_service import task_domain_service
-        overdue_mixed = [
-            {"id": "t1", "firm_id": FIRM_A, "client_id": "c1", "status": "open", "due_date": "2020-01-01"},
-            {"id": "t2", "firm_id": FIRM_B, "client_id": "c2", "status": "open", "due_date": "2020-01-01"},
-            {"id": "t3", "firm_id": FIRM_B, "client_id": "c3", "status": "open", "due_date": "2020-01-01"},
-        ]
-
-        def fake_find_overdue(firm_id=None):
-            return [t for t in overdue_mixed if not firm_id or t["firm_id"] == firm_id]
-
-        with patch("domain.task_service.client_repo") as mock_clients, \
-             patch("domain.task_service.task_repo") as mock_tasks, \
-             patch("domain.compliance_record_service.compliance_record_service") as mock_records:
-            mock_clients.find_all.return_value = []
-            mock_tasks.find_all.return_value = []
-            mock_tasks.find_overdue.side_effect = fake_find_overdue
-            mock_records.list_records.return_value = []
-
-            result_a = task_domain_service.get_dashboard_summary(firm_id=FIRM_A)
-            result_b = task_domain_service.get_dashboard_summary(firm_id=FIRM_B)
-
-        assert result_a["overdue_tasks"] == 1   # only t1 belongs to FIRM_A
-        assert result_b["overdue_tasks"] == 2   # t2 + t3 belong to FIRM_B
-        # The scoping is now pushed at the call site, not post-filtered —
-        # confirm get_dashboard_summary actually passes firm_id through.
-        mock_tasks.find_overdue.assert_any_call(firm_id=FIRM_A)
-        mock_tasks.find_overdue.assert_any_call(firm_id=FIRM_B)
-
-
-class TestAiCopilotFirmContextScoping:
-    """routers/ai_copilot.py `_build_firm_context` previously called
-    get_dashboard_summary()/get_firm_summary()/get_risk_dashboard_stats()
-    with no firm_id at all (defaulting to firm-wide/None), leaking every
-    firm's counts into the Groq system prompt. Every call must now receive
-    the caller's firm_id."""
-
-    def test_build_firm_context_passes_firm_id_to_every_service(self, monkeypatch):
-        import routers.ai_copilot as mod
-        import domain.task_service as task_mod
-        import domain.compliance_record_service as comp_mod
-        import domain.risk_engine as risk_mod
-        import repositories.client_repository as client_mod
-
-        captured = {}
-
-        class FakeTaskDomainService:
-            def get_dashboard_summary(self, firm_id=None, allowed_client_ids=None):
-                captured["dashboard_firm_id"] = firm_id
-                return {"active_clients": 1, "overdue_tasks": 0}
-
-        class FakeComplianceService:
-            def get_firm_summary(self, firm_id=None, allowed_client_ids=None):
-                captured["compliance_firm_id"] = firm_id
-                return {"overdue": 0, "ready_to_file": 0}
-
-        class FakeClientRepo:
-            def find_all(self, firm_id=None):
-                captured["clients_firm_id"] = firm_id
-                return []
-
-        def fake_risk_stats(firm_id=None, allowed_client_ids=None):
-            captured["risk_firm_id"] = firm_id
-            return {"critical": 0, "high": 0, "medium": 0, "total_open": 0}
-
-        monkeypatch.setattr(task_mod, "TaskDomainService", FakeTaskDomainService)
-        monkeypatch.setattr(comp_mod, "compliance_record_service", FakeComplianceService())
-        monkeypatch.setattr(risk_mod, "get_risk_dashboard_stats", fake_risk_stats)
-        monkeypatch.setattr(client_mod, "client_repo", FakeClientRepo())
-
-        mod._build_firm_context(FIRM_A, USER_A)
-
-        assert captured["dashboard_firm_id"] == FIRM_A
-        assert captured["compliance_firm_id"] == FIRM_A
-        assert captured["risk_firm_id"] == FIRM_A
-        assert captured["clients_firm_id"] == FIRM_A
-
-    def test_build_firm_context_isolates_two_firms(self, monkeypatch):
-        """A cross-firm sanity check: firm B's context must not reflect
-        firm A's data even when both firms have rows in the same store."""
-        import routers.ai_copilot as mod
-        import domain.task_service as task_mod
-        import domain.compliance_record_service as comp_mod
-        import domain.risk_engine as risk_mod
-        import repositories.client_repository as client_mod
-
-        ALL_CLIENTS = [
-            {"id": "c1", "client_name": "Firm A Client", "firm_id": FIRM_A},
-            {"id": "c2", "client_name": "Firm B Client", "firm_id": FIRM_B},
-        ]
-
-        class FakeTaskDomainService:
-            def get_dashboard_summary(self, firm_id=None, allowed_client_ids=None):
-                return {"active_clients": len([c for c in ALL_CLIENTS if c["firm_id"] == firm_id])}
-
-        class FakeComplianceService:
-            def get_firm_summary(self, firm_id=None, allowed_client_ids=None):
-                return {}
-
-        class FakeClientRepo:
-            def find_all(self, firm_id=None):
-                return [c for c in ALL_CLIENTS if c["firm_id"] == firm_id]
-
-        def fake_risk_stats(firm_id=None, allowed_client_ids=None):
-            return {}
-
-        monkeypatch.setattr(task_mod, "TaskDomainService", FakeTaskDomainService)
-        monkeypatch.setattr(comp_mod, "compliance_record_service", FakeComplianceService())
-        monkeypatch.setattr(risk_mod, "get_risk_dashboard_stats", fake_risk_stats)
-        monkeypatch.setattr(client_mod, "client_repo", FakeClientRepo())
-
-        ctx_a = mod._build_firm_context(FIRM_A, USER_A)
-        ctx_b = mod._build_firm_context(FIRM_B, USER_B)
-
-        assert "Clients: 1" in [ln.strip() for ln in ctx_a.splitlines()]
-        assert "Firm A Client" not in ctx_a
-        assert "Firm B Client" not in ctx_a
-        # Cross-firm isolation is still the point, but it is now observable as
-        # a COUNT rather than a name: no client identifier reaches the Groq
-        # prompt for any caller (see test_copilot_no_client_data.py). Firm B has
-        # exactly one client in ALL_CLIENTS, so a leak of firm A's row would
-        # show up as "Clients: 2".
-        assert "Clients: 1" in [ln.strip() for ln in ctx_b.splitlines()]
-        assert "Firm A Client" not in ctx_b
-        assert "Firm B Client" not in ctx_b
-
-
 # ─── 4. GET /api/ai-copilot/firm-context: sibling handler, same tenancy fix ──
-
-class TestAiCopilotGetFirmContextScoping:
-    """routers/ai_copilot.py `get_firm_context()` (GET /firm-context) is a
-    separate handler from `_build_firm_context()` (used by POST /chat) and
-    had its own, un-scoped `TaskDomainService().get_dashboard_summary()` call
-    (no firm_id) even after `_build_firm_context` was fixed — leaking
-    platform-wide active_clients/tasks counts into a response nominally
-    scoped to the caller's own firm. `get_firm_summary`/`get_risk_dashboard_stats`/
-    `client_repo.find_all` in the same handler were already correctly scoped."""
-
-    def test_get_firm_context_passes_firm_id_to_dashboard_summary(self, monkeypatch):
-        import routers.ai_copilot as mod
-        import domain.task_service as task_mod
-
-        captured = {}
-
-        class FakeTaskDomainService:
-            def get_dashboard_summary(self, firm_id=None, allowed_client_ids=None):
-                captured["dashboard_firm_id"] = firm_id
-                return {"active_clients": 0, "overdue_tasks": 0}
-
-        monkeypatch.setattr(task_mod, "TaskDomainService", FakeTaskDomainService)
-
-        mod.get_firm_context(current_user=PARTNER_A)
-
-        assert captured["dashboard_firm_id"] == FIRM_A
-
-    def test_get_firm_context_isolates_two_firms(self, monkeypatch):
-        """Firm A (1 client) must not see Firm B's aggregate counts (2 clients)
-        in active_clients / tasks.overdue, even though both firms share the
-        same underlying (unscoped-by-default) task service."""
-        import routers.ai_copilot as mod
-        import domain.task_service as task_mod
-        import domain.compliance_record_service as comp_mod
-        import domain.risk_engine as risk_mod
-        import repositories.client_repository as client_mod
-
-        ALL_CLIENTS = [
-            {"id": "c1", "client_name": "Firm A Client 1", "firm_id": FIRM_A, "status": "active"},
-            {"id": "c2", "client_name": "Firm B Client 1", "firm_id": FIRM_B, "status": "active"},
-            {"id": "c3", "client_name": "Firm B Client 2", "firm_id": FIRM_B, "status": "active"},
-        ]
-        ALL_TASKS_OVERDUE = {FIRM_A: 1, FIRM_B: 5}
-
-        class FakeTaskDomainService:
-            def get_dashboard_summary(self, firm_id=None, allowed_client_ids=None):
-                return {
-                    "active_clients": len([c for c in ALL_CLIENTS if c["firm_id"] == firm_id]),
-                    "overdue_tasks": ALL_TASKS_OVERDUE.get(firm_id, 0),
-                }
-
-        class FakeComplianceService:
-            def get_firm_summary(self, firm_id=None, allowed_client_ids=None):
-                return {}
-
-        class FakeClientRepo:
-            def find_all(self, firm_id=None):
-                return [c for c in ALL_CLIENTS if c["firm_id"] == firm_id]
-
-        def fake_risk_stats(firm_id=None, allowed_client_ids=None):
-            return {}
-
-        monkeypatch.setattr(task_mod, "TaskDomainService", FakeTaskDomainService)
-        monkeypatch.setattr(comp_mod, "compliance_record_service", FakeComplianceService())
-        monkeypatch.setattr(risk_mod, "get_risk_dashboard_stats", fake_risk_stats)
-        monkeypatch.setattr(client_mod, "client_repo", FakeClientRepo())
-
-        resp_a = mod.get_firm_context(current_user=PARTNER_A)
-        resp_b = mod.get_firm_context(current_user=PARTNER_B)
-
-        assert resp_a["data"]["active_clients"] == 1
-        assert resp_a["data"]["tasks"]["overdue"] == 1
-        assert resp_b["data"]["active_clients"] == 2
-        assert resp_b["data"]["tasks"]["overdue"] == 5
-
 
 # ─── 5. Legacy unversioned document-intelligence generation retired ─────────
 
@@ -625,33 +404,3 @@ class TestLegacyDocumentIntelligenceRouterRetired:
 
 
 # ─── 6. risk_engine.get_risk_dashboard_stats: "resolved" count firm-scoped ──
-
-class TestRiskDashboardStatsResolvedCountFirmScoped:
-    """get_risk_dashboard_stats() feeds routers/ai_copilot.py's firm context
-    (the same tenancy surface fixed elsewhere in R2.8). The "resolved" count
-    previously scanned the raw global MOCK_RISKS list with no firm_id filter
-    at all, while every other count in this dict went through the firm-scoped
-    get_all_risks(). It must now use get_all_risks(firm_id=..., status="resolved")
-    like the "open" count already does."""
-
-    def test_resolved_count_requested_with_caller_firm_id(self, monkeypatch):
-        import domain.risk_engine as mod
-
-        calls = []
-
-        def fake_get_all_risks(firm_id=None, client_id=None, severity=None, status="open"):
-            calls.append({"firm_id": firm_id, "status": status})
-            if status == "resolved":
-                return [{"id": "r1", "severity": "low", "resolution_status": "resolved"}]
-            return []
-
-        monkeypatch.setattr(mod, "get_all_risks", fake_get_all_risks)
-
-        stats = mod.get_risk_dashboard_stats(firm_id=FIRM_A)
-
-        assert stats["resolved"] == 1
-        statuses_by_firm = {(c["firm_id"], c["status"]) for c in calls}
-        assert (FIRM_A, "open") in statuses_by_firm
-        assert (FIRM_A, "resolved") in statuses_by_firm
-        # No call is ever made with firm_id=None (the platform-wide leak).
-        assert all(c["firm_id"] == FIRM_A for c in calls)

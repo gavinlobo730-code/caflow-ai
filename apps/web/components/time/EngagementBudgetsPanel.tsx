@@ -1,5 +1,6 @@
 "use client";
 
+import { todayIstISO } from "@/lib/dates/format";
 import { useCallback, useEffect, useState } from "react";
 import { api, type EngagementBudget } from "@/lib/api";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
@@ -23,6 +24,8 @@ function pct(bps: number | null): string {
 }
 
 type Typed = { hours: string; fee: string; alert: string };
+
+const ENDED = ["Completed", "Closed", "Inactive"];
 
 /** Each engagement's hour and fee budget and what of it is used (POST-B-325). The used figures, the shares, whether the alert level
  *  is reached and the sentence are the server's, worked out from the time entries on each read; the boxes set the budget. */
@@ -79,6 +82,22 @@ export function EngagementBudgetsPanel({ clients, canEdit }: { clients: Client[]
     }
   }
 
+  /** Says the work has ended, or has started again (POST-A-162). An engagement that has ended adds no more dates to the client's calendar. */
+  async function setEnded(b: EngagementBudget, ended: boolean) {
+    if (saving) return;
+    setSaving(b.engagement_id);
+    setRowError((r) => ({ ...r, [b.engagement_id]: "" }));
+    try {
+      const res = await api.engagements.update(b.engagement_id, ended ? { status: "Completed", end_date: todayIstISO() } : { status: "Active" });
+      if (!res.success) { setRowError((r) => ({ ...r, [b.engagement_id]: res.error || "That was not saved." })); return; }
+      await load();
+    } catch (e) {
+      setRowError((r) => ({ ...r, [b.engagement_id]: e instanceof Error ? e.message : "That was not saved." }));
+    } finally {
+      setSaving(null);
+    }
+  }
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -126,6 +145,10 @@ export function EngagementBudgetsPanel({ clients, canEdit }: { clients: Client[]
                   <Button variant="plain" size="none" disabled={saving === b.engagement_id} onClick={() => save(b)}
                     className="rounded-lg border border-brand-light bg-white px-3 py-1.5 font-medium text-brand hover:bg-brand-surface disabled:opacity-50">
                     {saving === b.engagement_id ? "Saving…" : "Save"}
+                  </Button>
+                  <Button variant="plain" size="none" disabled={saving !== null} onClick={() => setEnded(b, !ENDED.includes(b.status ?? ""))}
+                    className="px-1 py-1.5 text-ps-label underline disabled:opacity-50">
+                    {ENDED.includes(b.status ?? "") ? "The work has started again" : "The work has ended"}
                   </Button>
                 </div>
               )}

@@ -16,6 +16,7 @@ import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
 import { Field, Input } from "@/components/ui/field";
 import { NewProposalDialog } from "@/components/pipeline/NewProposalDialog";
+import { ProposalAnswerDialog } from "@/components/pipeline/ProposalAnswerDialog";
 import { feeWords } from "@/lib/practice/proposalOffer";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
@@ -48,6 +49,7 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
   const [creating, setCreating] = useState(false);
   const [shownLink, setShownLink] = useState<{ id: string; link: string | null; note: string } | null>(null);
   const [linking, setLinking] = useState<Proposal | null>(null);
+  const [answering, setAnswering] = useState<Proposal | null>(null);
   const [mailTo, setMailTo] = useState("");
   const { flight } = useSingleFlight();
 
@@ -149,6 +151,7 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
               {can("engagement", "write") && p.status === "Accepted" && !p.letter && (
                 <Button size="sm" variant="outline" className="gap-1" flight={flight} onClick={() => writeLetter(p)}><FileText size={12} /> Draft the letter</Button>
               )}
+              {mayWrite && p.status === "Sent" && <Button size="sm" variant="outline" onClick={() => setAnswering(p)}>Record their answer</Button>}
               {mayWrite && (p.status === "Draft" || p.status === "Sent") && (
                 <Button size="sm" variant="outline" className="gap-1" onClick={() => { setMailTo(p.link_emailed_to ?? ""); setLinking(p); }}>
                   <Link2 size={12} /> {p.status === "Draft" ? "Make the link" : "Make a new link"}
@@ -170,6 +173,7 @@ export function ProposalsPanel({ leads }: { leads: { id: string; label: string }
           </div>
         </Modal>
       )}
+      {answering && <ProposalAnswerDialog proposal={answering} onClose={() => setAnswering(null)} onSaved={() => { setAnswering(null); load(); }} />}
       {creating && <NewProposalDialog leads={leads} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); load(); }} />}
     </section>
   );

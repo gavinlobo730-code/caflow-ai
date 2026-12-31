@@ -39,6 +39,7 @@ import { DraftChallanEditor } from "@/components/sales/DraftChallanEditor";
 import { ChallanEwayBill } from "@/components/sales/ChallanEwayBill";
 import { PaperPdfButton } from "@/components/documents/PaperPdfButton";
 import { QuotationPanel } from "@/components/sales/QuotationPanel";
+import { SalesOrderMoves } from "@/components/sales/SalesOrderMoves";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { JobWorkerStateBox } from "@/components/sales/JobWorkerStateBox";
 import { jobWorkerHasNoGstin, owesItsBackDay } from "@/lib/sales/challanOffers";
@@ -431,6 +432,13 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
       (r) => (r.success && r.data ? objectWithLists<ChallanParticulars>(r.data, "copies", "missing", "particulars", "lines") : null),
       () => null);
     setDetail((open) => (open && open.challan?.id === challanId ? fresh : open));
+  }
+
+  /** A sales order was confirmed, closed, opened again or cancelled: the list and what is open on it are read again. */
+  async function orderMoved(orderId: string) {
+    const mine = ++positionRun.current;
+    const [, answer] = await Promise.all([load(), api.salesCycle.orderPosition(orderId, clientId)]);
+    if (mine === positionRun.current && answer.success) setPosition(objectWithLists<OrderPosition>(answer.data, "gaps", "lines", "moves"));
   }
 
   /** A correction was taken by the server (POST-A-417): the lists and the open detail are read again, so the draft shows what it now holds and what is still to be recorded. */
@@ -993,7 +1001,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               void api.salesCycle.orderPosition(orderList.rows[i].id, clientId)
                 .then((r) => {
                   if (mine !== positionRun.current) return;
-                  if (r.success && r.data) setPosition(objectWithLists<OrderPosition>(r.data, "gaps", "lines"));
+                  if (r.success && r.data) setPosition(objectWithLists<OrderPosition>(r.data, "gaps", "lines", "moves"));
                 });
             }}
           />
@@ -1014,6 +1022,9 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               {position.gaps.map((g) => (
                 <p key={g} className="mt-2 text-xs text-state-attention">{g}</p>
               ))}
+              {position.order && can("invoice", "write") && (
+                <SalesOrderMoves clientId={clientId} orderId={position.order.id} moves={position.moves} onMoved={() => orderMoved(position.order!.id)} />
+              )}
               {position.order && position.lines.some((l) => l.unbilled_qty !== "0.000") && (
                 <div className="mt-3 space-y-2">
                   <button

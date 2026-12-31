@@ -2,8 +2,7 @@
 Phase 1.3 Intelligence Layer.
 
 Deterministic scoring engines built directly on the existing repositories —
-no separate AI architecture. The Groq-backed copilot (routers/ai_copilot.py)
-consumes these scores as context; all numbers here are computed, not
+no separate AI architecture. All numbers here are computed, not
 hallucinated, so they are safe to surface in dashboards.
 
 Engines:
@@ -289,27 +288,6 @@ def compute_journal_suggestions(
     suggestions = recurring_suggestions.suggest(posted, today=today)
 
     return {"suggestions": suggestions, "month": current_month}
-
-
-def approve_journal_suggestion(firm_id: str, suggestion: dict, user_id: Optional[str] = None) -> dict:
-    """
-    Create a DRAFT journal entry from an approved suggestion.
-    Posting still requires the normal accounting.approve flow (Partner) —
-    suggestions never post directly to the ledger.
-    """
-    from domain.accounting_service import accounting_service
-
-    entry = accounting_service.create_journal_entry({
-        "firm_id": firm_id,
-        "client_id": suggestion.get("client_id"),
-        "entry_date": suggestion.get("suggested_date") or ist_today().isoformat(),
-        "narration": suggestion.get("narration", ""),
-        "entry_type": suggestion.get("entry_type", "Journal"),
-        "status": "draft",
-        "lines": suggestion.get("lines", []),
-        "created_by": user_id,
-    })
-    return entry
 
 
 # ── Proactive recommendations ────────────────────────────────────────────────

@@ -8,7 +8,6 @@ WHAT WAS WRONG
     doors still sent them: `_build_context` for `context_type="client"` (CLIENT
     NAME, GSTIN, PAN) and `get_client_intelligence` (name, PAN, GSTIN) — reachable
     by API though no screen calls them, so the promise held only while nobody did.
-    `tests/test_copilot_no_client_data.py` covers only `routers/ai_copilot.py`.
 
 WHAT THIS ASSERTS
     Two independent layers, each with its own tests, because the second exists so
@@ -140,20 +139,6 @@ def test_groq_text_chat_redacts_what_it_sends(wire):
     assert GSTIN not in text and PAN not in text
 
 
-def test_the_firm_copilot_route_redacts_what_it_sends(wire, monkeypatch):
-    """routers/ai_copilot builds its OWN request rather than calling groq_text.chat,
-    so it is asked for by name."""
-    import routers.ai_copilot as cp
-    monkeypatch.setenv("GROQ_API_KEY", "k")
-    monkeypatch.setattr(cp, "check_rate_limit", lambda *a, **k: None)
-    monkeypatch.setattr(cp, "_build_firm_context", lambda *a, **k: "Clients: 2")
-    user = {"id": "u1", "firm_id": "f1", "auth_user_id": "u1", "role": "Partner"}
-    body = cp.CopilotRequest(message=f"What is due for {GSTIN} ({PAN})?", conversation_history=[])
-    asyncio.run(cp.copilot_chat(request=None, body=body, current_user=user))
-    text = _payload_text(wire[0])
-    assert GSTIN not in text and PAN not in text
-
-
 # ── layer 1: the builders ────────────────────────────────────────────────────
 
 CLIENT_ROW = {"id": "c1", "client_name": NAME, "firm_id": "f1", "gstin": GSTIN, "pan": PAN,
@@ -189,52 +174,6 @@ def test_the_client_context_builder_carries_no_name_gstin_or_pan(one_client):
     # Reduced, not gutted: the figures that make the answer useful stay.
     assert "CLIENT STATUS: active" in context
     assert "HEALTH SCORE: 71" in context
-
-
-def test_the_client_intelligence_prompt_carries_no_name_gstin_or_pan(one_client, monkeypatch):
-    svc = one_client.ai_copilot_service
-    seen: list[list[dict]] = []
-
-    async def capture(messages):
-        seen.append(messages)
-        return "report", 7
-
-    class _Repo:
-        def get_summary(self, *a, **k):
-            return None
-
-        def upsert_summary(self, firm_id, kind, entity, row):
-            return row
-
-    monkeypatch.setattr(svc, "_call_groq", capture)
-    monkeypatch.setattr(svc, "_repo", _Repo())
-    asyncio.run(svc.get_client_intelligence("f1", "c1"))
-    sent = " ".join(m["content"] for m in seen[0])
-    for forbidden in (NAME, GSTIN, PAN):
-        assert forbidden not in sent, f"{forbidden} reached the prompt"
-    assert "Status: active" in sent
-
-
-def test_the_stored_summary_still_knows_which_client_it_is_about(one_client, monkeypatch):
-    """The name is withheld from the PROVIDER, not from our own record."""
-    svc = one_client.ai_copilot_service
-    stored: list[dict] = []
-
-    async def capture(messages):
-        return "report", 7
-
-    class _Repo:
-        def get_summary(self, *a, **k):
-            return None
-
-        def upsert_summary(self, firm_id, kind, entity, row):
-            stored.append(row)
-            return row
-
-    monkeypatch.setattr(svc, "_call_groq", capture)
-    monkeypatch.setattr(svc, "_repo", _Repo())
-    asyncio.run(svc.get_client_intelligence("f1", "c1"))
-    assert stored[0]["metadata"]["client_name"] == NAME
 
 
 # ── the guard: every door that sends text to Groq ────────────────────────────

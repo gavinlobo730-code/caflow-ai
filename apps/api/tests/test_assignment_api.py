@@ -122,11 +122,10 @@ def test_create_and_remove_are_audited(_setup):
 
 # ── List views ────────────────────────────────────────────────────────────────
 
-def test_list_views():
+def test_a_members_clients_are_listed():
     c = _client(PARTNER)
     c.post("/api/assignments", json={"user_id": "e", "client_id": "C1"})
     assert c.get("/api/assignments/users/e").json()["data"]["client_ids"] == ["C1"]
-    assert c.get("/api/assignments/clients/C1").json()["data"]["user_ids"] == ["e"]
 
 
 def test_removing_an_assignment_that_is_not_there_is_refused_with_a_not_found():

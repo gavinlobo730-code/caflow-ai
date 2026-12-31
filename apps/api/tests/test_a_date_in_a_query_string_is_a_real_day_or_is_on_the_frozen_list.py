@@ -42,12 +42,10 @@ JUDGES = ("query_day", "a_real_date", "real_day_problem")
 # The doors a manual run or a preview comes in by: each must read as judged, so the scan cannot lose one quietly.
 DOORS = (
     "routers/recurring_invoices.py::run_one_recurring.as_of",
-    "routers/recurring_invoices.py::run_due_recurring.as_of",
     "routers/recurring_purchase_bills.py::run_one_recurring_bill.as_of",
     "routers/recurring_purchase_bills.py::run_due_recurring_bills.as_of",
     "routers/recurring_journals.py::generate_one.occurrence",
     "routers/recurring_journals.py::run_due.as_of",
-    "routers/billing.py::preview_run.as_of",
     "routers/billing.py::run.as_of",
     "routers/late_interest.py::preview.as_of",
 )

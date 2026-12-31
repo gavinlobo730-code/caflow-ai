@@ -26,14 +26,13 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-import routers.ai_copilot as cp
 import routers.assistant as asst
 import routers.document_intelligence_v1 as v1
 import routers.document_intelligence_v2 as v2
 from core.auth import get_current_user
 from domain import financial_analysis_service as fa
 from domain.ai_copilot_service import AICopilotService
-from tests._route_answer import answer, from_response
+from tests._route_answer import from_response
 
 _RealAsyncClient = httpx.AsyncClient
 PARTNER = {"id": "u1", "auth_user_id": "u1", "firm_id": "F-504", "role": "Partner", "email": "p@f"}
@@ -88,14 +87,6 @@ def test_the_assistant(groq_never_answers):
     r = _client(asst.router).post("/api/assistant", json={"question": "When is GSTR-3B due?"})
     assert r.status_code == 504
     assert SENTENCE in r.json()["detail"] and "Groq" in r.json()["detail"]
-
-
-def test_the_firm_copilot_route(groq_never_answers, monkeypatch):
-    monkeypatch.setattr(cp, "check_rate_limit", lambda *a, **k: None)
-    monkeypatch.setattr(cp, "_build_firm_context", lambda *a, **k: "Clients: 2")
-    body = cp.CopilotRequest(message="What is due?", conversation_history=[])
-    out = answer(asyncio.run, cp.copilot_chat(request=None, body=body, current_user=PARTNER))
-    assert out["success"] is False and out["status_code"] == 504 and SENTENCE in out["error"]
 
 
 def test_the_copilots_domain_layer(groq_never_answers, monkeypatch):

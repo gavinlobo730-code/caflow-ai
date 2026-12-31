@@ -585,10 +585,3 @@ def _update_payload(row: dict, payload: dict) -> tuple[dict, list[str]]:
     return update, emptied
 
 
-def template_csv() -> str:
-    """The header row, so a CA starts from the columns this actually reads.
-
-    Header only. A template with example rows in it gets uploaded WITH the
-    examples still in, and "Ravi Kumar, 50000" becomes an employee.
-    """
-    return ",".join(name for name, _required in COLUMNS) + "\n"

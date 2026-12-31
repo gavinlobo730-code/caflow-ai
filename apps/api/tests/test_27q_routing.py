@@ -429,62 +429,6 @@ def test_a_non_resident_with_tds_switched_off_books_normally():
 
 # ── Reading one statement's rows back out ───────────────────────────────────
 
-def test_the_register_can_be_read_as_one_statement_or_the_other(monkeypatch):
-    """The register holds both, because they come from the same bills and the
-    same deduction event. They are FILED apart, so a caller assembling either
-    has to be able to ask for one — Rule 31A(1)(b)(ii) and (i)."""
-    from repositories import tds_repository as repo
-
-    rows = [
-        {"id": "1", "firm_id": "f1", "client_id": "c1", "return_type": "26Q",
-         "deductee_name": "Pinnacle", "tds_paise": 36000},
-        {"id": "2", "firm_id": "f1", "client_id": "c1", "return_type": "27Q",
-         "deductee_name": "Helvetica Design AG", "tds_paise": 50000,
-         "country_of_residence": "CH"},
-        # Written before migration 014's default landed: no return_type at all,
-        # and it was a 26Q deduction.
-        {"id": "3", "firm_id": "f1", "client_id": "c1",
-         "deductee_name": "Legacy", "tds_paise": 1000},
-    ]
-    monkeypatch.setattr(repo, "MOCK_TDS_DEDUCTIONS", rows)
-    monkeypatch.setattr(repo, "_USE_MOCK", True)
-
-    def ids(return_type):
-        return [r["id"] for r in repo.tds_repo.get_deductions(
-            client_id="c1", firm_id="f1", return_type=return_type)]
-
-    assert ids("27Q") == ["2"]
-    assert ids("26Q") == ["1", "3"], (
-        "a row predating the return_type default was a 26Q deduction and must "
-        "not vanish from 26Q or appear in 27Q")
-    assert ids(None) == ["1", "2", "3"], "no filter still means the whole register"
-
-
-def test_a_return_type_the_column_cannot_hold_is_refused():
-    """Passing '27B' would otherwise return an empty list, which reads as 'this
-    client made no such deductions' rather than 'you asked for a form that does
-    not exist'."""
-    import inspect
-    from routers import tds as m
-    src = inspect.getsource(m.get_tds_deductions)
-    assert '("24Q", "26Q", "27Q", "27EQ")' in src
-    assert "422" in src
-
-
-def test_omitting_the_filter_does_not_422_a_direct_caller():
-    """FastAPI's Query default is a truthy object, not None, so a direct call
-    that never asked for a filter would fail the return_type validation. Caught
-    by tests/test_tds_repository.py before this shipped; pinned here because the
-    next person to add a validated Query parameter meets the same trap."""
-    from routers.tds import get_tds_deductions
-    import inspect
-    default = inspect.signature(get_tds_deductions).parameters["return_type"].default
-    assert not isinstance(default, str) and bool(default), (
-        "the premise of this test — the default is a truthy non-string")
-    src = inspect.getsource(get_tds_deductions)
-    assert "isinstance(return_type, str)" in src
-
-
 # ── The payee class on the BILL path (migration 348) ─────────────────────────
 
 def _refusal(vendor):

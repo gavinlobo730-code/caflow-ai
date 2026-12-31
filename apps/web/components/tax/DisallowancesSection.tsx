@@ -67,6 +67,29 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
     }
   };
 
+  // Lists the cash payments the books show above the limit, each pending until the CA accepts or rejects it. One already listed is not added again.
+  const [finding, setFinding] = useState(false);
+  const [found, setFound] = useState<string | null>(null);
+  async function findCashPayments() {
+    if (!clientId || finding) return;
+    setFinding(true);
+    onBusy(true);
+    setFound(null);
+    setStatusError(null);
+    try {
+      const res = await apiFetch(`/api/itr/disallowances/auto-detect-40a3?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(fy)}`, { method: "POST" });
+      if (!res?.success) { setStatusError(res?.error ?? "The books were not searched."); return; }
+      const n = Number(res.data?.detected ?? 0);
+      setFound(n === 0 ? "Nothing new was found in this year's cash payments." : `${n} added below for you to accept or reject.`);
+      await reload();
+    } catch (e) {
+      setStatusError(e instanceof Error ? e.message : "The books were not searched.");
+    } finally {
+      setFinding(false);
+      onBusy(false);
+    }
+  }
+
   async function save() {
     if (!clientId) return;            // the page draws this section once it knows the client
     // A disallowance is an ADD-BACK to business income, so a mis-read amount
@@ -124,6 +147,10 @@ export function DisallowancesSection({ clientId, fy, rows, open, onToggle, mayAc
           <p className="text-2xs text-ps-label">
             {say("IT Act §40A(3): Cash payments >₹10,000 | §43B: Unpaid statutory liabilities")}
           </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="secondary" size="sm" onClick={findCashPayments} disabled={finding || inFlight}>{finding ? "Searching…" : "Find cash payments above ₹10,000"}</Button>
+            {found && <p role="status" className="text-xs text-ps-label">{found}</p>}
+          </div>
 
           {rows.length === 0 ? (
             <EmptyState

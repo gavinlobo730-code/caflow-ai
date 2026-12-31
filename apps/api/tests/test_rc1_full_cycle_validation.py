@@ -160,18 +160,15 @@ def test_rc1_full_business_cycle_reconciles(monkeypatch):
     _assert_tb_balanced(db)
     _assert_bs_identity(db)
 
-    # AR: GL control == customer statement closing == customer outstanding (incl. TDS,
-    # post-H9 fix). The manual journal is AR-neutral, so all three must be equal.
+    # AR: GL control == customer statement closing (incl. TDS, post-H9 fix). The manual journal is AR-neutral.
     ar_gl = _bal(db, "ar")
     stmt = customer_statement_service.generate(db, FIRM, "CLI", "CUST1", "2025-04-01", "2026-03-31")
-    cust_out = si.get_outstanding("CLI", CALLER)["data"]["outstanding_paise"]
-    assert ar_gl == stmt["closing_balance_paise"] == cust_out == 10_02000
+    assert ar_gl == stmt["closing_balance_paise"] == 10_02000
 
-    # AP: GL control == vendor statement closing == vendor outstanding
+    # AP: GL control == vendor statement closing
     ap_gl = -_bal(db, "ap")                                        # payable-positive
     vstmt = vendor_statement_service.generate(db, FIRM, "CLI", "VEND1", "2025-04-01", "2026-03-31")
-    vend_out = ve.get_vendor_outstanding("VEND1", CALLER)["data"]["outstanding_paise"]
-    assert ap_gl == vstmt["closing_balance_paise"] == vend_out
+    assert ap_gl == vstmt["closing_balance_paise"]
 
     # GST: books == GL control accounts
     g = grs.gstr3b_from_books(db, FIRM, "CLI", "062025", GSTIN)

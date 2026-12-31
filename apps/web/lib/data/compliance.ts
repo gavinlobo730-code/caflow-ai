@@ -48,6 +48,7 @@ export interface ComplianceEntry {
   preparer_name?: string | null;
   reviewer_id?: string | null;
   reviewer_name?: string | null;
+  approver_id?: string | null;
   /** POST-B-324: the date the rule gave, where a recorded extension moved `due_date`, and the extension's id; both absent otherwise. */
   statutory_due_date?: string | null;
   due_date_extension_id?: string | null;
@@ -70,6 +71,7 @@ interface RawObligation {
   preparer_id?: string | null;
   assigned_to?: string | null;
   reviewer_id?: string | null;
+  approver_id?: string | null;
   preparer_name?: string | null;
   reviewer_name?: string | null;
   statutory_due_date?: string | null;
@@ -121,6 +123,7 @@ function toEntry(raw: RawObligation): ComplianceEntry {
     preparer_name: raw.preparer_name ?? null,
     reviewer_id: raw.reviewer_id ?? null,
     reviewer_name: raw.reviewer_name ?? null,
+    approver_id: raw.approver_id ?? null,
     statutory_due_date: raw.statutory_due_date ?? null,
     due_date_extension_id: raw.due_date_extension_id ?? null,
   };

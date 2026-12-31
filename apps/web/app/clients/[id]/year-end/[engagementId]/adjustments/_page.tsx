@@ -5,7 +5,7 @@ import { Plus, X, Loader2 } from "lucide-react";
 import { yearEndApi, type Adjustment, type AdjustmentType, type AdjustmentStatus } from "@/lib/api/yearEnd";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { useEngagementId } from "../_engagementId";
 import { useEngagementFinancialYear } from "../_engagementYear";
@@ -14,6 +14,7 @@ import { Callout } from "@/components/ui/callout";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Button } from "@/components/ui/button";
+import { promptDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { Input, Select } from "@/components/ui/field";
 import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
@@ -114,6 +115,7 @@ export default function AdjustmentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Adjustment | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
 
@@ -159,12 +161,22 @@ export default function AdjustmentsPage() {
     setTimeout(() => setToast(null), 4000);
   }
 
-  async function handleAction(adjId: string, action: "submit" | "approve" | "post") {
+  async function handleAction(adjId: string, action: "submit" | "approve" | "post" | "reject") {
+    let reason = "";
+    if (action === "reject") {
+      const said = await promptDialog({
+        title: "Turn this adjustment down?", message: "It stays on the list as rejected and nothing is posted. Why is it turned down?",
+        required: true, confirmLabel: "Turn it down",
+      });
+      if (said === null) return;
+      reason = said;
+    }
     setActionId(adjId);
     try {
       let res;
       if (action === "submit") res = await yearEndApi.adjustments.submit(engagementId, adjId);
       else if (action === "approve") res = await yearEndApi.adjustments.approve(engagementId, adjId);
+      else if (action === "reject") res = await yearEndApi.adjustments.reject(engagementId, adjId, reason);
       else res = await yearEndApi.adjustments.post(engagementId, adjId);
       if (!res.success) throw new Error(res.error ?? "Action failed");
       const updated = objectOrNull<Adjustment>(res.data);
@@ -214,20 +226,35 @@ export default function AdjustmentsPage() {
           {adjustments.length > 0 && <span className="text-ps-hint font-normal"> · Total {fmt(totalPaise)}</span>}
         </p>
         <button
-          onClick={() => setShowForm(true)}
+          onClick={() => { setEditing(null); setShowForm(true); }}
           className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
         >
           <Plus size={12} /> New Adjustment
         </button>
       </div>
 
-      {showForm && accountsUnread && (
+      {(showForm || editing) && accountsUnread && (
         <p role="alert" className="text-xs text-state-problem">
           The client&apos;s accounts could not be read, so none can be chosen for an adjustment. That is not a client with no accounts: reload this page to read them.
         </p>
       )}
+      {editing && (
+        <AdjustmentForm
+          key={editing.id}
+          engagementId={engagementId}
+          financialYear={financialYear}
+          accounts={accounts}
+          existing={editing}
+          onSaved={(adj) => {
+            setAdjustments((prev) => prev.map((a) => (a.id === adj.id ? adj : a)));
+            setEditing(null);
+            showToast("Adjustment saved", true);
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
       {/* New Adjustment Form */}
-      {showForm && (
+      {showForm && !editing && (
         <AdjustmentForm
           engagementId={engagementId}
           financialYear={financialYear}
@@ -289,12 +316,15 @@ export default function AdjustmentsPage() {
                       <span className={`text-3xs font-medium px-1.5 py-0.5 rounded-full ${STATUS_BADGE[adj.status]}`}>
                         {STATUS_LABEL[adj.status]}
                       </span>
+                      {adj.status === "rejected" && adj.rejection_reason && (
+                        <span className="block mt-1 text-3xs text-ps-label">{adj.rejection_reason}</span>
+                      )}
                     </td>
                     <td className="px-4 py-2.5">
                       {actionId === adj.id ? (
                         <Loader2 size={12} className="animate-spin text-ps-hint" />
                       ) : (
-                        <AdjActions adj={adj} onAction={(a) => handleAction(adj.id, a)} />
+                        <AdjActions adj={adj} onAction={(a) => handleAction(adj.id, a)} onEdit={() => { setShowForm(false); setEditing(adj); }} />
                       )}
                     </td>
                   </tr>
@@ -346,9 +376,11 @@ function RegisterTotal({ label, value }: { label: string; value: string }) {
 function AdjActions({
   adj,
   onAction,
+  onEdit,
 }: {
   adj: Adjustment;
-  onAction: (action: "submit" | "approve" | "post") => void;
+  onAction: (action: "submit" | "approve" | "post" | "reject") => void;
+  onEdit: () => void;
 }) {
   // Approve and Post to Journal ask `year_end` `approve` (a Manager or a Partner) and were offered to an Executive, who was
   // refused (POST-A-455). Submit asks `year_end` `write`, which every member who can open this screen holds.
@@ -356,9 +388,12 @@ function AdjActions({
   const mayApprove = can("year_end", "approve");
   if (adj.status === "draft") {
     return (
-      <button onClick={() => onAction("submit")} className="text-xs text-link hover:underline">
-        Submit
-      </button>
+      <span className="flex gap-3">
+        <button onClick={onEdit} className="text-xs text-link hover:underline">Edit</button>
+        <button onClick={() => onAction("submit")} className="text-xs text-link hover:underline">
+          Submit
+        </button>
+      </span>
     );
   }
   if ((adj.status === "pending_review" || adj.status === "approved") && !mayApprove) {
@@ -366,9 +401,12 @@ function AdjActions({
   }
   if (adj.status === "pending_review") {
     return (
-      <button onClick={() => onAction("approve")} className="text-xs text-state-ready hover:underline">
-        Approve
-      </button>
+      <span className="flex gap-3">
+        <button onClick={() => onAction("approve")} className="text-xs text-state-ready hover:underline">
+          Approve
+        </button>
+        <button onClick={() => onAction("reject")} className="text-xs text-state-problem hover:underline">Turn down</button>
+      </span>
     );
   }
   if (adj.status === "approved") {
@@ -387,23 +425,26 @@ function AdjustmentForm({
   engagementId,
   financialYear,
   accounts,
+  existing,
   onSaved,
   onCancel,
 }: {
   engagementId: string;
   financialYear?: string;
   accounts: AccountLike[];
+  /** The draft being corrected; absent for a new one. Its type stands: an entry of another type is another adjustment. */
+  existing?: Adjustment;
   onSaved: (adj: Adjustment) => void;
   onCancel: () => void;
 }) {
-  const [type, setType] = useState<AdjustmentType>("accrual");
-  const [description, setDescription] = useState("");
-  const [debitAccount, setDebitAccount] = useState("");
-  const [creditAccount, setCreditAccount] = useState("");
-  const [amountStr, setAmountStr] = useState("");
+  const [type, setType] = useState<AdjustmentType>(existing?.adjustment_type ?? "accrual");
+  const [description, setDescription] = useState(existing?.description ?? "");
+  const [debitAccount, setDebitAccount] = useState(existing?.debit_account_id ?? "");
+  const [creditAccount, setCreditAccount] = useState(existing?.credit_account_id ?? "");
+  const [amountStr, setAmountStr] = useState(existing ? rupeeInputFromPaise(existing.amount_paise) : "");
   // Starts EMPTY and is typed. It used to start as today, and a year-end engagement is worked AFTER its year has closed, so the date offered was
   // in the next year's books: an adjusting entry saved without a second look would post into the wrong year.
-  const [adjDate, setAdjDate] = useState("");
+  const [adjDate, setAdjDate] = useState(existing?.adjustment_date ?? "");
   // The date the adjusting entry is posted at: text that is not a date read as blank and said "Date is required" about a box that held
   // one; it is refused in the date's own sentence instead (frontend_ux-19).
   const dates = useDateProblems();
@@ -411,7 +452,7 @@ function AdjustmentForm({
   // year's books, where this engagement's statements do not read it. A hint and not a refusal, because an entry dated just outside (a reversal on
   // 1 April) is a real thing a CA does and the choice is theirs.
   const fyBounds = financialYear ? fyRangeFor(financialYear) : null;
-  const [notes, setNotes] = useState("");
+  const [reference, setReference] = useState(existing?.reference_no ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -431,18 +472,22 @@ function AdjustmentForm({
     setSaving(true);
     setError(null);
     try {
-      const res = await yearEndApi.adjustments.create(engagementId, {
-        adjustment_type: type,
+      const said = {
         description: description.trim(),
         debit_account_id: debitAccount.trim(),
         credit_account_id: creditAccount.trim(),
         amount_paise,
         adjustment_date: adjDate,
-      });
-      if (!res.success) throw new Error(res.error ?? "Failed to create adjustment");
-      onSaved(res.data);
+        reference_no: reference.trim(),
+      };
+      const res = existing
+        ? await yearEndApi.adjustments.update(engagementId, existing.id, said)
+        : await yearEndApi.adjustments.create(engagementId, { adjustment_type: type, ...said });
+      const saved = res.success ? objectOrNull<Adjustment>(res.data) : null;
+      if (!saved) throw new Error(res.error ?? "The adjustment was not saved.");
+      onSaved(saved);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create");
+      setError(err instanceof Error ? err.message : "The adjustment was not saved.");
     } finally {
       setSaving(false);
     }
@@ -451,7 +496,7 @@ function AdjustmentForm({
   return (
     <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-ps-ink">New Year-End Adjustment</h3>
+        <h3 className="text-sm font-semibold text-ps-ink">{existing ? "Edit the adjustment" : "New Year-End Adjustment"}</h3>
         <button aria-label="Close the form" onClick={onCancel} className="text-ps-hint hover:text-ps-label">
           <X size={16} />
         </button>
@@ -463,6 +508,7 @@ function AdjustmentForm({
           <Select aria-label="Type"
             value={type}
             onChange={(e) => setType(e.target.value as AdjustmentType)}
+            disabled={!!existing}
             size="sm"
           >
             {ADJ_TYPES.map((t) => (
@@ -514,11 +560,11 @@ function AdjustmentForm({
           />
         </div>
         <div className="col-span-2 max-sm:col-span-1 lg:col-span-3">
-          <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
-          <Input aria-label="Notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Optional supporting notes"
+          <label className="block text-xs font-medium text-ps-label mb-1">Reference</label>
+          <Input aria-label="Reference"
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+            placeholder="Optional: a working paper or a voucher number"
             size="sm"
           />
         </div>
@@ -539,7 +585,7 @@ function AdjustmentForm({
           className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1.5"
         >
           {saving && <Loader2 size={12} className="animate-spin" />}
-          {saving ? "Saving…" : "Create Adjustment"}
+          {saving ? "Saving…" : existing ? "Save" : "Create Adjustment"}
         </Button>
       </div>
     </div>

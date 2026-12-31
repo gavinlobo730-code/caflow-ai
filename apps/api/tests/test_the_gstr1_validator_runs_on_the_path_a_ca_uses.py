@@ -177,12 +177,7 @@ def test_the_amendments_path_carries_the_same_report(db):
     assert "igst" in {e["field"] for e in merged["validation_errors"]}
 
 
-def test_the_keys_match_the_build_endpoint_exactly(db):
-    """One contract for the screen, whichever way the payload was produced."""
-    import inspect
-    import routers.gst as gst_router
-    src = inspect.getsource(gst_router.build_gstr1_endpoint)
-    assert '"validation_errors"' in src and '"validation_warnings"' in src
+def test_the_answer_carries_both_lists(db):
     out = _run(_seed(db) and db)
     assert isinstance(out["validation_errors"], list)
     assert isinstance(out["validation_warnings"], list)

@@ -278,7 +278,6 @@ def test_a_service_line_with_no_unit_is_not_a_gap_but_a_wrong_unit_on_one_still_
 
 @pytest.mark.parametrize("module,func", [
     ("services/gst_return_service.py", None),
-    ("routers/gst.py", "_parse_invoice_line"),
 ])
 def test_no_feeder_substitutes_a_unit(module, func):
     """THE RULE, not a spelling of it.
@@ -317,18 +316,6 @@ def test_no_feeder_substitutes_a_unit(module, func):
                     f"unit, which makes uqc.GAP_UQC_NOT_RECORDED "
                     f"unreachable from this feeder")
     assert found == 1, f"{module}: expected exactly one InvoiceLine(unit=...)"
-
-
-def test_the_router_feeder_passes_an_absent_unit_THROUGH():
-    """The AST rule above, exercised.
-
-    A guard that only reads the source is one refactor from being vacuous, so
-    the one feeder that can be called without a database is called.
-    """
-    from routers.gst import _parse_invoice_line
-    assert _parse_invoice_line({}).unit is None
-    assert _parse_invoice_line({"unit": "   "}).unit is None
-    assert _parse_invoice_line({"unit": " pcs "}).unit == "pcs"
 
 
 def test_the_substitution_happens_where_the_ROW_is_built():

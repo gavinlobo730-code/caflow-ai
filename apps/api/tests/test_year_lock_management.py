@@ -22,7 +22,7 @@ from fastapi import HTTPException
 from domain.firm import lock_pin
 from services import year_lock_service as yls
 import routers.year_end as ye
-from routers.year_end import EngagementStatusIn
+import routers.year_end_reviews as reviews
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-A"
@@ -149,11 +149,11 @@ def test_year_end_completion_locks_that_client_only(monkeypatch):
     PIN. In March or September that is a practice-wide outage produced by a
     routine click. An engagement belongs to one accounting entity, so the lock
     it writes belongs to one entity (migration 289)."""
-    db = _setup(monkeypatch, mods=[ye, yls])
+    db = _setup(monkeypatch, mods=[ye, reviews, yls])
     db.seed("year_end_engagements", {"id": "ENG", "firm_id": FIRM,
                                      "client_id": "CLIENT-A",
                                      "financial_year": "2024-25", "status": "approved"})
-    res = ye.update_engagement_status("ENG", EngagementStatusIn(status="locked"), PARTNER)
+    res = reviews.final_approve("ENG", current_user=PARTNER)
     assert res["success"] is True
 
     locks = [r for r in db.rows("client_year_locks")
@@ -171,10 +171,10 @@ def test_year_end_completion_locks_that_client_only(monkeypatch):
 def test_a_year_end_without_a_client_locks_nothing(monkeypatch):
     """There is no correct firm-wide fallback: locking the practice because a
     client id is missing is the exact bug being removed, so it refuses."""
-    db = _setup(monkeypatch, mods=[ye, yls])
+    db = _setup(monkeypatch, mods=[ye, reviews, yls])
     db.seed("year_end_engagements", {"id": "ENG2", "firm_id": FIRM,
                                      "financial_year": "2024-25", "status": "approved"})
-    ye.update_engagement_status("ENG2", EngagementStatusIn(status="locked"), PARTNER)
+    reviews.final_approve("ENG2", current_user=PARTNER)
 
     firm = next(r for r in db.rows("firms") if r["id"] == FIRM)
     assert "2024-25" not in (firm.get("locked_financial_years") or [])

@@ -82,9 +82,6 @@ EXEMPT = {
         "statement analysis narrates the revenue, expenses and profit in rupees for two "
         "financial years and the ratios the ledger computes, with no client name; the CA "
         "presses a button and types nothing"),
-    "routers/ai_copilot.py": (
-        "no-screen", "/api/ai-copilot/chat",
-        "a real, rate-limited, redacted route that no screen calls"),
 }
 
 #: The functions of each door that SEND content. The premise test below holds this list

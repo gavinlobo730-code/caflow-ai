@@ -114,8 +114,6 @@ def test_the_run_names_a_schedule_with_no_code_and_leaves_it_due():
     assert out["needs_code"][0]["reason"] == practice_sac.NEEDS_A_CODE and out["needs_code"][0]["period"] == "2026-06"
     still = next(s for s in billing.list_schedules("F1") if s["id"] == bare["id"])
     assert still["next_run_date"] == "2026-06-01", "a schedule with no code was moved past the period it never billed"
-    preview = {p["schedule_id"]: p for p in billing.preview_due("F1", as_of="2026-06-15")}
-    assert preview[bare["id"]]["needs_code"] is True
 
 
 def test_once_a_code_is_chosen_the_period_it_missed_is_billed_under_it():

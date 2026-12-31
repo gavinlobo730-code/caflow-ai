@@ -19,7 +19,6 @@ from fastapi.testclient import TestClient
 
 from tests.e2e_harness import FakeDB
 from core.auth import get_current_user
-from domain.income_tax import itr_workflow
 
 PARTNER_F1 = {"id": "u1", "firm_id": "F1", "role": "Partner", "email": "p1@f1.test"}
 PARTNER_F2 = {"id": "u2", "firm_id": "F2", "role": "Partner", "email": "p2@f2.test"}
@@ -30,7 +29,7 @@ def _client_for(app: FastAPI, user: dict) -> TestClient:
     return TestClient(app, raise_server_exceptions=False)
 
 
-# ── payroll.py: finalize_run / update_run_status ─────────────────────────────
+# ── payroll.py: finalize_run ─────────────────────────────
 
 @pytest.fixture
 def payroll_app(monkeypatch):
@@ -40,22 +39,6 @@ def payroll_app(monkeypatch):
     app = FastAPI()
     app.include_router(payroll_mod.router)
     return app, db
-
-
-def test_update_run_status_cross_firm_is_404(payroll_app):
-    app, db = payroll_app
-    run = db.seed("payroll_runs", {"firm_id": "F1", "client_id": "C1", "status": "draft"})
-    r = _client_for(app, PARTNER_F2).patch(f"/api/payroll/runs/{run['id']}/status", json={"status": "review"})
-    assert r.status_code == 404
-    assert db.rows("payroll_runs")[0]["status"] == "draft"  # untouched
-
-
-def test_update_run_status_own_firm_succeeds(payroll_app):
-    app, db = payroll_app
-    run = db.seed("payroll_runs", {"firm_id": "F1", "client_id": "C1", "status": "draft"})
-    r = _client_for(app, PARTNER_F1).patch(f"/api/payroll/runs/{run['id']}/status", json={"status": "review"})
-    assert r.status_code == 200
-    assert r.json()["data"]["status"] == "review"
 
 
 def test_finalize_run_cross_firm_is_404_before_any_journal_posting(payroll_app, monkeypatch):
@@ -220,34 +203,3 @@ def test_save_gstr9_cannot_overwrite_another_firms_draft(gst_app, monkeypatch):
     # SEPARATE (harmlessly firm-B-stamped) row instead of overwriting it.
     f1_row = next(row for row in db.rows("gstr1_returns") if row["id"] == existing["id"])
     assert f1_row["payload_json"]["secret"] == "F1's real draft"
-
-
-# ── domain/income_tax/itr_workflow.py: save_itr_version ───────────────────────
-# Tested at the domain-function level (not via routers/itr_workspace.py's
-# TestClient): monkeypatching _supabase directly isolates and proves this
-# fix's logic without a live database. (Historical note: until R2.2,
-# _supabase() imported a nonexistent get_supabase_client — the accessor was
-# fixed to the canonical get_supabase and the module's tables now exist via
-# migration 156, so the real path works; this test's isolation approach
-# remains the right one regardless.)
-
-def test_save_itr_version_rejects_another_firms_filing_id(monkeypatch):
-    db = FakeDB()
-    monkeypatch.setattr(itr_workflow, "_USE_MOCK", False)
-    monkeypatch.setattr(itr_workflow, "_supabase", lambda: db)
-    db.seed("itr_filings", {"id": "FIL-F1", "firm_id": "F1"})
-
-    with pytest.raises(ValueError, match="Filing not found"):
-        itr_workflow.save_itr_version("F2", "FIL-F1", {"schedule": "BS"}, "u2")
-    assert db.rows("itr_filing_versions") == []  # nothing was inserted
-
-
-def test_save_itr_version_own_firm_succeeds(monkeypatch):
-    db = FakeDB()
-    monkeypatch.setattr(itr_workflow, "_USE_MOCK", False)
-    monkeypatch.setattr(itr_workflow, "_supabase", lambda: db)
-    db.seed("itr_filings", {"id": "FIL-F1", "firm_id": "F1"})
-
-    ver = itr_workflow.save_itr_version("F1", "FIL-F1", {"schedule": "BS"}, "u1")
-    assert ver["version"] == 1
-    assert ver["itr_filing_id"] == "FIL-F1"

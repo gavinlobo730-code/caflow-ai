@@ -216,7 +216,7 @@ class _Product:
             return {"status": "paid", "disbursement_journal_entry_id": JE_SALARY}
         if method == "POST" and path == "/api/tds-workspace/deductions":
             return self._new(tds_amount_paise=2_000_00)
-        if method == "POST" and path.endswith("/post") and "/banking/transactions/" in path:
+        if method == "POST" and path.endswith("/pass") and "/banking/transactions/" in path:
             self.matched.add(path.split("/")[4])
             return {"posted_journal_id": str(uuid.uuid5(uuid.NAMESPACE_URL, path))}
         if method == "POST" and path.startswith("/api/tds/") and path.endswith("/from-books"):
@@ -334,7 +334,7 @@ def test_every_write_is_to_its_own_company(night):
             elsewhere.append(f"{method} {path}")
         # A record of a run, a filing or a deadline the robot read from its own company names that record, not the client.
         if named is None and not re.search(r"/(issue|receive|post|match-multi|reconcile|complete|finalize|disburse|link-payment|ecr/filed|mark-filed)$", path) \
-                and "/api/banking/transactions/" not in path and not re.search(r"/api/(gst-workspace/gstr(1|3b)|tds-workspace/returns)/[^/]+/status$", path):
+                and "/api/banking/transactions/" not in path and not re.search(r"/api/(gst-workspace/gstr(1|3b)|tds-workspace/returns|mca-workspace/filings)/[^/]+/status$", path):
             elsewhere.append(f"{method} {path} names no client")
     assert not elsewhere, elsewhere[:10]
 
@@ -449,7 +449,7 @@ def test_a_salary_line_is_tied_to_payrolls_own_payment_and_a_deposit_is_posted_t
     assert ties and all(b == {"journal_entry_id": JE_SALARY} for b in ties), "a salary line was not tied to the payment"
     links = [path for m, path, b in product.writes if path.endswith("/link-payment")]
     assert links, "a challan was not linked to the entry that paid it"
-    assert not any(path.endswith("/post") and b for m, path, b in product.writes if "/banking/transactions/" in path)
+    assert not any(path.endswith("/pass") and b for m, path, b in product.writes if "/banking/transactions/" in path)
 
 
 def test_the_client_door_answers_the_client_under_its_own_name():
@@ -538,7 +538,7 @@ def test_the_advance_tax_instalment_is_paid_on_its_date_from_the_products_own_fi
     saved = [b for m, p, b in product.writes if p == "/api/income-tax/advance-tax"]
     (paid,) = saved[-1]["installments"]
     assert paid["installment_number"] == 3 and paid["paid_amount_paise"] == 2_25_000_00 and paid["paid_date"] == "2025-12-15"
-    assert any("/post" in p for m, p, b in product.writes if "/banking/transactions/" in p), "the challan line was not posted"
+    assert any(p.endswith("/pass") for m, p, b in product.writes if "/banking/transactions/" in p), "the challan line was not posted"
 
 
 
@@ -582,11 +582,11 @@ def test_the_provision_is_the_engines_tax_dated_on_the_year_end_and_the_year_is_
     (adj,) = [b for m, p, b in product.writes if m == "POST" and p.endswith("/adjustments")]
     assert adj["adjustment_type"] == "provision" and adj["amount_paise"] == 3_00_000_00 and adj["adjustment_date"] == "2026-03-31"
     steps = [p.rsplit("/", 1)[1] for m, p, b in product.writes if "/adjustments/" in p]
-    statuses = [b["status"] for m, p, b in product.writes if p.endswith("/status") and p.startswith("/api/year-end/")]
-    assert steps == ["submit", "approve", "post"] and statuses == ["in_review", "approved", "locked"]
+    reviews = [p.rsplit("/", 1)[1] for m, p, b in product.writes if "/reviews/" in p and p.startswith("/api/year-end/")]
+    assert steps == ["submit", "approve", "post"] and reviews == ["submit-for-review", "approve", "final-approve"]
     closing = [p for m, p, b in product.writes if p.startswith("/api/year-end/")]
     assert closing.index(next(p for p in closing if p.endswith("/snapshot"))) < closing.index(
-        next(p for p in closing if p.endswith("/status"))), "the statements are drawn before the year is locked"
+        next(p for p in closing if "/reviews/" in p)), "the statements are drawn before the year is locked"
 
 
 def test_the_agm_dates_the_forms_and_each_is_walked_through_and_recorded_on_its_day(year):
@@ -596,10 +596,10 @@ def test_the_agm_dates_the_forms_and_each_is_walked_through_and_recorded_on_its_
     assert agm == [{"last_agm_date": days["agm"].isoformat()}]
     made = {b["form_type"]: b["due_date"] for m, p, b in product.writes if p == "/api/mca-workspace/filings"}
     assert made == {"ADT-1": "2026-10-10", "AOC-4": "2026-10-25", "MGT-7": "2026-11-24"}
-    # Recorded through the MCA tracker's own completion, under the SIM-NOT-FILED reference: the MCA walk-through was retired on
+    # Recorded through the MCA tracker's own status door, the one the screen uses, under the SIM-NOT-FILED reference: the MCA walk-through was retired on
     # 17-12-2026 (POST-A-476), and no path reaches it.
-    completed = [b for m, p, b in product.writes if m == "PUT" and p.startswith("/api/mca-workspace/filings/")
-                 and p.endswith("/complete")]
+    completed = [b for m, p, b in product.writes if m == "PATCH" and p.startswith("/api/mca-workspace/filings/")
+                 and p.endswith("/status") and b["status"] == "filed"]
     assert [b["filing_date"] for b in completed] == [days["ADT-1"].isoformat(), days["AOC-4"].isoformat(),
                                                      days["MGT-7"].isoformat()]
     assert all(b["status"] == "filed" and b["srn"].startswith("SIM-NOT-FILED-MCA-") for b in completed)

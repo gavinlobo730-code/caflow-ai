@@ -1119,25 +1119,6 @@ def list_scores(
     return api_response(True, filter_by_client(current_user, res.data or []))
 
 
-@router.get("/scores/{client_id}")
-def get_score(
-    client_id: str,
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    assert_client_access(current_user, client_id)
-    db = _db()
-    if not db:
-        score = _MOCK_SCORES.get(client_id)
-        if not score:
-            raise HTTPException(status_code=404, detail="Health score not found — run /calculate first")
-        return api_response(True, score)
-
-    res = db.table("health_scores").select("*").eq("client_id", client_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data
-    if not res:
-        raise HTTPException(status_code=404, detail="Health score not found — run /calculate first")
-    return api_response(True, res)
-
-
 @router.post("/scores/{client_id}/calculate")
 def calculate_score(
     client_id: str,
@@ -1185,7 +1166,7 @@ def calculate_score(
                 firm_id=firm_id,
             )
 
-        _expire_what_was_cached_from_the_scores(firm_id, client_id)
+        _expire_what_was_cached_from_the_scores(firm_id)
         return api_response(True, row)
 
     client = db.table("clients").select("id, client_name, is_internal").eq("id", client_id).eq("firm_id", firm_id).maybe_single().execute().data
@@ -1211,7 +1192,7 @@ def calculate_score(
         try:
             removed = _forget_a_score_made_of_nothing(db, firm_id, client_id)
             if removed:
-                _expire_what_was_cached_from_the_scores(firm_id, client_id)
+                _expire_what_was_cached_from_the_scores(firm_id)
         except Exception as exc:
             capture_soft_failure(exc, operation="health.forget_score_made_of_nothing", firm_id=firm_id, client_id=client_id)
         raise HTTPException(
@@ -1273,18 +1254,17 @@ def calculate_score(
             actor_id=current_user.get("auth_user_id"),
         )
 
-    _expire_what_was_cached_from_the_scores(firm_id, client_id)
+    _expire_what_was_cached_from_the_scores(firm_id)
     return api_response(True, saved)
 
 
 # ─── History ──────────────────────────────────────────────────────────────────
 
-def _expire_what_was_cached_from_the_scores(firm_id: str, client_id: Optional[str] = None) -> None:
-    """The executive dashboard (cached for an hour) counts clients by these scores and a client's intelligence report (cached for six) states
-    one, so a calculation that has just been saved makes what they cached stale: the next read recomputes. `client_id` narrows the reports
-    to that client's; without it every client's goes. A failure here never fails the calculation: the cached answer is merely behind, as it was."""
+def _expire_what_was_cached_from_the_scores(firm_id: str) -> None:
+    """The executive dashboard (cached for an hour) counts clients by these scores, so a calculation that has just been saved makes what it
+    cached stale: the next read recomputes. A failure here never fails the calculation: the cached answer is merely behind, as it was."""
     try:
-        from repositories.ai_copilot_repository import ai_copilot_repo, EXECUTIVE_SUMMARY, CLIENT_SUMMARY
+        from repositories.ai_copilot_repository import ai_copilot_repo, EXECUTIVE_SUMMARY
     except Exception as exc:
         capture_soft_failure(exc, operation="health.expire_cached_summaries", firm_id=firm_id)
         return
@@ -1292,30 +1272,6 @@ def _expire_what_was_cached_from_the_scores(firm_id: str, client_id: Optional[st
         ai_copilot_repo.expire_summaries(firm_id, EXECUTIVE_SUMMARY)
     except Exception as exc:
         capture_soft_failure(exc, operation="health.expire_executive_summaries", firm_id=firm_id)
-    try:
-        ai_copilot_repo.expire_summaries(firm_id, CLIENT_SUMMARY, client_id)
-    except Exception as exc:
-        capture_soft_failure(exc, operation="health.expire_client_summaries", firm_id=firm_id)
-
-
-@router.get("/scores/{client_id}/history")
-def get_score_history(
-    client_id: str,
-    limit: int = Query(20),
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    assert_client_access(current_user, client_id)
-    db = _db()
-    if not db:
-        result = [h for h in _MOCK_HISTORY if h.get("client_id") == client_id]
-        result.sort(key=lambda h: h.get("recorded_at", h.get("last_calculated_at", "")), reverse=True)
-        return api_response(True, result[:limit])
-
-    # health_score_history only has: id, overall_score, health_grade, recorded_at, snapshot_data
-    res = db.table("health_score_history").select(
-        "id, overall_score, health_grade, recorded_at, snapshot_data"
-    ).eq("client_id", client_id).eq("firm_id", current_user["firm_id"]).order("recorded_at", desc=True).limit(limit).execute()
-    return api_response(True, res.data or [])
 
 
 # ─── Overrides ────────────────────────────────────────────────────────────────
@@ -1693,76 +1649,3 @@ def resolve_alert(
 
 
 # ─── Dashboard ────────────────────────────────────────────────────────────────
-
-@router.get("/dashboard")
-def health_dashboard(
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    # M2 audit finding: unlike list_scores/list_alerts (both already narrowed
-    # via filter_by_client), this returned NAMED critical/at-risk client rows
-    # and alerts for the WHOLE firm, unfiltered by assignment — a bigger leak
-    # than a count, since client_name/client_id are in the response.
-    db = _db()
-    firm_id = current_user["firm_id"]
-
-    if not db:
-        # Also a pre-existing firm-boundary gap in mock mode: _MOCK_SCORES is
-        # one process-wide store with no firm filter applied here at all.
-        scores = [s for s in _MOCK_SCORES.values() if s.get("firm_id") == firm_id]
-        scores = filter_by_client(current_user, scores)
-        critical = [s for s in scores if s.get("is_critical")]
-        at_risk  = [s for s in scores if s.get("is_at_risk") and not s.get("is_critical")]
-
-        # Product Bible score bands
-        dist: dict[str, int] = {"Healthy": 0, "Good": 0, "Needs Attention": 0, "At Risk": 0, "Critical": 0}
-        for s in scores:
-            g = s.get("grade") or s.get("health_grade", "Critical")
-            dist[g] = dist.get(g, 0) + 1
-
-        total_score = sum(s.get("overall_score", 0) for s in scores)
-        avg_score = total_score // len(scores) if scores else 0
-
-        top_alerts = [a for a in _MOCK_ALERTS
-                      if not a.get("is_resolved") and a.get("firm_id") == firm_id]
-        top_alerts = filter_by_client(current_user, top_alerts)[:10]
-
-        return api_response(True, {
-            "critical_clients":   critical,
-            "at_risk_clients":    at_risk,
-            "average_score":      avg_score,
-            "score_distribution": dist,
-            "top_alerts":         top_alerts,
-        })
-
-    critical_res = db.table("health_scores").select("client_id, overall_score, grade, health_grade, is_critical, is_at_risk, client_name").eq("firm_id", firm_id).eq("is_critical", True).order("overall_score").execute()
-    critical_clients = filter_by_client(current_user, critical_res.data or [])
-
-    at_risk_res = db.table("health_scores").select("client_id, overall_score, grade, health_grade, is_critical, is_at_risk, client_name").eq("firm_id", firm_id).eq("is_at_risk", True).eq("is_critical", False).order("overall_score").execute()
-    at_risk_clients = filter_by_client(current_user, at_risk_res.data or [])
-
-    all_scores_res = db.table("health_scores").select("client_id, overall_score, grade, health_grade").eq("firm_id", firm_id).execute()
-    all_scores = filter_by_client(current_user, all_scores_res.data or [])
-
-    dist = {"Healthy": 0, "Good": 0, "Needs Attention": 0, "At Risk": 0, "Critical": 0}
-    total = 0
-    for s in all_scores:
-        g = s.get("grade") or s.get("health_grade", "Critical")
-        dist[g] = dist.get(g, 0) + 1
-        total += int(s.get("overall_score") or 0)
-
-    # Integer division for average — never float
-    avg_score = total // len(all_scores) if all_scores else 0
-
-    # Fetch more than the final 10 before filtering — otherwise an
-    # assignment-scoped caller could see fewer than 10 alerts even when more
-    # of their OWN clients' alerts exist further down the firm-wide order.
-    alerts_res = db.table("health_alerts").select("*").eq("firm_id", firm_id).eq("is_resolved", False).order("created_at", desc=True).limit(50).execute()
-    top_alerts = filter_by_client(current_user, alerts_res.data or [])[:10]
-
-    return api_response(True, {
-        "critical_clients":   critical_clients,
-        "at_risk_clients":    at_risk_clients,
-        "average_score":      avg_score,
-        "score_distribution": dist,
-        "top_alerts":         top_alerts,
-    })

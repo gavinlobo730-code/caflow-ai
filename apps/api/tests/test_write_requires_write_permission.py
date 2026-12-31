@@ -222,8 +222,6 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         # `nrv_writedown_answer` over the rows `stock_latest_rows` returns, and it writes nothing (the review's own test counts
         # the ledger and journal rows either side of three previews). Read-level for the single preview's reason.
         "/api/inventory/nrv-review/preview",
-        "/api/gst/validate/gstr1",
-        "/api/gst/validate/gstr3b",
         # Stateless Groq passthrough over a static prompt; loads nothing, writes
         # nothing. Verified when its dead client_id field was removed.
         "/api/assistant",
@@ -235,12 +233,9 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         # the one rule and answers the lines a draft would carry; `time_billing_service.preview` writes nothing (the test
         # of that module asserts no invoice is made and no entry is marked). Creating the draft is billing:write.
         "/api/billing/time-invoices/preview",
-        # Copilot: deliberately open to every role. The protection here is that
-        # the prompt carries no client-identifying data at all (see
-        # test_copilot_no_client_data.py), which holds regardless of role.
-        "/api/copilot/chat",
+        # The general AI: deliberately open to every role. A conversation is its owner's, and the prompt names no client (see
+        # test_the_general_ai_is_given_the_persons_tasks_and_no_client_name.py), which holds regardless of role.
         "/api/copilot/conversations",
-        "/api/copilot/conversations/{conversation_id}/archive",
         # Deleting a conversation (POST-A-645) removes the caller's OWN conversation and nothing else: another member's
         # answers not found, and the deletion is written to the audit log. Whoever may start a conversation may take it away,
         # so it carries the level that starting one does; a Reviewer's chat is theirs to delete.

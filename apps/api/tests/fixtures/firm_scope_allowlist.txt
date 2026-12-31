@@ -30,7 +30,6 @@ core/portal_auth.py | get_current_portal_client | call:list_portal_memberships |
 core/portal_auth.py | get_current_portal_employee | payroll_employees | read | 1 | principal-lookup | chain=36660a961d
 domain/ai_copilot_service.py | AICopilotService._build_context | repo:client_repo.find_by_id | read | 1 | gated-by-route | route=routers/ai_copilot_v2.py::send_message via=chat chain=c21b7f5352
 domain/inventory_service.py | _last_ledger_row | inventory_stock_ledger | read | 1 | helper-of-allowlisted-call | chain=694ad9ea63
-domain/memory_pipeline.py | MemoryPipeline.compute_client_profile | repo:client_repo.find_by_id | read | 1 | gated-by-route | route=routers/memory_intelligence.py::compute_client_profile chain=d575bf57a8
 domain/workflow_engine_v2.py | WorkflowEngineV2._execute_steps | repo:workflow_repo.list_steps | read | 1 | from-scoped-row | source=repositories/workflow_repository.py::WorkflowRepository.get_template chain=455909fee7
 domain/workflow_engine_v2.py | WorkflowEngineV2.resume_after_approval | repo:workflow_repo.list_action_logs | read | 1 | from-scoped-row | source=domain/workflow_engine_v2.py::WorkflowEngineV2.resume_after_approval chain=ea0e5da9d1
 domain/workflow_engine_v2.py | WorkflowEngineV2.resume_due_delays | repo:workflow_repo.list_action_logs | read | 1 | from-scoped-row | source=domain/workflow_engine_v2.py::WorkflowEngineV2.resume_due_delays chain=ea0e5da9d1
@@ -44,7 +43,6 @@ jobs/scheduler.py | run_due_schedules | repo:workflow_repo.list_schedules_due | 
 jobs/scheduler.py | run_due_schedules | repo:workflow_repo.list_waiting_delays | read | 1 | system-job | chain=db0788e596
 repositories/ai_insights_repository.py | AIInsightsRepository.create | ai_insights | insert | 1 | repository-contract | chain=359d031c10
 repositories/approval_repository.py | ApprovalRepository.create | approval_requests | insert | 1 | repository-contract | chain=ce54dc54b4
-repositories/assignment_rule_repository.py | AssignmentRuleRepository.create | assignment_rules | insert | 1 | repository-contract | chain=ac5ce75003
 repositories/branding_repository.py | BrandingRepository.create_invoice_template | invoice_templates | insert | 1 | repository-contract | chain=5b8b01e20f
 repositories/client_repository.py | ClientRepository.create | clients | insert | 1 | repository-contract | chain=fca2da6d6a
 repositories/compliance_records_repository.py | ComplianceRecordsRepository.create | compliance_records | insert | 1 | repository-contract | chain=94d6c6255c
@@ -70,7 +68,6 @@ repositories/workflow_repository.py | WorkflowRepository.list_steps | workflow_s
 repositories/workflow_repository.py | WorkflowRepository.list_waiting_delays | workflow_instances | read | 1 | repository-contract | chain=a5306861af
 repositories/workflow_repository.py | WorkflowRepository.log_action | workflow_action_logs | insert | 1 | child-by-parent | source=repositories/workflow_repository.py::_assert_owns_run chain=fd8388b28e
 routers/banking.py | _delete_blockers._rows | <dynamic> | read | 1 | from-scoped-row | source=routers/banking.py::delete_bank_account chain=d11c62ac74
-routers/banking.py | bank_account_balance | call:_account_foreign_and_base | read | 1 | from-scoped-row | source=routers/banking.py::bank_account_balance chain=83ffce876e
 routers/bills_of_entry.py | update_bill_of_entry | call:lines_name_the_bills_own_lines | read | 1 | from-scoped-row | source=routers/bills_of_entry.py::update_bill_of_entry chain=48762407f9
 routers/credit_notes.py | create_credit_note | call:put_on | read | 1 | from-scoped-row | source=routers/credit_notes.py::create_credit_note chain=9f72ca2f46
 routers/credit_notes.py | create_credit_note_keyed | call:create_credit_note | read | 1 | from-scoped-row | source=routers/credit_notes.py::create_credit_note chain=93c7deb636

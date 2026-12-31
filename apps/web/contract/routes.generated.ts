@@ -373,18 +373,6 @@ export type AssignmentBody = {
   client_id: string;
   ends_on?: string | null;
 };
-export type AssignmentRuleCreate = {
-  rule_type: string;
-  target_value?: string | null;
-  priority?: number;
-  is_active?: boolean;
-};
-export type AssignmentRuleUpdate = {
-  rule_type?: string | null;
-  target_value?: string | null;
-  priority?: number | null;
-  is_active?: boolean | null;
-};
 export type AssistantRequest = {
   question: string;
   conversation_history?: ChatTurn[] | null;
@@ -559,11 +547,6 @@ export type BillFrom2BIn = {
   document_type: string;
   supplier_gstin: string;
   document_number: string;
-};
-export type BillFromDocumentIn = {
-  client_id: string;
-  extracted_data?: object;
-  vendor_id?: string | null;
 };
 export type BillInclusiveRateIn = {
   client_id: string;
@@ -781,17 +764,9 @@ export type BuildReturnRequest = {
   deductor_address?: string | null;
   return_type: "24Q" | "26Q" | "27Q";
 };
-export type BulkAssignmentBody = {
-  user_id: string;
-  client_ids: string[];
-  ends_on?: string | null;
-};
 export type BulkFileRequest = {
   client_id: string;
   record_ids: string[];
-};
-export type BulkMappingIn = {
-  mappings: MappingIn[];
 };
 export type BuyerTurnoverIn = {
   client_id: string;
@@ -869,9 +844,6 @@ export type CashInLedger = {
   cgst?: number;
   sgst?: number;
   cess?: number;
-};
-export type CategorizeIn = {
-  category: string;
 };
 export type CauseBuildersDisagree = {
   kind: "the_two_builders_disagree";
@@ -1182,25 +1154,6 @@ export type CompleteEWayBillRequest = {
   transporter_id?: string | null;
   transporter_name?: string | null;
 };
-export type ComplianceRecordIn = {
-  client_id: string;
-  compliance_type: string;
-  financial_year?: string | null;
-  period_label?: string | null;
-  period_start?: string | null;
-  period_end?: string | null;
-  due_date?: string | null;
-  status?: string;
-  notes?: string | null;
-};
-export type ComplianceRecordUpdateIn = {
-  status?: string | null;
-  due_date?: string | null;
-  notes?: string | null;
-  filing_date?: string | null;
-  filed_date?: string | null;
-  acknowledgement_no?: string | null;
-};
 export type CompoundingRow = {
   section: string;
   offence: string;
@@ -1375,11 +1328,6 @@ export type ConversationRenameIn = {
 export type ConvertIn = {
   client_id: string;
   presented_on?: string | null;
-};
-export type CopilotRequest = {
-  message: string;
-  conversation_history?: ChatTurn[];
-  context?: string | null;
 };
 export type CorrectNoticeReadingRequest = {
   authority?: string | null;
@@ -1590,12 +1538,6 @@ export type CreateReturnRequest = {
   total_deposits_paise?: number | null;
   deductee_count?: number | null;
   validation_errors?: string[] | null;
-};
-export type CreateSyncJobRequest = {
-  client_id: string;
-  gstin: string;
-  scope?: string[] | null;
-  sync_type?: string;
 };
 export type CreateUploadRequest = {
   client_id: string;
@@ -2181,11 +2123,6 @@ export type EmailPreferenceIn = {
   event_type: string;
   email_enabled: boolean;
 };
-export type EmailTemplateUpdate = {
-  subject?: string | null;
-  body?: string | null;
-  is_active?: boolean | null;
-};
 export type EmailTemplateUpsert = {
   template_type: string;
   subject: string;
@@ -2374,10 +2311,6 @@ export type EngagementIn = {
   recipient_email?: string | null;
   notes?: string | null;
 };
-export type EngagementStatusIn = {
-  status: string;
-  comment?: string | null;
-};
 export type EngagementUdinIn = {
   udin?: string | null;
 };
@@ -2403,7 +2336,7 @@ export type EntityRoleIn = {
 export type EntityToEntityRelIn = {
   from_entity_id: string;
   to_entity_id: string;
-  relationship_type: string;
+  relationship_type: "holding" | "subsidiary" | "associate" | "joint_venture" | "related_party";
   ownership_percent?: number | null;
   effective_from?: string | null;
   effective_to?: string | null;
@@ -2730,13 +2663,6 @@ export type GSTR1FromBooksRequest = {
   filing_frequency?: string | null;
   include_amendments?: boolean;
 };
-export type GSTR1Request = {
-  gstin: string;
-  period: string;
-  invoices: object[];
-  invoice_lines?: Record<string, object[]>;
-  aggregate_turnover_paise?: number | null;
-};
 export type GSTR2BBulkFile = {
   name?: string;
   raw_data?: object;
@@ -2750,13 +2676,6 @@ export type GSTR2BUploadRequest = {
   period?: string | null;
   file_url?: string | null;
   raw_data?: object;
-};
-export type GSTR3BRequest = {
-  gstin: string;
-  period: string;
-  sales: object[];
-  purchases: object[];
-  gstr2a_records?: object[];
 };
 export type GSTR9DemandHeadsIn = {
   igst_paise?: number;
@@ -3318,28 +3237,6 @@ export type ITCReversalIn = {
   purchase_bill_id?: string | null;
   notes?: string | null;
 };
-export type ITRFieldPlacementsRequest = {
-  form: string;
-  assessment_year?: string;
-  gross_total_income_paise?: number;
-  total_deductions_paise?: number;
-  total_income_paise?: number;
-  tax_on_total_income_paise?: number;
-  rebate_87a_paise?: number;
-  surcharge_paise?: number;
-  cess_paise?: number;
-  total_tax_paise?: number;
-  relief_90_90a_paise?: number;
-  relief_91_paise?: number;
-  tax_deferred_startup_esop_paise?: number;
-  tax_deferred_due_now_paise?: number;
-  tds_tcs_paise?: number;
-  advance_tax_paid_paise?: number;
-  self_assessment_tax_paise?: number;
-  interest_234a_paise?: number;
-  interest_234b_paise?: number;
-  interest_234c_paise?: number;
-};
 export type IffFurnishedIn = {
   client_id: string;
   period: string;
@@ -3639,13 +3536,6 @@ export type JournalLineIn = {
 export type JournalReversalIn = {
   reversal_date: string;
   narration?: string | null;
-};
-export type JournalSuggestionApproval = {
-  client_id?: string | null;
-  narration: string;
-  entry_type?: string;
-  suggested_date?: string | null;
-  lines: object[];
 };
 export type KeepIn = {
   name: string;
@@ -4000,21 +3890,8 @@ export type ManualLineRequest = {
   tds_deducted_paise?: number;
   information_label?: string | null;
 };
-export type ManualSnapshotRequest = {
-  client_id: string;
-  gstin: string;
-  snapshot_type: string;
-  data: object;
-  financial_year?: string | null;
-  period?: string | null;
-};
 export type MappedIPsIn = {
   mapped_ips?: string;
-};
-export type MappingIn = {
-  account_id: string;
-  schedule_line: string;
-  account_type?: string | null;
 };
 export type MarkFiledBody = {
   acknowledgement_no?: string | null;
@@ -4310,10 +4187,6 @@ export type OpeningAssetRowIn = {
   cgst_paise?: number | null;
   sgst_paise?: number | null;
   credit_taken?: string | null;
-};
-export type OpeningBalancePostIn = {
-  client_id: string;
-  opening_date?: string | null;
 };
 export type OpeningDocumentBulkIn = {
   client_id: string;
@@ -4673,16 +4546,6 @@ export type PortalStatement = {
   short_by: TaxHeadPaiseTotal | null;
   recorded_here: boolean;
   note: string | null;
-};
-export type PostBankTxnIn = {
-  bank_account_id?: string | null;
-  account_id?: string | null;
-  to_bank_account_id?: string | null;
-  gst_rate_bps?: number | null;
-  is_interstate?: boolean;
-  gst_credit_blocked_clause?: string | null;
-  gst_place_of_supply?: string | null;
-  gst_recipient_class?: string | null;
 };
 export type PostDatedChequeIn = {
   client_id: string;
@@ -5422,63 +5285,8 @@ export type ReceiptAllocationIn = {
   sales_invoice_id: string;
   allocated_paise: number;
 };
-export type ReceiptAllocationRow = {
-  advance_paise: number | null;
-  allocated_paise: number;
-  allocated_txn: number | null;
-  applied_on: string | null;
-  created_at: string;
-  fx_entry_id: string | null;
-  id: string;
-  is_voided: boolean;
-  receipt_id: string;
-  sales_invoice_id: string;
-  taken_back_on: unknown;
-  take_back_entry_id: unknown;
-};
 export type ReceiptAllocationsUpdateIn = {
   allocations: ReceiptAllocationIn[];
-};
-export type ReceiptDetail = {
-  allocated_paise: number;
-  amount_paise: number;
-  bank_account_id: string | null;
-  cheque_return_reason: string | null;
-  cheque_returned_on: string | null;
-  client_id: string;
-  created_at: string;
-  customer_id: string;
-  exchange_rate: number;
-  firm_id: string;
-  gst_rate_bps: number | null;
-  id: string;
-  is_interstate: boolean | null;
-  is_reversed: boolean;
-  journal_entry_id: string | null;
-  notes: string | null;
-  payment_mode: string;
-  place_of_supply: string | null;
-  rate_date: string | null;
-  rate_overridden: boolean;
-  rate_selected_by: string | null;
-  rate_source: string | null;
-  rate_type: string;
-  receipt_date: string;
-  receipt_no: string;
-  reference_no: string | null;
-  registration_gstin: string | null;
-  tds_paise: number;
-  txn_amount: number | null;
-  txn_currency: string;
-  unallocated_paise: number;
-  updated_at: string;
-  writeoff_kind: string | null;
-  writeoff_paise: number;
-  refunded_paise: unknown;
-  refunded_txn: unknown;
-  attachments: KeptPaper[];
-  posting_account_notice: string | null;
-  allocations: ReceiptAllocationRow[];
 };
 export type ReceiptIn = {
   client_id: string;
@@ -5889,7 +5697,7 @@ export type RejectIn = {
 export type RelationshipIn = {
   from_entity_id: string;
   to_entity_id: string;
-  relationship_type: string;
+  relationship_type: "Spouse" | "Parent" | "Child" | "Brother or sister" | "Other relative" | "Business partner" | "Other";
   description?: string | null;
   effective_from?: string | null;
   effective_to?: string | null;
@@ -5905,9 +5713,6 @@ export type ReminderRuleIn = {
   deadline_kinds?: string[] | null;
   deadline_days_before?: number[] | null;
   deadline_message?: string | null;
-};
-export type ReminderSettingsIn = {
-  attach_pdf?: boolean | null;
 };
 export type RemittanceIn = {
   scheme: string;
@@ -6197,9 +6002,6 @@ export type Rule42YearIn = {
 export type RunReconRequest = {
   client_id: string;
   financial_year: string;
-};
-export type RunStatusIn = {
-  status: string;
 };
 export type S80CInput = {
   ppf_paise?: number;
@@ -6656,9 +6458,6 @@ export type SaveGSTR3BRequest = {
   cash_payable_paise?: number;
   credit_ledger?: object | null;
 };
-export type SaveVersionRequest = {
-  json_payload: object;
-};
 export type SaveWorksheetRequest = {
   client_id: string;
   financial_year: string;
@@ -6947,21 +6746,6 @@ export type StatementFileRequest = {
   previous_token?: string;
   deductor_moved?: boolean | null;
   responsible_moved?: boolean | null;
-};
-export type StatementImportIn = {
-  client_id: string;
-  bank_name: string;
-  account_number?: string | null;
-  bank_account_id: string;
-  rows: StatementImportRow[];
-};
-export type StatementImportRow = {
-  transaction_date: string;
-  description?: string;
-  debit_paise?: number;
-  credit_paise?: number;
-  balance_paise?: number;
-  reference_no?: string | null;
 };
 export type StatementOpeningIn = {
   client_id: string;
@@ -7476,10 +7260,6 @@ export type TrialBalanceRowIn = {
   credit_paise: number;
   account_code?: string | null;
 };
-export type TriggerBody = {
-  trigger_type: string;
-  trigger_data?: object;
-};
 export type TurnoverByKind = {
   domestic_manufactured?: number | null;
   domestic_traded?: number | null;
@@ -7609,21 +7389,6 @@ export type UsedByIn = {
   source_id: string;
   to_all: boolean;
   recipients?: string[];
-};
-export type ValidateGSTR1Request = {
-  gstin: string;
-  period: string;
-  invoices: object[];
-};
-export type ValidateGSTR3BRequest = {
-  gstin: string;
-  period: string;
-  output_igst: number;
-  output_cgst: number;
-  output_sgst: number;
-  itc_igst: number;
-  itc_cgst: number;
-  itc_sgst: number;
 };
 export type VarianceDecisionIn = {
   client_id: string;
@@ -7767,13 +7532,6 @@ export type WhereIn = {
 };
 export type WithdrawDeclarationIn = {
   client_id: string;
-};
-export type WorkflowScheduleIn = {
-  template_id: string;
-  name: string;
-  cron_expression: string;
-  timezone?: string;
-  is_active?: boolean;
 };
 export type WorkflowStepIn = {
   step_order: number;
@@ -8113,7 +7871,6 @@ export interface RouteBodies {
   "PATCH /api/client-documents/{doc_id}": DocumentDetailsIn;
   "PATCH /api/clients/{client_id}": ClientUpdate;
   "PATCH /api/clients/{client_id}/instructions/{instruction_id}": InstructionUpdateIn;
-  "PATCH /api/compliance-records/{record_id}": ComplianceRecordUpdateIn;
   "PATCH /api/compliance/calendar/{record_id}/filed": MarkFiledIn;
   "PATCH /api/copilot/conversations/{conversation_id}": ConversationRenameIn;
   "PATCH /api/cost-centres/{centre_id}": CostCentreUpdateIn;
@@ -8153,7 +7910,6 @@ export interface RouteBodies {
   "PATCH /api/memory/anomalies/{anomaly_id}/status": object;
   "PATCH /api/payroll/clients/{client_id}/remittances/{remittance_id}/payment": RemittancePaymentIn;
   "PATCH /api/payroll/employees/{employee_id}": EmployeeUpdateIn;
-  "PATCH /api/payroll/runs/{run_id}/status": RunStatusIn;
   "PATCH /api/payroll/tax-certificates/{certificate_id}": routers__salary_tds_certificates__AssignIn;
   "PATCH /api/post-dated-cheques/{cheque_id}": PostDatedChequePatchIn;
   "PATCH /api/practice/identity": PracticeIdentityUpdate;
@@ -8175,9 +7931,7 @@ export interface RouteBodies {
   "PATCH /api/sales-invoices/{invoice_id}": SalesInvoiceUpdateIn;
   "PATCH /api/scheduled-reports/schedules/{schedule_id}": ScheduleSwitchIn;
   "PATCH /api/service-catalogue/{service_id}": ServiceCatalogueUpdateIn;
-  "PATCH /api/settings/email-templates/{template_id}": EmailTemplateUpdate;
   "PATCH /api/settings/invoice-templates/{template_id}": InvoiceTemplateUpdate;
-  "PATCH /api/task-recurring/{config_id}/rules/{rule_id}": AssignmentRuleUpdate;
   "PATCH /api/tasks/{task_id}": TaskUpdate;
   "PATCH /api/tasks/{task_id}/checklist/{item_id}": ChecklistTickIn;
   "PATCH /api/tds-workspace/deductions/{deduction_id}": UpdateDeductionRequest;
@@ -8186,7 +7940,6 @@ export interface RouteBodies {
   "PATCH /api/timeline/events/{event_id}/pin": TimelinePinIn;
   "PATCH /api/vendors/{vendor_id}": VendorUpdateIn;
   "PATCH /api/workflows/templates/{template_id}": WorkflowTemplateUpdate;
-  "PATCH /api/year-end/engagements/{engagement_id}/status": EngagementStatusIn;
   "PATCH /api/year-end/engagements/{engagement_id}/udin": EngagementUdinIn;
   "PATCH /api/year-end/{engagement_id}/adjustments/{adjustment_id}": AdjustmentUpdateIn;
   "PATCH /api/year-end/{engagement_id}/checklist/{item_id}": ChecklistItemUpdateIn;
@@ -8197,7 +7950,6 @@ export interface RouteBodies {
   "POST /api/accounting/journal": JournalEntryIn;
   "POST /api/accounting/journal/{entry_id}/reverse": JournalReversalIn;
   "POST /api/accounting/loans": routers__loans_and_deposits__LoanIn;
-  "POST /api/accounting/opening-balances": OpeningBalancePostIn;
   "POST /api/accounting/schedule-iii/ageing/classify": AgeingClassifyIn;
   "POST /api/accounting/trial-balance/import": TrialBalanceImportIn;
   "POST /api/accounting/vouchers/import": VoucherImportIn;
@@ -8205,8 +7957,6 @@ export interface RouteBodies {
   "POST /api/accounting/year-lock/pin-reset": YearLockPinResetIn;
   "POST /api/advance-vouchers": AdvanceVoucherIn;
   "POST /api/advance-vouchers/preview": AdvanceVoucherIn;
-  "POST /api/ai-copilot/chat": CopilotRequest;
-  "POST /api/ai-copilot/client/{client_id}/chat": CopilotRequest;
   "POST /api/ais/records": ManualLineRequest;
   "POST /api/ais/uploads": UploadRequest;
   "POST /api/approvals": RequestBody;
@@ -8215,10 +7965,8 @@ export interface RouteBodies {
   "POST /api/approvals/{request_id}/approve": ApproveBody | null | undefined;
   "POST /api/approvals/{request_id}/reject": RejectBody;
   "POST /api/assignments": AssignmentBody;
-  "POST /api/assignments/bulk": BulkAssignmentBody;
   "POST /api/assistant": AssistantRequest;
   "POST /api/assistant/draft-figures": DraftFigures;
-  "POST /api/automation/trigger": TriggerBody;
   "POST /api/banking/accounts": BankAccountIn;
   "POST /api/banking/accounts/{bank_account_id}/foreign-entries": ForeignBankEntryIn;
   "POST /api/banking/accounts/{bank_account_id}/foreign-entries/preview": ForeignBankEntryIn;
@@ -8230,17 +7978,13 @@ export interface RouteBodies {
   "POST /api/banking/reconciliations/{recon_id}/reopen": ReconciliationReopenIn;
   "POST /api/banking/reconciliations/{recon_id}/unreconcile": ReconcileItemsIn;
   "POST /api/banking/rules": MatchingRuleIn;
-  "POST /api/banking/statements/import": StatementImportIn;
   "POST /api/banking/transactions/batch-exclude": BankBatchIn;
   "POST /api/banking/transactions/batch-include": BankBatchIn;
   "POST /api/banking/transactions/{txn_id}/attachments": BankAttachmentIn;
   "POST /api/banking/transactions/{txn_id}/attachments/remove": BankAttachmentRemoveIn;
-  "POST /api/banking/transactions/{txn_id}/categorize": CategorizeIn;
   "POST /api/banking/transactions/{txn_id}/match": MatchIn;
   "POST /api/banking/transactions/{txn_id}/match-multi": BankMatchMultiIn;
   "POST /api/banking/transactions/{txn_id}/pass": PassEntryIn | null | undefined;
-  "POST /api/banking/transactions/{txn_id}/post": PostBankTxnIn;
-  "POST /api/banking/transactions/{txn_id}/posting-preview": PostBankTxnIn;
   "POST /api/banking/transactions/{txn_id}/returned-cheque": ReturnedChequeIn;
   "POST /api/banking/transactions/{txn_id}/tie": BankTieIn;
   "POST /api/banking/transactions/{txn_id}/transfer-pair": BankTransferPairIn;
@@ -8260,7 +8004,6 @@ export interface RouteBodies {
   "POST /api/client-gst-registrations/{registration_id}/close": CloseRegistrationIn;
   "POST /api/clients": ClientCreate;
   "POST /api/clients/{client_id}/instructions": InstructionCreateIn;
-  "POST /api/compliance-records": ComplianceRecordIn;
   "POST /api/compliance/calendar": CalendarEntryIn;
   "POST /api/compliance/obligations/generate": GenerateBody | null | undefined;
   "POST /api/compliance/obligations/{record_id}/assign": AssignBody;
@@ -8269,7 +8012,6 @@ export interface RouteBodies {
   "POST /api/compliance/obligations/{record_id}/reopen": ReopenBody;
   "POST /api/compliance/obligations/{record_id}/required-again": ReopenBody;
   "POST /api/compliance/obligations/{record_id}/transition": TransitionBody;
-  "POST /api/copilot/chat": MessageIn;
   "POST /api/copilot/conversations": ConversationCreateIn;
   "POST /api/copilot/conversations/{conversation_id}/messages": MessageIn;
   "POST /api/copilot/messages/{message_id}/feedback": FeedbackIn;
@@ -8342,8 +8084,6 @@ export interface RouteBodies {
   "POST /api/form-26as/uploads/{upload_id}/parse": ParseRequest;
   "POST /api/fx-revaluation/preview": object | undefined;
   "POST /api/fx-revaluation/run": object;
-  "POST /api/gst-portal/snapshots": ManualSnapshotRequest;
-  "POST /api/gst-portal/sync-jobs": CreateSyncJobRequest;
   "POST /api/gst-tds/credits": TaxTakenIn;
   "POST /api/gst-tds/credits/{credit_id}/accepted": AcceptedIn;
   "POST /api/gst-tds/deductions/bill": FromABillIn;
@@ -8377,13 +8117,9 @@ export interface RouteBodies {
   "POST /api/gst-workspace/itc/rule-42/year": Rule42YearIn;
   "POST /api/gst-workspace/itc/rule37a/supplier-filing": SupplierFilingIn;
   "POST /api/gst/classify": TransactionClassifyRequest;
-  "POST /api/gst/gstr1/build": GSTR1Request;
   "POST /api/gst/gstr1/from-books": GSTR1FromBooksRequest;
   "POST /api/gst/gstr1/with-amendments": models__gst_from_books__FromBooksRequest;
-  "POST /api/gst/gstr3b/compute": GSTR3BRequest;
   "POST /api/gst/gstr3b/from-books": models__gst_from_books__FromBooksRequest;
-  "POST /api/gst/validate/gstr1": ValidateGSTR1Request;
-  "POST /api/gst/validate/gstr3b": ValidateGSTR3BRequest;
   "POST /api/gstr4-annual/b2b-rc-supplies": B2BSupplyIn;
   "POST /api/gstr4-annual/b2b-supplies": B2BSupplyIn;
   "POST /api/gstr4-annual/import-of-services": ImportOfServiceIn;
@@ -8408,14 +8144,12 @@ export interface RouteBodies {
   "POST /api/income-tax/capital-gains/{record_id}/reinvestments": ReinvestmentIn;
   "POST /api/income-tax/compute": ComputeITRRequest;
   "POST /api/income-tax/interest/234ab": ComputeSection234ABRequest;
-  "POST /api/income-tax/itr/field-placements": ITRFieldPlacementsRequest;
   "POST /api/income-tax/notices": routers__income_tax_notices__NoticeIn;
   "POST /api/income-tax/presumptive/44ad": Compute44ADRequest;
   "POST /api/income-tax/presumptive/44ada": Compute44ADARequest;
   "POST /api/income-tax/presumptive/44ae": Compute44AERequest;
   "POST /api/income-tax/self-assessment": SelfAssessmentChallanIn;
   "POST /api/income-tax/tax-audits": TaxAuditIn;
-  "POST /api/intelligence/journal-suggestions/approve": JournalSuggestionApproval;
   "POST /api/inventory/batches": BatchIn;
   "POST /api/inventory/count-sessions": StockCountOpenIn;
   "POST /api/inventory/godowns": GodownIn;
@@ -8451,7 +8185,6 @@ export interface RouteBodies {
   "POST /api/itr/filings/{filing_id}/transition": TransitionFilingRequest;
   "POST /api/itr/filings/{filing_id}/verification": VerificationRequest;
   "POST /api/itr/filings/{filing_id}/verification/take-back": TakeBackVerificationRequest;
-  "POST /api/itr/filings/{filing_id}/versions": SaveVersionRequest;
   "POST /api/itr/season/compute": SeasonComputeRequest;
   "POST /api/itr/snapshots": SnapshotRequest;
   "POST /api/kept-documents/asset-valuation/{record_id}": KeepIn;
@@ -8583,7 +8316,6 @@ export interface RouteBodies {
   "POST /api/purchase-bills/": PurchaseBillIn;
   "POST /api/purchase-bills/bulk": _BulkPurchaseBillsIn;
   "POST /api/purchase-bills/from-2b": BillFrom2BIn;
-  "POST /api/purchase-bills/from-document": BillFromDocumentIn;
   "POST /api/purchase-bills/inclusive-rate": BillInclusiveRateIn;
   "POST /api/purchase-bills/near-duplicates": NearDuplicateProbeIn;
   "POST /api/purchase-bills/tds-preview": PurchaseBillIn;
@@ -8649,7 +8381,6 @@ export interface RouteBodies {
   "POST /api/tally-migration/jobs/{job_id}/import": ExecuteImportRequest;
   "POST /api/tally-migration/jobs/{job_id}/parse": ParseXMLRequest;
   "POST /api/task-recurring": RecurringCreate;
-  "POST /api/task-recurring/{config_id}/rules": AssignmentRuleCreate;
   "POST /api/task-templates": TemplateCreate;
   "POST /api/task-templates/{template_id}/instantiate": InstantiateRequest;
   "POST /api/tasks": TaskCreate;
@@ -8685,7 +8416,6 @@ export interface RouteBodies {
   "POST /api/vendors/": VendorIn;
   "POST /api/vendors/bulk": VendorBulkIn;
   "POST /api/workflows/approvals/{approval_id}/respond": ApprovalResponseIn;
-  "POST /api/workflows/schedules": WorkflowScheduleIn;
   "POST /api/workflows/templates": WorkflowTemplateIn;
   "POST /api/workflows/templates/{template_id}/trigger": object | undefined;
   "POST /api/xbrl/packages": CreatePackageRequest;
@@ -8695,7 +8425,6 @@ export interface RouteBodies {
   "POST /api/year-end/engagements/{engagement_id}/reviews/reopen": ReviewActionIn | undefined;
   "POST /api/year-end/engagements/{engagement_id}/reviews/request-revision": ReviewActionIn | undefined;
   "POST /api/year-end/engagements/{engagement_id}/reviews/submit-for-review": ReviewActionIn | undefined;
-  "POST /api/year-end/mappings": MappingIn;
   "POST /api/year-end/{engagement_id}/adjustments": AdjustmentCreateIn;
   "POST /api/year-end/{engagement_id}/adjustments/{adjustment_id}/approve": AdjustmentCommentIn | undefined;
   "POST /api/year-end/{engagement_id}/adjustments/{adjustment_id}/reject": AdjustmentRejectIn;
@@ -8723,7 +8452,6 @@ export interface RouteBodies {
   "PUT /api/banking/transactions/{txn_id}/memo": BankMemoIn;
   "PUT /api/banking/transactions/{txn_id}/payee": BankPayeeIn;
   "PUT /api/banking/transactions/{txn_id}/splits": BankSplitsIn;
-  "PUT /api/billing/collections/reminder-settings": ReminderSettingsIn;
   "PUT /api/billing/staff-billable-rates/{user_id}": StaffBillableRateIn;
   "PUT /api/billing/staff-cost-rates/{user_id}": StaffCostRateIn;
   "PUT /api/bills-of-materials/{recipe_id}": BillOfMaterialsIn;
@@ -8766,7 +8494,6 @@ export interface RouteBodies {
   "PUT /api/llp/{client_id}/form-8": LlpForm8AnswersIn;
   "PUT /api/llp/{client_id}/llpin": LlpinIn;
   "PUT /api/llp/{client_id}/partners/{partner_id}": LlpPartnerIn;
-  "PUT /api/mca-workspace/filings/{filing_id}/complete": UpdateFilingStatusRequest;
   "PUT /api/month-summary": MonthSummaryIn;
   "PUT /api/notifications/email-preferences": EmailPreferenceIn;
   "PUT /api/payroll/attendance": AttendanceIn;
@@ -8827,7 +8554,6 @@ export interface RouteBodies {
   "PUT /api/workload/obligation-estimates": ObligationEstimateIn;
   "PUT /api/xbrl/filing-class": FilingClassIn;
   "PUT /api/xbrl/packages/{package_id}/data": AnswersRequest;
-  "PUT /api/year-end/mappings/bulk": BulkMappingIn;
   "PUT /api/year-end/{engagement_id}/gratuity-provision": ProvisionIn;
 }
 
@@ -8845,9 +8571,7 @@ export interface RouteAnswers {
   "GET /api/purchase-bills/": PurchaseBillRow[];
   "GET /api/purchase-bills/{bill_id}": PurchaseBillDetail;
   "GET /api/purchase-payments": PurchasePaymentRow[];
-  "GET /api/purchase-payments/{payment_id}": PurchasePaymentRow;
   "GET /api/receipts/": ReceiptRow[];
-  "GET /api/receipts/{receipt_id}": ReceiptDetail;
   "GET /api/sales-invoices/": SalesInvoiceWithLines[];
   "GET /api/sales-invoices/{invoice_id}": SalesInvoiceDetail;
   "POST /api/credits-held/applications/{kind}/{allocation_id}/take-back": ApplicationTakenBack | null;

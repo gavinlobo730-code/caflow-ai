@@ -3,8 +3,8 @@
 FIVE ROUTES WERE HERE AND ARE RETIRED (POST-A-548, 22-11-2026): a list of the risks recorded against documents, their
 counts, one client's, the firm's score, and a route to mark one resolved or dismissed. No screen called any of them, so a
 risk recorded there could be neither seen nor closed by a person, and nothing recorded one. The readers of the empty table
-went as well on 24-12-2026 (POST-B-303), with the document store it belonged to; the counts the copilot's firm context
-reads (`domain/risk_engine.get_risk_dashboard_stats`) are derived from the compliance records.
+went as well on 24-12-2026 (POST-B-303), with the document store it belonged to, and the module that counted them on
+31-12-2026 (POST-A-162), with the only route that read it.
 """
 from fastapi import APIRouter, Depends
 from models.common import api_response

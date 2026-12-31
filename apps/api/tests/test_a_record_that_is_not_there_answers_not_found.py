@@ -121,7 +121,6 @@ def _router_cases():
             "w-1", PARTNER)),
         ("lifecycle.update_renewal_status", lifecycle, lambda: lifecycle.update_renewal_status(
             "rn-1", _Bag(status="renewed"), PARTNER)),
-        ("health.get_score", health, lambda: health.get_score("c-1", PARTNER)),
         ("health.calculate_score", health, lambda: health.calculate_score("c-1", PARTNER)),
     ]
 
@@ -177,14 +176,11 @@ def test_a_draft_journal_that_is_not_there_is_a_404(absent):
 # ── the domain modules, which word their own refusal as a ValueError ─────────────────────────────────────────────────
 
 def _domain_cases():
-    from domain.gst import portal_service
     from domain.income_tax import itr_workflow
 
     return [
         ("transition_itr_status", itr_workflow, "Filing not found",
          lambda: itr_workflow.transition_itr_status("firm-1", "filing-1", "in_review", "a1", None)),
-        ("run_sync_job", portal_service, "Sync job not found",
-         lambda: portal_service.run_sync_job("firm-1", "job-1")),
     ]
 
 

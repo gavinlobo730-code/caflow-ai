@@ -27,7 +27,7 @@ SAVES: tuple[tuple[str, str, re.Pattern, float], ...] = tuple(
         ("save/bill draft", "POST", r"/api/purchase-bills/", 3.0),
         ("save/bill receive", "POST", rf"/api/purchase-bills/{_ID}/receive", 5.0),
         ("save/bank line settled", "POST", rf"/api/banking/transactions/{_ID}/match-multi", 5.0),
-        ("save/bank line posted", "POST", rf"/api/banking/transactions/{_ID}/post", 5.0),
+        ("save/bank line posted", "POST", rf"/api/banking/transactions/{_ID}/pass", 5.0),
     ))
 
 

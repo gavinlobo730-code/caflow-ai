@@ -19,15 +19,12 @@
 routers/accounting.py::update_account
 routers/accounting.py::update_journal_entry
 routers/banking.py::update_reconciliation
-routers/billing.py::put_reminder_settings
-routers/compliance_records.py::update_compliance_record
 routers/cost_centres.py::update_cost_centre
 routers/engagement_letters.py::update_engagement
 routers/engagement_letters.py::update_template
 routers/engagements.py::update_engagement
 routers/knowledge.py::update_instruction
 routers/mca_workspace.py::update_director
-routers/task_recurring.py::update_assignment_rule
 routers/tds_workspace.py::update_deduction
 routers/time_tracking.py::update_entry
 routers/workflow_builder.py::update_template

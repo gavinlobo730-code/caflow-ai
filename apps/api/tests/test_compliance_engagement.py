@@ -390,13 +390,13 @@ def test_assign_sets_chain_and_audits(_isolate):
     rec = compliance_records_repo.create({
         "firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST", "obligation_type": "GSTR3B",
         "period_start": "2025-05-01", "due_date": "2026-06-20", "status": "Not Started"})
-    out = ob.assign(FIRM, rec["id"], preparer_id="p9", reviewer_id="r9", approver_id="a9", actor=ACTOR)
+    out = ob.assign(FIRM, rec["id"], {"preparer_id": "p9", "reviewer_id": "r9", "approver_id": "a9"}, actor=ACTOR)
     assert out["preparer_id"] == "p9" and out["reviewer_id"] == "r9" and out["approver_id"] == "a9"
     assert out.get("assigned_at")
     actions = [a[0][3] for a in _isolate["audit"]]
     assert "assignment_change" in actions
     # second assignment records reassigned_at
-    out2 = ob.assign(FIRM, rec["id"], preparer_id="p10", actor=ACTOR)
+    out2 = ob.assign(FIRM, rec["id"], {"preparer_id": "p10"}, actor=ACTOR)
     assert out2.get("reassigned_at")
 
 
@@ -404,7 +404,7 @@ def test_assign_404_other_firm():
     rec = compliance_records_repo.create({"firm_id": FIRM, "client_id": "CL-1", "compliance_type": "GST",
                                           "due_date": "2026-06-20", "status": "Not Started"})
     with pytest.raises(HTTPException) as ei:
-        ob.assign("F2", rec["id"], preparer_id="x")
+        ob.assign("F2", rec["id"], {"preparer_id": "x"})
     assert ei.value.status_code == 404
 
 

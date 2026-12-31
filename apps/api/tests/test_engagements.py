@@ -11,8 +11,6 @@ FIRM_B = "firm-bbb"
 
 USER_PARTNER_A = {"auth_user_id": "u1", "firm_id": FIRM_A, "role": "Partner"}
 USER_MANAGER_A = {"auth_user_id": "u2", "firm_id": FIRM_A, "role": "Manager"}
-USER_MANAGER_B = {"auth_user_id": "u3", "firm_id": FIRM_B, "role": "Manager"}
-
 CLIENT_A = {
     "id": "c-a", "firm_id": FIRM_A, "client_name": "Client A",
 }
@@ -62,33 +60,6 @@ class TestListEngagements:
             result = list_engagements(status="Active", current_user=USER_MANAGER_A)
         assert result["success"] is True
         mock_repo.find_all.assert_called_once_with(firm_id=FIRM_A, client_id=None, status="Active")
-
-
-class TestGetEngagement:
-
-    def test_get_engagement_succeeds(self):
-        from routers.engagements import get_engagement
-        with patch("routers.engagements.engagement_repo") as mock_repo:
-            mock_repo.find_by_id.return_value = ENGAGEMENT_A
-            result = get_engagement(engagement_id="eng-a", current_user=USER_MANAGER_A)
-        assert result["success"] is True
-        assert result["data"]["engagement"]["id"] == "eng-a"
-
-    def test_get_engagement_not_found(self):
-        from routers.engagements import get_engagement
-        with patch("routers.engagements.engagement_repo") as mock_repo:
-            mock_repo.find_by_id.return_value = None
-            with pytest.raises(HTTPException) as exc_info:
-                get_engagement(engagement_id="eng-missing", current_user=USER_MANAGER_A)
-        assert exc_info.value.status_code == 404
-
-    def test_get_engagement_tenant_isolation(self):
-        from routers.engagements import get_engagement
-        with patch("routers.engagements.engagement_repo") as mock_repo:
-            mock_repo.find_by_id.return_value = {**ENGAGEMENT_A, "firm_id": FIRM_B}
-            with pytest.raises(HTTPException) as exc_info:
-                get_engagement(engagement_id="eng-a", current_user=USER_MANAGER_A)
-        assert exc_info.value.status_code == 404
 
 
 class TestCreateEngagement:
@@ -185,32 +156,4 @@ class TestUpdateEngagement:
             mock_repo.find_by_id.return_value = {**ENGAGEMENT_A, "firm_id": FIRM_B}
             with pytest.raises(HTTPException) as exc_info:
                 update_engagement(engagement_id="eng-a", body=body, current_user=USER_PARTNER_A)
-        assert exc_info.value.status_code == 404
-
-
-class TestDeleteEngagement:
-
-    def test_delete_engagement_succeeds(self):
-        from routers.engagements import delete_engagement
-        with patch("routers.engagements.engagement_repo") as mock_repo:
-            mock_repo.find_by_id.return_value = ENGAGEMENT_A
-            mock_repo.update.return_value = {**ENGAGEMENT_A, "status": "Inactive"}
-            result = delete_engagement(engagement_id="eng-a", current_user=USER_PARTNER_A)
-        assert result["success"] is True
-        mock_repo.update.assert_called_once_with("eng-a", {"status": "Inactive"}, firm_id=FIRM_A)
-
-    def test_delete_engagement_not_found(self):
-        from routers.engagements import delete_engagement
-        with patch("routers.engagements.engagement_repo") as mock_repo:
-            mock_repo.find_by_id.return_value = None
-            with pytest.raises(HTTPException) as exc_info:
-                delete_engagement(engagement_id="eng-missing", current_user=USER_PARTNER_A)
-        assert exc_info.value.status_code == 404
-
-    def test_delete_engagement_tenant_isolation(self):
-        from routers.engagements import delete_engagement
-        with patch("routers.engagements.engagement_repo") as mock_repo:
-            mock_repo.find_by_id.return_value = {**ENGAGEMENT_A, "firm_id": FIRM_B}
-            with pytest.raises(HTTPException) as exc_info:
-                delete_engagement(engagement_id="eng-a", current_user=USER_PARTNER_A)
         assert exc_info.value.status_code == 404

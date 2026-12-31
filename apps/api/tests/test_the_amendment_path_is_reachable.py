@@ -90,12 +90,6 @@ def test_the_merged_payload_endpoint_still_exists():
 
 # ───────── the four findings, which need four different actions ─────────
 
-def _doc(no, section="b2b", taxable=1000_00, cgst=90_00, sgst=90_00, igst=0):
-    return {"doc_no": no, "section": section, "taxable_paise": taxable,
-            "cgst_paise": cgst, "sgst_paise": sgst, "igst_paise": igst,
-            "cess_paise": 0}
-
-
 def test_a_document_never_declared_is_not_an_amendment():
     """It goes in the CURRENT period's ordinary table. There is no filed entry
     to supersede, and putting it in 9A would amend an entry that does not
@@ -156,26 +150,3 @@ def test_a_clean_period_says_so_rather_than_returning_nothing():
 
 
 # ───────── the portal sync that must NOT get a screen ─────────
-
-def test_the_portal_sync_cannot_reach_gstn_and_is_deliberately_unreached():
-    """GST-13 lists /api/gst-portal as having no screen. It should not get one.
-
-    get_provider has exactly ONE provider — manual — because reading returns
-    from the portal needs an empanelled GSP. A "Sync from the portal" button
-    would therefore sync nothing and report `status: "manual"` with empty
-    return lists, which is the failure that function's own docstring names: a
-    CA reading it as "the portal says the return is not filed".
-    """
-    from domain.gst.portal_service import get_provider
-    with pytest.raises(ValueError) as exc:
-        get_provider("gsp")
-    assert "empanelled GSP" in str(exc.value)
-    assert get_provider("manual") is not None
-
-    import routers.gst_portal as portal
-    for route in portal.router.routes:
-        assert not _reaches(route.path), (
-            f"{route.path} now has a screen. The portal sync returns empty data "
-            f"until a GSP is empanelled — see get_provider — so a screen for it "
-            f"reports 'not filed' for every return. If a provider now exists, "
-            f"delete this test in the same commit that wires it in.")

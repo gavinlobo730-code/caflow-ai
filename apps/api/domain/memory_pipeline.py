@@ -68,7 +68,7 @@ class MemoryPipeline:
         Uses real data from tasks, compliance, and workflow history.
         Returns the profile dict (also persists via memory_repo).
         """
-        client = _get_client_repo().find_by_id(client_id)
+        client = _get_client_repo().find_by_id(client_id, firm_id=firm_id)
         if not client:
             raise ValueError(f"Client {client_id} not found")
 

@@ -369,7 +369,6 @@ def test_the_route_lets_a_password_level_member_ask_and_only_a_partner_decide(wo
     rid = asked.json()["data"]["id"]
     assert _client(_who(users, "m1")).post(f"/api/approvals/{rid}/approve").status_code == 403
     assert service.calls == []
-    assert "mfa_reset" in _client(_who(users, "p1")).get("/api/approvals/types").json()["data"]["request_types"]
 
 
 def test_the_route_answers_a_refusal_with_its_sentence(world):

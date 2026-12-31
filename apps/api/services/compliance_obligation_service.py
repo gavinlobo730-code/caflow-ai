@@ -2395,23 +2395,17 @@ def generate_due(firm_id: str, client_id: Optional[str] = None, financial_year: 
     return out
 
 
-def assign(firm_id: str, record_id: str, preparer_id: Optional[str] = None,
-           reviewer_id: Optional[str] = None, approver_id: Optional[str] = None,
-           actor: Optional[dict] = None) -> dict:
-    """Set/replace the preparer / reviewer / approver on an obligation. Audited + timelined."""
+def assign(firm_id: str, record_id: str, people: dict, actor: Optional[dict] = None) -> dict:
+    """Set, replace or take off the preparer, reviewer and approver of an obligation: `people` holds the ones the caller named, a null being
+    nobody. Audited and timelined."""
     rec = compliance_records_repo.find_by_id(record_id, firm_id=firm_id)
     if not rec or (rec.get("firm_id") and rec["firm_id"] != firm_id):
         raise HTTPException(status_code=404, detail="Compliance obligation not found.")
-    updates: dict = {}
-    if preparer_id is not None:
-        updates["preparer_id"] = preparer_id
-        updates["assigned_to"] = preparer_id
-    if reviewer_id is not None:
-        updates["reviewer_id"] = reviewer_id
-    if approver_id is not None:
-        updates["approver_id"] = approver_id
+    updates: dict = {column: people[column] or None for column in ("preparer_id", "reviewer_id", "approver_id") if column in people}
+    if "preparer_id" in updates:
+        updates["assigned_to"] = updates["preparer_id"]
     if not updates:
-        raise HTTPException(status_code=422, detail="No assignment fields supplied.")
+        raise HTTPException(status_code=422, detail="Say who prepares, reviews or approves it.")
     updates["reassigned_at" if rec.get("assigned_at") else "assigned_at"] = _now_iso()
     updated = compliance_records_repo.update(record_id, updates, firm_id=firm_id, client_id=rec.get("client_id"))
 

@@ -642,10 +642,8 @@ taxpayer status and **return filing-status** APIs come through the same licence.
 There is no free public endpoint for them. `[S]` That is genuinely useful to a CA
 platform beyond filing.
 
-**Code seams.** `domain/gst/portal_service.py` (the `GSTPortalProvider`
-abstraction — and `get_provider()` refuses any name but `manual` with a
-`ValueError`, pinned by `tests/test_provider_factories_refuse_a_name_they_lack.py`,
-so the switch is wired in the commit that adds a provider), `domain/gst/gstr1_builder.py` (targets
+**Code seams.** No provider seam is kept (the empty one was deleted on 31-12-2026,
+POST-A-162): the first GSP provider brings its own, with its screen. What it touches: `domain/gst/gstr1_builder.py` (targets
 API spec v1.3 of July 2023, likely stale), `services/gst_filing_record_service.py`.
 
 ### A.2 e-invoice IRN · **DIRECT API — and completable**

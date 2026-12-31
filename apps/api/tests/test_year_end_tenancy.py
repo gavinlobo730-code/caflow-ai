@@ -72,28 +72,3 @@ def test_update_checklist_item_cross_firm_is_404(checklist_app):
         f"/year-end/{eng['id']}/checklist/{item['id']}", json={"status": "complete"})
     assert r.status_code == 404
     assert db.rows("year_end_checklist_items")[0]["status"] == "pending"  # untouched
-
-
-@pytest.fixture
-def mappings_app(monkeypatch):
-    import routers.year_end_mappings as mod
-    db = FakeDB()
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    app = FastAPI()
-    app.include_router(mod.router)
-    return app, db
-
-
-def test_get_mappings_ignores_client_supplied_firm_id(mappings_app):
-    app, db = mappings_app
-    db.seed("account_group_mappings", {"firm_id": "F1", "account_id": "A1", "schedule_line": "cash_and_bank"})
-    db.seed("account_group_mappings", {"firm_id": "F2", "account_id": "A2", "schedule_line": "trade_payables"})
-
-    # Attacker is a Partner of F1 trying to read F2's mappings via ?firm_id=F2.
-    r = _client_for(app, PARTNER_F1).get("/year-end/mappings", params={"firm_id": "F2"})
-    assert r.status_code == 200
-    rows = r.json()["data"]
-    # Must reflect ONLY the caller's own firm (F1), never the requested F2.
-    assert all(row["firm_id"] == "F1" for row in rows)
-    assert not any(row["firm_id"] == "F2" for row in rows)

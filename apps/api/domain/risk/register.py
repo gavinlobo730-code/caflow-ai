@@ -34,14 +34,6 @@ rule forbids — and it was not an abstract violation:
 else read, so the rule can be tested without a database and so the service can
 page, scope and bound the reads in one place.
 
-── WHAT IS NOT MERGED INTO `domain/risk_engine` ────────────────────────────
-
-`domain/risk_engine.py` derives a risk from an overdue compliance RECORD. This module derives from the compliance CALENDAR, the client
-master, the DSC register, loans and fixed deposits. They are different
-populations answering the same question, and folding one into the other would
-make a caller unable to say which it asked for. `GET /api/risks/register` is a
-separate endpoint beside `GET /api/risks` for the same reason.
-
 ── THE SEVERITY LADDER IS A JUDGEMENT AND IT IS WRITTEN DOWN ──────────────
 
 An overdue filing is `high` past thirty days, `medium` from fifteen, `low`

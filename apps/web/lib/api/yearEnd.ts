@@ -20,6 +20,9 @@ export interface YearEndEngagement {
   version: number;
   created_at: string;
   updated_at: string;
+  /** The UDIN ICAI's portal issued for these statements, recorded here and printed on them. Never made by us. */
+  udin?: string | null;
+  udin_recorded_at?: string | null;
 }
 
 /** Gratuity owed to the staff at a year end (migration 979). Figures are paise. */
@@ -109,6 +112,8 @@ export interface Adjustment {
   reference_no: string | null;
   status: AdjustmentStatus;
   created_at: string;
+  /** Why a reviewer turned it down, where one did. */
+  rejection_reason?: string | null;
 }
 
 // Matches routers/year_end_statements.py:list_versions's actual SELECT — a
@@ -403,6 +408,14 @@ export const yearEndApi = {
         `/api/year-end/gratuity-provision/open?${new URLSearchParams({ client_id: clientId })}`),
   },
 
+  /** The Unique Document Identification Number of the signed statements. ICAI's portal issues it to the member who signs; this keeps it
+   *  and prints it on the statements. A blank takes it off. */
+  recordUdin: (engagementId: string, udin: string | null) =>
+    request<{ success: boolean; data: YearEndEngagement; error: string | null }>(
+      `/api/year-end/engagements/${engagementId}/udin`,
+      { method: "PATCH", body: JSON.stringify({ udin } satisfies Body<"PATCH /api/year-end/engagements/{engagement_id}/udin">) }
+    ),
+
   adjustments: {
     list: (engagementId: string) =>
       request<{ success: boolean; data: Adjustment[]; error: string | null }>(
@@ -438,6 +451,18 @@ export const yearEndApi = {
       request<{ success: boolean; data: Adjustment; error: string | null }>(
         `/api/year-end/${engagementId}/adjustments/${adjId}/post`,
         { method: "POST" }
+      ),
+    /** Correct a draft. Only a draft: once it is sent for review what the reviewer read is what stands. */
+    update: (engagementId: string, adjId: string, body: Body<"PATCH /api/year-end/{engagement_id}/adjustments/{adjustment_id}">) =>
+      request<{ success: boolean; data: Adjustment; error: string | null }>(
+        `/api/year-end/${engagementId}/adjustments/${adjId}`,
+        { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/year-end/{engagement_id}/adjustments/{adjustment_id}">) }
+      ),
+    /** Turn down an adjustment sent for review, with the reason the person who made it will read. */
+    reject: (engagementId: string, adjId: string, reason: string) =>
+      request<{ success: boolean; data: Adjustment; error: string | null }>(
+        `/api/year-end/${engagementId}/adjustments/${adjId}/reject`,
+        { method: "POST", body: JSON.stringify({ reason } satisfies Body<"POST /api/year-end/{engagement_id}/adjustments/{adjustment_id}/reject">) }
       ),
   },
 
@@ -538,18 +563,12 @@ export const yearEndApi = {
       request<{ success: boolean; data: ExportRecord[]; error: string | null }>(
         `/api/year-end/${engagementId}/exports`
       ),
-    // routers/year_end_exports.py has no generic "generate" endpoint — it's
-    // 3 separate handlers, one per export type, each building a different
-    // PDF (generate_financial_statements_pdf / generate_notes_pdf /
-    // generate_complete_pack_pdf). export_type in the body was never read.
+    // One route per document: each builds a different PDF.
     generate: (engagementId: string, exportType: "financial_statements" | "notes" | "complete_pack") => {
-      const path = exportType === "financial_statements" ? "financial-statements"
-        : exportType === "notes" ? "notes"
-        : "complete-pack";
-      return request<{ success: boolean; data: ExportRecord; error: string | null }>(
-        `/api/year-end/${engagementId}/exports/${path}`,
-        { method: "POST" }
-      );
+      const path = exportType === "financial_statements" ? `/api/year-end/${engagementId}/exports/financial-statements`
+        : exportType === "notes" ? `/api/year-end/${engagementId}/exports/notes`
+        : `/api/year-end/${engagementId}/exports/complete-pack`;
+      return request<{ success: boolean; data: ExportRecord; error: string | null }>(path, { method: "POST" });
     },
     // Export records don't carry a download URL — generating one only
     // records the storage path; a signed URL (1hr expiry) is minted on

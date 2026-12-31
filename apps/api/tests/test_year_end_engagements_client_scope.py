@@ -3,18 +3,16 @@ Client-assignment scope on the year-end ENGAGEMENTS router (year_end.py) —
 the root `year_end_engagements` table. year_end_adjustments.py's own
 `_assert_engagement_scope` resolver already read from this same table
 correctly (fixed in an earlier phase of this sweep), but this router — the
-one that actually owns creating, listing, reading and transitioning an
-engagement — never checked assignment scope at all, only `firm_id`.
+one that actually owns creating, listing and reading an engagement — never checked assignment scope at all, only `firm_id`.
 
 create_engagement took `client_id` from the body and never checked it.
 list_engagements took an OPTIONAL client_id: when supplied it was never
 checked, and when omitted the list was firm-wide with no per-row narrowing —
 an Executive assigned to one client could list every client's engagements.
-get_engagement and update_engagement_status are row-addressed by
-engagement_id and resolved the row by firm_id alone; a Manager or Executive
-could read or transition (write to) another staff member's client's
-engagement, including locking it (irreversible — `locked` has no outgoing
-transition).
+get_engagement is row-addressed by engagement_id and resolved the row by
+firm_id alone; a Manager or Executive could read another staff member's
+client's engagement. (An engagement moves on through its reviews, whose own
+scope is tests/test_year_end_reviews_client_scope.py.)
 """
 import pytest
 from fastapi import HTTPException
@@ -25,9 +23,6 @@ from tests.e2e_harness import FakeDB, wire_e2e
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
 EXEC_USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Executive"}
-MANAGER_USER = {"id": "u2", "firm_id": FIRM, "auth_user_id": "u2", "role": "Manager"}
-
-
 @pytest.fixture
 def deny(monkeypatch):
     """Refuse THEIRS, allow everything else — closer to a real assignment
@@ -156,59 +151,6 @@ def test_getting_a_wrong_firm_engagement_is_refused_before_the_client_check(deny
     assert exc.value.status_code == 404
     # firm_id short-circuits before can_access_client is ever consulted.
     assert MINE not in deny
-
-
-# ══════════════════════════════════════════════════════════════════════════
-# update_engagement_status — row-addressed by engagement_id, a WRITE
-# ══════════════════════════════════════════════════════════════════════════
-
-def test_transitioning_a_hidden_clients_engagement_is_refused(deny):
-    _seed("E-THEIRS", THEIRS, status="draft")
-    with pytest.raises(HTTPException) as exc:
-        ye.update_engagement_status(
-            "E-THEIRS", ye.EngagementStatusIn(status="in_review"),
-            current_user=MANAGER_USER,
-        )
-    assert exc.value.status_code == 404
-    assert ye._MOCK_ENGAGEMENTS["E-THEIRS"]["status"] == "draft"
-
-
-def test_transitioning_an_own_clients_engagement_is_allowed(deny):
-    _seed("E-MINE", MINE, status="draft")
-    resp = ye.update_engagement_status(
-        "E-MINE", ye.EngagementStatusIn(status="in_review"),
-        current_user=MANAGER_USER,
-    )
-    assert resp["data"]["status"] == "in_review"
-
-
-def test_transitioning_a_missing_engagement_matches_the_hidden_message(deny):
-    with pytest.raises(HTTPException) as exc_missing:
-        ye.update_engagement_status(
-            "does-not-exist", ye.EngagementStatusIn(status="in_review"),
-            current_user=MANAGER_USER,
-        )
-    _seed("E-THEIRS", THEIRS, status="draft")
-    with pytest.raises(HTTPException) as exc_hidden:
-        ye.update_engagement_status(
-            "E-THEIRS", ye.EngagementStatusIn(status="in_review"),
-            current_user=MANAGER_USER,
-        )
-    assert exc_missing.value.status_code == exc_hidden.value.status_code == 404
-    assert exc_missing.value.detail == exc_hidden.value.detail
-
-
-def test_the_client_check_runs_before_the_locked_check(deny):
-    """An unassigned caller must learn nothing about the engagement's state,
-    not even that it is locked — the client check has to run first."""
-    _seed("E-THEIRS", THEIRS, status="locked")
-    with pytest.raises(HTTPException) as exc:
-        ye.update_engagement_status(
-            "E-THEIRS", ye.EngagementStatusIn(status="in_review"),
-            current_user=MANAGER_USER,
-        )
-    assert exc.value.status_code == 404
-    assert exc.value.detail == "Engagement not found"
 
 
 # ══════════════════════════════════════════════════════════════════════════

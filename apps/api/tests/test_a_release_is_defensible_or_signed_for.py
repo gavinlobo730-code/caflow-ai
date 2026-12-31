@@ -259,18 +259,6 @@ def test_an_overridden_release_records_the_gaps_and_the_reason(db):
     assert len(row["gaps"]) == 1 and "no attendance entered" in row["gaps"][0]
 
 
-def test_moving_a_run_to_review_is_logged_but_not_blocked(db):
-    """It posts no journal and pays nobody. Requiring a reason here would only
-    teach people to type "n/a" before the moment it matters."""
-    _employee(db)
-    run_id = _run(db)
-    out = payroll_mod.update_run_status(
-        run_id, payroll_mod.RunStatusIn(status="review"), CALLER)
-    assert out["success"] is True
-    [row] = [t for t in db.rows("payroll_run_transitions") if t["run_id"] == run_id]
-    assert row["to_status"] == "review" and row["override_reason"] is None
-
-
 def test_a_blocked_release_writes_no_transition(db):
     """It did not happen. A log of attempts is a different table."""
     _employee(db)

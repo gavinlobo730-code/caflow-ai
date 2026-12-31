@@ -2,10 +2,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from models.common import api_response
 from core.permissions import rbac
-from core.authz import assert_client_access, can_access_client, effective_client_ids, filter_by_client
+from core.authz import assert_client_access, can_access_client, filter_by_client
 from domain.ai_insight_service import (
     get_all_insights,
-    get_insight_feed,
     generate_insights_for_client,
     acknowledge_insight,
     dismiss_insight,
@@ -53,18 +52,6 @@ def list_insights(
 # AI intelligence". No screen called it. The real cross-client signals are the
 # relationship module's PAN and entity matches (`/api/relationships/cross-client-
 # matches`), which are computed from the firm's own rows and have screens.
-
-
-@router.get("/feed")
-def insight_feed(limit: int = 20, current_user: dict = Depends(rbac("report", "read"))):
-    """Firm-wide feed of open insights, confined to the caller's own
-    assigned book — the same F2 convention compliance_record_service.
-    get_firm_summary uses (allowed_client_ids=effective_client_ids(...))."""
-    firm_id = current_user.get("firm_id")
-    feed = get_insight_feed(
-        firm_id=firm_id, limit=limit, allowed_client_ids=effective_client_ids(current_user),
-    )
-    return api_response(True, feed)
 
 
 @router.post("/generate/{client_id}")

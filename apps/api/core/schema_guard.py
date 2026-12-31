@@ -195,9 +195,7 @@ SUPERSEDED_COLUMNS: dict[str, str] = {
     "automation_executions.firm_id":
         "Live policy `firm_isolation` is EXISTS(automation_rules ar WHERE "
         "ar.id = automation_executions.rule_id AND ar.firm_id = get_my_firm_id()), "
-        "with a matching WITH CHECK. repositories/automation_repository.py agrees: "
-        "it scopes reads through automation_rules by rule_id and its insert payload "
-        "has no firm_id, so the column would be NULL on every row forever.",
+        "with a matching WITH CHECK. No code reads or writes the table since POST-A-162.",
     "permission_grants.firm_id":
         "Isolated per USER, which is narrower than per firm: live policy "
         "`user_isolation` is (user_id = auth.uid() OR granted_by = auth.uid()), "

@@ -167,15 +167,6 @@ def form26as(monkeypatch):
     return fs, fr
 
 
-def test_marking_26as_uploaded_answers_and_notes_it(form26as, notes):
-    _fs, fr = form26as
-    resp = fr.mark_26as_uploaded("up-1", current_user=PARTNER)
-
-    assert resp["success"] is True
-    assert notes[0]["title"] == "Form 26AS uploaded"
-    assert (notes[0]["firm_id"], notes[0]["entity_id"]) == (FIRM, "up-1")
-
-
 def test_a_saved_26as_reconciliation_is_reported_as_saved(form26as, notes, monkeypatch):
     fs, fr = form26as
     monkeypatch.setattr(fs, "list_uploads", lambda firm, client, fy: [fs._MOCK_UPLOADS["up-1"]])

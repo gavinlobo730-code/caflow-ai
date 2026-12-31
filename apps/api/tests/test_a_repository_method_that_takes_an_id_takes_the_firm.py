@@ -20,7 +20,8 @@ from repositories import task_repository as tasks
 
 REQUIRED = [
     (chat.AICopilotRepository, "list_messages"),
-    *[(branding.BrandingRepository, f"{verb}_{kind}_template") for verb in ("get", "update", "delete") for kind in ("invoice", "email")],
+    *[(branding.BrandingRepository, f"{verb}_{kind}_template") for verb in ("get", "update", "delete") for kind in ("invoice", "email")
+      if (verb, kind) != ("update", "email")],          # an e-mail template is saved whole, by its type
     (engagements.EngagementRepository, "find_by_id"), (engagements.EngagementRepository, "update"),
     (invoices.InvoiceRepository, "find_by_id"), (invoices.InvoiceRepository, "find_by_id_or_raise"),
     (extras.TaskExtrasRepository, "get_tags"), (extras.TaskExtrasRepository, "get_timeline"), (extras.TaskExtrasRepository, "get_dependencies"),
@@ -69,7 +70,7 @@ class _Database:
     (chat, "ai_copilot_repo", "list_messages", ("c",)),
     (branding, "branding_repo", "get_invoice_template", ("t",)), (branding, "branding_repo", "update_invoice_template", ("t", {})),
     (branding, "branding_repo", "delete_invoice_template", ("t",)), (branding, "branding_repo", "get_email_template", ("t",)),
-    (branding, "branding_repo", "update_email_template", ("t", {})), (branding, "branding_repo", "delete_email_template", ("t",)),
+    (branding, "branding_repo", "delete_email_template", ("t",)),
     (engagements, "engagement_repo", "find_by_id", ("e",)), (engagements, "engagement_repo", "update", ("e", {})),
     (invoices, "invoice_repo", "find_by_id", ("i",)), (tasks, "task_repo", "update", ("t", {})),
     (extras, "task_extras_repo", "get_tags", ("t",)), (extras, "task_extras_repo", "get_timeline", ("t",)),

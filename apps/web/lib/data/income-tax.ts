@@ -180,29 +180,6 @@ export async function computeITR(req: ComputeITRRequest): Promise<ITRComputeResu
   return readAnswer<ITRComputeResult>(res, "ITR computation error");
 }
 
-/** Compute HRA exemption under IT Act Section 10(13A). */
-export async function computeHRAExemption(
-  basicSalaryPaise: number,
-  hraReceivedPaise: number,
-  rentPaidPaise: number,
-  isMetro: boolean,
-): Promise<{ exemption_paise: number; taxable_hra_paise: number }> {
-  const params = new URLSearchParams({
-    basic_salary_paise: String(basicSalaryPaise),
-    hra_received_paise: String(hraReceivedPaise),
-    rent_paid_paise: String(rentPaidPaise),
-    is_metro: String(isMetro),
-  });
-  // Authenticated: routers/income_tax.py guards /hra/compute with
-  // Depends(rbac("income_tax", "compute")), and core/auth.py answers 401 when
-  // there is no Bearer header. This was the one call in this file that sent
-  // none, so the HRA calculator could not compute against a real deployment.
-  const res = await fetchBounded(`${API_BASE}/api/income-tax/hra/compute?${params}`, {
-    method: "POST", headers: await _authHeaders(),
-  }, "read");
-  return readAnswer<{ exemption_paise: number; taxable_hra_paise: number }>(res, "HRA computation error");
-}
-
 // ── Supabase Queries ───────────────────────────────────────────────────────
 
 /** Save the client's Section 80 plan for the year through the server (POST-B-014): it changes the plan already saved, or saves a

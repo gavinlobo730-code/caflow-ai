@@ -228,40 +228,6 @@ def test_parse_upload_denies_other_firms_upload(monkeypatch):
     assert exc.value.status_code == 404
 
 
-def test_mark_uploaded_denies_unassigned_client(monkeypatch):
-    _scope_to_mine(monkeypatch, f26)
-    _patch_upload(monkeypatch, _upload(THEIRS))
-    monkeypatch.setattr(
-        f26.timeline_service, "log",
-        lambda **kw: (_ for _ in ()).throw(AssertionError("logged despite denial")),
-    )
-
-    with pytest.raises(HTTPException) as exc:
-        f26.mark_26as_uploaded("up1", USER)
-    assert exc.value.status_code == 404
-
-
-def test_mark_uploaded_allows_assigned_client(monkeypatch):
-    _scope_to_mine(monkeypatch, f26)
-    _patch_upload(monkeypatch, _upload(MINE))
-    monkeypatch.setattr(f26.timeline_service, "log", lambda **kw: None)
-
-    resp = f26.mark_26as_uploaded("up1", USER)
-    assert resp["success"] is True
-    assert resp["data"]["client_id"] == MINE
-
-
-def test_mark_uploaded_enforces_firm_in_mock_mode(monkeypatch):
-    """The old mock branch read _MOCK_UPLOADS directly and checked nothing —
-    not even the firm. One resolver now covers both modes."""
-    _scope_to_mine(monkeypatch, f26)
-    _patch_upload(monkeypatch, _upload(MINE, firm_id=OTHER_FIRM))
-
-    with pytest.raises(HTTPException) as exc:
-        f26.mark_26as_uploaded("up1", USER)
-    assert exc.value.status_code == 404
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # fixed_assets.py — the two financial writes
 # ══════════════════════════════════════════════════════════════════════════════

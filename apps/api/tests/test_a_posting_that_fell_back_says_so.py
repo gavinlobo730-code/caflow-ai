@@ -158,8 +158,8 @@ def test_stamp_all_survives_a_row_that_is_not_a_dict():
 # ── 4. both doors serve it ──────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("router", ["receipts", "purchase_payments"])
-def test_the_router_stamps_every_document_it_serves(router):
+@pytest.mark.parametrize("router, served", [("receipts", 3), ("purchase_payments", 4)])
+def test_the_router_stamps_every_document_it_serves(router, served):
     """Counted rather than matched: a response added later without the stamp
     raises the api_response count without raising the stamp count."""
     src = (REPO / "apps" / "api" / "routers" / f"{router}.py").read_text()
@@ -167,7 +167,7 @@ def test_the_router_stamps_every_document_it_serves(router):
     stamps = sum(1 for n in ast.walk(tree)
                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
                  and n.func.id in ("_stamp_posting_account", "_stamp_posting_accounts"))
-    assert stamps >= 4, (
+    assert stamps >= served, (
         f"routers/{router}.py stamps only {stamps} responses — a document "
         "response that does not carry `posting_account_notice` is a screen "
         "that cannot render the disclosure"

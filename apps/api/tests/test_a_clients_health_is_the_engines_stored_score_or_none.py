@@ -20,7 +20,6 @@ WHAT IS HELD
 """
 from __future__ import annotations
 
-import asyncio
 
 import pytest
 
@@ -176,29 +175,6 @@ def test_a_clients_context_line_says_the_stored_score_or_that_there_is_none(monk
     svc = _assistant(monkeypatch, CLIENTS, [{"id": "c1", "health_score": 34}])
     assert "HEALTH SCORE: 34/100" in svc._build_context(FIRM, "client", "c1", None)
     assert "HEALTH SCORE: not yet scored" in svc._build_context(FIRM, "client", "c2", None)
-
-
-def test_the_client_report_prompt_carries_the_stored_score_or_says_there_is_none(monkeypatch):
-    sent: list = []
-
-    class _Summaries:
-        def get_summary(self, *a, **k):
-            return None
-
-        def upsert_summary(self, firm_id, kind, entity, row):
-            return row
-
-    async def capture(messages, **kw):
-        sent.append(" ".join(m["content"] for m in messages))
-        return "ok", 1
-
-    for client_id, expected in (("c1", "Health Score: 34/100"), ("c2", "Health Score: not yet scored")):
-        svc = _assistant(monkeypatch, CLIENTS, [{"id": "c1", "health_score": 34}])
-        monkeypatch.setattr(svc, "_call_groq", capture)
-        monkeypatch.setattr(svc, "_repo", _Summaries())
-        asyncio.run(svc.get_client_intelligence(FIRM, client_id))
-        lines = [line for line in sent[-1].split("\n") if "Health Score" in line]
-        assert lines == [f"- {expected}"], (client_id, lines)
 
 
 def test_a_failed_read_of_the_stored_scores_is_not_a_healthy_client(monkeypatch):
@@ -402,24 +378,24 @@ def _recalculate(monkeypatch, expire, clients_scored=True):
             raise RuntimeError("the engine failed")
         monkeypatch.setattr(hl, "_calculate_scores_db", boom)
     import repositories.ai_copilot_repository as repo_module
-    monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda firm_id, kind, entity_id=None: expire(firm_id, kind, entity_id))
+    monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda firm_id, kind: expire(firm_id, kind))
     return hl.recalculate_all(current_user={"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"})
 
 
-def test_recalculating_makes_the_cached_dashboard_and_every_clients_cached_report_stale_for_the_firm(monkeypatch):
+def test_recalculating_makes_the_cached_dashboard_stale_for_the_firm(monkeypatch):
     asked: list = []
-    out = _recalculate(monkeypatch, lambda firm_id, kind, entity: asked.append((firm_id, kind, entity)))
-    assert out["data"]["updated"] == 1 and asked == [(FIRM, "executive", None), (FIRM, "client", None)]
+    out = _recalculate(monkeypatch, lambda firm_id, kind: asked.append((firm_id, kind)))
+    assert out["data"]["updated"] == 1 and asked == [(FIRM, "executive")]
 
 
 def test_a_recalculation_that_saved_nothing_leaves_the_cached_answers_alone(monkeypatch):
     asked: list = []
-    out = _recalculate(monkeypatch, lambda firm_id, kind, entity: asked.append((firm_id, kind, entity)), clients_scored=False)
+    out = _recalculate(monkeypatch, lambda firm_id, kind: asked.append((firm_id, kind)), clients_scored=False)
     assert out["data"]["updated"] == 0 and asked == []
 
 
 def test_a_cache_that_cannot_be_expired_never_fails_the_calculation(monkeypatch):
-    def broken(firm_id, kind, entity):
+    def broken(firm_id, kind):
         raise RuntimeError("the cache table is unreachable")
 
     assert _recalculate(monkeypatch, broken)["data"]["updated"] == 1
@@ -444,23 +420,11 @@ def test_an_expiry_that_fails_is_reported_under_the_operation_it_lost(monkeypatc
     reported: list = []
     monkeypatch.setattr(hl, "capture_soft_failure", lambda exc, operation, **kw: reported.append((operation, kw.get("firm_id"))))
 
-    def broken(firm_id, kind, entity):
+    def broken(firm_id, kind):
         raise RuntimeError("the cache table is unreachable")
 
     _recalculate(monkeypatch, broken)
-    assert reported == [("health.expire_executive_summaries", FIRM), ("health.expire_client_summaries", FIRM)]
-
-
-def test_the_dashboard_failing_to_expire_does_not_stop_the_client_reports_expiring(monkeypatch):
-    asked: list = []
-
-    def first_fails(firm_id, kind, entity):
-        asked.append(kind)
-        if kind == "executive":
-            raise RuntimeError("the cache table is unreachable")
-
-    assert _recalculate(monkeypatch, first_fails)["data"]["updated"] == 1
-    assert asked == ["executive", "client"]
+    assert reported == [("health.expire_executive_summaries", FIRM)]
 
 
 def test_the_summary_cache_expires_only_this_firms_summaries_of_this_kind(monkeypatch):
@@ -475,20 +439,8 @@ def test_the_summary_cache_expires_only_this_firms_summaries_of_this_kind(monkey
     assert [r["is_stale"] for r in rows] == [True, True, False, False]
 
 
-def test_the_summary_cache_can_expire_one_entitys_summary_alone(monkeypatch):
-    import repositories.ai_copilot_repository as repo_module
-    monkeypatch.setattr(repo_module, "_USE_MOCK", True)
-    rows = [{"firm_id": FIRM, "summary_type": "client", "entity_id": "a", "is_stale": False},
-            {"firm_id": FIRM, "summary_type": "client", "entity_id": "b", "is_stale": False},
-            {"firm_id": FIRM, "summary_type": "executive", "entity_id": "a", "is_stale": False}]
-    monkeypatch.setattr(repo_module, "MOCK_SUMMARIES", rows)
-    repo_module.ai_copilot_repo.expire_summaries(FIRM, "client", "a")
-    assert [r["is_stale"] for r in rows] == [True, False, False]
-
-
-def test_the_real_cache_expiry_addresses_the_firm_the_kind_and_the_entity(monkeypatch):
-    """The real branch (the mock one above never reaches it): one UPDATE, narrowed by firm and kind, by entity when one is named, and
-    only the rows still live."""
+def test_the_real_cache_expiry_addresses_the_firm_and_the_kind(monkeypatch):
+    """The real branch (the mock one above never reaches it): one UPDATE, narrowed by firm and kind, and only the rows still live."""
     import repositories.ai_copilot_repository as repo_module
     seen: list = []
 
@@ -513,11 +465,8 @@ def test_the_real_cache_expiry_addresses_the_firm_the_kind_and_the_entity(monkey
 
     monkeypatch.setattr(repo_module, "_USE_MOCK", False)
     monkeypatch.setattr(repo_module, "_write_db", lambda: _Update())
-    repo_module.ai_copilot_repo.expire_summaries(FIRM, "client", "c-a")
     repo_module.ai_copilot_repo.expire_summaries(FIRM, "executive")
     assert seen == [("table", "ai_summaries"), ("update", {"is_stale": True}),
-                    ("filters", (("firm_id", FIRM), ("summary_type", "client"), ("is_stale", False), ("entity_id", "c-a"))),
-                    ("table", "ai_summaries"), ("update", {"is_stale": True}),
                     ("filters", (("firm_id", FIRM), ("summary_type", "executive"), ("is_stale", False)))]
 
 
@@ -525,9 +474,8 @@ def test_the_service_caches_the_dashboard_under_the_kind_the_health_screen_expir
     """One name for both: the repository's constant, read by the service that writes and reads the cache and by the router that expires it."""
     import repositories.ai_copilot_repository as repo_module
     source = open(mod.__file__, encoding="utf-8").read()
-    assert repo_module.EXECUTIVE_SUMMARY == "executive" and repo_module.CLIENT_SUMMARY == "client"
+    assert repo_module.EXECUTIVE_SUMMARY == "executive"
     assert source.count("EXECUTIVE_SUMMARY") >= 3 and '"executive", scope' not in source
-    assert source.count("CLIENT_SUMMARY") >= 3 and 'get_summary(firm_id, "client"' not in source
 
 
 def _calculate_one(monkeypatch, expire, *, with_database=True):
@@ -541,15 +489,15 @@ def _calculate_one(monkeypatch, expire, *, with_database=True):
     monkeypatch.setattr(hl, "_calculate_scores_mock", lambda client_id: {
         "overall_score": 70, "health_grade": "Fair", "grade": "Fair", "is_at_risk": False})
     import repositories.ai_copilot_repository as repo_module
-    monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda firm_id, kind, entity_id=None: expire(firm_id, kind, entity_id))
+    monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda firm_id, kind: expire(firm_id, kind))
     return hl.calculate_score(client_id="c-a", current_user={"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"})
 
 
 @pytest.mark.parametrize("with_database", [True, False])
-def test_calculating_one_client_expires_the_dashboard_and_that_clients_report_only(monkeypatch, with_database):
+def test_calculating_one_client_expires_the_dashboard(monkeypatch, with_database):
     asked: list = []
-    out = _calculate_one(monkeypatch, lambda firm_id, kind, entity: asked.append((firm_id, kind, entity)), with_database=with_database)
-    assert out["success"] is True and asked == [(FIRM, "executive", None), (FIRM, "client", "c-a")]
+    out = _calculate_one(monkeypatch, lambda firm_id, kind: asked.append((firm_id, kind)), with_database=with_database)
+    assert out["success"] is True and asked == [(FIRM, "executive")]
 
 
 # ── what the stored scores feed is read narrowly ─────────────────────────────

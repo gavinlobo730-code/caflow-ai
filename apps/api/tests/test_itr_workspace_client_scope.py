@@ -186,26 +186,6 @@ def test_transitioning_another_clients_filing_is_refused(deny):
     assert _MOCK_FILINGS["F-THEIRS"]["status"] == "draft"
 
 
-def test_saving_a_version_on_another_clients_filing_is_refused(deny):
-    _seed(_MOCK_FILINGS, "F-THEIRS", THEIRS)
-    with pytest.raises(HTTPException):
-        itr.save_version("F-THEIRS", itr.SaveVersionRequest(json_payload={}),
-                         current_user=EXEC_USER)
-    assert "F-THEIRS" not in _MOCK_VERSIONS_after_seed()
-
-
-def _MOCK_VERSIONS_after_seed():
-    from domain.income_tax.itr_workflow import _MOCK_VERSIONS
-    return _MOCK_VERSIONS
-
-
-def test_saving_a_version_on_your_own_filing_still_works(deny):
-    _seed(_MOCK_FILINGS, "F-MINE", MINE)
-    out = itr.save_version("F-MINE", itr.SaveVersionRequest(json_payload={"a": 1}),
-                           current_user=EXEC_USER)
-    assert out["data"]["json_payload"] == {"a": 1}
-
-
 def test_acknowledging_another_clients_filing_is_refused(deny):
     _seed(_MOCK_FILINGS, "F-THEIRS", THEIRS, status="ready_for_filing")
     with pytest.raises(HTTPException):

@@ -116,44 +116,8 @@ def test_section_32_reads_every_asset_of_a_large_register():
 
 # ── find_open: the dashboard's open-task counts read every page too ──────────────────────────────────────────────
 
-def test_open_tasks_are_read_on_every_page_so_the_two_counts_on_one_payload_agree(repo):
-    """1,500 open tasks, all overdue: `find_overdue` said 1,500 and the open count (through the unpaged `find_all`)
-    said 1,000, on one dashboard payload."""
-    repo.install([_task(i) for i in range(1500)])
-    overdue = repo.find_overdue(firm_id=FIRM)
-    open_ = repo.find_open(firm_id=FIRM)
-    assert len(overdue) == 1500 and len(open_) == 1500
-
-
-def test_open_tasks_leave_out_the_completed_the_deleted_and_the_other_firms(repo):
-    rows = ([_task(i) for i in range(1100)]
-            + [_task(2000 + i, status="completed") for i in range(40)]
-            + [_task(3000 + i, deleted="2026-10-02T00:00:00+00:00") for i in range(40)]
-            + [_task(4000 + i, firm="other") for i in range(40)])
-    repo.install(rows)
-    assert len(repo.find_open(firm_id=FIRM)) == 1100
-
-
 def test_the_overdue_read_asks_for_the_columns_its_readers_use_and_not_every_column(repo):
     db = repo.install([_task(1)])
     repo.find_overdue(firm_id=FIRM)
     columns = {c.strip() for c in db.selects["tasks"][0].split(",")}
     assert columns == {"id", "firm_id", "client_id", "assignee_id", "assigned_to", "due_date", "status"}, columns
-
-
-def test_the_dashboard_summary_counts_open_tasks_through_the_paged_read(monkeypatch):
-    import domain.compliance_record_service as crs
-    import domain.task_service as ts
-
-    open_rows = [{"id": f"t{i}", "status": "in_progress", "due_date": "2026-10-01"} for i in range(1500)]
-    monkeypatch.setattr(ts.task_repo, "find_open", lambda firm_id=None: open_rows)
-    monkeypatch.setattr(ts.task_repo, "find_overdue", lambda firm_id=None: open_rows)
-
-    def unpaged(*a, **k):
-        raise AssertionError("the unpaged read must not feed the dashboard's counts")
-
-    monkeypatch.setattr(ts.task_repo, "find_all", unpaged)
-    monkeypatch.setattr(ts.client_repo, "find_all", lambda firm_id=None: [])
-    monkeypatch.setattr(crs.compliance_record_service, "list_records", lambda firm_id=None, **k: [])
-    out = ts.TaskDomainService().get_dashboard_summary(firm_id=FIRM)
-    assert out["total_open_tasks"] == 1500 and out["overdue_tasks"] == 1500

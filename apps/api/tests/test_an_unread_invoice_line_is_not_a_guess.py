@@ -13,7 +13,6 @@ The rule: only an ABSENT value is unknown. A genuine 0 is a reading.
 import json
 
 import pytest
-from fastapi import HTTPException
 
 import routers.document_intelligence_v1 as mod
 from domain import extraction_lines as X
@@ -158,57 +157,6 @@ def test_a_null_line_item_list_is_no_lines_not_a_crash():
 
 
 # ── the from-document door agrees with the editor's door ─────────────────────
-
-def test_from_document_refuses_a_line_whose_rate_nobody_read():
-    """It used to read `int(x or 0)` and book the line at 0%, while the editor
-    path defaulted the same unknown to 18% — two doors, one unknown, two
-    answers."""
-    import routers.purchase_bills as pb
-    with pytest.raises(HTTPException) as ei:
-        pb._lines_from_extraction({"line_items": [
-            {"description": "Widget", "quantity": 1, "rate_paise": 100000}]})
-    assert ei.value.status_code == 422
-    assert "GST rate" in ei.value.detail
-    assert "line 1" in ei.value.detail
-
-
-def test_from_document_accepts_a_real_zero_rate():
-    import routers.purchase_bills as pb
-    (line,) = pb._lines_from_extraction({"line_items": [
-        {"description": "Exempt goods", "quantity": 1, "rate_paise": 100000,
-         "gst_rate_bps": 0}]})
-    assert line["gst_rate_percent"] == 0.0
-
-
-def test_from_document_names_every_unread_field_of_every_line():
-    import routers.purchase_bills as pb
-    with pytest.raises(HTTPException) as ei:
-        pb._lines_from_extraction({"line_items": [
-            {"description": "A", "quantity": 1, "rate_paise": 1, "gst_rate_bps": 1800},
-            {"description": "B"},
-        ]})
-    detail = ei.value.detail
-    assert "line 2" in detail and "line 1" not in detail
-    assert "quantity" in detail and "GST rate" in detail and "rate" in detail
-
-
-def test_from_document_does_not_require_a_unit():
-    """The unit is optional there and the function invents none."""
-    import routers.purchase_bills as pb
-    (line,) = pb._lines_from_extraction({"line_items": [
-        {"description": "A", "quantity": 1, "rate_paise": 1, "gst_rate_bps": 1800}]})
-    assert line["unit"] is None
-
-
-def test_the_editors_extraction_output_is_accepted_by_from_document():
-    """The shape one door emits has to be the shape the other door reads."""
-    import routers.purchase_bills as pb
-    (li,) = _parse([FULL])
-    (line,) = pb._lines_from_extraction({"line_items": [li]})
-    assert line["quantity"] == 2.0
-    assert line["rate_paise"] == 10000
-    assert line["gst_rate_percent"] == 18.0
-
 
 # ── the prompt stops inviting the guess ──────────────────────────────────────
 

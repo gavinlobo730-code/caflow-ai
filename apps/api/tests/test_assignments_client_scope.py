@@ -98,24 +98,6 @@ def test_narrowing_compares_as_strings(scoped, monkeypatch):
 # list_client_assignments — client_id in the path
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_reading_another_clients_staff_roster_is_refused(deny, monkeypatch):
-    called = []
-    monkeypatch.setattr(asg.assignment_repo, "list_for_client",
-                        lambda firm_id, cid: called.append(cid) or [])
-    with pytest.raises(HTTPException) as e:
-        asg.list_client_assignments(THEIRS, current_user=USER)
-    assert e.value.status_code == 404
-    assert not called
-
-
-def test_reading_your_own_clients_staff_roster_still_works(deny, monkeypatch):
-    monkeypatch.setattr(asg.assignment_repo, "list_for_client",
-                        lambda firm_id, cid: ["u1", "u2"])
-    out = asg.list_client_assignments(MINE, current_user=USER)
-    assert out["data"]["user_ids"] == ["u1", "u2"]
-    assert deny == [MINE]
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # create / bulk / remove — Partner-only, guarded fail-closed
 # ══════════════════════════════════════════════════════════════════════════════
@@ -142,18 +124,6 @@ def test_creating_an_assignment_in_scope_still_works(deny, monkeypatch):
                                 current_user=USER)
     assert out["data"]["id"] == "asg-1"
     assert deny == [MINE]
-
-
-def test_a_bulk_grant_stops_at_the_first_out_of_scope_client(deny, monkeypatch):
-    monkeypatch.setattr(asg, "_validate_user_in_firm", lambda *a: None)
-    monkeypatch.setattr(asg, "_validate_client_in_firm", lambda *a: None)
-    created = []
-    monkeypatch.setattr(asg.assignment_repo, "create",
-                        lambda firm, uid, cid, *a, **kw: created.append(cid) or {"id": cid})
-    with pytest.raises(HTTPException):
-        asg.create_bulk(asg.BulkAssignmentBody(user_id="u2", client_ids=[MINE, THEIRS]),
-                        current_user=USER)
-    assert created == [MINE]   # the in-scope one landed, the refused one did not
 
 
 def test_removing_an_assignment_on_an_out_of_scope_client_is_refused(deny, monkeypatch):

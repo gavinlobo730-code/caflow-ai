@@ -17,7 +17,8 @@ interface AiInsight {
   insight_type: string;
   title: string;
   description: string;
-  severity: "info" | "warning" | "critical";
+  severity: "critical" | "high" | "medium" | "low" | "info";
+  status: "open" | "acknowledged" | "resolved" | "dismissed";
   created_at: string;
 }
 
@@ -95,7 +96,28 @@ function RuleBasedInsights() {
     }
   }
 
-  async function load() {
+  // Put away: what somebody dismissed. An open one, or one marked as seen, stays on the list (POST-A-162).
+  const [showDismissed, setShowDismissed] = useState(false);
+  const [settling, setSettling] = useState<string | null>(null);
+  const [settleError, setSettleError] = useState<string | null>(null);
+
+  /** Marks one as seen, or puts it away. The generator raises a dismissed one again only if it is still true when somebody presses Generate. */
+  async function settle(insight: AiInsight, how: "acknowledge" | "dismiss") {
+    if (settling) return;
+    setSettling(insight.id);
+    setSettleError(null);
+    try {
+      const res = await (how === "acknowledge" ? api.aiInsights.acknowledge(insight.id) : api.aiInsights.dismiss(insight.id)) as { success?: boolean; error?: string };
+      if (!res?.success) { setSettleError(res?.error || "That was not saved."); return; }
+      await load(showDismissed);
+    } catch (e) {
+      setSettleError(e instanceof Error ? e.message : "That was not saved.");
+    } finally {
+      setSettling(null);
+    }
+  }
+
+  async function load(put = showDismissed) {
     if (!clientId || clientId === "_placeholder") return;
     setLoading(true);
     try {
@@ -106,8 +128,9 @@ function RuleBasedInsights() {
         // insight_type, not "type" — PostgREST rejects the WHOLE select on one
         // unknown column, so this query used to 400 and the page rendered its
         // error state instead of any insights at all.
-        .select("id, insight_type, title, description, severity, created_at")
+        .select("id, insight_type, title, description, severity, status, created_at")
         .eq("client_id", clientId)
+        .in("status", put ? ["dismissed"] : ["open", "acknowledged"])
         .order("created_at", { ascending: false })
         .limit(20);
       if (error) throw error;
@@ -120,11 +143,13 @@ function RuleBasedInsights() {
       setLoading(false);
     }
   }
-  useEffect(() => { load(); }, [clientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(showDismissed); }, [clientId, showDismissed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const SEVERITY_COLORS = {
     info: "bg-sev-low-surface border-sev-low-border text-sev-low",
-    warning: "bg-sev-medium-surface border-sev-medium-border text-sev-medium",
+    low: "bg-sev-low-surface border-sev-low-border text-sev-low",
+    medium: "bg-sev-medium-surface border-sev-medium-border text-sev-medium",
+    high: "bg-sev-high-surface border-sev-high-border text-sev-high",
     critical: "bg-sev-critical-surface border-sev-critical-border text-sev-critical",
   };
 
@@ -161,6 +186,11 @@ function RuleBasedInsights() {
           {generateError && (
             <p className="text-xs text-state-problem mt-2">{generateError}</p>
           )}
+          {settleError && <p role="alert" className="text-xs text-state-problem mt-2">{settleError}</p>}
+          <label className="mt-2 flex items-center gap-2 text-xs text-ps-label">
+            <input type="checkbox" checked={showDismissed} onChange={(e) => setShowDismissed(e.target.checked)} />
+            Show what was dismissed
+          </label>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -174,14 +204,14 @@ function RuleBasedInsights() {
           ) : loadFailed ? (
             <div className="text-center py-12 space-y-2">
               <p className="text-sm text-state-problem font-medium">Couldn&apos;t load insights — the request failed or timed out.</p>
-              <button disabled={loading} onClick={load} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
+              <button disabled={loading} onClick={() => load()} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
             </div>
           ) : insights.length === 0 ? (
             <div className="text-center py-12 space-y-2">
               <Sparkles className="w-8 h-8 text-ps-disabled mx-auto" />
-              <p className="text-sm text-ps-hint">No insights yet</p>
+              <p className="text-sm text-ps-hint">{showDismissed ? "Nothing has been dismissed" : "No insights yet"}</p>
               <p className="text-xs text-ps-hint max-w-sm mx-auto">
-                {mayGenerate
+                {showDismissed ? "An insight you dismiss is kept here." : mayGenerate
                   ? "Nothing generates these on its own — press Generate to read this client's books, compliance and activity and record what it finds."
                   : "Nothing generates these on its own. Someone with report-write permission can generate them from this screen."}
               </p>
@@ -195,12 +225,21 @@ function RuleBasedInsights() {
                 >
                   <div className="flex items-start gap-2">
                     {insight.severity !== "info" && <AlertTriangle size={14} className="mt-0.5 shrink-0" />}
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="text-sm font-medium">{insight.title}</p>
                       {insight.description && (
                         <p className="text-xs mt-0.5">{insight.description}</p>
                       )}
+                      {insight.status === "acknowledged" && <p className="text-3xs mt-1 text-ps-label">Marked as seen</p>}
                     </div>
+                    {mayGenerate && insight.status !== "dismissed" && (
+                      <div className="flex shrink-0 gap-2 text-xs">
+                        {insight.status === "open" && (
+                          <Button variant="plain" size="none" disabled={settling !== null} onClick={() => settle(insight, "acknowledge")} className="underline disabled:opacity-50">Mark as seen</Button>
+                        )}
+                        <Button variant="plain" size="none" disabled={settling !== null} onClick={() => settle(insight, "dismiss")} className="underline disabled:opacity-50">Dismiss</Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}

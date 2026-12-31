@@ -9,9 +9,8 @@ to `other_current_assets`:
         schedule_line  = "other_current_assets"   # <- a Balance Sheet line
         normal_balance = "debit"
 
-MEASURED ON PRODUCTION, THAT TABLE HOLDS ZERO ROWS. It is written only by
-`GET /api/year-end/mappings/defaults` on routers/year_end_mappings.py, which no
-screen has ever called. So every account took that branch, and the consequence
+THAT TABLE HELD NO ROW IN PRODUCTION: nothing a screen could reach ever
+wrote one. So every account took that branch, and the consequence
 is arithmetic rather than cosmetic: with the whole ledger on one debit-normal
 line, the balance sheet's asset side comes to Σ(debit − credit) over every
 account — which for a balanced ledger is NIL. Total assets 0, total equity and
@@ -24,10 +23,9 @@ existed confirmed the wrong answer.
 Meanwhile `chart_of_accounts` held 133 accounts, 50 of them carrying a
 `schedule_iii_mapping` the CA had recorded by hand on /accounting/schedule-iii.
 The classification is now DERIVED from the account by
-`domain.reporting.year_end_lines.schedule_line_for_account` — the same function
-the mappings router uses, over the same Schedule III vocabulary the live Balance
-Sheet classifies with — and a stored mapping row overrides it where a firm has
-recorded one.
+`domain.reporting.year_end_lines.schedule_line_for_account`, over the same Schedule
+III vocabulary the live Balance Sheet classifies with. The table of stored answers
+was an override for a while and is not read at all since POST-A-162.
 """
 from __future__ import annotations
 
@@ -84,14 +82,9 @@ def _monthly_balances_from(lines_spec) -> list:
 
 
 class _Books:
-    """Answers the three tables generate_financial_statements reads.
+    """Answers the tables generate_financial_statements reads; `accounts` is the chart of accounts."""
 
-    `mappings` is what `account_group_mappings` returns — [] is production.
-    `accounts` is the chart of accounts.
-    """
-
-    def __init__(self, mappings=None, accounts=None):
-        self.mappings = mappings if mappings is not None else []
+    def __init__(self, accounts=None):
         self.accounts = accounts if accounts is not None else _ACCOUNTS
         self.tables_read: list[str] = []
 
@@ -120,8 +113,6 @@ class _Books:
                  "journal_entries": {"entry_date": d}}
                 for lid, acct, dr, cr, d in _LINES
             ]})()
-        if self._t == "account_group_mappings":
-            return type("R", (), {"data": list(self.mappings)})()
         if self._t == "chart_of_accounts":
             return type("R", (), {"data": list(self.accounts)})()
         if self._t == "account_period_balances":
@@ -158,7 +149,7 @@ def test_a_firm_with_no_mapping_rows_still_gets_a_real_balance_sheet():
     """THE ONE THAT FAILS AGAINST THE OLD CODE. No account_group_mappings row
     exists — production's actual state — and the statements must still be the
     books, not zeros."""
-    doc = _statements(_Books(mappings=[]))
+    doc = _statements(_Books())
     bs = _bs(doc)
 
     total_assets = bs["total_assets_paise"]
@@ -175,7 +166,7 @@ def test_a_firm_with_no_mapping_rows_still_gets_a_real_balance_sheet():
 def test_the_accounts_land_on_their_own_schedule_iii_lines():
     """Not merely non-zero — on the RIGHT lines. Share capital is equity, a
     bank account is cash, a debtor is a receivable, a sale is revenue."""
-    doc = _statements(_Books(mappings=[]))
+    doc = _statements(_Books())
     bs = _bs(doc)
     assets = bs.get("assets", {})
     eq_lib = bs.get("equity_and_liabilities", {})
@@ -191,7 +182,7 @@ def test_the_accounts_land_on_their_own_schedule_iii_lines():
 
 
 def test_the_profit_and_loss_is_not_nil():
-    doc = _statements(_Books(mappings=[]))
+    doc = _statements(_Books())
     pl = doc.get("profit_loss") or doc.get("current", {}).get("profit_loss") or {}
     income = pl.get("income", pl)
     revenue = income.get("revenue_from_operations")
@@ -200,26 +191,12 @@ def test_the_profit_and_loss_is_not_nil():
         f"account was classified as a current asset")
 
 
-def test_a_stored_mapping_row_still_wins():
-    """The table is an OVERRIDE now, not the only source. A firm that has
-    recorded a decision keeps it — otherwise this fix would silently discard
-    exactly the data it is meant to respect."""
-    doc = _statements(_Books(mappings=[
-        {"account_id": "A-DEB", "schedule_line": "short_term_loans_and_advances",
-         "normal_balance": "debit"},
-    ]))
-    assets = _bs(doc).get("assets", {})
-    assert assets.get("short_term_loans_and_advances") == 5_00_000_00, assets
-    assert assets.get("trade_receivables", 0) == 0, (
-        "the stored mapping was ignored and the derived line used instead")
-
-
 def test_the_ca_s_own_schedule_iii_mapping_reaches_the_year_end_statements():
     """ACC-10, arriving here. `schedule_iii_mapping` is the CA's decision, made
     on /accounting/schedule-iii, and production has it on 50 accounts. It must
     outrank the subtype scan — a 'Fixed Deposit' subtype the CA has marked
     Long-term Investments is a long-term investment."""
-    doc = _statements(_Books(mappings=[], accounts=[
+    doc = _statements(_Books(accounts=[
         {"id": "A-CAP",  "account_type": "Equity", "account_subtype": "Share Capital",
          "schedule_iii_mapping": None},
         {"id": "A-BANK", "account_type": "Asset",  "account_subtype": "Bank Account",
@@ -256,7 +233,7 @@ def test_the_fallback_to_other_current_assets_is_no_longer_the_normal_path():
     journal line against a deleted or foreign account — so the statement still
     foots rather than dropping the figure. What it must NOT be is where an
     ordinary account lands."""
-    books = _Books(mappings=[], accounts=[])   # no chart rows at all
+    books = _Books(accounts=[])   # no chart rows at all
     doc = _statements(books)
     assets = _bs(doc).get("assets", {})
     assert assets.get("other_current_assets") == 0, (
@@ -272,10 +249,10 @@ def test_the_accounts_read_is_bounded_by_accounts_not_by_transactions():
     size of the ANSWER. The chart-of-accounts read is one query filtered to the
     account ids the ledger actually touched, not one per account and not a
     per-line join."""
-    books = _Books(mappings=[])
+    books = _Books()
     _statements(books)
     assert books.tables_read.count("chart_of_accounts") == 1, books.tables_read
-    assert books.tables_read.count("account_group_mappings") == 1, books.tables_read
+    assert "account_group_mappings" not in books.tables_read, "the stored answers are gone: the line is derived every time"
 
 
 # ── POST-B-173: the per-account balances a layout rearranges ─────────────────
@@ -292,7 +269,7 @@ def _statements_with_accounts(books: _Books) -> dict:
 def test_the_accounts_asked_for_add_up_to_every_line_the_statements_show():
     """The partnership and proprietor layout (domain/reporting/non_corporate.py) rearranges these balances, so they must be the
     very figures the statements' lines are the sums of: each line's total is the sum of its accounts', on both statements."""
-    doc = _statements_with_accounts(_Books(mappings=[]))
+    doc = _statements_with_accounts(_Books())
     by_line: dict = {}
     for a in doc["accounts"]:
         by_line[a["schedule_line"]] = by_line.get(a["schedule_line"], 0) + a["balance_paise"]
@@ -308,7 +285,7 @@ def test_the_accounts_asked_for_add_up_to_every_line_the_statements_show():
 
 def test_a_caller_that_does_not_ask_gets_the_same_answer_as_before():
     """Every other caller (the statements screen, the snapshot, the notes, the exports, the MCA demo) gets no new key."""
-    plain = _statements(_Books(mappings=[]))
-    asked = _statements_with_accounts(_Books(mappings=[]))
+    plain = _statements(_Books())
+    asked = _statements_with_accounts(_Books())
     assert "accounts" not in plain
     assert {k: v for k, v in asked.items() if k != "accounts"} == plain

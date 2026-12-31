@@ -408,75 +408,38 @@ def _totals(rows: list) -> tuple[Dict[str, int], Dict[str, int]]:
 
 
 def _schedule_lines(*, supabase: Any, firm_id: str, all_account_ids: set[str]) -> dict[str, dict]:
-    """The Schedule III line of every account with a posting: what the firm recorded for it, and for the rest what the account itself says."""
-    # ── 3. Decide each account's schedule line ───────────────────────────────
-    #
-    # A ROW IN account_group_mappings IS AN OVERRIDE, NOT THE ONLY SOURCE.
-    #
-    # This step used to read that table and nothing else, and send every
-    # account it did not find to `other_current_assets`. Measured on
-    # production, the table holds ZERO rows — it is written only by a GET on
-    # routers/year_end_mappings that no screen has ever called — so EVERY
-    # account took that branch. Both sides of the Balance Sheet then came to
-    # Σ(debit − credit) over the whole ledger, which for a balanced ledger is
-    # nil: total assets 0, total equity and liabilities 0, revenue 0, every
-    # expense 0, and the `total_assets == total_equity_and_liabilities` check
-    # at the end of this function PASSING. A Balance Sheet of zeros that
-    # certifies it balances is the worst shape a wrong number can take, because
-    # the one guard that exists confirms it.
-    #
-    # The line is now DERIVED from the account itself —
-    # domain/reporting/year_end_lines.schedule_line_for_account, the same
-    # function the mappings router uses and the same Schedule III vocabulary
-    # the live Balance Sheet classifies with — and a stored mapping row
-    # overrides it where a firm has recorded one. So the CA's own
-    # `schedule_iii_mapping`, which production HAS on 50 accounts, reaches the
-    # year-end statements instead of being ignored for want of a cache nobody
-    # filled.
-    #
-    # chart_of_accounts, NOT the `accounts` view: the view is `SELECT *` frozen
-    # at migration 016 and does not carry `schedule_iii_mapping` (migration
-    # 057). Reading it would silently drop the CA's decision — the same defect
-    # by a different route. Rows here are bounded by the number of ACCOUNTS,
-    # not by transaction volume, so this obeys the reporting rule.
-    mappings_res = (
+    """The Schedule III line of every account with a posting, read from the account itself.
+
+    DERIVED EVERY TIME AND STORED NOWHERE (POST-A-162). A table (`account_group_mappings`) used to override this line for an account. It
+    was written only by routes no screen ever called and held no row in production, and the first version of this step, which read that
+    table and nothing else, sent every account to `other_current_assets`: a Balance Sheet of zeros whose own "it balances" check passed.
+    The CA's decision about an account is `chart_of_accounts.schedule_iii_mapping`, recorded on the Schedule III screen, and it is what
+    `schedule_line_for_account` asks first.
+
+    chart_of_accounts, NOT the `accounts` view: the view is `SELECT *` frozen at migration 016 and does not carry
+    `schedule_iii_mapping` (migration 057), so reading it would silently drop the CA's decision. Rows here are bounded by the number of
+    ACCOUNTS, not by transaction volume, so this obeys the reporting rule.
+    """
+    if not all_account_ids:
+        return {}
+    accounts_res = (
         supabase
-        .table("account_group_mappings")
-        .select("account_id, schedule_line, normal_balance")
+        .table("chart_of_accounts")
+        .select("id, account_type, account_subtype, schedule_iii_mapping")
         .eq("firm_id", firm_id)
+        .in_("id", sorted(all_account_ids))
         .execute()
     )
-    mapping_lookup: Dict[str, dict] = {
-        m["account_id"]: m for m in (mappings_res.data or [])
-    }
-
-    unmapped = [a for a in all_account_ids if a not in mapping_lookup]
-    if unmapped:
-        accounts_res = (
-            supabase
-            .table("chart_of_accounts")
-            .select("id, account_type, account_subtype, schedule_iii_mapping")
-            .eq("firm_id", firm_id)
-            .in_("id", unmapped)
-            .execute()
-        )
-        for acct in (accounts_res.data or []):
-            # A STORED ROW WINS IN CODE, not merely because the query above
-            # filtered it out. The `.in_(unmapped)` filter and this check say
-            # the same thing, and only one of them is still true if somebody
-            # later widens the query to fetch the whole chart in one go.
-            if acct["id"] in mapping_lookup:
-                continue
-            line = schedule_line_for_account(
-                acct.get("account_type"), acct.get("account_subtype"),
-                acct.get("schedule_iii_mapping"))
-            mapping_lookup[acct["id"]] = {
-                "account_id":     acct["id"],
-                "schedule_line":  line,
-                "normal_balance": normal_balance_for(line),
-                "derived":        True,
-            }
-    return mapping_lookup
+    lines: Dict[str, dict] = {}
+    for acct in (accounts_res.data or []):
+        line = schedule_line_for_account(
+            acct.get("account_type"), acct.get("account_subtype"), acct.get("schedule_iii_mapping"))
+        lines[acct["id"]] = {
+            "account_id":     acct["id"],
+            "schedule_line":  line,
+            "normal_balance": normal_balance_for(line),
+        }
+    return lines
 
 
 def _lines_of_a_possible_close(
@@ -734,7 +697,7 @@ def generate_financial_statements(
        this client+firm, bounded by accounts x months, never by transaction
        count.
     2. Aggregate balance per account_id (integer paise), per window.
-    3. Apply account_group_mappings (firm_id + account_id → schedule_line).
+    3. Ask each account for its schedule line (year_end_lines.schedule_line_for_account).
     4. Aggregate by schedule_line.
     5. Validate: total_assets == total_equity_and_liabilities (1 paise tolerance).
     """
@@ -877,24 +840,16 @@ def generate_financial_statements(
     # ── Validate BS balance (within 1 paise tolerance) ────────────────────────
     diff = abs(total_assets - total_eq_lib)
     if diff > 1:
-        # This raise used to fire for every multi-year client, because equity
-        # carried only one year's profit — and it blamed account_group_mappings
-        # for a shortfall the mappings had nothing to do with, sending CAs to
-        # check a table that was correct. With the surplus now cumulative, the
-        # identity A = L + PAT(<= fy_end) holds for ANY posted ledger by double
-        # entry alone, so reaching here means a mapping genuinely contradicts
-        # itself — most often a normal_balance that disagrees with its
-        # schedule_line, which flips one account's sign without flipping its
-        # side.
+        # With the surplus cumulative, the identity A = L + PAT(<= fy_end) holds for ANY posted ledger by double entry alone, so
+        # reaching here means one account is read on the wrong side: its Schedule III heading disagrees with what it is.
         raise ValueError(
             f"Balance Sheet does not balance: "
             f"Assets={rupee_text(total_assets)}, "
             f"Equity+Liabilities={rupee_text(total_eq_lib)}, "
             f"Difference={rupee_text(diff)}. "
             f"Every posted entry balances, and prior years' surplus is carried "
-            f"into equity, so this is a mapping fault rather than missing "
-            f"history: check account_group_mappings for firm {firm_id} for a "
-            f"normal_balance that disagrees with its schedule_line."
+            f"into equity, so an account's heading is at fault rather than missing "
+            f"history: check the headings chosen on the Schedule III screen."
         )
 
     # ── Rounding off — Schedule III General Instructions para 4 ─────────────

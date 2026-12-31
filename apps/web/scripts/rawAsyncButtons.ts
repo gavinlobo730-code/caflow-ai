@@ -39,7 +39,7 @@
  *     blind in ways that mattered: 71 of the 338 methods in lib/api/index.ts that
  *     send a POST, PUT, PATCH or DELETE begin with no listed verb —
  *     `clients.permanentDelete`,
- *     `banking.categorize`, `reconciliations.complete`, `billing.run`,
+ *     `banking.categorize`, `reconciliations.complete`, `billing.prepareDue`,
  *     `identity.forceLogout` — a chain one level deeper (`api.accounting.fxRevaluation
  *     .run`) was never looked at, and `yearEndApi.notes.generateAll` is rooted at a
  *     second client the pattern did not name, so the year-end notes screen read as
@@ -165,12 +165,9 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
 export const READS_BY_POST: Readonly<Record<string, string>> = {
   "api.assistant.ask": "puts a question to the model and returns the answer",
   "api.assistant.draftFigures": "works out the invoice on a draft card and stores nothing",
-  "api.copilotV2.quickChat": "one stateless question to the model, nothing stored",
   "api.accounting.fxRevaluation.preview": "the dry run of the revaluation; `run` is the posting",
   "assetValuesApi.preview": "what revaluing or impairing would do to each asset; `record` records it",
-  "api.banking.postingPreview": "what posting this bank line would book; `post` books it",
   "api.banking.reconciliations.preview": "the tie-out as if more lines were reconciled; documented read-only",
-  "api.billing.previewRun": "which schedules a run would bill; `run` bills them",
   "api.payroll.previewSettlement": "what a leaver is owed; documented read-only, recording is a separate call",
   "api.payroll.valuePerquisites": "Rule 3 valuation; computes only, recording is a separate call",
   "api.payroll.arrearsRelief": "s.89(1) relief worked out; computes only",

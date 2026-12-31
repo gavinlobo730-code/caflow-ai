@@ -31,6 +31,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back_reads
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -119,6 +121,8 @@ def db(pg_template):
             INSERT INTO user_client_assignments (firm_id, user_id, client_id) VALUES ('{FIRM}', '{MANAGER_USER}', '{CLIENT}');
         """)
         assert seed.returncode == 0, seed.stderr
+        # 1012 took the read of these two away when the portal pull nobody could start was deleted (POST-A-162); what is measured here is the write.
+        assert hand_back_reads(dsn, ("gst_sync_jobs", "gst_portal_snapshots")) == ["gst_portal_snapshots", "gst_sync_jobs"]
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

@@ -187,7 +187,7 @@ def test_the_collectors_are_not_vacuous():
     sql = _read(next(API.glob("migrations/361_*.sql")))
     assert {"period_closure_reason", "period_lock_reason"} <= set(sql_functions_defined(sql))
     assert "fx_revaluation_service" in modules_asking_the_lock(API / "domain" / "currency")
-    assert {"opening-balances", "opening-documents", "opening-register"} <= mounted_opening_segments()
+    assert {"opening-documents", "opening-register"} <= mounted_opening_segments()
 
 
 def test_the_rules_fire_on_each_way_an_overview_can_be_stale():

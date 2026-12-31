@@ -58,7 +58,7 @@ def test_compliance_cycle_engagement_to_completion(monkeypatch):
     assert rec["preparer_id"] == "exec1" and rec["approver_id"] == "ptr1"   # from engagement
 
     # 3) Assignment — reassign the preparer.
-    upd = cos.assign(FIRM, rec_id, preparer_id="exec2", actor=ACTOR)
+    upd = cos.assign(FIRM, rec_id, {"preparer_id": "exec2"}, actor=ACTOR)
     assert upd["preparer_id"] == "exec2"
 
     # 4-5) Filing → Completion through the canonical state machine.
@@ -101,7 +101,7 @@ def test_compliance_cycle_foreign_firm_cannot_assign_or_transition(monkeypatch):
     # service which raises NotFoundError (the router maps it to 404). Both deny
     # cross-firm access with no mutation.
     with pytest.raises(HTTPException) as e1:
-        cos.assign("FIRM-B", rec_id, preparer_id="x", actor=ACTOR)
+        cos.assign("FIRM-B", rec_id, {"preparer_id": "x"}, actor=ACTOR)
     assert e1.value.status_code == 404
     with pytest.raises(NotFoundError):
         cos.transition("FIRM-B", rec_id, "In Progress", actor=ACTOR)

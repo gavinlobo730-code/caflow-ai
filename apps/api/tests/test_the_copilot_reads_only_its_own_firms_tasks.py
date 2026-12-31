@@ -10,7 +10,6 @@ param this time. Separately, `_build_context`'s compliance branch and
 `get_compliance_intelligence` each re-fetched the firm's entire
 compliance_records history 2x/3x independently within a single request.
 """
-import asyncio
 
 import domain.ai_copilot_service as mod
 from repositories.task_repository import task_repo
@@ -73,37 +72,4 @@ def test_build_context_compliance_branch_fetches_once(monkeypatch):
     ctx = svc._build_context("F1", "global", None, allowed_client_ids=None)
 
     assert "OVERDUE COMPLIANCE FILINGS: 1" in ctx
-    assert len(fake_repo.calls) == 1, f"expected exactly 1 find_all() call, got {len(fake_repo.calls)}: {fake_repo.calls}"
-
-
-def test_get_compliance_intelligence_fetches_once(monkeypatch):
-    """get_compliance_intelligence used to call find_all() three times
-    (all_tasks, overdue_tasks, due_soon_tasks) — now derives all three
-    from one fetch."""
-    records = [
-        {"id": "r1", "firm_id": "F1", "client_id": "c1", "status": "Overdue",
-         "due_date": "2020-01-01", "compliance_type": "GST"},
-        {"id": "r2", "firm_id": "F1", "client_id": "c1", "status": "Not Started",
-         "due_date": "2099-01-01", "compliance_type": "GST"},
-    ]
-    fake_repo = _CountingComplianceRepo(records)
-    monkeypatch.setattr(mod, "_get_compliance_records_repo", lambda: fake_repo)
-
-    svc = mod.AICopilotService.__new__(mod.AICopilotService)
-
-    class _FakeAiRepo:
-        def get_summary(self, *a, **kw):
-            return None
-        def upsert_summary(self, firm_id, kind, ctx_id, payload):
-            return {"firm_id": firm_id, "kind": kind, **payload}
-
-    svc._repo = _FakeAiRepo()
-
-    async def _fake_call_groq(self, messages):
-        return "fake analysis", 10
-    monkeypatch.setattr(mod.AICopilotService, "_call_groq", _fake_call_groq)
-
-    result = asyncio.run(svc.get_compliance_intelligence("F1"))
-
-    assert "1 overdue filings" in result["key_points"][0]
     assert len(fake_repo.calls) == 1, f"expected exactly 1 find_all() call, got {len(fake_repo.calls)}: {fake_repo.calls}"

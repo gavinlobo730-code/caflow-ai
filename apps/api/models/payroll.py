@@ -627,17 +627,6 @@ class PayrollRunIn(BaseModel):
     month: MonthLabel
 
 
-class RunStatusIn(BaseModel):
-    status: str
-
-    @field_validator("status")
-    @classmethod
-    def valid_status(cls, v: str) -> str:
-        if v not in ("draft", "review"):
-            raise ValueError("status must be 'draft' or 'review'. Use /finalize to finalize.")
-        return v
-
-
 class PayrollDisburseIn(BaseModel):
     """Mark a finalized payroll run as paid — records the net-salary payout from a
     bank account. bank_account_id is a bank_accounts row (must be linked to a

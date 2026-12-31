@@ -697,24 +697,6 @@ class MemoryRepository(BaseRepository):
         )
         return result.data[0] if result.data else None
 
-    def list_year_end_reports(self, firm_id: str, limit: int = 20) -> list[dict]:
-        if _USE_MOCK:
-            reports = [r for r in MOCK_YEAR_END_REPORTS if r["firm_id"] == firm_id]
-            reports.sort(key=lambda r: r["generated_at"], reverse=True)
-            return reports[:limit]
-
-        result = (
-            _get_db()
-            .table("year_end_reports")
-            .select("*")
-            .eq("firm_id", firm_id)
-            .order("generated_at", desc=True)
-            .limit(limit)
-            .execute()
-        )
-        return result.data or []
-
-
 memory_repo = MemoryRepository()
 
 

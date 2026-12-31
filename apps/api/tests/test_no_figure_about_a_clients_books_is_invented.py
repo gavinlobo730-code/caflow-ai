@@ -8,8 +8,9 @@ WHAT THE FINDING SAID, AND WHAT WAS TRUE
     0.85, called the product the books, and reported the gap as a finding.
 
     The document module went altogether on 24-12-2026 with the second document
-    store it belonged to (POST-B-303). What is left to hold is that the two
-    remaining demo lists stay demo lists, and that the retired router does not
+    store it belonged to (POST-B-303), and the risk module on 31-12-2026 with
+    the routes nobody opened (POST-A-162). What is left to hold is that the one
+    remaining demo list stays a demo list, and that the retired router does not
     come back.
 """
 from __future__ import annotations
@@ -22,7 +23,6 @@ import re
 import pytest
 
 import domain.ai_insight_service as insights
-import domain.risk_engine as risks
 
 
 API = pathlib.Path(__file__).resolve().parents[1]
@@ -32,7 +32,6 @@ API = pathlib.Path(__file__).resolve().parents[1]
 
 MOCK_LISTS = [
     (insights, "MOCK_AI_INSIGHTS_V2", list(insights.MOCK_AI_INSIGHTS_V2)),
-    (risks, "MOCK_RISKS", list(risks.MOCK_RISKS)),
 ]
 
 
@@ -57,8 +56,7 @@ def test_every_reader_of_a_mock_risk_list_branches_on_the_database():
     whether a real database is configured. Stated over the source rather than
     per function, so a new reader is caught the day it is written."""
     offenders = []
-    for path in (API / "domain" / "risk_engine.py",
-                 API / "repositories" / "ai_insights_repository.py"):
+    for path in (API / "repositories" / "ai_insights_repository.py",):
         tree = ast.parse(path.read_text())
         text = path.read_text()
         for node in ast.walk(tree):

@@ -14,7 +14,6 @@ WHAT WAS WRONG
 NEGATIVE CONTROL (each of these fails against the previous code)
     * test_re_inviting_an_active_contact_changes_nothing_and_says_so
     * test_a_deactivated_contact_can_be_reactivated_and_accept_the_new_invitation
-    * test_resending_to_an_active_contact_is_refused
 """
 from __future__ import annotations
 
@@ -117,24 +116,10 @@ def test_a_re_invitation_replaces_the_old_token(world):
         _accept(pas, first)
 
 
-def test_resending_to_an_active_contact_is_refused(world):
-    pa, pas, db, sent = world
-    cid = _invite(pa)["id"]
-    _accept(pas, db.rows("client_portal_users")[0]["invite_token"])
-    mails_before = len(sent)
-    with pytest.raises(HTTPException) as refused:
-        pa.resend_portal_invite(cid, CALLER)
-    assert refused.value.status_code == 422 and "already accepted" in refused.value.detail
-    assert len(sent) == mails_before
-    assert _has_access(pas)
-
-
-def test_an_invited_contact_is_still_re_invited_and_resent_as_before(world):
+def test_an_invited_contact_is_still_re_invited_as_before(world):
     pa, pas, db, sent = world
     first = _invite(pa)
     second = _invite(pa)
     assert second["id"] == first["id"] and second["status"] == "invited"
     assert second["invite_token"] != first["invite_token"]
-    cid = first["id"]
-    assert pa.resend_portal_invite(cid, CALLER)["data"]["contact"]["status"] == "invited"
     assert len(db.rows("client_portal_users")) == 1

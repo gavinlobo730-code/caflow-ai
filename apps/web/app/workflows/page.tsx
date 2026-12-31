@@ -19,6 +19,7 @@ import { Input, Select } from "@/components/ui/field";
 import {
   WorkflowBuilderDialog, RunForClientDialog, type BuilderOptions, type EditableTemplate,
 } from "@/components/workflows/WorkflowBuilder";
+import { WorkflowRunDialog } from "@/components/workflows/WorkflowRunDialog";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -566,6 +567,7 @@ function WorkflowInstancesTab() {
   // previously rendered "No workflow runs found" identically to a
   // genuinely empty instance log.
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -598,6 +600,7 @@ function WorkflowInstancesTab() {
 
   return (
     <div className="space-y-4">
+      {opened && <WorkflowRunDialog id={opened} onChanged={() => void load()} onClose={() => setOpened(null)} />}
       <div className="flex items-center gap-3">
         <Select
           aria-label="Filter runs by status"
@@ -625,7 +628,7 @@ function WorkflowInstancesTab() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-ps-border bg-ps-bg">
-                {["Instance ID", "Trigger", "Status", "Started", "Duration"].map(h => (
+                {["Run", "Trigger", "Status", "Started", "Duration"].map(h => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-ps-label uppercase tracking-wide">{h}</th>
                 ))}
               </tr>
@@ -633,7 +636,9 @@ function WorkflowInstancesTab() {
             <tbody>
               {instances.map((inst: WorkflowInstance) => (
                 <tr key={inst.id} className="border-b border-ps-border hover:bg-ps-bg">
-                  <td className="px-4 py-3 font-mono text-xs text-ps-label">{inst.id.slice(0,12)}...</td>
+                  <td className="px-4 py-3 text-xs">
+                    <button type="button" className="text-link underline" onClick={() => setOpened(inst.id)}>Open</button>
+                  </td>
                   <td className="px-4 py-3 text-ps-body">{TRIGGER_LABELS[inst.trigger_event] || inst.trigger_event}</td>
                   <td className="px-4 py-3">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${STATUS_STYLES[inst.status] || "bg-ps-muted text-ps-label"}`}>

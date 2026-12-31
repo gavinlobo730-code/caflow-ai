@@ -91,11 +91,6 @@ def list_approvals(status: Optional[str] = Query(None), current_user: dict = Dep
     return api_response(True, {"requests": client_requests.shown_to(rows, current_user)})
 
 
-@router.get("/types", dependencies=[Depends(mfa_guard)])
-def list_request_types(current_user: dict = Depends(rbac("approval", "read"))):
-    return api_response(True, {"request_types": list(approvals.REQUEST_TYPES)})
-
-
 # `GET /{request_id}` (read one request) was deleted on 21-11-2026 (POST-A-547): no screen opened it. The Approvals screen lists the firm's
 # requests whole (`GET ""`) and a person's own requests for access come from `GET /access-requests/mine`.
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from models.common import api_response
-from core.authz import assert_client_access, effective_client_ids
+from core.authz import assert_client_access
 from core.permissions import rbac
 from repositories.task_extras_repository import task_extras_repo
 from repositories.task_repository import task_repo
@@ -36,7 +36,8 @@ def _assert_task_scope(current_user: dict, task: dict) -> None:
 # ── Tags ─────────────────────────────────────────────────────────────────────
 
 class AddTagBody(BaseModel):
-    tag: str
+    #: A blank tag would be a row with nothing to read on it.
+    tag: str = Field(min_length=1, max_length=40, pattern=r"\S")
 
 
 @router.get("/{task_id}/tags")
@@ -56,7 +57,7 @@ def add_tag(task_id: str, body: AddTagBody, current_user: dict = Depends(rbac("t
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     _assert_task_scope(current_user, task)
-    tag = task_extras_repo.add_tag(firm_id=firm_id, task_id=task_id, tag=body.tag)
+    tag = task_extras_repo.add_tag(firm_id=firm_id, task_id=task_id, tag=body.tag.strip())
     try:
         task_extras_repo.log_event(
             task_id=task_id,
@@ -281,15 +282,3 @@ def add_comment(task_id: str, body: CommentIn, current_user: dict = Depends(rbac
 
 
 # ── Firm-wide tag list ────────────────────────────────────────────────────────
-
-@router.get("/tags/all")
-def list_firm_tags(current_user: dict = Depends(rbac("task", "read"))):
-    firm_id = current_user.get("firm_id")
-    # A tag is free text somebody typed on a client's task —
-    # "acme-gst-migration" names a client as surely as a client_id does — so an
-    # autocomplete list is not a reason to hand out labels from books the caller
-    # cannot open. effective_client_ids returns None for a firm-wide role, which
-    # takes the single-query path this always had.
-    tags = task_extras_repo.get_firm_tags(
-        firm_id, allowed_client_ids=effective_client_ids(current_user))
-    return api_response(True, {"tags": tags})

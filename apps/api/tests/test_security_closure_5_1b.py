@@ -116,37 +116,3 @@ def test_f1_update_allocations_foreign_firm_receipt_404(monkeypatch):
 
 
 # ── F2 — compliance assignment isolation ──────────────────────────────────────
-
-def test_f2_client_health_blocks_unassigned(monkeypatch):
-    import routers.compliance_records as cr
-    import core.authz as authz
-    monkeypatch.setattr(authz, "can_access_client", lambda u, c: c == "A")
-    monkeypatch.setattr(cr.compliance_record_service, "get_client_health_score",
-                        lambda cid, firm_id=None: {"client_id": cid, "health_score": 100})
-    with pytest.raises(HTTPException) as ei:
-        cr.get_client_health("B", {"firm_id": "F", "role": "Executive", "id": "u"})
-    assert ei.value.status_code == 404
-
-
-def test_f2_client_health_allows_assigned(monkeypatch):
-    import routers.compliance_records as cr
-    import core.authz as authz
-    monkeypatch.setattr(authz, "can_access_client", lambda u, c: c == "A")
-    monkeypatch.setattr(cr.compliance_record_service, "get_client_health_score",
-                        lambda cid, firm_id=None: {"client_id": cid, "health_score": 88})
-    out = cr.get_client_health("A", {"firm_id": "F", "role": "Executive", "id": "u"})
-    assert out["data"]["health_score"] == 88
-
-
-def test_f2_firm_summary_service_filters(monkeypatch):
-    """The service-side scope actually drops other clients' records from the aggregate."""
-    from domain.compliance_record_service import compliance_record_service as svc
-    monkeypatch.setattr(svc, "list_records",
-                        lambda firm_id=None: [{"client_id": "A", "status": "Overdue", "due_date": "2020-01-01"},
-                                              {"client_id": "B", "status": "Overdue", "due_date": "2020-01-01"}])
-    import domain.compliance_record_service as crs
-    monkeypatch.setattr(crs.client_repo, "find_all", lambda firm_id=None: [])
-    scoped = svc.get_firm_summary(firm_id="F", allowed_client_ids={"A"})
-    assert scoped["overdue"] == 1            # only client A's overdue counted
-    full = svc.get_firm_summary(firm_id="F", allowed_client_ids=None)
-    assert full["overdue"] == 2              # firm-wide sees both

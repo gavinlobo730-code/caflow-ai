@@ -413,19 +413,12 @@ def _fetch_schedule_from_db(db, eng: dict, schedule_type: str) -> dict:
     # whatever lands on its coarse lines, same as before.
     _wanted_statutory_bucket = {"gst": "gst", "tds": "tds"}.get(schedule_type)
 
-    # WHICH LEDGERS BELONG ON THIS SCHEDULE IS DERIVED FROM THE ACCOUNT, and a
-    # row in account_group_mappings overrides it. This used to read that table
-    # and nothing else, and the table holds ZERO rows in production — it is
-    # written only by a GET on routers/year_end_mappings that no screen has
-    # ever called — so all seven tabs were empty for every client, forever.
-    # The CA's own `schedule_iii_mapping`, recorded on 50 accounts, was sitting
-    # right there unread.
+    # WHICH LEDGERS BELONG ON THIS SCHEDULE IS DERIVED FROM THE ACCOUNT, the
+    # CA's own `schedule_iii_mapping` first. It used to be read from a table no
+    # screen ever wrote, so all seven tabs were empty for every client.
     #
-    # THIS CLIENT'S ACCOUNTS AND THE FIRM'S OWN, and no other client's. The
-    # mappings table is firm-scoped with no client column, so the old query
-    # could only ever have been firm-wide; deriving from chart_of_accounts
-    # makes the client filter both possible and necessary, or one client's
-    # schedule would list another's ledger names at nil.
+    # THIS CLIENT'S ACCOUNTS AND THE FIRM'S OWN, and no other client's, or
+    # one client's schedule would list another's ledger names at nil.
     accounts_res = (
         db.table("chart_of_accounts")
         .select("id, account_name, account_code, account_type, account_subtype, "
@@ -436,21 +429,10 @@ def _fetch_schedule_from_db(db, eng: dict, schedule_type: str) -> dict:
     )
     client_accounts = accounts_res.data or []
 
-    overrides = {
-        m["account_id"]: m["schedule_line"]
-        for m in (
-            db.table("account_group_mappings")
-            .select("account_id, schedule_line")
-            .eq("firm_id", firm_id)
-            .execute()
-            .data or []
-        )
-    }
-
     accts_map = {}
     account_ids = []
     for acct in client_accounts:
-        line = overrides.get(acct["id"]) or schedule_line_for_account(
+        line = schedule_line_for_account(
             acct.get("account_type"), acct.get("account_subtype"),
             acct.get("schedule_iii_mapping"))
         if line not in target_lines:

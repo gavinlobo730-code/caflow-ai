@@ -48,7 +48,6 @@ IDs `POST-A-NNN` are stable: never renumber; add new items at the next free numb
 
 ## Screens and ease of use
 
-- **POST-A-162** · `frontend-ux` · low · months — **Work down the 218 mounted endpoints that reach no screen.** tests/test_every_mounted_endpoint_has_a_way_in.py is a ratchet: a per-prefix budget and TOTAL_BUDGET (218 as of 01-10-2026, down from 221 when three fake AI routes were deleted and 239 on 16-09-2026) that may only fall. Each unreached endpoint needs a screen wired or the route deleted; several are false positives no static scan can clear (a path suffix built from a variable). It found a real one on day one (fixed-assets register-integrity reached no screen). Rule: a figure the computer gets right and no screen shows is not a fixed bug. — _Sources:_ docs/audits/OPEN-QUESTIONS.md D3 (budget re-read 02-10-2026) — _Refs:_ D3
 
 ## Schema, data and migrations
 

@@ -6,8 +6,8 @@ from core.permissions import rbac
 from core.authz import filter_by_client, assert_client_access, can_access_client
 from repositories.engagement_repository import engagement_repo
 from repositories.client_repository import client_repo
-from models.fy import OptionalFYLabel
 from core import db_provider
+from domain.billing.time_rate import ACTIVE_ENGAGEMENT_STATUSES
 from services import engagement_letter_link_service, named_row_ownership
 from services.audit_service import audited
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
@@ -132,16 +132,6 @@ def list_engagement_budgets(
     return api_response(True, {"budgets": rows, "total": len(rows)})
 
 
-@router.get("/{engagement_id}")
-def get_engagement(
-    engagement_id: str,
-    current_user: dict = Depends(rbac("billing", "read")),
-):
-    engagement = _assert_engagement_scope(
-        current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
-    return api_response(True, {"engagement": engagement})
-
-
 @router.post("")
 def create_engagement(
     body: EngagementCreate,
@@ -186,6 +176,10 @@ def update_engagement(
         current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
 
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    # Work that starts again has not ended: the day it ended goes with the status that said so. The compliance calendar makes a client's rows from
+    # the engagements that are live, so ending one is what stops its dates (POST-A-162).
+    if updates.get("status") in ACTIVE_ENGAGEMENT_STATUSES and "end_date" not in updates:
+        updates["end_date"] = None
 
     if "fee_paise" in updates and updates["fee_paise"] <= 0:
         raise HTTPException(status_code=400, detail="fee_paise must be greater than 0")
@@ -263,34 +257,3 @@ def set_engagement_budget(
     result = engagement_budget_service.set_budget(
         current_user["firm_id"], engagement["id"], body.budget_minutes, body.budget_fee_paise, body.budget_alert_percent)
     return api_response(True, result)
-
-
-@router.delete("/{engagement_id}")
-def delete_engagement(
-    engagement_id: str,
-    current_user: dict = Depends(rbac("billing", "write")),
-):
-    _assert_engagement_scope(
-        current_user, engagement_repo.find_by_id(engagement_id, firm_id=current_user["firm_id"]))
-
-    updated = engagement_repo.update(engagement_id, {"status": "Inactive"}, firm_id=current_user["firm_id"])
-    return api_response(True, {"engagement": updated})
-
-
-@router.post("/{engagement_id}/generate-obligations")
-def generate_engagement_obligations(
-    engagement_id: str,
-    financial_year: OptionalFYLabel = None,
-    current_user: dict = Depends(rbac("compliance", "write")),
-):
-    """Generate the statutory compliance obligations this engagement implies for the
-    given FY (idempotent; draft obligations only — no filing)."""
-    firm_id = current_user.get("firm_id")
-    # The engagement's scope (service and status), not its fees: this route is compliance:write, and the fee
-    # columns are a Partner's (engagement_repo.find_scope says why this read is not the caller's own).
-    engagement = _assert_engagement_scope(
-        current_user, engagement_repo.find_scope_by_id(engagement_id, firm_id))
-    from services import compliance_obligation_service as obligations
-    fy = financial_year or obligations._current_fy()
-    result = obligations.generate_for_engagement(firm_id, engagement, fy, actor=current_user)
-    return api_response(True, {"financial_year": fy, **result})

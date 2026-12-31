@@ -43,6 +43,7 @@ const LEFT: Record<string, { why: string; files: string[] }> = {
     files: [
       "app/accounting/suppliers-compared/page.tsx", "app/client-portal/page.tsx", "app/clients/[id]/tax/filing/page.tsx", "components/FilingDemoWizard.tsx",
       "components/accounting/LoanSchedule.tsx", "components/ai/ReplyText.tsx", "components/allocation/ApplyForeignAdvanceModal.tsx",
+      "components/documents/DocumentLines.tsx",
       "components/fixed-assets/AmortisationReclassification.tsx", "components/fixed-assets/AssetSplit.tsx", "components/fixed-assets/ValueChangePreview.tsx",
       "components/gst/Gstr3bDetailDrawer.tsx", "components/gst/Gstr5Tables.tsx",
       "components/gst/ItcReversalDialog.tsx", "components/inventory/ReorderPanel.tsx", "components/inventory/WriteOffCredit.tsx", "components/invoices/InvoiceEditor.tsx",

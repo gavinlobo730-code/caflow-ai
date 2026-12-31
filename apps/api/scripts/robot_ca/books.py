@@ -556,7 +556,7 @@ class Books:
             elif "SHARE CAPITAL" in " ".join(words):
                 self.api.patch(f"/api/banking/transactions/{t['id']}", {"account_id": self.ids.share_capital,
                                                                    "derive_category": True})
-                self.api.post(f"/api/banking/transactions/{t['id']}/post", {})
+                self.api.post(f"/api/banking/transactions/{t['id']}/pass", {})
             elif not any(other.settle(t, words) for other in self.others):
                 raise SystemExit(f"robot: a bank line it did not write is on the statement ({' '.join(words)[:60]}); stopping")
             self.done["matched"] += 1

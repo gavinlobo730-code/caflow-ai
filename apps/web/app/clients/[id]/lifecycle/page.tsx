@@ -258,6 +258,21 @@ export default function ClientLifecyclePage() {
     }
   }
 
+  /** What became of a renewal: sent, accepted or declined. */
+  async function renewalIs(renewal: Renewal, status: "sent" | "accepted" | "rejected") {
+    setError(null);
+    try {
+      const json: ApiResponse<Renewal> = await apiFetch(`/api/lifecycle/renewals/${renewal.id}/status`, {
+        method: "PATCH", body: JSON.stringify({ status } satisfies Body<"PATCH /api/lifecycle/renewals/{renewal_id}/status">),
+      });
+      const saved = json.success ? objectOrNull<Renewal>(json.data) : null;
+      if (!saved) throw new Error(json.error ?? "The renewal was not changed.");
+      setRenewals((prev) => prev.map((r) => (r.id === renewal.id ? { ...r, ...saved } : r)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The renewal was not changed.");
+    }
+  }
+
   async function handleSaveRenewal() {
     if (!renewalForm.financial_year || !renewalForm.service_type) return;
     if (renewalDates.first) { renewalRefusal.refuse(); return; }
@@ -447,6 +462,7 @@ export default function ClientLifecyclePage() {
                       <th className="px-3 py-3 text-left font-medium">Renewal Date</th>
                       <th className="px-3 py-3 text-left font-medium">Value</th>
                       <th className="px-3 py-3 text-left font-medium">Status</th>
+                      <th className="px-3 py-3"><span className="sr-only">What became of it</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ps-border">
@@ -460,6 +476,15 @@ export default function ClientLifecyclePage() {
                           <Badge className={`text-3xs ${RENEWAL_STATUS_COLORS[r.status] ?? "bg-ps-muted text-ps-label"}`}>
                             {statusWords(r.status)}
                           </Badge>
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          {mayRun && (r.status === "pending" || r.status === "sent") && (
+                            <span className="inline-flex gap-2">
+                              {r.status === "pending" && <Button size="sm" variant="outline" disabled={actionInFlight} onClick={() => renewalIs(r, "sent")}>Sent to the client</Button>}
+                              <Button size="sm" variant="outline" disabled={actionInFlight} onClick={() => renewalIs(r, "accepted")}>Accepted</Button>
+                              <Button size="sm" variant="outline" disabled={actionInFlight} onClick={() => renewalIs(r, "rejected")}>Declined</Button>
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))}

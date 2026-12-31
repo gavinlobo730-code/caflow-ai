@@ -11,7 +11,7 @@ CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
-from typing import Annotated, ClassVar, FrozenSet, Optional
+from typing import Annotated, Any, ClassVar, FrozenSet, Literal, Optional
 from datetime import datetime, timezone
 import uuid
 
@@ -21,7 +21,7 @@ from core.authz import (
     firmwide_roles_label,
 )
 from core.permissions import rbac
-from services.audit_service import audited
+from services.audit_service import audited, log_event
 from services.timeline_service import timeline_service
 from domain.money_sentence import rupee_whole_text
 from core import db_provider
@@ -304,7 +304,8 @@ class EntityRoleIn(BaseModel):
 class RelationshipIn(BaseModel):
     from_entity_id: str
     to_entity_id: str
-    relationship_type: str  # e.g. Spouse | Parent | Child | Associated Company | Group Company
+    #: `from` is this of `to`: "Parent" says the first is a parent of the second.
+    relationship_type: Literal["Spouse", "Parent", "Child", "Brother or sister", "Other relative", "Business partner", "Other"]
     description: Optional[str] = None
     effective_from: OptionalIsoDate = None
     effective_to: OptionalIsoDate = None
@@ -319,9 +320,9 @@ class EntityToEntityRelIn(BaseModel):
     """Holding / subsidiary / associate / JV relationships between entities."""
     from_entity_id: str
     to_entity_id: str
-    # CGST Act Sec 2(76) — related party; Companies Act Sec 2(87) — subsidiary
-    relationship_type: str  # holding | subsidiary | associate | joint_venture | related_party
-    ownership_percent: Optional[float] = None
+    # Companies Act s.2(46) holding company, s.2(87) subsidiary, s.2(6) associate and joint venture. `from` is this of `to`.
+    relationship_type: Literal["holding", "subsidiary", "associate", "joint_venture", "related_party"]
+    ownership_percent: Optional[float] = Field(None, ge=0, le=100)
     effective_from: OptionalIsoDate = None
     effective_to: OptionalIsoDate = None
     notes: Optional[str] = None
@@ -570,8 +571,12 @@ def get_entity(
     relationships = privileged_for(db).table("entity_relationships").select("*").eq("firm_id", firm_id).or_(
         f"from_entity_id.eq.{entity_id},to_entity_id.eq.{entity_id}"
     ).execute().data or []
+    ownership = privileged_for(db).table("entity_to_entity_relationships").select("*").eq("firm_id", firm_id).or_(
+        f"from_entity_id.eq.{entity_id},to_entity_id.eq.{entity_id}"
+    ).execute().data or []
 
     return api_response(True, {**entity, "roles": _roles_described(db, firm_id, roles),
+                               "ownership": _links_described(db, firm_id, entity_id, _edges_between_visible(db, current_user, ownership)),
                                "relationships": _links_described(db, firm_id, entity_id, _edges_between_visible(db, current_user, relationships))})
 
 
@@ -743,27 +748,38 @@ def create_relationship(
     return api_response(True, created)
 
 
-@router.get("/relationships")
-def list_relationships(
-    entity_id: str = Query(...),
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    db = _db()
-    firm_id = current_user["firm_id"]
-    _assert_entity_visible(db, current_user, entity_id)
+def _link_to_remove(db: Any, current_user: dict, links: list[dict]) -> dict:
+    """The link recorded by mistake, if the caller may see both ends. One that has ended keeps its row and the day it ended; a removal is for a
+    wrong one, and the audit log keeps what it said."""
+    if not links or not _edges_between_visible(db, current_user, links):
+        raise HTTPException(status_code=404, detail="That link was not found.")
+    return links[0]
 
-    if not db:
-        result = [
-            r for r in _MOCK_RELATIONSHIPS
-            if (r.get("from_entity_id") == entity_id or r.get("to_entity_id") == entity_id)
-            and r.get("firm_id") == firm_id
-        ]
-        return api_response(True, _edges_between_visible(db, current_user, result))
 
-    res = privileged_for(db).table("entity_relationships").select("*").eq("firm_id", firm_id).or_(
-        f"from_entity_id.eq.{entity_id},to_entity_id.eq.{entity_id}"
-    ).execute()
-    return api_response(True, _edges_between_visible(db, current_user, res.data or []))
+def _link_removed(table: str, current_user: dict, link: dict) -> dict:
+    log_event(current_user["firm_id"], table, link["id"], "delete", actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data=link)
+    return api_response(True, {"removed": True})
+
+
+@router.delete("/relationships/{link_id}")
+def remove_relationship(link_id: str, current_user: dict = Depends(rbac("client", "write"))):
+    """Remove a link between two people that was recorded by mistake (POST-A-162)."""
+    db, firm_id = _db(), current_user["firm_id"]
+    link = _link_to_remove(db, current_user, (privileged_for(db).table("entity_relationships").select("*").eq("firm_id", firm_id)
+                                              .eq("id", link_id).limit(1).execute().data or []) if db else [])
+    privileged_for(db).table("entity_relationships").delete().eq("firm_id", firm_id).eq("id", link_id).execute()
+    return _link_removed("entity_relationships", current_user, link)
+
+
+@router.delete("/entity-to-entity/{link_id}")
+def remove_entity_to_entity_relationship(link_id: str, current_user: dict = Depends(rbac("client", "write"))):
+    """Remove an ownership link between two companies that was recorded by mistake (POST-A-162)."""
+    db, firm_id = _db(), current_user["firm_id"]
+    link = _link_to_remove(db, current_user, (privileged_for(db).table("entity_to_entity_relationships").select("*").eq("firm_id", firm_id)
+                                              .eq("id", link_id).limit(1).execute().data or []) if db else [])
+    privileged_for(db).table("entity_to_entity_relationships").delete().eq("firm_id", firm_id).eq("id", link_id).execute()
+    return _link_removed("entity_to_entity_relationships", current_user, link)
 
 
 # ─── Cross-Client Matches ─────────────────────────────────────────────────────
@@ -1033,29 +1049,6 @@ def create_entity_to_entity_relationship(
 
     res = privileged_for(db).table("entity_to_entity_relationships").insert(row).execute()
     return api_response(True, (res.data or [row])[0])
-
-
-@router.get("/entity-to-entity")
-def list_entity_to_entity_relationships(
-    entity_id: str = Query(...),
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    db = _db()
-    firm_id = current_user["firm_id"]
-    _assert_entity_visible(db, current_user, entity_id)
-
-    if not db:
-        result = [
-            r for r in _MOCK_ENTITY_TO_ENTITY_RELS
-            if (r.get("from_entity_id") == entity_id or r.get("to_entity_id") == entity_id)
-            and r.get("firm_id") == firm_id
-        ]
-        return api_response(True, _edges_between_visible(db, current_user, result))
-
-    res = privileged_for(db).table("entity_to_entity_relationships").select("*").eq("firm_id", firm_id).or_(
-        f"from_entity_id.eq.{entity_id},to_entity_id.eq.{entity_id}"
-    ).execute()
-    return api_response(True, _edges_between_visible(db, current_user, res.data or []))
 
 
 # ─── Loan Intelligence ────────────────────────────────────────────────────────

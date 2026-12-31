@@ -3,7 +3,7 @@
 WHAT WAS WRONG
     The recurring invoices' two manual-run doors had been fixed with a private copy of a few lines. Four more doors that take the day a run is for in the query string handed it to the date
     parser, so `?as_of=soon` was a 500 with no sentence for a script: the recurring purchase bills' two (`POST /api/recurring-purchase-bills/run` and `/{id}/run`) and the recurring journals'
-    two (`POST /api/recurring-journals/run` and `/{id}/generate`, whose day is called `occurrence`). The fee billing's two (`POST /api/billing/preview-run` and `/run`) never reached a parser:
+    two (`POST /api/recurring-journals/run` and `/{id}/generate`, whose day is called `occurrence`). The fee billing's `/run` (its preview went with POST-A-162) never reached a parser:
     the service compared the raw text with each schedule's stored day, and any text that sorts after a digit ("soon", "30/09/2026") made EVERY schedule due, so `/run` drafted invoices for
     schedules not due for months, with a 200. A late-interest preview (`GET /api/late-interest/preview`) carried a shape-only `pattern`, which admits `2026-02-30`, and answered 500.
     The screens send a real day or nothing.
@@ -60,7 +60,6 @@ def seen(monkeypatch):
     monkeypatch.setattr(r_journals.svc, "generate_for_occurrence", recorder("journals_one", {"created": False}))
     monkeypatch.setattr(r_journals, "_scoped", lambda *a, **k: {"id": "t1", "next_run_date": "2026-07-01"})
     monkeypatch.setattr(r_journals.svc, "due_occurrences", lambda t: [])
-    monkeypatch.setattr(billing.billing_service, "preview_due", recorder("billing_preview", {"due": []}))
     monkeypatch.setattr(billing.billing_service, "run_due", recorder("billing_run", {"generated": []}))
     return calls
 
@@ -71,7 +70,6 @@ DOORS = [
     ("/api/recurring-purchase-bills/t1/run", "as_of"),
     ("/api/recurring-journals/run", "as_of"),
     ("/api/recurring-journals/t1/generate", "occurrence"),
-    ("/api/billing/preview-run", "as_of"),
     ("/api/billing/run", "as_of"),
 ]
 
@@ -91,7 +89,6 @@ def test_a_day_that_is_not_one_is_a_422_naming_the_parameter_and_nothing_runs(cl
     ("/api/recurring-purchase-bills/run", "as_of", "bills_all"),
     ("/api/recurring-purchase-bills/t1/run", "as_of", "bills_one"),
     ("/api/recurring-journals/run", "as_of", "journals_all"),
-    ("/api/billing/preview-run", "as_of", "billing_preview"),
     ("/api/billing/run", "as_of", "billing_run"),
 ])
 def test_a_blank_or_absent_day_reaches_the_service_as_none_and_a_real_one_as_the_canonical_day(client, seen, path, name, key):

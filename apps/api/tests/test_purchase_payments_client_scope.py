@@ -150,23 +150,6 @@ def test_missing_and_hidden_payments_use_the_identical_message(deny, monkeypatch
     assert missing.value.detail == hidden.value.detail == "Payment not found"
 
 
-def test_getting_another_clients_payment_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(pp, "_USE_MOCK", False)
-    monkeypatch.setattr(pp, "_get_db", lambda: _SingleDb({"id": "PMT-1", "client_id": THEIRS}))
-    with pytest.raises(HTTPException) as e:
-        pp.get_purchase_payment("PMT-1", current_user=USER)
-    assert e.value.status_code == 404
-    assert e.value.detail == "Payment not found"
-
-
-def test_getting_your_own_payment_still_works(deny, monkeypatch):
-    monkeypatch.setattr(pp, "_USE_MOCK", False)
-    row = {"id": "PMT-1", "client_id": MINE}
-    monkeypatch.setattr(pp, "_get_db", lambda: _SingleDb(row))
-    out = pp.get_purchase_payment("PMT-1", current_user=USER)
-    assert out["data"]["id"] == "PMT-1"
-
-
 def test_reversing_another_clients_payment_is_refused(deny, monkeypatch):
     monkeypatch.setattr(pp, "_USE_MOCK", False)
     monkeypatch.setattr(pp, "_assert_payment_scope", lambda user, pid: (_ for _ in ()).throw(

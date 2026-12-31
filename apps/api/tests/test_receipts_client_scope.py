@@ -152,22 +152,6 @@ def test_missing_and_hidden_receipts_use_the_identical_message(deny, monkeypatch
     assert missing.value.detail == hidden.value.detail == "Receipt REC-1 not found"
 
 
-def test_getting_another_clients_receipt_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(rc, "_assert_receipt_scope", lambda user, rid: (_ for _ in ()).throw(
-        HTTPException(status_code=404, detail=f"Receipt {rid} not found")))
-    with pytest.raises(HTTPException) as e:
-        rc.get_receipt("REC-THEIRS", current_user=USER)
-    assert e.value.status_code == 404
-
-
-def test_getting_your_own_receipt_still_works(deny, monkeypatch):
-    row = {"id": "REC-MINE", "client_id": MINE, "amount_paise": 1000}
-    monkeypatch.setattr(rc, "_assert_receipt_scope", lambda user, rid: row)
-    monkeypatch.setattr(rc, "_USE_MOCK", True)
-    out = rc.get_receipt("REC-MINE", current_user=USER)
-    assert out["data"]["id"] == "REC-MINE"
-
-
 def test_reversing_another_clients_receipt_is_refused(deny, monkeypatch):
     monkeypatch.setattr(rc, "_USE_MOCK", False)
     monkeypatch.setattr(rc, "_assert_receipt_scope", lambda user, rid: (_ for _ in ()).throw(

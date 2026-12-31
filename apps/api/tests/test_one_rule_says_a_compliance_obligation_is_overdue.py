@@ -225,7 +225,7 @@ def test_the_health_score_is_judged_against_the_cas_day_when_none_is_given(monke
 
 
 class _Clients:
-    def find_by_id(self, client_id):
+    def find_by_id(self, client_id, firm_id=None):
         return {"id": client_id, "firm_id": FIRM, "client_name": "A client"}
 
     def find_all(self, **kw):
@@ -243,21 +243,6 @@ def test_the_client_health_score_counts_the_overdue_records_by_date(monkeypatch)
     _records_repo(monkeypatch, RECORDS)
     got = crs.compliance_record_service.get_client_health_score(CLIENT, firm_id=FIRM)
     assert got["overdue_records"] == 2 and got["health_score"] == 60 and got["risk_level"] == "medium"
-
-
-def test_the_firm_summary_counts_the_overdue_by_date_and_leaves_a_completed_one_out_of_due_this_week(monkeypatch):
-    soon_open, soon_done = rec("F", "Not Started", 3), rec("G", "Completed", 3)
-    _records_repo(monkeypatch, RECORDS + [soon_open, soon_done])
-    got = crs.compliance_record_service.get_firm_summary(firm_id=FIRM)
-    assert got["overdue"] == 2
-    assert got["due_this_week"] == 1, "F is due in three days; G is Completed and owes nothing"
-
-
-def test_a_filing_moved_on_to_completed_this_month_is_still_a_filing_this_month(monkeypatch):
-    month = TODAY.replace(day=1).isoformat()
-    _records_repo(monkeypatch, [rec("P", "Filed", -2, filed_date=month), rec("Q", "Completed", -2, filed_date=month),
-                                rec("R", "In Progress", -2, filed_date=month)])
-    assert crs.compliance_record_service.get_firm_summary(firm_id=FIRM)["filed_this_month"] == 2
 
 
 # ── the executive dashboard ──────────────────────────────────────────────────────────
@@ -331,65 +316,7 @@ def test_the_assistants_client_context_says_how_many_filings_are_late(world, mon
     assert "CLIENT OVERDUE COMPLIANCE TASKS: 2" in context
 
 
-def test_the_compliance_insight_prompt_is_told_the_late_filings_and_a_score_that_follows_them(world):
-    svc, _repo, sent = world
-    asyncio.run(svc.get_compliance_intelligence(FIRM))
-    prompt = sent[-1][-1]["content"]
-    assert "Overdue filings: 2 (affecting 1 clients)" in prompt
-    assert "Estimated compliance health score: 90/100" in prompt
-
-
-def test_the_client_report_prompt_is_told_the_late_filings(world, monkeypatch):
-    svc, _repo, sent = world
-    monkeypatch.setattr(copilot, "_get_client_repo", lambda: type("C", (), {
-        "find_by_id": lambda self, cid, **kw: {"id": cid, "client_name": "X", "status": "active", "health_score": 71}})())
-    asyncio.run(svc.get_client_intelligence(FIRM, CLIENT))
-    assert "Overdue compliance tasks: 2" in sent[-1][-1]["content"]
-
-
 # ── the readers outside the copilot ──────────────────────────────────────────────────
-
-def _dashboard(monkeypatch, records):
-    import domain.task_service as ts
-
-    class _TaskRepo:
-        def find_open(self, **kw):
-            return []
-
-        def find_overdue(self, **kw):
-            return []
-
-    monkeypatch.setattr(ts, "task_repo", _TaskRepo())
-    monkeypatch.setattr(ts, "client_repo", type("C", (), {"find_all": lambda self, **kw: [
-        {"id": CLIENT, "status": "active", "client_name": "X"}]})())
-    monkeypatch.setattr(crs.compliance_record_service, "list_records", lambda **kw: _with_risk(records))
-    return ts.TaskDomainService().get_dashboard_summary(firm_id=FIRM)
-
-
-def test_the_practice_dashboard_counts_the_late_compliance_and_not_a_completed_one(monkeypatch):
-    soon_open, soon_done = rec("F", "Not Started", 3), rec("G", "Completed", 3)
-    got = _dashboard(monkeypatch, RECORDS + [soon_open, soon_done])
-    assert got["compliance_overdue"] == 2
-    assert got["compliance_due_week"] == 1, "F is open and due in three days; G is Completed"
-
-
-def test_a_client_whose_filings_are_late_by_their_date_is_a_high_risk_client_and_one_whose_are_settled_is_not(monkeypatch):
-    """Three late filings cost 60 and leave the score at 40, under 50. Under the old reading (the stored word, which nothing writes) the
-    same client scored 100, so this is the figure that tells the two readings apart; a client with only settled, long-past filings is
-    untouched."""
-    late = [rec("L1", "Not Started", -30), rec("L2", "In Progress", -45), rec("L3", "Ready For Review", -20)]
-    assert _dashboard(monkeypatch, late)["high_risk_clients"] == 1
-    assert _dashboard(monkeypatch, [B, C])["high_risk_clients"] == 0
-
-
-def test_the_risk_engine_raises_a_risk_for_a_late_obligation_by_its_date(monkeypatch):
-    import domain.risk_engine as re_
-    monkeypatch.setenv("SUPABASE_URL", "http://example.invalid")
-    import repositories.compliance_records_repository as repo_module
-    monkeypatch.setattr(repo_module, "compliance_records_repo", _Records(RECORDS))
-    derived = re_._derive_compliance_risks(FIRM, CLIENT)
-    assert sorted(d["id"] for d in derived) == ["risk-rec-A", "risk-rec-E"]
-
 
 class _Insights:
     """An insights repository that remembers what it was given, like the real one: `find_all` returns what `create` wrote."""
@@ -412,7 +339,6 @@ def _generator(monkeypatch, records, existing=()):
     monkeypatch.setattr(insights_module, "ai_insights_repo", store)
     monkeypatch.setattr(client_module, "client_repo", _Clients())
     _records_repo(monkeypatch, records)
-    monkeypatch.setattr("domain.risk_engine.get_all_risks", lambda **kw: [])
     return ai, store
 
 
@@ -491,7 +417,7 @@ def test_the_memory_profile_counts_the_missed_deadlines_by_date_and_names_a_type
     late = [rec("A1", "Not Started", -30, compliance_type="GST"), rec("A2", "In Progress", -60, compliance_type="GST"),
             rec("A3", "Not Started", -10, compliance_type="TDS"), rec("OK", "Filed", -90, compliance_type="GST"),
             rec("DONE", "Completed", -90, compliance_type="GST")]
-    monkeypatch.setattr(memory, "_get_client_repo", lambda: type("C", (), {"find_by_id": lambda self, cid: {"id": cid}})())
+    monkeypatch.setattr(memory, "_get_client_repo", lambda: type("C", (), {"find_by_id": lambda self, cid, **kw: {"id": cid}})())
     monkeypatch.setattr(memory, "_get_task_repo", lambda: type("T", (), {"find_all": lambda self, **kw: []})())
     monkeypatch.setattr(memory, "_get_compliance_records_repo", lambda: _Records(late))
     monkeypatch.setattr(memory, "_get_memory_repo", lambda: type("M", (), {"upsert_profile": lambda self, f, c, data: data})())

@@ -369,7 +369,8 @@ def _add(into: dict, d: dict) -> None:
 #: given a guessed name.
 FEATURE_LABELS: dict[str, str] = {
     "assistant": f"{AI_NAME} inside a client",
-    "firm_copilot": f"{AI_NAME} Copilot",
+    "copilot_chat": f"{AI_NAME} Copilot",
+    "executive_summary": f"{AI_NAME} dashboard summary",
     "invoice_extraction": f"{AI_NAME} invoice reader",
     "notice_extraction": f"{AI_NAME} notice reader",
     "statement_scan": f"{AI_NAME} bank statement scan",

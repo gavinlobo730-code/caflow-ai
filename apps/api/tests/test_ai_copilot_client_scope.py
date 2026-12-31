@@ -204,19 +204,6 @@ def test_reading_your_own_conversation_still_works(deny, repo):
     assert out["data"]["id"] == "C-MINE"
 
 
-def test_archiving_another_clients_conversation_is_refused(deny, repo):
-    _seed_convs(repo)
-    with pytest.raises(HTTPException):
-        cp.archive_conversation("C-THEIRS", current_user=USER)
-    assert repo.archived == [], "the conversation was archived despite the refusal"
-
-
-def test_archiving_your_own_conversation_still_works(deny, repo):
-    _seed_convs(repo)
-    out = cp.archive_conversation("C-MINE", current_user=USER)
-    assert out["data"]["is_archived"] is True
-
-
 def test_another_members_conversation_is_not_found_even_about_a_client_i_may_see(deny, repo):
     """A conversation is its owner's (POST-A-250): its stored turns are replayed into the owner's next prompt, so a member
     of the firm who knows the id is told it is not found, whatever client it is about and by whichever route."""
@@ -226,9 +213,6 @@ def test_another_members_conversation_is_not_found_even_about_a_client_i_may_see
     assert e.value.status_code == 404 and e.value.detail == "Conversation not found"
     with pytest.raises(HTTPException):
         cp.get_conversation("C-OTHERS", current_user=USER)
-    with pytest.raises(HTTPException):
-        cp.archive_conversation("C-OTHERS", current_user=USER)
-    assert repo.archived == []
 
 
 def test_listing_conversations_narrows_out_a_since_revoked_client(deny, repo, monkeypatch):

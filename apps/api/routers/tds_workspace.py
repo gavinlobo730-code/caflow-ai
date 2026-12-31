@@ -1862,27 +1862,6 @@ def unlink_challan_payment(challan_id: uuid.UUID, current_user: dict = Depends(r
         return _could_not(e, "take back the challan's ledger link")
 
 
-@router.get("/challans/{challan_id}")
-def get_challan(challan_id: str, current_user: dict = Depends(rbac("tds", "read"))):
-    """Get TDS challan by ID."""
-    try:
-        firm_id = current_user["firm_id"]
-        if _USE_MOCK:
-            rec = _MOCK_CHALLANS.get(challan_id)
-        else:
-            from core.supabase_client import get_supabase
-            rows = get_supabase().table("tds_challans").select("*").eq("id", challan_id).eq("firm_id", firm_id).execute().data
-            rec = rows[0] if rows else None
-        rec = _visible_or_none(current_user, rec)
-        if not rec:
-            raise HTTPException(status_code=404, detail="Not found")
-        return api_response(True, rec)
-    except HTTPException:
-        raise
-    except Exception as e:
-        return _could_not(e, "read the TDS challan")
-
-
 @router.get("/returns")
 def list_returns(
     client_id: str = Query(...),

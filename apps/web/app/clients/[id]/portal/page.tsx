@@ -8,6 +8,8 @@ import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNav
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { getClient } from "@/lib/data/clients";
 import { writeTimelineEvent } from "@/lib/services/timeline";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { failureSentence } from "@/lib/api/failureSentence";
 import { api, type PortalContact } from "@/lib/api";
 import type { Client } from "@/lib/types";
 import { Callout } from "@/components/ui/callout";
@@ -32,6 +34,7 @@ export default function PortalPage() {
   const mayInvite = !permissionsResolved || can("portal", "write");
   const [client, setClient] = useState<Client | null>(null);
   const [contacts, setContacts] = useState<PortalContact[]>([]);
+  const [contactProblem, setContactProblem] = useState<string | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteSent, setInviteSent] = useState(false);
@@ -111,6 +114,25 @@ export default function PortalPage() {
   // page accepts the invite AND collects a password, so the client can sign
   // in any time afterward at /portal/login instead of needing a fresh email
   // link every visit.
+  /** Take a contact's way in away. Their sign-in stops opening this client at once; nothing they sent is removed. */
+  async function endAccess(contact: PortalContact) {
+    const who = contact.name || contact.email;
+    if (!(await confirmDialog({
+      title: `Take away ${who}'s access?`,
+      message: "They can no longer open this client in the portal. What they sent stays here, and you can invite them again.",
+      confirmLabel: "Take it away", danger: true,
+    }))) return;
+    setContactProblem(null);
+    try {
+      const res = await api.portal.deactivateContact(contact.id);
+      if (!res.success) throw new Error(res.error ?? "The access was not taken away.");
+    } catch (e) {
+      setContactProblem(failureSentence(e, "The access was not taken away.", "write"));
+    }
+    const refreshed = await loadContacts(clientId);
+    if (refreshed) setContacts(refreshed);
+  }
+
   async function handleSendInvite() {
     if (!clientId || !inviteEmail.trim()) return;
     setLoading(true);
@@ -226,19 +248,26 @@ export default function PortalPage() {
                   <p className="text-xs font-medium text-ps-ink truncate">{c.name || c.email}</p>
                   {c.name && <p className="text-2xs text-ps-hint truncate">{c.email}</p>}
                 </div>
-                <span
-                  className={`shrink-0 text-2xs px-2 py-0.5 rounded-full font-medium ${
-                    c.status === "active" ? "bg-state-ready-surface text-state-ready"
-                      : c.status === "invited" ? "bg-state-attention-surface text-state-attention"
-                      : "bg-ps-muted text-ps-label"
-                  }`}
-                >
-                  {statusWords(c.status)}
-                </span>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span
+                    className={`text-2xs px-2 py-0.5 rounded-full font-medium ${
+                      c.status === "active" ? "bg-state-ready-surface text-state-ready"
+                        : c.status === "invited" ? "bg-state-attention-surface text-state-attention"
+                        : "bg-ps-muted text-ps-label"
+                    }`}
+                  >
+                    {statusWords(c.status)}
+                  </span>
+                  {mayInvite && (c.status === "active" || c.status === "invited") && (
+                    <Button size="sm" variant="outline" onClick={() => endAccess(c)}>Take away access</Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         )}
+
+        {contactProblem && <div className="mt-3"><Callout tone="problem">{contactProblem}</Callout></div>}
 
         <div className="mt-4 bg-ps-bg rounded-lg px-4 py-3 flex items-center gap-3">
           <code className="text-xs text-ps-label flex-1 break-all">{portalUrl}</code>

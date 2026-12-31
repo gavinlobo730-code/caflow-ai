@@ -29,6 +29,7 @@ the doors must be called in — that is exactly what the TestClient module next
 to it is for. The two are complementary and neither replaces the other.
 """
 import importlib.util
+import inspect
 import re
 from pathlib import Path
 
@@ -94,6 +95,8 @@ class _Recorder:
         self.requests: list[tuple[str, str, dict]] = []
         self.unmatched: list[tuple[str, str]] = []
         self.invalid: list[str] = []
+        #: Each bank statement sent, as the product's own reader reads it.
+        self.statements: list[list] = []
         self._n = 0
         #: The cost rate the seeded member already has when the seeder asks, None for a member nobody has priced.
         self.existing_cost_rate = None
@@ -153,6 +156,26 @@ class _Recorder:
 
     def patch(self, path: str, body: dict) -> dict:
         return self._write("PATCH", path, body)
+
+    def upload(self, path: str, fields: dict, filename: str, content: bytes) -> dict:
+        """A form with a file: its fields are the route's own form parameters, and the file is one the route's reader can read."""
+        from domain.banking.normalizer import parse_statement_detailed
+        from routers.banking import upload_statement
+
+        self.calls.append(("POST", path))
+        self.requests.append(("POST", path, fields))
+        self._n += 1
+        if not self._door_for("POST", path)[0]:
+            self.unmatched.append(("POST", path))
+        unknown = set(fields) - set(inspect.signature(upload_statement).parameters)
+        if unknown:
+            self.invalid.append(f"POST {path} takes no field(s) {sorted(unknown)}")
+        read = parse_statement_detailed(filename, content)
+        moved = sum(t.credit_paise - t.debit_paise for t in read.transactions)
+        if read.unread_rows or fields["opening_balance_paise"] + moved != fields["closing_balance_paise"]:
+            self.invalid.append(f"POST {path}: the statement does not read back to its own closing balance")
+        self.statements.append(read.transactions)
+        return {"success": True, "error": None, "data": {"imported": len(read.transactions)}}
 
     def _write(self, method: str, path: str, body: dict) -> dict:
         self.calls.append((method, path))
@@ -283,7 +306,7 @@ def test_every_body_satisfies_the_model_its_door_declares(_run):
 #: the payroll leg would be exactly as vacuous as the fixture tests were.
 _DOORS_THIS_SEEDER_MUST_WALK = [
     ("POST", "/api/banking/accounts"),
-    ("POST", "/api/banking/statements/import"),
+    ("POST", "/api/banking/statements/upload"),
     ("POST", "/api/banking/entries/redraft"),
     ("POST", "/api/fixed-assets"),
     ("POST", "/api/fixed-assets/run-depreciation"),
@@ -670,10 +693,10 @@ def test_the_guard_notices_a_body_the_model_refuses():
 def test_no_statement_is_imported_for_a_credit_card():
     """`import_statement` is the flag, and it has to be CHECKABLE.
 
-    `account_kind.mirror_imported_statement` runs on the upload path;
-    `POST /statements/import` takes already-parsed rows and does not mirror
-    them, so a card statement sent through that door would carry every sign
-    inverted. The seeder imports for `banks[0]`, so two things must hold and
+    `account_kind.mirror_imported_statement` turns the signs of a card's
+    statement round, and the seeder writes its file as a BANK prints one, so a
+    card sent that file would carry every sign inverted. The seeder imports for
+    `banks[0]`, so two things must hold and
     both are asserted: the flag is off on every card, and a card is never a
     client's FIRST account — otherwise the flag is decided by an ordering
     accident rather than by itself.
@@ -863,19 +886,18 @@ def test_a_tan_is_recorded_for_every_client_that_deducts_and_for_no_other(_run):
     assert sent and all(set(b) == {"client_id", "tan"} for b in sent)
 
 
-def test_every_engagement_has_its_obligations_generated_for_the_books_year(_run):
-    """Obligations are not created with a client; an engagement's service type
-    is the door, and the call that generates them defaults to the financial
-    year the CLOCK is in, which is not the books'. So the year is sent, once
-    per engagement, and names the fixture's own."""
+def test_every_client_with_an_engagement_has_its_obligations_generated_for_the_books_year(_run):
+    """Obligations are not created with a client; they are generated from what the client has engaged the practice for, and
+    the call defaults to the financial year the CLOCK is in, which is not the books'. So the year is sent, once per client
+    after its engagements, and names the fixture's own."""
     firm = fixture.build()
     engagements = [(p, b) for m, p, b in _run.requests
                    if (m, p) == ("POST", "/api/engagements")]
     generated = [p for m, p, _ in _run.requests
-                 if m == "POST" and "/generate-obligations" in p]
+                 if m == "POST" and p.startswith("/api/compliance/obligations/generate?")]
     assert len(engagements) == sum(len(c.engagements) for c in firm.clients) > 0
-    assert len(generated) == len(engagements), "an engagement had no obligations generated"
-    assert all(p.endswith(f"?financial_year={firm.financial_year}") for p in generated), generated[:3]
+    assert len(generated) == len(set(generated)) == sum(1 for c in firm.clients if c.engagements), "a client's obligations were not generated"
+    assert all(p.endswith(f"&financial_year={firm.financial_year}") for p in generated), generated[:3]
     assert {b["billing_cycle"] for _, b in engagements} <= {
         "Monthly", "Quarterly", "Half-Yearly", "Annually", "One-time"}
     assert all(b["fee_paise"] > 0 and b["fee_paise"] % 100 == 0 for _, b in engagements)
@@ -895,7 +917,7 @@ def test_each_statements_rules_are_written_before_it_is_imported_and_none_is_tru
             per_client[-1]["rules"].append(body)
             if per_client[-1]["imported"]:
                 per_client[-1]["rules_before_import"] = False
-        elif (method, path) == ("POST", "/api/banking/statements/import"):
+        elif (method, path) == ("POST", "/api/banking/statements/upload"):
             per_client[-1]["imported"] = True
     assert len(per_client) == len(firm.clients)
     expected = sum(len(c.bank_rules) for c in firm.clients)

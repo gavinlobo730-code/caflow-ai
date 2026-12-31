@@ -5,7 +5,7 @@ THE PREMISE
     `ais_uploads`, `ais_records` and `ais_reconciliations` (the Annual Information Statement a CA reconciles against the books, line by line),
     `ais_computation_decisions` (which AIS lines the CA took into the computation), `form_26as_records` (the 26AS credits and their
     reconciliation outcome), `income_tax_asset_blocks` (the s.32 blocks and the return row each is declared on), `income_tax_worksheets`
-    (the house-property and capital-gains workings), `itr_filing_versions` (each version of a return's JSON) and `tax_deduction_claims` (the
+    (the house-property and capital-gains workings) and `tax_deduction_claims` (the
     Chapter VI-A claims) are granted to the signed-in role behind policies that ask the firm and the client assignment and NO role tier: a
     Reviewer assigned to a client, who writes nothing through the API, could rewrite the working a s.143(1)(a) adjustment is answered from,
     or add a deduction claim, with their own sign-in. The browser writes none of them; every writer is the API's. Found by POST-A-008's list
@@ -24,11 +24,11 @@ from __future__ import annotations
 from tests import _privileged_write_sites as pw
 
 TABLES = frozenset({"ais_uploads", "ais_records", "ais_reconciliations", "ais_computation_decisions", "form_26as_records",
-                    "income_tax_asset_blocks", "income_tax_worksheets", "itr_filing_versions", "tax_deduction_claims"})
+                    "income_tax_asset_blocks", "income_tax_worksheets", "tax_deduction_claims"})
 
 #: How many write sites each table has today. A change that adds or removes one updates this.
 WRITE_SITES = {"ais_uploads": 2, "ais_records": 2, "ais_reconciliations": 2, "ais_computation_decisions": 2, "form_26as_records": 3,
-               "income_tax_asset_blocks": 2, "income_tax_worksheets": 1, "itr_filing_versions": 1, "tax_deduction_claims": 1}
+               "income_tax_asset_blocks": 2, "income_tax_worksheets": 1, "tax_deduction_claims": 1}
 
 
 def test_every_write_to_the_income_tax_working_tables_starts_at_the_privileged_client():

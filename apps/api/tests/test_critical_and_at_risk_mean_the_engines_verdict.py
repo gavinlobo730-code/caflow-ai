@@ -188,25 +188,17 @@ def test_the_churn_signals_stop_at_the_limit():
 
 # ── the dashboard agrees with the Health page ────────────────────────────────
 
-def test_the_dashboard_counts_the_same_clients_the_health_page_lists(monkeypatch):
-    """One set of stored rows, read by the Health page's own roll-up (`/api/health/dashboard`: critical = `is_critical`, at risk = `is_at_risk`
-    and not critical) and by the executive dashboard. They disagreed for every score from 35 to 39 and from 50 to 69."""
-    import routers.health as hl
-
+def test_the_dashboard_counts_the_clients_by_the_stored_verdict_and_never_by_the_number():
+    """Critical = `is_critical`, at risk = `is_at_risk` and not critical, off the stored rows. A count by the number disagreed with the Health page
+    for every score from 35 to 39 and from 50 to 69."""
     scores = [(34, True, False), (35, False, True), (38, False, True), (49, False, True), (50, False, False), (55, False, False),
               (67, False, False), (90, False, False), (80, True, False)]
     rows = {f"c{i}": {"client_id": f"c{i}", "firm_id": FIRM, "overall_score": s, "is_critical": crit, "is_at_risk": risk,
                       "grade": scoring.grade(s)} for i, (s, crit, risk) in enumerate(scores)}
-    monkeypatch.setattr(hl, "_db", lambda: None)
-    monkeypatch.setattr(hl, "_MOCK_SCORES", rows)
-    monkeypatch.setattr(hl, "_MOCK_ALERTS", [])
-    monkeypatch.setattr(hl, "filter_by_client", lambda user, items: items)
-    page = hl.health_dashboard(current_user={"id": "u", "firm_id": FIRM, "role": "Partner"})["data"]
-
     clients = [{"id": cid, "client_name": cid, "status": "active"} for cid in rows]
     attached = attach(clients, list(rows.values()))
     risk = ed.client_risk(attached)
-    assert (risk["critical"], risk["at_risk"]) == (len(page["critical_clients"]), len(page["at_risk_clients"])) == (2, 3)
+    assert (risk["critical"], risk["at_risk"]) == (2, 3)
     assert (risk["needs_attention"], risk["healthy"]) == (2, 2), "50 and 55 need attention; 67 and 90 are healthy or good"
     assert sum(risk[k] for k in ("critical", "at_risk", "needs_attention", "healthy", "unscored")) == len(rows)
 

@@ -45,7 +45,7 @@ Example: customer opening ₹5,000 → ₹8,000 posts one `+₹3,000` delta (Dr 
 Opening balances post automatically — no manual "post to ledger" step:
 - `customers`/`vendors`/`bank_accounts` create/update call `post_opening_balances` **only when the opening balance actually changed**.
 - On failure the master write is rolled back and the caller returns a friendly error.
-- `POST /api/accounting/opening-balances` remains as an internal/backfill re-post.
+- There is no re-post of its own: saving a master posts the difference between what it says and what the ledger holds. (An internal route that did it by hand was deleted on 31-12-2026, POST-A-162: no screen called it.)
 
 ## Bill-wise opening documents and the opening register
 

@@ -7,7 +7,7 @@ double-entry journal directly to Supabase. That violated CLAUDE.md ("zero
 business logic in the frontend") and made the frontend a second source of
 accounting truth. All of that logic now lives here, behind the API:
 
-  • import_statement      — store an already-parsed statement + its lines
+  • import_normalized     — store the lines the server read from a statement file
                             (file PARSING stays out of scope — that is Phase B.1)
   • set_account / ignore  — map a transaction to a GL account / mark ignored
   • post_transaction      — post to the ledger via the shared double-entry engine
@@ -200,25 +200,6 @@ class BankingService:
     """All bank-transaction mutations. db is the Supabase client (caller-supplied)."""
 
     # ── Statement import (B.1: dedup + chunked insert + file metadata) ────────
-    def import_statement(
-        self, db, firm_id: str, client_id: str, bank_name: str,
-        account_number: Optional[str], rows: list[dict],
-        bank_account_id: Optional[str] = None, actor_id: Optional[str] = None,
-    ) -> dict:
-        """Backward-compatible entry: store already-normalised dict rows
-        (transaction_date / description / reference_no / *_paise). Deduplicates and
-        chunk-inserts via the shared core."""
-        norm = [{
-            "transaction_date": str(r["transaction_date"])[:10],
-            "description": r.get("description", ""),
-            "reference_no": r.get("reference_no"),
-            "debit_paise": int(r.get("debit_paise", 0) or 0),
-            "credit_paise": int(r.get("credit_paise", 0) or 0),
-            "balance_paise": int(r.get("balance_paise", 0) or 0),
-        } for r in rows]
-        return self._import_core(db, firm_id, client_id, bank_name, account_number,
-                                 norm, bank_account_id, actor_id, file_meta=None)
-
     def import_normalized(
         self, db, firm_id: str, client_id: str, bank_name: str,
         account_number: Optional[str], txns: list, bank_account_id: Optional[str] = None,

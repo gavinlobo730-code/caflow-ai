@@ -197,22 +197,12 @@ confirmed nor refuted until 22-12-2026).
 > Masters India) sell practice-management products that compete with this one.
 > Choose the counterparty accordingly, and read the data clauses.
 
-**Code seam.** `apps/api/domain/gst/portal_service.py` — the abstract
-`GSTPortalProvider` with one `ManualGSTProvider`. Its sharp edge is closed:
-
-```python
-def get_provider(provider_name: str = "manual") -> GSTPortalProvider:
-    if provider_name != "manual":
-        raise ValueError(...)
-    return ManualGSTProvider()
-```
-
-It once returned the manual provider whatever name it was given, so the day a GSP
-provider existed a caller asking for it by name would have silently got manual data
-and no error. It now refuses a name it does not have
-(`tests/test_provider_factories_refuse_a_name_they_lack.py`). **Wire the switch in
-the same commit that adds the provider.** Also
-`apps/api/domain/gst/gstr1_builder.py` (targets GSTN API spec v1.3 of July 2023,
+**Code seam.** None is kept waiting: an abstract provider with one empty "manual"
+implementation was deleted on 31-12-2026 (POST-A-162; it is in git before that). **Write the
+provider, the switch that chooses it and its screen in one commit, and have the switch refuse a
+name it does not know**: the old one once returned the manual provider whatever name it was
+given, so a caller asking for a GSP by name would have silently got manual data. What will
+be touched: `apps/api/domain/gst/gstr1_builder.py` (targets GSTN API spec v1.3 of July 2023,
 likely stale — get the current version from the GSP under NDA) and
 `apps/api/services/gst_filing_record_service.py`, whose docstring already says it
 is *"the row a GSP integration will later fill in from the portal's response

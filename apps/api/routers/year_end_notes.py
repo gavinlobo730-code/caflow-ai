@@ -621,7 +621,7 @@ def _compute_gl_schedule_balances(
     db, firm_id: str, client_id: str, fy_start: Optional[str], fy_end: Optional[str],
 ) -> Optional[dict]:
     """Balance Sheet schedule-line balances straight from the General Ledger,
-    via the SAME account_group_mappings-driven engine the Balance Sheet
+    via the SAME engine the Balance Sheet
     itself uses (services.year_end_financial_service) — single source of
     truth, never a fabricated placeholder. Returns None if unavailable (e.g.
     the books don't balance yet), so callers fall back to an honest

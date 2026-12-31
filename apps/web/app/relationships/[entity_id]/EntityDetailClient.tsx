@@ -20,6 +20,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { api, errorMessage, type CrossClientMatch } from "@/lib/api";
+import { useFirstRead } from "@/lib/loading/firstRead";
+import { EntityLinks } from "@/components/relationships/EntityLinks";
+import type { Link as EntityLink } from "@/lib/relationships/links";
 import { MatchReview, MatchStatus, clientsOf, sharedWords } from "@/components/relationships/crossClientMatch";
 import type { Body } from "@/lib/api/contract";
 
@@ -242,14 +245,6 @@ interface EntityRole {
   effective_to: string | null;
 }
 
-interface EntityRelationship {
-  id: string;
-  related_entity_id: string;
-  related_entity_name: string | null;
-  relationship_type: string;
-  notes: string | null;
-}
-
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -284,9 +279,12 @@ export default function EntityDetailPage() {
 
   const [entity, setEntity] = useState<Entity | null>(null);
   const [roles, setRoles] = useState<EntityRole[]>([]);
-  const [relationships, setRelationships] = useState<EntityRelationship[]>([]);
+  const [relationships, setRelationships] = useState<EntityLink[]>([]);
+  const [ownership, setOwnership] = useState<EntityLink[]>([]);
   const [matches, setMatches] = useState<CrossClientMatch[]>([]);
-  const [loading, setLoading] = useState(true);
+  // A connection added below reads the page again, and that read must not take the page (and the form in it) off the screen.
+  const { loading, reader } = useFirstRead(entityId);
+  const readable = Boolean(entityId) && entityId !== "_placeholder";
   const [error, setError] = useState<string | null>(null);
   // Scoped separately from the page-level `error`: a matches-fetch failure
   // shouldn't hide the whole (successfully-loaded) entity page behind the
@@ -321,16 +319,19 @@ export default function EntityDetailPage() {
   }, [entityId]);
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
+    const read = reader.begin();
     setError(null);
     try {
       // get_entity returns entity + embedded roles + embedded relationships
-      const entityJson: ApiResponse<Entity & { roles: EntityRole[]; relationships: EntityRelationship[] }> =
+      const entityJson: ApiResponse<Entity & { roles: EntityRole[]; relationships: EntityLink[]; ownership?: EntityLink[] }> =
         await apiFetch(`/api/relationships/entities/${entityId}`);
+      if (!reader.isLatest(read)) return;
       if (!entityJson.success) throw new Error(entityJson.error ?? "Failed to load entity");
+      reader.landed(read);
       setEntity(entityJson.data);
       setRoles(entityJson.data.roles ?? []);
       setRelationships(entityJson.data.relationships ?? []);
+      setOwnership(entityJson.data.ownership ?? []);
 
       // Cross-client matches filtered for this entity — a failure here must
       // not masquerade as "no cross-client matches detected", and must not
@@ -340,20 +341,22 @@ export default function EntityDetailPage() {
       // Matches tab/count.
       void loadMatches();
     } catch (e) {
+      if (!reader.isLatest(read)) return;
+      reader.failed(read);
       setError(e instanceof Error ? e.message : "Failed to load");
     } finally {
-      setLoading(false);
+      reader.settled(read);
     }
-  }, [entityId, loadMatches]);
+  }, [entityId, loadMatches, reader]);
 
   useEffect(() => {
     // "" until the effect above resolves the id, "_placeholder" only if the
     // build-time shell URL is opened directly. Neither can load anything, so
     // clear the skeleton and fall through to the "Entity not found" panel
     // below rather than leaving a skeleton up forever.
-    if (!entityId || entityId === "_placeholder") { setLoading(false); return; }
+    if (!readable) return;
     loadAll();
-  }, [entityId, loadAll]);
+  }, [readable, loadAll]);
 
   async function reviewMatch(matchId: string, confirmed: boolean) {
     setProcessingMatchId(matchId);
@@ -447,7 +450,7 @@ export default function EntityDetailPage() {
     }
   }
 
-  if (loading) {
+  if (loading && readable) {
     return (
       <LoadingRegion label="Loading the entity" className="p-4 sm:p-6 space-y-5">
         <Skeleton className="h-3 w-32 bg-ps-muted" />
@@ -490,7 +493,7 @@ export default function EntityDetailPage() {
   const TABS: { id: TabId; label: string; count?: number }[] = [
     { id: "overview", label: "Overview" },
     { id: "roles", label: "Roles", count: roles.length },
-    { id: "relationships", label: "Relationships", count: relationships.length },
+    { id: "relationships", label: "Connections", count: relationships.length + ownership.length },
     // No count while the request is still in flight, so the tab doesn't flash
     // "(0)" before the real figure arrives.
     { id: "matches", label: "Cross-Client Matches", count: matchesLoading ? undefined : matches.length },
@@ -624,42 +627,8 @@ export default function EntityDetailPage() {
       {/* Relationships tab */}
       {activeTab === "relationships" && (
         <Card className="bg-white border-ps-border">
-          <CardContent className="p-0 overflow-x-auto">
-            {relationships.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-sm text-ps-label">No linked entities found</p>
-              </div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
-                    <th className="px-5 py-3 text-left font-medium">Related Entity</th>
-                    <th className="px-3 py-3 text-left font-medium">Relationship</th>
-                    <th className="px-3 py-3 text-left font-medium">Notes</th>
-                    <th className="px-5 py-3 text-right font-medium">View</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {relationships.map((rel) => (
-                    <tr key={rel.id} className="hover:bg-ps-bg">
-                      <td className="px-5 py-3 text-ps-ink font-medium">{rel.related_entity_name ?? "Their name could not be read"}</td>
-                      <td className="px-3 py-3">
-                        <Badge className="bg-ps-muted text-ps-body text-2xs">{rel.relationship_type}</Badge>
-                      </td>
-                      <td className="px-3 py-3 text-ps-label text-xs">{rel.notes || "—"}</td>
-                      <td className="px-5 py-3 text-right">
-                        <Link
-                          href={`/relationships/${rel.related_entity_id}`}
-                          className="text-xs text-link hover:text-link-hover"
-                        >
-                          View →
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+          <CardContent className="p-0">
+            <EntityLinks entityId={entity.id} name={entity.full_name} isPerson={entity.entity_type === "Individual"} ownership={ownership} people={relationships} onChanged={() => void loadAll()} />
           </CardContent>
         </Card>
       )}

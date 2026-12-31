@@ -114,18 +114,12 @@ AUTO-SUBMIT`*):
 - `routers/xbrl_engine.py` — "DO NOT AUTO-FILE XBRL to MCA portal"
 - `routers/mca_workspace.py` — "DO NOT AUTO-SUBMIT to MCA21 or any government portal"
 
-`domain/gst/portal_service.py` goes further and is worth reading before any
-integration work, because it is **the seam**: an abstract `GSTPortalProvider`
-with exactly one implementation, `ManualGSTProvider`, and READ-ONLY in capitals
-at the top.
-
-The sharp edge that used to be there is closed. `get_provider(provider_name: str =
-"manual")` once took a name and ignored it, so the day a second provider existed a
-caller asking for it by name would have got manual data and no error, which is the
-silent-wrong-answer failure this codebase keeps having to unpick. It now **refuses
-any name but `manual` with a `ValueError`**, pinned by
-`tests/test_provider_factories_refuse_a_name_they_lack.py`, so the switch has to be
-wired in the same commit that adds a provider. The e-invoice factory,
+There is no code seam for reading GSTN's portal any more. `domain/gst/portal_service.py` was
+an abstract provider with one "manual" implementation whose every answer was empty, behind
+five routes no screen called; it was deleted on 31-12-2026 (POST-A-162) and is in git before
+that. When a GSP is signed, write the provider, its switch and its screen together, and have the
+switch **refuse a name it does not know**: a factory that ignores the name it is given returns
+manual data and no error. The e-invoice factory,
 `domain/income_tax/einvoice_service.get_provider`, behaves differently: it logs a
 warning and falls back to its manual provider.
 

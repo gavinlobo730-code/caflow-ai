@@ -283,10 +283,9 @@ errors, summary-API failures, the GSTR-2B download breaking past 1,000 invoices.
   2023)**. Given that live endpoints were observed at v2.2 and v4.0, **treat
   that as likely stale** and re-check against the GSP's current spec before
   relying on the payload shape.
-- `domain/gst/portal_service.py` is the seam. Its `get_provider(provider_name)`
-  refuses any name but `manual` with a `ValueError` (pinned by
-  `tests/test_provider_factories_refuse_a_name_they_lack.py`), so the switch is
-  wired in the same commit that adds a second provider, not after.
+- There is no provider seam in the code (the empty one was deleted on 31-12-2026,
+  POST-A-162). The first GSP provider brings its own, with its screen, and refuses a
+  provider name it does not know.
 - A filing integration is **long-running, chunked and resumable by nature** —
   closer in shape to "Pass N ready" bank entries than to a report request. Note
   that `lib/api` aborts at 45 seconds and the abort is deliberately never

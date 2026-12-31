@@ -78,210 +78,10 @@ MARKETING = _REPO / "apps" / "marketing"
 #: caller of the platform routes once the product's own platform page is retired. It is plain JavaScript in `src/`.
 PLATFORM_ADMIN = _REPO / "apps" / "platform-admin"
 
-#: Per-prefix ceilings, measured against the tree of 2026-09-16. Lower one in
-#: the same commit that wires a screen up; raising one is a claim that a new
-#: endpoint is deliberately unreachable, and belongs in a review.
-#:
-#: `/api/payroll`'s 2 are api-client members no screen calls: the run status
-#: PATCH and the employee import template. (It was 6 until POST-A-666,
-#: POST-A-768 and POST-B-165 gave the attendance settings PUT, both halves of
-#: the bonus disqualification and the ECR retract a screen.)
-BUDGET: dict[str, int] = {
-    # 31-10-2026 (POST-A-365): the pattern for a route whose path ENDS in a parameter was too loose. It matched any URL beneath the
-    # route, so `GET /challans/{challan_id}` read as reached because the retract call's URL (`/challans/${id}/retract`) starts the same
-    # way. `_pattern` now makes the last parameter one path segment (a template expression, a run with no slash, or an id concatenated on
-    # after a closing quote), and sixteen routes that no screen calls came out, each prefix below RAISED to its true count and not
-    # wired or deleted in the same change (deleting a dead endpoint is the owner's standing permission, and each is a judgement about
-    # who else might call it): approvals 1 -> 2 (`GET /{request_id}`), engagements 1 -> 4 (the detail read, PATCH and DELETE, and
-    # `generate-obligations`), health 2 -> 3 (`GET /scores/{client_id}`), mca-workspace 2 -> 3 (`GET /filings/{filing_id}`), payments
-    # 0 -> 1 (`GET /links/{link_id}`), purchase-cycle 3 -> 4 (`PATCH /orders/{order_id}`), purchase-payments 0 -> 1, receipts 0 -> 1
-    # (the read-one of each), sales-cycle 2 -> 3 (`PATCH /orders/{order_id}`), tds-workspace 0 -> 1 (`GET /challans/{challan_id}`),
-    # workflows 10 -> 13 (the template read, PATCH and DELETE) and year-end 10 -> 11 (`PATCH /{engagement_id}/adjustments/{adjustment_id}`).
-    "/api/receipts": 1,
-    "/api/purchase-payments": 1,
-    "/api/payments": 1,
-    # /api/banking 8 -> 6 on 18-10-2026 (POST-A-117): the saved statement layouts are listed beside the statement import, with
-    # the Forget that deletes one, so both halves of `/statements/column-mappings` have a screen.
-    "/api/workflows": 9, "/api/year-end": 11, "/api/banking": 6,
-    # /api/copilot 8 -> 6 on 01-10-2026 (ai-10): `POST /actions` and `GET
-    # /summaries` were DELETED, not wired — the first marked a row `executed`
-    # having executed nothing, the second filtered an in-memory fixture list.
-    # (`/recommendations` and its action route were reached by the Insights tab
-    # and were deleted with it: nothing ever generated a recommendation.)
-    # /api/task-recurring 9 -> 4 on 24-12-2026 (POST-B-334): the list, create, edit, delete and make-due routes have the Recurring Tasks screen. The
-    # four assignment-rule routes stay: a role rule picks the first member it finds, so offering one would promise a choice nobody makes.
-    "/api/task-recurring": 4, "/api/tasks": 7, "/api/copilot": 6,
-    # /api/income-tax 6 -> 5 on 18-09-2026: POST /book-to-tax-bridge got its
-    # first caller (FA-06). The engine and the endpoint had been complete for
-    # months with two comments in apps/web and nothing calling either.
-    # /api/engagements 7 -> 1 on 24-09-2026 (G2). `lib/api/index.ts` had no
-    # `engagements` namespace at all, so the whole router was unreachable and
-    # the billing screen wrote fee_engagements over PostgREST. Six of the seven
-    # now have a caller; the one left is POST /{id}/generate-obligations, which
-    # is `compliance:write` and belongs on a compliance screen rather than on
-    # the fee-billing one.
-    # /api/billing 7 -> 6 on 01-10-2026 (practice_management-11): `unbilled-work`
-    # had a `lib/api` method and no screen for as long as it existed; the Time
-    # screen's "Unbilled work" tab is its first caller, and its two new siblings
-    # (`staff-billable-rates`, GET and PUT) are wired by the "Billing rates" tab in
-    # the same commit rather than added to the budget.
-    # /api/billing 6 -> 4 on 12-11-2026 (POST-B-321): the two staff cost-rate routes
-    # (`staff-cost-rates`, GET and PUT) had a `lib/api` method and no screen for
-    # as long as they existed; the Profitability screen's cost-rate panel is their
-    # first caller, because profitability now prices an hour at that rate.
-    # /api/billing 5 -> 4 on 3-12-2026 (POST-B-193): the earlier fee engine's receipt route DELETED (read-only history).
-    "/api/billing": 4, "/api/engagements": 4,
-    # /api/income-tax 5 -> 2 and /api/public 6 -> 0 on 30-12-2026 (POST-A-033): each request names the route it is held to
-    # (`Body<"POST /api/…">`), so a path built from a scheme or a token is read as the route it is.
-    "/api/income-tax": 2,
-    # /api/ai-insights 6 -> 4 on 25-09-2026 (Phase 3a-6): the client AI
-    # Insights screen read `ai_insights` over PostgREST and nothing could
-    # write it — `generate_insights_for_client` is written and tested and
-    # `api.aiInsights.generate` carried the method with no caller, so the
-    # screen showed an empty list for every client for ever AND told the
-    # CA the insights arrive "automatically", which nothing does.
-    # 4 -> 3 on 01-10-2026 (ai-10): `GET /cross-client` was DELETED — it served
-    # the same hardcoded sample (a director called Rajesh Mehta) to every firm.
-    "/api/memory": 6, "/api/relationships": 4, "/api/ai-insights": 3,
-    # /api/intelligence 6 -> 3 on 25-09-2026 (Phase 3a-5): all six had
-    # `lib/api` methods and no screen caller. `/insights` reaches the
-    # three client-facing reads — compliance risk, relationship health
-    # and recommendations. `workload-insights` and the two
-    # journal-suggestion doors are the three still owed a screen.
-    # 3 -> 2 on 25-09-2026 (Track 1 §B): `/team/workload` reads
-    # `workload-insights` and renders the UNASSIGNED BACKLOG only — the
-    # `overload` and `idle` kinds restate what that page's own member
-    # grouping already says from the same tasks and capacities, and a
-    # second authority on who is overloaded is how two figures come to
-    # disagree. The two journal-suggestion doors remain unreached.
-    # /api/compliance-records 6 -> 5 on 2-11-2026 (POST-A-208): `GET /firm/summary` had no reader at all (no screen; the tracker pages read
-    # the filing calendar instead, and the assistant reads the service function, not the route); the route, its browser method and its
-    # frozen-list entry were deleted.
-    "/api/compliance-records": 5, "/api/intelligence": 2, "/api/payroll": 2,
-    # /api/analytics 5 -> 3 on 25-09-2026 (Phase 3a-2): `profitability` and
-    # `revenue-vs-effort` were built, in integer paise, assignment-scoped
-    # and tested, with no screen at all — the plan's own "you already own
-    # more analysis than the product shows". `/practice/profitability`
-    # reaches both.
-    # /api/portal 5 -> 3 on 01-10-2026 (practice_management-02): the staff
-    # client-portal screen wrote `document_requests` straight over PostgREST
-    # because `POST /api/portal/document-requests` failed on every call (it
-    # named a column the table lacked, repaired by migration 450). It goes
-    # through the API now, so that door is reached, and the new unread count and
-    # mark-read endpoints are reached from the same screen.
-    "/api/automation": 3, "/api/gst-portal": 5,
-    # /api/itr 4 -> 2 on 18-12-2026 (POST-A-610): the additional employee cost
-    # working records a settled deduction through `POST /api/itr/deductions`,
-    # the claim register Form 3CD clause 33 reads, which no screen reached.
-    "/api/itr": 2, "/api/lifecycle": 2, "/api/portal": 3,
-    # /api/risks 5 -> 3 on 24-09-2026: `app/risks/page.tsx` derived its
-    # whole register in the browser from six PostgREST reads and called no
-    # endpoint on this prefix at all. It asks GET /register now, and the
-    # ratchet credits what that screen reaches. 4 -> 0 on 22-11-2026 (POST-A-548):
-    # the five routes over the risks recorded against documents were RETIRED with
-    # their tests (no screen called them and nothing records such a risk), so the
-    # prefix holds the register alone and its line is gone.
-    # /api/compliance 4 -> 3 on 01-10-2026 (practice_management-17):
-    # `GET /obligations/calendar` had a `lib/api` method and no screen — the
-    # firm Calendar built its deadlines in the browser instead. It is that
-    # screen's one read now.
-    "/api/sales-invoices": 3, "/api/compliance": 1,
-    # /api/health 4 -> 2 on 25-09-2026 (Phase 3a-4). `DELETE /overrides/{id}`
-    # had NO caller at all, so an override recorded without an end date could
-    # never be withdrawn; and both health screens read `health_overrides`
-    # straight over PostgREST, which is why `GET /overrides` was unreached —
-    # whether one is IN FORCE is a rule (IST expiry, an unknown dimension, a
-    # later one superseding it) and the score calculation applies the same
-    # one, so it is served now rather than re-derived in two browsers. The two
-    # left are `GET /dashboard` and `GET /scores/{id}/history`, both of which
-    # ARE the recorded read-over-PostgREST convention.
-    "/api/gst": 4, "/api/health": 3,
-    # /api/mca-workspace 4 -> 2 on 28-09-2026: the Compliance Calendar asked
-    # /api/mca/calendar/firm, a route nothing serves, so the firm calendar
-    # was counted unreached while its screen 404'd on every load. It asks
-    # /api/mca-workspace/calendar/firm now.
-    "/api/mca-workspace": 2, "/api/recurring-invoices": 4,
-    # /api/xbrl 4 -> 0 on 26-12-2026 (POST-C-170), its line gone: the screen calls every route it has, and the firm's own tag table is deleted.
-    # /api/invoices 3 -> 2 on 28-09-2026: the engagement screen's Raise
-    # Invoice now asks POST /from-engagement/{id}, which carries the
-    # once-per-billing-period refusal a hand-built invoice never did.
-    # /api/invoices 4 -> 3 on 21-11-2026 (POST-B-194): `POST /from-time/{engagement_id}` DELETED. It billed time on the earlier fee tables, no
-    # screen called it, and time is billed through the sales engine now (`POST /api/billing/time-invoices`, which has its screen).
-    # /api/invoices 4 -> 0 on 3-12-2026 (POST-B-193), its line gone: the seeder bills the practice's fees on the sales engine now, so the four
-    # earlier fee routes it alone called (raise from an engagement, move a status, read one, delete one) were DELETED with their services.
-    "/api/ai-copilot": 3, "/api/purchase-cycle": 1,
-    # /api/accounting 2 -> 1 on 25-09-2026 (Phase 3a-3): the client
-    # Reports tab renders `GET /statement-analysis`, whose method
-    # `lib/api.accounting.statementAnalysis` had carried with no caller
-    # since the reporting engine was built.
-    # /api/reminders 3 -> 0 and /api/documents 1 -> 0 on 24-12-2026 (POST-B-333, POST-B-303), their lines gone: the reminders stub nothing
-    # called and the second document store were deleted with their routes.
-    "/api/tds": 3, "/api/accounting": 1,
-    "/api/assignments": 2, "/api/customers": 2, "/api/form-26as": 1,
-    "/api/identity": 2, "/api/insights": 2, "/api/notifications": 1,
-    "/api/sales-cycle": 2,
-    "/api/scheduler": 2, "/api/settings": 2, "/api/vendors": 1,
-    "/api/approvals": 1,
-    "/api/document-intelligence-v2": 1,
-    "/api/purchase-bills": 1,
-    "/api/rcm-documents": 1,
-    "/api/tds-workspace": 1,
-    # /api/security 0 -> 1 on 7-12-2026 (POST-A-642), a raise with a reason: the owner took the "How this deployment is set up" panel off
-    # Settings, then Security, because a CA cannot act on a deployment switch. `GET /api/security/posture` stays (Partner-only, behind
-    # the authenticator) because the incident runbook and the deploy checks read it; its reader is the operator, a person, so it is not
-    # on NOT_REACHED_BY_A_SCREEN, which is for callers that are not people.
-    "/api/security": 1,
-    # SEVEN RAISED ON 21-11-2026, AND NOT ONE OF THEM IS A NEW ROUTE (POST-A-547). `_literal_siblings` asked only for static siblings of the
-    # SAME verb, and a URL in the source carries no verb, so a read, an edit or a delete of one record was counted as called wherever a
-    # static route of ANOTHER verb sat beside it (`POST /gstr2b/upload` beside `GET /gstr2b/{upload_id}`). It was met when
-    # `POST /api/approvals/access-requests` made the unused `GET /api/approvals/{request_id}` read as called. With the rule corrected the
-    # tree owes seven more than this table said, each a route that was already unreached and that no screen calls:
-    #   /api/document-intelligence-v2  1 -> 2  GET /notices/{notice_id}
-    #   /api/gst-workspace             0 -> 2  DELETE /gstr1/{return_id}, GET /gstr2b/{upload_id}
-    #   /api/invoices                  2 -> 4  DELETE /{invoice_id}, GET /{invoice_id}
-    #   /api/risks                     3 -> 4  PATCH /{risk_id}
-    #   /api/tds-workspace             1 -> 2  GET /form26as/{upload_id}
-    # `/api/approvals` stays at 2 (`GET /{request_id}` is still owed). Each is to be wired or deleted under POST-A-547, lowering its line.
-    # DONE THE SAME DAY FOR FIVE OF THE EIGHT (POST-A-547 closed): `DELETE /gstr1/{return_id}` got its button (an unfiled GSTR-1's row offers
-    # Delete, as a GSTR-3B's always did), and four reads of one record that no screen opens were DELETED with their tests:
-    # `GET /notices/{notice_id}`, `GET /gstr2b/{upload_id}`, `GET /form26as/{upload_id}` and `GET /api/approvals/{request_id}`. So
-    # /api/document-intelligence-v2 2 -> 1, /api/gst-workspace 2 -> 0 (its line is gone), /api/tds-workspace 2 -> 1, /api/approvals 2 -> 1.
-    # STILL OWED, on a line that says why: `GET` and `DELETE /api/invoices/{invoice_id}` are the earlier fee engine's, whose routes are
-    # retired together under POST-B-193. (`PATCH /api/risks/{risk_id}` was one of five document-risk routes with no screen; all five were
-    # retired on 22-11-2026, POST-A-548.)
-    # /api/gst-workspace and /api/workload 1 -> 0 on 7-11-2026 (POST-A-374): the two routes that had raised them from 0 to 1 on 2-11-2026 were
-    # DELETED, not wired. `GET /gstr1/{return_id}` (read one return) and `GET /api/workload/{user_id}` (read one member's workload) had no
-    # screen that called them (their static siblings `/gstr1/advances`, `/gstr1/exceptions`, `/gstr1/amendments`; `/capacity`,
-    # `/capacity-risk` had been counting as their callers until the scan learnt that a URL naming a static sibling reaches the sibling,
-    # `_literal_siblings`). The GST workspace lists returns whole and acts on one by `PATCH /gstr1/{id}/status`; the team screens read
-    # `GET /api/workload` whole. The member's task rows the second returned (full rows under overdue_tasks and due_today) are no longer served.
-    # /api/time-entries 1 -> 0 on 14-11-2026 (POST-A-156): `GET /summary/me` got its screen (the time screen's hour tiles), so the prefix owes nothing.
-    # GONE on 24-09-2026, four prefixes at once — the first sweep through this
-    # list's own tail rather than through a module:
-    #   /api/eway-bill        POST /records/{id}/extend now has the button the
-    #                         expiring-bills panel exists to prompt. Rule
-    #                         138(10)'s proviso is the one action on a bill
-    #                         about to lapse and it was unreachable.
-    #   /api/practice         PATCH /identity — the firm's own PAN and GSTIN on
-    #                         the client it raises its fee invoices from,
-    #                         frozen at whatever provisioning copied.
-    #   /api/recurring-journals  GET /{id}/preview — the next occurrences,
-    #                         beside the history that was already shown.
-    #   /api/team             PATCH /{user_id}/role DELETED rather than wired:
-    #                         a second write path for a fact
-    #                         PATCH /api/identity/users/{id}/role already owns
-    #                         and the Team screen already calls.
-    # And on the same day:
-    #   /api/purchase-payments  PATCH /{id}/allocate — the AP mirror of
-    #                         SALES-14, written at the same time as the AR one
-    #                         and uncalled for just as long, so a stranded
-    #                         vendor advance could never be put against a bill.
-    #   /api/payments         MOVED to NOT_REACHED_BY_A_SCREEN below rather
-    #                         than wired or budgeted — see that block.
-    #   /api/tally-migration  POST /jobs/{id}/rollback — undoing a bad Tally
-    #                         import, which otherwise meant unpicking two
-    #                         thousand customers by hand.
-}
+#: Per-prefix ceilings: how many routes under a prefix may reach no screen. EMPTY since POST-A-162, when the last of them was either given a
+#: screen or deleted. A new route that no screen calls therefore fails the day it is added: give it one, or do not mount it. The ledger of how
+#: 239 became none is this file's git history.
+BUDGET: dict[str, int] = {}
 
 # ---------------------------------------------------------------------------
 # THE ONE THING A BUDGET CANNOT EXPRESS: AN ENDPOINT NO SCREEN SHOULD CALL
@@ -314,71 +114,15 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
         "people use POST /api/scheduler/run, which asks for a login.",
 }
 
-# ---------------------------------------------------------------------------
-# 129 -> 239 ON 16-09-2026: THE MEASUREMENT CHANGED, THE PRODUCT DID NOT
-# ---------------------------------------------------------------------------
-# `_sources()` stopped concatenating both frontends into one string and began
-# attributing every URL literal to a screen that can reach it — the block over
-# that function, below, says how and why. Under the old rule 907 looked reached;
-# under this one 797 are. The 110 in between were named by nothing but an
-# api-client method with no caller — `api.notifications.count`,
-# `api.risks.*`, `api.intelligence.*`, the whole analytics surface T7 is about
-# — and a budget of 129 was never a measurement of this product. It was a
-# measurement of `lib/api/index.ts`.
-#
-# So this is a ratchet re-zeroed against an honest scale, not a ratchet let
-# out. Every prefix above is the EXACT count on the tree of 16-09-2026,
-# because `test_no_budget_entry_is_stale` refuses slack. The direction of
-# travel is unchanged: lower one in the commit that wires a screen up, and
-# raising one still needs a reason in a review.
-#
-# Nothing the old ladder recorded is undone. 133 -> 132 -> 130 -> 129 each
-# marked a real endpoint being wired to a real screen (the recurring purchase
-# bills, POST /api/itr/bf-losses and its siblings, the disallowance status
-# PATCH); all four are still reached under the stricter rule, and the reasons
-# are in git history at this file's previous revision.
-# 239 -> 238: the advance-tax screen now POSTs to
-# /api/income-tax/interest/234ab, so a CA sees s.234A and s.234B beside the
-# s.234C it has always shown (IT-13). The engine and the endpoint were
-# already there; nothing called them.
-# 238 -> 231 -> 229 on 24-09-2026: the four prefixes named at the foot of
-# BUDGET, plus the three the tree had already shed since the last measurement;
-# then the AP allocate mirror, and the gateway webhook moving out of the
-# counted population entirely.
-# 221 -> 218 on 01-10-2026 (ai-10): three unreached AI routes DELETED as fake —
-# `POST /api/copilot/actions`, `GET /api/copilot/summaries` and
-# `GET /api/ai-insights/cross-client`.
-# 218 -> 216 on 07-11-2026 (POST-A-374): `GET /api/gst-workspace/gstr1/{return_id}` and `GET /api/workload/{user_id}` DELETED.
-# 216 -> 195 on 07-11-2026: the total was 21 ABOVE what the tree owes (the sum of the per-prefix budgets, which `test_no_budget_entry_is_stale` keeps equal to the routes
-# that reach no screen), so it was slack the ratchet could not see: 21 more routes that reach no screen could have been added, in any prefixes, before this number said anything.
-# It is that sum now, and `test_the_total_is_what_the_per_prefix_budgets_add_up_to` keeps it so: lowering a prefix lowers it in the same commit, and net growth (a new prefix, or a prefix
-# allowed one more) is a visible edit of two numbers and not of one. A shuffle (one prefix allowed one more, another one fewer) still passes: that is the per-prefix budgets' job to refuse.
-# 195 -> 193 on 12-11-2026 (POST-B-321): the two staff cost-rate routes got a screen (the Profitability screen's cost-rate panel), and `/api/billing` fell 6 -> 4.
-# 193 -> 192 on 14-11-2026 (POST-A-156): `GET /api/time-entries/summary/me` got a screen, and `/api/time-entries` fell 1 -> 0.
-# 187 -> 194 on 21-11-2026 (POST-A-547): no route was added that reaches no screen. The scan's sibling rule was corrected to ignore the verb (see
-# `_literal_siblings` and the note in BUDGET), and seven routes that had been reading as called are counted. A raise with a reason: the debt
-# was there and the number could not see it.
-# 194 -> 193 on 21-11-2026 (POST-B-194): `POST /api/invoices/from-time/{engagement_id}` deleted, and `/api/invoices` fell 4 -> 3.
-# 193 -> 188 on 21-11-2026 (POST-A-547 closed): one route wired and four deleted, as the note in BUDGET says.
-# 188 -> 184 on 22-11-2026 (POST-A-548): the document-risk routes retired, and `/api/risks` fell 4 -> 0 (its line is gone).
-# 184 -> 186 on 28-11-2026 (POST-A-572): a raise with a reason. The old Billing screen has been a record since 21-11-2026 and its dead buttons are now deleted, so two
-# routes they called reach no screen: the fee receipt (`/api/billing` 4 -> 5) and Raise Invoice from an engagement (`/api/invoices` 3 -> 4). The debt was already there (a button
-# nobody could see is not a way in); the number could not see it. Both stay because the demo seeder files fee invoices and receipts through them. The other two routes the buttons
-# called, the engagement transition and the overdue check, had no other caller and are DELETED with their tests, so `/api/engagements` does not rise at all.
-# 186 -> 181 on 3-12-2026 (POST-B-193): the five earlier fee routes the demo seeder kept alive were deleted once it billed on the sales
-# engine (`/api/invoices` 4 -> 0, `/api/billing` 5 -> 4).
-# 180 -> 181 on 7-12-2026 (POST-A-642): `/api/security` 0 -> 1, the posture answer kept for the operator after its panel was taken off.
-# 181 -> 183 on 12-12-2026 (POST-A-202): `/api/public` 2 -> 4, the document acceptance page posts accept and decline through a path built
-# from the token, the shape the engagement letter's page already has.
-# 183 stays 183 on 13-12-2026 (POST-A-201): `/api/public` 4 -> 6, the proposal page posts accept and decline the same way, and
-# `/api/lifecycle` 4 -> 2, the proposal routes the pipeline's panel now calls.
-# 183 -> 179 on 13-12-2026 (POST-A-200): `/api/workflows` 13 -> 9, the workflow builder now calls the template, schedule
-# and failure routes it was built to call.
-# 179 -> 177 on 18-12-2026 (POST-A-610): `/api/itr` 4 -> 2, the claim register the additional employee cost working records into.
-# 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
-# settings and the ECR retract (now the way a declared month is withdrawn).
-# 159 -> 155 on 26-12-2026 (POST-C-170): `/api/xbrl` 4 -> 0.
-TOTAL_BUDGET = 141
+#: What a PERSON asks for who runs the deployment and is not at a screen (POST-A-162): each names the document that tells them to. A CA has no use
+#: for any of the three, and the panel that showed the last was taken off Settings on the owner's word (POST-A-642).
+ASKED_BY_THE_OPERATOR: dict[tuple[str, str], tuple[str, str]] = {
+    ("GET", "/api/scheduler/status"): ("docs/operations/incident-runbook.md", "whether the daily jobs ran, when reminders did not appear"),
+    ("POST", "/api/scheduler/run"): ("docs/operations/incident-runbook.md", "start the day's jobs for the firm now, when they were slept through"),
+    ("GET", "/api/security/posture"): ("docs/operations/incident-runbook.md", "which safety switches the deployment resolved, after its environment was edited"),
+}
+
+TOTAL_BUDGET = 0
 
 
 # ---------------------------------------------------------------------------
@@ -732,7 +476,7 @@ def unreached() -> dict[str, list[str]]:
     blob = _sources()
     by_prefix: dict[str, list[str]] = {}
     for method, path in sorted(_routes()):
-        if (method, path) in NOT_REACHED_BY_A_SCREEN:
+        if (method, path) in NOT_REACHED_BY_A_SCREEN or (method, path) in ASKED_BY_THE_OPERATOR:
             continue
         if not _pattern(path, _literal_siblings(path, method)).search(blob):
             by_prefix.setdefault("/".join(path.split("/")[:3]), []).append(
@@ -825,6 +569,15 @@ def test_nothing_hides_in_the_not_reached_list():
         "this list is for endpoints whose caller is not a person at all. More "
         "than a handful means it has become a second budget under another "
         "name — put them back in BUDGET, where the ratchet can see them.")
+
+
+def test_what_the_operator_asks_for_is_in_the_document_that_says_to_ask():
+    """An exemption for a person has to name where that person is told to use it, or it is a route nobody knows of."""
+    routes = _routes()
+    for (method, path), (document, why) in ASKED_BY_THE_OPERATOR.items():
+        assert (method, path) in routes, f"{method} {path} is not mounted: delete its line"
+        assert f"{method} {path}" in (_REPO / document).read_text(encoding="utf-8"), f"{document} does not tell anybody to use {method} {path} ({why})"
+    assert len(ASKED_BY_THE_OPERATOR) <= 3, "this is for running the deployment; a route a CA would use needs a screen"
 
 
 def test_no_budget_entry_is_stale(unreached):

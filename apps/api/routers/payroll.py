@@ -23,7 +23,7 @@ from models.calendar_month import MonthLabel, OptionalMonthLabel
 from models.common import api_response
 from models.clearable import patch_dict, removed_identifier_problem
 from models.payroll import (EMPLOYEE_IDENTIFIER_WHY, EMPLOYEE_IDENTIFIERS, EMPLOYEE_KEPT_FACTS, EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn,
-                           RunStatusIn, PayrollDisburseIn, DeclarationIn, DeclarationVerifyIn,
+                           PayrollDisburseIn, DeclarationIn, DeclarationVerifyIn,
                            StatutoryIdentityIn, PTRegistrationIn,
                            AttendanceIn, LeaveBalanceIn, PayrollSettingsIn, PTSlabSetIn,
                            OneTimeEarningsIn, PayrollEnablementIn, OpeningPositionIn, OpeningPositionsIn, OpeningPositionsImportIn,
@@ -2957,33 +2957,6 @@ def _pf_election_conflicts_in_import(db, firm_id: str,
     ]
 
 
-@router.get("/employees/import-template.csv")
-def employee_import_template(
-    current_user: dict = Depends(rbac("payroll", "read"))
-):
-    """The header row this import actually reads.
-
-    Header ONLY, no example rows. A template with examples in it gets uploaded
-    with the examples still in, and "Ravi Kumar, 50000" becomes an employee.
-
-    CsvImportModal also renders a template, from `EMPLOYEE_IMPORT_COLUMNS`. That
-    is not a second implementation: it is the same list rendered where the CA
-    already is, and `test_the_browser_s_column_list_mirrors_the_server_s` holds
-    the two identical — a column the browser offers and this ignores is one a CA
-    fills in that silently does nothing. This endpoint is the AUTHORITY, and the
-    way to get the columns without opening the app.
-    """
-    from fastapi.responses import Response
-    from domain.payroll import employee_import as importer
-
-    return Response(
-        content=importer.template_csv().encode("utf-8-sig"),
-        media_type="text/csv",
-        headers={"Content-Disposition":
-                 'attachment; filename="employee-import-template.csv"'},
-    )
-
-
 @router.patch("/employees/{employee_id}")
 def update_employee(
     employee_id: str,
@@ -4616,53 +4589,6 @@ def _reason_for_releasing_with(gaps: list, override_reason: Optional[str]) -> st
             f"goes on the release log beside the {len(gaps)} outstanding item(s) "
             f"and is what a reviewer reads months later."))
     return reason
-
-
-@router.patch("/runs/{run_id}/status")
-def update_run_status(
-    run_id: str,
-    data: RunStatusIn,
-    current_user: dict = Depends(rbac("payroll", "write"))
-):
-    """Move run to 'review' or back to 'draft'. Finalization is a separate endpoint.
-
-    Immutability guard covers BOTH terminal states, not just "finalized": a
-    "paid" run has already had its accrual AND disbursement journals posted,
-    so reverting it to draft/review would let finalize_run (which only checks
-    for "finalized") re-post a second full accrual journal for the same
-    month — journal_for_payroll's idempotency dedup keys on
-    (firm, client, reference_no=PAY-{month}, entry_date=today), not the
-    payroll period, so re-finalizing on a later calendar day does not match
-    the original entry and silently double-posts."""
-    _assert_run_scope(_db(), current_user, run_id)
-    db = _db()
-    new_status = data.status
-    if not db:
-        # Mock: track finalized runs to enforce immutability
-        if run_id in _MOCK_FINALIZED_RUNS:
-            raise HTTPException(status_code=409, detail="Run already finalized — cannot change status")
-        return api_response(True, {"id": run_id, "status": new_status})
-    # Read before the update so the log can record what it moved FROM. The
-    # update's own .not_.in_ guard still decides whether the move happens, so
-    # this read is for the log and not a check-then-act.
-    before = (db.table("payroll_runs").select("id, status, client_id, month")
-              .eq("id", run_id).eq("firm_id", current_user["firm_id"])
-              .maybe_single().execute().data) or {"id": run_id}
-
-    row = (db.table("payroll_runs").update({"status": new_status}).eq("id", run_id)
-           .eq("firm_id", current_user["firm_id"])
-           .not_.in_("status", ["finalized", "paid"]).execute())
-    if not row.data:
-        raise HTTPException(status_code=404, detail="Run not found or already finalized/paid")
-
-    # No gap check: draft <-> review posts no journal and pays nobody, so gaps
-    # there are information. Requiring a reason to move a run to review would
-    # only teach people to type "n/a" before the moment it matters. The
-    # transition is still logged, because the log is a record of what happened
-    # rather than a record of what was refused.
-    _log_transition(db, current_user["firm_id"], before, new_status,
-                    current_user.get("id"))
-    return api_response(True, row.data[0])
 
 
 @router.post("/runs/{run_id}/finalize", dependencies=_NEEDS_PAYROLL_READ)

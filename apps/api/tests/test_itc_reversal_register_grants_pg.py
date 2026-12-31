@@ -67,6 +67,9 @@ NOT_FOR_THE_API = {
     "client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices",
     # Migration 1011 (POST-A-023): the escalation engine is deleted, and nothing else read its two tables.
     "escalation_rules", "task_escalations",
+    # Migration 1012 (POST-A-162): the routes that read these had no screen and are deleted. The export of a firm's records reads them on the service-role client.
+    "account_group_mappings", "assignment_rules", "automation_executions", "automation_rules", "gst_portal_snapshots", "gst_sync_jobs", "itr_filing_versions",
+    "reminder_settings",
     # Migration 963 (POST-B-159): a State's Labour Welfare Fund as the firm read it. `services/lwf_service` is its one reader and writer, on the service-role client;
     # the Settings page asks the API.
     "firm_lwf_amounts",

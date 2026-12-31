@@ -96,10 +96,7 @@ def _make_template(client, steps=None, name="E2E Template"):
     "/api/workflows/templates",
     "/api/workflows/instances",
     "/api/workflows/approvals",
-    "/api/workflows/schedules",
     "/api/workflows/analytics",
-    "/api/workflows/failures",
-    "/api/workflows/executions",
 ])
 def test_single_segment_get_routes_reachable(client, path):
     """Every one of these 404'd before R2.7 (legacy /{workflow_id} captured
@@ -161,25 +158,6 @@ def test_a_workflow_with_a_step_nothing_carries_out_is_not_saved(client):
 
 
 # ── F12: the four previously-broken write paths ───────────────────────────────
-
-def test_schedule_create_and_toggle_roundtrip(client):
-    """create_schedule passed the whole payload dict as template_id and
-    toggle_schedule passed a phantom third argument — both TypeErrors before."""
-    tpl = _make_template(client, name="Scheduled template")
-    r = client.post("/api/workflows/schedules", json={
-        "template_id": tpl["id"],
-        "name": "Nightly run",
-        "cron_expression": "0 2 * * *",
-    }, headers=_HEADERS)
-    assert r.status_code == 200, r.text
-    schedule = r.json()["data"]
-    assert schedule["cron_expression"] == "0 2 * * *"
-    assert schedule["is_active"] is True
-
-    r = client.patch(f"/api/workflows/schedules/{schedule['id']}/toggle", headers=_HEADERS)
-    assert r.status_code == 200, r.text
-    assert r.json()["data"]["is_active"] is False
-
 
 def test_instance_cancel(client):
     """update_instance_status was called without firm_id — TypeError before."""

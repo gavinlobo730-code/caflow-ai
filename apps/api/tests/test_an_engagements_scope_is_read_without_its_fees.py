@@ -27,13 +27,12 @@ WHAT IS ASSERTED
     * the three readers in the obligation service answer from it, and answer correctly when the caller's own read of the
       table would have been empty (the behaviour a Partner-only rule produces);
     * the obligation service reads engagements nowhere else (a rule over the whole module, not over three spellings);
-    * the generate-obligations route and the new engagement-status route answer from it.
+    * the engagement-status route answers from it.
 
 NEGATIVE CONTROL (each of these fails against the previous code)
     * test_the_ITR_profile_sees_an_audit_engagement_when_the_callers_own_read_is_empty
     * test_the_calendar_generator_reads_engagements_without_the_callers_row_security
     * test_the_obligation_service_reads_engagements_through_the_scope_read_only
-    * test_generate_obligations_finds_the_engagement_the_caller_cannot_read_fees_of
     * test_the_engagement_status_route_exists_and_answers_from_the_scope
 """
 from __future__ import annotations
@@ -200,31 +199,10 @@ def test_the_obligation_service_reads_engagements_through_the_scope_read_only():
     assert _calls_on(path, "engagement_repo", {"find_scope"}), "vacuity: the scope read must actually be used here"
 
 
-def test_the_generate_obligations_route_reads_the_engagement_through_the_scope_read():
-    path = API / "routers" / "engagements.py"
-    assert not _calls_on(path, "engagement_repo", {"find_by_id"}, inside="generate_engagement_obligations")
-    assert _calls_on(path, "engagement_repo", {"find_scope_by_id"}, inside="generate_engagement_obligations")
-
-
 # ── the routes ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 client = TestClient(app)
 PARTNER = {"X-User-Role": "partner", "X-Firm-Id": FIRM, "X-User-Id": "user-001"}
-
-
-@pytest.mark.usefixtures("dev_header_auth")
-def test_generate_obligations_finds_the_engagement_the_caller_cannot_read_fees_of(monkeypatch):
-    from routers import engagements as routes
-    monkeypatch.setattr(routes.engagement_repo, "find_by_id", lambda *a, **k: None)  # the caller's own, blind read
-    monkeypatch.setattr(routes.engagement_repo, "find_scope_by_id",
-                        lambda i, firm: {"id": i, "firm_id": firm, "client_id": CLIENT,
-                                         "service_type": "Monthly Bookkeeping", "status": "Active"})
-    seen = []
-    monkeypatch.setattr(ob, "generate_for_engagement",
-                        lambda firm, e, fy, actor=None: seen.append(e["id"]) or {"generated": 1, "skipped": 0})
-    res = client.post("/api/engagements/eng-001/generate-obligations", headers=PARTNER)
-    assert res.status_code == 200, res.text
-    assert seen == ["eng-001"]
 
 
 @pytest.mark.usefixtures("dev_header_auth")

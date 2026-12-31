@@ -123,12 +123,10 @@ def test_a_retired_walk_through_records_nothing_and_says_there_is_none(door, mon
     """No software can file a TDS statement, a PF return, an ESI payment or an MCA form, so the owner retired their
     walk-throughs on 16-12-2026 (POST-A-476): none is offered, built or recorded here. Each is recorded through its own screen,
     after the CA files it on the portal."""
-    import routers.mca_workspace as mw
     import routers.payroll as pr
     import routers.tds_workspace as tw
     touched = []
-    for module, name in ((tw, "update_return_status"), (pr, "record_ecr_filed"), (pr, "record_remittance"),
-                         (mw, "complete_filing")):
+    for module, name in ((tw, "update_return_status"), (pr, "record_ecr_filed"), (pr, "record_remittance")):
         monkeypatch.setattr(module, name, lambda *a, _n=name, **k: touched.append(_n))
     _refused(422, f"There is no {flow} walk-through", flow=flow)
     assert not door and not touched

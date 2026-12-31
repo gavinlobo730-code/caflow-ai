@@ -32,11 +32,11 @@ class TaskExtrasRepository(BaseRepository[dict]):
         db.table("task_dependencies").delete().eq("task_id", task_id).execute()
         db.table("task_dependencies").delete().eq("depends_on_task_id", task_id).execute()
 
-    # ── Tags ─────────────────────────────────────────────────────────────────
-
     def get_tags(self, task_id: str, *, firm_id: str) -> list[dict]:
         result = _get_db().table("task_tags").select("*").eq("task_id", task_id).eq("firm_id", firm_id).order("tag").execute()
         return result.data or []
+
+    # ── Tags ─────────────────────────────────────────────────────────────────
 
     def add_tag(self, firm_id: str, task_id: str, tag: str) -> dict:
         result = _write_db().table("task_tags").upsert({
@@ -53,37 +53,6 @@ class TaskExtrasRepository(BaseRepository[dict]):
         result = (_write_db().table("task_tags").delete()
                   .eq("task_id", task_id).eq("tag", tag.lower().strip()).eq("firm_id", firm_id).execute())
         return len(result.data) > 0
-
-    def get_firm_tags(self, firm_id: str,
-                      allowed_client_ids: Optional[set] = None) -> list[str]:
-        """The firm's tag vocabulary, optionally narrowed to a set of clients.
-
-        `allowed_client_ids=None` means "every client in the firm" (a Partner or
-        Manager), and takes the single-query path this always had.
-
-        Otherwise the tags are resolved through their tasks. A tag is free text
-        somebody typed on a client's task — "acme-gst-migration" names a client
-        as surely as a client_id does — so an autocomplete list is not a reason
-        to hand out labels from books the caller cannot open. Two queries, not
-        one per tag: `task_tags` has no foreign key to `tasks` (migration 063),
-        so PostgREST cannot embed the join.
-        """
-        q = _get_db().table("task_tags").select("tag, task_id").eq("firm_id", firm_id)
-        rows = q.execute().data or []
-        if allowed_client_ids is not None:
-            task_ids = sorted({r["task_id"] for r in rows if r.get("task_id")})
-            visible = set()
-            if task_ids:
-                # Under the firm as well as by id: `task_tags.task_id` has no foreign key and no database rule ties it to the
-                # firm, so a tag row's task id vouches for nothing (POST-A-019, (1)).
-                owners = (_get_db().table("tasks").select("id, client_id")
-                          .eq("firm_id", firm_id).in_("id", task_ids).execute().data) or []
-                visible = {t["id"] for t in owners
-                           if t.get("client_id") in allowed_client_ids}
-            rows = [r for r in rows if r.get("task_id") in visible]
-        tags = list({row["tag"] for row in rows})
-        tags.sort()
-        return tags
 
     # ── Dependencies ──────────────────────────────────────────────────────────
 

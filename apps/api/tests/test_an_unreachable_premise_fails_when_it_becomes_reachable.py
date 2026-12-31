@@ -123,31 +123,6 @@ class Premise:
 
 #: Every premise below was verified true on 08-10-2026 against origin/main.
 PREMISES: dict[str, Premise] = {
-    "ai_copilot_firm_context_and_chat": Premise(
-        claim=("No screen calls GET /api/ai-copilot/firm-context or "
-               "POST /api/ai-copilot/chat."),
-        held_down=("POST-A-054 is rated low because the firm AI-copilot's counts "
-                   "(overdue tasks, compliance overdue, high-risk clients, open "
-                   "risks) are not scoped to the caller's clients and reach the "
-                   "model prompt firm-wide for an assignment-scoped Executive or "
-                   "Manager; the exposure was judged small only because nobody "
-                   "can call it."),
-        kind="route",
-        routes=(("GET", "/api/ai-copilot/firm-context"),
-                ("POST", "/api/ai-copilot/chat")),
-    ),
-    "ai_copilot_workflow_report": Premise(
-        claim=("No screen calls GET /api/copilot/intelligence/workflows: "
-               "`api.workflowIntelligence` in lib/api has no caller."),
-        held_down=("POST-A-047: the workflow report's template names and failure "
-                   "reasons are now delimited as data, and the harm of a hostile one "
-                   "was rated a misleading paragraph. The first screen that shows "
-                   "the report makes that paragraph something a person acts on, and "
-                   "the reasons come from a table any signed-in session can write "
-                   "(POST-A-248), and the template names from the firm's own writers."),
-        kind="route",
-        routes=(("GET", "/api/copilot/intelligence/workflows"),),
-    ),
     "amt_only_for_firms": Premise(
         claim=("compute_amt has one non-test caller, ITREngine._compute_entity, "
                "and the branch that reaches it is the firm/LLP one."),

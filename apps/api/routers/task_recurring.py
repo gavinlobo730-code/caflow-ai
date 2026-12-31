@@ -8,7 +8,6 @@ from core.permissions import rbac
 from core.authz import (
     assert_client_access, filter_by_client, effective_client_ids, member_reaches_client, of_client,
 )
-from repositories.assignment_rule_repository import assignment_rule_repo
 from core import db_provider
 from core.ist_clock import ist_today
 from domain.practice import recurring_task_dates
@@ -53,20 +52,6 @@ class RecurringUpdate(BaseModel):
     is_active: Optional[bool] = None
 
 
-class AssignmentRuleCreate(BaseModel):
-    rule_type: str  # 'fixed_user', 'by_role', 'by_team', 'fallback'
-    target_value: Optional[str] = None  # user_id, role, team_id, or NULL
-    priority: int = 0
-    is_active: bool = True
-
-
-class AssignmentRuleUpdate(BaseModel):
-    rule_type: Optional[str] = None
-    target_value: Optional[str] = None
-    priority: Optional[int] = None
-    is_active: Optional[bool] = None
-
-
 VALID_FREQUENCIES = recurring_task_dates.FREQUENCIES
 #: What `tasks.priority` may hold: a word it does not know is refused here, or the task could not be written on the morning it falls due.
 VALID_PRIORITIES = ("low", "medium", "high", "critical")
@@ -74,9 +59,6 @@ PAST_FIRST_DATE = "The first due date has already passed. Choose today or a late
 NOBODY_SUSPENDED = "{name}'s access is suspended, so these tasks will be made with nobody on them. Choose somebody else."
 NOBODY_UNASSIGNED = "{name} is not assigned to this client, so these tasks will be made with nobody on them. Choose somebody else, or ask a Partner to assign them."
 NOBODY_GONE = "The person named here is no longer in the firm, so these tasks will be made with nobody on them. Choose somebody else."
-VALID_RULE_TYPES = {"fixed_user", "by_role", "by_team", "fallback"}
-
-
 # ── Client-assignment scope (M2) ────────────────────────────────────────
 # This router already checked the client on the way IN — create_recurring and
 # update_recurring both call assert_client_access on a caller-supplied
@@ -307,90 +289,3 @@ def generate_tasks(current_user: dict = Depends(rbac("task", "write"))):
         firm_id=firm_id,
         allowed_client_ids=effective_client_ids(current_user))
     return api_response(True, {"generated": len(created), "tasks": created})
-
-
-@router.get("/{config_id}/rules")
-def list_assignment_rules(config_id: str, current_user: dict = Depends(rbac("task", "read"))):
-    firm_id = current_user.get("firm_id")
-    _assert_config_scope(current_user, config_id)
-
-    rules = assignment_rule_repo.find_all(firm_id=firm_id, recurring_config_id=config_id)
-    return api_response(True, {"rules": rules, "total": len(rules)})
-
-
-@router.post("/{config_id}/rules")
-def create_assignment_rule(config_id: str, body: AssignmentRuleCreate, current_user: dict = Depends(rbac("task", "write"))):
-    firm_id = current_user.get("firm_id")
-    db = _get_db()
-
-    # Validate rule_type
-    if body.rule_type not in VALID_RULE_TYPES:
-        raise HTTPException(status_code=400, detail=f"Invalid rule_type. Must be one of: {', '.join(VALID_RULE_TYPES)}")
-
-    _assert_config_scope(current_user, config_id)
-
-    # For fixed_user type, verify the user exists and belongs to firm
-    if body.rule_type == "fixed_user" and body.target_value:
-        user_result = db.table("users").select("id").eq("id", body.target_value).eq("firm_id", firm_id).is_("deleted_at", None).maybe_single().execute()
-        if not user_result.data:
-            raise HTTPException(status_code=400, detail="Invalid user_id for fixed_user rule")
-
-    rule = assignment_rule_repo.create({
-        "firm_id": firm_id,
-        "recurring_config_id": config_id,
-        "rule_type": body.rule_type,
-        "target_value": body.target_value,
-        "priority": body.priority,
-        "is_active": body.is_active,
-    })
-    return api_response(True, {"rule": rule})
-
-
-@router.patch("/{config_id}/rules/{rule_id}")
-def update_assignment_rule(config_id: str, rule_id: str, body: AssignmentRuleUpdate, current_user: dict = Depends(rbac("task", "write"))):
-    firm_id = current_user.get("firm_id")
-    db = _get_db()
-
-    # The config first — that is where the client lives. The rule row itself
-    # carries only a firm_id, so it can only be scoped through its config.
-    _assert_config_scope(current_user, config_id)
-
-    # Verify rule exists and belongs to firm
-    rule_result = db.table("assignment_rules").select("id, rule_type").eq("id", rule_id).eq("firm_id", firm_id).eq("recurring_config_id", config_id).maybe_single().execute()
-    if not rule_result.data:
-        raise HTTPException(status_code=404, detail="Assignment rule not found")
-
-    # Validate rule_type if provided
-    if body.rule_type and body.rule_type not in VALID_RULE_TYPES:
-        raise HTTPException(status_code=400, detail=f"Invalid rule_type. Must be one of: {', '.join(VALID_RULE_TYPES)}")
-
-    # For fixed_user type, verify the user exists and belongs to firm. The type that counts is the one the rule WILL have: a request that
-    # changes only the target of a rule that is already fixed_user names a person too, and used to be stored as typed (it matched no member
-    # when the rule was evaluated, so it did nothing, but it was kept).
-    effective_type = body.rule_type or rule_result.data.get("rule_type")
-    if effective_type == "fixed_user" and body.target_value:
-        user_result = db.table("users").select("id").eq("id", body.target_value).eq("firm_id", firm_id).is_("deleted_at", None).maybe_single().execute()
-        if not user_result.data:
-            raise HTTPException(status_code=400, detail="Invalid user_id for fixed_user rule")
-
-    updates = {k: v for k, v in body.model_dump().items() if v is not None}
-    rule = assignment_rule_repo.update(rule_id, updates, firm_id=firm_id)
-    return api_response(True, {"rule": rule})
-
-
-@router.delete("/{config_id}/rules/{rule_id}")
-def delete_assignment_rule(config_id: str, rule_id: str, current_user: dict = Depends(rbac("task", "write"))):
-    firm_id = current_user.get("firm_id")
-    db = _get_db()
-
-    # The config first — that is where the client lives. The rule row itself
-    # carries only a firm_id, so it can only be scoped through its config.
-    _assert_config_scope(current_user, config_id)
-
-    # Verify rule exists and belongs to firm
-    rule_result = db.table("assignment_rules").select("id").eq("id", rule_id).eq("firm_id", firm_id).eq("recurring_config_id", config_id).maybe_single().execute()
-    if not rule_result.data:
-        raise HTTPException(status_code=404, detail="Assignment rule not found")
-
-    assignment_rule_repo.delete(rule_id, firm_id=firm_id)
-    return api_response(True, {"deleted": True})

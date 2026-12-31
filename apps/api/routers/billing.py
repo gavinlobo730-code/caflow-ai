@@ -18,7 +18,7 @@ from pydantic import BaseModel, field_validator
 from models.common import api_response
 from core.authz import assert_client_access, filter_by_client
 from core.permissions import rbac
-from services.audit_service import audited
+
 from core.query_day import query_day
 from services import billing_service
 from services import engagement_letter_link_service
@@ -256,13 +256,6 @@ def service_options(current_user: dict = Depends(rbac("billing", "read"))):
     return api_response(True, {"internal_client_id": internal_id, "services": rows})
 
 
-@router.post("/preview-run")
-def preview_run(as_of: Optional[str] = Query(None, description="YYYY-MM-DD; defaults to today"),
-                current_user: dict = Depends(rbac("billing", "read"))):
-    """Dry run: which schedules are due and what would be generated. No writes."""
-    return api_response(True, billing_service.preview_due(current_user["firm_id"], query_day(as_of, "as_of")))
-
-
 @router.post("/schedules/{schedule_id}/generate")
 def generate(schedule_id: str = Path(...),
              period: Optional[str] = Query(None),
@@ -283,7 +276,7 @@ def generate(schedule_id: str = Path(...),
 @router.post("/run")
 def run(as_of: Optional[str] = Query(None),
         current_user: dict = Depends(rbac("billing", "write"))):
-    """Idempotently generate drafts for all due schedules."""
+    """Prepare the draft of every schedule that is due, once each. Nothing is numbered, issued or posted, and a period already prepared is left alone."""
     return api_response(True, billing_service.run_due(current_user["firm_id"], current_user, query_day(as_of, "as_of")))
 
 
@@ -348,25 +341,6 @@ def flag_overdue_for_followup(current_user: dict = Depends(rbac("billing", "writ
 # ran for that firm, every day, indefinitely. Removed entirely rather than
 # fixed in place — automatic emails to a client's own customers should not
 # exist as a feature with no visible on/off switch anywhere in the product.
-
-class ReminderSettingsIn(BaseModel):
-    attach_pdf: Optional[bool] = None
-
-
-@router.get("/collections/reminder-settings")
-def get_reminder_settings(current_user: dict = Depends(rbac("billing", "read"))):
-    """Per-firm reminder policy (cadence / cap / attach-PDF). Returns defaults if unset."""
-    return api_response(True, collections_service.reminder_settings(current_user["firm_id"]))
-
-
-@router.put("/collections/reminder-settings")
-@audited("reminder_settings", "update")
-def put_reminder_settings(body: ReminderSettingsIn,
-                          current_user: dict = Depends(rbac("billing", "write"))):
-    """Update the per-firm reminder policy."""
-    return api_response(True, collections_service.update_reminder_settings(
-        current_user["firm_id"], body.model_dump(exclude_none=True)))
-
 
 # ── Batch 5: billable / cost-rate capture + unbilled-work visibility (Partner-only) ─
 

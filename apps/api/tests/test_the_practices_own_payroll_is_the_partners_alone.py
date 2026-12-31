@@ -162,7 +162,6 @@ def test_the_runs_list_leaves_the_practice_out_until_a_partner_names_it(firm):
 
 #: A payroll route that names no client, run or employee and is NOT a list across clients, with why. Read on 21-11-2026.
 NOT_A_LIST_ACROSS_CLIENTS: dict[str, str] = {
-    "employee_import_template": "a blank CSV template: the column headings and no row of anybody's",
     "get_statutory_values": "the firm's own recorded statutory values (rates and slabs), which belong to no client",
     "delete_pt_slabs": "the firm's own recorded professional-tax slabs, which belong to no client",
     "one_time_earning_defaults": "the product's default kinds of one-time earning, no row of anybody's",

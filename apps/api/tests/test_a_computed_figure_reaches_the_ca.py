@@ -225,12 +225,6 @@ def test_false_survives_the_update_dump(field):
 
 
 @pytest.mark.parametrize("field", ["eps_eligible", "gratuity_act_covered"])
-def test_the_field_is_an_import_column(field):
-    assert field in [name for name, _required in employee_import.COLUMNS]
-    assert field in employee_import.template_csv()
-
-
-@pytest.mark.parametrize("field", ["eps_eligible", "gratuity_act_covered"])
 def test_a_file_that_says_no_records_the_exception(field):
     rows = [{"name": "A", "basic": "50000", field: "no"}]
     out = employee_import.validate(rows, existing_by_code={})

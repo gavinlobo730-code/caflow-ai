@@ -23,7 +23,7 @@ import pytest
 from fastapi import HTTPException
 
 from domain.banking import match_rule
-from models.banking import MatchingRuleIn, MatchingRuleUpdateIn, PostBankTxnIn
+from models.banking import MatchingRuleIn, MatchingRuleUpdateIn, PassEntryIn
 import services.bank_posting_service as bps
 from services.bank_posting_service import bank_posting_service
 from services.bank_matching_service import bank_matching_service
@@ -598,12 +598,12 @@ def test_the_queue_offers_the_rate_on_a_credit_too():
 @pytest.mark.parametrize("rate", [1, 100, 1500, 1801, 5000, -1800])
 def test_the_post_model_closes_the_rate_vocabulary(rate):
     with pytest.raises(ValueError):
-        PostBankTxnIn(gst_rate_bps=rate)
+        PassEntryIn(gst_rate_bps=rate)
 
 
 def test_the_post_model_keeps_none_and_zero_distinct():
-    assert PostBankTxnIn().gst_rate_bps is None
-    assert PostBankTxnIn(gst_rate_bps=0).gst_rate_bps == 0
+    assert PassEntryIn().gst_rate_bps is None
+    assert PassEntryIn(gst_rate_bps=0).gst_rate_bps == 0
 
 
 def test_a_rule_needs_an_account_to_carry_a_rate():

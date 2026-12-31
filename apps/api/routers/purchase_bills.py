@@ -2625,12 +2625,9 @@ def _lines_from_extraction(extracted: dict) -> list[dict]:
     return out
 
 
-@router.post("/from-document")
-def create_bill_from_document(
-    data: BillFromDocumentIn,
-    current_user: dict = Depends(rbac("accounting", "write")),
-):
-    """Create a DRAFT purchase bill from AI-extracted document data.
+def create_bill_from_document(data: BillFromDocumentIn, current_user: dict) -> dict:
+    """Create a DRAFT purchase bill from AI-extracted document data. The batch of uploaded bills asks it (`services/bill_upload_service`),
+    whose own routes ask for `accounting:write`. It had an address of its own that no screen called, removed with POST-A-162.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     Always 'draft' whatever the extraction confidence. A human calls /receive

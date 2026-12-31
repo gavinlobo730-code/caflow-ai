@@ -46,13 +46,12 @@ from domain.income_tax.advance_tax_interest_engine import (
     installment_schedule, installment_rules, InstallmentPayment, INSTALLMENT_RULES,
     UnforeseenIncome, SENIOR_WITHOUT_BUSINESS_INCOME,
 )
-from domain.income_tax.itr_json import build_itr_payload, itr_field_placements
 from domain.income_tax.loss_set_off import BroughtForwardLoss, KNOWN_LOSS_TYPES
 from domain.income_tax.presumptive import (
     compute_44ad, compute_44ada, compute_44ae, GoodsCarriage, PartnerPayment,
 )
 from services.compliance_obligation_service import itr_due_date_for_client, fy_end_year
-from models.fy import AYLabel, FYLabel, OptionalAYLabel, OptionalFYLabel
+from models.fy import FYLabel, OptionalAYLabel, OptionalFYLabel
 from core.ist_clock import normalise_fy_label
 from models.iso_date import a_real_date
 from core import db_provider
@@ -1070,29 +1069,6 @@ def remove_regime_election(client_id: str, financial_year: Annotated[FYLabel, Qu
     was = svc.remove_election(db, firm_id=firm_id, client_id=client_id, financial_year=financial_year)
     _regime_event(current_user, client_id, "delete", was, None)
     return api_response(True, svc.on_screen(svc.recorded_elections(db, firm_id, client_id)))
-
-
-@router.post("/hra/compute")
-def compute_hra(
-    basic_salary_paise: int,
-    hra_received_paise: int,
-    rent_paid_paise: int,
-    is_metro: bool = False,
-    current_user: dict = Depends(rbac("income_tax", "compute")),
-):
-    """Compute HRA exemption under IT Act Section 10(13A)."""
-    hra = HRADetails(
-        basic_salary_paise=basic_salary_paise,
-        hra_received_paise=hra_received_paise,
-        rent_paid_paise=rent_paid_paise,
-        is_metro=is_metro,
-    )
-    exemption = hra.exemption_paise()
-    return api_response(True, {
-        "exemption_paise": exemption,
-        "taxable_hra_paise": max(0, hra_received_paise - exemption),
-        "section": "IT Act Section 10(13A)",
-    })
 
 
 # ── Capital Gains (R3.1b) ──────────────────────────────────────────────────────
@@ -2225,92 +2201,6 @@ def compute_presumptive_44ae(
 # same seven the field mappings and the committed Department schemas are
 # keyed on. It was restated here, which is one more copy to keep in step
 # (IT-23: the filing SCREEN's copy had already fallen behind at four).
-from domain.income_tax.itr_json import ITR_FORMS as _ITR_FORMS
-
-
-class ITRFieldPlacementsRequest(BaseModel):
-    form: str
-    assessment_year: AYLabel = "2026-27"
-    gross_total_income_paise: int = Field(default=0, ge=0)
-    total_deductions_paise: int = Field(default=0, ge=0)
-    total_income_paise: int = Field(default=0, ge=0)
-    tax_on_total_income_paise: int = Field(default=0, ge=0)
-    rebate_87a_paise: int = Field(default=0, ge=0)
-    surcharge_paise: int = Field(default=0, ge=0)
-    cess_paise: int = Field(default=0, ge=0)
-    total_tax_paise: int = Field(default=0, ge=0)
-    relief_90_90a_paise: int = Field(default=0, ge=0)
-    relief_91_paise: int = Field(default=0, ge=0)
-    tax_deferred_startup_esop_paise: int = Field(default=0, ge=0)
-    tax_deferred_due_now_paise: int = Field(default=0, ge=0)
-    tds_tcs_paise: int = Field(default=0, ge=0)
-    advance_tax_paid_paise: int = Field(default=0, ge=0)
-    self_assessment_tax_paise: int = Field(default=0, ge=0)
-    interest_234a_paise: int = Field(default=0, ge=0)
-    interest_234b_paise: int = Field(default=0, ge=0)
-    interest_234c_paise: int = Field(default=0, ge=0)
-
-    @field_validator("form")
-    @classmethod
-    def a_form_that_exists(cls, v: str) -> str:
-        f = (v or "").strip().upper()
-        if f not in _ITR_FORMS:
-            raise ValueError(f"form must be one of {', '.join(_ITR_FORMS)}")
-        return f
-
-
-@router.post("/itr/field-placements")
-def itr_field_placements_endpoint(
-    req: ITRFieldPlacementsRequest,
-    current_user: dict = Depends(rbac("income_tax", "compute")),
-):
-    """Where each computed figure belongs in the form, in whole rupees.
-
-    Rupee rounding happens HERE and not earlier: this is the statutory payload
-    boundary, the same place domain/gst/money.py rounds for GSTR-1 and GSTR-3B.
-
-    `not_on_this_form: true` is an ANSWER, not a missing mapping — §87A has no
-    home on ITR-5/6/7 and surcharge none on ITR-1/4, and saying so is what
-    stops a CA hunting for a field that does not exist.
-
-    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
-    """
-    payload = build_itr_payload(
-        form=cast(Any, req.form),
-        assessment_year=req.assessment_year,
-        gross_total_income_paise=req.gross_total_income_paise,
-        total_deductions_paise=req.total_deductions_paise,
-        total_income_paise=req.total_income_paise,
-        tax_on_total_income_paise=req.tax_on_total_income_paise,
-        rebate_87a_paise=req.rebate_87a_paise,
-        surcharge_paise=req.surcharge_paise,
-        cess_paise=req.cess_paise,
-        total_tax_paise=req.total_tax_paise,
-        relief_90_90a_paise=req.relief_90_90a_paise,
-        relief_91_paise=req.relief_91_paise,
-        tax_deferred_startup_esop_paise=req.tax_deferred_startup_esop_paise,
-        tax_deferred_due_now_paise=req.tax_deferred_due_now_paise,
-        tds_tcs_paise=req.tds_tcs_paise,
-        advance_tax_paid_paise=req.advance_tax_paid_paise,
-        self_assessment_tax_paise=req.self_assessment_tax_paise,
-        interest_234a_paise=req.interest_234a_paise,
-        interest_234b_paise=req.interest_234b_paise,
-        interest_234c_paise=req.interest_234c_paise,
-    )
-    return api_response(True, {
-        "form": payload.form,
-        "assessment_year": payload.assessment_year,
-        "placements": itr_field_placements(payload),
-        # Whether the paths came from a schema a human downloaded and checked,
-        # or from a mapping nobody has confirmed against the department's file.
-        # can_emit_file is the SAME fact under its other name (itr_json.py sets
-        # both from `verified`): it says the paths are trustworthy, NOT that a
-        # file may be produced. The registration gate is separate and lives in
-        # generate_itr_json, which this endpoint deliberately does not call.
-        "schema_is_verified": payload.schema_is_verified,
-        "can_emit_file": payload.can_emit_file,
-        "notes": list(payload.notes),
-    })
 
 
 @router.get("/advance-tax")

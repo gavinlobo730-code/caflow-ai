@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import { FileText, BarChart3, Package, Download, Loader2, AlertTriangle, X } from "lucide-react";
-import { yearEndApi, type ExportRecord, type EngagementStatus } from "@/lib/api/yearEnd";
+import { yearEndApi, type ExportRecord, type YearEndEngagement } from "@/lib/api/yearEnd";
+import { UdinBox } from "@/components/year-end/UdinBox";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { CardGridSkeleton } from "@/components/ui/skeleton";
 import { useEngagementId } from "../_engagementId";
@@ -81,7 +82,7 @@ export default function ExportsPage() {
   const [generatingType, setGeneratingType] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
-  const [engagementStatus, setEngagementStatus] = useState<EngagementStatus | null>(null);
+  const [engagement, setEngagement] = useState<YearEndEngagement | null>(null);
 
   const load = useCallback(async () => {
     // Right after router.push the id is still "" for one render (the hook
@@ -96,8 +97,8 @@ export default function ExportsPage() {
       // computation, so read directly instead of round-tripping through the
       // FastAPI backend. Mirrors routers/year_end_exports.py::list_exports
       // (same table, engagement_id filter, created_at-desc ordering) and
-      // routers/year_end.py::get_engagement (single row by id) — only the
-      // `status` field of the latter is used here.
+      // routers/year_end.py::get_engagement (single row by id) — the
+      // `status` and the UDIN of the latter are used here.
       const supabase = getSupabaseClient();
       const [exRes, engRes] = await Promise.all([
         supabase
@@ -109,7 +110,7 @@ export default function ExportsPage() {
       ]);
       if (exRes.error) throw exRes.error;
       setExports((exRes.data as ExportRecord[]) ?? []);
-      if (!engRes.error && engRes.data) setEngagementStatus((engRes.data as { status: EngagementStatus }).status);
+      if (!engRes.error && engRes.data) setEngagement(engRes.data as YearEndEngagement);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load");
     } finally {
@@ -184,7 +185,7 @@ export default function ExportsPage() {
     if (!latestByType[exp.export_type]) latestByType[exp.export_type] = exp;
   }
 
-  const isDraft = engagementStatus === "draft" || engagementStatus === "in_review";
+  const isDraft = engagement?.status === "draft" || engagement?.status === "in_review";
 
   if (loading) {
     return (
@@ -215,6 +216,10 @@ export default function ExportsPage() {
             DRAFT — All exports will be watermarked. Approve the engagement to generate final copies.
           </p>
         </div>
+      )}
+
+      {engagement && (
+        <UdinBox engagementId={engagementId} recorded={engagement.udin ?? null} recordedAt={engagement.udin_recorded_at ?? null} onSaved={setEngagement} />
       )}
 
       {/* Export cards */}

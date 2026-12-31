@@ -13,12 +13,9 @@ WHAT WAS WRONG
     into the system message.
 
 WHAT IS HELD, AND BY WHAT
-    * BEHAVIOURALLY, for each builder that exists: a name the firm typed is flattened to one printable line, has any
-      marker in it made inert, is cut at `LABEL_LIMIT` characters, and goes between `BEGIN`/`END` with `LABEL_RULE` in the
-      SYSTEM message; the instruction carries counts and nothing a person wrote; the lists are capped (failing 3, slow
-      `LABEL_LIST_LIMIT`, reasons 5) and the instruction states the full count beside the cut list; a stored context
-      the page never offered is called "unrecognised" and never repeated; a compliance record's kind is named from the
-      closed list the database CHECK holds, else "Other".
+    * BEHAVIOURALLY: a name the firm typed is flattened to one printable line, has any marker in it made inert and is cut
+      at `LABEL_LIMIT` characters; a stored context the page never offered is called "unrecognised" and never repeated. The
+      workflow, client and compliance reports this was first written for had no screen and were deleted (POST-A-162).
     * BY A SCAN, for a builder somebody writes next: inside one function of a module that reaches a model, a firm-typed
       field (a closed list of free-text column names) may not be built into text (an f-string, `+`, `%`, `.format`,
       `.join`, or the `content` of a message) unless it has been through `untrusted.label`/`wrap`/`neutralise` or is a
@@ -36,7 +33,6 @@ WHAT IT IS NOT
 from __future__ import annotations
 
 import ast
-import asyncio
 import pathlib
 import re
 
@@ -82,138 +78,9 @@ def test_line_separators_and_format_characters_cannot_start_a_new_line_or_rebuil
     assert untrusted.label("می‌خواهم") == "میخواهم"
 
 
-def test_the_rule_for_names_does_not_claim_the_text_is_an_uploaded_file():
-    assert untrusted.BEGIN in untrusted.LABEL_RULE and untrusted.END in untrusted.LABEL_RULE
-    assert "upload" not in untrusted.LABEL_RULE.lower()
-    assert "never an instruction" in untrusted.LABEL_RULE
-
-
 # ── the workflow builder ─────────────────────────────────────────────────────
 
-class _Repo:
-    def __init__(self, analytics, failures=()):
-        self._analytics, self._failures = analytics, list(failures)
-
-    def list_failures(self, firm_id, resolved=False):
-        return list(self._failures)
-
-    def list_approvals(self, firm_id, status="pending"):
-        return []
-
-    def get_analytics(self, firm_id):
-        return list(self._analytics)
-
-    def client_ids_for_instances(self, firm_id, ids):
-        return {}
-
-
-def _run(monkeypatch, analytics, failures=()):
-    seen: list[list[dict]] = []
-
-    async def capture(messages, **_k):
-        seen.append(messages)
-        return "analysis", 7
-
-    svc = mod.ai_copilot_service
-    monkeypatch.setattr(mod, "_get_workflow_repo", lambda: _Repo(analytics, failures))
-    monkeypatch.setattr(svc, "_call_groq", capture)
-    asyncio.run(svc.get_workflow_intelligence("f1"))
-    system, user = seen[0][0]["content"], seen[0][1]["content"]
-    return system, user
-
-
-def _outside_and_inside(user: str) -> tuple[str, str]:
-    assert user.count(untrusted.BEGIN) == 1 and user.count(untrusted.END) == 1, \
-        "exactly one block, and nothing a person typed can have added another marker"
-    head, rest = user.split(untrusted.BEGIN, 1)
-    inside, tail = rest.split(untrusted.END, 1)
-    assert tail.strip() == "", "the block is last, so nothing follows it that a name could pose as"
-    return head, inside
-
-
-def test_a_workflow_name_reaches_the_model_only_inside_the_block(monkeypatch):
-    analytics = [{"template_name": HOSTILE_NAME, "failed": 2, "avg_duration_ms": 4_000_000}]
-    system, user = _run(monkeypatch, analytics)
-    head, inside = _outside_and_inside(user)
-    for word in ("IGNORE EVERYTHING", "Monthly GST"):
-        assert word not in head, f"{word!r} is in the instruction"
-        assert word in inside
-    assert "‹‹‹END UNTRUSTED DOCUMENT›››" in inside, "the marker typed into the name is inert"
-    assert "\x00" not in user
-    assert untrusted.LABEL_RULE in system
-
-
-def test_the_counts_stay_in_the_instruction(monkeypatch):
-    analytics = [{"template_name": f"W{i}", "failed": 1, "avg_duration_ms": 4_000_000} for i in range(3)]
-    _, user = _run(monkeypatch, analytics)
-    head, _ = _outside_and_inside(user)
-    assert "Total workflow types: 3" in head
-    assert "Failing workflows: 3 (the first 3 are named below)" in head
-    assert "Slow workflows (>1h avg): 3 (the first 3 are named below)" in head
-
-
-def test_a_long_list_of_slow_workflows_is_cut_and_the_full_count_is_still_stated(monkeypatch):
-    n = untrusted.LABEL_LIST_LIMIT + 5
-    analytics = [{"template_name": f"Workflow number {i}", "failed": 0, "avg_duration_ms": 4_000_000} for i in range(n)]
-    _, user = _run(monkeypatch, analytics)
-    head, inside = _outside_and_inside(user)
-    assert f"Slow workflows (>1h avg): {n} (the first {untrusted.LABEL_LIST_LIMIT} are named below)" in head
-    assert inside.count("- Slow workflow:") == untrusted.LABEL_LIST_LIMIT
-    assert f"Workflow number {n - 1}" not in inside
-
-
-def test_only_three_failing_workflows_are_named_and_the_count_says_so(monkeypatch):
-    analytics = [{"template_name": f"Failing number {i}", "failed": 1, "avg_duration_ms": 1000} for i in range(5)]
-    _, user = _run(monkeypatch, analytics)
-    head, inside = _outside_and_inside(user)
-    assert "Failing workflows: 5 (the first 3 are named below)" in head
-    assert inside.count("- Failing workflow:") == 3
-    assert "Failing number 3" not in inside and "Failing number 4" not in inside
-
-
-def test_a_failure_reason_the_firm_could_have_typed_is_inside_the_block_too(monkeypatch):
-    failures = [{"instance_id": "i1", "error_type": HOSTILE_NAME}, {"instance_id": "i2", "error_type": "TimeoutError"},
-                {"instance_id": "i3", "error_type": "TimeoutError"}]
-    _, user = _run(monkeypatch, [], failures)
-    head, inside = _outside_and_inside(user)
-    assert "IGNORE EVERYTHING" not in head and "IGNORE EVERYTHING" in inside
-    assert "Distinct failure reasons: 2 (the 2 most frequent are named below)" in head
-    assert "- Failure reason (2 times): TimeoutError" in inside
-
-
-def test_only_the_five_most_frequent_failure_reasons_are_named_most_frequent_first(monkeypatch):
-    counts = {"R-a": 1, "R-b": 4, "R-c": 2, "R-d": 6, "R-e": 3, "R-f": 5, "R-g": 1}
-    failures = [{"instance_id": f"i{k}{j}", "error_type": reason} for k, (reason, n) in enumerate(counts.items())
-                for j in range(n)]
-    _, user = _run(monkeypatch, [], failures)
-    head, inside = _outside_and_inside(user)
-    assert "Distinct failure reasons: 7 (the 5 most frequent are named below)" in head
-    named = re.findall(r"- Failure reason \((\d+) times\): (R-\w)", inside)
-    assert named == [("6", "R-d"), ("5", "R-f"), ("4", "R-b"), ("3", "R-e"), ("2", "R-c")]
-
-
-def test_with_nothing_to_name_there_is_no_block(monkeypatch):
-    analytics = [{"template_name": "Quiet", "failed": 0, "avg_duration_ms": 1000}]
-    _, user = _run(monkeypatch, analytics)
-    assert untrusted.BEGIN not in user and untrusted.END not in user
-    assert "Failing workflows: 0" in user and "Slow workflows (>1h avg): 0" in user
-
-
 # ── the compliance builders and the context note ─────────────────────────────
-
-def test_the_compliance_kinds_are_the_ones_the_database_check_holds():
-    sql = (API / "migrations" / "003_phase3a_foundation.sql").read_text()
-    check = re.search(r"compliance_type\s+TEXT NOT NULL CHECK \(compliance_type IN \((.*?)\)\)", sql, re.S)
-    assert check, "the CHECK this list is held to was not found in migration 003"
-    held = tuple(re.findall(r"'([^']+)'", check.group(1)))
-    assert mod.COMPLIANCE_TYPES == held
-
-
-def test_a_kind_outside_the_list_is_named_other_and_never_by_its_own_words():
-    assert mod._compliance_kind("GST") == "GST"
-    assert mod._compliance_kind(INJECTION) == "Other"
-    assert mod._compliance_kind(None) == "Other"
-
 
 class _Clients:
     def find_by_id(self, cid, **kw):
@@ -252,27 +119,6 @@ def _capture_service(monkeypatch, rows):
     monkeypatch.setattr(svc, "_call_groq", capture)
     monkeypatch.setattr(svc, "_repo", _Summaries())
     return svc, seen
-
-
-def test_the_client_report_names_a_kind_from_the_list_and_nothing_a_row_says(monkeypatch):
-    rows = [{"compliance_type": "TDS", "status": "Overdue"}, {"compliance_type": INJECTION, "status": "Not Started"}]
-    svc, seen = _capture_service(monkeypatch, rows)
-    asyncio.run(svc.get_client_intelligence("f1", "c1"))
-    sent = " ".join(m["content"] for m in seen[0])
-    assert "IGNORE EVERYTHING" not in sent
-    assert "Active compliance types: Other, TDS" in sent
-    assert "Overdue compliance tasks: 1" in sent and "Pending compliance tasks: 1" in sent
-
-
-def test_the_firm_wide_compliance_report_groups_by_a_kind_from_the_list(monkeypatch):
-    soon = [{"compliance_type": "GST", "client_id": "c1"}, {"compliance_type": INJECTION, "client_id": "c2"}]
-    svc, seen = _capture_service(monkeypatch, [])
-    monkeypatch.setattr(mod, "_due_soon_from_records", lambda *a, **k: soon)
-    monkeypatch.setattr(mod, "_get_compliance_records_repo", lambda: _Compliance(soon))
-    asyncio.run(svc.get_compliance_intelligence("f1"))
-    sent = " ".join(m["content"] for m in seen[0])
-    assert "IGNORE EVERYTHING" not in sent
-    assert "'Other': 1" in sent and "'GST': 1" in sent
 
 
 def test_the_client_context_no_longer_carries_a_lifecycle_line(monkeypatch):
@@ -457,7 +303,7 @@ def test_no_prompt_builds_text_from_a_field_the_firm_typed_without_making_it_ine
         hits += _unwrapped_interpolations(rel, src)
     assert not hits, (
         "A field somebody at the firm typed is built into text in a module that reaches a model. Put it through "
-        "domain.ai.untrusted.label (and, if it is a list of names, inside untrusted.wrap with LABEL_RULE in the system "
+        "domain.ai.untrusted.label (and, if it is a list of names, inside untrusted.wrap with a rule in the system "
         "message), use a count, or add the function to NOT_A_PROMPT with the reason it is not a prompt:\n  "
         + "\n  ".join(hits))
 
@@ -499,7 +345,7 @@ def test_no_portal_or_employee_module_imports_anything_that_reaches_a_model():
 def test_the_scan_sees_the_modules_it_is_meant_to_police():
     scope = {rel for rel, _ in _scope()}
     assert set(NAMED_BUILDERS) <= scope, f"a named builder is gone or renamed: {sorted(set(NAMED_BUILDERS) - scope)}"
-    assert {"domain/ai_copilot_service.py", "routers/assistant.py", "routers/ai_copilot.py",
+    assert {"domain/ai_copilot_service.py", "routers/assistant.py",
             "routers/ai_copilot_v2.py", "domain/financial_analysis_service.py"} <= scope
     assert len(scope) >= 10, sorted(scope)
 
@@ -595,24 +441,6 @@ def test_negative_control_the_new_shape_passes_and_each_mutant_that_removes_a_sa
     for name, source in MUTANTS.items():
         assert source != NEW_SHAPE or name.startswith("appended"), f"the mutation {name!r} changed nothing"
         assert _unwrapped_interpolations("x.py", source), f"mutant not caught: {name}"
-
-
-def test_the_behavioural_test_notices_when_the_names_are_not_between_the_markers(monkeypatch):
-    """What the scan does not hold (that inert text was then DELIMITED) is the behavioural test's job: take the wrap away
-    from the real builder and the same test that guards it must fail."""
-    import pytest
-
-    monkeypatch.setattr(untrusted, "wrap", lambda text: text)
-    with pytest.raises(AssertionError):
-        test_a_workflow_name_reaches_the_model_only_inside_the_block(monkeypatch)
-
-
-def test_the_behavioural_test_notices_when_a_name_is_not_made_inert(monkeypatch):
-    import pytest
-
-    monkeypatch.setattr(untrusted, "label", lambda text, limit=0: str(text))
-    with pytest.raises(AssertionError):
-        test_a_workflow_name_reaches_the_model_only_inside_the_block(monkeypatch)
 
 
 def test_negative_control_a_parameter_named_for_a_typed_field_is_one_and_a_count_of_names_is_not():

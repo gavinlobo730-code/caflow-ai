@@ -57,14 +57,6 @@ ANSWER_WORDS = (
 #: Statements tab), and `/banking/reconciliations/{id}/items` was DELETED as a
 #: byte-identical duplicate of `/report`, which the screen already calls.
 UNREACHED_COMPUTED_ANSWERS: dict[str, str] = {
-    "/api/memory/year-end-reports":
-        "The copilot's stored year-end summaries. The year-end pack itself is "
-        "live and is the document a CA works from; this is the AI's own "
-        "recollection of it and has no screen by design.",
-    "/api/memory/year-end-reports/{client_id}/{financial_year}":
-        "The same stored recollection, for one client and one year. Unreached "
-        "for the same reason as the list above it: the year-end pack is the "
-        "document a CA works from and it is live.",
 }
 
 

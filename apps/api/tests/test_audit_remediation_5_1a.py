@@ -11,8 +11,6 @@ Proves each release-blocking finding is closed and behaviour is preserved:
 These exercise the real (non-mock) code paths via an in-memory Supabase double
 and monkeypatched authz primitives (mock-mode authz is intentionally permissive).
 """
-import pytest
-from fastapi import HTTPException
 from tests.e2e_harness import FakeDB as SharedDB
 
 
@@ -25,47 +23,6 @@ class FakeDB:
 
 
 # ── H2 — compliance assignment isolation ──────────────────────────────────────
-
-def test_h2_list_drops_unassigned_clients(monkeypatch):
-    import routers.compliance_records as cr
-    import core.authz as authz
-    monkeypatch.setattr(cr.compliance_record_service, "list_records",
-                        lambda **k: [{"id": "1", "client_id": "A"}, {"id": "2", "client_id": "B"}])
-    monkeypatch.setattr(authz, "effective_client_ids", lambda u: {"A"})   # caller assigned only to A
-    out = cr.list_compliance_records(client_id=None, status=None, compliance_type=None,
-                                     current_user={"firm_id": "F", "role": "Executive", "id": "u1"})
-    assert {r["id"] for r in out["data"]} == {"1"}
-
-
-def test_h2_list_firmwide_sees_all(monkeypatch):
-    import routers.compliance_records as cr
-    import core.authz as authz
-    monkeypatch.setattr(cr.compliance_record_service, "list_records",
-                        lambda **k: [{"id": "1", "client_id": "A"}, {"id": "2", "client_id": "B"}])
-    monkeypatch.setattr(authz, "effective_client_ids", lambda u: None)    # firm-wide ⇒ no filter
-    out = cr.list_compliance_records(client_id=None, status=None, compliance_type=None,
-                                     current_user={"firm_id": "F", "role": "Partner", "id": "p1"})
-    assert {r["id"] for r in out["data"]} == {"1", "2"}
-
-
-def test_h2_get_blocks_unassigned(monkeypatch):
-    import routers.compliance_records as cr
-    import core.authz as authz
-    monkeypatch.setattr(cr.compliance_record_service, "get_record", lambda rid, firm_id=None: {"id": rid, "client_id": "B"})
-    monkeypatch.setattr(authz, "can_access_client", lambda u, c: c == "A")
-    with pytest.raises(HTTPException) as ei:
-        cr.get_compliance_record("rec-1", {"firm_id": "F", "role": "Executive", "id": "u1"})
-    assert ei.value.status_code == 404
-
-
-def test_h2_get_allows_assigned(monkeypatch):
-    import routers.compliance_records as cr
-    import core.authz as authz
-    monkeypatch.setattr(cr.compliance_record_service, "get_record", lambda rid, firm_id=None: {"id": rid, "client_id": "A"})
-    monkeypatch.setattr(authz, "can_access_client", lambda u, c: c == "A")
-    out = cr.get_compliance_record("rec-1", {"firm_id": "F", "role": "Executive", "id": "u1"})
-    assert out["data"]["client_id"] == "A"
-
 
 # ── H3 — receipt re-allocation AR drift (exact numbers) ───────────────────────
 

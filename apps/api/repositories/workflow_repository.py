@@ -941,9 +941,9 @@ class WorkflowRepository(BaseRepository):
         result = db.table("workflow_failures").insert(payload).execute()
         return result.data[0]
 
-    def list_failures(self, firm_id: str, resolved: Optional[bool] = False, limit: int = 50) -> list[dict]:
+    def list_failures(self, firm_id: str, resolved: Optional[bool] = False, limit: int = 50, instance_id: Optional[str] = None) -> list[dict]:
         if _USE_MOCK:
-            failures = [f for f in MOCK_FAILURES if f["firm_id"] == firm_id]
+            failures = [f for f in MOCK_FAILURES if f["firm_id"] == firm_id and instance_id in (None, f["instance_id"])]
             if resolved is not None:
                 failures = [f for f in failures if f["resolved"] == resolved]
             failures.sort(key=lambda f: f["created_at"], reverse=True)
@@ -951,6 +951,8 @@ class WorkflowRepository(BaseRepository):
 
         db = _get_db()
         query = db.table("workflow_failures").select("*").eq("firm_id", firm_id)
+        if instance_id is not None:
+            query = query.eq("instance_id", instance_id)
         if resolved is not None:
             query = query.eq("resolved", resolved)
         query = query.order("created_at", desc=True).limit(limit)
@@ -1227,48 +1229,6 @@ class WorkflowRepository(BaseRepository):
         }
         result = db.table("workflow_schedules").insert(payload).execute()
         return result.data[0]
-
-    def toggle_schedule(self, firm_id: str, schedule_id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            for s in MOCK_SCHEDULES:
-                if s["id"] == schedule_id and s["firm_id"] == firm_id:
-                    s["is_active"] = not s["is_active"]
-                    # Re-seed next_run_at on (re-)activation — a schedule
-                    # toggled off then back on must become due again from
-                    # "now", not carry a stale (possibly past) timestamp.
-                    s["next_run_at"] = (
-                        self._next_run_for(s["cron_expression"], s.get("timezone", "Asia/Kolkata"))
-                        if s["is_active"] else s["next_run_at"]
-                    )
-                    s["updated_at"] = _now()
-                    return s
-            return None
-
-        db = _write_db()
-        # Fetch current state first to toggle
-        result = (
-            db.table("workflow_schedules")
-            .select("is_active, cron_expression, timezone")
-            .eq("id", schedule_id)
-            .eq("firm_id", firm_id)
-            .maybe_single()
-            .execute()
-        )
-        if not result.data:
-            return None
-        new_state = not result.data["is_active"]
-        update_payload = {"is_active": new_state, "updated_at": _now()}
-        if new_state:
-            update_payload["next_run_at"] = self._next_run_for(
-                result.data["cron_expression"], result.data.get("timezone", "Asia/Kolkata"))
-        update_result = (
-            db.table("workflow_schedules")
-            .update(update_payload)
-            .eq("id", schedule_id)
-            .eq("firm_id", firm_id)
-            .execute()
-        )
-        return update_result.data[0] if update_result.data else None
 
     def delete_schedule(self, firm_id: str, schedule_id: str) -> bool:
         if _USE_MOCK:

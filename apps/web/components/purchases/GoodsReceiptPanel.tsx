@@ -1,6 +1,7 @@
 "use client";
 
 /** One delivery: an objection to it and the day it was put right, the bill it came on where nobody ordered it, and cancelling it (POST-B-210). */
+import { DocumentLines, type DocumentLineColumn } from "@/components/documents/DocumentLines";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,18 @@ import { failureSentence } from "@/lib/api/failureSentence";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+
+interface ReceiptLine {
+  id: string; description: string; hsn_sac: string | null; quantity: string | number; unit: string | null; rejected_qty: string | number | null;
+  rejection_reason: string | null;
+}
+const LINE_COLUMNS: readonly DocumentLineColumn<ReceiptLine>[] = [
+  { head: "Description", cell: (l) => l.description },
+  { head: "HSN", cell: (l) => l.hsn_sac || "—" },
+  { head: "Arrived", cell: (l) => [l.quantity, l.unit].filter(Boolean).join(" "), number: true },
+  { head: "Refused", cell: (l) => (Number(l.rejected_qty ?? 0) > 0 ? String(l.rejected_qty) : "—"), number: true },
+  { head: "Why refused", cell: (l) => l.rejection_reason || "—" },
+];
 
 export interface BillChoice { id: string; bill_no: string | null; our_reference: string | null; bill_date: string; vendor_name: string }
 
@@ -61,6 +74,9 @@ export function GoodsReceiptPanel({ clientId, receipt, canWrite, searchBills, on
         <button type="button" aria-label="Close this delivery" onClick={onClose}><X size={14} /></button>
       </div>
       {problem && <div className="mb-3"><Callout tone="problem">{problem}</Callout></div>}
+      <div className="mb-3">
+        <DocumentLines read={() => api.purchaseCycle.receiptLines(receipt.id, clientId)} version={`${receipt.id}:${receipt.status}`} columns={LINE_COLUMNS} />
+      </div>
       {cancelled && <p className="text-sm text-ps-label">This delivery is cancelled.</p>}
       {!cancelled && !canWrite && (
         <p className="text-sm text-ps-body">

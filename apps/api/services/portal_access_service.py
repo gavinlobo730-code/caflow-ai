@@ -381,34 +381,6 @@ def invite_contact(firm_id: str, client_id: str, email: str, name: Optional[str]
     return contact
 
 
-def resend_invite(firm_id: str, contact_id: str, actor: Optional[dict] = None, db=None) -> dict:
-    contact = get_contact(firm_id, contact_id, db=db)
-    if not contact:
-        raise HTTPException(status_code=404, detail="Portal contact not found.")
-    if contact.get("status") == "deactivated":
-        raise HTTPException(status_code=422, detail="Reactivate the contact (re-invite) instead of resending.")
-    if contact.get("status") == "active":
-        # Nothing is pending: the link in the e-mail would be refused at accept time, and the contact reads it as a fault.
-        raise HTTPException(status_code=422, detail="This contact has already accepted the invitation, so there is "
-                                                    "nothing to resend.")
-    # F22 fix: rotate the token on every resend (a stale/leaked link stops working).
-    invite_token = secrets.token_urlsafe(32)
-    fields = {"invited_at": _now(), "updated_at": _now(), "invite_token": invite_token,
-              "invite_expires_at": (datetime.now(timezone.utc) + _INVITE_TTL).isoformat()}
-    if _USE_MOCK:
-        for c in MOCK_PORTAL_CONTACTS:
-            if c.get("id") == contact_id:
-                c.update(fields)
-    else:
-        (db or _db()).table("client_portal_users").update(fields).eq("id", contact_id).eq("firm_id", firm_id).execute()
-    _audit(firm_id, contact["client_id"], contact_id, "portal_invite_resend", actor)
-    _send_invite_email(contact["email"], contact["client_id"], firm_id, invite_token)
-    # Unlike invite_contact(), nothing in the frontend consumes this response's
-    # token today — the new one is delivered by email only. Sanitize so it
-    # can't leak if a future caller reads the response instead of the inbox.
-    return _sanitize_contact({**contact, **fields})
-
-
 def deactivate_contact(firm_id: str, contact_id: str, actor: Optional[dict] = None, db=None) -> dict:
     contact = get_contact(firm_id, contact_id, db=db)
     if not contact:

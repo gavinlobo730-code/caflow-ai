@@ -145,32 +145,6 @@ def test_evidence_is_always_array():
     assert len(insight_single["evidence"]) == 1
 
 
-def test_insight_feed_returns_open_insights_sorted_by_severity():
-    """
-    Test 9: The insight feed must return only open insights, sorted by severity
-    (critical first, then high, medium, low, info).
-    """
-    from domain.ai_insight_service import get_insight_feed
-
-    feed = get_insight_feed(firm_id="firm-001", limit=20)
-    assert isinstance(feed, list)
-
-    # All returned insights must be open
-    for item in feed:
-        assert item["status"] == "open", f"Non-open insight in feed: {item['id']}"
-
-    # Verify severity ordering is maintained
-    severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
-    prev_order = -1
-    for item in feed:
-        current_order = severity_order.get(item["severity"], 5)
-        assert current_order >= prev_order, (
-            f"Feed not sorted by severity: {item['severity']} appeared after "
-            f"a lower-severity item (order {prev_order} → {current_order})"
-        )
-        prev_order = current_order
-
-
 def test_all_insight_severities_are_valid():
     """
     Test 10: Every insight in the mock data must have a valid severity level.

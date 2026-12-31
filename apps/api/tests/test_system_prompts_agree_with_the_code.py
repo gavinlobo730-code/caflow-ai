@@ -42,12 +42,10 @@ def _prompts() -> dict[str, str]:
     """name -> rendered prompt text, for every system prompt in the backend."""
     from domain.ai_copilot_service import _system_prompt
     from domain.financial_analysis_service import _SYSTEM_PROMPT as analysis
-    from routers.ai_copilot import COPILOT_SYSTEM_PROMPT
     from routers.assistant import SYSTEM_PROMPT as assistant
 
     return {
         "routers/assistant.py": assistant,
-        "routers/ai_copilot.py": COPILOT_SYSTEM_PROMPT,
         "domain/ai_copilot_service.py": _system_prompt(),
         "domain/financial_analysis_service.py": analysis,
     }
@@ -58,7 +56,7 @@ def test_the_scan_finds_every_prompt():
     out of every check below."""
     prompts = _prompts()
 
-    assert len(prompts) == 4
+    assert len(prompts) == 3
     for name, text in prompts.items():
         assert len(text) > 200, f"{name} looks empty — did the constant move?"
 
@@ -150,15 +148,6 @@ def test_no_prompt_invites_auto_submission(name):
 
     for phrase in ("submit the return", "file it for you", "auto-submit to"):
         assert phrase not in lowered, f"{name} suggests submitting on the user's behalf"
-
-
-def test_the_copilot_prompt_still_forbids_naming_clients():
-    """The copilot's firm context deliberately carries counts, not identities.
-    That constraint lives only in the prompt, so it is worth pinning."""
-    text = _prompts()["routers/ai_copilot.py"]
-
-    assert "NO" in text and "client names" in text
-    assert "do not ask for them, invent them" in text
 
 
 def test_the_financial_analysis_prompt_stays_out_of_tax():

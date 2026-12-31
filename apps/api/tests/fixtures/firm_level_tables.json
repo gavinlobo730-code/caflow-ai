@@ -1,11 +1,6 @@
 {
   "_what": "Every public base table with NO client_id column and no foreign-key path to a client table that the authenticated role can reach (a table grant or a column grant), with the kind of table it is and the write commands the signed-in role holds on it. Held by tests/test_a_table_with_no_client_is_firm_level_on_purpose_pg.py: a new table of this shape is a red test until it is listed here with a reason, a listed table that left the shape is a red test, the category is checked against the table's own policies, the 'writes' string (a = insert, w = update, d = delete) must equal what is granted, and every granted write must be held by a tier, a permission or the person's own row. Categories: reference (no firm column, the same rows for every firm), parent (no client of its own, a policy reads the row it hangs from), scoped (names clients under other column names and asks the assignment scope), personal (a policy lets a person see their own rows), tiered (a role tier or permission narrows who reads), firm_wide (every member of the firm reads it, and that is the point).",
   "tables": {
-    "account_group_mappings": {
-      "category": "firm_wide",
-      "writes": "",
-      "why": "The firm's own overrides of the year-end statement lines, shared by all its clients' statements. The signed-in role holds no write; the server writes it."
-    },
     "ai_conversations": {
       "category": "personal",
       "writes": "",
@@ -35,16 +30,6 @@
       "category": "tiered",
       "writes": "",
       "why": "The firm's append-only edit log; read by a Partner only, written by the server and its triggers."
-    },
-    "automation_executions": {
-      "category": "tiered",
-      "writes": "",
-      "why": "The firm's automation run history, one firm-wide log. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
-    },
-    "automation_rules": {
-      "category": "tiered",
-      "writes": "",
-      "why": "What the firm's automation does; the firm's own rules, not any client's. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
     },
     "cross_client_matches": {
       "category": "scoped",
@@ -130,11 +115,6 @@
       "category": "personal",
       "writes": "",
       "why": "A record of a mail the practice sent; read by a Partner or by the person it was addressed to, and carries no client of its own on purpose (its table comment says why)."
-    },
-    "reminder_settings": {
-      "category": "tiered",
-      "writes": "",
-      "why": "The firm's payment-reminder switches (on or off, the interval, the maximum number, whether the PDF is attached), one row per firm. The signed-in role holds no write; the server writes it. Read by whoever a route that reads it is open to (migration 958)."
     },
     "scheduler_runs": {
       "category": "tiered",

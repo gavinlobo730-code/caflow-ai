@@ -283,8 +283,7 @@ def run_due_recurring_bills(client_id: Optional[str] = Query(None),
     A WRITE across every client, so the run is confined to the caller's own
     book rather than the output being filtered afterwards: the drafts would
     already exist. A Partner or Manager is firm-wide (one call, as before); an
-    Executive generates only for the clients they are assigned to. Identical to
-    routers/recurring_invoices.run_due_recurring and for the same reason.
+    Executive generates only for the clients they are assigned to.
     """
     if client_id:
         assert_client_access(current_user, client_id)

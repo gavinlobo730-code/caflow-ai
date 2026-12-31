@@ -578,7 +578,7 @@ class Payroll:
 
     def _post_to(self, tid: str, account_id: str) -> dict:
         self.api.patch(f"/api/banking/transactions/{tid}", {"account_id": account_id, "derive_category": True})
-        return self.api.post(f"/api/banking/transactions/{tid}/post", {}) or {}
+        return self.api.post(f"/api/banking/transactions/{tid}/pass", {}) or {}
 
 
 def _fy_and_quarter(d: date) -> tuple[str, str]:

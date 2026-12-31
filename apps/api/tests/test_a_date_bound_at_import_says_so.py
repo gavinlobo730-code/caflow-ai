@@ -210,17 +210,12 @@ def test_mock_data_asks_the_indian_clock():
     assert "date.today()" not in code, "mock_data must not read the server's own day"
 
 
-def test_the_two_live_writers_ask_the_clock_at_call_time():
-    """Behaviour, not spelling: the two sites whose figure is WRITTEN must call
-    the clock inside the function rather than close over a constant."""
+def test_the_writer_of_insights_asks_the_clock_at_call_time():
+    """Behaviour, not spelling: a figure that is WRITTEN must come from the clock
+    called inside the function rather than from a constant it closes over."""
     src = (API / "domain" / "ai_insight_service.py").read_text(encoding="utf-8")
     # The generator asks the clock ONCE, inside the function, and every date it writes or compares is read off that one day (so a
     # press that straddles Indian midnight judges all of its records against the same day).
     gen = src[src.index("def generate_insights_for_client"):src.index("\ndef get_all_insights")]
     assert "    today = ist_today()\n" in gen
     assert "days_left = (due - today).days" in gen
-
-    auto = (API / "domain" / "automation_engine.py").read_text(encoding="utf-8")
-    # The statistic asks the clock INSIDE the function (its day is then compared with each execution's Indian day).
-    stats = auto[auto.index("def get_automation_stats"):]
-    assert "today = ist_today()" in stats.split("\ndef ")[0]

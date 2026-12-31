@@ -51,9 +51,6 @@ def test_portal_contact_lifecycle(monkeypatch):
     assert again["id"] == cid
     assert len(pa.list_portal_contacts("CLI", CALLER)["data"]["contacts"]) == 1
 
-    # Resend while invited is allowed.
-    assert pa.resend_portal_invite(cid, CALLER)["data"]["contact"]["status"] == "invited"
-
     # Deactivate revokes access (no hard delete — row remains).
     deact = pa.deactivate_portal_contact(cid, CALLER)["data"]["contact"]
     assert deact["status"] == "deactivated"
@@ -62,15 +59,6 @@ def test_portal_contact_lifecycle(monkeypatch):
     # Re-invite reactivates the deactivated contact.
     re = _invite(pa)
     assert re["id"] == cid and re["status"] == "invited"
-
-
-def test_portal_resend_after_deactivate_blocked(monkeypatch):
-    pa, db = _setup(monkeypatch)
-    cid = _invite(pa)["id"]
-    pa.deactivate_portal_contact(cid, CALLER)
-    with pytest.raises(HTTPException) as ei:
-        pa.resend_portal_invite(cid, CALLER)             # must re-invite, not resend
-    assert ei.value.status_code == 422
 
 
 def test_portal_invalid_email_rejected(monkeypatch):
@@ -89,14 +77,11 @@ def test_portal_foreign_firm_sees_no_contacts(monkeypatch):
     assert pa.list_portal_contacts("CLI", OTHER)["data"]["contacts"] == []
 
 
-def test_portal_foreign_firm_cannot_deactivate_or_resend(monkeypatch):
+def test_portal_foreign_firm_cannot_deactivate(monkeypatch):
     pa, db = _setup(monkeypatch)
     cid = _invite(pa)["id"]
     with pytest.raises(HTTPException) as ei:
         pa.deactivate_portal_contact(cid, OTHER)
     assert ei.value.status_code == 404
-    with pytest.raises(HTTPException) as ej:
-        pa.resend_portal_invite(cid, OTHER)
-    assert ej.value.status_code == 404
     # original contact still active/invited under its real firm
     assert pa.list_portal_contacts("CLI", CALLER)["data"]["contacts"][0]["status"] == "invited"

@@ -200,6 +200,26 @@ function NoticesSection({ clientId }: { clientId: string }) {
     }
   }
 
+  /** Where a notice's answer goes next (POST-A-162). One in appeal is moved on the income-tax register, which records the appeal. */
+  const NEXT_STAGE: Record<string, { to: string; say: string }> = {
+    open: { to: "in_progress", say: "Start work" },
+    in_progress: { to: "responded", say: "Answer sent" },
+    responded: { to: "closed", say: "Close" },
+  };
+
+  async function moveNotice(id: string, to: string) {
+    setApproveError(null);
+    try {
+      const res = await apiFetch(`/api/document-intelligence-v2/notices/${id}/status`, {
+        method: "PATCH", body: JSON.stringify({ status: to } satisfies Body<"PATCH /api/document-intelligence-v2/notices/{notice_id}/status">),
+      });
+      if (!res?.success) { setApproveError(res?.error ?? "The notice was not moved."); return; }
+      await loadNotices();
+    } catch (e) {
+      setApproveError(failureSentence(e, "The notice was not moved.", "write"));
+    }
+  }
+
   const STATUS_COLORS: Record<string, string> = {
     open: "bg-state-problem-surface text-state-problem",
     in_progress: "bg-state-working-surface text-state-working",
@@ -283,6 +303,12 @@ function NoticesSection({ clientId }: { clientId: string }) {
                       <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[n.status as string] ?? ""}`}>
                         {n.status === "appeal" ? "in appeal" : (n.status as string)?.replace(/_/g, " ")}
                       </span>
+                      {Boolean(n.ca_approved) && NEXT_STAGE[n.status as string] && (
+                        <Button variant="plain" size="none" spinner={false} onClick={() => moveNotice(n.id as string, NEXT_STAGE[n.status as string].to)}
+                          className="ml-2 text-xs px-2 py-0.5 border rounded hover:bg-ps-bg text-ps-body">
+                          {NEXT_STAGE[n.status as string].say}
+                        </Button>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       {n.ca_approved ? (

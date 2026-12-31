@@ -82,8 +82,6 @@ _SPECS: dict[str, dict] = {
                            "after_rejection": client_access_request_service.after_rejection},
 }
 
-REQUEST_TYPES = tuple(_SPECS.keys())
-
 # Types an earlier version accepted, that a stored row may still carry. Reading one is fine; carrying one out is not.
 # Why each group was retired is in the module docstring.
 RETIRED_TYPES = frozenset({

@@ -188,18 +188,6 @@ class TestITRWorkflow:
         f = transition_itr_status("f1", f["id"], "ready_for_filing", "partner1")
         assert f["status"] == "ready_for_filing"
 
-    def test_itr_version_saved(self):
-        from domain.income_tax.itr_workflow import create_itr_filing, save_itr_version
-        f = create_itr_filing(
-            firm_id="f1", client_id="c_ver1",
-            financial_year="2025-26", assessment_year="2026-27",
-            itr_form="ITR-6", created_by="u1",
-        )
-        v = save_itr_version("f1", f["id"], {"schedule": "BS", "data": {}}, "u1")
-        assert v["version"] == 1
-        v2 = save_itr_version("f1", f["id"], {"schedule": "PL", "data": {}}, "u1")
-        assert v2["version"] == 2
-
     def test_record_acknowledgement(self):
         from domain.income_tax.itr_workflow import create_itr_filing, transition_itr_status, record_filing_acknowledgement
         f = create_itr_filing(
@@ -552,50 +540,6 @@ class TestEWayBill:
 
 
 # ── GST Portal ────────────────────────────────────────────────────────────────
-
-class TestGSTPortal:
-    def test_create_sync_job(self):
-        from domain.gst.portal_service import create_sync_job
-        job = create_sync_job(
-            firm_id="f1", client_id="c1",
-            gstin="27AABCU9603R1ZN",
-            triggered_by="u1",
-        )
-        assert job["status"] == "pending"
-        assert job["gstin"] == "27AABCU9603R1ZN"
-
-    def test_save_manual_snapshot(self):
-        from domain.gst.portal_service import save_manual_snapshot, list_snapshots
-        snap = save_manual_snapshot(
-            firm_id="f1", client_id="c_gst",
-            gstin="27AABCU9603R1ZN",
-            snapshot_type="filing_status",
-            data={"gstr1": "filed", "gstr3b": "pending"},
-            financial_year="2025-26",
-        )
-        assert snap["snapshot_type"] == "filing_status"
-
-        snaps = list_snapshots("f1", "c_gst", "filing_status")
-        assert len(snaps) >= 1
-
-    def test_provider_interface(self):
-        from domain.gst.portal_service import get_provider
-        provider = get_provider("manual")
-        profile = provider.fetch_profile("27AABCU9603R1ZN")
-        assert "gstin" in profile
-
-    def test_read_only_no_filing(self):
-        """GST portal integration must never submit data."""
-        from domain.gst.portal_service import ManualGSTProvider
-        provider = ManualGSTProvider()
-        # These methods exist but don't submit anything
-        assert hasattr(provider, "fetch_profile")
-        assert hasattr(provider, "fetch_filing_status")
-        assert hasattr(provider, "fetch_return_history")
-        # No submit/file method should exist
-        assert not hasattr(provider, "submit_return")
-        assert not hasattr(provider, "file_gstr")
-
 
 # ── Paise Arithmetic Invariant ────────────────────────────────────────────────
 

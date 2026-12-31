@@ -65,6 +65,9 @@ class _TestClientApi:
     def post(self, path, body=None):
         return self._check("POST", path, self.client.post(path, json=body or {}))
 
+    def upload(self, path, fields, filename, content):
+        return self._check("POST", path, self.client.post(path, data=fields, files={"file": (filename, content, "text/csv")}))
+
     def put(self, path, body=None):
         return self._check("PUT", path, self.client.put(path, json=body or {}))
 
@@ -315,14 +318,17 @@ def test_the_statement_is_imported_after_every_invoice_is_known(api):
         return original(path, body)
 
     api.post = recording
+    sent = api.upload
+    api.upload = lambda path, *form: (seen.append(path), sent(path, *form))[1]
     seed(api, a_firm_mock_mode_can_carry(), add_to_existing=True)
 
+    assert "/api/banking/statements/upload" in seen, "no statement was sent, so the walk below checks nothing"
     # Walk in order: between two imports there must be no invoice that belongs
     # to the client whose statement was just imported. The seeder writes one
     # client at a time, so "an import is never followed by an invoice before
     # the next client's bank account" is the same statement and needs no ids.
     for i, path in enumerate(seen):
-        if path != "/api/banking/statements/import":
+        if path != "/api/banking/statements/upload":
             continue
         rest = seen[i + 1:]
         nxt = next((j for j, p in enumerate(rest) if p == "/api/banking/accounts"),
@@ -349,7 +355,7 @@ def test_every_seeded_client_has_obligations_in_the_compliance_calendar(api):
     rows = rows.get("clients") if isinstance(rows, dict) else rows
     by_name = {r["client_name"]: r["id"] for r in rows}
     for c in firm.clients:
-        records = api.get(f"/api/compliance-records?client_id={by_name[c.name]}").get("data") or []
+        records = (api.get(f"/api/compliance/obligations?client_id={by_name[c.name]}").get("data") or {}).get("obligations") or []
         assert records, f"{c.name} has no compliance obligation after the seed"
         types = {r["obligation_type"] for r in records}
         if not c.gstin:

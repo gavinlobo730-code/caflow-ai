@@ -42,7 +42,6 @@ class TestRecurringTaskService:
 
         with patch("services.recurring_task_service._get_db") as mock_db, \
              patch("repositories.user_repository.user_repo") as mock_user_repo, \
-             patch("repositories.assignment_rule_repository.assignment_rule_repo") as mock_rule_repo, \
              patch("repositories.task_extras_repository.task_extras_repo"):
 
             mock_db_instance = MagicMock()
@@ -71,7 +70,6 @@ class TestRecurringTaskService:
             mock_db_instance.table.return_value.update.return_value = update_mock
 
             mock_user_repo.find_all.return_value = [{"id": ASSIGNEE_ID, "role": "Partner"}]
-            mock_rule_repo.evaluate_rules.return_value = ASSIGNEE_ID
 
             tasks = generate_due_recurring_tasks(firm_id=FIRM_ID)
 
@@ -156,63 +154,6 @@ class TestRecurringTaskService:
         next_date = next_after("weekly", current, current)
         assert next_date == date(2026, 1, 22)
 
-    def test_assignment_rules_evaluated_for_assignee(self):
-        """Should use assignment rules to determine assignee."""
-        from services.recurring_task_service import generate_due_recurring_tasks
-
-        today = date.today().isoformat()
-        config = {
-            "id": "config-1",
-            "firm_id": FIRM_ID,
-            "client_id": CLIENT_ID,
-            "title": "Monthly GST",
-            "priority": "high",
-            "frequency": "monthly",
-            "next_due_date": today,
-            "assignee_id": "fallback-user",
-            "is_active": True,
-            "template_id": None,
-            "last_generated_at": None,
-        }
-
-        rule_evaluated_user = "rule-determined-user"
-
-        with patch("services.recurring_task_service._get_db") as mock_db, \
-             patch("repositories.user_repository.user_repo") as mock_user_repo, \
-             patch("repositories.assignment_rule_repository.assignment_rule_repo") as mock_rule_repo, \
-             patch("repositories.task_extras_repository.task_extras_repo"):
-
-            mock_db_instance = MagicMock()
-            mock_db.return_value = mock_db_instance
-
-            query_mock = MagicMock()
-            query_mock.execute.return_value.data = [config]
-            query_mock.eq.return_value = query_mock
-            query_mock.lte.return_value = query_mock
-            mock_db_instance.table.return_value.select.return_value = query_mock
-
-            insert_mock = MagicMock()
-            insert_mock.execute.return_value.data = [{
-                "id": "task-1",
-                "assigned_to": rule_evaluated_user,
-            }]
-            mock_db_instance.table.return_value.insert.return_value = insert_mock
-
-            update_mock = MagicMock()
-            update_mock.eq.return_value.execute.return_value.data = [config]
-            mock_db_instance.table.return_value.update.return_value = update_mock
-
-            mock_user_repo.find_all.return_value = [
-                {"id": rule_evaluated_user, "role": "Senior Partner"}
-            ]
-            mock_rule_repo.evaluate_rules.return_value = rule_evaluated_user
-
-            tasks = generate_due_recurring_tasks(firm_id=FIRM_ID)
-
-            # Verify rules were evaluated
-            mock_rule_repo.evaluate_rules.assert_called_once()
-            assert len(tasks) == 1
-
     def test_template_title_used_if_config_title_missing(self):
         """Should use template name if config title is not set."""
         from services.recurring_task_service import generate_due_recurring_tasks
@@ -235,7 +176,6 @@ class TestRecurringTaskService:
 
         with patch("services.recurring_task_service._get_db") as mock_db, \
              patch("repositories.user_repository.user_repo"), \
-             patch("repositories.assignment_rule_repository.assignment_rule_repo"), \
              patch("repositories.task_extras_repository.task_extras_repo"):
 
             mock_db_instance = MagicMock()
@@ -330,23 +270,3 @@ class TestRecurringTaskJob:
             run_recurring_generation_job(firm_id=None)
 
             mock_gen.assert_called_once_with(firm_id=None)
-
-
-def test_the_rules_in_force_for_the_task_choose_the_person_and_a_rule_that_is_off_or_anothers_does_not(monkeypatch):
-    """Through the repository's own read: the tests above replace the whole repository, so they passed while the method it asks was gone (POST-A-019)."""
-    import repositories.assignment_rule_repository as arr
-    from tests.e2e_harness import FakeDB
-
-    db = FakeDB()
-    config = {"recurring_config_id": "config-1", "firm_id": FIRM_ID, "is_active": True}
-    db.seed("assignment_rules", {**config, "id": "off", "priority": 0, "rule_type": "fixed_user", "target_value": "asha", "is_active": False})
-    db.seed("assignment_rules", {**config, "id": "other-task", "recurring_config_id": "config-2", "priority": 0, "rule_type": "fixed_user", "target_value": "asha"})
-    db.seed("assignment_rules", {**config, "id": "other-firm", "firm_id": "firm-002", "priority": 0, "rule_type": "fixed_user", "target_value": "asha"})
-    db.seed("assignment_rules", {**config, "id": "last", "priority": 2, "rule_type": "fallback", "target_value": None})
-    db.seed("assignment_rules", {**config, "id": "first", "priority": 1, "rule_type": "by_role", "target_value": "Manager"})
-    monkeypatch.setattr(arr, "_USE_MOCK", False)
-    monkeypatch.setattr(arr, "_get_db", lambda: db)
-    people = [{"id": "asha", "role": "Executive"}, {"id": "meera", "role": "Manager"}]
-    assert arr.assignment_rule_repo.evaluate_rules(FIRM_ID, "config-1", people) == "meera"
-    assert arr.assignment_rule_repo.evaluate_rules(FIRM_ID, "config-1", people[:1]) == "asha"
-    assert arr.assignment_rule_repo.evaluate_rules(FIRM_ID, "config-3", people) is None
