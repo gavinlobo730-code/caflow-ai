@@ -133,7 +133,7 @@ def test_what_the_preview_shows_is_what_the_run_POSTS(monkeypatch):
 def test_the_preview_reaches_the_service_through_plan_not_a_second_walk():
     """Stated on the CODE, because two callers of `_exposure` would pass every
     behavioural test above on the day they were written."""
-    src = (API / "domain" / "currency" / "fx_revaluation_service.py").read_text()
+    src = (API / "services" / "fx_revaluation_service.py").read_text()
     tree = ast.parse(src)
     fn = next(n for n in ast.walk(tree)
               if isinstance(n, ast.FunctionDef) and n.name == "revalue")

@@ -62,7 +62,7 @@ def test_nothing_in_the_api_the_browser_or_a_later_migration_calls_the_sql_provi
     """The premise of the drop, held: a caller added later fails here before it fails in production."""
     callers = []
     web = API_ROOT.parent / "web"
-    roots = [(API_ROOT / d, "*.py") for d in ("routers", "services", "domain", "repositories", "jobs", "core", "models", "scripts")]
+    roots = [(API_ROOT / d, "*.py") for d in ("routers", "services", "domain", "repositories", "jobs", "core", "middleware", "models", "scripts")]
     roots += [(web / d, ext) for d in ("app", "components", "lib") for ext in ("*.ts", "*.tsx")]
     for root, pattern in roots:
         for path in root.rglob(pattern):

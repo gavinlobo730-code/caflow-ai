@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from core.authz import assert_client_access
 from core.permissions import rbac
-from core.validators import validate_gstin, validate_pan, validate_state_code
+from domain.validators import validate_gstin, validate_pan, validate_state_code
 from models.common import api_response
 from models.fy import FYLabel
 

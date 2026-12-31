@@ -19,7 +19,7 @@ from datetime import date
 
 import pytest
 
-import domain.ai_copilot_service as svc
+import services.ai_copilot_service as svc
 from domain.ai.my_tasks import TaskBrief, open_tasks, parse_proposal
 from services.task_service import VALID_TRANSITIONS
 

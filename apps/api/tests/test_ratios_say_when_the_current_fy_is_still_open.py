@@ -10,7 +10,7 @@ domain module holds a calendar of its own. The callers —
 services/ratio_analysis_service.ratio_note and
 ReportingService.multi_year_trend — set it to "year to date to <last posted
 date>" exactly when the FY in question is today's FY, using
-services/ledger_span_service.ledger_span for the date. A CLOSED year (any FY
+domain/reporting/ledger_span.ledger_span for the date. A CLOSED year (any FY
 other than the current one) gets no label, because comparing two full years
 is the comparison item (xii) already asks for.
 

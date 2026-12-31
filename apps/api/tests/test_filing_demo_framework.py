@@ -82,7 +82,7 @@ def test_the_router_writes_nothing_itself_and_records_only_through_the_genuine_d
         assert marker not in src, f"routers/filing_demo.py contains {marker!r}"
     doors = inspect.getsource(fd_router._through_the_door)
     for door in ("gstr1_desk.update_gstr1_status", "gstr3b_desk.update_gstr3b_status",
-                 "itr_workspace.record_acknowledgement"):
+                 "record_an_acknowledgement"):
         assert door in doors, f"the record step no longer writes through {door}"
     for field in ("arn=reference", "acknowledgement_number=reference"):
         assert field in doors, f"a record step no longer carries the SIM-NOT-FILED reference as {field.split('=')[0]}"

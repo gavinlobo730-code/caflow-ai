@@ -14,7 +14,7 @@ from datetime import date
 import httpx
 import pytest
 
-from domain.ai_copilot_service import AICopilotService
+from services.ai_copilot_service import AICopilotService
 from domain.law import passages, quotation, search
 from repositories.ai_copilot_repository import ai_copilot_repo
 from scripts import build_law_texts

@@ -105,7 +105,7 @@ def test_no_other_module_writes_a_workflow_table():
 
 
 def test_the_engine_and_the_scheduler_pass_the_firm_they_hold():
-    engine = ast.parse((API / "domain" / "workflow_engine_v2.py").read_text(encoding="utf-8"))
+    engine = ast.parse((API / "services" / "workflow_engine_v2.py").read_text(encoding="utf-8"))
     calls = [n for n in ast.walk(engine) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
              and n.func.attr in ("log_action", "update_action_log")]
     assert len(calls) >= 5

@@ -29,7 +29,7 @@ from A at all: `re.match(r"PART\\s+([A-Z])")` keeps one letter, so it does not
 """
 import pytest
 
-from domain.income_tax.form26as_service import (
+from services.form26as_service import (
     CREDIT_RECORD_TYPES,
     _infer_record_type,
     read_26as_text,
@@ -110,7 +110,7 @@ def test_the_reconciliation_reports_what_it_set_aside_rather_than_dropping_it():
     """A Part C advance-tax payment is a real fact about the client's year.
     Excluding it from the TDS comparison must not make it invisible."""
     import inspect
-    from domain.income_tax import form26as_service as svc
+    from services import form26as_service as svc
     src = inspect.getsource(svc.run_reconciliation)
     assert "split_by_credit(" in src
     assert "not_a_tds_credit" in src
@@ -122,7 +122,7 @@ def test_the_aside_never_reaches_the_reconciliation_insert():
     passes in mock mode — the exact shape migration 291 was written to repair
     on this same table."""
     import inspect
-    from domain.income_tax import form26as_service as svc
+    from services import form26as_service as svc
     src = inspect.getsource(svc.run_reconciliation)
     before_insert = src[:src.index("recon_row = {")].replace("'", '"')
     assert 'summary["not_a_tds_credit' not in before_insert, (

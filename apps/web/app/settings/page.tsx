@@ -78,7 +78,7 @@ const INDIAN_STATES = [
 
 // IT Act Section 139A — PAN format: 5 uppercase letters + 4 digits + 1 uppercase letter
 // IT Act §139A, THROUGH THE ONE BROWSER RULE. This tested the RAW field value
-// while `core/validators.validate_pan` on the server strips and uppercases
+// while `domain/validators.validate_pan` on the server strips and uppercases
 // first — and the shared `Field` below does not uppercase what is typed, so a
 // CA entering their firm's own PAN in lower case, or pasting one with a space,
 // was refused here and would have been accepted there.

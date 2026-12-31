@@ -30,7 +30,7 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from core.exceptions import ValidationError
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from domain.practice import compliance_overdue as co
 from domain.practice.executive_dashboard import compliance_coverage
 from repositories.compliance_records_repository import compliance_records_repo

@@ -20,7 +20,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from domain.inventory.capital_goods import CAPITAL_GOOD, is_capital_good
-from domain.inventory_service import apply_purchase_to_inventory
+from services.inventory_service import apply_purchase_to_inventory
 from models.service_catalogue import ServiceCatalogueIn
 from routers.fixed_assets import _refuse_a_bill_that_went_into_stock
 from tests.e2e_harness import FakeDB

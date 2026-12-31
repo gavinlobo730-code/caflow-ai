@@ -232,7 +232,7 @@ INCLUDES_ON_PURPOSE: dict[str, str] = {
     "services/collections_service.py": "an opening invoice is still collectable",
     "services/receipt_service.py": "a receipt settles one, unchanged",
     "services/purchase_payment_service.py": "a payment settles one, unchanged",
-    "domain/currency/fx_revaluation_service.py":
+    "services/fx_revaluation_service.py":
         "a foreign-currency opening document is revalued like any other",
 }
 

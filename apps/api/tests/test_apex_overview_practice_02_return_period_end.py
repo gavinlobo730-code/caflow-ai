@@ -2,7 +2,7 @@
 apex-overview-practice-02: a RETURN cannot be marked Filed before its own
 period has ended.
 
-`domain/compliance_record_service.update_record` (and `mark_filed`, which
+`services/compliance_record_service.update_record` (and `mark_filed`, which
 fast-forwards through it, and both router entry points that call them) used
 to permit a transition to status "Filed" and stamp `filed_date=ist_today()`
 with no check that the obligation's own `period_end` had passed — so a CA
@@ -23,7 +23,7 @@ from fastapi import HTTPException
 
 from core.exceptions import ValidationError
 from core.ist_clock import ist_today
-from domain.compliance_record_service import compliance_record_service
+from services.compliance_record_service import compliance_record_service
 from repositories.compliance_records_repository import compliance_records_repo
 from tests import stores
 

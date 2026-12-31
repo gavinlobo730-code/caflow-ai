@@ -30,7 +30,7 @@ TWO FIXES, DELIBERATELY DIFFERENT IN KIND.
 
 THE LIST IS THE PLACE-OF-SUPPLY ONE AND NOT THE GSTIN ONE. It holds 96
 (outside India), which is what GSTN requires on an export — the GSTIN list
-would refuse exactly the party this field exists to describe. `core/validators`
+would refuse exactly the party this field exists to describe. `domain/validators`
 now names all three lists and what each is for, because the audit that found
 this also claimed the third one was dead, and it is not: `derive_state_code`
 and `validate_state_code` read it for the FIRM's own registration state.
@@ -219,7 +219,7 @@ def test_core_validators_state_list_HAS_READERS():
     question, with 99 in it and the place-of-supply list's 96 as well. Deleting
     it would have broken `routers/practice` and `internal_client_service`.
     """
-    from core import validators as cv
+    from domain import validators as cv
     src = inspect.getsource(cv)
     assert src.count("_VALID_STATE_CODES") >= 4, "declared, plus its readers"
     assert cv.derive_state_code("27", None, None) == "27"
@@ -234,7 +234,7 @@ def test_the_three_lists_are_named_where_a_fourth_would_be_added():
     supply — and they differ by exactly 96 and 99. A reader who finds one of
     them and not the others is the reader who collapses them.
     """
-    src = (API / "core/validators.py").read_text()
+    src = (API / "domain/validators.py").read_text()
     for name in ("domain/gst/gstin.VALID_STATE_CODES",
                  "domain/gst/validator.VALID_STATE_CODES",
                  "indianStates.ts"):

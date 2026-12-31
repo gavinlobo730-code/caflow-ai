@@ -6,7 +6,7 @@
  * AS 11 paragraph 11 retranslates a monetary item held in a foreign currency
  * at the CLOSING rate on each balance sheet date; paragraph 13 takes the
  * difference to the profit and loss account. The engine
- * (`domain/currency/fx_revaluation_service.py`) has done this correctly since
+ * (`services/fx_revaluation_service.py`) has done this correctly since
  * Multi-Currency Phase 4 and had no caller at all, so `fx_revaluations` was
  * never written and the Unrealized report above was a structural nil.
  *

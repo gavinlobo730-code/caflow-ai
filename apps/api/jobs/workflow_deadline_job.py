@@ -71,7 +71,7 @@ def _open_obligations(firm_id: str, start: date, end: date) -> list[dict]:
 
 def run_compliance_deadline_triggers_for_firm(firm_id: str, *, today: Optional[date] = None) -> dict:
     """Fire the deadline trigger for each open obligation in the window. Answers what it read and what it started."""
-    from domain.workflow_engine_v2 import workflow_engine as engine
+    from services.workflow_engine_v2 import workflow_engine as engine
     from repositories.workflow_repository import workflow_repo
     templates = [t for t in workflow_repo.list_templates(firm_id=firm_id, trigger_type="compliance_deadline", is_active=True,
                                                           limit=200)

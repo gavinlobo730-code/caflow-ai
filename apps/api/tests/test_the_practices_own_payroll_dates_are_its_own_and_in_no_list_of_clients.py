@@ -30,6 +30,7 @@ import pytest
 import services.compliance_obligation_service as cos
 import services.internal_client_service as ics
 from repositories.compliance_records_repository import compliance_records_repo
+from repositories import internal_client_repository
 from tests import stores
 
 API = pathlib.Path(__file__).resolve().parents[1]
@@ -43,7 +44,8 @@ FY = "2026-27"
 def practice(monkeypatch):
     """A firm whose practice is PRACTICE and has staff on its own payroll, with the compliance store put back afterwards."""
     kept = list(stores.COMPLIANCE_RECORDS_ROWS)
-    monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: PRACTICE if firm_id == FIRM else None)
+    for asks in (ics, internal_client_repository):
+        monkeypatch.setattr(asks, "get_internal_client_id", lambda firm_id: PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(cos, "_the_practice_with_staff_on_its_payroll", lambda firm_id: PRACTICE if firm_id == FIRM else None)
     monkeypatch.setattr(cos, "_audit_timeline_generate", lambda *a, **k: None)
     yield

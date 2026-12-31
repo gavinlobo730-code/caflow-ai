@@ -19,6 +19,7 @@ row directly and monkeypatching _calculate_scores_db for full determinism.
 """
 import routers.health as health
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 
 FIRM = "FIRM-A"
@@ -50,7 +51,7 @@ def test_first_calculate_has_no_prior_score_to_diff_against(monkeypatch):
     db = FakeDB()
     _wire(monkeypatch, db)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "client_name": "Acme", "is_internal": False})
-    monkeypatch.setattr(health, "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(85))
+    seams.put(monkeypatch, [health], "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(85))
 
     resp = health.calculate_score("CLI", CALLER)
     saved = resp["data"]
@@ -64,7 +65,7 @@ def test_second_calculate_computes_a_real_signed_delta(monkeypatch):
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "client_name": "Acme", "is_internal": False})
     db.seed("health_scores", {"client_id": "CLI", "firm_id": FIRM, "overall_score": 70})
 
-    monkeypatch.setattr(health, "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(85))
+    seams.put(monkeypatch, [health], "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(85))
     resp = health.calculate_score("CLI", CALLER)
     assert resp["data"]["trend"] == "+15"               # 85 - 70
 
@@ -75,7 +76,7 @@ def test_declining_score_gets_a_negative_trend(monkeypatch):
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "client_name": "Acme", "is_internal": False})
     db.seed("health_scores", {"client_id": "CLI", "firm_id": FIRM, "overall_score": 85})
 
-    monkeypatch.setattr(health, "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(70))
+    seams.put(monkeypatch, [health], "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(70))
     resp = health.calculate_score("CLI", CALLER)
     assert resp["data"]["trend"] == "-15"
 
@@ -86,7 +87,7 @@ def test_unchanged_score_gets_a_zero_trend_not_dropped(monkeypatch):
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "client_name": "Acme", "is_internal": False})
     db.seed("health_scores", {"client_id": "CLI", "firm_id": FIRM, "overall_score": 85})
 
-    monkeypatch.setattr(health, "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(85))
+    seams.put(monkeypatch, [health], "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(85))
     resp = health.calculate_score("CLI", CALLER)
     assert resp["data"]["trend"] == "+0"
 
@@ -98,7 +99,7 @@ def test_calculate_write_path_is_a_single_upsert_no_silent_fallback(monkeypatch)
     db = FakeDB()
     _wire(monkeypatch, db)
     db.seed("clients", {"id": "CLI", "firm_id": FIRM, "client_name": "Acme", "is_internal": False})
-    monkeypatch.setattr(health, "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(90))
+    seams.put(monkeypatch, [health], "_calculate_scores_db", lambda db, cid, fid: _fixed_scores(90))
 
     health.calculate_score("CLI", CALLER)
     rows = db.rows("health_scores")

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 import services.catalogue_usage as cu
 import services.tally_stock_service as tss
 from tests.e2e_harness import trial_balance

@@ -1,7 +1,7 @@
 """
 Inventory — stock register, per-item movement ledger, and manual stock
 adjustment for kind='good' Product/Service catalogue items (migration 188;
-costing engine in domain/inventory_service.py). Most stock movements are
+costing engine in services/inventory_service.py). Most stock movements are
 written as a side effect of issuing a sales invoice, receiving a purchase
 bill, issuing a credit/debit note (services/sales_invoices,
 services/purchase_bills, routers/credit_notes.py, routers/debit_notes.py),
@@ -36,7 +36,7 @@ router = APIRouter(prefix="/api/inventory", tags=["inventory"])
 
 def _last_ledger_rows(db, firm_id: str, client_id: str, item_ids: set[str]) -> dict[str, dict]:
     """Each item's current (most-recently-recorded) ledger row: the running_qty_units / running_avg_cost_paise / running_value_paise
-    every new movement chains from (domain/inventory_service.py::_last_ledger_row), for the whole register in ONE question (POST-A-435).
+    every new movement chains from (services/inventory_service.py::_last_ledger_row), for the whole register in ONE question (POST-A-435).
 
     WHAT IT REPLACED. A scan of the client's movements newest first, with an IN list that shrank as items were found (INV-07), capped
     at eight pages of a thousand. Each page found the items among its rows, so it ran out only when page after page was filled by one
@@ -259,7 +259,7 @@ def get_item_stock_ledger(
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
-        from domain.inventory_service import get_stock_ledger
+        from services.inventory_service import get_stock_ledger
         from domain.reporting import stock_position
         from services import stock_position_service
         db = get_supabase()
@@ -353,7 +353,7 @@ def adjust_stock(
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
-        from domain.inventory_service import apply_stock_adjustment
+        from services.inventory_service import apply_stock_adjustment
         db = get_supabase()
 
         item_resp = (
@@ -570,7 +570,7 @@ def writedown_stock_to_nrv(
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
-        from domain.inventory_service import apply_nrv_writedown
+        from services.inventory_service import apply_nrv_writedown
         db = get_supabase()
 
         item_resp = (
@@ -619,7 +619,7 @@ def preview_writedown_stock_to_nrv(
     """What the write-down above would do for this NRV right now, asked without doing it (POST-A-134).
 
     The write-down modal showed a figure it worked out itself in the browser, from the rounded average cost, which is
-    not the number that posts. The answer here is `domain.inventory_service.preview_nrv_writedown`, which runs the very
+    not the number that posts. The answer here is `services.inventory_service.preview_nrv_writedown`, which runs the very
     function the posting runs, on the same ledger row: the carrying value, the value after, and the amount written
     down (0 when NRV x quantity is not below the carrying value). Reads only: no movement, no journal, no audit entry.
     """
@@ -628,7 +628,7 @@ def preview_writedown_stock_to_nrv(
 
         firm_id = current_user.get("firm_id")
         from core.supabase_client import get_supabase
-        from domain.inventory_service import preview_nrv_writedown
+        from services.inventory_service import preview_nrv_writedown
         db = get_supabase()
 
         item_resp = (
@@ -658,7 +658,7 @@ def preview_writedown_stock_to_nrv(
 # NOTHING HERE POSTS DIRECTLY, AND NOTHING HERE ESTIMATES AN NRV.
 # `services/nrv_review_service.post` calls `apply_nrv_writedown` once per line,
 # the function `writedown_stock_to_nrv` above calls; the rule is
-# `domain/inventory/nrv_review.py`. CA REVIEW REQUIRED — every NRV is the CA's.
+# `services/nrv_review.py`. CA REVIEW REQUIRED — every NRV is the CA's.
 
 @router.post("/nrv-review/preview")
 def preview_nrv_review(
@@ -735,7 +735,7 @@ def post_nrv_review(
 # quantities back, see the variance list, post one batch under one reference.
 #
 # NOTHING HERE POSTS DIRECTLY. `services/stock_count_service.post_session`
-# calls `domain/inventory_service.apply_stock_adjustment` once per varying
+# calls `services/inventory_service.apply_stock_adjustment` once per varying
 # line — the same function the single-item path above calls. One write path.
 # CA REVIEW REQUIRED — the variance list is confirmed before it posts.
 

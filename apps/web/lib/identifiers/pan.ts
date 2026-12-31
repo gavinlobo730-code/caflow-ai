@@ -4,7 +4,7 @@
  *
  * ── THE DEFECT ──────────────────────────────────────────────────────────────
  * Seven screens each carried `/^[A-Z]{5}[0-9]{4}[A-Z]$/` and tested it against
- * the RAW field value. `core/validators.validate_pan` — the server's authority,
+ * the RAW field value. `domain/validators.validate_pan` — the server's authority,
  * reached by the MCA, lifecycle and payroll doors — does
  *
  *     v = value.strip().upper()
@@ -38,7 +38,7 @@
  * same reason. Refusing blank is the caller's own `required` to impose.
  *
  * `apps/api/tests/test_one_identifier_rule_in_the_browser.py` pins this to
- * `core/validators.validate_pan` and holds the sweep.
+ * `domain/validators.validate_pan` and holds the sweep.
  */
 
 /** IT Act §139A: five letters, four digits, one letter. */
@@ -55,7 +55,7 @@ export const PAN_HOLDER_LETTERS = "ABCFGHJLPT";
  * so there is one idea of "what is wrong with this identifier".
  */
 export function panProblem(pan: string | null | undefined): string | null {
-  // THE SERVER'S OWN ORDER, EDGE INCLUDED. `core/validators.validate_pan`
+  // THE SERVER'S OWN ORDER, EDGE INCLUDED. `domain/validators.validate_pan`
   // opens `if not value: return None` and normalises AFTER — so an EMPTY
   // string is "not held" and a string of SPACES is a format error, which is a
   // small asymmetry in the authority rather than a considered rule. It is

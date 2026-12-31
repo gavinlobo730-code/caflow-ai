@@ -33,7 +33,7 @@ def test_what_the_engine_is_handed_names_the_obligation_and_nothing_that_changes
 def engine_world(monkeypatch):
     """The real engine over an in-memory repository: one deadline template that makes a task, and a ledger of runs keyed as the
     database keys them (firm, template, idempotency key)."""
-    from domain import workflow_engine_v2 as wf
+    from services import workflow_engine_v2 as wf
     runs: dict[tuple, dict] = {}
     tasks: list[dict] = []
     template = {"id": "tpl-1", "firm_id": "f-1", "name": "Prepare the return", "trigger_type": "compliance_deadline",
@@ -78,11 +78,11 @@ def test_a_deadline_template_starts_once_per_obligation_across_nights(engine_wor
     ]
     monkeypatch.setattr(job, "_open_obligations", lambda firm_id, start, end: [o for o in obligations
                                                                               if start.isoformat() <= o["due_date"] <= end.isoformat()])
-    monkeypatch.setattr("domain.workflow_engine_v2.ist_today", lambda: date(2026, 12, 16))
+    monkeypatch.setattr("services.workflow_engine_v2.ist_today", lambda: date(2026, 12, 16))
     first = job.run_compliance_deadline_triggers_for_firm("f-1", today=date(2026, 12, 16))
     assert (first["obligations"], first["started"], first["already_run"]) == (1, 1, 0)
     for night in (17, 18, 19):
-        monkeypatch.setattr("domain.workflow_engine_v2.ist_today", lambda n=night: date(2026, 12, n))
+        monkeypatch.setattr("services.workflow_engine_v2.ist_today", lambda n=night: date(2026, 12, n))
         out = job.run_compliance_deadline_triggers_for_firm("f-1", today=date(2026, 12, night))
         assert (out["started"], out["already_run"]) == (0, 1), night
     assert len(tasks) == 1 and len(runs) == 1
@@ -108,7 +108,7 @@ def test_the_sweep_runs_the_deadline_triggers_after_the_obligations_are_made():
 def test_an_upload_starts_its_workflows_keyed_on_the_document(monkeypatch):
     from services import workflow_events
     seen = []
-    import domain.workflow_engine_v2 as wf
+    import services.workflow_engine_v2 as wf
 
     class _Eng:
         def fire_trigger(self, firm_id, trigger_type, data, client_id=None):
@@ -122,7 +122,7 @@ def test_an_upload_starts_its_workflows_keyed_on_the_document(monkeypatch):
 
 def test_a_workflow_that_cannot_start_never_undoes_the_upload(monkeypatch):
     from services import workflow_events
-    import domain.workflow_engine_v2 as wf
+    import services.workflow_engine_v2 as wf
     reported = []
 
     class _Broken:

@@ -81,7 +81,7 @@ def test_both_journals_ask_the_one_function_and_name_no_accumulated_ledger_patte
 
 def test_no_production_module_but_the_ledger_table_writes_an_accumulated_ledger_pattern():
     offenders, seen = [], 0
-    for sub in ("services", "routers", "domain", "models", "repositories", "jobs", "core"):
+    for sub in ("services", "routers", "domain", "models", "repositories", "jobs", "core", "middleware"):
         for path in sorted((API / sub).rglob("*.py")):
             rel = path.relative_to(API).as_posix()
             seen += 1

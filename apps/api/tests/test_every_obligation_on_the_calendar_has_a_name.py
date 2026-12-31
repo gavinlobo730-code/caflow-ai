@@ -20,7 +20,7 @@ from domain.compliance_names import OBLIGATION_NAMES, name_of
 
 API = Path(__file__).resolve().parents[1]
 GENERATOR = API / "services" / "compliance_obligation_service.py"
-RULES = API / "domain" / "compliance_record_service.py"
+RULES = API / "services" / "compliance_record_service.py"
 NAMED_SETS = {"RETURN_OBLIGATION_TYPES", "REOPENABLE_OBLIGATION_TYPES", "NOT_REQUIRABLE_OBLIGATION_TYPES",
               "NO_TAX_DEDUCTED_OBLIGATION_TYPES"}
 

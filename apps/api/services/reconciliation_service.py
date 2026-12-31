@@ -91,7 +91,7 @@ def check_trial_balance(db, firm_id: str, client_id: str, entries) -> list[dict]
 def check_missing_cogs_journals(db, firm_id: str, client_id: str, entries) -> list[dict]:
     """Every posted sales invoice with inventory ('good') lines must have a
     matching Dr COGS / Cr Inventory journal (see
-    domain/inventory_service.py::apply_sale_to_inventory /
+    services/inventory_service.py::apply_sale_to_inventory /
     post_cogs_journal_entry, reference_no = f"{invoice_no}-COGS"). This is
     the exact bug class found by hand on 2026-07-25: the stock ledger
     correctly recorded 5 invoices' goods leaving, but their COGS journal
@@ -146,7 +146,7 @@ def check_missing_inventory_receipt_journals(db, firm_id: str, client_id: str, e
     Inventory / Cr [expense] capitalisation journal (reference_no =
     f"{purchase_bill_journal_ref(bill_id)}-INV", or the pre-fix
     f"{bill_no}-INV" for older bills — see
-    domain/inventory_service.py::apply_purchase_to_inventory /
+    services/inventory_service.py::apply_purchase_to_inventory /
     reverse_purchase_stock, which itself tries both patterns for the same
     reason)."""
     from services.phase2_journal_service import purchase_bill_journal_ref
@@ -200,7 +200,7 @@ def check_inventory_cache_drift(db, firm_id: str, client_id: str, entries) -> li
     Inventory tab displays) must match its item's own last
     inventory_stock_ledger row (the authoritative, append-only chain) —
     the exact ₹38.14L drift found and corrected by hand on 2026-07-25.
-    _insert_and_cache (domain/inventory_service.py) keeps these in lockstep
+    _insert_and_cache (services/inventory_service.py) keeps these in lockstep
     on every live write, so drift here means either the cache/ledger fell
     out of sync some other way (a data-load, a direct write bypassing the
     normal code path) or the ledger's own running-total chain itself

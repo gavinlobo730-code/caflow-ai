@@ -366,7 +366,7 @@ def test_the_gstr1_declares_the_note_in_rupees_on_every_row(w):
 
 
 def test_what_is_left_of_a_note_moves_with_the_closing_rate_and_shows_in_the_exchange_reports(w):
-    from domain.currency.fx_revaluation_service import fx_revaluation_service
+    from services.fx_revaluation_service import fx_revaluation_service
     from services.fx_reporting_service import fx_reporting_service
     document = w.invoice()
     w.receive(document, 1_000_00)

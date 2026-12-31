@@ -14,7 +14,7 @@ WHY IT SUMS THE DELTAS AND NEVER READS THE RUNNING COLUMNS
     running total, and only the delta can answer a question about a DATE.
 
     The running totals are chained in INSERTION order. `_last_ledger_row` in
-    domain/inventory_service.py orders by `created_at` and explains why at
+    services/inventory_service.py orders by `created_at` and explains why at
     length: a bill dated 1 July received on 15 July, after a 10 July sale was
     already recorded, must not fall out of the chain. That is correct for a
     perpetual system, and it means the stored running total on a row is the
@@ -84,7 +84,7 @@ def _as_qty(v) -> Decimal:
 
 
 def _round_paise(v: Decimal) -> int:
-    """Half-up, matching domain/inventory_service._round_paise and SQL's
+    """Half-up, matching services/inventory_service._round_paise and SQL's
     round(numeric), so the average cost is the same integer on both paths."""
     return int(v.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 

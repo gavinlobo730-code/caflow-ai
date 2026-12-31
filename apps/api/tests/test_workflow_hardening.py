@@ -11,7 +11,7 @@ import pytest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from domain.workflow_engine_v2 import WorkflowEngineV2
+from services.workflow_engine_v2 import WorkflowEngineV2
 from repositories.workflow_repository import WorkflowRepository
 from tests import stores
 
@@ -134,7 +134,7 @@ class TestCycleDetection:
 
     def test_max_steps_exceeded_fails_instance(self, engine, repo):
         """A chain longer than MAX_STEPS is halted with status=failed."""
-        from domain.workflow_engine_v2 import MAX_STEPS
+        from services.workflow_engine_v2 import MAX_STEPS
         template = _make_template(repo, "firm-mxs", "Max Steps Test")
 
         # Build chain of MAX_STEPS + 5 steps, all unique (no cycles)
@@ -352,7 +352,7 @@ class TestRetryResilience:
 class TestScheduler:
     def test_compute_next_run_returns_future_iso_string(self):
         """compute_next_run returns a UTC ISO 8601 string in the future."""
-        from jobs.scheduler import compute_next_run
+        from domain.workflow.next_run import compute_next_run
         next_run = compute_next_run("0 9 * * *", "Asia/Kolkata")
         assert next_run is not None
         assert "T" in next_run  # ISO format has T separator
@@ -361,7 +361,7 @@ class TestScheduler:
 
     def test_compute_next_run_invalid_cron_returns_fallback(self):
         """Invalid cron expression falls back to 1 day from now."""
-        from jobs.scheduler import compute_next_run
+        from domain.workflow.next_run import compute_next_run
         next_run = compute_next_run("not a valid cron", "Asia/Kolkata")
         assert next_run is not None
         assert "T" in next_run

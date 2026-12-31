@@ -39,7 +39,7 @@ def _repo():
 
 
 def _engine():
-    from domain.workflow_engine_v2 import workflow_engine
+    from services.workflow_engine_v2 import workflow_engine
     return workflow_engine
 
 

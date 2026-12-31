@@ -1,7 +1,7 @@
 """Per-address limits on the routes a stranger can reach (ops-30).
 
 WHAT WAS WRONG
-    The only limiters in the API were `middleware/rate_limit` (the AI routes, keyed on a signed-in firm
+    The only limiters in the API were `core/rate_limit` (the AI routes, keyed on a signed-in firm
     and user), a private window inside `routers/demo_request.py`, a failure counter in front of the
     scheduler trigger and an unsigned-request counter behind each signed webhook. Everything else that
     needs no login had NO limit at all: the three engagement-letter signing routes (a view, a signature

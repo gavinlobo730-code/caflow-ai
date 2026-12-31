@@ -198,6 +198,7 @@ def test_every_check_digit_the_algorithm_produces_validates():
 
 import pytest as _pytest
 from pydantic import ValidationError
+from tests import seams
 
 CLIENT = "11111111-1111-1111-1111-111111111111"
 FIRM = "22222222-2222-2222-2222-222222222222"
@@ -211,13 +212,13 @@ def _scoped(monkeypatch):
     not the client-assignment check that runs before it."""
     from routers import customers as c
     from routers import vendors as v
-    monkeypatch.setattr(c, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, [c], "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(v, "assert_client_access", lambda *a, **k: None)
 
 
 def test_a_customer_with_a_transposed_gstin_is_refused(_scoped):
     """REFUSED AT THE MODEL SINCE GST-29's SECOND HALF, one layer earlier than
-    this used to assert. `core.validators.validate_gstin` now delegates to
+    this used to assert. `domain.validators.validate_gstin` now delegates to
     `domain/gst/gstin.problem_with` — the same one implementation the router's
     own guard uses — so `CustomerIn` will not construct with a transposed
     GSTIN at all, and FastAPI turns that into the same 422.

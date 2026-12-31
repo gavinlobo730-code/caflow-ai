@@ -49,7 +49,7 @@ def _current_period_label(db, firm_id: str, client_id: str, fy: str) -> Optional
     """
     if fy != ist_fy_label():
         return None
-    from services.ledger_span_service import ledger_span
+    from domain.reporting.ledger_span import ledger_span
     start, end = fy_bounds(fy)
     span = ledger_span(db, firm_id, [client_id])
     last = span.get("last_entry_date")

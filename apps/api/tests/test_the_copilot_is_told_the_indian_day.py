@@ -46,7 +46,7 @@ import pytest
 API = Path(__file__).resolve().parents[1]
 IST = ZoneInfo("Asia/Kolkata")
 
-_FILES = ("domain/ai_copilot_service.py", "repositories/ai_copilot_repository.py")
+_FILES = ("services/ai_copilot_service.py", "repositories/ai_copilot_repository.py")
 
 
 def _code(rel: str) -> str:
@@ -77,7 +77,7 @@ def test_no_naive_utc_clock_read_survives(rel: str):
 def test_every_date_the_model_is_told_is_the_indian_one():
     """The date-of-today strings, matched on their SHAPE rather than on the
     five sentences that happened to carry them on 24 September."""
-    body = _code("domain/ai_copilot_service.py")
+    body = _code("services/ai_copilot_service.py")
     told = re.findall(r"\{([^{}]*?)\.strftime\('%d %B %Y'\)\}", body)
     assert told, (
         "the probe finds no date-of-today string in the copilot's prompts — "
@@ -92,7 +92,7 @@ def test_every_date_the_model_is_told_is_the_indian_one():
 def test_an_instant_and_a_date_are_asked_of_different_clocks():
     """Both are present, and neither answers the other's question. A module
     that used one clock for both is exactly what this separates."""
-    body = _code("domain/ai_copilot_service.py")
+    body = _code("services/ai_copilot_service.py")
     assert "datetime.now(timezone.utc)" in body, "no aware UTC instant remains"
     assert "ist_now()" in body, "no Indian date remains"
 
@@ -101,7 +101,7 @@ def test_the_cached_summary_and_its_reader_write_an_instant_the_same_way():
     """`expires_at` is written by the service and compared by the repository —
     as a STRING in the mock branch. Two shapes for one instant is what makes a
     string comparison lie, so both must be aware UTC."""
-    svc = _code("domain/ai_copilot_service.py")
+    svc = _code("services/ai_copilot_service.py")
     repo = _code("repositories/ai_copilot_repository.py")
     assert re.search(r"expires_at\"?\s*:\s*\(now \+ ttl", svc), (
         "expires_at is no longer built from `now` — check the reader still "

@@ -25,7 +25,7 @@ from services.audit_service import log_event
 # unassigned caller reaching it was a real exfiltration path, not just a
 # metadata leak. Delegates to year_end.py's own _assert_engagement_scope
 # rather than a sixth copy of the same check.
-from routers.year_end import _assert_engagement_scope
+from services.year_end_scope import _assert_engagement_scope
 from core.ist_clock import ist_now
 from core.storage_door import StoragePathRefused, storage_folder
 from services import ind_as_service, personal_data_access, trade_payables_split_service

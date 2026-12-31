@@ -47,7 +47,7 @@ API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 
 # Directories whose .table()/.rpc() calls define the contract.
-CODE_DIRS = ["routers", "services", "repositories", "domain", "jobs", "core"]
+CODE_DIRS = ["routers", "services", "repositories", "domain", "jobs", "core", "middleware"]
 
 # ── Known gaps (documented drift backlog) ────────────────────────────────────
 # Tables/RPCs the code references that NO migration creates. R2.2 (migration

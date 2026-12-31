@@ -32,6 +32,7 @@ from models.clearable import clearable_fields
 from models.firm_hsn_library import FirmHsnLibraryUpdateIn
 from tests.e2e_harness import FakeDB
 from tests import stores
+from tests import seams
 
 FIRM = "firm-clear-5"
 PARTNER = {"id": "u-p", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a-p", "email": "p@firm.test"}
@@ -110,7 +111,7 @@ def lead(monkeypatch):
                                                     "email": "asha@rao.test", "phone": "9800000000", "source": "referral", "stage": "new",
                                                     "estimated_value_paise": 500000, "notes": "{}"}])
     monkeypatch.setattr(lifecycle.timeline_service, "log", lambda *a, **k: None)
-    monkeypatch.setattr(lifecycle, "log_event", lambda *a, **k: None)
+    seams.put(monkeypatch, [lifecycle], "log_event", lambda *a, **k: None)
     return stores.LEADS[0]
 
 

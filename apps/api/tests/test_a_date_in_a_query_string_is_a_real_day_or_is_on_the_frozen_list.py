@@ -7,7 +7,7 @@ THE RULE, NOT A SPELLING OF IT
     every schedule due). A parameter is a query parameter when it is not named in the route's path and its default is not a `Body`, `Form`, `File`, `Header`, `Cookie`, `Depends`, `Security`
     or `Path`: so `as_of: Optional[str] = None` is one, with or without `Query(...)`.
 
-    It is JUDGED when the handler passes it to `query_day` (`core/query_day`, the one rule), `a_real_date` or `real_day_problem` (`core/validators`), directly, by `value=`, through a
+    It is JUDGED when the handler passes it to `query_day` (`core/query_day`, the one rule), `a_real_date` or `real_day_problem` (`domain/validators`), directly, by `value=`, through a
     module-level helper that does so, or as one element of a literal tuple the handler loops over and judges each of. A `pattern=` ALONE IS NOT JUDGING: a four-two-two pattern admits
     `2026-02-30` (the docstring of `real_day_problem` says so), and `GET /api/late-interest/preview` carried one and answered 500 for it. A bare helper named `_as_of` is not judging either;
     what the helper does is what counts. The call is looked for anywhere in the handler's body (its ORDER is not read: that a template's access is asked first is held by the door tests).

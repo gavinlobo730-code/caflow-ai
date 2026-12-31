@@ -219,7 +219,7 @@ def test_the_scan_sees_the_application():
     # A floor, so a path change that empties the scan fails here rather than
     # making both rules below pass on nothing.
     assert len(_FILES) > 500, len(_FILES)
-    assert {"core", "domain", "routers", "services"} <= set(_FIRST_PARTY)
+    assert {"core", "middleware", "domain", "routers", "services"} <= set(_FIRST_PARTY)
 
 
 def test_every_global_a_function_reads_is_defined():

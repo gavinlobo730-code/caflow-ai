@@ -643,7 +643,7 @@ class _CopilotRepo:
 
 def _copilot(monkeypatch):
     """The copilot service wired to the firm's records above; `groq_text.chat` is already recording."""
-    import domain.ai_copilot_service as mod
+    import services.ai_copilot_service as mod
 
     monkeypatch.setattr(mod, "_GROQ_API_KEY", "k")
     monkeypatch.setattr(mod, "_get_client_repo", lambda: _Clients())
@@ -675,9 +675,9 @@ FIGURE_FEATURES = {
     "statement_analysis": ("domain/financial_analysis_service.py", _statement_analysis, "Revenue: Rs 12,00,000.00"),
     "assistant_client_brief": ("routers/assistant.py", _assistant, "Outstanding from customers): Rs 1,18,000"),
     "digest": ("services/digest_service.py", _digest, "4 filings overdue across 2 clients"),
-    "executive_dashboard": ("domain/ai_copilot_service.py", _executive_dashboard, "Clients in view: 2"),
-    "copilot_global": ("domain/ai_copilot_service.py", _copilot_chat("global", None), "TOTAL CLIENTS: 2"),
-    "copilot_client": ("domain/ai_copilot_service.py", _copilot_chat("client", "c1"), "HEALTH SCORE: 30"),
+    "executive_dashboard": ("services/ai_copilot_service.py", _executive_dashboard, "Clients in view: 2"),
+    "copilot_global": ("services/ai_copilot_service.py", _copilot_chat("global", None), "TOTAL CLIENTS: 2"),
+    "copilot_client": ("services/ai_copilot_service.py", _copilot_chat("client", "c1"), "HEALTH SCORE: 30"),
 }
 
 
@@ -914,7 +914,7 @@ def test_a_picture_of_a_document_goes_to_gemini_with_nothing_removed():
         imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
         imported |= {f"{n.module}.{a.name}" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names}
         assert not [i for i in imported if "redaction" in i], f"{rel} runs a redactor: 'sent as it is' is stale"
-    for rel in ("routers/document_intelligence_v1.py", "routers/document_intelligence_v2.py"):
+    for rel in ("services/invoice_reading.py", "services/notice_reading.py"):
         assert "redact=False" in (API / rel).read_text(encoding="utf-8"), f"{rel} no longer sends the document as it is"
 
 

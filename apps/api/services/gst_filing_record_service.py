@@ -208,7 +208,7 @@ def checked_filed_date(
         filed on the portal on the 11th and recorded here on the 14th was
         stamped the 14th: a date the software made up, because nobody typed
         one, presented as a fact about the portal. The compliance door
-        (`domain/compliance_record_service._filed_date_for`, gst-27) has
+        (`services/compliance_record_service._filed_date_for`, gst-27) has
         required it since; this is the same rule for the workspace doors.
 
     The date is required, a real YYYY-MM-DD, not in the future (IST) — all
@@ -225,7 +225,7 @@ def checked_filed_date(
     Asked BEFORE any write by every caller: a refusal after the return's status
     has moved leaves it Filed and unlocked, which is the defect this exists to
     stop."""
-    from domain.compliance_record_service import clean_filed_date  # lazy: see its imports
+    from services.compliance_record_service import clean_filed_date  # lazy: see its imports
     if not str(filed_date or "").strip():
         raise FiledDateRefused(
             f"Say the date this {filing_type} was filed on the portal. Recording it "

@@ -3,7 +3,7 @@
 It moved because five domain modules (the data-protection retention rule, the GST correction window, the credit-note window, the
 GSTR-3B computer and the income-tax regime election) needed a due date and had to reach UP into `services` for it, against the
 layers contract (`tests/test_the_layers_import_downward_only.py`). The engine is date arithmetic that reads nothing but
-`models.compliance` and `core.ist_clock`, so it belongs below the services.
+`domain.compliance_words` and `core.ist_clock`, so it belongs below the services.
 
 About forty modules and two dozen test files import it by this name, and one test patches a function on it. A copy, or a shim that
 re-exported the names, would be a SECOND module: a patch on this name would not reach the code that runs, and a function defined in

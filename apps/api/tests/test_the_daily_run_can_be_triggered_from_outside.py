@@ -41,6 +41,7 @@ from fastapi.testclient import TestClient
 
 import routers.scheduler_trigger as trig
 from routers.scheduler_trigger import router
+from services import scheduler_token
 
 API = Path(__file__).resolve().parents[1]
 REPO = API.parents[1]
@@ -98,9 +99,9 @@ def test_a_configured_token_that_is_too_short_is_refused_as_misconfiguration(cli
     r = _post(client, short)
     assert r.status_code == 503, "the correct token of a too-short secret must not be accepted"
     assert started == []
-    assert trig.token_configured() is False
+    assert scheduler_token.token_configured() is False
     monkeypatch.setenv("SCHEDULER_TRIGGER_TOKEN", "x" * trig.MIN_TOKEN_LENGTH)
-    assert trig.token_configured() is True
+    assert scheduler_token.token_configured() is True
 
 
 # ── who is let in ────────────────────────────────────────────────────────────

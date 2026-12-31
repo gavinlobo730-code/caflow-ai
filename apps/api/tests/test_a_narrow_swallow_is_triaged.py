@@ -29,7 +29,7 @@ API_ROOT = Path(__file__).resolve().parents[1]
 CLEARED_FILES = (
     "routers/credit_notes.py", "routers/sales_invoices.py", "services/collections_service.py", "services/credit_terms.py",
     "services/intelligence_service.py", "services/payslip_pdf_service.py",
-    "services/tds_return_service.py", "domain/ai/statutory_brief.py", "domain/workflow_engine_v2.py",
+    "services/tds_return_service.py", "domain/ai/statutory_brief.py", "services/workflow_engine_v2.py",
     "repositories/invoice_repository.py",
 )
 
@@ -99,7 +99,7 @@ def test_a_notice_names_only_dates_the_calendar_has():
 
 
 def test_a_trigger_due_date_is_read_or_left_absent():
-    from domain.workflow_engine_v2 import _iso_day
+    from services.workflow_engine_v2 import _iso_day
     assert _iso_day("2026-04-10") == date(2026, 4, 10)
     for bad in ("2026-02-30", "10/04/2026", None, 20260410, "2026-4-1"):
         assert _iso_day(bad) is None, bad

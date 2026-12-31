@@ -34,6 +34,7 @@ from domain.ai import extraction_schemas as X
 from tests.test_a_notice_reading_stages_and_a_ca_approves import CLIENT, PARTNER, READING, FakeDB
 from tests._route_answer import from_response
 from tests import stores
+from tests import seams
 
 ITS_CLIENTS = {"firm-notice": ["client-notice"]}
 
@@ -115,12 +116,12 @@ def test_the_extraction_wording_is_unchanged():
 def env(monkeypatch):
     db = FakeDB()
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: stores.beside(db))
-    monkeypatch.setattr(v2, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v2], "_GROQ_KEY", "k")
     monkeypatch.setattr(v2.ist_clock, "ist_today", lambda: TODAY)
     audit, timeline = [], []
     monkeypatch.setattr(v2, "log_event", lambda *a, **k: audit.append((a, k)))
     monkeypatch.setattr(v2.timeline_service, "log_timeline_event", lambda **k: timeline.append(k))
-    monkeypatch.setattr(v2, "_run_notice_extraction", lambda text, **kw: (copy.deepcopy(READING), None, 200))
+    seams.put(monkeypatch, [v2], "_run_notice_extraction", lambda text, **kw: (copy.deepcopy(READING), None, 200))
     app = FastAPI()
     app.include_router(v2.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER

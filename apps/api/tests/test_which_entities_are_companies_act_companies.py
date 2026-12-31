@@ -112,10 +112,10 @@ def test_both_normalisations_fold_the_same_characters():
     src = MODULE.read_text(encoding="utf-8")
     assert r"replace(/[\s_]+/g, " in src, (
         "lib/entityObligations.key must fold underscores as well as whitespace, "
-        "the way services/compliance_obligation_service.normalise_entity_type "
+        "the way domain/entity_type.normalise_entity_type "
         "does"
     )
-    py = (API / "services" / "compliance_obligation_service.py").read_text(encoding="utf-8")
+    py = (API / "domain" / "entity_type.py").read_text(encoding="utf-8")
     assert r'sub(r"[\s_]+", " "' in py
 
 
@@ -139,7 +139,7 @@ def test_the_llp_limb_is_the_browsers_alone_and_says_so():
     alone."""
     assert _browser(["LLP", "llp", "Limited Liability Partnership"]) == ["llp-act"] * 3
     assert not is_companies_act_company("LLP")
-    py = (API / "services" / "compliance_obligation_service.py").read_text(encoding="utf-8")
+    py = (API / "domain" / "entity_type.py").read_text(encoding="utf-8")
     assert "_LLP_ACT" not in py and "llp act" not in py.lower().replace("llp act 2008", ""), (
         "compliance_obligation_service has grown an LLP classification. If the "
         "ITR due date now turns on it, this test and the fixture's note need "

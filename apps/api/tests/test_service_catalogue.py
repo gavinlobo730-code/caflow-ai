@@ -9,7 +9,7 @@ from services-only to goods+services: these tests assert that no AD-HOC
 field name (sku/barcode/warehouse) exists on a row. Migration 188 gave
 kind='good' rows real stock/valuation fields (opening_qty_units,
 opening_cost_paise, stock_qty_units, avg_cost_paise) — see the dedicated
-section below and domain/inventory_service.py for the costing engine itself.
+section below and services/inventory_service.py for the costing engine itself.
 
 HSN/SAC redesign (Decision C): `hsn_sac` must be a code already in the
 firm's own `firm_hsn_library` — `_seed_hsn` below seeds that library in mock
@@ -354,7 +354,7 @@ def test_unit_blank_string_becomes_none(client):
 def test_create_response_has_no_unrecognised_inventory_field_names(client):
     # Migration 188 added real stock/valuation tracking (stock_qty_units,
     # avg_cost_paise, opening_qty_units, opening_cost_paise — see
-    # domain/inventory_service.py), superseding this table's original
+    # services/inventory_service.py), superseding this table's original
     # "no inventory master" lock. This test now only guards against ad-hoc
     # field names (sku/barcode/warehouse) that were never part of that design
     # and still aren't — not against inventory concepts existing at all.

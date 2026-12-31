@@ -36,8 +36,8 @@ from domain.day_text import day_text
 from models.common import api_response
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client, effective_client_ids
-from core.validators import validate_cin, validate_din, validate_pan
-from domain.compliance_record_service import clean_filed_date
+from domain.validators import validate_cin, validate_din, validate_pan
+from domain.compliance.filed_day import clean_filed_date
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from services.compliance_engine import MCA_AGM_OFFSET_DAYS, OPC_FINANCIAL_STATEMENTS_DAYS
@@ -811,11 +811,11 @@ def _filed_before_the_year_it_declares_ended(filing: dict, filing_date: str) -> 
 
     The calendar refuses such a date when the filing closes the obligation (`mark_filed`), so a filing that kept the date and an
     obligation left open with the reason in the answer disagreed with each other; the date is judged BEFORE it is stored, by the same
-    rule as the ITR acknowledgement (`compliance_record_service.year_end_not_yet_reached_on`). A filing whose year is not a year is
+    rule as the ITR acknowledgement (`filed_day.year_end_not_yet_reached_on`). A filing whose year is not a year is
     not judged: nothing is known to compare."""
     if filing.get("form_type") not in _FILED_ONLY_AFTER_THE_YEAR_ENDS:
         return None
-    from domain.compliance_record_service import year_end_not_yet_reached_on
+    from domain.compliance.filed_day import year_end_not_yet_reached_on
     from services import mca_filing_closes_obligation as closes
     year = closes.filing_year(filing)
     year_end = year_end_not_yet_reached_on(year, filing_date)

@@ -55,7 +55,7 @@ def test_a_month_label_into_a_date_column_is_refused():
 
 
 def test_an_empty_string_into_a_date_column_is_refused():
-    """domain/compliance_record_service wrote "" for a missing period."""
+    """services/compliance_record_service wrote "" for a missing period."""
     with pytest.raises(AssertionError, match="DATE"):
         check("compliance_records", {"period_start": ""})
 

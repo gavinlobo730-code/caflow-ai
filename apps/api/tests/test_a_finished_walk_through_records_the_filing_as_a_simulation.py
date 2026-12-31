@@ -175,10 +175,9 @@ FILING = {"id": "fil-0001-abcd", "client_id": "C"}
 @pytest.fixture
 def filings(monkeypatch):
     """The ITR acknowledgement door, recorded instead of run."""
-    import routers.itr_workspace as iw
+    from services import itr_acknowledgement_service
     calls = []
-    monkeypatch.setattr(iw, "record_acknowledgement",
-                        lambda **kw: calls.append(("itr", kw)) or {"success": True, "data": {"status": "filed"}, "error": None})
+    monkeypatch.setattr(itr_acknowledgement_service, "record_an_acknowledgement", lambda **kw: calls.append(("itr", kw)) or {"status": "filed"})
     monkeypatch.setattr(fd, "assert_client_access", lambda user, cid: None)
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", "true")
     return calls

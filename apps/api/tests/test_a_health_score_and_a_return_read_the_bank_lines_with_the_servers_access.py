@@ -21,7 +21,7 @@ THE FAULT THIS ANSWERS
     not in this read.
 
 THE RULE, NOT THE TWO SPELLINGS
-    `test_every_read_of_the_bank_lines_in_the_health_router_goes_through_the_one_chooser` reads the router's own source
+    `test_every_read_of_the_bank_lines_in_the_health_score_goes_through_the_one_chooser` reads the router's own source
     and fails a fifth `.table("bank_transactions")` that does not go through `_bank_db`. The behavioural cases drive the
     real functions over a request client that holds NO rows (what row security leaves a blocked person) beside a service
     client that holds the line.
@@ -38,6 +38,8 @@ import routers.health as health
 import services.gst_return_service as grs
 from core.ist_clock import ist_today
 from tests.e2e_harness import FakeDB
+from tests import seams
+from services import client_health_scoring
 
 FIRM, CLIENT = "FIRM-A", "CLI"
 API = Path(__file__).resolve().parents[1]
@@ -58,21 +60,21 @@ def blocked_person_and_the_server(monkeypatch):
     """(what the blocked person's sign-in sees: nothing, what the server sees: a line 100 days old and unreconciled)."""
     request_db, service_db = FakeDB(), FakeDB()
     _old_unreconciled_line(service_db, 100)
-    monkeypatch.setattr(health, "_service_db", lambda: service_db)
+    seams.put(monkeypatch, [health], "_service_db", lambda: service_db)
     return request_db, service_db
 
 
 def test_a_line_the_callers_tier_hides_still_counts_toward_the_accounting_quality_dimension(blocked_person_and_the_server):
     request_db, _ = blocked_person_and_the_server
     # 100 - 50 for a line older than 90 days; before this change the request client's empty answer scored 100
-    assert health._dim_accounting_quality_db(request_db, CLIENT, FIRM) == 50
+    assert client_health_scoring._dim_accounting_quality_db(request_db, CLIENT, FIRM) == 50
 
 
 def test_a_line_the_callers_tier_hides_still_forces_the_six_month_override(monkeypatch):
     request_db, service_db = FakeDB(), FakeDB()
     _old_unreconciled_line(service_db, 200)
-    monkeypatch.setattr(health, "_service_db", lambda: service_db)
-    assert health._detect_hard_override_db(request_db, CLIENT, FIRM) == "bank_recon_6months"
+    seams.put(monkeypatch, [health], "_service_db", lambda: service_db)
+    assert client_health_scoring._detect_hard_override_db(request_db, CLIENT, FIRM) == "bank_recon_6months"
 
 
 def test_the_dimension_detail_names_the_factor_the_score_counted(blocked_person_and_the_server):
@@ -85,18 +87,18 @@ def test_the_dimension_detail_names_the_factor_the_score_counted(blocked_person_
 def test_a_client_with_no_old_line_still_scores_clean_and_the_chooser_falls_back_to_the_callers_client(monkeypatch):
     """The control: nothing to find is still nothing found, and with no service client configured (mock mode, the
     in-memory doubles) the read goes to the client it was handed, as it did before."""
-    monkeypatch.setattr(health, "_service_db", lambda: None)
+    seams.put(monkeypatch, [health], "_service_db", lambda: None)
     empty = FakeDB()
-    assert health._dim_accounting_quality_db(empty, CLIENT, FIRM) == 100
-    assert health._detect_hard_override_db(empty, CLIENT, FIRM) is None
+    assert client_health_scoring._dim_accounting_quality_db(empty, CLIENT, FIRM) == 100
+    assert client_health_scoring._detect_hard_override_db(empty, CLIENT, FIRM) is None
     holds_it = FakeDB()
     _old_unreconciled_line(holds_it, 100)
-    assert health._dim_accounting_quality_db(holds_it, CLIENT, FIRM) == 50
-    assert health._bank_db(holds_it) is holds_it
+    assert client_health_scoring._dim_accounting_quality_db(holds_it, CLIENT, FIRM) == 50
+    assert client_health_scoring._bank_db(holds_it) is holds_it
 
 
-def test_every_read_of_the_bank_lines_in_the_health_router_goes_through_the_one_chooser():
-    tree = ast.parse((API / "routers" / "health.py").read_text())
+def test_every_read_of_the_bank_lines_in_the_health_score_goes_through_the_one_chooser():
+    tree = ast.parse((API / "services" / "client_health_scoring.py").read_text())
     reads, through_the_chooser = 0, 0
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "table"
@@ -109,9 +111,9 @@ def test_every_read_of_the_bank_lines_in_the_health_router_goes_through_the_one_
             through_the_chooser += 1
     # Two since POST-A-683: the three reads that judged the bank's reconciliation age became one helper (`_bank_gap_db`), beside
     # the "anything to score" read. The floor keeps the scan from passing because it found nothing.
-    assert reads >= 2, "the scan found almost no read of the bank lines in the health router: it is reading nothing"
+    assert reads >= 2, "the scan found almost no read of the bank lines in the health score: it is reading nothing"
     assert reads == through_the_chooser, (
-        f"{reads - through_the_chooser} read(s) of bank_transactions in routers/health.py do not go through _bank_db, "
+        f"{reads - through_the_chooser} read(s) of bank_transactions in services/client_health_scoring.py do not go through _bank_db, "
         "so a person whose Banking is blocked would read zero rows and the score would count them as a clean bank")
 
 

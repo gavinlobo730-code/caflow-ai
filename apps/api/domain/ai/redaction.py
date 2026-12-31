@@ -28,7 +28,7 @@ WHAT THIS IS
     miss the one typed into a question by a CA, and would have to be loaded (and
     kept fresh) on every request. A PAN is AAAAA9999A and a GSTIN is the two-digit
     state code, a PAN, an entity digit, `Z` and a check character — the same
-    shapes `core.validators` and `domain/gst/gstin` check elsewhere, written here
+    shapes `domain.validators` and `domain/gst/gstin` check elsewhere, written here
     without the check digit: a transposed GSTIN is exactly the one a CA is likely
     to paste, and it is still an identifier.
 

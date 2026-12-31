@@ -14,7 +14,7 @@ from fastapi import HTTPException
 from core.ist_clock import ist_today
 from domain.accounting import journal_source as JS
 from domain.banking import foreign_entry as F
-from domain.currency.fx_revaluation_service import fx_revaluation_service
+from services.fx_revaluation_service import fx_revaluation_service
 from services import foreign_bank_entry_service as svc
 from services.banking_service import assert_bank_account_is_inr
 from services.phase2_journal_service import phase2_journal_service as K

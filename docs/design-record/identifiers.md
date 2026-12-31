@@ -21,7 +21,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   file, so a malformed one suppresses §206AA's floor and §40(a)(ia) disallows
   30% of the expenditure for the under-deduction.
   **`domain/tally/party_identifiers.py` is the rule** and asks
-  `gstin.problem_with` and `core.validators.validate_pan` — one authority, no
+  `gstin.problem_with` and `domain.validators.validate_pan` — one authority, no
   second pattern (a test forbids a GSTIN-shaped literal in the importer).
   **THE PARTY IS IMPORTED AND THE IDENTIFIER IS NOT, and both halves of that
   are decisions.** Marking the item `failed` would drop a customer whose name,
@@ -145,12 +145,12 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `domain/gst/gstin.VALID_STATE_CODES` is for the first two characters of a
   GSTIN and is the other way round, because a GSTIN is a registration in a
   state and nobody is registered outside India;
-  `core/validators._VALID_STATE_CODES` is a REGISTRATION's state for the firm's
+  `domain/validators._VALID_STATE_CODES` is a REGISTRATION's state for the firm's
   own profile and an internal client, so it holds both. Collapsing any pair
   would either refuse every export or accept a GSTIN that cannot exist. **The
   third was reported as dead and is not** — `validate_state_code` and
   `derive_state_code` read it, and `routers/practice` and
-  `internal_client_service` read them — so `core/validators` now NAMES all
+  `internal_client_service` read them — so `domain/validators` now NAMES all
   three beside the one it declares, which is where a fourth would be added.
   `apps/web/lib/constants/indianStates.ts` is not a validator at all: it is the
   PICKER, and it deliberately omits the DEAD codes 25 and 28, because they may

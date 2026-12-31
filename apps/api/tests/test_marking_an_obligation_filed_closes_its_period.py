@@ -32,7 +32,7 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from core.ist_clock import ist_today
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from repositories.compliance_records_repository import compliance_records_repo
 from services import gst_filing_record_service as filings
 from services import period_lock_service
@@ -376,7 +376,7 @@ def test_only_update_record_moves_an_obligation_to_filed():
     root = pathlib.Path(__file__).resolve().parents[1]
     allowed = {
         # (file, enclosing function) → what it writes
-        ("domain/compliance_record_service.py", "update_record"): "the one Filed path",
+        ("services/compliance_record_service.py", "update_record"): "the one Filed path",
         ("services/compliance_obligation_service.py", "assign"): "assignee columns only",
         ("services/compliance_obligation_service.py", "escalate"): "escalation tier columns only",
         ("services/compliance_obligation_service.py", "generate_for_engagement"): "born 'Not Started'",

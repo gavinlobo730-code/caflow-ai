@@ -88,7 +88,7 @@ def test_the_request_cannot_say_it_is_staff():
 def test_the_two_doors_stay_two():
     """The employee principal is resolved from `payroll_employees` by the sign-in's id and is no staff role: the permission
     table has nothing for it, so `rbac()` refuses it everywhere, whoever else the same sign-in is."""
-    source = (API / "core" / "portal_auth.py").read_text(encoding="utf-8")
+    source = (API / "middleware" / "portal_auth.py").read_text(encoding="utf-8")
     door = source[source.index("def get_current_portal_employee"):]
     assert '.table("payroll_employees")' in door and '.eq("auth_user_id", auth_user_id)' in door
     assert '"role": "PortalEmployee"' in door

@@ -156,7 +156,7 @@ def test_an_xbrl_review_that_was_saved_is_reported_as_saved(xbrl, notes):
 
 @pytest.fixture
 def form26as(monkeypatch):
-    import domain.income_tax.form26as_service as fs
+    import services.form26as_service as fs
     import routers.form_26as as fr
     monkeypatch.setattr(fr, "can_access_client", lambda user, cid: True)
     monkeypatch.setattr(fr, "assert_client_access", lambda user, cid: None)

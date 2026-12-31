@@ -18,7 +18,7 @@ from fastapi.responses import Response
 
 from core.db_provider import privileged_for
 from core.ist_clock import ist_today
-from core.validators import validate_email
+from domain.validators import validate_email
 from domain.day_text import day_text
 from domain.sales import trade_document as trade
 from services import email_service, invoice_pdf_service

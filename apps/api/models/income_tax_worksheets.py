@@ -17,7 +17,7 @@ from typing import Annotated, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-from core.validators import validate_tan
+from domain.validators import validate_tan
 from domain.income_tax import foreign_assets as fa
 from domain.income_tax import foreign_tax_credit as ftc
 from domain.income_tax import house_property as hp

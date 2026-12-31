@@ -440,7 +440,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
     setSaveError(null);
     if (dates.first) { refusal.refuse(); return; }
     // Companies Act 2013 §153, through the one browser identifier module,
-    // which reproduces `core/validators.validate_din` — including that a BLANK
+    // which reproduces `domain/validators.validate_din` — including that a BLANK
     // DIN is an error where a blank PAN is not, since a director without one is
     // not a director. The raw-value test here also cited the IT Act, which does
     // not allot a DIN.
@@ -454,7 +454,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
       return;
     }
     // IT Act §139A, through the one browser rule, which normalises the way
-    // `core/validators.validate_pan` — the authority this very endpoint calls —
+    // `domain/validators.validate_pan` — the authority this very endpoint calls —
     // does. A director's PAN typed with a stray space was refused here and
     // would have been accepted there.
     const panIssue = panProblem(form.pan);

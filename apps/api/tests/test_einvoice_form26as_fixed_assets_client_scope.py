@@ -179,7 +179,7 @@ class _ParseReq:
 
 
 def _patch_upload(monkeypatch, upload):
-    import domain.income_tax.form26as_service as svc
+    import services.form26as_service as svc
     monkeypatch.setattr(
         svc, "get_upload",
         lambda firm_id, upload_id: upload if (upload and upload["firm_id"] == firm_id) else None,
@@ -194,7 +194,7 @@ def _upload(client_id, firm_id=FIRM):
 def test_parse_upload_allows_assigned_client(monkeypatch):
     _scope_to_mine(monkeypatch, f26)
     _patch_upload(monkeypatch, _upload(MINE))
-    import domain.income_tax.form26as_service as svc
+    import services.form26as_service as svc
     monkeypatch.setattr(svc, "read_26as_text", lambda _t: svc.Reading26AS(
         records=[{"tan": "X"}], skipped=[], data_lines_seen=1))
     monkeypatch.setattr(svc, "save_parsed_records", lambda **kw: {"id": "up1"})
@@ -207,7 +207,7 @@ def test_parse_upload_allows_assigned_client(monkeypatch):
 def test_parse_upload_denies_unassigned_client(monkeypatch):
     _scope_to_mine(monkeypatch, f26)
     _patch_upload(monkeypatch, _upload(THEIRS))
-    import domain.income_tax.form26as_service as svc
+    import services.form26as_service as svc
 
     def _boom(**_kw):
         raise AssertionError("parsed/saved despite a denied client scope")
@@ -397,7 +397,7 @@ def test_get_einvoice_record_filters_by_firm(monkeypatch):
 
 
 def test_get_upload_filters_by_firm(monkeypatch):
-    import domain.income_tax.form26as_service as svc
+    import services.form26as_service as svc
     stores.FORM_26AS_UPLOADS.hold({"up1": {"id": "up1", "firm_id": FIRM, "client_id": MINE}})
 
     assert svc.get_upload(FIRM, "up1")["id"] == "up1"

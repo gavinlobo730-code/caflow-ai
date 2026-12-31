@@ -130,9 +130,9 @@ def resolve_document_currency(
     else:
         svc = rate_service
         if svc is None:
-            from services.phase2_journal_service import phase2_journal_service
-            svc = phase2_journal_service.exchange_rate_service(db)
-        from domain.currency import RateNotFound
+            from domain.currency.exchange_rate_service import rates_a_posting_may_read
+            svc = rates_a_posting_may_read(db)
+        from domain.currency.exchange_rate_service import RateNotFound
         try:
             quote = svc.get_quote(req, BASE_CURRENCY, _date.fromisoformat(r_date), DEFAULT_RATE_TYPE)
         except RateNotFound as _cause:

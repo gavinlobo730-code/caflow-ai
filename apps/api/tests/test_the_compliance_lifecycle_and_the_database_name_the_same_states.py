@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 from core.migration_files import in_order
-from domain.compliance_record_service import VALID_TRANSITIONS
+from services.compliance_record_service import VALID_TRANSITIONS
 
 _MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 

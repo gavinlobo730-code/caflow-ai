@@ -25,6 +25,16 @@ REQUESTS = {"payroll": "models.payroll_requests", "sales_invoices": "models.sale
             "gst_workspace": "models.gst_workspace_requests", "gst": "models.gst_requests"}
 
 
+#: a module -> the one below it that took part of its work, because something else below asked for that part (POST-A-032)
+BESIDE = {"routers.health": "services.client_health_scoring", "routers.document_intelligence_v1": "services.invoice_reading",
+          "routers.document_intelligence_v2": "services.notice_reading", "routers.lifecycle": "services.lead_stage_service",
+          "routers.engagement_letters": "services.engagement_letter_records", "routers.itr_workspace": "services.itr_acknowledgement_service",
+          "routers.sales_debit_notes": "services.sales_debit_note_creation", "routers.scheduler_trigger": "services.scheduler_token",
+          "routers.year_end": "services.year_end_scope", "routers.customers": "services.customer_records", "routers.client_documents": "services.client_document_scope",
+          "middleware.platform_auth": "services.platform_admins",
+          "domain.reporting.fixed_asset_movement": "services.depreciation_in_the_books"}
+
+
 def modules(router: str) -> list:
     """The router's module, its request models, then every module of its package."""
     package = importlib.import_module(PACKAGES[router])
@@ -122,11 +132,13 @@ def of(function) -> str:
 
 
 def widened(given) -> list:
-    """The modules given, with each such router's package beside it."""
+    """The modules given (or their dotted names), with each such router's package, or the module that took part of its work, beside it."""
     out = []
-    for module in given:
+    for module in (importlib.import_module(m) if isinstance(m, str) else m for m in given):
         name = module.__name__.rpartition(".")[2] if module.__name__.startswith("routers.") else ""
         out.extend(modules(name) if name in PACKAGES else [module])
+        if module.__name__ in BESIDE:
+            out.append(importlib.import_module(BESIDE[module.__name__]))
     return out
 
 

@@ -34,6 +34,8 @@ from fastapi import HTTPException
 import jobs.health_scores_job as job
 import routers.health as hl
 from tests.e2e_harness import FakeDB
+from tests import seams
+from services import client_health_scoring
 
 FIRM, OTHER_FIRM = "f1", "f2"
 USER = {"id": "u1", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a1", "email": "p@t.in"}
@@ -64,9 +66,9 @@ def _row(table, cid, firm=FIRM, **extra):
 @pytest.fixture(autouse=True)
 def _real_engine_setup(monkeypatch):
     # the bank lines are read with the server's own access where there is one; in a test there is only the double
-    monkeypatch.setattr(hl, "_bank_db", lambda db: db)
-    monkeypatch.setattr(hl, "_expire_what_was_cached_from_the_scores", lambda *a, **k: None)
-    monkeypatch.setattr(hl, "_overrides_db", lambda db, client_id, firm_id: [])
+    seams.put(monkeypatch, [hl], "_bank_db", lambda db: db)
+    seams.put(monkeypatch, [hl], "_expire_what_was_cached_from_the_scores", lambda *a, **k: None)
+    seams.put(monkeypatch, [hl], "_overrides_db", lambda db, client_id, firm_id: [])
 
 
 # ── the probe ────────────────────────────────────────────────────────────────
@@ -75,7 +77,7 @@ def _real_engine_setup(monkeypatch):
 def test_each_source_alone_is_something_on_record(table):
     db = FakeDB()
     db.seed(table, _row(table, "c1"))
-    assert hl._has_anything_to_score_db(db, "c1", FIRM) is True
+    assert client_health_scoring._has_anything_to_score_db(db, "c1", FIRM) is True
 
 
 def test_a_client_with_no_row_in_any_source_has_nothing_on_record_and_other_clients_rows_do_not_count():
@@ -83,12 +85,12 @@ def test_a_client_with_no_row_in_any_source_has_nothing_on_record_and_other_clie
     for table in SOURCES:
         db.seed(table, _row(table, "c-other"))                      # another client of the firm
         db.seed(table, _row(table, "c1", firm=OTHER_FIRM))          # the same id in another firm
-    assert hl._has_anything_to_score_db(db, "c1", FIRM) is False
+    assert client_health_scoring._has_anything_to_score_db(db, "c1", FIRM) is False
 
 
 def test_a_probe_that_cannot_be_read_is_a_lost_read_and_not_nothing_there(monkeypatch):
     reported = []
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, **kw: reported.append((kw.get("operation"), kw.get("source"))))
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, **kw: reported.append((kw.get("operation"), kw.get("source"))))
 
     class Unreadable(FakeDB):
         def table(self, name):
@@ -97,11 +99,11 @@ def test_a_probe_that_cannot_be_read_is_a_lost_read_and_not_nothing_there(monkey
             return super().table(name)
 
     lost: list = []
-    token = hl._lost_reads.set(lost)
+    token = client_health_scoring._lost_reads.set(lost)
     try:
-        assert hl._has_anything_to_score_db(Unreadable(), "c1", FIRM) is True       # "we could not look" is not "nothing to look at"
+        assert client_health_scoring._has_anything_to_score_db(Unreadable(), "c1", FIRM) is True       # "we could not look" is not "nothing to look at"
     finally:
-        hl._lost_reads.reset(token)
+        client_health_scoring._lost_reads.reset(token)
     assert lost == ["health.evidence"] and reported == [("health.evidence", "compliance_records")]
 
 
@@ -110,14 +112,14 @@ def test_a_probe_that_cannot_be_read_is_a_lost_read_and_not_nothing_there(monkey
 def test_the_real_engine_refuses_a_client_with_nothing_on_record_and_scores_one_with_a_single_filed_return():
     db = FakeDB()
     with pytest.raises(hl._NothingToScore):
-        hl._calculate_scores_db(db, "c1", FIRM)
+        client_health_scoring._calculate_scores_db(db, "c1", FIRM)
     db.seed("compliance_records", _row("compliance_records", "c1"))
-    scores = hl._calculate_scores_db(db, "c1", FIRM)
+    scores = client_health_scoring._calculate_scores_db(db, "c1", FIRM)
     assert scores["overall_score"] >= 95 and scores["health_grade"] in ("Healthy", "Good"), scores
 
 
 def test_a_calculation_that_lost_a_read_is_still_refused_as_incomplete_and_not_as_nothing_to_score(monkeypatch):
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, **kw: None)
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, **kw: None)
 
     class Unreadable(FakeDB):
         def table(self, name):
@@ -136,7 +138,7 @@ def test_a_client_whose_only_record_is_a_gstr3b_overdue_by_two_months_is_critica
     year ago is the finding the detector exists for, and "not yet scored" would hide it."""
     db = FakeDB()
     db.seed("gstr3b_returns", {"firm_id": FIRM, "client_id": "c1", "period": "012025", "status": "draft"})
-    scores = hl._calculate_scores_db(db, "c1", FIRM)
+    scores = client_health_scoring._calculate_scores_db(db, "c1", FIRM)
     assert scores["hard_override"] == "gstr3b_overdue_2months" and scores["health_grade"] == "Critical", scores
     assert scores["overall_score"] <= 34
 
@@ -144,7 +146,7 @@ def test_a_client_whose_only_record_is_a_gstr3b_overdue_by_two_months_is_critica
 def test_a_withdrawn_override_is_not_evidence():
     db = FakeDB()
     db.seed("health_overrides", {"firm_id": FIRM, "client_id": "c1", "is_active": False, "dimension": "compliance_health", "override_score": 60})
-    assert hl._has_anything_to_score_db(db, "c1", FIRM) is False
+    assert client_health_scoring._has_anything_to_score_db(db, "c1", FIRM) is False
 
 
 # ── the loop ─────────────────────────────────────────────────────────────────
@@ -192,7 +194,7 @@ def test_a_score_made_of_nothing_is_not_removed_from_another_firm_with_the_same_
 
 
 def test_a_removal_that_fails_is_a_failure_and_not_an_unscored_client(monkeypatch):
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, **kw: None)
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, **kw: None)
 
     class CannotDelete(FakeDB):
         def table(self, name):
@@ -211,7 +213,7 @@ def test_a_removal_that_fails_is_a_failure_and_not_an_unscored_client(monkeypatc
 
 
 def test_a_client_whose_evidence_probe_was_lost_is_a_failure_and_not_an_unscored_client(monkeypatch):
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, **kw: None)
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, **kw: None)
 
     class Unreadable(FakeDB):
         def table(self, name):
@@ -242,8 +244,8 @@ def test_a_firm_whose_clients_all_have_nothing_on_record_is_not_a_failed_run(mon
 def test_a_run_in_which_clients_failed_and_none_was_scored_still_raises(monkeypatch):
     db = _scored_world(with_evidence=["c1"], without=["c2"])
     _job_world(monkeypatch, db)
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, **kw: None)
-    monkeypatch.setattr(hl, "_calculate_scores_db", lambda _db, cid, fid: (_ for _ in ()).throw(RuntimeError("the engine failed"))
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, **kw: None)
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda _db, cid, fid: (_ for _ in ()).throw(RuntimeError("the engine failed"))
                         if cid == "c1" else (_ for _ in ()).throw(hl._NothingToScore("none")))
     with pytest.raises(RuntimeError, match="clients of firm"):
         job.run_health_scores_for_firm(FIRM)

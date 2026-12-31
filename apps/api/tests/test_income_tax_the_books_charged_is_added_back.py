@@ -42,7 +42,7 @@ def _ledger(monkeypatch, *, net: int, tax_lines=(), where="operating_expenses"):
         def profit_loss(self, *a, **k):
             reads.append(a)
             return pl
-    monkeypatch.setattr("routers.accounting._reporting_service", lambda user: Reporting())
+    monkeypatch.setattr("services.reporting_engine.scoped_reporting_service", lambda user: Reporting())
     monkeypatch.setattr(b2t, "section_43bh_disallowance", lambda *a: b2t.DerivedInput(0, "none", True))
     monkeypatch.setattr(b2t, "gratuity_provided", lambda *a: b2t.DerivedInput(0, "none", True))
     monkeypatch.setattr(b2t, "fixed_assets_in_the_profit", lambda *a: dict.fromkeys(b2t._ON_ASSETS, b2t.DerivedInput(0, "none", True)))
@@ -102,7 +102,7 @@ def test_an_unread_ledger_leaves_the_bridge_incomplete(monkeypatch):
 
     def gone(user):
         raise RuntimeError("the ledger did not answer")
-    monkeypatch.setattr("routers.accounting._reporting_service", gone)
+    monkeypatch.setattr("services.reporting_engine.scoped_reporting_service", gone)
     answer = _bridge()
     assert answer["is_complete"] is False and b2t.TAX_UNREAD.source in answer["reasons"]
 

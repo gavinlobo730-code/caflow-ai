@@ -154,7 +154,7 @@ def books(monkeypatch):
     monkeypatch.setattr(stock_position_service, "position", lambda *_a, **_k: _stock(("y", "Yarn", L), ("c", "Cloth", 4 * L)))
     # Its query reads the entry through the line, which this double does not follow; tests/test_the_head_of_an_account_is_the_cas_... drives it.
     monkeypatch.setattr(stock_position_service, "ledgers_opened_in", lambda *_a: ({}, None))
-    monkeypatch.setattr("routers.accounting._reporting_service", lambda _user: _Reporting())
+    monkeypatch.setattr("services.reporting_engine.scoped_reporting_service", lambda _user: _Reporting())
     return db
 
 

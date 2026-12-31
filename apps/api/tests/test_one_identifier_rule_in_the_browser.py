@@ -4,7 +4,7 @@ PAN is the finding; TAN and DIN are the same defect in one copy each and are
 covered at the foot of this module.
 
 Seven screens each carried `/^[A-Z]{5}[0-9]{4}[A-Z]$/` and tested it against
-the RAW field value. `core/validators.validate_pan` — the authority the MCA,
+the RAW field value. `domain/validators.validate_pan` — the authority the MCA,
 lifecycle and payroll doors call — does `value.strip().upper()` FIRST. So the
 two disagreed on every PAN merely typed in lower case or pasted with a space,
 and they disagreed in the direction that BLOCKS: the browser refused what the
@@ -20,7 +20,7 @@ a PAN that is correct, on the first form the product ever shows them.
 
 `lib/identifiers/pan.ts` is the one browser implementation, shaped like
 `lib/gst/gstin.gstinProblem` so there is one idea of "what is wrong with this
-identifier". This guard pins it to `core/validators.validate_pan` on the SAME
+identifier". This guard pins it to `domain/validators.validate_pan` on the SAME
 inputs, and holds the sweep.
 
 **THE FOURTH LETTER AND THE FOUR DIGITS ARE TESTED ON BOTH SIDES SINCE
@@ -36,7 +36,7 @@ import re
 
 import pytest
 
-from core.validators import validate_din, validate_pan, validate_tan
+from domain.validators import validate_din, validate_pan, validate_tan
 
 API = pathlib.Path(__file__).resolve().parent.parent
 WEB = API.parent / "web"
@@ -84,7 +84,7 @@ def test_only_the_authority_spells_the_pan_shape():
         if _PAN_SHAPE_REGEX.search(code):
             offenders.append(rel)
     assert not offenders, (
-        "A raw PAN shape regex disagrees with core/validators.validate_pan, "
+        "A raw PAN shape regex disagrees with domain/validators.validate_pan, "
         "which strips and uppercases first. Use lib/identifiers/pan:\n  "
         + "\n  ".join(offenders)
     )

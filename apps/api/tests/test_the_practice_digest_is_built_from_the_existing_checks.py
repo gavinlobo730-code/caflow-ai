@@ -29,7 +29,7 @@ from fastapi.testclient import TestClient
 from core.ist_clock import ist_today
 from domain.ai import groq_text
 from domain.practice import digest as dg
-from middleware import rate_limit
+from core import rate_limit
 from services import digest_service as svc
 from tests.e2e_harness import FakeDB
 

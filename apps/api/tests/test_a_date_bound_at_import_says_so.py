@@ -11,7 +11,7 @@ is evaluated ONCE, when the module is imported, and is the DEPLOY date for as
 long as that process lives. Seven modules carried exactly that binding.
 
 **THE DEFECT WAS LIVE, IT WROTE ROWS, AND IT FAILED IN BOTH DIRECTIONS.**
-`domain/ai_insight_service.generate_insights_for_client` computed
+`services/ai_insight_service.generate_insights_for_client` computed
 
     days_left = (due - today).days
 
@@ -65,7 +65,7 @@ _NAMES_THAT_CLAIM_NOW = {"today", "now", "date_today", "current_date", "current_
 # The directories a request actually runs through. `seed/` and
 # `tests/` are outside it — see the module docstring and
 # `test_the_exempt_modules_read_their_constant_only_at_import`.
-_LIVE_DIRS = ("domain", "services", "routers", "jobs", "repositories", "core", "models")
+_LIVE_DIRS = ("domain", "services", "routers", "jobs", "repositories", "core", "middleware", "models")
 
 _EXEMPT_FROM_RULE_2 = {
     "seed/seed_data.py": "a CLI script: imported and run in one breath, proved below",
@@ -194,7 +194,7 @@ def test_the_exempt_modules_read_their_constant_only_at_import(rel: str):
 def test_the_writer_of_insights_asks_the_clock_at_call_time():
     """Behaviour, not spelling: a figure that is WRITTEN must come from the clock
     called inside the function rather than from a constant it closes over."""
-    src = (API / "domain" / "ai_insight_service.py").read_text(encoding="utf-8")
+    src = (API / "services" / "ai_insight_service.py").read_text(encoding="utf-8")
     # The generator asks the clock ONCE, inside the function, and every date it writes or compares is read off that one day (so a
     # press that straddles Indian midnight judges all of its records against the same day).
     gen = src[src.index("def generate_insights_for_client"):src.index("\ndef get_all_insights")]

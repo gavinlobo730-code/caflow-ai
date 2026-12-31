@@ -74,7 +74,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-from core.validators import validate_pan
+from domain.validators import validate_pan
 from domain.gst.eway_upload_file import STATES
 from domain.gst.gstin import problem_with as gstin_problem
 

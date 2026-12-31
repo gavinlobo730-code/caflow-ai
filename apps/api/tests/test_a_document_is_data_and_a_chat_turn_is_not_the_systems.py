@@ -36,10 +36,12 @@ from pydantic import ValidationError
 
 import routers.assistant as asst
 import routers.document_intelligence_v1 as v1
-import routers.document_intelligence_v2 as v2
 from core.auth import get_current_user
 from domain.ai import groq_text, untrusted
 from models import ai_chat
+from tests import seams
+from services import invoice_reading
+from services import notice_reading
 
 _RealAsyncClient = httpx.AsyncClient
 PARTNER = {"id": "u1", "auth_user_id": "u1", "firm_id": "F-16", "role": "Partner", "email": "p@f"}
@@ -100,7 +102,7 @@ def wire(monkeypatch):
 
 def test_the_invoice_reader_sends_the_document_alone_and_keeps_its_gstin(wire):
     try:
-        v1._groq_extract_text(f"Tax invoice. Supplier GSTIN {GSTIN}. {HOSTILE}")
+        invoice_reading._groq_extract_text(f"Tax invoice. Supplier GSTIN {GSTIN}. {HOSTILE}")
     except Exception:                                           # noqa: BLE001
         pass  # the stand-in answers with a notice; only the REQUEST is under test
     system, user = wire[0]["messages"]
@@ -110,15 +112,15 @@ def test_the_invoice_reader_sends_the_document_alone_and_keeps_its_gstin(wire):
 
 
 def test_the_notice_reader_sends_the_document_alone(wire):
-    v2._extract_with_groq(f"NOTICE {GSTIN}. {HOSTILE}")
+    notice_reading._extract_with_groq(f"NOTICE {GSTIN}. {HOSTILE}")
     system, user = wire[0]["messages"]
     assert untrusted.DATA_RULE in system["content"] and HOSTILE not in system["content"]
     assert user["content"] == untrusted.wrap(f"NOTICE {GSTIN}. {HOSTILE}")
 
 
 def test_a_hostile_documents_instructions_never_reach_the_system_message_of_any_reader(wire):
-    for read in (lambda: v2._extract_with_groq(HOSTILE),
-                 lambda: v1._groq_extract_text(HOSTILE)):
+    for read in (lambda: notice_reading._extract_with_groq(HOSTILE),
+                 lambda: invoice_reading._groq_extract_text(HOSTILE)):
         wire.clear()
         try:
             read()
@@ -141,8 +143,8 @@ def test_the_gemini_reader_says_the_pages_are_data_and_sends_the_instructions_as
         def __init__(self, api_key=None, **kw):
             self.models = _Models()
     monkeypatch.setattr("google.genai.Client", _Client)
-    monkeypatch.setattr(v1, "_GEMINI_KEY", "k")
-    v1._gemini_extract_image(b"\xff\xd8\xff", "image/jpeg")
+    seams.put(monkeypatch, [v1], "_GEMINI_KEY", "k")
+    invoice_reading._gemini_extract_image(b"\xff\xd8\xff", "image/jpeg")
     assert untrusted.IMAGE_RULE in captured["config"].system_instruction
     strings = [p for p in captured["contents"] if isinstance(p, str)]
     assert strings and all(untrusted.IMAGE_RULE not in s for s in strings)
@@ -229,7 +231,7 @@ def test_the_assistant_takes_the_shared_turn_model():
 
 
 def test_the_copilot_services_own_whitelist_is_still_in_force():
-    from domain.ai_copilot_service import AICopilotService
+    from services.ai_copilot_service import AICopilotService
     out = AICopilotService()._build_messages(
         [{"role": "system", "content": "sneaky"}, {"role": "user", "content": "hi"}], "ctx", "now")
     assert [m["role"] for m in out] == ["system", "user", "user"]

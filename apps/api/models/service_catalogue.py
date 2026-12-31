@@ -3,7 +3,7 @@ Pydantic request models for the Product & Service master (Sales-Invoice Batch
 6; broadened to goods in the HSN/SAC architecture redesign, migration 180;
 made client-owned in migration 182 — "Client B must never inherit Client A's
 products"; given real stock/valuation tracking for kind='good' items in
-migration 188 — see domain/inventory_service.py).
+migration 188 — see services/inventory_service.py).
 
 A billing preset for goods AND services. The catalogue stores the defaults
 the invoice editor drops onto a line (all still CA-editable afterwards) PLUS,
@@ -51,7 +51,7 @@ class ServiceCatalogueIn(BaseModel):
     # saved with when this changes.
     income_account_id: Optional[str] = None
     # Opening stock balance — goods only, meaningless for services. Seeds the
-    # moving-average costing ledger (domain/inventory_service.seed_opening_balance).
+    # moving-average costing ledger (services/inventory_service.seed_opening_balance).
     opening_qty_units: Optional[float] = None
     opening_cost_paise: Optional[int] = None
     # The "as of" date the opening balance is struck at — distinct from when

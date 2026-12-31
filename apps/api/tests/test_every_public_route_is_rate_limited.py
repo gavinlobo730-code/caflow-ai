@@ -41,7 +41,8 @@ from fastapi.testclient import TestClient
 
 import main
 from core import auth as core_auth
-from core import platform_auth, portal_auth
+from middleware import platform_auth
+from middleware import portal_auth
 from core.rate_window import SlidingWindowLimiter
 from middleware import public_rate_limit as prl
 from middleware.public_rate_limit import BUCKETS, TooManyRequests, public_limit

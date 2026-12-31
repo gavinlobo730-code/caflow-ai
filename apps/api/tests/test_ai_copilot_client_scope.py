@@ -15,7 +15,7 @@ NOT fixed here — recorded as an open question in the audit doc:
 compliance_intelligence / workflow_intelligence / relationship_intelligence
 / executive_dashboard. All four aggregate across the whole firm with no
 per-client identifiers in their current output (confirmed by reading
-domain/ai_copilot_service.py directly, not the aspirational Pydantic
+services/ai_copilot_service.py directly, not the aspirational Pydantic
 response models in models/ai_copilot.py, which the actual implementations
 do not return). Properly narrowing workflow failures/approvals would
 require joining through workflow_instances (workflow_failures and

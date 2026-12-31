@@ -237,7 +237,7 @@ def _ai_rate_limit_windows_start_empty():
     """The limiter's windows are process-wide. Without this, the dozen tests that
     upload an invoice for the same firm id would exhaust the extraction bucket
     and the next one would get a 429 for a reason nothing in it is about."""
-    from middleware import rate_limit
+    from core import rate_limit
     rate_limit.reset()
     yield
     rate_limit.reset()

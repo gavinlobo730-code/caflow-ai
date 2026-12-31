@@ -110,7 +110,7 @@ bank revaluation) + a supporting index. No existing column removed/altered. Appl
   `vendor_statement_service.py` (+dual-ccy `ap_aging`), `fx_reporting_service.py` (new);
   `routers/` `fx_reports.py` (new), `customers.py` (+`/ar-aging`), `banking.py` (currency guard +
   balance endpoint), `main.py` (register); `models/banking.py` (+currency);
-  `domain/currency/fx_revaluation_service.py` (bank revaluation); `migrations/150_*.sql` (new).
+  `services/fx_revaluation_service.py` (bank revaluation); `migrations/150_*.sql` (new).
 - Frontend: `app/clients/[id]/accounting/page.tsx` (FX Reports card in the Reports hub + policy gate), `lib/api/index.ts`
   (fxReports/currencies/accountBalance), `lib/services/formatting.ts` (`formatMoney`).
 - Tests: `tests/test_multi_currency_phase5.py` (27 tests across Tasks 1–6).

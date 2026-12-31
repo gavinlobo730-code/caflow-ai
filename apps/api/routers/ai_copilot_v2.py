@@ -13,7 +13,7 @@ from models.ai_copilot import (
     GLOBAL_SUGGESTED_QUESTIONS, CLIENT_SUGGESTED_QUESTIONS, COMPLIANCE_SUGGESTED_QUESTIONS,
 )
 from core.permissions import rbac
-from middleware.rate_limit import ai_limit
+from core.rate_limit import ai_limit
 from core.authz import assert_client_access, can_access_client, effective_client_ids, filter_by_client
 
 router = APIRouter(prefix="/api/copilot", tags=["AI Copilot Phase 11"])
@@ -25,7 +25,7 @@ def _repo():
 
 
 def _service():
-    from domain.ai_copilot_service import ai_copilot_service
+    from services.ai_copilot_service import ai_copilot_service
     return ai_copilot_service
 
 

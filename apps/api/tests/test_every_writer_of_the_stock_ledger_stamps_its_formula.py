@@ -232,7 +232,7 @@ def test_the_scan_finds_the_writers_that_are_known_so_a_clean_run_is_not_an_empt
     writers = _every_writer()
     assert len(writers) >= 4, [w.where for w in writers]
     files = {w.where.rsplit(":", 1)[0] for w in writers}
-    assert {"domain/inventory_service.py", "services/inventory_location_service.py"} <= files
+    assert {"services/inventory_service.py", "services/inventory_location_service.py"} <= files
 
 
 # ── the reader reads what it claims (each case is a way to fake a pass or hide a failure) ──────────────

@@ -13,7 +13,7 @@ from models.ai_chat import ChatTurn, MAX_QUESTION_CHARS, most_recent
 from core.permissions import rbac
 from domain.ai import draft_request, groq_text
 from domain.law import quotation
-from middleware.rate_limit import ai_limit
+from core.rate_limit import ai_limit
 from domain.money_sentence import rupee_whole_text
 from domain.quantity import quantity_violation
 from services import ai_books_switch_service, ai_draft_service

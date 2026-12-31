@@ -118,7 +118,7 @@ def test_a_retry_for_a_bill_it_cannot_finish_is_refused_in_the_lists_words_befor
     bill = _bill(db)
     monkeypatch.setattr(svc, "unrecorded_documents", lambda *a, **k: {"total": 1, "documents": [_doc(bill, hand_fix="oversold_trueup")]})
     called = []
-    monkeypatch.setattr("domain.inventory_service.apply_purchase_to_inventory", lambda *a, **k: called.append(1))
+    monkeypatch.setattr("services.inventory_service.apply_purchase_to_inventory", lambda *a, **k: called.append(1))
     with pytest.raises(svc.Refused) as refused:
         svc.retry(db, firm_id=FIRM, client_id=CLIENT, kind="purchase_bill", document_id=bill, created_by="u")
     assert str(refused.value).startswith(hf.says(hf.OVERSOLD_TRUEUP, "Purchase bill GS/114"))
@@ -136,7 +136,7 @@ def test_a_retry_for_a_document_the_finder_lists_without_a_hand_fix_runs_as_befo
         def as_dict(self):
             return {"recorded": True, "problem": None}
 
-    monkeypatch.setattr("domain.inventory_service.apply_purchase_to_inventory", lambda *a, **k: ran.append(1) or _Effect())
+    monkeypatch.setattr("services.inventory_service.apply_purchase_to_inventory", lambda *a, **k: ran.append(1) or _Effect())
     monkeypatch.setattr("services.period_lock_service.assert_not_closed", lambda *a, **k: None)
     monkeypatch.setattr("domain.inventory.stock_effect.guarded", lambda kind, ref, run, on_error: run())
     answer = svc.retry(db, firm_id=FIRM, client_id=CLIENT, kind="purchase_bill", document_id=bill, created_by="u")
@@ -153,7 +153,7 @@ def test_a_finder_that_could_not_be_asked_is_not_a_reason_to_refuse(monkeypatch)
         def as_dict(self):
             return {"recorded": True, "problem": None}
 
-    monkeypatch.setattr("domain.inventory_service.apply_purchase_to_inventory", lambda *a, **k: ran.append(1) or _Effect())
+    monkeypatch.setattr("services.inventory_service.apply_purchase_to_inventory", lambda *a, **k: ran.append(1) or _Effect())
     monkeypatch.setattr("services.period_lock_service.assert_not_closed", lambda *a, **k: None)
     monkeypatch.setattr("domain.inventory.stock_effect.guarded", lambda kind, ref, run, on_error: run())
     svc.retry(db, firm_id=FIRM, client_id=CLIENT, kind="purchase_bill", document_id=bill, created_by="u")
@@ -166,7 +166,7 @@ def test_a_retry_names_the_bill_in_upper_case_and_is_still_refused_in_the_lists_
     bill = str(uuid.uuid4()).upper()
     db.seed("purchase_bills", {"id": bill, "firm_id": FIRM, "client_id": CLIENT, "bill_no": "GS/114", "bill_date": "2026-04-20", "status": "received"})
     monkeypatch.setattr(svc, "unrecorded_documents", lambda *a, **k: {"total": 1, "documents": [_doc(bill.lower(), hand_fix="landed_charges")]})
-    monkeypatch.setattr("domain.inventory_service.apply_purchase_to_inventory", lambda *a, **k: pytest.fail("a stock function ran"))
+    monkeypatch.setattr("services.inventory_service.apply_purchase_to_inventory", lambda *a, **k: pytest.fail("a stock function ran"))
     with pytest.raises(svc.Refused) as refused:
         svc.retry(db, firm_id=FIRM, client_id=CLIENT, kind="purchase_bill", document_id=bill, created_by="u")
     assert str(refused.value).endswith("Nothing was moved.")

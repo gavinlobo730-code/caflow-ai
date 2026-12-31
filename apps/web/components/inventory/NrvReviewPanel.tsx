@@ -8,7 +8,7 @@
  *
  * THIS SCREEN ESTIMATES NOTHING AND COMPUTES NOTHING. The NRV box starts empty for every item and is never filled from the average
  * cost, a selling price or anything else: NRV is the CA's judgement (AS 2). What a typed NRV writes down and the value after are the
- * server's, from the function the posting runs (`domain/inventory/nrv_review.py`), asked again with "Work out the write-downs"; a
+ * server's, from the function the posting runs (`services/nrv_review.py`), asked again with "Work out the write-downs"; a
  * figure is shown on a row only while the row's box still holds the value the server answered for. The batch posts through the
  * single-item door's function, one line at a time, in parts of `NRV_REVIEW_PART` so no request outlives the browser's wait, and the
  * server's own sentence says what it did. Posting the same sheet again writes down only what is still above the value entered.

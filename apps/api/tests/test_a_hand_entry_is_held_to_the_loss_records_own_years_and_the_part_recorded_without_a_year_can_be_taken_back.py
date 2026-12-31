@@ -25,6 +25,7 @@ import pytest
 from domain.income_tax import loss_utilisation as lu
 from services import bf_loss_service as svc
 from tests import stores
+from tests import seams
 
 L = 1_00_000_00
 FIRM = "F1"
@@ -373,7 +374,7 @@ def test_a_year_outside_the_records_years_reaches_the_caller_as_a_422_with_the_s
     stores.BROUGHT_FORWARD_LOSSES.clear()
     stored()
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: None)
-    monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
+    seams.put(monkeypatch, [itr], "can_access_client", lambda user, client_id: True)
     monkeypatch.setattr(itr, "assert_client_access", lambda user, client_id: None)
     with pytest.raises(HTTPException) as e:
         itr.record_year_use("L1", itr.YearUseRequest(financial_year="2022-23", amount_paise=L, reason="why"), current_user=USER)
@@ -386,7 +387,7 @@ def test_the_part_recorded_with_no_year_is_taken_back_through_the_take_back_rout
     stores.BROUGHT_FORWARD_LOSSES.clear()
     stored(baseline=3 * L)
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: None)
-    monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
+    seams.put(monkeypatch, [itr], "can_access_client", lambda user, client_id: True)
     monkeypatch.setattr(itr, "assert_client_access", lambda user, client_id: None)
     out = itr.take_back_loss_use("L1", lu.HAND_RECORDED, itr.TakeBackRequest(reason="typed in by the old route"), current_user=USER)
     assert out["success"] is True and out["data"]["entry_id"] == "hand-recorded"

@@ -215,7 +215,7 @@ def test_the_issue_path_never_mentions_a_batch():
     not describe. Asserted on the SOURCE of the function that prices an issue,
     because a test on one scenario would pass while a branch existed.
     """
-    from domain import inventory_service
+    from services import inventory_service
     src = inspect.getsource(inventory_service.record_stock_out)
     assert "batch" not in src.lower(), (
         "record_stock_out has learned about batches — that is AS-2 paragraph "

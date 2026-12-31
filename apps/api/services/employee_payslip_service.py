@@ -32,7 +32,7 @@ THE RULE, STATED ONCE
     "exists but is not yours" is an oracle for whether somebody else's payslip
     id is real.
 
-    The ids come from the resolved principal (`core.portal_auth.
+    The ids come from the resolved principal (`middleware.portal_auth.
     get_current_portal_employee`), so nothing here takes an employee or a client
     from the request. The slip id IS chosen by the caller — they have to say
     WHICH of their payslips — but it is resolved only WITHIN their own rows.

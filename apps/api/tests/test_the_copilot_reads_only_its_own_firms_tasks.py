@@ -1,5 +1,5 @@
 """
-R3.5a — proves domain/ai_copilot_service.py's cross-tenant + unbounded-fetch
+R3.5a — proves services/ai_copilot_service.py's cross-tenant + unbounded-fetch
 fixes.
 
 Before this fix: `_get_task_repo().find_overdue()` scanned every firm's
@@ -11,7 +11,7 @@ param this time. Separately, `_build_context`'s compliance branch and
 compliance_records history 2x/3x independently within a single request.
 """
 
-import domain.ai_copilot_service as mod
+import services.ai_copilot_service as mod
 from repositories.task_repository import task_repo
 from tests import stores
 

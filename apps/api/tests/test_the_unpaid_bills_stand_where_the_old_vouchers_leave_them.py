@@ -16,6 +16,7 @@ from domain.tally import export_reader, open_bills
 from domain.tally.open_bills import Moved, OpenBill
 from tests.test_tallys_vouchers_come_in_as_they_stood_and_declare_nothing import (  # noqa: F401 - `world` is the fixture
     CLIENT, FIRM, PARTNER, _bill, _entry, _file, _run, _voucher, world)
+from tests import seams
 
 
 # ── the rule ─────────────────────────────────────────────────────────────────
@@ -65,7 +66,7 @@ def books(world, monkeypatch):  # noqa: F811
     monkeypatch.setattr(obb, "privileged_for", lambda _db: world)
     monkeypatch.setattr(ods, "privileged_for", lambda _db: world)
     monkeypatch.setattr(opening_router, "assert_client_access", lambda *_a: None)
-    monkeypatch.setattr(customers_router, "assert_client_access", lambda *_a: None)
+    seams.put(monkeypatch, [customers_router], "assert_client_access", lambda *_a: None)
     next(c for c in world.rows("customers") if c["id"] == "asha")["opening_balance_paise"] = 80_000
     next(v for v in world.rows("vendors") if v["id"] == "bharat")["opening_balance_paise"] = 50_000
     world.seed("customers", {"id": "bela", "firm_id": FIRM, "client_id": CLIENT, "name": "Bela Mills", "opening_balance_paise": 0, "is_active": True})

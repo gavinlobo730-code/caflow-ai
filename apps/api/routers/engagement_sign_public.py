@@ -35,7 +35,7 @@ from middleware.public_rate_limit import public_limit
 from models.common import api_response
 # Reuse the canonical helpers so the public path shares the same audit-event and
 # forward-only lead-advance behaviour as the staff path.
-from routers.engagement_letters import _log_engagement_event, _advance_lead, _revert_lead
+from services.engagement_letter_records import _log_engagement_event, _advance_lead, _revert_lead
 from core import db_provider
 from core.authz import of_client
 from core.db_provider import privileged_for

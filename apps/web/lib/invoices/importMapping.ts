@@ -37,7 +37,7 @@
  * onto the line AND the line is linked via service_catalogue_id
  * (InvoiceLineIn.service_catalogue_id, migration 184) — the link is also what
  * makes an issued invoice actually draw down inventory
- * (domain/inventory_service.py's apply_sale_to_inventory is gated on this field
+ * (services/inventory_service.py's apply_sale_to_inventory is gated on this field
  * being set per line).
  *
  * unit has no import column — like the manual editor, it's never surfaced to

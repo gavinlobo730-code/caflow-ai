@@ -1,6 +1,6 @@
 """Tests for Phase 13 AI Memory Pipeline."""
 import pytest
-from domain.memory_pipeline import MemoryPipeline
+from services.memory_pipeline import MemoryPipeline
 from repositories.memory_repository import MemoryRepository
 from repositories.client_repository import client_repo
 from repositories.compliance_records_repository import compliance_records_repo

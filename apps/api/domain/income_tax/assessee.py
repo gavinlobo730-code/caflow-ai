@@ -56,7 +56,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional, get_args
 
-from services.compliance_obligation_service import normalise_entity_type
+from domain.entity_type import normalise_entity_type
 
 #: What the tax engines can charge. "individual", "huf", "aop", "boi" and "trust" are
 #: the slab path in itr_engine (with the differences `relief_reach.RELIEF_REACH` records,

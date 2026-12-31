@@ -8,6 +8,7 @@ one client by hand. These tests drive `recalculate_all` itself and read what it
 upserted.
 """
 import routers.health as hl
+from tests import seams
 
 FIRM = "firm-1"
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"}
@@ -69,7 +70,7 @@ def _run(monkeypatch, clients):
     db = _Db(clients)
     monkeypatch.setattr(hl, "_db", lambda: db)
     monkeypatch.setattr(hl, "effective_client_ids", lambda user: None)
-    monkeypatch.setattr(hl, "_calculate_scores_db",
+    seams.put(monkeypatch, [hl], "_calculate_scores_db",
                         lambda db, client_id, firm_id: {"overall_score": 70, "health_grade": "Fair"})
     out = hl.recalculate_all(current_user=PARTNER)
     return db, out

@@ -7,7 +7,7 @@ the INSERT payload that hits the database):
      Product/Service link a CA picks on a bill line was accepted by the
      Pydantic model and sent by the frontend picker, but the actual INSERT
      into purchase_bill_lines never included the key — every purchase bill
-     ever created silently lost the link, so domain.inventory_service.
+     ever created silently lost the link, so services.inventory_service.
      apply_purchase_to_inventory's later SELECT of this column always saw
      NULL and skipped stock-in. Migration 190 also adds the missing `unit`
      column purchase_bill_lines never had at all (unlike

@@ -23,7 +23,7 @@ from pydantic import BaseModel
 from core.permissions import rbac
 from domain.ai import groq_text
 from domain.guide import where
-from middleware.rate_limit import ai_limit
+from core.rate_limit import ai_limit
 from models.common import api_response
 
 router = APIRouter(prefix="/api/guide", tags=["guide"])

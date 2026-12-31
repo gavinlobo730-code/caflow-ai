@@ -33,7 +33,7 @@ def _the_practice(firm_id: Optional[str], client_id: Optional[str], include_prac
     """
     if client_id or include_practice or not firm_id:
         return None
-    from services.internal_client_service import get_internal_client_id
+    from repositories.internal_client_repository import get_internal_client_id
     practice = get_internal_client_id(firm_id)
     return str(practice) if practice else None
 

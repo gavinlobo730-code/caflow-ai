@@ -10,7 +10,7 @@ hold:
 """
 from __future__ import annotations
 
-from core.validators import validate_din, validate_pan
+from domain.validators import validate_din, validate_pan
 from scripts.robot_ca import books as B
 from scripts.robot_ca import company as co
 

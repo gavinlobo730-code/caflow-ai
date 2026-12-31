@@ -21,7 +21,7 @@ phase2_journal_service._create_journal idempotency path this bug lived in.
 """
 import uuid
 
-from domain.inventory_service import (
+from services.inventory_service import (
     apply_purchase_to_inventory,
     apply_sale_to_inventory,
     record_stock_in,

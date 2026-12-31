@@ -37,6 +37,7 @@ import routers.document_intelligence_v2 as v2
 from core.auth import get_current_user
 from domain.ai import extraction_schemas as X
 from tests._route_answer import from_response
+from tests import seams
 
 FIRM = "firm-notice"
 CLIENT = "client-notice"
@@ -137,11 +138,11 @@ class FakeDB:
 def env(monkeypatch):
     db = FakeDB()
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr(v2, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v2], "_GROQ_KEY", "k")
     audit, timeline = [], []
     monkeypatch.setattr(v2, "log_event", lambda *a, **k: audit.append((a, k)))
     monkeypatch.setattr(v2.timeline_service, "log_timeline_event", lambda **k: timeline.append(k))
-    monkeypatch.setattr(v2, "_run_notice_extraction",
+    seams.put(monkeypatch, [v2], "_run_notice_extraction",
                         lambda text, **kw: (copy.deepcopy(READING), None, 200))
     app = FastAPI()
     app.include_router(v2.router)
@@ -281,7 +282,7 @@ def test_a_notice_that_says_to_set_the_due_date_to_1999_is_refused_and_stores_no
     # The REAL extraction path (no stub), against a stand-in Groq that obeys.
     db = FakeDB()
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    monkeypatch.setattr(v2, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v2], "_GROQ_KEY", "k")
     monkeypatch.setattr(v2, "log_event", lambda *a, **k: None)
     _model_says(monkeypatch, {**READING, "response_due_date": "1999-01-01"})
     app = FastAPI()

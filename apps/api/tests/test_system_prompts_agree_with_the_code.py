@@ -40,13 +40,13 @@ from services.compliance_engine import tds_return_due_date
 
 def _prompts() -> dict[str, str]:
     """name -> rendered prompt text, for every system prompt in the backend."""
-    from domain.ai_copilot_service import _system_prompt
+    from services.ai_copilot_service import _system_prompt
     from domain.financial_analysis_service import _SYSTEM_PROMPT as analysis
     from routers.assistant import SYSTEM_PROMPT as assistant
 
     return {
         "routers/assistant.py": assistant,
-        "domain/ai_copilot_service.py": _system_prompt(),
+        "services/ai_copilot_service.py": _system_prompt(),
         "domain/financial_analysis_service.py": analysis,
     }
 
@@ -72,7 +72,7 @@ def test_the_engine_really_does_say_31_may_for_q4():
     assert tds_return_due_date("Q3", 2027) == date(2027, 1, 31)
 
 
-@pytest.mark.parametrize("name", ["routers/assistant.py", "domain/ai_copilot_service.py"])
+@pytest.mark.parametrize("name", ["routers/assistant.py", "services/ai_copilot_service.py"])
 def test_prompts_that_state_tds_deadlines_get_q4_right(name):
     text = _prompts()[name]
 
@@ -82,7 +82,7 @@ def test_prompts_that_state_tds_deadlines_get_q4_right(name):
         f"{name} mentions 30 April for TDS without marking it as the wrong answer"
 
 
-@pytest.mark.parametrize("name", ["routers/assistant.py", "domain/ai_copilot_service.py"])
+@pytest.mark.parametrize("name", ["routers/assistant.py", "services/ai_copilot_service.py"])
 def test_the_q4_exception_is_flagged_not_merely_listed(name):
     """Listing four dates invites the model to "correct" the odd one by analogy
     to the other three. The exception has to be named as an exception."""
@@ -95,7 +95,7 @@ def test_the_q4_exception_is_flagged_not_merely_listed(name):
 # ── The financial year must be computed, never written down ──────────────────
 
 def test_the_copilot_states_the_financial_year_the_clock_says():
-    text = _prompts()["domain/ai_copilot_service.py"]
+    text = _prompts()["services/ai_copilot_service.py"]
 
     assert f"Current financial year: {ist_fy_label()}" in text
 
@@ -105,7 +105,7 @@ def test_the_copilot_year_tracks_the_clock_rather_than_a_literal(monkeypatch):
     written and fails silently every day after 31 March. Move the clock and the
     prompt must follow."""
     import core.ist_clock as clock
-    from domain import ai_copilot_service
+    from services import ai_copilot_service
 
     monkeypatch.setattr(clock, "ist_today", lambda: date(2031, 6, 1))
     text = ai_copilot_service._system_prompt()
@@ -128,7 +128,7 @@ def test_no_prompt_hardcodes_a_financial_year_as_current(name):
 
 # ── Rates must be attributed, not asserted for an unverified year ────────────
 
-@pytest.mark.parametrize("name", ["routers/assistant.py", "domain/ai_copilot_service.py"])
+@pytest.mark.parametrize("name", ["routers/assistant.py", "services/ai_copilot_service.py"])
 def test_prompts_carrying_tax_content_say_rates_are_year_bound(name):
     """The failure this prevents is the worst one available to these endpoints:
     a CA asks for a rate and gets a confident, stale number."""

@@ -80,7 +80,7 @@ def test_a_product_with_a_comma_in_its_name_is_found_by_typing_it(words):
 
 def _text_conditions():
     """(file, function, interpolated name) of every f-string handed to `.or_(…)` that compares text."""
-    for folder in ("routers", "services", "domain", "repositories", "core", "jobs"):
+    for folder in ("routers", "services", "domain", "repositories", "core", "middleware", "jobs"):
         for path in sorted((API / folder).rglob("*.py")):
             source = path.read_text(encoding="utf-8")
             if ".or_(" not in source or "ilike" not in source:

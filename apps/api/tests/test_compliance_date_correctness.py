@@ -21,7 +21,7 @@ import pytest
 
 import core.ist_clock as ist_clock
 import services.compliance_obligation_service as cos
-import domain.compliance_record_service as crs
+import services.compliance_record_service as crs
 import domain.income_tax.statutory_rates as statutory_rates
 import routers.gst_workspace as gst_workspace
 import routers.mca_workspace as mca_workspace

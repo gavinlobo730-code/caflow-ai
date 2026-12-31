@@ -27,6 +27,8 @@ import routers.health as hl
 from tests.e2e_harness import FakeDB
 from tests.health_double import CappedAtMaxRows
 from tests import stores
+from tests import seams
+from services import client_health_scoring
 
 FIRM = "f1"
 
@@ -46,14 +48,14 @@ def _world(monkeypatch, *, score=70, fails=()):
     monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries",
                         lambda firm_id, kind: expired.append((firm_id, kind)))
     reported: list = []
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, operation, **kw: reported.append((operation, kw)))
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, operation, **kw: reported.append((operation, kw)))
 
     def calculate(_db, client_id, firm_id):
         if client_id in fails:
             raise RuntimeError("the engine failed")
         return {"overall_score": score, "health_grade": "Good", "grade": "Good"}
 
-    monkeypatch.setattr(hl, "_calculate_scores_db", calculate)
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", calculate)
     return db, expired, reported
 
 
@@ -99,7 +101,7 @@ def test_a_second_night_replaces_the_stored_score_keeps_one_row_and_adds_history
     _clients(db, {"id": "a", "client_name": "A"})
     job.run_health_scores_for_firm(FIRM)
     _it_was_yesterday(db)
-    monkeypatch.setattr(hl, "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 64, "health_grade": "Needs Attention"})
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 64, "health_grade": "Needs Attention"})
     job.run_health_scores_for_firm(FIRM)
     rows = db._tables["health_scores"]
     assert len(rows) == 1 and rows[0]["overall_score"] == 64 and rows[0]["trend"] == "-6"
@@ -122,9 +124,9 @@ def test_a_second_run_on_the_same_night_still_compares_with_the_last_score_of_an
     _clients(db, {"id": "a", "client_name": "A"})
     job.run_health_scores_for_firm(FIRM)                      # the first night: 70
     _it_was_yesterday(db)
-    monkeypatch.setattr(hl, "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 64, "health_grade": "Needs Attention"})
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 64, "health_grade": "Needs Attention"})
     job.run_health_scores_for_firm(FIRM)                      # tonight: 64, trend -6 against last night's 70
-    monkeypatch.setattr(hl, "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 66, "health_grade": "Needs Attention"})
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 66, "health_grade": "Needs Attention"})
     job.run_health_scores_for_firm(FIRM)                      # tonight again: 66, still compared with last night's 70
     row = db._tables["health_scores"][0]
     assert row["overall_score"] == 66 and row["trend"] == "-4", "the second run of the night compared with the first run of the night"
@@ -135,7 +137,7 @@ def test_two_runs_on_the_very_first_day_have_nothing_earlier_to_compare_with(mon
     db, _, _ = _world(monkeypatch, score=70)
     _clients(db, {"id": "a", "client_name": "A"})
     job.run_health_scores_for_firm(FIRM)
-    monkeypatch.setattr(hl, "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 64, "health_grade": "Needs Attention"})
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 64, "health_grade": "Needs Attention"})
     job.run_health_scores_for_firm(FIRM)
     assert db._tables["health_scores"][0]["overall_score"] == 64
     assert (db._tables["health_scores"][0]["trend"] or "+0") == "+0", "a change within the first day is not a trend"
@@ -302,10 +304,10 @@ def test_a_calculation_that_lost_a_read_stores_nothing_and_leaves_the_last_good_
             hl.capture_soft_failure(RuntimeError("timeout"), operation="health.dim_compliance_health_db", firm_id=firm_id)
         return {"overall_score": 98, "health_grade": "Healthy"}
 
-    monkeypatch.setattr(hl, "_calculate_scores_db", calculate)
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", calculate)
     out = job.run_health_scores_for_firm(FIRM)
     assert out == {"clients": 2, "updated": 1, "failed": 1, "unscored": 0}
-    assert hl._lost_reads.get() is None, "the collector is put back after each calculation, so later swallowed reads are not collected"
+    assert client_health_scoring._lost_reads.get() is None, "the collector is put back after each calculation, so later swallowed reads are not collected"
     stored = {r["client_id"]: r for r in db._tables["health_scores"]}
     assert stored["a"]["overall_score"] == 34 and stored["a"]["is_critical"] is True, "the last good score stays"
     assert stored["b"]["overall_score"] == 98
@@ -323,7 +325,7 @@ def test_a_client_never_scored_whose_calculation_lost_a_read_stays_unscored(monk
         hl.capture_soft_failure(RuntimeError("timeout"), operation="health.dim_x_db")
         return {"overall_score": 98, "health_grade": "Healthy"}
 
-    monkeypatch.setattr(hl, "_calculate_scores_db", calculate)
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", calculate)
     with pytest.raises(RuntimeError, match="could not be scored"):
         job.run_health_scores_for_firm(FIRM)
     assert not db._tables.get("health_scores")
@@ -342,7 +344,7 @@ def test_the_real_engine_over_a_database_whose_compliance_read_fails_does_not_ov
     db = _Flaky()
     monkeypatch.setattr(job, "_get_db", lambda: db)
     monkeypatch.setattr("jobs.memory_job.is_firm_active", lambda firm_id: True)
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, operation, **kw: None)
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, operation, **kw: None)
     import repositories.ai_copilot_repository as repo_module
     monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda *a, **k: None)
     _clients(db, {"id": "a", "client_name": "A"})
@@ -420,7 +422,7 @@ def test_a_basis_with_a_scored_client_that_has_no_recorded_time_names_no_day():
 
 
 def test_scores_that_could_not_be_read_are_said_so_in_the_basis(monkeypatch):
-    import domain.ai_copilot_service as service
+    import services.ai_copilot_service as service
 
     class _Broken:
         def find_all(self, **kw):
@@ -442,16 +444,16 @@ def test_a_lost_read_of_one_client_is_not_blamed_on_the_next(monkeypatch):
             hl.capture_soft_failure(RuntimeError("timeout"), operation="health.dim_x_db")
         return {"overall_score": 70, "health_grade": "Good"}
 
-    monkeypatch.setattr(hl, "_calculate_scores_db", calculate)
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", calculate)
     assert job.run_health_scores_for_firm(FIRM) == {"clients": 3, "updated": 2, "failed": 1, "unscored": 0}
     assert sorted(r["client_id"] for r in db._tables["health_scores"]) == ["b", "c"]
 
 
 def test_a_swallowed_read_outside_a_calculation_is_still_only_reported(monkeypatch):
     reported: list = []
-    monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, operation, **kw: reported.append(operation))
+    seams.put(monkeypatch, [hl], "_report_soft_failure", lambda exc, operation, **kw: reported.append(operation))
     hl.capture_soft_failure(RuntimeError("x"), operation="health.elsewhere")
-    assert reported == ["health.elsewhere"] and hl._lost_reads.get() is None
+    assert reported == ["health.elsewhere"] and client_health_scoring._lost_reads.get() is None
 
 
 # ── the single-client Calculate route asks the same question (POST-A-289, the route the nightly run left behind) ─────────────────
@@ -465,7 +467,7 @@ def _route_world(monkeypatch, calculate):
     monkeypatch.setattr(hl, "assert_client_access", lambda user, client_id: None)
     logged: list = []
     monkeypatch.setattr(hl.timeline_service, "log", lambda *a, **k: logged.append((a, k)))
-    monkeypatch.setattr(hl, "_calculate_scores_db", calculate)
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", calculate)
     _clients(db, {"id": "a", "client_name": "A"})
     db.seed("health_scores", {"id": "old", "client_id": "a", "firm_id": FIRM, "overall_score": 34, "is_critical": True, "client_name": "A"})
     return db, expired, logged
@@ -488,7 +490,7 @@ def test_the_calculate_route_stores_nothing_when_a_read_behind_the_score_was_los
     assert row["overall_score"] == 34 and row["is_critical"] is True, "the last good score stays"
     assert "health_score_history" not in db._tables, "no history row for a score that was not stored"
     assert logged == [] and expired == [], "no timeline event, and the cached dashboard is not marked stale for a change that did not happen"
-    assert hl._lost_reads.get() is None, "the collector is put back"
+    assert client_health_scoring._lost_reads.get() is None, "the collector is put back"
 
 
 def test_the_calculate_route_still_stores_a_complete_calculation(monkeypatch):
@@ -526,7 +528,7 @@ def test_a_night_that_overruns_stops_starting_clients_and_says_how_many_it_did_n
     _clients(db, {"id": "a"}, {"id": "b"}, {"id": "c"}, {"id": "d"})
     ticks = iter([0.0, 0.0, 1000.0, 1000.0, 1000.0, 1000.0])
     monkeypatch.setattr(job, "monotonic", lambda: next(ticks))
-    monkeypatch.setattr(hl, "_monotonic", lambda: next(ticks))
+    seams.put(monkeypatch, [hl], "_monotonic", lambda: next(ticks))
     monkeypatch.setattr(job, "SWEEP_BUDGET_SECONDS", 600)
     out = job.run_health_scores_for_firm(FIRM)
     assert out["updated"] == 1 and out["not_reached"] == 3, out
@@ -545,7 +547,7 @@ def test_the_clients_a_night_did_not_reach_are_the_first_the_next_night_takes(mo
         return clock["now"]
 
     monkeypatch.setattr(job, "monotonic", lambda: 0.0)
-    monkeypatch.setattr(hl, "_monotonic", stop_after_one)
+    seams.put(monkeypatch, [hl], "_monotonic", stop_after_one)
     monkeypatch.setattr(job, "SWEEP_BUDGET_SECONDS", 600)
     job.run_health_scores_for_firm(FIRM)
     first_night = {r["client_id"] for r in db._tables["health_scores"]}

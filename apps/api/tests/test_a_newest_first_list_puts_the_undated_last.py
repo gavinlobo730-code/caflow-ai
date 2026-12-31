@@ -17,7 +17,7 @@ from tests.e2e_harness import FakeDB
 
 API = Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((API / "tests/fixtures/production_schema_2026-09-03.json").read_text(encoding="utf-8"))
-READ = ("routers", "services", "domain", "repositories", "jobs", "core")
+READ = ("routers", "services", "domain", "repositories", "jobs", "core", "middleware")
 
 #: A read ordered downwards on a column that may be empty, where no row it can return has it empty. (file, table, column): why.
 NEVER_EMPTY_HERE = {

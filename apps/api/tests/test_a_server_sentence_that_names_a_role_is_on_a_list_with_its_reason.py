@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 
 API = Path(__file__).resolve().parents[1]
-FOLDERS = ("routers", "services", "domain", "core", "models", "jobs")
+FOLDERS = ("routers", "services", "domain", "core", "middleware", "models", "jobs")
 
 ROLE = re.compile(r"\b(Partners?|Managers?|Executives?|Reviewers?)\b")
 WHO_MAY = re.compile(r"\b(only|Only|can|may|must|needs?|Requires?|requires?|ask|Ask|decide|above|approve|reopen)\b")
@@ -33,7 +33,7 @@ BY_DESIGN: dict[str, tuple[int, str]] = {
     "domain/ai/client_brief.py": (1, "the AI is told whom a person without the books may ask: a Partner decides who may read them, on the Team screen"),
     "services/ai_book_lookups.py": (1, "the note beside a lookup the person may not read: a Partner decides who may see it, on the Team screen"),
     "domain/ai/budget.py": (1, "says what a Partner CAN do (raise or remove the AI limit); the route asks `firm:admin`, which a Partner holds, and the sentence does not say only"),
-    "domain/ai_copilot_service.py": (1, "the practice's own fee receivables are My practice's, a Partner's alone by role (guardrail G1), which no tick opens"),
+    "services/ai_copilot_service.py": (1, "the practice's own fee receivables are My practice's, a Partner's alone by role (guardrail G1), which no tick opens"),
     "domain/firm/team_removal.py": (2, "the last Partner who can sign in is asked by role in the code (`leaves_no_partner`), and taking somebody off the "
                                        "team needs `team:write`, which is a Partner's and is not given through a request"),
     "domain/onboarding/first_run.py": (1, "says a Partner invites staff from the Team screen; `team:write` is a Partner's and is not given through a request"),
@@ -42,7 +42,7 @@ BY_DESIGN: dict[str, tuple[int, str]] = {
                                   "is firm-wide, so a Partner's access cannot be made read-only (POST-B-345)"),
     "routers/relationships.py": (1, "tells the reader whom to ask: a Partner makes assignments"),
     "routers/shared_reports.py": (1, "says a Partner can change access on the Team screen, which is true and does not say only"),
-    "routers/year_end.py": (1, "the year-end's reopen is a Partner's by role in the code, not a permission"),
+    "services/year_end_scope.py": (1, "the year-end's reopen is a Partner's by role in the code, not a permission"),
     "routers/year_end_reviews.py": (5, "the year-end sign-off ladder is asked by role in the code (`_role_gte`: Executive submits, Manager approves or asks for a revision, Partner gives final approval and reopens)"),
     "services/access_request_service.py": (6, "a request for access is decided by a Partner who is not the asker, by role in the code (`_is_partner`): the owner's rule of 21-11-2026"),
     "services/client_access_request_service.py": (2, "a request for a client is decided by a Partner, by role in the code (`_is_partner`): a Partner has every client, so nobody decides "

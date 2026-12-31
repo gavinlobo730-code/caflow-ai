@@ -2,7 +2,7 @@
 
 A CA drops up to MAX_FILES supplier bills for one client. Each file is checked (size, kind, its bytes), stored in the client's own
 folder where a bill's attachment already lives, and queued (`bill_upload_items`, migration 831). Each is then READ in the
-background, one at a time, by the same reading the single-bill editor uses (`document_intelligence_v1._run_extraction`), and
+background, one at a time, by the same reading the single-bill editor uses (`invoice_reading._run_extraction`), and
 becomes a DRAFT bill through the one door that makes a draft from a reading (`services/purchase_bills/bill_from_papers.create_bill_from_document`). Nothing
 posts: a person opens each draft, checks it and receives it.
 
@@ -184,7 +184,7 @@ def waiting_counts(firm_id: str, client_id: str) -> dict[str, int]:
 def queue(current_user: dict, client_id: str, accepted: list[tuple[str, AcceptedUpload | str]]) -> tuple[str, list[dict]]:
     """Store each accepted file in the client's folder and queue it. `accepted` is (shown name, AcceptedUpload or the sentence
     that refused it). Returns (batch id, the rows). A file that could not be stored is queued as failed, said so."""
-    from routers.document_intelligence_v1 import _upload_bill_document
+    from services.invoice_reading import _upload_bill_document
     firm_id = current_user["firm_id"]
     batch_id = str(uuid.uuid4())
     rows = []
@@ -308,7 +308,7 @@ def read_one(current_user: dict, item: dict, content: Optional[bytes] = None) ->
     """Read one file the caller has CLAIMED and make its draft. Every outcome is written to the row; nothing raises to the caller."""
     from domain.extraction_checks import check_supplier
     from domain.extraction_totals import check_totals
-    from routers.document_intelligence_v1 import _client_for_checks, _estimate_confidence, _run_extraction, _BUCKET
+    from services.invoice_reading import _client_for_checks, _estimate_confidence, _run_extraction, _BUCKET
 
     firm_id = current_user["firm_id"]
     try:

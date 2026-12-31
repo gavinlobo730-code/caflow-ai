@@ -129,7 +129,7 @@ def test_the_parity_is_about_something(db):
 def test_the_posting_chains_own_read_picks_the_same_row(db):
     """`_last_ledger_row` (the row the next movement costs from), through a client that runs it on the database. It reads by item
     alone, so this is asked of the item whose rows are all its own client's: the posting's item check keeps it that way."""
-    from domain import inventory_service
+    from services import inventory_service
     from tests._signed_in_postgrest import SignedInDb
     chained = inventory_service._last_ledger_row(SignedInDb(db, role="service_role"), ITEM["tied"])
     assert str(chained["running_qty_units"]).split(".")[0] == "6"

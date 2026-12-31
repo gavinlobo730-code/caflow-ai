@@ -24,7 +24,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import routers.inventory as inv
-from domain.inventory import nrv_review
+from services import nrv_review
 from models.inventory import NrvReviewPostIn, NrvReviewSheetIn, NrvWritedownPreviewIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
@@ -177,7 +177,7 @@ def test_the_default_reference_is_the_single_doors(monkeypatch):
 def test_a_line_that_could_not_be_recorded_is_named_not_left_out(monkeypatch):
     db = _setup(monkeypatch)
     _seed_register(db)
-    import domain.inventory_service as svc
+    import services.inventory_service as svc
     real = svc.apply_nrv_writedown
     monkeypatch.setattr(svc, "apply_nrv_writedown", lambda db_, **k: None if k["service_catalogue_id"] == "BOLT" else real(db_, **k))
     got = _post([("ROD", 1000), ("BOLT", 70_000)])
@@ -189,7 +189,7 @@ def test_a_line_that_could_not_be_recorded_is_named_not_left_out(monkeypatch):
 def test_a_write_down_with_no_journal_behind_it_is_said(monkeypatch):
     db = _setup(monkeypatch)
     _seed_register(db)
-    import domain.inventory_service as svc
+    import services.inventory_service as svc
     monkeypatch.setattr(svc, "post_nrv_writedown_journal_entry", lambda *a, **k: None)
     got = _post([("BOLT", 70_000)])
     assert got["posted"][0]["journal_posted"] is False
@@ -247,7 +247,7 @@ def test_the_sheet_and_the_single_preview_share_the_postings_arithmetic():
     """The rule, not a spelling: the sheet and the single preview hand the ledger row to one function, and that function hands it to
     the one the posting runs."""
     import inspect
-    from domain import inventory_service as svc
+    from services import inventory_service as svc
 
     assert "nrv_writedown_answer(" in inspect.getsource(nrv_review.sheet_row)
     assert "nrv_writedown_answer(" in inspect.getsource(svc.preview_nrv_writedown)

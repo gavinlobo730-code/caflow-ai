@@ -20,7 +20,7 @@ from domain.gst import bill_of_entry_lines as items
 from domain.gst import customs_deferral as deferral
 from domain.gst import customs_refund as refund
 from domain.inventory import landed_cost as landed
-from domain.inventory_service import apply_purchase_to_inventory
+from services.inventory_service import apply_purchase_to_inventory
 from services import bill_of_entry_service, customs_duty_service, landed_cost_service
 from tests.e2e_harness import FakeDB, account_balance, seed_standard_coa, wire_e2e
 

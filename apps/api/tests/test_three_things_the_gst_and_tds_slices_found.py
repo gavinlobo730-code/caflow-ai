@@ -76,7 +76,7 @@ def test_a_counterparty_failure_is_reported_and_not_refused():
 
 def test_the_core_validator_computes_the_check_digit_too():
     """`routers/gst_workspace.py` records a filed return through this one."""
-    from core.validators import validate_gstin
+    from domain.validators import validate_gstin
     assert validate_gstin(GOOD) is None
     problem = validate_gstin(TRANSPOSED)
     assert problem and "check digit" in problem
@@ -84,7 +84,7 @@ def test_the_core_validator_computes_the_check_digit_too():
 
 def test_no_gstin_shape_regex_survives_in_core_validators():
     """The pattern is an invitation to answer the question the cheap way."""
-    src = Path("core/validators.py").read_text()
+    src = Path("domain/validators.py").read_text()
     assert "_GSTIN_RE" not in src.replace("# NO GSTIN REGEX HERE", "")
 
 

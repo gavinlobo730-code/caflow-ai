@@ -8,7 +8,7 @@ WHAT THE MEMBER CHECK IS
         566's catalog cannot see it. It STAYS bare, and the reasons are the three ways a key would be wrong for a LOG: `ON DELETE CASCADE` would
         delete the access record when a contact is removed, `ON DELETE SET NULL` would blank who it was (the row keeps only the email),
         and `RESTRICT` would stop a contact from ever being removed. What makes a bare column safe is WHO WRITES IT: one place,
-        `core.portal_auth._touch_portal_session`, with the privileged client (since migration 542 nobody signed in can write the table),
+        `middleware.portal_auth._touch_portal_session`, with the privileged client (since migration 542 nobody signed in can write the table),
         and every id it writes comes from the membership the portal dependency has just resolved for the verified sign-in, never from a request.
         The premise is that, and the first test below fails the day a second writer appears or the writer takes a value from anywhere else.
 
@@ -98,8 +98,8 @@ def _portal_writers():
 
 def test_the_portal_session_log_has_one_writer_and_every_value_it_writes_comes_from_the_resolved_membership():
     writers = _portal_writers()
-    assert [(rel, method) for rel, _, method, _ in writers] == [("core/portal_auth.py", "insert")], (
-        "client_portal_sessions is written from somewhere other than core.portal_auth._touch_portal_session, or by something other than an "
+    assert [(rel, method) for rel, _, method, _ in writers] == [("middleware/portal_auth.py", "insert")], (
+        "client_portal_sessions is written from somewhere other than middleware.portal_auth._touch_portal_session, or by something other than an "
         "insert. Its `portal_contact_id` is a bare uuid ON PURPOSE (a key would cascade away, blank or block the access log), and what makes "
         f"that safe is that one writer takes every value from the resolved membership. Found: {writers!r}")
     (_, _, _, payload), = writers
@@ -114,7 +114,7 @@ def test_the_portal_session_log_has_one_writer_and_every_value_it_writes_comes_f
 
 
 def test_the_writer_is_handed_only_the_membership_the_portal_dependency_resolved():
-    src = (API / "core" / "portal_auth.py").read_text(encoding="utf-8")
+    src = (API / "middleware" / "portal_auth.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     calls = [(fn.name, node.lineno) for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)
              for node in ast.walk(fn) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_touch_portal_session"]
@@ -123,7 +123,7 @@ def test_the_writer_is_handed_only_the_membership_the_portal_dependency_resolved
     text = ast.get_source_segment(src, body) or ""
     assert "select_active_membership" in text and "list_portal_memberships" in text and "_touch_portal_session(ctx)" in text, (
         "the context handed to the log is no longer built from the memberships of the verified sign-in")
-    for other in (p for p in _python_files(API) if p.relative_to(API).as_posix() != "core/portal_auth.py"):
+    for other in (p for p in _python_files(API) if p.relative_to(API).as_posix() != "middleware/portal_auth.py"):
         assert "_touch_portal_session" not in other.read_text(encoding="utf-8"), f"{other} reaches the portal log's writer"
 
 

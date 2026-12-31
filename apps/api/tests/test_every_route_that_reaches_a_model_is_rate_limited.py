@@ -24,9 +24,10 @@ import re
 import pytest
 from fastapi import HTTPException
 
-from middleware import rate_limit
-from middleware.rate_limit import BUCKETS, enforce, user_limit
+from core import rate_limit
+from core.rate_limit import BUCKETS, enforce, user_limit
 from tests import seams
+from services import invoice_reading
 
 ITS_CLIENTS = {"F1": ["c-001"]}
 
@@ -215,7 +216,7 @@ def test_the_assistant_answers_429_at_its_limit(monkeypatch):
     async def fake_chat(messages, **kw):
         return "An answer.\nSource: CGST Act, Section 39", 5
     monkeypatch.setenv("GROQ_API_KEY", "k")
-    monkeypatch.setattr(mod.groq_text, "chat", fake_chat)
+    monkeypatch.setattr(invoice_reading.groq_text, "chat", fake_chat)
     c = _client(mod.router)
     cap = user_limit(BUCKETS["chat"][0])
     body = {"question": "When is GSTR-3B due?", "conversation_history": []}
@@ -258,8 +259,8 @@ def test_an_intelligence_report_answers_429_at_its_limit(monkeypatch):
 
 def test_invoice_extraction_answers_429_at_its_limit(monkeypatch):
     import routers.document_intelligence_v1 as mod
-    monkeypatch.setattr(mod, "_GEMINI_KEY", "k")
-    monkeypatch.setattr(mod, "_gemini_extract_image", lambda *a, **k: {
+    seams.put(monkeypatch, [mod], "_GEMINI_KEY", "k")
+    seams.put(monkeypatch, [mod], "_gemini_extract_image", lambda *a, **k: {
         "vendor_name": "V", "vendor_gstin": None, "invoice_no": "1", "invoice_date": None,
         "taxable_amount_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0,
         "total_paise": 0, "line_items": []})

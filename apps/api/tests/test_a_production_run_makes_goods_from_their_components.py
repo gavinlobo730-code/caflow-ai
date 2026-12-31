@@ -22,7 +22,7 @@ from decimal import Decimal
 import pytest
 from fastapi import HTTPException
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 from domain.day_text import day_text
 from domain.inventory import production as D
 from services import production_service as svc

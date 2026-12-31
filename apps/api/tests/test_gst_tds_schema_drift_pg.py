@@ -12,7 +12,7 @@ against real Postgres (masked behind a generic "Unable to complete GST
 operation" try/except; only the in-memory mock store's tests
 (test_phase3_gst.py) ever exercised these inserts).
 
-domain/income_tax/form26as_service.py's create_upload/save_parsed_records
+services/form26as_service.py's create_upload/save_parsed_records
 (and, independently, routers/tds_workspace.py's upload_form26as) write
 parse_status/total_records/parsed_at/document_id onto form_26as_uploads —
 none of which migration 052 created either.

@@ -49,11 +49,11 @@ API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
 
 FX_TABLES = ("fx_adjustments", "fx_revaluations")
-REVAL = "domain/currency/fx_revaluation_service.py"
+REVAL = "services/fx_revaluation_service.py"
 PAYMENT_ROUTER = "routers/purchase_payments.py"
 PAYMENT_SERVICE = "services/purchase_payment_service.py"
 RECEIPT_SERVICE = "services/receipt_service.py"
-PORTAL = "core/portal_auth.py"
+PORTAL = "middleware/portal_auth.py"
 # table -> {file: the set of functions that write it}
 EXPECTED_WRITERS = {
     # POST-A-095: the receipt service is not here. A foreign receipt's exchange difference is inserted by the database function
@@ -67,7 +67,7 @@ EXPECTED_WRITERS = {
 FX_FILES = (REVAL,)
 # A table named in a list and queried nowhere in the file: the health page's list of tables, and the published retention position,
 # which states what is held and for how long (POST-A-769: the erasure itself is migration 862's database function).
-NAMED_AND_NOT_QUERIED = {("client_portal_sessions", "routers/health.py"), ("client_portal_sessions", "domain/dpdp/retention.py")}
+NAMED_AND_NOT_QUERIED = {("client_portal_sessions", "services/client_health_scoring.py"), ("client_portal_sessions", "domain/dpdp/retention.py")}
 PRIVILEGED_NAMES = {"service_db", "service_db_or_none", "service_db_or_503", "get_service_supabase", "_service_client"}
 
 
@@ -408,7 +408,7 @@ def test_a_multi_bill_foreign_payment_records_its_exchange_difference_inside_the
 
 
 def test_a_revaluation_records_its_run_and_its_adjustment_on_the_privileged_client(monkeypatch):
-    from domain.currency.fx_revaluation_service import fx_revaluation_service
+    from services.fx_revaluation_service import fx_revaluation_service
     inner, request, privileged, _mods = _world(monkeypatch)
     inner._tables["chart_of_accounts"] = []     # one chart: two of each ledger is refused, and the ids are wanted here
     ids = seed_standard_coa(inner, FIRM, "CLI")

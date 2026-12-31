@@ -461,10 +461,10 @@ class _BankReadFails:
 
 
 def test_a_foreign_bank_read_that_fails_is_not_an_empty_list(monkeypatch):
-    from domain.currency.fx_revaluation_service import FXRevaluationService
+    from services.fx_revaluation_service import FXRevaluationService
     from services import fx_reporting_service as fxr
 
-    for module in (fxr, __import__("domain.currency.fx_revaluation_service", fromlist=["x"])):
+    for module in (fxr, __import__("services.fx_revaluation_service", fromlist=["x"])):
         monkeypatch.setattr(module, "privileged_for", lambda d: d)
     with pytest.raises(RuntimeError):
         FXRevaluationService()._open_bank_balances(_BankReadFails(), FIRM, A, "2026-03-31")
@@ -473,7 +473,7 @@ def test_a_foreign_bank_read_that_fails_is_not_an_empty_list(monkeypatch):
 
 
 def test_no_read_in_the_two_fx_modules_answers_empty_on_any_error():
-    for rel in ("domain/currency/fx_revaluation_service.py", "services/fx_reporting_service.py"):
+    for rel in ("services/fx_revaluation_service.py", "services/fx_reporting_service.py"):
         tree = ast.parse((pathlib.Path(__file__).resolve().parents[1] / rel).read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.ExceptHandler) and (node.type is None or (isinstance(node.type, ast.Name) and node.type.id == "Exception")):

@@ -24,6 +24,8 @@ from fastapi.testclient import TestClient
 from core.auth import get_current_user
 from tests._route_answer import from_response
 from tests import stores
+from tests import seams
+from services import invoice_reading
 
 FIRM_A = "firm-aaa"
 ITS_CLIENTS = {FIRM_A: ["c-001"]}
@@ -61,7 +63,7 @@ def _client_for(router, user):
 class TestInvoiceExtractionV1:
     def test_successful_extraction_returns_real_data(self, monkeypatch):
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
         real = {
             "vendor_name": "Real Vendor Ltd",
             "vendor_gstin": "27AAAAA0000A1Z2",
@@ -74,7 +76,7 @@ class TestInvoiceExtractionV1:
             "total_paise": 590000,
             "line_items": [],
         }
-        monkeypatch.setattr(mod, "_groq_extract_text", MagicMock(return_value=real))
+        seams.put(monkeypatch, [mod], "_groq_extract_text", MagicMock(return_value=real))
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("invoice.pdf", _TEXT_PDF, "application/pdf")}
         data = {"client_id": "c-001"}
@@ -89,7 +91,7 @@ class TestInvoiceExtractionV1:
 
     def test_missing_groq_key_returns_honest_failure_not_mock(self, monkeypatch):
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "")
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "")
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("invoice.pdf", _TEXT_PDF, "application/pdf")}
         data = {"client_id": "c-001"}
@@ -109,8 +111,8 @@ class TestInvoiceExtractionV1:
 
     def test_groq_failure_returns_honest_failure_not_mock(self, monkeypatch):
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
-        monkeypatch.setattr(mod, "_groq_extract_text", MagicMock(side_effect=RuntimeError("groq is down")))
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_groq_extract_text", MagicMock(side_effect=RuntimeError("groq is down")))
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("invoice.pdf", _TEXT_PDF, "application/pdf")}
         data = {"client_id": "c-001"}
@@ -137,15 +139,15 @@ class TestInvoiceExtractionV1:
         Gemini specifically because Groq's own vision model returned a live
         404 model_not_found on this account — see _run_extraction."""
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GEMINI_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_GEMINI_KEY", "fake-key")
         text_mock = MagicMock(side_effect=AssertionError("must not call the text extractor for an image"))
         image_mock = MagicMock(return_value={
             "vendor_name": "Photo Vendor", "vendor_gstin": None, "invoice_no": "PH-1",
             "invoice_date": None, "taxable_amount_paise": 0, "cgst_paise": 0,
             "sgst_paise": 0, "igst_paise": 0, "total_paise": 0, "line_items": [],
         })
-        monkeypatch.setattr(mod, "_groq_extract_text", text_mock)
-        monkeypatch.setattr(mod, "_gemini_extract_image", image_mock)
+        seams.put(monkeypatch, [mod], "_groq_extract_text", text_mock)
+        seams.put(monkeypatch, [mod], "_gemini_extract_image", image_mock)
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("bill.jpg", b"\xff\xd8\xff fake jpeg bytes", "image/jpeg")}
         data = {"client_id": "c-001"}
@@ -159,15 +161,15 @@ class TestInvoiceExtractionV1:
 
     def test_pdf_upload_still_routes_through_the_text_extractor(self, monkeypatch):
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
         text_mock = MagicMock(return_value={
             "vendor_name": "PDF Vendor", "vendor_gstin": None, "invoice_no": "PD-1",
             "invoice_date": None, "taxable_amount_paise": 0, "cgst_paise": 0,
             "sgst_paise": 0, "igst_paise": 0, "total_paise": 0, "line_items": [],
         })
         image_mock = MagicMock(side_effect=AssertionError("must not call the vision extractor for a PDF"))
-        monkeypatch.setattr(mod, "_groq_extract_text", text_mock)
-        monkeypatch.setattr(mod, "_gemini_extract_image", image_mock)
+        seams.put(monkeypatch, [mod], "_groq_extract_text", text_mock)
+        seams.put(monkeypatch, [mod], "_gemini_extract_image", image_mock)
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("invoice.pdf", _TEXT_PDF, "application/pdf")}
         data = {"client_id": "c-001"}
@@ -182,8 +184,8 @@ class TestInvoiceExtractionV1:
         upload must not silently fall through to the PDF/Groq path or
         fabricate data just because GROQ_API_KEY happens to be set."""
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
-        monkeypatch.setattr(mod, "_GEMINI_KEY", "")
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_GEMINI_KEY", "")
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("bill.jpg", b"\xff\xd8\xff fake jpeg bytes", "image/jpeg")}
         data = {"client_id": "c-001"}
@@ -195,7 +197,6 @@ class TestInvoiceExtractionV1:
         assert "GEMINI" not in body["error"]
 
     def test_parse_extraction_json_strips_markdown_fences_and_coerces_paise_fields(self):
-        import routers.document_intelligence_v1 as mod
         raw = (
             "```json\n"
             '{"vendor_name": "V", "vendor_gstin": null, "invoice_no": "I-1", '
@@ -205,7 +206,7 @@ class TestInvoiceExtractionV1:
             '"rate_paise": "1000", "gst_rate_bps": null}]}'
             "\n```"
         )
-        data = mod._parse_extraction_json(raw)
+        data = invoice_reading._parse_extraction_json(raw)
         assert data["taxable_amount_paise"] == 500000
         assert data["cgst_paise"] == 0  # null coerced to 0, not left as None
         assert data["igst_paise"] == 90000
@@ -243,11 +244,11 @@ class TestInvoiceExtractionV1:
                 captured["client_kwargs"] = kwargs
             models = _FakeModels()
 
-        monkeypatch.setattr(mod, "_GEMINI_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_GEMINI_KEY", "fake-key")
         monkeypatch.setattr("google.genai.Client", _FakeGeminiClient)
 
         content = b"\xff\xd8\xff fake jpeg bytes"
-        mod._gemini_extract_image(content, "image/jpeg")
+        invoice_reading._gemini_extract_image(content, "image/jpeg")
 
         assert captured["api_key"] == "fake-key"
         assert captured["model"] == gemini_vision.vision_model()
@@ -271,7 +272,7 @@ class TestNoticeExtractionV2:
         tests/test_a_notice_reading_stages_and_a_ca_approves.py."""
         import routers.document_intelligence_v2 as mod
         self._reset(mod)
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
         real = {
             "authority": "GSTN",
             "notice_type": "gst_scrutiny",
@@ -280,7 +281,7 @@ class TestNoticeExtractionV2:
             "response_due_date": "2026-01-15",
             "description": "Respond to scrutiny notice.",
         }
-        monkeypatch.setattr(mod, "_extract_with_groq", MagicMock(return_value=real))
+        seams.put(monkeypatch, [mod], "_extract_with_groq", MagicMock(return_value=real))
         c = _client_for(mod.router, PARTNER_A)
         r = c.post("/api/document-intelligence-v2/notices/extract", json={
             "client_id": "c-001",
@@ -300,7 +301,7 @@ class TestNoticeExtractionV2:
     def test_missing_groq_key_persists_nothing(self, monkeypatch):
         import routers.document_intelligence_v2 as mod
         self._reset(mod)
-        monkeypatch.setattr(mod, "_GROQ_KEY", "")
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "")
         c = _client_for(mod.router, PARTNER_A)
         r = c.post("/api/document-intelligence-v2/notices/extract", json={
             "client_id": "c-001",
@@ -319,8 +320,8 @@ class TestNoticeExtractionV2:
     def test_groq_failure_persists_nothing(self, monkeypatch):
         import routers.document_intelligence_v2 as mod
         self._reset(mod)
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
-        monkeypatch.setattr(mod, "_extract_with_groq", MagicMock(side_effect=RuntimeError("groq is down")))
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_extract_with_groq", MagicMock(side_effect=RuntimeError("groq is down")))
         c = _client_for(mod.router, PARTNER_A)
         r = c.post("/api/document-intelligence-v2/notices/extract", json={
             "client_id": "c-001",

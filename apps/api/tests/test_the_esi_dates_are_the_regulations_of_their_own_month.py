@@ -187,7 +187,7 @@ def test_form_8b_can_be_recorded_as_filed_within_its_own_month():
     """Regulation 38(3): at intervals the employer chooses, at least once in every month. A type held as a RETURN cannot be filed before
     its period ends, which would leave the last day alone."""
     assert "ESI_FORM_8B" not in cos.RETURN_OBLIGATION_TYPES
-    from domain.compliance_record_service import NOT_REQUIRABLE_OBLIGATION_TYPES, REOPENABLE_OBLIGATION_TYPES
+    from services.compliance_record_service import NOT_REQUIRABLE_OBLIGATION_TYPES, REOPENABLE_OBLIGATION_TYPES
     assert "ESI_FORM_8B" in REOPENABLE_OBLIGATION_TYPES
     assert "ESI_FORM_8B" not in NOT_REQUIRABLE_OBLIGATION_TYPES, "a month with nobody to report owes a nil return, not nothing"
 

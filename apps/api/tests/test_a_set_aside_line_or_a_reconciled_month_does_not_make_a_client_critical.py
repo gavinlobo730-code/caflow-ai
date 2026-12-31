@@ -25,6 +25,8 @@ import routers.health as health
 from core.ist_clock import ist_today
 from domain.banking import reconciliation_age as age
 from tests.e2e_harness import FakeDB
+from tests import seams
+from services import client_health_scoring
 
 FIRM, CLIENT, ACCOUNT, OTHER = "FIRM-A", "CLI", "ACC-1", "ACC-2"
 
@@ -45,7 +47,7 @@ def _month_end(start: date) -> date:
 @pytest.fixture
 def db(monkeypatch):
     d = FakeDB()
-    monkeypatch.setattr(health, "_service_db", lambda: d)
+    seams.put(monkeypatch, [health], "_service_db", lambda: d)
     d.seed("bank_statements", {"id": "ST-1", "firm_id": FIRM, "client_id": CLIENT, "bank_account_id": ACCOUNT})
     d.seed("bank_statements", {"id": "ST-2", "firm_id": FIRM, "client_id": CLIENT, "bank_account_id": OTHER})
     return d
@@ -68,9 +70,9 @@ def _line(d, on: date, state: str | None, *, reconciled: bool = False, statement
 
 
 def _verdicts(d):
-    key, reason = health._detect_hard_override_with_reason_db(d, CLIENT, FIRM)
+    key, reason = client_health_scoring._detect_hard_override_with_reason_db(d, CLIENT, FIRM)
     factors = health._dimension_detail_db(d, CLIENT, FIRM, "accounting_quality")
-    return key, reason, health._dim_accounting_quality_db(d, CLIENT, FIRM), factors
+    return key, reason, client_health_scoring._dim_accounting_quality_db(d, CLIENT, FIRM), factors
 
 
 def test_the_demo_companys_bank_is_not_critical(db):

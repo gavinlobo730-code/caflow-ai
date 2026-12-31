@@ -20,6 +20,13 @@ from domain.currency.rate_types import DEFAULT_RATE_TYPE, is_valid_rate_type
 from domain.day_text import day_text
 
 
+def rates_a_posting_may_read(db) -> "ExchangeRateService":
+    """The rates a posting takes: the ones a person recorded, and no automatic feed. Another provider is used only where it is configured. An INR posting
+    never asks (its rate is one, and is handled where it is), so that path costs nothing."""
+    from domain.currency.providers.manual import ManualRateProvider
+    return ExchangeRateService([ManualRateProvider(db)], default_source="manual")
+
+
 class RateNotFound(LookupError):
     """No provider could supply the requested rate."""
 

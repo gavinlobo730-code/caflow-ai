@@ -37,7 +37,7 @@ from pathlib import Path
 from tests._call_graph import chain_of
 
 API = Path(__file__).resolve().parents[1]
-SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core")
+SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core", "middleware")
 
 #: allocation table -> the header whose `unallocated_paise` it feeds.
 ALLOCATION_TABLES = {"receipt_allocations": "receipts", "purchase_payment_allocations": "purchase_payments"}

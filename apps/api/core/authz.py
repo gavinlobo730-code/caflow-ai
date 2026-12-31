@@ -147,8 +147,11 @@ def effective_client_ids(user: dict) -> Optional[set[str]]:
 
 def _client_belongs_to_firm(client_id: str, firm_id: Optional[str]) -> bool:
     """Real-DB check (F1 fix): does this client exist and belong to this firm?"""
-    from repositories.client_repository import client_repo
-    return client_repo.find_by_id(client_id, firm_id=firm_id) is not None
+    if not firm_id:
+        return False                    # a caller with no firm has no client: it used to ask for the id alone, in any firm
+    from core.supabase_client import get_supabase
+    return bool(get_supabase().table("clients").select("id").eq("id", client_id).eq("firm_id", firm_id).is_("deleted_at", None)
+                .limit(1).execute().data)
 
 
 def can_reach_client(user: dict, client_id: Optional[str]) -> bool:

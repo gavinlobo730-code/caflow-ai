@@ -621,7 +621,7 @@ app.include_router(portal_data.router)
 app.include_router(portal_questions.router)
 app.include_router(questionnaires.router, dependencies=_STAFF)
 # The employee-facing API (PAY-26). Read-only and self-scoped — its principal
-# is core.portal_auth.get_current_portal_employee, not rbac().
+# is middleware.portal_auth.get_current_portal_employee, not rbac().
 app.include_router(portal_employee.router)
 app.include_router(portal_employee_leave.router)
 app.include_router(portal_employee_claims.router)

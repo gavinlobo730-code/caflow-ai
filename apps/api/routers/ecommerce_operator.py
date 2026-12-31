@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from core.authz import assert_client_access
 from core.permissions import rbac
-from core.validators import validate_gstin
+from domain.validators import validate_gstin
 from domain.gst import gstr8
 from domain.gst.validator import VALID_STATE_CODES
 from models.common import api_response

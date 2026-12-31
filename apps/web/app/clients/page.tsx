@@ -119,7 +119,7 @@ const CLIENT_EXPORT_COLUMNS: { key: string; header: string; accessor: (row: Clie
 
 const VALID_ENTITY_TYPES = ["Proprietorship","Partnership","LLP","Private Limited","Public Limited","Trust","Society","Individual","HUF","AOP","BOI"];
 // PAN — IT Act §139A, through `lib/identifiers/pan.panProblem`, which
-// normalises the way `core/validators.validate_pan` does. This tested the
+// normalises the way `domain/validators.validate_pan` does. This tested the
 // raw cell, so a spreadsheet column left in lower case failed every row.
 // The GSTIN rule is `lib/gst/gstin.gstinProblem` and there is one of it — a
 // shape regex here accepted every transposition inside the PAN, on the door

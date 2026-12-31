@@ -76,7 +76,7 @@ def test_the_cross_client_stub_is_gone():
     `tests/test_ai_surfaces_are_not_fake_or_dead.py` holds the rule that no AI
     route may serve a literal sample.
     """
-    import domain.ai_insight_service as svc
+    import services.ai_insight_service as svc
     assert not hasattr(svc, "get_cross_client_patterns")
 
 
@@ -84,7 +84,7 @@ def test_insight_acknowledgement_updates_status():
     """
     Test 4: Acknowledging an insight changes its status from 'open' to 'acknowledged'.
     """
-    from domain.ai_insight_service import acknowledge_insight
+    from services.ai_insight_service import acknowledge_insight
 
     # Pick an open insight
     open_insight = next((i for i in stores.AI_INSIGHTS_ROWS if i["status"] == "open"), None)
@@ -99,7 +99,7 @@ def test_dismissed_insight_not_in_active_list():
     """
     Test 5: After dismissing an insight, it must not appear in the open/active list.
     """
-    from domain.ai_insight_service import dismiss_insight, get_all_insights
+    from services.ai_insight_service import dismiss_insight, get_all_insights
 
     # Pick an open insight that is not the one we just acknowledged (use a different one)
     open_insights = [i for i in stores.AI_INSIGHTS_ROWS if i["status"] == "open"]

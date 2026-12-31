@@ -11,7 +11,7 @@ import re
 
 import pytest
 
-from core.validators import validate_pan
+from domain.validators import validate_pan
 from domain import pan as rule
 from domain.demo import fixture
 from domain.tds import manual_register
@@ -57,7 +57,7 @@ def test_the_shape_is_written_once():
                # The two read the Department's own statement and say when its PAN is not one; they judge the shape a file prints.
                "domain/income_tax/ais.py", "domain/income_tax/form26as_matcher.py"}
     found = set()
-    for folder in ("core", "domain", "models", "routers", "services", "jobs"):
+    for folder in ("core", "middleware", "domain", "models", "routers", "services", "jobs"):
         for path in (_API / folder).rglob("*.py"):
             code = "\n".join(line.split("#", 1)[0] for line in path.read_text(encoding="utf-8").splitlines())
             if pattern.search(code):

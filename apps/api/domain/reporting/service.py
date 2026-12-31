@@ -804,7 +804,7 @@ class ReportingService:
         db = getattr(self.source, "db", None)
         if db is None:
             return None
-        from services.ledger_span_service import ledger_span
+        from domain.reporting.ledger_span import ledger_span
         start, _end = fy_bounds(latest_fy)
         scoped = [client_id] if client_id else None
         last = ledger_span(db, firm_id, scoped).get("last_entry_date")

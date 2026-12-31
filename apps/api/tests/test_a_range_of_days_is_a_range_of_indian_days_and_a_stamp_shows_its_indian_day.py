@@ -748,7 +748,7 @@ def test_negative_control_a_stamp_copied_into_a_variable_is_still_a_stamp():
 def test_a_record_awaiting_documents_is_at_risk_after_fourteen_indian_days_not_fourteen_utc_days(monkeypatch):
     """The cut this found: `updated[:10]` read 31 March for a change at 01:40 IST on 1 April, so on 14 April (13 Indian days later) the
     record read as 14 days old and tipped to AT RISK a day early."""
-    import domain.compliance_record_service as crs
+    import services.compliance_record_service as crs
     import datetime as dt
     record = {"status": "Awaiting Documents", "due_date": "2026-09-30", "created_at": "2026-03-01T00:00:00+00:00",
               "updated_at": "2026-03-31T20:10:00+00:00"}

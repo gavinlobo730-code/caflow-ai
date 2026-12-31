@@ -17,6 +17,7 @@ from fastapi import HTTPException
 
 import routers.health as hl
 from tests import stores
+from tests import seams
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -249,7 +250,7 @@ def test_recalculate_all_runs_firm_wide_for_a_firmwide_caller(monkeypatch):
     monkeypatch.setattr(hl, "_db", lambda: db)
     monkeypatch.setattr(hl, "effective_client_ids", lambda user: None)
     recalculated = []
-    monkeypatch.setattr(hl, "_calculate_scores_db",
+    seams.put(monkeypatch, [hl], "_calculate_scores_db",
                         lambda db, client_id, firm_id: recalculated.append(client_id) or {
                             "overall_score": 80, "health_grade": "Good",
                         })
@@ -264,7 +265,7 @@ def test_recalculate_all_confines_to_assigned_clients_for_a_scoped_caller(monkey
     monkeypatch.setattr(hl, "_db", lambda: db)
     monkeypatch.setattr(hl, "effective_client_ids", lambda user: {"c-a", "c-b"})
     recalculated = []
-    monkeypatch.setattr(hl, "_calculate_scores_db",
+    seams.put(monkeypatch, [hl], "_calculate_scores_db",
                         lambda db, client_id, firm_id: recalculated.append(client_id) or {
                             "overall_score": 80, "health_grade": "Good",
                         })

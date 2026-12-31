@@ -18,7 +18,7 @@ from domain.firm import identity as firm_identity
 from models.common import api_response
 from models.client import EntityType, PracticeIdentityUpdate
 from core.permissions import rbac
-from core.validators import derive_state_code, validate_state_code
+from domain.validators import derive_state_code, validate_state_code
 from services.internal_client_service import provision, get_internal_client_id
 from core import db_provider
 from core.observability import capture_soft_failure

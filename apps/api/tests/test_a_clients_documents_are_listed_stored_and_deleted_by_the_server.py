@@ -23,7 +23,7 @@ import io
 import pytest
 from fastapi import HTTPException, UploadFile
 from fastapi.testclient import TestClient
-from tests import stores
+from tests import seams, stores
 
 import routers.client_documents as cd
 
@@ -212,7 +212,7 @@ def world(monkeypatch):
     # names. `server_storage` stays as a second name for the same object so the clean-up tests read as they always did.
     storage = server_storage = _Storage("server", timeline)
     events: list[tuple] = []
-    monkeypatch.setattr(cd, "_db", lambda: db)
+    seams.put(monkeypatch, [cd], "_db", lambda: db)
     # The REAL door runs (`core/storage_door`), over a server client whose bucket is the recorder below: so the folder rule is
     # exercised by every test here and not stubbed out.
     import core.supabase_client as sc
@@ -221,7 +221,7 @@ def world(monkeypatch):
     monkeypatch.setattr(sc, "get_service_supabase", lambda: server)
     monkeypatch.setattr(cd, "assert_client_access", lambda *a, **k: None)
     monkeypatch.setattr(cd, "assert_partner_for_internal_id", lambda *a, **k: None)
-    monkeypatch.setattr(cd, "can_access_client", lambda user, client: client != "unassigned")
+    seams.put(monkeypatch, [cd], "can_access_client", lambda user, client: client != "unassigned")
     monkeypatch.setattr(cd, "log_event", lambda *a, **k: events.append((a, k)))
     return type("W", (), {"db": db, "storage": storage, "server_storage": server_storage, "events": events,
                           "timeline": timeline, "buckets": buckets})
@@ -613,7 +613,7 @@ def test_a_new_version_with_no_category_takes_its_parents_and_an_explicit_one_wi
 @pytest.fixture
 def app_world(monkeypatch, dev_header_auth, world):
     from main import app
-    monkeypatch.setattr(cd, "can_access_client", lambda user, client: True)
+    seams.put(monkeypatch, [cd], "can_access_client", lambda user, client: True)
     return TestClient(app, raise_server_exceptions=False), world
 
 

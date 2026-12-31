@@ -148,7 +148,7 @@ CLIENT_ROW = {"id": "c1", "client_name": NAME, "firm_id": "f1", "gstin": GSTIN, 
 
 @pytest.fixture
 def one_client(monkeypatch):
-    import domain.ai_copilot_service as mod
+    import services.ai_copilot_service as mod
 
     class _Clients:
         def find_all(self, **kw):
@@ -200,9 +200,9 @@ REDACTING_SENDERS = {
 #: The modules that may call the door with `redact=False`. A new reader has to be
 #: added here with its reason, rather than appearing quietly.
 DOCUMENT_IS_THE_PAYLOAD = {
-    "routers/document_intelligence_v1.py":
+    "services/invoice_reading.py":
         "invoice extraction: the supplier's GSTIN is printed on the document being read",
-    "routers/document_intelligence_v2.py":
+    "services/notice_reading.py":
         "notice extraction: the notice text is the document being read",
 }
 

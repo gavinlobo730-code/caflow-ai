@@ -14,7 +14,7 @@ import pytest
 from routers.engagement_letters import (
     reject_engagement, delete_engagement, list_engagements, RejectIn,
 )
-from routers.lifecycle import revert_lead_after_engagement_closed
+from services.lead_stage_service import revert_lead_after_engagement_closed
 from tests import stores
 
 FIRM = "firm-aaa"

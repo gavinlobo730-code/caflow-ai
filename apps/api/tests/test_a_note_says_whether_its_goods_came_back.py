@@ -15,7 +15,7 @@ import routers.purchase_bills as pb
 from services.purchase_bills import bill_creation
 import routers.sales_invoices as si
 import routers.vendors as ve
-from domain import inventory_service
+from services import inventory_service
 from domain.inventory import note_goods
 from models.invoices import InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e, with_lines

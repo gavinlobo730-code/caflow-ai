@@ -17,7 +17,7 @@ from middleware.public_rate_limit import public_limit
 from models.common import api_response
 from models.data_rights import PortalDataRequestIn
 from core.auth import get_jwt_user
-from core.portal_auth import get_current_portal_client
+from middleware.portal_auth import get_current_portal_client
 from services import portal_access_service, employee_portal_service
 from services.payments import availability as online_payment
 

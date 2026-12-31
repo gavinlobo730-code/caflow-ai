@@ -23,6 +23,7 @@ import routers.vendors as vn
 from services import party_erasure
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
+from tests import seams
 
 FIRM = "11111111-1111-1111-1111-111111111111"
 CLIENT = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -55,7 +56,7 @@ def _world(monkeypatch, *, unreadable=None):
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: seen)
     monkeypatch.setattr(sc, "get_service_supabase", lambda: seen)
-    monkeypatch.setattr(cu, "log_event", lambda *a, **k: None)
+    seams.put(monkeypatch, [cu], "log_event", lambda *a, **k: None)
     monkeypatch.setattr(vn, "log_event", lambda *a, **k: None)
     return db
 

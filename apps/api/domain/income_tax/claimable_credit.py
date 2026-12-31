@@ -57,7 +57,7 @@ from typing import Iterable, Mapping, Optional
 # Intl.NumberFormat("en-IN").
 from domain.money_sentence import rupee_whole_text
 
-# The record types domain/income_tax/form26as_service assigns per 26AS part.
+# The record types services/form26as_service assigns per 26AS part.
 # Kept as literals rather than imported so a change to that mapping shows up
 # here as a failing test rather than as a silently different claim.
 TDS_RECORD_TYPES = frozenset({"tds_salary", "tds_other"})

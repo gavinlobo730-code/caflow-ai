@@ -32,7 +32,7 @@ from core.observability import capture_posting_failure
 from domain.day_text import day_text
 from domain.gst import uqc
 from domain.inventory import opening_stock_report
-from domain.inventory_service import ledger_writer, post_opening_stock_journal_entry, seed_opening_balances_batch
+from services.inventory_service import ledger_writer, post_opening_stock_journal_entry, seed_opening_balances_batch
 from domain.money_sentence import rupee_text
 from domain.spreadsheet_cells import fold_name
 from models.service_catalogue import ServiceCatalogueIn

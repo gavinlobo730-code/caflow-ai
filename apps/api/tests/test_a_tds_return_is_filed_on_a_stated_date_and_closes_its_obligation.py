@@ -33,7 +33,7 @@ import pytest
 
 import core.supabase_client as sc
 import routers.tds_workspace as tw
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from domain.tds.section_rates import quarter_dates
 from repositories.compliance_records_repository import compliance_records_repo
 from routers.tds_workspace import (

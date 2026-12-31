@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, model_validato
 from models.calendar_month import MonthLabel
 from core.ist_clock import ist_today
 from domain.payroll import ecr_sequence
-from services import statutory_remittance_service as remittances
+from domain.payroll import remittance_state
 from domain.payroll import bonus as bonus_domain
 from domain.payroll import in_lieu
 from models.fy import FYLabel
@@ -74,7 +74,7 @@ class RemittanceIn(BaseModel):
     scheme: str
     wage_month: MonthLabel
     state: Optional[str] = None
-    status: str = remittances.SUBMITTED
+    status: str = remittance_state.SUBMITTED
     submitted_on: Optional[str] = None
     paid_on: Optional[str] = None
     challan_number: Optional[str] = None

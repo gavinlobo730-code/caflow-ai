@@ -8,7 +8,7 @@
  * message Supabase itself returns — this page never reveals whether an
  * email is registered.
  *
- * No MFA step here (unlike /login): core/portal_auth.get_current_portal_client
+ * No MFA step here (unlike /login): middleware/portal_auth.get_current_portal_client
  * never calls require_mfa — that's a firm-staff-only concept.
  */
 import { useState, FormEvent } from "react";

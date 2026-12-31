@@ -163,7 +163,7 @@ _ALLOWED = {"domain/payroll/ledger_accounts.py", "services/coa_seed_service.py",
 
 def test_no_payroll_account_is_named_outside_the_vocabulary():
     found = []
-    for top in ("services", "routers", "domain", "jobs", "core", "models", "scripts"):
+    for top in ("services", "routers", "domain", "jobs", "core", "middleware", "models", "scripts"):
         for path in (_API / top).rglob("*.py"):
             rel = path.relative_to(_API).as_posix()
             if rel in _ALLOWED:

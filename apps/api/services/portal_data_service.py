@@ -253,7 +253,7 @@ def statement_pdf(firm_id: str, client_id: str, start: str, end: str, db=None, h
 
 def compliance(firm_id: str, client_id: str, db=None) -> list[dict]:
     """Compliance status for the portal client (their own filings), client-safe."""
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     recs = compliance_record_service.list_records(firm_id=firm_id, client_id=client_id)
     return [safe_compliance(r) for r in recs]
 

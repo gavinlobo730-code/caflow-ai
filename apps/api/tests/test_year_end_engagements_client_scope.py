@@ -20,6 +20,7 @@ from fastapi import HTTPException
 import routers.year_end as ye
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests import stores
+from tests import seams
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -46,7 +47,7 @@ def deny(monkeypatch):
         return [r for r in rows if r.get(key) != THEIRS]
 
     monkeypatch.setattr(ye, "assert_client_access", _assert)
-    monkeypatch.setattr(ye, "can_access_client", _can)
+    seams.put(monkeypatch, [ye], "can_access_client", _can)
     monkeypatch.setattr(ye, "filter_by_client", _filter)
     return seen
 

@@ -22,7 +22,7 @@ from types import SimpleNamespace
 import pytest
 
 from core.exceptions import ValidationError
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from domain.gst import registrations as reg
 from services import gst_filing_record_service as svc
 from services.gst_filing_record_service import (

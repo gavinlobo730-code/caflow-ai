@@ -196,7 +196,7 @@ def _entity_pan(v: Optional[str]) -> Optional[str]:
     """
     if v is None or not str(v).strip():
         return None
-    from core.validators import validate_pan
+    from domain.validators import validate_pan
     normalised = str(v).strip().upper()
     problem = validate_pan(normalised)
     if problem:

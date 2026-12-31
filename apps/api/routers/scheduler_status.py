@@ -35,7 +35,7 @@ def scheduler_status(current_user: dict = Depends(rbac("team", "read"))):
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="scheduler_status.recent_runs", firm_id=current_user.get("firm_id"))
 
-    from routers.scheduler_trigger import token_configured
+    from services.scheduler_token import token_configured
 
     return api_response(True, {
         "enabled": health.get("enabled", False),

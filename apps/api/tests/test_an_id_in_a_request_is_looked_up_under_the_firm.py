@@ -53,7 +53,7 @@ from decimal import Decimal
 
 import pytest
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 from tests.test_inventory_service import _FakeDB, _seed_catalogue_item
 
 OWN, THEIRS = "firm-1", "firm-2"

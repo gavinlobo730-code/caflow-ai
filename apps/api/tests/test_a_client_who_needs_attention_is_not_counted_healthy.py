@@ -20,7 +20,7 @@ import asyncio
 
 import pytest
 
-import domain.ai_copilot_service as mod
+import services.ai_copilot_service as mod
 from domain.health import scoring
 from domain.health.client_scores import attach
 from domain.practice import executive_dashboard as ed

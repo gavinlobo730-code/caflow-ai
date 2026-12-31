@@ -23,9 +23,9 @@ import pathlib
 
 import httpx
 
-import domain.ai_copilot_service as svc_mod
+import services.ai_copilot_service as svc_mod
 from domain.ai import gateway, groq_text
-from domain.ai_copilot_service import AICopilotService
+from services.ai_copilot_service import AICopilotService
 from repositories.ai_copilot_repository import ai_copilot_repo
 
 _RealAsyncClient = httpx.AsyncClient
@@ -69,7 +69,7 @@ def test_a_label_with_no_call_in_this_context_is_the_configured_model(monkeypatc
 def test_no_stored_label_reads_the_configured_model_any_more():
     """Every `model_used` written from a model's reply asks `answered_by()`."""
     offenders = []
-    for rel in ("domain/ai_copilot_service.py", "repositories/ai_copilot_repository.py",
+    for rel in ("services/ai_copilot_service.py", "repositories/ai_copilot_repository.py",
                 "services/digest_service.py"):
         code = (API / rel).read_text()
         for node in ast.walk(ast.parse(code)):
@@ -110,7 +110,7 @@ def test_the_copilot_service_hands_the_scope_to_the_door(monkeypatch):
 
 
 def test_every_public_model_method_of_the_copilot_service_is_attributed():
-    tree = ast.parse((API / "domain" / "ai_copilot_service.py").read_text())
+    tree = ast.parse((API / "services" / "ai_copilot_service.py").read_text())
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "AICopilotService")
     callers = {}
     for fn in cls.body:

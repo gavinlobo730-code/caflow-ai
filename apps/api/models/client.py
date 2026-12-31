@@ -113,11 +113,11 @@ def _refuse_a_wrong_number(kinds: tuple[Optional[str], ...], gstin: Optional[str
 
 
 def _state_code_or_refuse(v: Optional[str]) -> Optional[str]:
-    """A client's registration state, refused when it is not a state this product holds (core.validators); blank is
+    """A client's registration state, refused when it is not a state this product holds (domain.validators); blank is
     not recorded."""
     if v is None or not str(v).strip():
         return None
-    from core.validators import validate_state_code
+    from domain.validators import validate_state_code
     problem = validate_state_code(str(v).strip())
     if problem:
         raise ValueError(problem)

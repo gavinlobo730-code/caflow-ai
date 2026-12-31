@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 import routers.gstr5 as routes
 from core.auth import get_current_user
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from repositories.compliance_records_repository import compliance_records_repo
 from services import gst_filing_record_service as filings, period_lock_service
 from tests import _gstr5_books as b

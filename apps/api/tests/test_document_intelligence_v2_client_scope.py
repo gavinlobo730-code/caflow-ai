@@ -17,6 +17,7 @@ from fastapi import HTTPException
 import routers.document_intelligence_v2 as di
 from tests._route_answer import answer
 from tests import stores
+from tests import seams
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -49,7 +50,7 @@ def deny(monkeypatch):
 # ══════════════════════════════════════════════════════════════════════════════
 
 def test_extracting_a_notice_for_another_clients_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(di, "_run_notice_extraction", lambda text, **kw: (None, None, 200))
+    seams.put(monkeypatch, [di], "_run_notice_extraction", lambda text, **kw: (None, None, 200))
     body = di.ExtractNoticeRequest(client_id=THEIRS, document_text="notice text")
     with pytest.raises(HTTPException) as e:
         di.extract_notice(body, current_user=USER)
@@ -60,7 +61,7 @@ def test_extracting_a_notice_for_another_clients_is_refused(deny, monkeypatch):
 def test_extracting_a_notice_for_another_clients_never_calls_groq(deny, monkeypatch):
     """Authorization must be checked BEFORE spending the firm's Groq quota."""
     called = []
-    monkeypatch.setattr(di, "_run_notice_extraction", lambda text, **kw: called.append(text) or (None, None, 200))
+    seams.put(monkeypatch, [di], "_run_notice_extraction", lambda text, **kw: called.append(text) or (None, None, 200))
     body = di.ExtractNoticeRequest(client_id=THEIRS, document_text="notice text")
     with pytest.raises(HTTPException):
         di.extract_notice(body, current_user=USER)
@@ -69,7 +70,7 @@ def test_extracting_a_notice_for_another_clients_never_calls_groq(deny, monkeypa
 
 def test_extracting_a_notice_for_your_own_client_still_works(deny, monkeypatch):
     extracted = {"notice_type": "gst_scrutiny", "authority": "GSTN", "reference_no": "R1"}
-    monkeypatch.setattr(di, "_run_notice_extraction", lambda text, **kw: (extracted, None, 200))
+    seams.put(monkeypatch, [di], "_run_notice_extraction", lambda text, **kw: (extracted, None, 200))
     body = di.ExtractNoticeRequest(client_id=MINE, document_text="notice text")
     out = di.extract_notice(body, current_user=USER)
     assert out["data"]["client_id"] == MINE

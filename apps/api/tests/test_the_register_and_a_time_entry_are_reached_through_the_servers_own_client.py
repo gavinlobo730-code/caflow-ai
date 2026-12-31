@@ -25,7 +25,7 @@ import pytest
 API = pathlib.Path(__file__).resolve().parent.parent
 REGISTER = {"entities", "entity_relationships", "entity_to_entity_relationships"}
 WRITES = {"insert", "update", "delete", "upsert"}
-SERVER_DIRS = ("routers", "services", "repositories", "domain", "jobs", "core")
+SERVER_DIRS = ("routers", "services", "repositories", "domain", "jobs", "core", "middleware")
 
 
 def _sources():

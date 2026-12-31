@@ -34,7 +34,7 @@ import routers.payroll as payroll_mod
 from tests import seams
 import routers.portal_employee as portal_mod
 from core.auth import get_current_user
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from tests.e2e_harness import FakeDB
 
 FY = "2026-27"
@@ -268,7 +268,7 @@ def test_a_revoked_employee_is_refused_even_though_the_binding_remains(monkeypat
     auth_user_id, so a check on the binding alone keeps a revoked employee
     signed in. The two facts are asked separately."""
     from fastapi import HTTPException
-    import core.portal_auth as auth_mod
+    import middleware.portal_auth as auth_mod
 
     db = FakeDB()
     db.seed("payroll_employees", {
@@ -283,7 +283,7 @@ def test_a_revoked_employee_is_refused_even_though_the_binding_remains(monkeypat
 
 
 def test_an_enabled_employee_resolves_to_their_own_ids(monkeypatch):
-    import core.portal_auth as auth_mod
+    import middleware.portal_auth as auth_mod
 
     db = FakeDB()
     db.seed("payroll_employees", {
@@ -315,7 +315,7 @@ def test_the_principal_is_the_identity_it_is_BOUND_to_and_not_the_first_row(monk
     half of the same statement, and without it a valid login would resolve to
     somebody else's salary.
     """
-    import core.portal_auth as auth_mod
+    import middleware.portal_auth as auth_mod
 
     db = FakeDB()
     db.seed("payroll_employees", {
@@ -338,7 +338,7 @@ def test_the_principal_is_the_identity_it_is_BOUND_to_and_not_the_first_row(monk
 
 def test_an_identity_bound_to_nobody_is_refused(monkeypatch):
     from fastapi import HTTPException
-    import core.portal_auth as auth_mod
+    import middleware.portal_auth as auth_mod
 
     db = FakeDB()
     monkeypatch.setenv("SUPABASE_URL", "https://example.test")
@@ -357,7 +357,7 @@ def test_mock_mode_refuses_rather_than_inventing_an_employee(monkeypatch):
     """With no database there is nothing to resolve against, and a stub
     principal here would make every guard above vacuous."""
     from fastapi import HTTPException
-    import core.portal_auth as auth_mod
+    import middleware.portal_auth as auth_mod
 
     monkeypatch.delenv("SUPABASE_URL", raising=False)
     with pytest.raises(HTTPException) as e:

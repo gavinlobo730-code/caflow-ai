@@ -2,9 +2,6 @@
 Task management service.
 Handles task lifecycle, status transitions, and workload calculations.
 """
-from datetime import date
-from typing import Optional
-from core.ist_clock import ist_today
 
 
 VALID_TRANSITIONS: dict[str, list[str]] = {
@@ -18,24 +15,6 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
 
 def is_valid_transition(current: str, next_status: str) -> bool:
     return next_status in VALID_TRANSITIONS.get(current, [])
-
-
-def compute_task_urgency(due_date_str: Optional[str], status: str) -> str:
-    if status == "completed":
-        return "none"
-    if not due_date_str:
-        return "low"
-    due = date.fromisoformat(due_date_str)
-    days = (due - ist_today()).days
-    if days < 0:
-        return "overdue"
-    if days <= 1:
-        return "critical"
-    if days <= 3:
-        return "high"
-    if days <= 7:
-        return "medium"
-    return "low"
 
 
 def group_tasks_by_status(tasks: list[dict]) -> dict[str, list[dict]]:

@@ -426,7 +426,7 @@ def test_a_day_that_is_not_on_the_calendar_is_a_422_in_words_and_reads_nothing(m
 
 
 def test_the_day_check_reads_only_a_calendar_day_written_with_dashes():
-    from core.validators import real_day_problem
+    from domain.validators import real_day_problem
     assert real_day_problem(None, "d") is None and real_day_problem("2028-02-29", "d") is None
     for bad in ("2026-02-30", "20260230", "2026-W09-1", "2026-2-3", "", " 2026-02-03", "2026-02-03T00:00", "\u0662\u0660\u0662\u0666-02-03"):
         assert real_day_problem(bad, "d") and "not a real date" in real_day_problem(bad, "d"), bad

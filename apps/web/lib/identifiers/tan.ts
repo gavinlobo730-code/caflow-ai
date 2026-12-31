@@ -3,7 +3,7 @@
  *
  * ── THE RULE THIS FILE BELONGS TO ───────────────────────────────────────────
  * Every validator in `lib/identifiers/` mirrors its own authority in
- * `apps/api/core/validators.py` EXACTLY, normalisation included. The finding
+ * `apps/api/domain/validators.py` EXACTLY, normalisation included. The finding
  * that created this directory is written up in `pan.ts`: seven screens tested a
  * shape regex against the RAW field value while `validate_pan` strips and
  * uppercases first, so the browser refused what the server accepts. This one

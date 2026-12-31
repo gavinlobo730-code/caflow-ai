@@ -1,5 +1,5 @@
 """
-domain/inventory_service — moving-average costing math and the ledger/cache
+services/inventory_service — moving-average costing math and the ledger/cache
 read-modify-write cycle. Every arithmetic path here is a financial
 calculation (CLAUDE.md: every one needs a unit test), including the rounding
 edge cases moving-average costing is prone to.
@@ -8,8 +8,8 @@ from decimal import Decimal
 
 import pytest
 
-import domain.inventory_service as inventory_service
-from domain.inventory_service import (
+import services.inventory_service as inventory_service
+from services.inventory_service import (
     _compute_stock_in,
     _compute_stock_out,
     record_stock_in,
@@ -1212,7 +1212,7 @@ def test_record_stock_in_retries_and_converges_under_simulated_concurrent_write(
     """A rival record_stock_out completes in the window between our
     stock_version read and our ledger read (the CAS guard's read order —
     version first, then ledger — is what makes this window safe: see the
-    comment on each _attempt() closure in domain/inventory_service.py).
+    comment on each _attempt() closure in services/inventory_service.py).
     Proves the retry actually re-reads fresh state and converges to the
     CORRECT total, not just that it detects SOME conflict."""
     db = _FakeDB()

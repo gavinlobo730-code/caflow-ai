@@ -218,12 +218,12 @@ _STATE_NAMES: dict[str, str] = {}
 
 def _state_name(code: Optional[str]) -> Optional[str]:
     """State name for a 2-digit GST state code (Rule 46(n) wants the name of the
-    State alongside its code). Derived from the canonical map in core.validators
+    State alongside its code). Derived from the canonical map in domain.validators
     — the first name for a code is the canonical one, the rest are aliases."""
     if not code:
         return None
     if not _STATE_NAMES:
-        from core.validators import INDIAN_STATE_CODES
+        from domain.validators import INDIAN_STATE_CODES
         for name, c in INDIAN_STATE_CODES.items():
             _STATE_NAMES.setdefault(c, " ".join(
                 w if w in ("and", "&") else w.capitalize() for w in name.split()))

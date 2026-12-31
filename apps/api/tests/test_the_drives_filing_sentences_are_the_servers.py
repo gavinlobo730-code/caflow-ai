@@ -71,7 +71,7 @@ def test_the_obligation_door_says_a_date_before_the_period_in_the_same_words_as_
     """The shared Mark as Filed prompt (Deadlines, a client's Compliance tab, Practice > Compliance) asks the obligation door, which says it in the
     sentence alone (the dialog shows the answer as it stands)."""
     from core.exceptions import ValidationError
-    from domain.compliance_record_service import _filed_date_for
+    from services.compliance_record_service import _filed_date_for
     record = {"obligation_type": "GSTR3B", "period_end": "2026-09-30", "status": "Ready To File"}
     with pytest.raises(ValidationError) as caught:
         _filed_date_for(record, {"filed_date": "2026-09-15"})

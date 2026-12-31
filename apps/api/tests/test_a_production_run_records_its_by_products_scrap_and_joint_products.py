@@ -19,7 +19,7 @@ from decimal import Decimal
 import pytest
 from fastapi import HTTPException
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 from domain.inventory import production as D
 from services import production_service as svc
 from tests.test_a_production_run_makes_goods_from_their_components import (

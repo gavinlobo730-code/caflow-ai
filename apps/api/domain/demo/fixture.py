@@ -1226,7 +1226,7 @@ def _payroll_months(months: list[date], *, employees: int) -> tuple[DemoPayrollM
 # ── The order a client's books are written in, and what that does to stock ───
 #
 # A STOCK LEDGER IS A CHAIN IN THE ORDER IT WAS WRITTEN, not in the order of the
-# dates on its rows (`domain/inventory_service._last_ledger_row`), so the
+# dates on its rows (`services/inventory_service._last_ledger_row`), so the
 # position a screen shows part-way through the year is the position after the
 # documents WRITTEN so far. The seeder wrote every sale of a client and then
 # every purchase, with opening stock dated to the wrong year, so the chain went
@@ -1372,7 +1372,7 @@ def _opened_for_the_year(client: "DemoClient", financial_year: str) -> tuple[Dem
 
 def tan_for(client: "DemoClient") -> str:
     """A TAN in the Income-tax Department's shape -- four letters, five digits,
-    a letter (`core/validators.validate_tan`) -- derived from the client's own
+    a letter (`domain/validators.validate_tan`) -- derived from the client's own
     PAN and name, so two runs give the same number and nothing is drawn from
     the fixture's random stream.
 

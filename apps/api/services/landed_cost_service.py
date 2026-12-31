@@ -31,13 +31,13 @@ from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import bill_of_entry as boe_domain
 from domain.gst import bill_of_entry_lines as boe_lines
 from domain.inventory import landed_cost as landed
-from domain.inventory_service import freight_measures_of, own_lines_of_charges
+from services.inventory_service import freight_measures_of, own_lines_of_charges
 from services.document_centres import centre_or_refuse
 
 
 def _blocked_tax(line: dict) -> int:
     """The line's §17(5)-blocked tax — INV-05a's rule, not a second copy."""
-    from domain.inventory_service import _blocked_tax_on_line
+    from services.inventory_service import _blocked_tax_on_line
     return _blocked_tax_on_line(line)
 
 

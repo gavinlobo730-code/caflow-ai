@@ -57,6 +57,7 @@ _USER = {
     "email": "partner@test.example", "role": "Partner",
 }
 FIRM = _USER["firm_id"]
+ITS_CLIENTS = {FIRM: ["c-001", "c-1", "c-2", "c-9"]}
 
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -73,19 +74,8 @@ def client():
 
 
 @pytest.fixture(autouse=True)
-def _client_belongs_to_firm(monkeypatch):
-    """create_task's tenancy guard needs client_repo.find_by_id(client_id, firm_id)
-    to resolve; the demo clients model no firm, so accept any id under this firm."""
-    from repositories import client_repository
-    monkeypatch.setattr(
-        client_repository.client_repo, "find_by_id",
-        lambda cid, firm_id=None: {"id": cid, "firm_id": FIRM},
-    )
-
-
-@pytest.fixture(autouse=True)
 def _no_sleeping_between_retries(monkeypatch):
-    monkeypatch.setattr("domain.workflow_engine_v2.time.sleep", lambda _s: None)
+    monkeypatch.setattr("services.workflow_engine_v2.time.sleep", lambda _s: None)
 
 
 @pytest.fixture(autouse=True)
@@ -116,7 +106,7 @@ def repo():
 
 @pytest.fixture
 def engine():
-    from domain.workflow_engine_v2 import workflow_engine
+    from services.workflow_engine_v2 import workflow_engine
     return workflow_engine
 
 
@@ -451,7 +441,7 @@ def test_only_a_run_that_did_its_work_or_is_still_at_it_holds_its_key(repo, stat
 
 
 def test_a_failed_run_can_be_started_again_with_the_same_data(client, repo, monkeypatch):
-    from domain import workflow_engine_v2 as engine_module
+    from services import workflow_engine_v2 as engine_module
     tpl = make_template(client, [task_step("needs a real client")])
 
     engine_class = next(c for c in vars(engine_module).values() if isinstance(c, type) and "_client_for" in vars(c))

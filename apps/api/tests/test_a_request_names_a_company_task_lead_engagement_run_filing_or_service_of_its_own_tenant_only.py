@@ -85,7 +85,7 @@ def world(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
     monkeypatch.setattr(internal_service, "_db", lambda: db, raising=False)
     monkeypatch.setattr(billing_service, "_db", lambda: db, raising=False)
-    monkeypatch.setattr(lifecycle_router, "_db", lambda: db, raising=False)
+    seams.put(monkeypatch, [lifecycle_router], "_db", lambda: db)
     seams.put(monkeypatch, "payroll", "_db", lambda: db)
     import services.audit_service as audit
     monkeypatch.setattr(audit, "log_event", lambda *a, **k: None)

@@ -8,7 +8,7 @@ WHAT WAS WRONG
 
 WHAT IT IS NOT
     `a_real_date` judges only that the text is a real day. Whether a day may be in the future, before a period, or outside a year is the door's own rule
-    (`domain.compliance_record_service.clean_filed_date` for a filing, the period lock for a posting), and it is asked after this.
+    (`services.compliance_record_service.clean_filed_date` for a filing, the period lock for a posting), and it is asked after this.
     `date.fromisoformat` also reads the compact forms (`20261101`, `2026-W44-1`); the value returned is the canonical `YYYY-MM-DD`, so what is
     stored is not the compact text.
 
@@ -18,20 +18,12 @@ WHAT IT IS NOT
 """
 from __future__ import annotations
 
-from datetime import date
 from typing import Annotated, Optional
 
 from pydantic import BeforeValidator, ValidationInfo
 
 from core.ist_clock import ist_today
-
-
-def a_real_date(value: object, name: str) -> str:
-    """The canonical YYYY-MM-DD of `value`, or a ValueError whose message is the sentence a person is shown (a Pydantic validator turns it into a 422)."""
-    try:
-        return date.fromisoformat(str(value).strip()).isoformat()
-    except ValueError:
-        raise ValueError(f"{name} must be a date written YYYY-MM-DD.") from None
+from core.real_day import a_real_date
 
 
 def a_day_that_has_happened(value: Optional[str], name: str, sentence: str, *, a_blank_is_no_date: bool) -> Optional[str]:

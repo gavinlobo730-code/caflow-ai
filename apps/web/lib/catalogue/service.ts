@@ -49,7 +49,7 @@ export interface ServiceCatalogueItem {
    * financial-year start when not explicitly set. */
   opening_balance_date?: string | null;
   /** Current stock state (kind='good' only) — cached, server-computed by
-   * domain/inventory_service.py. Read-only here; never set by this form. */
+   * services/inventory_service.py. Read-only here; never set by this form. */
   stock_qty_units?: number | null;
   avg_cost_paise?: number | null;
   /** A SECOND unit the item may be bought or sold in (migration 409). The
@@ -354,7 +354,7 @@ export function serviceToForm(item: ServiceCatalogueItem): ServiceFormInput {
     notes: item.notes ?? "",
     incomeAccountId: item.income_account_id ?? "",
     unit: item.unit ?? "",
-    // Opening balance is a one-time seed (domain/inventory_service.seed_opening_balance
+    // Opening balance is a one-time seed (services/inventory_service.seed_opening_balance
     // is idempotent — a second save is a no-op) — once stock exists, editing
     // shows the CURRENT running state instead of re-offering the original
     // opening fields, so re-saving never looks like it silently changed anything.

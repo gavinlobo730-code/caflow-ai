@@ -24,11 +24,12 @@ from fastapi.testclient import TestClient
 from core.permissions import Role
 from domain.ai import groq_text
 from domain.workflow import ai_steps, outside, vocabulary
-from domain.workflow_engine_v2 import AI_STEPS_A_TICK, workflow_engine as engine
-from middleware import rate_limit
+from services.workflow_engine_v2 import AI_STEPS_A_TICK, workflow_engine as engine
+from core import rate_limit
 from repositories import client_repository, workflow_repository as wr
 from services import portal_notice_service, workflow_ai_steps as steps_of_ai
 from tests import stores as tables
+from tests import seams
 
 FIRM = "firm-1"
 ITS_CLIENTS = {FIRM: ["c-1"]}
@@ -81,7 +82,7 @@ def world(monkeypatch):
     monkeypatch.setattr(portal_notice_service, "workflow_mail", mail)
     monkeypatch.setattr(portal_notice_service, "who_would_be_mailed", lambda _f, _c: {"emails": ["asha@example.invalid"], "why_nobody": None})
     monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, firm_id=None: CLIENT if cid == "c-1" else None)
-    monkeypatch.setattr("domain.workflow_engine_v2.time.sleep", lambda _s: None)
+    monkeypatch.setattr("services.workflow_engine_v2.time.sleep", lambda _s: None)
     yield state
     for s, was in zip(stores, kept, strict=True):
         s[:] = was
@@ -322,7 +323,7 @@ def test_a_summary_goes_to_the_task_after_it_once_approved(world, http, monkeypa
 
 def test_a_notice_is_read_by_the_notice_reader_and_its_words_go_on(world, http, monkeypatch):
     holds(monkeypatch, "x" * 7000)
-    monkeypatch.setattr("routers.document_intelligence_v2._run_notice_extraction", lambda text, **_k: (
+    seams.put(monkeypatch, ["routers.document_intelligence_v2"], "_run_notice_extraction", lambda text, **_k: (
         {"authority": "CPC Bengaluru", "notice_type": "demand", "reference_no": "R-1", "issue_date": "2026-12-01", "response_due_date": "2026-12-31", "description": "A demand"}, None, 200))
     begun(act("ai_read_document", read_as="notice", approver_role="Partner"), act("send_notification", title="Notice", message="{reading}"), trigger="document_uploaded", data=UPLOAD)
     tick()
@@ -333,7 +334,7 @@ def test_a_notice_is_read_by_the_notice_reader_and_its_words_go_on(world, http, 
 
 def test_a_bill_is_read_by_the_bill_reader_and_an_absent_figure_is_not_a_zero(world, monkeypatch):
     holds(monkeypatch, b"%PDF", file_name="b.pdf", mime_type="application/pdf")
-    monkeypatch.setattr("routers.document_intelligence_v1._run_extraction", lambda *_a, **_k: (
+    seams.put(monkeypatch, ["routers.document_intelligence_v1"], "_run_extraction", lambda *_a, **_k: (
         {"vendor_name": "Gamma", "vendor_gstin": None, "invoice_no": "7", "invoice_date": None, "taxable_amount_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0,
          "total_paise": 1180000}, None, 200))
     begun(act("ai_read_document", read_as="bill", approver_role="Partner"), trigger="document_uploaded", data=UPLOAD)

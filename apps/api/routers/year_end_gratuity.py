@@ -21,7 +21,7 @@ from domain.payroll import gratuity
 from domain.payroll import gratuity_provision as G
 from models.common import api_response
 from services.payroll import contributions, leaver_settlement, pay_revisions
-from routers.year_end import _assert_engagement_scope, _check_engagement_locked
+from services.year_end_scope import _assert_engagement_scope, _check_engagement_locked
 from services import gratuity_provision_service, personal_data_access
 from services.internal_client_service import assert_practice_payroll_is_the_partners
 

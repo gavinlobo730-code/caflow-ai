@@ -40,7 +40,7 @@ from core.permissions import rbac
 from core.ist_clock import ist_today
 from domain.ai import budget as ai_budget
 from domain.ai import probe as ai_probe
-from middleware.rate_limit import ai_limit
+from core.rate_limit import ai_limit
 from models.common import api_response
 from services import ai_books_switch_service, ai_status_service, ai_usage_service, named_row_ownership
 from services.audit_service import log_event

@@ -3,7 +3,7 @@
 The list is the product's own reference and belongs to no firm, so whoever keeps the platform checks it, on the administration site, against the
 notification. A row nobody has checked gives no hint and no warning anywhere (`domain/gst/rate_list`).
 
-Every route is behind the platform locks (`core/platform_auth`), and each change is recorded in `platform_audit`, which the site's Activity page
+Every route is behind the platform locks (`middleware/platform_auth`), and each change is recorded in `platform_audit`, which the site's Activity page
 shows. A tick is not a destructive action on a firm, so it asks for no fresh code and sends no mail; a mail for each of some twelve hundred ticks
 would bury the ones that matter.
 """
@@ -15,7 +15,7 @@ from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
 
-from core.platform_auth import require_platform_admin
+from middleware.platform_auth import require_platform_admin
 from core.supabase_client import get_service_supabase
 from models.common import api_response
 from services import gst_rate_list_service as rates

@@ -33,7 +33,7 @@ import routers.gst_workspace as gw
 from models import gst_workspace_requests
 from services.gst_workspace import credit_reversals
 from tests import seams
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from domain.gst import gstin as gstin_rules
 from repositories.compliance_records_repository import compliance_records_repo
 from services import gst_return_closes_obligation as closes

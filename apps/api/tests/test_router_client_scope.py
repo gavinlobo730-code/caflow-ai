@@ -276,7 +276,7 @@ AUDITED: dict[str, tuple[str, ...]] = {
         "_assert_disallowance_scope", "_assert_bf_loss_scope",
     ),
     # Platform admin tooling — cross-tenant BY DESIGN, gated by a completely
-    # separate authorization system (core.platform_auth's require_platform_admin
+    # separate authorization system (middleware.platform_auth's require_platform_admin
     # / require_platform_admin_mfa, checked against the platform_admins
     # allowlist) rather than core.authz. It uses get_service_supabase() to
     # bypass firm RLS on purpose: a platform owner suspending or purging a
@@ -910,6 +910,9 @@ FOLLOW: dict[str, str] = {
     "/api/purchase-payments": "services.purchase_payment_service",
     # Every staff route on this prefix delegates to payment_service.
     "/api/payments": "services.payment_service",
+    # Adding a customer and recording a return's acknowledgement are a line each over the function another part of the product calls too (POST-A-032).
+    "/api/customers": "services.customer_records",
+    "/api/itr": "services.itr_acknowledgement_service",
 }
 
 # Endpoints whose RESOURCE has no client to scope to, with the reason. An
@@ -1228,7 +1231,7 @@ EXEMPT: dict[str, str] = {
     # platform.py — the platform OWNER's cross-tenant admin surface, not a
     # firm member's. Every endpoint reads/writes only firms/users rows via
     # get_service_supabase() and is gated by require_platform_admin(_mfa)
-    # from core.platform_auth, a separate system from core.authz entirely.
+    # from middleware.platform_auth, a separate system from core.authz entirely.
     # GET and DELETE /firms/{firm_id} share this path (soft delete); the
     # HARD delete lives at its own /permanent path.
     "/api/platform/me":

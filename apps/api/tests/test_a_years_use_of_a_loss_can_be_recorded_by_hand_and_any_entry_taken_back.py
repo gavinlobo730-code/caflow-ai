@@ -25,6 +25,7 @@ import routers.itr_workspace as itr
 from domain.income_tax import loss_utilisation as lu
 from services import bf_loss_service as svc
 from tests import stores
+from tests import seams
 
 L = 1_00_000_00
 FIRM = "F1"
@@ -407,7 +408,7 @@ def test_a_refusal_reaches_the_caller_as_its_own_status_and_sentence(monkeypatch
     stores.BROUGHT_FORWARD_LOSSES.clear()
     stored(entries={"F-25": entry("2024-25", 2 * L)})
     monkeypatch.setattr(svc, "_write_audit_or_refuse", lambda **kw: None)
-    monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
+    seams.put(monkeypatch, [itr], "can_access_client", lambda user, client_id: True)
     with pytest.raises(HTTPException) as e:
         itr.record_year_use("L1", itr.YearUseRequest(financial_year="2024-25", amount_paise=L, reason="why"), current_user=USER)
     assert e.value.status_code == 409 and "Tax Filing" in e.value.detail

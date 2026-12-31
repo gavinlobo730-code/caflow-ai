@@ -210,7 +210,7 @@ def test_a_marked_document_is_refused_by_the_retry_before_any_stock_function_run
     def must_not_run(*a, **k):
         raise AssertionError("a document the CA marked as settled had its goods moved again")
 
-    monkeypatch.setattr("domain.inventory_service.apply_sale_to_inventory", must_not_run)
+    monkeypatch.setattr("services.inventory_service.apply_sale_to_inventory", must_not_run)
     with pytest.raises(svc.Refused) as refused:
         svc.retry(db, firm_id=FIRM, client_id=CLIENT, kind="sales_invoice", document_id=doc, created_by=None)
     said = str(refused.value)
@@ -230,7 +230,7 @@ def test_taking_the_mark_off_lets_the_retry_run_again(listing, monkeypatch):
         ran.append(1)
         return StockEffect(kind="sales_invoice")
 
-    monkeypatch.setattr("domain.inventory_service.apply_sale_to_inventory", stock_function)
+    monkeypatch.setattr("services.inventory_service.apply_sale_to_inventory", stock_function)
     with pytest.raises(svc.Refused):
         svc.retry(db, firm_id=FIRM, client_id=CLIENT, kind="sales_invoice", document_id=doc, created_by=None)
     assert ran == []
@@ -258,7 +258,7 @@ def test_a_retry_that_cannot_read_the_marks_stops_and_never_moves_the_goods(list
         raise RuntimeError("read failed")
 
     monkeypatch.setattr(svc, "_mark_of", boom)
-    monkeypatch.setattr("domain.inventory_service.apply_sale_to_inventory",
+    monkeypatch.setattr("services.inventory_service.apply_sale_to_inventory",
                         lambda *a, **k: (_ for _ in ()).throw(AssertionError("goods moved with the marks unread")))
     with pytest.raises(RuntimeError):
         svc.retry(db, firm_id=FIRM, client_id=CLIENT, kind="sales_invoice", document_id=doc, created_by=None)

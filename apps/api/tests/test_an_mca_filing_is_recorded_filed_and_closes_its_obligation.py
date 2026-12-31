@@ -29,7 +29,7 @@ import inspect
 import pytest
 
 import routers.mca_workspace as mw
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as cos
 from services import mca_filing_closes_obligation as closes

@@ -300,7 +300,7 @@ def test_saving_the_register_judges_each_instalment_against_the_tax_due():
 
 def test_no_sentence_calls_the_presumptive_instalment_a_proviso():
     for rel in ("apps/api/domain/income_tax/advance_tax_interest_engine.py", "apps/api/routers/income_tax.py",
-                "apps/api/services/advance_tax_closes_obligation.py", "apps/api/domain/compliance_record_service.py"):
+                "apps/api/services/advance_tax_closes_obligation.py", "apps/api/services/compliance_record_service.py"):
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert "§211(1) proviso" not in text and "proviso to §211(1)" not in text, rel
     assert engine._GENERAL_BASIS.startswith("IT Act §211(1)(a)")

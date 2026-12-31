@@ -118,7 +118,7 @@ class TestAIInsights:
     def test_generate_creates_repo_backed_insights(self):
         from repositories.ai_insights_repository import ai_insights_repo
         before = len(ai_insights_repo.find_all())
-        from domain.ai_insight_service import generate_insights_for_client
+        from services.ai_insight_service import generate_insights_for_client
         generate_insights_for_client("c-001", firm_id=FIRM_A)
         after = len(ai_insights_repo.find_all())
         assert after >= before

@@ -420,7 +420,7 @@ def test_the_retraction_note_promises_a_reopen_that_exists_and_names_who_can_do_
     """The note says someone who may approve Compliance can reopen the obligation. A first wording promised a correction Compliance could not
     make; this keeps the promise true from both ends: the ESI deposit is a reopenable type, and the door is the Manager tier."""
     from core.permissions import can
-    from domain.compliance_record_service import REOPENABLE_OBLIGATION_TYPES
+    from services.compliance_record_service import REOPENABLE_OBLIGATION_TYPES
     assert closes.OBLIGATION_TYPE in REOPENABLE_OBLIGATION_TYPES
     assert can("Manager", "compliance", "approve") and can("Partner", "compliance", "approve")
     assert not can("Executive", "compliance", "approve")

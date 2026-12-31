@@ -2117,7 +2117,7 @@ def _the_filing_date(body: UpdateReturnStatusRequest) -> tuple[Optional[str], Op
     if not body.filing_date:
         return None, ("Enter the date the statement was filed on the portal (the date on its receipt). It is never "
                       "defaulted: the day it is recorded here is not the day it was filed.")
-    from domain.compliance_record_service import clean_filed_date
+    from domain.compliance.filed_day import clean_filed_date
     try:
         return clean_filed_date(body.filing_date, "The filing date"), None
     except ValueError as refusal:
@@ -2727,7 +2727,7 @@ def upload_form26as(
     This is the CLIENT-AS-DEDUCTOR direction — a self-check on the TDS the
     client withheld from its own vendors, which appears in each vendor's 26AS
     under this client's TAN. The client's OWN 26AS, listing tax others withheld
-    from IT, is reconciled by domain/income_tax/form26as_service.py.
+    from IT, is reconciled by services/form26as_service.py.
 
     THE BOOK SIDE IS READ HERE, NOT ASKED FOR (TDS-21). Both sides used to
     arrive in `raw_data` — `tds_entries` AND `book_deductions` — and the tab

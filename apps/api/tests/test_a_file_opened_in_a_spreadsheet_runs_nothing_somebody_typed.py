@@ -46,7 +46,7 @@ def _own_writers(tree: ast.AST) -> int:
 
 def test_every_csv_goes_through_the_one_writer_or_says_why_not():
     found = {}
-    for folder in ("core", "domain", "jobs", "routers", "services"):
+    for folder in ("core", "middleware", "domain", "jobs", "routers", "services"):
         for path in (API / folder).rglob("*.py"):
             if _own_writers(ast.parse(path.read_text(encoding="utf-8"))):
                 found[path.relative_to(API).as_posix()] = True

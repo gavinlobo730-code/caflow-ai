@@ -30,9 +30,10 @@ _LINES_INSERT = re.compile(r"INSERT INTO public\.%1\$I \('(.*?)\)\s*SELECT", re.
 
 
 def _line_keys(router: str) -> set[str]:
-    tree = ast.parse(seams.text(API / "routers" / f"{router}.py"))
+    beside = seams.BESIDE.get(f"routers.{router}")
+    trees = [ast.parse(seams.text(API / "routers" / f"{router}.py")), *([ast.parse((API / f"{beside.replace('.', '/')}.py").read_text(encoding="utf-8"))] if beside else [])]
     found: set[str] = set()
-    for node in ast.walk(tree):
+    for node in (n for tree in trees for n in ast.walk(tree)):
         if isinstance(node, ast.Dict):
             keys = {k.value for k in node.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
             if {"hsn_sac", "line_total_paise", "taxable_amount_paise"} <= keys:

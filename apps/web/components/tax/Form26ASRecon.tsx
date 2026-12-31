@@ -127,7 +127,7 @@ interface Reconciliation {
 }
 
 /** One line of the upload the server could not turn into a record.
- *  Shape of domain/income_tax/form26as_service.SkippedLine. */
+ *  Shape of services/form26as_service.SkippedLine. */
 type SkippedLine = { line_no: number; text: string; reason: string };
 
 export default function Form26ASPage({ embedded = false }: { embedded?: boolean } = {}) {

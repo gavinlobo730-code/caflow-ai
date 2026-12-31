@@ -89,7 +89,7 @@ def test_a_year_that_began_before_the_count_says_from_when_work_sent_back_is_cou
 @pytest.fixture
 def obligation(monkeypatch):
     """One obligation in memory, moved by the one door that moves one."""
-    from domain import compliance_record_service as crs
+    from services import compliance_record_service as crs
     row = {"id": "o1", "firm_id": FIRM, "client_id": "c1", "status": "Ready For Review", "obligation_type": "MCA_AOC4", "due_date": "2026-12-30",
            "created_at": "2026-10-01T00:00:00+00:00"}
 

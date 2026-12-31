@@ -14,8 +14,8 @@ import json
 
 import pytest
 
-import routers.document_intelligence_v1 as mod
 from domain import extraction_lines as X
+from services import invoice_reading
 
 
 def _parse(lines, **header):
@@ -26,7 +26,7 @@ def _parse(lines, **header):
         "line_items": lines,
     }
     body.update(header)
-    return mod._parse_extraction_json(json.dumps(body))["line_items"]
+    return invoice_reading._parse_extraction_json(json.dumps(body))["line_items"]
 
 
 FULL = {"description": "Widget", "hsn_sac": "1234", "quantity": 2, "unit": "NOS",
@@ -151,7 +151,7 @@ def test_not_read_is_always_present_even_when_empty():
 # ── the parser no longer falls over on the model's worst output ──────────────
 
 def test_a_null_line_item_list_is_no_lines_not_a_crash():
-    data = mod._parse_extraction_json(json.dumps({
+    data = invoice_reading._parse_extraction_json(json.dumps({
         "vendor_name": "V", "line_items": None}))
     assert data["line_items"] == []
 
@@ -161,7 +161,7 @@ def test_a_null_line_item_list_is_no_lines_not_a_crash():
 # ── the prompt stops inviting the guess ──────────────────────────────────────
 
 def test_the_prompt_asks_for_null_not_a_guess():
-    p = mod._EXTRACTION_PROMPT
+    p = invoice_reading._EXTRACTION_PROMPT
     assert '"unit"' in p
     assert "NEVER guess" in p
     # 0 is named as an answer, so a model that reads "0%" is told to say so.

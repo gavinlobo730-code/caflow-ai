@@ -368,7 +368,7 @@ def client(monkeypatch):
     db = FakeDB(); _seed_invoice(db, total=100000, paid=0)
     # Drive the real router+service against the FakeDB.
     monkeypatch.setattr(pr, "_db", lambda: db)
-    from core.portal_auth import get_current_portal_client
+    from middleware.portal_auth import get_current_portal_client
     app.dependency_overrides[get_current_portal_client] = lambda: {
         "portal": True, "client_id": CLIENT, "firm_id": FIRM, "email": "a@acme.test", "name": "Acme"}
     c = TestClient(app)

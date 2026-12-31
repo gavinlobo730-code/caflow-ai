@@ -35,7 +35,7 @@ from decimal import Decimal
 import pytest
 
 from domain.inventory import landed_cost as lc
-from domain.inventory_service import apply_purchase_to_inventory
+from services.inventory_service import apply_purchase_to_inventory
 from services import landed_cost_service as svc
 from tests.e2e_harness import FakeDB, account_balance
 

@@ -26,7 +26,7 @@ import { COPILOT, COPILOT_DISCLOSURE, COPILOT_QUESTIONS } from "./productWords";
  * THE DRAWING BEFORE THIS ONE (16-09-2026) SHOWED A CAPABILITY THE COPILOT DOES
  * NOT HAVE. Its answer listed four clients by name with their GSTINs and what
  * each owed. The copilot is given COUNTS from the practice's records and never
- * a client's name (domain/ai_copilot_service.py `_build_context`), and anything
+ * a client's name (services/ai_copilot_service.py `_build_context`), and anything
  * shaped like a PAN or a GSTIN is replaced before a message leaves
  * (domain/ai/redaction.py), so it could not have written that answer. It also
  * drew a Chat and Insights switch the product removed (the Insights tab listed

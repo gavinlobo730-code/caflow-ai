@@ -2,7 +2,7 @@
 Tests for Phase 10 Workflow Automation Engine.
 """
 import pytest
-from domain.workflow_engine_v2 import WorkflowEngineV2
+from services.workflow_engine_v2 import WorkflowEngineV2
 from tests import stores
 
 ITS_CLIENTS = {"firm-001": ["c-001"]}
@@ -224,7 +224,7 @@ class TestActionExecution:
         otherwise a task-write user can bind a task to another firm's client
         by passing its id through an unvalidated trigger payload."""
         from repositories import client_repository
-        from domain.workflow_engine_v2 import WorkflowStepValidationError
+        from services.workflow_engine_v2 import WorkflowStepValidationError
         monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, fid=None: None)
         step = {"step_type": "action", "id": "s-1d", "name": "Create Task", "config": {
             "action_type": "create_task", "params": {"title": "Cross-tenant"},
@@ -241,14 +241,14 @@ class TestActionExecution:
             "action_type": "create_task", "params": {"title": "Orphan"},
         }, "next_step_id": None}
         instance = {"id": "i-1b", "trigger_data": {}, "template_id": "t-1"}
-        from domain.workflow_engine_v2 import WorkflowStepValidationError
+        from services.workflow_engine_v2 import WorkflowStepValidationError
         with pytest.raises(WorkflowStepValidationError, match="requires a client"):
             engine._execute_step(step, instance, {}, "firm-001")
 
     def test_an_action_nothing_carries_out_stops_the_run_in_words(self, engine):
         """F12: fabricated ids are gone, and since POST-A-204 a step of a kind that is not carried out fails the run by name: recorded as
         skipped, it left a run that had not done its work reading as completed. A save refuses one; this is for one stored before."""
-        from domain.workflow_engine_v2 import WorkflowStepValidationError
+        from services.workflow_engine_v2 import WorkflowStepValidationError
         step = {"step_type": "action", "id": "s-1c", "name": "Email", "config": {
             "action_type": "send_email", "params": {"to": "x@y.example"},
         }, "next_step_id": None}
@@ -269,7 +269,7 @@ class TestActionExecution:
         """A delay WAITS (POST-A-204): the step stops the run with the moment it may go on, 24 hours on, instead of carrying
         straight on. `tests/test_a_workflow_delay_waits_and_the_minute_tick_resumes_it.py` holds the wait and the resume."""
         from datetime import datetime, timedelta, timezone
-        from domain.workflow_engine_v2 import _DelayPause
+        from services.workflow_engine_v2 import _DelayPause
         step = {"step_type": "delay", "id": "s-3", "name": "Wait", "config": {"delay_hours": 24},
                 "next_step_id": "s-4"}
         instance = {"id": "i-1", "trigger_data": {}, "template_id": "t-1"}

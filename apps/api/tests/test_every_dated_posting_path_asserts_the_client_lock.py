@@ -213,7 +213,7 @@ NOT_YET: dict[str, str] = {
         "DELIBERATE. An imported trial balance is the position of a client brought over from another system, dated at a "
         "year-end by construction. The filed-return branch would refuse the very migration the importer exists for; the "
         "closure lock (a locked or finalised year) and the double-opening check are what apply.",
-    "domain/currency/fx_revaluation_service.py:revalue":
+    "services/fx_revaluation_service.py:revalue":
         "DELIBERATE. The AS 11 revaluation posts at a period end and reverses the next day: balance sheet and P&L only, "
         "no GST, no TDS. The kernel's closure lock reaches both dates.",
 }

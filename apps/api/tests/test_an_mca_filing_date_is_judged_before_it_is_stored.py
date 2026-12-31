@@ -19,13 +19,13 @@ from __future__ import annotations
 
 import pytest
 
-import routers.itr_workspace as itr
 import routers.mca_workspace as mw
-from domain import compliance_record_service as crs
 from core.ist_clock import ist_today
+from domain.compliance import filed_day
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 from tests import stores
+from services import itr_acknowledgement_service
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -146,7 +146,7 @@ def test_a_status_change_without_a_date_is_untouched(world):
     ("not-a-year", "2000-01-01", None), (None, "2000-01-01", None), ("", "2000-01-01", None), ("2025-99", "2000-01-01", None),
 ])
 def test_the_year_end_rule(year, day, expected):
-    assert crs.year_end_not_yet_reached_on(year, day) == expected
+    assert filed_day.year_end_not_yet_reached_on(year, day) == expected
 
 
 def test_the_itr_acknowledgement_and_the_mca_door_judge_the_same_day_alike(world):
@@ -154,7 +154,7 @@ def test_the_itr_acknowledgement_and_the_mca_door_judge_the_same_day_alike(world
     for day in ("2026-03-30", "2026-03-31", "2026-04-01"):
         itr_refused = False
         try:
-            itr._filed_after_the_year_it_declares(FY, day)
+            itr_acknowledgement_service._filed_after_the_year_it_declares(FY, day)
         except HTTPException:
             itr_refused = True
         mca_refused = _file(_filing(world), day)["success"] is False

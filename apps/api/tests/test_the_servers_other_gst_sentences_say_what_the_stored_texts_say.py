@@ -39,7 +39,7 @@ from pathlib import Path
 
 import pytest
 
-from domain import ai_copilot_service
+from services import ai_copilot_service
 from domain.branding import invoice_layout
 from domain.purchases import three_way_match
 from domain.sales import issue_readiness

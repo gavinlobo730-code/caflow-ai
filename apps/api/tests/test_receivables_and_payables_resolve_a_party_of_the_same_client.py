@@ -339,7 +339,7 @@ def test_create_credit_note_refuses_another_CLIENT_of_the_same_firms_invoice(mon
 # =============================================================================
 
 def test_open_receivables_folds_debit_note_paise():
-    from domain.currency.fx_revaluation_service import FXRevaluationService
+    from services.fx_revaluation_service import FXRevaluationService
     db = FakeDB()
     db.seed("client_sales_invoices", {
         "id": "INV1", "firm_id": "F1", "client_id": "C1",
@@ -354,7 +354,7 @@ def test_open_receivables_folds_debit_note_paise():
 
 
 def test_open_payables_folds_credit_note_paise():
-    from domain.currency.fx_revaluation_service import FXRevaluationService
+    from services.fx_revaluation_service import FXRevaluationService
     db = FakeDB()
     db.seed("purchase_bills", {
         "id": "BILL1", "firm_id": "F1", "client_id": "C1",

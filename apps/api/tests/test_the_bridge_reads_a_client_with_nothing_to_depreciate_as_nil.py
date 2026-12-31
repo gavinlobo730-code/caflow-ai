@@ -1,7 +1,7 @@
 """The book-to-tax bridge reads "no fixed assets and no depreciation in the ledger" as a nil charge, not as an unreadable one (POST-A-268).
 
 WHAT WAS WRONG
-    `fixed_asset_movement.posted_depreciation_paise` answers None when the Depreciation Expense account cannot be resolved AND when it
+    `depreciation_in_the_books.posted_depreciation_paise` answers None when the Depreciation Expense account cannot be resolved AND when it
     can be but nothing was posted in the year, and the bridge turned every None into "Depreciation charged in the accounts could not be
     read" and marked the bridge incomplete. Every client's standard chart carries the account, so a client with no fixed assets (an
     individual with a small business, say) always read None: the bridge could never complete for it, while the §32 side correctly

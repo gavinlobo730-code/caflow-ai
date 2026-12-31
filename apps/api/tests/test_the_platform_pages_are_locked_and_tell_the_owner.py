@@ -14,7 +14,8 @@ import time
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-import core.platform_auth as pa
+import middleware.platform_auth as pa
+from services import platform_admins
 from core.auth import get_jwt_user
 from services import platform_notice
 
@@ -87,7 +88,7 @@ def _standing_for(db, uid):
 
 # ── lock 3, the facts ─────────────────────────────────────────────────────────────────────────────────────────────────
 def test_an_account_with_a_row_in_any_principal_table_belongs_to_a_firm():
-    for table in pa.PRINCIPAL_TABLES:
+    for table in platform_admins.PRINCIPAL_TABLES:
         db = _DB({"platform_admins": [{"auth_user_id": "old"}], table: [{"auth_user_id": "old"}]})
         assert _standing_for(db, "old").belongs_to == (table,), table
 
@@ -362,7 +363,7 @@ def test_three_first_requests_at_once_record_the_rule_once(monkeypatch):
 
 def test_the_administrators_counted_are_those_the_pages_would_let_in():
     rows = {"platform_admins": [{"auth_user_id": "old"}, {"auth_user_id": "new"}], "users": [{"auth_user_id": "old"}]}
-    assert pa.administrators_who_can_act(_DB(dict(rows))) == 2, "before the rule is on, everybody listed is let in"
+    assert platform_admins.administrators_who_can_act(_DB(dict(rows))) == 2, "before the rule is on, everybody listed is let in"
 
 
 def test_a_listed_account_that_belongs_to_a_firm_is_not_the_second_administrator(monkeypatch):

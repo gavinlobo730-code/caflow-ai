@@ -11,7 +11,7 @@ import uuid
 
 import pytest
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 from domain.inventory import stock_effect as se
 from domain.inventory import stock_resume as sr
 from services import stock_effect_retry_service as svc

@@ -44,6 +44,8 @@ from domain.health import overrides as ov
 from domain.health import scoring
 from domain.health.overrides import apply_overrides
 from tests import stores
+from tests import seams
+from services import client_health_scoring
 
 _WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
 _FIRM_SCREEN = _WEB / "app" / "health" / "[client_id]" / "HealthDetailClient.tsx"
@@ -183,7 +185,7 @@ def test_the_clock_is_an_argument_and_not_read_inside():
 def _scores(client):
     """The engine over a client with one return filed, and whatever overrides the test recorded."""
     stores.CURRENT.seed("compliance_records", {"firm_id": FIRM, "client_id": client, "status": "Filed", "due_date": "2026-05-20"})
-    return hl._calculate_scores_db(stores.CURRENT, client, FIRM)
+    return client_health_scoring._calculate_scores_db(stores.CURRENT, client, FIRM)
 
 
 def test_the_calculation_honours_an_override():
@@ -199,7 +201,7 @@ def test_the_calculation_honours_an_override():
 def test_an_override_cannot_mask_a_hard_override(monkeypatch):
     """`create_override`'s own comment names this as the thing to prevent."""
     stores.HEALTH_OVERRIDES.append(_row(override_score=100))
-    monkeypatch.setattr(hl, "_detect_hard_override_with_reason_db", lambda *a: ("missed_notice_deadline", "A notice's date passed"))
+    seams.put(monkeypatch, [hl], "_detect_hard_override_with_reason_db", lambda *a: ("missed_notice_deadline", "A notice's date passed"))
     out = _scores(CLIENT)
     assert out["grade"] == "Critical"
     assert out["overall_score"] <= 34
@@ -222,9 +224,9 @@ def test_the_override_working_is_not_a_column_and_is_stripped():
     PGRST204 against a real database and passes in mock mode, which is exactly
     what migration 291 had to repair on `form_26as_reconciliations`."""
     scores = _scores(CLIENT)
-    assert set(hl._NOT_COLUMNS) <= set(scores)
+    assert set(client_health_scoring._NOT_COLUMNS) <= set(scores)
     stripped = hl._columns_only(scores)
-    for key in hl._NOT_COLUMNS:
+    for key in client_health_scoring._NOT_COLUMNS:
         assert key not in stripped
     assert "dimensions" in stripped, "that one IS a column (jsonb)"
     assert stripped["overall_score"] == scores["overall_score"]
@@ -234,7 +236,7 @@ def test_every_health_scores_write_goes_through_the_stripper():
     """Stated on the SOURCE because there are four of them — two upserts and
     two history snapshots — and one left out is invisible until a real
     database refuses it."""
-    src = io.open(pathlib.Path(hl.__file__), encoding="utf-8").read()
+    src = "\n".join(io.open(pathlib.Path(m.__file__), encoding="utf-8").read() for m in seams.widened([hl]))
     body = "\n".join(l for l in src.splitlines() if not l.lstrip().startswith("#"))
     assert "**scores,\n" not in body, (
         "a computed score is spread into a payload without _columns_only"
@@ -249,7 +251,7 @@ def test_the_mock_row_has_the_same_shape_as_the_stored_one():
     stores.HEALTH_OVERRIDES.append(_row())
     hl.calculate_score(CLIENT, current_user=USER)
     stored = stores.HEALTH_SCORES[CLIENT]
-    for key in hl._NOT_COLUMNS:
+    for key in client_health_scoring._NOT_COLUMNS:
         assert key not in stored
 
 
@@ -318,6 +320,6 @@ def test_a_picker_only_offers_dimensions_the_engine_has():
 
 def test_the_router_re_exports_the_domain_objects_rather_than_copying_them():
     assert hl.DIMENSION_WEIGHTS_BP is scoring.DIMENSION_WEIGHTS_BP
-    assert hl._grade is scoring.grade
-    assert hl._weighted_score is scoring.weighted_score
+    assert client_health_scoring._grade is scoring.grade
+    assert client_health_scoring._weighted_score is scoring.weighted_score
     assert sum(scoring.DIMENSION_WEIGHTS_BP.values()) == 10000

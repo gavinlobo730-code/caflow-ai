@@ -38,6 +38,7 @@ import routers.document_intelligence_v1 as v1
 from core.auth import get_current_user
 from domain import extraction_checks as C
 from domain import extraction_totals as T
+from tests import seams
 
 ITS_CLIENTS = {"F-2": ["c-1"]}
 
@@ -320,9 +321,9 @@ def _app():
 
 
 def _post(monkeypatch, extraction, client=CLIENT_MH):
-    monkeypatch.setattr(v1, "_GEMINI_KEY", "k")
-    monkeypatch.setattr(v1, "_gemini_extract_image", lambda *a, **k: copy.deepcopy(extraction))
-    monkeypatch.setattr(v1, "_client_for_checks", lambda client_id, firm_id: client)
+    seams.put(monkeypatch, [v1], "_GEMINI_KEY", "k")
+    seams.put(monkeypatch, [v1], "_gemini_extract_image", lambda *a, **k: copy.deepcopy(extraction))
+    seams.put(monkeypatch, [v1], "_client_for_checks", lambda client_id, firm_id: client)
     return _app().post("/api/document-intelligence-v1/extract-invoice",
                        files={"file": ("b.jpg", b"\xff\xd8\xff x", "image/jpeg")},
                        data={"client_id": "c-1"})

@@ -43,6 +43,9 @@ from domain.ai import extraction_schemas as X
 from domain.ai import groq_text
 from tests._route_answer import from_response
 from tests import stores
+from tests import seams
+from services import invoice_reading
+from services import notice_reading
 
 ITS_CLIENTS = {"F-5": ["c-1"]}
 
@@ -161,7 +164,7 @@ def test_the_narrator_labels_a_real_reply_ai_generated(groq, monkeypatch):
 
 def test_a_reasoning_model_is_asked_for_low_effort_and_a_json_schema(groq):
     groq.replies = [_answer(json.dumps(INVOICE))]
-    v1._groq_extract_text("Tax invoice text")
+    invoice_reading._groq_extract_text("Tax invoice text")
     sent = groq.calls[0]
     assert sent["reasoning_effort"] == "low"
     rf = sent["response_format"]
@@ -172,7 +175,7 @@ def test_a_reasoning_model_is_asked_for_low_effort_and_a_json_schema(groq):
 def test_the_hints_go_only_to_a_family_groq_documents_them_for(groq, monkeypatch):
     monkeypatch.setenv("GROQ_TEXT_MODEL", "some-other/model-7b")
     groq.replies = [_answer(json.dumps(INVOICE))]
-    v1._groq_extract_text("Tax invoice text")
+    invoice_reading._groq_extract_text("Tax invoice text")
     sent = groq.calls[0]
     assert "reasoning_effort" not in sent and "response_format" not in sent
     assert sent["model"] == "some-other/model-7b"
@@ -183,7 +186,7 @@ def test_a_hint_groq_rejects_is_dropped_and_the_call_goes_again(groq, ai_usage_e
         "message": "response_format json_schema is not supported with this model",
         "type": "invalid_request_error"}})
     groq.replies = [reject, _answer(json.dumps(INVOICE))]
-    out = v1._groq_extract_text("Tax invoice text")
+    out = invoice_reading._groq_extract_text("Tax invoice text")
     assert out["vendor_name"] == "Acme"
     first, second = groq.calls
     assert "response_format" in first and "reasoning_effort" in first
@@ -209,11 +212,11 @@ def test_the_allowances_are_raised_from_what_a_reasoning_model_could_think_insid
 
 def test_each_reader_asks_for_its_own_allowance(groq):
     groq.replies = [_answer(json.dumps(INVOICE))]
-    v1._groq_extract_text("Tax invoice text")
+    invoice_reading._groq_extract_text("Tax invoice text")
     assert groq.calls[-1]["max_tokens"] == groq_text.EXTRACTION_MAX_TOKENS
     groq.replies = [_answer(json.dumps({"authority": "GSTN", "notice_type": "other",
                                         "description": "d"}))]
-    v2._extract_with_groq("Some notice")
+    notice_reading._extract_with_groq("Some notice")
     assert groq.calls[-1]["max_tokens"] == groq_text.NOTICE_MAX_TOKENS
 
 
@@ -246,7 +249,7 @@ def _pdf_with_text():
     (json.dumps({**INVOICE, "igst_paise": 1180.5}), "igst_paise"),
 ])
 def test_an_invoice_reading_that_violates_the_schema_is_a_clean_refusal(groq, monkeypatch, reply, field):
-    monkeypatch.setattr(v1, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v1], "_GROQ_KEY", "k")
     groq.replies = [_answer(reply)]
     r = _client(v1.router).post("/api/document-intelligence-v1/extract-invoice",
                                 files={"file": ("i.pdf", _pdf_with_text(), "application/pdf")},
@@ -258,7 +261,7 @@ def test_an_invoice_reading_that_violates_the_schema_is_a_clean_refusal(groq, mo
 
 
 def test_a_refusal_names_the_field_and_never_the_value(groq, monkeypatch):
-    monkeypatch.setattr(v1, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v1], "_GROQ_KEY", "k")
     groq.replies = [_answer(json.dumps({**INVOICE, "total_paise": "ZZ-VALUE-THE-MODEL-WROTE"}))]
     r = _client(v1.router).post("/api/document-intelligence-v1/extract-invoice",
                                 files={"file": ("i.pdf", _pdf_with_text(), "application/pdf")},
@@ -269,7 +272,7 @@ def test_a_refusal_names_the_field_and_never_the_value(groq, monkeypatch):
 def test_the_invoice_route_works_end_to_end_through_the_threadpool(groq, monkeypatch):
     """chat_sync runs the one async door on a private loop; the route is a plain
     `def` that Starlette runs in a worker thread, so prove the two meet."""
-    monkeypatch.setattr(v1, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v1], "_GROQ_KEY", "k")
     groq.replies = [_answer(json.dumps(INVOICE))]
     r = _client(v1.router).post("/api/document-intelligence-v1/extract-invoice",
                                 files={"file": ("i.pdf", _pdf_with_text(), "application/pdf")},
@@ -279,7 +282,7 @@ def test_the_invoice_route_works_end_to_end_through_the_threadpool(groq, monkeyp
 
 
 def test_a_notice_reading_that_violates_the_schema_is_a_clean_refusal(groq, monkeypatch):
-    monkeypatch.setattr(v2, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v2], "_GROQ_KEY", "k")
     stores.GOVERNMENT_NOTICES.clear()
     groq.replies = [_answer(json.dumps(["not", "a", "notice"]))]
     r = _client(v2.router).post("/api/document-intelligence-v2/notices/extract",

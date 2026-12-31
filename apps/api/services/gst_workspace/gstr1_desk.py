@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from models.gst_period import PeriodMMYYYY
 from core.authz import assert_client_access
 from core.permissions import can_user
-from core.validators import validate_gstin
+from domain.validators import validate_gstin
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from services.period_validation_service import period_validation_service

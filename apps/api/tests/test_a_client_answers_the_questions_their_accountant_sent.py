@@ -21,12 +21,12 @@ from fastapi.testclient import TestClient
 from core import db_provider
 from core.permissions import Role
 from domain.practice import questionnaire_lists, questionnaires as rule
-from repositories import client_repository
 from services import portal_notice_service, portal_upload_service, questionnaire_service as svc
 from tests.e2e_harness import FakeDB
 from tests import stores
 
 FIRM, CLIENT, OTHER = "f-207", "c-207", "c-other"
+ITS_CLIENTS = {FIRM: [CLIENT, OTHER]}
 PARTNER = {"auth_user_id": "a-1", "id": "u-1", "firm_id": FIRM, "email": "p@test.example", "full_name": "Priya Partner", "role": Role.PARTNER.value}
 PORTAL = {"portal": True, "firm_id": FIRM, "client_id": CLIENT, "portal_contact_id": "pc-1", "email": "owner@client.example", "name": "Meena Shah", "role": "PortalClient"}
 QUESTIONS = [
@@ -41,7 +41,7 @@ PDF = b"%PDF-1.7\n%%EOF\n"
 @pytest.fixture
 def world(monkeypatch):
     from core.auth import get_current_user
-    from core.portal_auth import get_current_portal_client
+    from middleware.portal_auth import get_current_portal_client
     from main import app
     db = FakeDB()
     for name in ("service_db", "service_db_or_none", "request_db"):
@@ -53,7 +53,6 @@ def world(monkeypatch):
     monkeypatch.setattr(svc, "log_event", lambda _firm, kind, _id, action, **k: logged.append((kind, action, k.get("actor_id"), k.get("actor_email"))))
     monkeypatch.setattr(portal_notice_service, "questions_sent", lambda f, c, row, again=False: told.append((c, row["title"], row.get("asked_again"), again)) or {"contacts": 1, "emailed": 1, "reason": None})
     monkeypatch.setattr(portal_notice_service, "client_answered", lambda f, c, row, version, name=None: answered.append((c, version, name)))
-    monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, firm_id=None: {"id": cid, "firm_id": FIRM, "client_name": "X"})
     db.seed("users", {"id": "u-1", "firm_id": FIRM, "role": "Partner", "deleted_at": None})
     tasks = list(stores.TASKS_ROWS)
     stores.TASKS_ROWS.clear()

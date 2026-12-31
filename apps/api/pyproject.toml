@@ -34,7 +34,7 @@ max-statements = 75
 # no types is taken as untyped rather than refused. scripts/ci/mypy_untyped_rows.py says what the database client does here.
 [tool.mypy]
 python_version = "3.11"
-files = ["domain", "core", "models", "repositories", "services", "jobs", "routers", "main.py"]
+files = ["domain", "core", "middleware", "models", "repositories", "services", "jobs", "routers", "main.py"]
 plugins = ["pydantic.mypy", "scripts/ci/mypy_untyped_rows.py"]
 allow_redefinition = true
 local_partial_types = true

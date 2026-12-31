@@ -253,7 +253,7 @@ export async function getComplianceCalendar(clientId?: string): Promise<Complian
  * changing the shared function would silently change what a portal client
  * can read, which is outside what this conversion checked. Also note
  * risk_score is computed in Python (_compute_risk_score in
- * domain/compliance_record_service.py), not a stored column, so it comes
+ * services/compliance_record_service.py), not a stored column, so it comes
  * back undefined here; the compliance page doesn't render it.
  */
 export async function getComplianceCalendarDirect(clientId: string): Promise<ComplianceEntry[]> {

@@ -31,7 +31,7 @@ class AskIn(BaseModel):
 
 
 def _document(current_user: dict, document_id: str) -> dict:
-    from routers.client_documents import _own_row
+    from services.client_document_scope import _own_row
     return _own_row(current_user, document_id)
 
 

@@ -27,7 +27,7 @@ from datetime import date
 
 import pytest
 
-import domain.ai_copilot_service as mod
+import services.ai_copilot_service as mod
 from domain.ai import narration
 from domain.billing import collection_days as cd
 from domain.practice import executive_dashboard as ed

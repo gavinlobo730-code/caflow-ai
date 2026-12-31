@@ -3,7 +3,7 @@
 // AuthContext's applyContext used to call resolvePermissions() for ANY
 // signed-in identity unconditionally, so that 403 fired on every single
 // portal page load. isPortalPrincipalPath() is the frontend-side equivalent
-// of core/portal_auth's principal check (see its own docstring in
+// of middleware/portal_auth's principal check (see its own docstring in
 // AuthContext.tsx); this pins both its own boundary behaviour and that the
 // one call site this exists for actually consults it.
 import assert from "node:assert/strict";

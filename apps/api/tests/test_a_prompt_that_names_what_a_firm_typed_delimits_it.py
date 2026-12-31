@@ -36,7 +36,7 @@ import ast
 import pathlib
 import re
 
-import domain.ai_copilot_service as mod
+import services.ai_copilot_service as mod
 from domain.ai import untrusted
 from tests.health_double import StoredScoresFrom
 
@@ -345,7 +345,7 @@ def test_no_portal_or_employee_module_imports_anything_that_reaches_a_model():
 def test_the_scan_sees_the_modules_it_is_meant_to_police():
     scope = {rel for rel, _ in _scope()}
     assert set(NAMED_BUILDERS) <= scope, f"a named builder is gone or renamed: {sorted(set(NAMED_BUILDERS) - scope)}"
-    assert {"domain/ai_copilot_service.py", "routers/assistant.py",
+    assert {"services/ai_copilot_service.py", "routers/assistant.py",
             "routers/ai_copilot_v2.py", "domain/financial_analysis_service.py"} <= scope
     assert len(scope) >= 10, sorted(scope)
 

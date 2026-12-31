@@ -23,7 +23,7 @@ from services import compliance_obligation_service as obligations
 from services import named_row_ownership
 from services.audit_service import audited
 from core import db_provider
-from domain.compliance_record_service import (
+from services.compliance_record_service import (
     MAX_REOPEN_REASON_CHARS, NO_TAX_DEDUCTED_OBLIGATION_TYPES, NOT_REQUIRABLE_OBLIGATION_TYPES, REOPEN_AFTERMATH,
     REOPENABLE_OBLIGATION_TYPES, REOPENED_STATUS, REQUIRED_AGAIN_STATUS, clean_filed_date,
     compliance_record_service,

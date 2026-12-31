@@ -294,7 +294,7 @@ def test_hsn_summary_fallback_zero_cess_unchanged():
 # =============================================================================
 
 def test_parse_amount_decimal_precision():
-    from domain.income_tax.form26as_service import _parse_amount
+    from services.form26as_service import _parse_amount
     # A value float(x)*100 would NOT reliably round-trip through IEEE-754.
     assert _parse_amount("19,999.99") == 1_999_999
     assert _parse_amount("100.05") == 10_005
@@ -302,14 +302,14 @@ def test_parse_amount_decimal_precision():
 
 
 def test_parse_amount_preserves_negative_sign():
-    from domain.income_tax.form26as_service import _parse_amount
+    from services.form26as_service import _parse_amount
     # A correction/reversal row in 26AS -- must stay negative, not be
     # silently stripped to a positive credit.
     assert _parse_amount("-500.00") == -50000
 
 
 def test_parse_amount_empty_and_malformed():
-    from domain.income_tax.form26as_service import _parse_amount
+    from services.form26as_service import _parse_amount
     assert _parse_amount("") == 0
     with pytest.raises(ValueError):
         _parse_amount("12.34.56")

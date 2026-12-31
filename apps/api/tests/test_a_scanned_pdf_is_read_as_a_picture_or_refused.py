@@ -26,6 +26,8 @@ from reportlab.pdfgen import canvas
 import routers.document_intelligence_v1 as mod
 from tests.test_ai_extraction_does_not_fabricate_data_or_persist_mock_notices import PARTNER_A, _client_for
 from tests._route_answer import from_response
+from tests import seams
+from services import invoice_reading
 
 ITS_CLIENTS = {"firm-aaa": ["c-001"]}
 
@@ -62,25 +64,25 @@ def models(monkeypatch):
     """Both providers present, both mocked; the text model fails the test if asked."""
     text = MagicMock(side_effect=AssertionError("the text model must never see a scan"))
     images = MagicMock(return_value=READING)
-    monkeypatch.setattr(mod, "_GROQ_KEY", "g")
-    monkeypatch.setattr(mod, "_GEMINI_KEY", "m")
-    monkeypatch.setattr(mod, "_groq_extract_text", text)
-    monkeypatch.setattr(mod, "_gemini_extract_images", images)
+    seams.put(monkeypatch, [mod], "_GROQ_KEY", "g")
+    seams.put(monkeypatch, [mod], "_GEMINI_KEY", "m")
+    seams.put(monkeypatch, [mod], "_groq_extract_text", text)
+    seams.put(monkeypatch, [mod], "_gemini_extract_images", images)
     return text, images
 
 
 # ── the premise: what a scan looks like to the parser ────────────────────────
 
 def test_a_scan_has_no_text_and_the_helper_says_so_with_none():
-    assert mod._extract_pdf_text(_pdf(1, None)) is None
+    assert invoice_reading._extract_pdf_text(_pdf(1, None)) is None
 
 
 def test_a_digital_invoice_still_has_its_text():
-    assert "Tax Invoice" in mod._extract_pdf_text(_pdf(1, "Tax Invoice"))
+    assert "Tax Invoice" in invoice_reading._extract_pdf_text(_pdf(1, "Tax Invoice"))
 
 
 def test_unreadable_bytes_are_no_text_not_a_stand_in_string():
-    assert mod._extract_pdf_text(b"%PDF-1.4 fake bytes") is None
+    assert invoice_reading._extract_pdf_text(b"%PDF-1.4 fake bytes") is None
 
 
 def test_the_base64_stand_in_is_gone_from_the_code():
@@ -118,7 +120,7 @@ def test_a_digital_pdf_still_takes_the_text_path(models, monkeypatch):
 
 def test_a_scan_with_no_image_reading_is_refused_and_says_what_to_do(models, monkeypatch):
     text, images = models
-    monkeypatch.setattr(mod, "_GEMINI_KEY", "")
+    seams.put(monkeypatch, [mod], "_GEMINI_KEY", "")
     r = _upload(_pdf(1, None))
     assert r.status_code == 422
     err = from_response(r)["error"]
@@ -128,8 +130,8 @@ def test_a_scan_with_no_image_reading_is_refused_and_says_what_to_do(models, mon
 
 
 def test_with_no_provider_at_all_the_answer_is_not_configured(models, monkeypatch):
-    monkeypatch.setattr(mod, "_GEMINI_KEY", "")
-    monkeypatch.setattr(mod, "_GROQ_KEY", "")
+    seams.put(monkeypatch, [mod], "_GEMINI_KEY", "")
+    seams.put(monkeypatch, [mod], "_GROQ_KEY", "")
     r = _upload(_pdf(1, None))
     assert r.status_code == 503
     assert "not configured" in from_response(r)["error"]
@@ -137,17 +139,17 @@ def test_with_no_provider_at_all_the_answer_is_not_configured(models, monkeypatc
 
 def test_a_scan_longer_than_one_invoice_is_refused_not_read_in_part(models):
     text, images = models
-    r = _upload(_pdf(mod.SCANNED_PDF_PAGE_LIMIT + 1, None))
+    r = _upload(_pdf(invoice_reading.SCANNED_PDF_PAGE_LIMIT + 1, None))
     assert r.status_code == 422
-    assert str(mod.SCANNED_PDF_PAGE_LIMIT + 1) in from_response(r)["error"]
+    assert str(invoice_reading.SCANNED_PDF_PAGE_LIMIT + 1) in from_response(r)["error"]
     images.assert_not_called()
     text.assert_not_called()
 
 
 def test_a_scan_at_exactly_the_page_limit_is_read(models):
     _, images = models
-    assert _upload(_pdf(mod.SCANNED_PDF_PAGE_LIMIT, None)).status_code == 200
-    assert len(images.call_args.args[0]) == mod.SCANNED_PDF_PAGE_LIMIT
+    assert _upload(_pdf(invoice_reading.SCANNED_PDF_PAGE_LIMIT, None)).status_code == 200
+    assert len(images.call_args.args[0]) == invoice_reading.SCANNED_PDF_PAGE_LIMIT
 
 
 def test_a_file_that_is_not_a_pdf_at_all_is_refused_not_guessed_at(models):

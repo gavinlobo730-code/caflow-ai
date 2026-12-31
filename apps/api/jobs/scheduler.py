@@ -41,6 +41,7 @@ from typing import Optional
 from core.ist_clock import ist_today
 from core import db_provider
 from jobs import claims
+from domain.workflow.next_run import _compute_next_run
 
 logger = logging.getLogger("caflow.jobs")
 
@@ -1197,34 +1198,6 @@ def start_daily_jobs(firm_id: Optional[str], force: bool = False, *, background:
 
 # ── Phase 10B — Workflow Schedule Runner ──────────────────────────────────────
 
-def _compute_next_run(cron_expression: str, timezone_str: str = "Asia/Kolkata") -> str:
-    """Compute the next run time from a standard 5-field cron expression.
-
-    Uses APScheduler's own CronTrigger.from_crontab (already a hard
-    dependency) plus the stdlib zoneinfo — NOT croniter/pytz, which were
-    never added to requirements.txt: every call silently hit the except
-    branch and fell back to "now + 1 day", so no workflow schedule's cron
-    expression was ever actually honored (R2.7 adversarial-review finding).
-    """
-    try:
-        from zoneinfo import ZoneInfo
-        from apscheduler.triggers.cron import CronTrigger
-        tz = ZoneInfo(timezone_str)
-        trigger = CronTrigger.from_crontab(cron_expression, timezone=tz)
-        now = datetime.now(tz)
-        next_dt = trigger.get_next_fire_time(None, now)
-        if next_dt is None:
-            raise ValueError(f"cron expression '{cron_expression}' has no future fire time")
-        return next_dt.astimezone(timezone.utc).isoformat()
-    except Exception as e:
-        logger.error("Failed to compute next run for cron %s: %s", cron_expression, e)
-        from datetime import timedelta
-        return (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-
-
-# Re-export as public name for tests and external callers
-compute_next_run = _compute_next_run
-
 
 def run_due_schedules() -> None:
     """
@@ -1253,7 +1226,7 @@ def run_due_schedules() -> None:
     now_iso = datetime.now(timezone.utc).isoformat()
 
     from repositories.workflow_repository import workflow_repo as repo
-    from domain.workflow_engine_v2 import workflow_engine as engine
+    from services.workflow_engine_v2 import workflow_engine as engine
     from services import workflow_schedule_service
 
     # Runs waiting out a delay step whose moment has passed go on first (POST-A-204). Each is claimed before it is resumed, so a

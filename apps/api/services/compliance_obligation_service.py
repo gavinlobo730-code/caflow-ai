@@ -5,7 +5,7 @@ The OPERATIONAL compliance layer — generation, assignment, escalation, dashboa
 and calendar projection — built strictly on top of what already exists:
   • Due dates           → services/compliance_engine.py (pure, statutory)
   • Obligation entity    → compliance_records (canonical, Decision 1) via compliance_records_repo
-  • Lifecycle/transitions→ domain/compliance_record_service.py (Decision 2; +Completed)
+  • Lifecycle/transitions→ services/compliance_record_service.py (Decision 2; +Completed)
   • Engagements          → fee_engagements via engagement_repo (Decision 3)
   • Audit / timeline     → services/audit_service + services/timeline_service (Module H)
 
@@ -13,6 +13,7 @@ NOT a filing engine: it never submits anything, never touches GST/accounting/ban
 schemas, and never emails clients (escalations are internal only). All money/date
 logic is server-side; the pure helpers here are deterministic and unit-tested.
 """
+from domain.entity_type import normalise_entity_type
 from domain.day_text import day_text
 from domain.practice.compliance_overdue import SETTLED, is_overdue, is_settled
 from domain.tds import vocabulary
@@ -62,7 +63,7 @@ _GST_PROFILE_SENSITIVE_TYPES = _GST_FREQUENCY_SENSITIVE_TYPES | frozenset({"GSTR
 
 # The obligation types that are RETURNS — a document that declares a period
 # and so cannot lawfully be filed before that period has ended. Read by
-# domain/compliance_record_service.update_record (apex-overview-practice-02):
+# services/compliance_record_service.update_record (apex-overview-practice-02):
 # nothing checked that a return's own period_end had passed before a
 # transition to "Filed" was accepted, so a June GSTR-3B could be marked filed
 # in May.
@@ -1245,19 +1246,6 @@ _PAYROLL_OBLIGATION_TYPE = {
 # compliance calendar being read — the same refusal _gst_obligations makes
 # about IFF.
 
-def normalise_entity_type(entity_type: Optional[str]) -> str:
-    """The comparison key for clients.entity_type.
-
-    Runs of whitespace AND underscores fold to a single space, and the whole
-    thing lower-cases, so 'Private Limited', 'private_limited' and
-    'PRIVATE  LIMITED' are one value. The underscore fold is not decoration:
-    the income-tax page renders entity types with `.replace(/_/g, " ")`, so
-    underscored spellings have been seen in this data, and the bug this
-    replaces was a title-case value tested against an underscored constant.
-    """
-    return re.sub(r"[\s_]+", " ", str(entity_type or "")).strip().lower()
-
-
 #: Every value the CHECK constraint on clients.entity_type allows — migration
 #: 001's eight and the three migration 453 added (HUF, AOP, BOI).
 #: tests/test_compliance_itr_due_date.py reads the CHECK out of the migrations
@@ -1801,14 +1789,14 @@ def _now_iso() -> str:
 
 
 def _records_for(firm_id: str, client_id: Optional[str] = None) -> list[dict]:
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     return compliance_record_service.list_records(firm_id=firm_id, client_id=client_id)
 
 
 def _this_year_and_still_open(firm_id: str, since: str) -> list[dict]:
     """The firm's obligations due on or after `since`, whatever became of them, and those due before it that are not settled. Two reads the
     database bounds, which cannot return a row twice: `due_date` is NOT NULL and the two ranges do not meet."""
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     day_before = (date.fromisoformat(since) - timedelta(days=1)).isoformat()
     return (compliance_record_service.list_records(firm_id=firm_id, exclude_statuses=list(SETTLED), due_to=day_before)
             + compliance_record_service.list_records(firm_id=firm_id, due_from=since))
@@ -2425,7 +2413,7 @@ def transition(firm_id: str, record_id: str, new_status: str, actor: Optional[di
     the filing record. Sent with any other status they are ignored rather than
     written, so a stale field in a request body cannot stamp a filing date on an
     obligation that has not been filed."""
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     data: dict = {"status": new_status}
     if new_status == "Filed":
         if filed_date:
@@ -2792,7 +2780,7 @@ def calendar(firm_id: str, client_id: Optional[str] = None, today: Optional[date
     if date_from is None and date_to is None:
         records = _records_for(firm_id, client_id)
     else:
-        from domain.compliance_record_service import compliance_record_service
+        from services.compliance_record_service import compliance_record_service
         in_window = compliance_record_service.list_records(
             firm_id=firm_id, client_id=client_id,
             due_from=date_from.isoformat() if date_from else None,

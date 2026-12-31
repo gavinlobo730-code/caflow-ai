@@ -112,7 +112,7 @@ def take_back(filing: dict, reason: str, actor: dict, *, may_write_compliance: b
         from domain.practice.compliance_overdue import is_filed
         if line is not None and is_filed(line.get("status")):
             if may_write_compliance:
-                from domain.compliance_record_service import ComplianceRecordService
+                from services.compliance_record_service import ComplianceRecordService
                 ComplianceRecordService().reopen_record(line["id"], why, firm_id=firm_id, actor=actor, its_record_was_taken_back=True)
                 said = {"state": "reopened", "closed": False, "obligation_id": line.get("id"),
                         "message": f"The countdown is back on the calendar, due {day_text(line.get('due_date'))}."}

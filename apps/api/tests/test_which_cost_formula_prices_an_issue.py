@@ -21,9 +21,9 @@ from decimal import Decimal
 
 import pytest
 
-import domain.inventory_service as inventory_service
+import services.inventory_service as inventory_service
 from domain.inventory import costing
-from domain.inventory_service import (
+from services.inventory_service import (
     _compute_stock_out,
     _compute_stock_out_fifo,
     _open_layers,

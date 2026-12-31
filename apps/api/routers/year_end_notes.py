@@ -16,6 +16,7 @@ from core.ist_clock import ist_fy_label
 from domain.fixed_assets import value_disclosure
 from domain.inventory import costing
 from domain.reporting import fixed_asset_movement as fa_movement
+from services import depreciation_in_the_books
 from core.observability import capture_soft_failure
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -30,7 +31,7 @@ from services.audit_service import log_event
 # year_end_notes.
 # Delegates to year_end.py's own _assert_engagement_scope rather than a
 # fifth copy of the same check.
-from routers.year_end import _assert_engagement_scope
+from services.year_end_scope import _assert_engagement_scope
 from domain.money_sentence import rupee_text
 from services import fixed_asset_note_service
 from services.ind_as_service import follows_ind_as
@@ -88,7 +89,7 @@ _fy_window = fa_movement.fy_window
 #: (FA-15): the fixed-asset Reports tab needs the same ledger figure to state
 #: the same difference, and a router importing another router's private
 #: function is not a shared implementation, it is a shortcut to one.
-_depreciation_charge_from_the_gl = fa_movement.posted_depreciation_paise
+_depreciation_charge_from_the_gl = depreciation_in_the_books.posted_depreciation_paise
 
 
 def _compute_fixed_assets_note_data(db, firm_id: str, client_id: str, fy_end: Optional[str]) -> dict:

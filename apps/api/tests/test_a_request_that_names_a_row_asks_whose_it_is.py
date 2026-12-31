@@ -128,7 +128,7 @@ MEMBER_ASKING_CALLS = {("user_repo", "find_by_id")}
 MEMBER_DEPTH = 4                 # as DEPTH below
 A_MODEL = re.compile(r"[A-Z]\w*(In|Request|Create|Update|Body)")
 DICT_BODY = re.compile(r"(Optional\[)?(dict|Dict)(\[[^\]]*\])?\]?")
-SCAN_DIRS = ("services", "domain", "repositories", "routers", "models", "core")      # not jobs: nothing a route calls lives there
+SCAN_DIRS = ("services", "domain", "repositories", "routers", "models", "core", "middleware")      # not jobs: nothing a route calls lives there
 WRITING_VERBS = ("post", "put", "patch", "delete")
 DEPTH = 6                        # one more than before POST-A-039: a route's work is a call away, in its package
 
@@ -1125,7 +1125,7 @@ def test_a_lead_names_an_assignee_of_its_own_firm_only_by_the_auth_id_its_column
     """`leads.assigned_to` is keyed to auth.users(id) (migration 059). The first version of this check asked for a `users.id`, so an auth id
     was refused and a `users.id` passed the check and failed the key as a 500: no value could be assigned. And create_lead stored None whatever
     it was given, so its check protected nothing."""
-    monkeypatch.setattr(lifecycle_router, "_db", lambda: staff)
+    seams.put(monkeypatch, [lifecycle_router], "_db", lambda: staff)
     monkeypatch.setattr(lifecycle_router, "timeline_service", type("T", (), {"log": staticmethod(lambda *a, **k: None)}))
     staff.seed("leads", {"id": "lead-1", "firm_id": FIRM, "company_name": "Acme", "stage": "Lead", "assigned_to": None})
     client = _client(lifecycle_router)

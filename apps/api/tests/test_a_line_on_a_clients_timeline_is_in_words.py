@@ -23,9 +23,9 @@ CODES = {"obligation_type", "new_status", "status", "event_type", "entity_type",
 ALREADY_WORDS = {
     ("routers/lifecycle.py", "status"): "a proposal's and a renewal's status arrive as 'Accepted', 'Sent' and the like",
     ("routers/lifecycle.py", "entity_type"): "the kind of client, chosen from a list of words",
-    ("domain/compliance_record_service.py", "new_status"): "an obligation's status is stored as 'Not Started', 'Filed' and the like",
-    ("domain/compliance_record_service.py", "status"): "as above",
-    ("domain/compliance_record_service.py", "compliance_type"): "'GST', 'Income Tax' and the like, and only where the obligation has no label",
+    ("services/compliance_record_service.py", "new_status"): "an obligation's status is stored as 'Not Started', 'Filed' and the like",
+    ("services/compliance_record_service.py", "status"): "as above",
+    ("services/compliance_record_service.py", "compliance_type"): "'GST', 'Income Tax' and the like, and only where the obligation has no label",
 }
 
 

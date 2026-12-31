@@ -513,8 +513,8 @@ def test_a_failure_before_any_write_never_raises_and_says_so(monkeypatch):
 
 @pytest.fixture
 def ack_route(monkeypatch):
-    monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
-    monkeypatch.setattr(itr, "_close_the_obligation", lambda user, f, req: {"state": "not_closed"})
+    seams.put(monkeypatch, [itr], "can_access_client", lambda user, client_id: True)
+    seams.put(monkeypatch, [itr], "_close_the_obligation", lambda user, f, req: {"state": "not_closed"})
     monkeypatch.setattr(itr.timeline_service, "log", lambda **k: None)
     events = []
     import services.audit_service as audit

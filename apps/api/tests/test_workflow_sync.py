@@ -30,14 +30,14 @@ USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Partner", "email": "m
 @contextmanager
 def mock_world(leads, engagements):
     """Patch both routers into mock mode with the given in-memory stores.
-    Yields the lifecycle.log_event mock so audit assertions are possible."""
+    Yields the log_event mock of the module that moves a lead's stage, so audit assertions are possible."""
     with stores.LEADS.holding(leads), \
          stores.ENGAGEMENTS.holding(engagements), \
          stores.ENGAGEMENT_EVENTS.holding([]), \
          stores.ENGAGEMENT_TEMPLATES.holding([]), \
          patch("routers.lifecycle.timeline_service"), \
          patch("routers.engagement_letters.log_event"), \
-         patch("routers.lifecycle.log_event") as mock_log:
+         patch("routers.lifecycle.log_event"), patch("services.lead_stage_service.log_event") as mock_log:
         yield mock_log
 
 

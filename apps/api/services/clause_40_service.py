@@ -246,8 +246,8 @@ def answer(db, firm_id: str, client_id: str, financial_year: str, current_user: 
     """Clause 40's value and the basis of it, or (None, why). A year with no ledger entry is named, never shown as nil."""
     if current_user is None:
         return None, "The caller's scope was not given, so the Profit & Loss could not be read for this clause."
-    from routers.accounting import _reporting_service
-    reporting = _reporting_service(current_user)
+    from services import reporting_engine
+    reporting = reporting_engine.scoped_reporting_service(current_user)
     concern = _client(db, firm_id, client_id).get("clause_40_concern")
     marks = _marks(db, firm_id, client_id)
     chart = {str(a["id"]): a for a in _accounts(db, firm_id, client_id)} if concern == c40.MANUFACTURING else {}

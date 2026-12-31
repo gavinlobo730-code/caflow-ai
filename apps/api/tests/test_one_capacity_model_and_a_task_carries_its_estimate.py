@@ -261,7 +261,7 @@ def test_a_recurring_task_with_no_template_adds_no_estimate(monkeypatch):
 
 
 def test_a_workflow_create_task_action_hands_its_estimate_to_the_task(monkeypatch):
-    from domain.workflow_engine_v2 import WorkflowEngineV2
+    from services.workflow_engine_v2 import WorkflowEngineV2
     import repositories.task_repository as task_repository
     import repositories.client_repository as client_repository
     created: list[dict] = []

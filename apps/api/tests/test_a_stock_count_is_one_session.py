@@ -365,7 +365,7 @@ def test_posting_runs_the_one_adjustment_path_under_one_reference(monkeypatch, w
     store = _store()
     db = wired(store)
     calls = []
-    import domain.inventory_service as isvc
+    import services.inventory_service as isvc
     monkeypatch.setattr(isvc, "apply_stock_adjustment",
                         lambda *a, **kw: calls.append(kw) or {"id": "m1"})
     import services.period_validation_service as pvs
@@ -397,7 +397,7 @@ def test_a_line_that_fails_is_named_rather_than_swallowed(monkeypatch, wired):
     journal through the posting kernel — so a line that could not post leaves
     the books disagreeing with the count and the CA has to be told which."""
     db = wired(_store())
-    import domain.inventory_service as isvc
+    import services.inventory_service as isvc
     def _boom(*_a, **_k):
         raise RuntimeError("ledger said no")
     monkeypatch.setattr(isvc, "apply_stock_adjustment", _boom)
@@ -416,7 +416,7 @@ def test_posting_asks_the_period_lock_once_for_the_count_date(monkeypatch, wired
     import services.period_validation_service as pvs
     monkeypatch.setattr(pvs.period_validation_service, "validate_posting_date",
                         lambda firm, date: asked.append((firm, date)))
-    import domain.inventory_service as isvc
+    import services.inventory_service as isvc
     monkeypatch.setattr(isvc, "apply_stock_adjustment", lambda *a, **kw: {"id": "m1"})
     svc.post_session(db, firm_id="F1", session_id="S1", actor_id="u1")
     assert asked == [("F1", "2026-03-31")]
@@ -501,7 +501,7 @@ def test_a_count_that_reverses_credit_inside_a_filed_return_is_refused(monkeypat
                                         "running_value_paise": 100_000, "running_avg_cost_paise": 10_000, "movement_type": "opening", "created_at": "2025-04-01"}]
     db = wired(store)
     posted = []
-    import domain.inventory_service as isvc
+    import services.inventory_service as isvc
     monkeypatch.setattr(isvc, "apply_stock_adjustment",
                         lambda *a, **kw: posted.append(kw) or {"id": "m1"})
     import services.period_validation_service as pvs
@@ -524,7 +524,7 @@ _MARCH_3B = {"id": "f1", "client_id": "C1", "filing_type": "GSTR-3B", "filed_dat
 
 def _post_in_a_filed_march(monkeypatch, wired, store):
     posted = []
-    import domain.inventory_service as isvc
+    import services.inventory_service as isvc
     monkeypatch.setattr(isvc, "apply_stock_adjustment",
                         lambda *a, **kw: posted.append(kw) or {"id": "m1"})
     import services.period_validation_service as pvs
@@ -578,7 +578,7 @@ def test_a_filed_return_outside_the_count_month_does_not_refuse(monkeypatch, wir
         "period_end": "2026-02-28", "deleted_at": None,
     }])
     db = wired(store)
-    import domain.inventory_service as isvc
+    import services.inventory_service as isvc
     monkeypatch.setattr(isvc, "apply_stock_adjustment", lambda *a, **kw: {"id": "m1"})
     import services.period_validation_service as pvs
     monkeypatch.setattr(pvs.period_validation_service, "validate_posting_date",

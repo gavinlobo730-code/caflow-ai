@@ -18,6 +18,7 @@ from fastapi.testclient import TestClient
 from domain.engagement import sign_token as token_form
 from tests import stores
 
+ITS_CLIENTS = {"firm-1": ["c-1"]}
 _USER = {"auth_user_id": "u-p", "id": "u-p", "firm_id": "firm-1", "email": "p@test.example", "role": "Partner", "full_name": "P"}
 
 
@@ -34,7 +35,6 @@ def _pdf(text: str) -> bytes:
 def world(monkeypatch):
     from main import app
     from core.auth import get_current_user
-    import routers.client_documents as cd
     import routers.document_acceptance as da
     from services import document_acceptance_service as svc
     monkeypatch.setenv("FRONTEND_URL", "https://app.example.test")
@@ -44,7 +44,6 @@ def world(monkeypatch):
             {"id": "d-xls", "client_id": "c-1", "firm_id": "firm-1", "file_name": "Ledger.xlsx",
              "file_path": "firm-1/c-1/x/ledger.xlsx", "mime_type": "application/vnd.ms-excel"}]
     stores.CLIENT_DOCUMENTS.hold(docs)
-    monkeypatch.setattr(cd, "_own_row", lambda user, doc_id: next(d for d in docs if d["id"] == doc_id))
     stores.DOCUMENT_ACCEPTANCE_REQUESTS.clear()
     stores.CURRENT.storage.files(svc.BUCKET)["firm-1/c-1/letters/rep.pdf"] = _pdf("I confirm the books are complete.")
     app.dependency_overrides[get_current_user] = lambda: _USER
