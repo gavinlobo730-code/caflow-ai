@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field, field_validator
 from core.authz import assert_client_access
 from core.permissions import rbac
 from domain.fixed_assets import cwip as cwip_domain
+from models.accounting import DepreciationMethod
 from models.common import api_response
 from services.audit_service import log_event
 from services import cwip_service as svc
@@ -169,7 +170,9 @@ class CapitaliseIn(BaseModel):
     asset_name: Optional[str] = None
     asset_category: Optional[str] = None
     useful_life_years: Optional[int] = Field(None, gt=0)
-    depreciation_method: Optional[str] = None
+    #: Written-down value unless said, as on the Add asset form; the rate or the life follows the category's Schedule II class unless recorded.
+    depreciation_method: DepreciationMethod = DepreciationMethod.WDV
+    wdv_rate_percent: Optional[float] = Field(None, ge=0, le=100)
 
     @field_validator("put_to_use_date")
     @classmethod
@@ -344,7 +347,7 @@ def capitalise(
         cwip_id=cwip_id, put_to_use_date=data.put_to_use_date,
         asset_name=data.asset_name, asset_category=data.asset_category,
         useful_life_years=data.useful_life_years,
-        depreciation_method=data.depreciation_method,
+        depreciation_method=data.depreciation_method.value, wdv_rate_percent=data.wdv_rate_percent,
         actor_id=current_user.get("id"), journal=_journal())
     if not result.get("ok"):
         raise HTTPException(status_code=422, detail=result.get("refusal"))

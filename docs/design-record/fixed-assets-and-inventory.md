@@ -66,6 +66,10 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   "plant".
 
 - **AN ASSET CATEGORY IS BOOKED TO A LEDGER BY ONE TABLE, AND THE CHART A FIRM GETS MUST HOLD EVERY LEDGER IT NAMES** (PRE-A-004, migration 482). `domain/fixed_assets/asset_ledger` is the one category-to-ledger table; `phase2_journal_service` carried it three times (acquisition, CWIP capitalisation, disposal) and the standard chart had no Office Equipment ledger, so `POST /api/fixed-assets` for that category answered 500 *after* the `fixed_assets` row was written, leaving an asset with no acquisition journal. `STANDARD_COA` now seeds code 1508 and migration 482 adds the ledger for a firm that lacks one (the lowest free code from 1508 to 1599; rows only, no existing account is touched). `tests/test_every_asset_category_has_a_ledger_on_the_standard_chart.py` holds the rule over the two tables: every `schedule_ii.PART_C` category is an explicit key, its pattern finds exactly one asset ledger on the standard chart, and no other module maps a category to a ledger. Not changed and named: `create_asset` still writes the asset row before the journal, so any OTHER missing ledger still leaves an asset with no journal (the router does not convert `_find_account`'s error); a firm whose only Office Equipment account is inactive or client-level is not topped up, because the name is unique per firm and the insert would collide.
+  **AND A FINISHED PROJECT BECOMES AN ASSET WITH A KIND AND A METHOD** (POST-A-977, 31-12-2026). `fixed_assets.asset_category` and
+  `depreciation_method` may not be empty; the dialog asked for neither and the service wrote an empty method over the column's default, so the
+  database refused every capitalisation made from the screen. The dialog asks both, from the Schedule II table the Add asset form reads, and
+  `schedule_ii.depreciation_basis` answers for both doors: what the CA recorded, else the class's own rate and life, else a refusal in words.
 
 - **A FIXED-ASSET DISPOSAL IS A SUPPLY, AND CGST §18(6) CHARGES THE HIGHER OF
   TWO LIMBS** (FA-08b, migration 383). `journal_for_asset_disposal` posted four

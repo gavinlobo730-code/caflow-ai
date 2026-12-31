@@ -26,6 +26,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { paiseFromRupeeInput, AMOUNT_MAY_LOOK_LIKE } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/services/formatting";
 
+import { CapitaliseProject } from "@/components/fixed-assets/CapitaliseProject";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Callout } from "@/components/ui/callout";
 import { objectWithLists } from "@/lib/api/shape";
@@ -375,7 +376,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
         onSaved={() => { setAdding(false); load(); }} />}
       {costFor && <CostModal clientId={clientId} project={costFor}
         onClose={() => setCostFor(null)} onSaved={() => { setCostFor(null); load(); }} />}
-      {capitalising && <CapitaliseModal clientId={clientId} project={capitalising}
+      {capitalising && <CapitaliseProject clientId={clientId} project={capitalising}
         onClose={() => setCapitalising(null)} onSaved={() => { setCapitalising(null); load(); }} />}
     </div>
   );
@@ -505,53 +506,6 @@ function CostModal({ clientId, project, onClose, onSaved }: {
           <DateInput aria-label="Incurred on" value={incurred} onChange={setIncurred} onStateChange={dates.watch("incurred", "Incurred on")} size="sm" />
         </Field>
       </div>
-    </Shell>
-  );
-}
-
-function CapitaliseModal({ clientId, project, onClose, onSaved }: {
-  clientId: string; project: Project; onClose: () => void; onSaved: () => void;
-}) {
-  const [readyOn, setReadyOn] = useState(todayIstISO());
-  const [life, setLife] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  // The date depreciation starts from, on an action that cannot be undone: unreadable text is refused before anything is posted (frontend_ux-19).
-  const dates = useDateProblems();
-
-  async function save() {
-    if (dates.first) { dates.refuseWith(setError, undefined, ""); return; }
-    setSaving(true); setError("");
-    try {
-      await request(`/api/cwip/${project.id}/capitalise`, {
-        method: "POST",
-        body: JSON.stringify({
-          client_id: clientId, put_to_use_date: readyOn,
-          useful_life_years: life ? Number(life) : null,
-        } satisfies Body<"POST /api/cwip/{cwip_id}/capitalise">),
-      });
-      onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't capitalise the project.");
-    } finally { setSaving(false); }
-  }
-
-  return (
-    <Shell title={`Capitalise ${project.project_name}`} onClose={onClose} onSave={save}
-      saving={saving} error={error} cta="Capitalise">
-      <p className="text-xs text-ps-label">
-        {formatPaise(project.incurred_paise)} accumulated on this project becomes a
-        fixed asset. Depreciation starts from the date it became ready for use.
-      </p>
-      <Field label="Ready for use on" hint="The date depreciation starts — not the date the build began">
-        <DateInput aria-label="Ready for use on" value={readyOn} onChange={setReadyOn} onStateChange={dates.watch("ready", "Ready for use on")} size="sm" />
-      </Field>
-      <Field label="Useful life (years, optional)">
-        <Input value={life} inputMode="numeric" onChange={(e) => setLife(e.target.value)} size="sm" />
-      </Field>
-      <p className="text-2xs text-state-attention">
-        This cannot be undone from here — it creates the asset and posts a journal entry.
-      </p>
     </Shell>
   );
 }

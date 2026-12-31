@@ -325,18 +325,10 @@ def create_asset(
     # forbidden); where they do not, the default
     # for the category is used, and where Schedule II prescribes nothing for
     # the category the request is REFUSED rather than given a plausible rate.
-    # `is not None` and not `or`: an explicit 0.00 is a real answer.
     method       = data.depreciation_method.value
-    default_cls  = _default_schedule_ii_class(data.asset_category)
-    wdv_rate     = data.wdv_rate_percent if data.wdv_rate_percent is not None else default_cls["wdv_rate_percent"]
-    # `or` is safe here now: FixedAssetIn refuses a life below 1, so the only
-    # falsy value that reaches this line is None — "not stated" (FA-14).
-    useful_life  = data.useful_life_years or default_cls["useful_life_years"]
-    if data.asset_category not in _NOT_DEPRECIABLE:
-        if method == "WDV" and wdv_rate is None:
-            raise HTTPException(status_code=422, detail=_no_statutory_basis(data.asset_category, "WDV"))
-        if method == "SL" and not useful_life:
-            raise HTTPException(status_code=422, detail=_no_statutory_basis(data.asset_category, "SL"))
+    wdv_rate, useful_life, no_basis = schedule_ii.depreciation_basis(data.asset_category, method, data.wdv_rate_percent, data.useful_life_years)
+    if no_basis:
+        raise HTTPException(status_code=422, detail=no_basis)
 
     db = _db()
     if not db:

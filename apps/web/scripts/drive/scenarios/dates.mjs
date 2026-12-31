@@ -533,7 +533,7 @@ async function openBillOfEntryRecord(env) {
 }
 
 /** The Work in Progress tab with one live project, for the three forms that carry a date (new project, a cost on it, capitalising it). */
-async function atCwip(env) {
+export async function atCwip(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /api\/cwip\?client_id=/, reply: () => ok({
     does_not_depreciate: "Capital work in progress is not depreciated.",
@@ -565,10 +565,12 @@ async function openCwipCost(env) {
   await modalOf(env.page).locator("label:has-text('Amount (₹)') input").fill("250000");
 }
 async function openCwipCapitalise(env) {
+  env.stub.route({ method: "GET", re: /fixed-assets\/categories/, reply: () => ok([{ category: "Building", depreciable: true, residual_value_cap_percent: 5, classes: [{ label: "Factory buildings", useful_life_years: 30, wdv_rate_percent: 9.5 }] }]) });
   env.stub.route({ method: "POST", re: /api\/cwip\/p1\/capitalise$/, reply: () => ok({ id: "fa-5" }) });
   await atCwip(env);
   await env.page.getByRole("button", { name: /Capitalise/ }).first().click();
   await modalOf(env.page).getByRole("button", { name: "Capitalise", exact: true }).waitFor();
+  await modalOf(env.page).getByLabel("Kind of asset").selectOption("Building");
 }
 
 /** The Orders & Goods Receipts tab with the "New" form open on a supplier, a number and one line. `tab` is "orders" or "receipts". */

@@ -828,7 +828,8 @@ export type CapitaliseIn = {
   asset_name?: string | null;
   asset_category?: string | null;
   useful_life_years?: number | null;
-  depreciation_method?: string | null;
+  depreciation_method?: DepreciationMethod;
+  wdv_rate_percent?: number | null;
 };
 export type CarryIn = {
   financial_year: string;
