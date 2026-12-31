@@ -282,3 +282,22 @@ over 68 files is the shape that gets raised until it means nothing.
   **The Tally import carries every group across** (`group_path`), where it had kept only the nearest and the topmost. An account is grouped by its own kind here, so an input tax ledger Tally keeps under
   Duties & Taxes, and this chart holds as an asset, has a group of that name among the assets. Undoing the import takes away the groups it made that nothing is in; one a person has used stays, and so
   does the group of an account that was on the chart before.
+- **A GROUP'S STATEMENTS ARE WORKED FROM EACH COMPANY'S OWN AND POST NOTHING, AND WHILE ONE IS MISSING THERE ARE NONE** (POST-B-191, migration 1015, 31-12-2026, the owner's decision of
+  30-11-2026 to build both). `domain/consolidation/` holds the rules, `services/consolidation/` reads the books and the facts, and the screen is Consolidated Accounts in Accounting, with the same
+  component as a report in Reports. Companies Act s. 129(3), Schedule III's general instructions for consolidated statements, AS 21, and AS 11 paragraphs 17 to 32 for a company or a branch whose books
+  are in another currency.
+  **Nothing is kept but facts, and no figure of a group is one of them.** The three tables hold who is in the group and since when, what is stated for each for a year, and what is taken out between them.
+  The statements are worked each time from the reporting engine's own figures, so a correction in a subsidiary's books is in the group's the next time they are opened.
+  **A company nobody has a figure for stops the statements, and is named.** Adding up the rest would be a group with one company left out, and it would look complete. The same is done where the caller
+  may not read a member's books: the member is named, and no figure of it is shown.
+  **Every company has a column and every column balances.** A member's own equity stands in its own column and comes out in the next one, against the investment and the outside owners, so the figure of
+  the group can be followed back; a property test holds that every column of every made-up group balances.
+  **What one year leaves the next is worked from the year before, and stated only where there is none here:** the profits already taken for a company abroad, the losses the majority bore for the
+  outside owners (AS 21, paragraph 26), the opening of the translation reserve.
+  **What is between two companies is found and not taken out by itself.** Both sets of books are asked, by PAN, and both answers are shown: where they differ, the difference is what a person has to
+  settle first. An adjustment is one amount from one line to another, in words.
+  **An integral operation abroad asks a rupee figure for what it bought** (paragraph 22): the rate of the day each thing was bought is in no statement, so the line is asked for and never worked at the closing rate.
+  **The engine is held to the Institute's own worked examples** (seven illustrations of AS 21, two of an integral foreign branch; `docs/compliance/published-examples.md`). A non-integral operation's
+  translation reserve has no published example and rests on the standard's words.
+  What is not in the statements is said under them each time: associates and joint ventures, the cash flow statement, more shares bought or some sold while control goes on, the note on what buying or
+  selling a company did. Books kept HERE in another currency are still refused (`domain/currency/policy.py`).

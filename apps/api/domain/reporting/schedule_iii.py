@@ -812,8 +812,11 @@ def _build_one_year(pl: dict, bs: dict, fy_start: str, fy_end: str) -> dict:
     """One column. Called twice by build_schedule_iii — once for the reporting
     period and once for the preceding one — so neither can be computed by a rule
     the other does not use."""
-    bs_buckets, pl_buckets = bucket_amounts(pl, bs)
+    return lay_out(*bucket_amounts(pl, bs), fy_start, fy_end)
 
+
+def lay_out(bs_buckets: dict[str, int], pl_buckets: dict[str, int], fy_start: str, fy_end: str) -> dict:
+    """The two statements in Division I's order from amounts already under its captions. A group's statements are laid out by it too."""
     def gb(k: str) -> int:
         return bs_buckets.get(k, 0)
 

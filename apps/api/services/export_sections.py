@@ -172,6 +172,13 @@ _THE_BOOKS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("cost_centre_split_rules").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("cost_centre_budgets.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("cost_centre_budgets").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    # The group whose statements this client's are consolidated into (POST-B-191): what is recorded of each company, not another client's books.
+    Section("consolidation_members.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("consolidation_members").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("consolidation_member_years.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("consolidation_member_years").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    Section("consolidation_adjustments.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("consolidation_adjustments").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("cost_centres.csv", (
         lambda db, f, c, **kw: db.table("cost_centres").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     # The two below read through the privileged client (POST-A-605): the signed-in role's grants on both go in a later migration.

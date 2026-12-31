@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { amountReader, asHundredths, currencyAmountHint, currencyInputFromMinor, minorFromCurrencyInput, NOT_READ } from "./currencyAmount.ts";
+import { amountReader, asHundredths, currencyAmountHint, currencyInputFromMinor, minorFromCurrencyInput, NOT_READ, signedMinorFromCurrencyInput } from "./currencyAmount.ts";
 
 test("an amount is read in its currency's own decimals", () => {
   const cases: [string, number, number | null][] = [
@@ -32,4 +32,9 @@ test("a form's boxes are read in rupees or in the document's currency, an empty 
   assert.deepEqual(["1,000", "", "10.5"].map(amountReader(true, 0)), [1000, 0, null]);
   assert.deepEqual(["1.234", " "].map(amountReader(true, 3)), [1234, 0]);
   assert.deepEqual(["1000", ""].map(amountReader(true, null)), [null, 0]);
+});
+
+test("a figure that may be below nil takes one minus sign ahead of it and is read as any other", () => {
+  for (const [typed, unit, minor] of [["-1,250.50", 2, -125050], ["1250", 2, 125000], ["-5000", 0, -5000], ["-1.234", 3, -1234], ["-0", 2, 0], ["--5", 2, null], ["- 5", 2, null], ["-", 2, null],
+    ["5-", 2, null], ["", 2, null], ["-1.5", 0, null]] as const) assert.equal(signedMinorFromCurrencyInput(typed, unit), minor, typed);
 });

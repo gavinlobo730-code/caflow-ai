@@ -178,8 +178,11 @@ ASKS_REACH_ONLY = {
     "services/gst_workspace/portal_credit.py": "the bulk GSTR-2B upload: each file's row says the member may only read the client",
     "services/knowledge_service.py": "the knowledge base's own role rules; it asks about changing after them",
     "services/trusted_rule_authority.py": "whether the person who trusted a bank rule still reaches the client; no request is being made",
+    "services/consolidation/records.py": "a subsidiary named in its parent's group: the parent's record is changed, and its door asks that; the subsidiary's books are only read",
 }
-#: The words that ask about changing. `trusted_rule_authority` needs none (above).
+#: Those that change nothing of the client they ask about.
+CHANGES_NOTHING_OF_IT = {"services/trusted_rule_authority.py", "services/consolidation/records.py"}
+#: The words that ask about changing.
 ASKS_CHANGE = re.compile(r"\b(change_refusal|assert_may_change_client|row_refusals)\b")
 
 
@@ -193,7 +196,7 @@ def test_only_a_named_few_ask_whether_a_client_is_reached_without_asking_whether
     asks = {name: src for name, src in _sources() if re.search(r"\b(can_reach_client|is_client_assigned)\(", src)}
     assert set(asks) == set(ASKS_REACH_ONLY), "a new caller asks `can_access_client`, or says here how it asks about changing"
     for name, src in asks.items():
-        if name != "services/trusted_rule_authority.py":
+        if name not in CHANGES_NOTHING_OF_IT:
             assert ASKS_CHANGE.search(src), f"{name} asks whether the client is reached and never whether it may be changed"
 
 

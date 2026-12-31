@@ -50,6 +50,7 @@ IN_WORDS = {
     "purchases": "a purchase or an order", "sales": "a sale or a note", "stock_item": "a stock item", "fixed_asset": "a fixed asset",
     "schedule": "a recurring entry", "production": "the manufacturing account", "year_end": "the year end", "budget": "a budget", "cost_centre_rule": "a rule that shares a cost",
     "loan": "a loan's schedule",
+    "group_accounts": "the group's accounts",
     "account_under_it": "an account under it",
 }
 #: Not a use: the opening balance this import posted, put back to nil. It stays in the ledger, so the account cannot be deleted.

@@ -15,6 +15,8 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
 | Study material chapter on the presentation of financial statements (Ind AS 1 and Schedule III Division II) | as published | https://resource.cdn.icai.org/67242bos54140cp2u1.pdf | `8450879c7f4acff0acb1e531503a7dff7c2fb91e02d79e1ab2aeddc694957eca` | 859943 bytes | 71 |
 | Guidance Note on Division I – Non Ind AS Schedule III to the Companies Act, 2013 | Revised January 2022 | https://resource.cdn.icai.org/68981clcgc55147-gnd1.pdf | `5286ad98addc9eb34b20cc6de6433d471541e5dc20c68cfa2819ddeeb70d9b1c` | 1818317 bytes | not counted |
 | Peer Review Guidelines 2022 (Peer Review Board) | November 2022 | https://resource.cdn.icai.org/72010prb57960-peer-review-guidelines-2022.pdf | `37914da405a0ed408e8c12ac9c54789a6ca8d3424a3694bdaae273e01844a9a6` | 3560591 bytes | 112 |
+| Study material, Advanced Accounting (Intermediate), chapter 10 unit 1: AS 21, Consolidated Financial Statements | as published, read 31-12-2026 | https://resource.cdn.icai.org/87719bos-aps2158-ch10u1.pdf | `54a4deaf2c946da62744494f0154131ceb3e04b98cbd890e3b4f129ee0ce73a6` | 2049837 bytes | 109 |
+| Study material, Advanced Accounting (Intermediate), chapter 15: Accounting for branches including foreign branches | as published, read 31-12-2026 | https://resource.cdn.icai.org/87728bos-aps2158-ch15.pdf | `fc2447912f2ec40e3b5f09c371cb74b3858b464ec909fb38bfcbed45fb9489d0` | 2077355 bytes | 121 |
 
 ## What was read, and for which item
 
@@ -23,6 +25,7 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
   foreign operations (17 to 20) and non-integral foreign operations (24 to 32). For POST-A-617 (a bank line on a foreign-currency
   account at a rate, with the exchange difference) and POST-B-191 (translation of a foreign operation).
 - **AS 21, Consolidated Financial Statements (revised 2016)**, in the Compendium: for POST-B-191 (consolidation).
+  The same standard as notified (G.S.R. 432(E), 2021) is stored in `../accounting-standards/as-21-and-as-27-from-the-2021-rules.txt`, with the same paragraph numbers, and is what the code cites.
 - **AS 10, Property, Plant and Equipment (revised 2016)**, in the Compendium: for S32 (POST-A-113). It does not settle that
   question alone; Schedule II to the Companies Act is still needed, and only the owner can fetch it (India Code refuses this
   environment).
@@ -57,3 +60,5 @@ For a company the Accounting Standards in force are the ones notified in the **C
 (G.S.R. 432(E) of 23-06-2021), a government text that may be stored; AS 1 and AS 2 from it are in `../accounting-standards/`. A
 build that rests on AS 10, AS 11 or AS 21 for a company cites the Rules' text where it differs from the Compendium's; the Gazette
 copy of the Rules has to be fetched again by the owner, since India Code refuses this environment.
+- **The two study-material chapters**: the figures of seven worked illustrations of AS 21 and two of an integral foreign branch, which hold POST-B-191's engine
+  (`apps/api/tests/test_a_group_is_added_up_as_the_institutes_examples_are.py`). Neither works a non-integral operation's translation reserve.

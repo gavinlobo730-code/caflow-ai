@@ -1,0 +1,752 @@
+Companies (Accounting Standards) Rules, 2021 (G.S.R. 432(E) of 23-06-2021), the Gazette copy held by India Code (indiacode.gov.in), fetched by Claude on 24-12-2026 (IST); extracted with pdftotext -layout. AS 21 (Consolidated Financial Statements) and AS 27 (Financial Reporting of Interests in Joint Ventures), whole.
+
+Accounting Standard (AS) 21
+Consolidated Financial Statements22
+(This Accounting Standard includes paragraphs set in bold italic type and plain type, which have equal authority.
+Paragraphs in bold italic type indicate the main principles. This Accounting Standard should be read in the context
+of its objective and the General Instructions contained in part A of the Annexure to the Notification.)
+Objective
+The objective of this Standard is to lay down principles and procedures for preparation and presentation of
+consolidated financial statements. Consolidated financial statements are presented by a parent (also known as
+holding enterprise) to provide financial information about the economic activities of its group. These statements are
+intended to present financial information about a parent and its subsidiary(ies) as a single economic entity to show
+the economic resources controlled by the group, the obligations of the group and results the group achieves with its
+resources.
+Scope
+1. This Standard should be applied in the preparation and presentation of consolidated financial statements for a
+group of enterprises under the control of a parent.
+2. This Standard should also be applied in accounting for investments in subsidiaries in the separate financial
+statements of a parent.
+
+
+
+
+                                                                                e
+                                                                         od
+3.   In the preparation of consolidated financial statements, other Accounting Standards also apply in the same
+manner as they apply to the separate financial statements.
+                                                                  aC
+4. This Standard does not deal with:
+                                                             di
+
+     (a) methods of accounting for amalgamations and their effects on consolidation, including goodwill arising on
+                                                        In
+
+
+         amalgamation (see AS 14, Accounting for Amalgamations);
+     (b) accounting for investments in associates (at present governed by AS 13, Accounting for Investments23 ); and
+     (c) accounting for investments in joint ventures (at present governed by AS 13, Accounting for Investments24 ).
+Definitions
+5. For the purpose of this Standard, the following terms are used with the meanings specified:
+5.1 Control:
+     (a)   the ownership, directly or indirectly through subsidiary(ies), of more than one-half of the voting power of
+           an enterprise; or
+     (b)   control of the composition of the board of directors in the case of a company or of the composition of
+           the corresponding governing body in case of any other enterprise so as to obtain economic benefits from
+           its activities.
+5.2 A subsidiary is an enterprise that is controlled by another enterprise (known as the parent).
+5.3 A parent is an enterprise that has one or more subsidiaries.
+5.4 A group is a parent and all its subsidiaries.
+
+
+22
+   It is clarified that AS 21 is mandatory if an enterprise presents consolidated financial statements. In other words, the
+accounting standard does not mandate an enterprise to present consolidated financial statements but, if the enterprise
+presents consolidated financial statements for complying with the requirements of any statute or otherwise, it should prepare
+and present consolidated financial statements in accordance with AS 21.
+23
+   Accounting Standard (AS) 23, Accounting for Investments in Associates in Consolidated Financial Statements, specifies
+the requirements relating to accounting for investments in associates in Consolidated Financial Statements.
+24
+   Accounting Standard (AS) 27, Financial Reporting of Interests in Joint Ventures, specifies the requirements relating to
+accounting for investments in joint ventures.
+[भाग II—खण्‍ड 3(i)]                           भारत‍का‍राजपत्र‍:‍असाधारण                                              477
+5.5 Consolidated financial statements are the financial statements of a group presented as those of a single
+enterprise.
+5.6 Equity is the residual interest in the assets of an enterprise after deducting all its liabilities.
+5.7 Minority interest is that part of the net results of operations and of the net assets of a subsidiary attributable to
+interests which are not owned, directly or indirectly through subsidiary(ies), by the parent.
+6. Consolidated financial statements normally include consolidated balance sheet, consolidated statement of
+profit and loss, and notes, other statements and explanatory material that form an integral part thereof.
+Consolidated cash flow statement is presented in case a parent presents its own cash flow statement. The
+consolidated financial statements are presented, to the extent possible, in the same format as that adopted by the
+parent for its separate financial statements.
+Explanation:
+All the notes appearing in the separate financial statements of the parent enterprise and its subsidiaries need not be
+included in the notes to the consolidated financial statement. For preparing consolidated financial statements,
+the following principles may be observed in respect of notes and other explanatory material that form an integral part
+thereof:
+  (a)    Notes which are necessary for presenting a true and fair view of the consolidated financial statements are
+         included in the consolidated financial statements as an integral part thereof.
+
+
+
+
+                                                                               e
+   (b)   Only the notes involving items which are material need to be disclosed. Materiality for this purpose is
+
+                                                                        od
+         assessed in relation to the information contained in consolidated financial statements. In view of this, it is
+         possible that certain notes which are disclosed in separate financial statements of a parent or a subsidiary would
+                                                                 aC
+         not be required to be disclosed in the consolidated financial statements when the test of materiality is
+         applied in the context of consolidated financial statements.
+                                                            di
+
+  (c)    Additional statutory information disclosed in separate financial statements of the subsidiary and/or a parent
+                                                       In
+
+
+
+         having no bearing on the true and fair view of the consolidated financial statements need not be disclosed in
+         the consolidated financial statements.
+Presentation of Consolidated Financial Statements
+7. A parent which presents consolidated financial statements should present these statements in addition to its
+separate financial statements.
+8. Users of the financial statements of a parent are usually concerned with, and need to be informed about, the
+financial position and results of operations of not only the enterprise itself but also of the group as a whole. This need
+is served by providing the users -
+   (a) separate financial statements of the parent; and
+   (b)   consolidated financial statements, which present financial information about the group as that of a single
+         enterprise without regard to the legal boundaries of the separate
+Scope of Consolidated Financial Statements
+9. A parent which presents consolidated financial statements should consolidate all subsidiaries, domestic as well
+as foreign, other than those referred to in paragraph 11. Where an enterprise does not have a subsidiary but has an
+associate and/or a joint venture such an enterprise should also prepare consolidated financial statements in
+accordance with Accounting Standard (AS) 23, Accounting for Associates in Consolidated Financial Statements,
+and Accounting Standard (AS) 27, Financial Reporting of Interests in Joint Ventures respectively.
+10. The consolidated financial statements are prepared on the basis of financial statements of parent and all
+enterprises that are controlled by the parent, other than those subsidiaries excluded for the reasons set out in
+paragraph 11. Control exists when the parent owns, directly or indirectly through subsidiary(ies), more than one-
+half of the voting power of an enterprise. Control also exists when an enterprise controls the composition of the
+board of directors (in the case of a company) or of the corresponding governing body (in case of an enterprise not
+being a company) so as to obtain economic benefits from its activities. An enterprise may control the composition of
+the governing bodies of entities such as gratuity trust, provident fund trust etc. Since the objective of control over such
+478                              THE GAZETTE OF INDIA : EXTRAORDINARY                               [PART II—SEC. 3(i)]
+
+entities is not to obtain economic benefits from their activities, these are not considered for the purpose of preparation
+of consolidated financial statements. For the purpose of this Standard, an enterprise is considered to control the
+composition of:
+      (i)   the board of directors of a company, if it has the power, without the consent or concurrence of any other
+            person, to appoint or remove all or a majority of directors of that company. An enterprise is deemed to
+            have the power to appoint a director, if any of the following conditions is satisfied:
+            (a) a person cannot be appointed as director without the exercise in his favour by that enterprise of such a
+                  power as aforesaid; or
+            (b) a person’s appointment as director follows necessarily from his appointment to a position held by him in
+                   that enterprise; or
+            (c)   the director is nominated by that enterprise or a subsidiary thereof.
+      (ii) the governing body of an enterprise that is not a company, if it has the power, without the consent or the
+           concurrence of any other person, to appoint or remove all or a majority of members of the governing body
+           of that other enterprise. An enterprise is deemed to have the power to appoint a member, if any of the
+           following conditions is satisfied:
+            (a)   a person cannot be appointed as member of the governing body without the exercise in his favour by
+                  that other enterprise of such a power as aforesaid; or
+            (b)   a person’s appointment as member of the governing body follows necessarily from his appointment to
+                  a position held by him in that other enterprise; or
+
+
+
+
+                                                                                  e
+                                                                           od
+            (c)   the member of the governing body is nominated by that other enterprise.
+Explanation:
+                                                                    aC
+It is possible that an enterprise is controlled by two enterprises — one controls by virtue of ownership of majority of
+the voting power of that enterprise and other controls, by virtue of an agreement or otherwise, the composition of the
+                                                               di
+
+board of directors so as to obtain economic benefit from its activities. In such a rare situation, when an enterprise is
+controlled by two enterprises as per the definition of ‘control’, the first mentioned enterprise will be considered as
+                                                           In
+
+
+
+subsidiary of both the controlling enterprises within the meaning of this Standard and, therefore, both the enterprises
+need to consolidate the financial statements of that enterprise as per the requirements of this Standard.
+11.     A subsidiary should be excluded from consolidation when:
+  (a)       control is intended to be temporary because the subsidiary is acquired and held exclusively with a view
+            to its subsequent disposal in the near future; or
+  (b) it operates under severe long-term restrictions which significantly impair its ability to transfer funds
+        to the parent.
+In consolidated financial statements, investments in such subsidiaries should be accounted for in accordance with
+Accounting Standard (AS) 13, Accounting for Investments. The reasons for not consolidating a subsidiary
+should be disclosed in the consolidated financial statements.
+Explanation:
+      (a) Where an enterprise owns majority of voting power by virtue of ownership of the shares of another
+          enterprise and all the shares are held as ‘stock-in-trade’ and are acquired and held exclusively with a view to
+          their subsequent disposal in the near future, the control by the first mentioned enterprise is considered to
+          be temporary within the meaning of paragraph 11(a).
+      (b) The period of time, which is considered as near future for the purposes of this Standard primarily
+          depends on the facts and circumstances of each case. However, ordinarily, the meaning of the words ‘near
+          future’ is considered as not more than twelve months from acquisition of relevant investments unless a
+          longer period can be justified on the basis of facts and circumstances of the case. The intention with regard
+          to disposal of the relevant investment is considered at the time of acquisition of the investment.
+          Accordingly, if the relevant investment is acquired without an intention to its subsequent disposal in near
+          future, and subsequently, it is decided to dispose off the investments, such an in- vestment is not excluded
+          from consolidation, until the investment is actually disposed off. Conversely, if the relevant investment is
+          acquired with an intention to its subsequent disposal in near future, but, due to some valid reasons, it could
+          not be disposed off within that period, the same will continue to be excluded from consolidation, provided
+          there is no change in the intention.
+12. Exclusion of a subsidiary from consolidation on the ground that its business activities are dissimilar from
+those of the other enterprises within the group is not justified because better information is provided by
+[भाग II—खण्‍ड 3(i)]                          भारत‍का‍राजपत्र‍:‍असाधारण                                             479
+consolidating such subsidiaries and disclosing additional information in the consolidated financial statements about the
+different business activities of subsidiaries. For example, the disclosures required by Accounting Standard (AS) 17,
+Segment Reporting, help to explain the significance of different business activities within the group.
+Consolidation Procedures
+13. In preparing consolidated financial statements, the financial statements of the parent and its subsidiaries
+should be combined on a line by line basis by adding together like items of assets, liabilities, income and expenses.
+In order that the consolidated financial statements present financial information about the group as that of a
+single enterprise, the following steps should be taken:
+   (a) the cost to the parent of its investment in each subsidiary and the parent’s portion of equity of each
+       subsidiary, at the date on which investment in each subsidiary is made, should be eliminated;
+   (b) any excess of the cost to the parent of its investment in a subsidiary over the parent’s portion of equity
+        of the subsidiary, at the date on which investment in the subsidiary is made, should be described as goodwill to
+        be recognised as an asset in the consolidated financial statements;
+   (c) when the cost to the parent of its investment in a subsidiary is less than the parent’s portion of equity of
+       the subsidiary, at the date on which investment in the subsidiary is made, the difference should be treated
+       as a capital reserve in the consolidated financial statements;
+   (d)    minority interests in the net income of consolidated subsidiaries for the reporting period should be
+         identified and adjusted against the income of the group in order to arrive at the net income attributable
+         to the owners of the parent; and
+
+
+
+
+                                                                             e
+   (e) minority interests in the net assets of consolidated subsidiaries should be identified and presented in the
+
+
+                                                                      od
+       consolidated balance sheet separately from liabilities and the equity of the parent’s shareholders.
+       Minority interests in the net assets consist of:
+                                                                aC
+         (i) the amount of equity attributable to minorities at the date on which investment in a subsidiary is made;
+             and
+                                                           di
+
+         (ii) the minorities’ share of movements in equity since the date the parent-subsidiary relationship came in
+             existence.
+                                                      In
+
+
+
+Where the carrying amount of the investment in the subsidiary is different from its cost, the carrying amount is
+considered for the purpose of above computations.
+Explanation:
+(a) The tax expense (comprising current tax and deferred tax) to be shown in the consolidated financial
+    statements should be the aggregate of the amounts of tax expense appearing in the separate financial
+    statements of the parent and its subsidiaries.
+(b) The parent’s share in the post-acquisition reserves of a subsidiary, forming part of the corresponding
+    reserves in the consolidated balance sheet, is not required to be disclosed separately in the consolidated
+    balance sheet keeping in view the objective of consolidated financial statements to present financial
+    information of the group as a whole. In view of this, the consolidated reserves disclosed in the consolidated
+    balance sheet are inclusive of the parent’s share in the post-acquisition reserves of a subsidiary.
+14. The parent’s portion of equity in a subsidiary, at the date on which investment is made, is determined on the
+basis of information contained in the financial statements of the subsidiary as on the date of investment.
+However, if the financial statements of a subsidiary, as on the date of investment, are not available and if it is
+impracticable to draw the financial statements of the subsidiary as on that date, financial statements of the
+subsidiary for the immediately preceding period are used as a basis for consolidation. Adjustments are made to these
+financial statements for the effects of significant transactions or other events that occur between the date of such
+financial statements and the date of investment in the subsidiary.
+15. If an enterprise makes two or more investments in another enterprise at different dates and eventually obtains
+control of the other enterprise, the consolidated financial statements are presented only from the date on which
+holding-subsidiary relationship comes in existence. If two or more investments are made over a period of time, the
+equity of the subsidiary at the date of investment, for the purposes of paragraph 13 above, is generally determined on a
+step-by-step basis; however, if small investments are made over a period of time and then an investment is made that
+results in control, the date of the latest investment, as a practicable measure, may be considered as the date of
+investment.
+16. Intragroup balances and intragroup transactions and resulting unrealised profits should be eliminated in
+full. Unrealised losses resulting from intragroup transactions should also be eliminated unless cost cannot be
+recovered.
+480                           THE GAZETTE OF INDIA : EXTRAORDINARY                                   [PART II—SEC. 3(i)]
+
+17. Intragroup balances and intragroup transactions, including sales, expenses and dividends, are eliminated in
+full. Unrealised profits resulting from intragroup transactions that are included in the carrying amount of assets,
+such as inventory and fixed assets, are eliminated in full. Unrealised losses resulting from intragroup transactions
+that are deducted in arriving at the carrying amount of assets are also eliminated unless cost cannot be recovered.
+18. The financial statements used in the consolidation should be drawn up to the same reporting date. If it is
+not practicable to draw up the financial statements of one or more subsidiaries to such date and, accordingly,
+those financial statements are drawn up to different reporting dates, adjustments should be made for the effects of
+significant transactions or other events that occur between those dates and the date of the parent’s financial
+statements. In any case, the difference between reporting dates should not be more than six months.
+19. The financial statements of the parent and its subsidiaries used in the preparation of the consolidated financial
+statements are usually drawn up to the same date. When the reporting dates are different, the subsidiary often
+prepares, for consolidation purposes, statements as at the same date as that of the parent. When it is impracticable to
+do this, financial statements drawn up to different reporting dates may be used provided the difference in reporting
+dates is not more than six months. The consistency principle requires that the length of the reporting periods and
+any difference in the reporting dates should be the same from period to period.
+20. Consolidated financial statements should be prepared using uniform accounting policies for like transactions
+and other events in similar circumstances. If it is not practicable to use uniform accounting policies in
+preparing the consolidated financial statements, that fact should be disclosed together with the proportions of the
+items in the consolidated financial statements to which the different accounting policies have been applied.
+21. If a member of the group uses accounting policies other than those adopted in the consolidated financial
+statements for like transactions and events in similar circumstances, appropriate adjustments are made to its
+
+
+
+
+                                                                               e
+financial statements when they are used in preparing the consolidated financial statements.
+
+                                                                        od
+22. The results of operations of a subsidiary are included in the consolidated financial statements as from the date on
+which parent-subsidiary relationship came in existence. The results of operations of a subsidiary with which parent-
+                                                                 aC
+subsidiary relationship ceases to exist are included in the consolidated statement of profit and loss until the date of
+cessation of the relationship. The difference between the proceeds from the disposal of investment in a subsidiary
+                                                            di
+
+and the carrying amount of its assets less liabilities as of the date of disposal is recognised in the consolidated
+statement of profit and loss as the profit or loss on the disposal of the investment in the subsidiary. In order to ensure
+                                                       In
+
+
+
+the comparability of the financial statements from one accounting period to the next, supplementary information is
+often provided about the effect of the acquisition and disposal of subsidiaries on the financial position at the reporting
+date and the results for the reporting period and on the corresponding amounts for the preceding period.
+23. An investment in an enterprise should be accounted for in accordance with Accounting Standard (AS) 13,
+Accounting for Investments, from the date that the enterprise ceases to be a subsidiary and does not become an
+         25
+associate .
+24. The carrying amount of the investment at the date that it ceases to be a subsidiary is regarded as cost thereafter.
+25. Minority interests should be presented in the consolidated balance sheet separately from liabilities and the
+equity of the parent’s shareholders. Minority interests in the income of the group should also be separately
+presented.
+26. The losses applicable to the minority in a consolidated subsidiary may exceed the minority interest in the equity
+of the subsidiary. The excess, and any further losses applicable to the minority, are adjusted against the majority
+interest except to the extent that the minority has a binding obligation to, and is able to, make good the losses. If the
+subsidiary subsequently reports profits, all such profits are allocated to the majority interest until the minority’s share
+of losses previously absorbed by the majority has been recovered.
+27. If a subsidiary has outstanding cumulative preference shares which are held outside the group, the parent
+computes its share of profits or losses after adjusting for the subsidiary’s preference dividends, whether or not
+dividends have been declared.
+Accounting for Investments in Subsidiaries in a Parent’s Separate Financial Statements
+28. In a parent’s separate financial statements, investments in subsidiaries should be accounted for in
+accordance with Accounting Standard (AS) 13, Accounting for Investments.
+Disclosure
+
+
+25
+   Accounting Standard (AS) 23, Accounting for Investments in Associates in Consolidated Financial Statements,
+defines the term ‘associate’ and specifies the requirements relating to accounting for investments in associates in
+Consolidated Financial Statements.
+[भाग II—खण्‍ड 3(i)]                              भारत‍का‍राजपत्र‍:‍असाधारण                                              481
+29. In addition to disclosures required by paragraph 11 and 20, following disclosures should be made:
+     (a)     in consolidated financial statements a list of all subsidiaries including the name, country of
+             incorporation or residence, proportion of ownership interest and, if different, proportion of voting power
+             held;
+     (b)     in consolidated financial statements, where applicable:
+            (i) the nature of the relationship between the parent and a subsidiary, if the parent does not own, directly
+                or indirectly through subsidiaries, more than one-half of the voting power of the subsidiary;
+           (ii) the effect of the acquisition and disposal of subsidiaries on the financial position at the reporting date,
+                 the results for the reporting period and on the corresponding amounts for the preceding period; and
+           (iii) the names of the subsidiary(ies) of which reporting date(s) is/are different from that of the parent and the
+                  difference in reporting dates.
+Transitional Provisions26
+ 30. On the first occasion that consolidated financial statements are presented, comparative figures for the
+previous period need not be presented. In all subsequent years full comparative figures for the previous period
+should be presented in the consolidated financial statements.
+
+Accounting Standard (AS) 27
+
+
+                                                                            od
+Financial Reporting of Interests in Joint Ventures
+(This Accounting Standard includes paragraphs set in bold italic type and plain type, which have equal authority.
+                                                                    aC
+Paragraphs in bold italic type indicate the main principles. This Accounting Standard should be read in the context
+of its objective and the General Instructions contained in part A of the Annexure to the Notification.)
+                                                               di
+
+ This Standard is mandatory in respect of separate financial statements of an enterprise. In respect of
+                                                          In
+
+
+consolidated financial statements of an enterprise, this Standard is mandatory in nature where the enterprise
+prepares and presents the consolidated financial statements.
+Objective
+The objective of this Standard is to set out principles and procedures for accounting for interests in joint ventures
+and reporting of joint venture assets, liabilities, income and expenses in the financial statements of venturers and
+investors.
+Scope
+1.   This Standard should be applied in accounting for interests in joint ventures and the reporting of joint
+venture assets, liabilities, income and expenses in the financial statements of venturers and investors,
+regardless of the structures or forms under which the joint venture activities take place.
+2. The requirements relating to accounting for joint ventures in consolidated financial statements, contained in
+this Standard, are applicable only where consolidated financial statements are prepared and presented by the venturer.
+Definitions
+3. For the purpose of this Standard, the following terms are used with the meanings specified:
+3.1   A joint venture is a contractual arrangement whereby two or more parties undertake an economic activity,
+which is subject to joint control.
+3.2     Joint control is the contractually agreed sharing of control over an economic activity.
+3.3 Control is the power to govern the financial and operating policies of an economic activity so as to obtain
+benefits from it.
+3.4     A venturer is a party to a joint venture and has joint control over that joint venture.
+3.5 An investor in a joint venture is a party to a joint venture and does not have joint control over that joint
+venture.
+3.6 Proportionate consolidation is a method of accounting and reporting whereby a venturer's share
+of each of the assets, liabilities, income and expenses of a jointly controlled entity is reported as separate line
+items in the venturer's financial statements.
+538                           THE GAZETTE OF INDIA : EXTRAORDINARY                                 [PART II—SEC. 3(i)]
+
+Forms of Joint Venture
+4. Joint ventures take many different forms and structures. This Standard identifies three broad types - jointly
+controlled operations, jointly controlled assets and jointly controlled entities - which are commonly described
+as, and meet the definition of, joint ventures. The following characteristics are common to all joint ventures:
+    (a)      two or more venturers are bound by a contractual arrangement; and
+    (b)      the contractual arrangement establishes joint control.
+Contractual Arrangement
+5.     The existence of a contractual arrangement distinguishes interests which involve joint control from
+investments in associates in which the investor has significant influence (see Accounting Standard (AS) 23,
+Accounting for Investments in Associates in Consolidated Financial Statements). Activities which have no
+contractual arrangement to establish joint control are not joint ventures for the purposes of this Standard.
+6. In some exceptional cases, an enterprise by a contractual arrangement establishes joint control over an entity
+which is a subsidiary of that enterprise within the meaning of Accounting Standard (AS) 21, Consolidated
+Financial Statements. In such cases, the entity is consolidated under AS 21 by the said enterprise, and is not treated as
+a joint venture as per this Standard. The consolidation of such an entity does not necessarily preclude other
+venturer(s) treating such an entity as a joint venture.
+7. The contractual arrangement may be evidenced in a number of ways, for example by a contract between the
+venturers or minutes of discussions between the venturers. In some cases, the arrangement is incorporated in the
+articles or other by-laws of the joint venture. Whatever its form, the contractual arrangement is normally in writing
+
+
+
+
+                                                                              e
+and deals with such matters as:
+
+
+                                                                        od
+      (a) the activity, duration and reporting obligations of the joint venture;
+      (b)   the appointment of the board of directors or equivalent governing body of the joint venture and the
+                                                                 aC
+            voting rights of the venturers;
+                                                            di
+
+      (c) capital contributions by the venturers; and
+                                                        In
+
+
+      (d) the sharing by the venturers of the output, income, expenses or results of the joint venture.
+8. The contractual arrangement establishes joint control over the joint venture. Such an arrangement ensures
+that no single venturer is in a position to unilaterally control the activity. The arrangement identifies those
+decisions in areas essential to the goals of the joint venture which require the consent of all the venturers and
+those decisions which may require the consent of a specified majority of the venturers.
+9.    The contractual arrangement may identify one venturer as the operator or manager of the joint venture. The
+operator does not control the joint venture but acts within the financial and operating policies which have been agreed
+to by the venturers in accordance with the contractual arrangement and delegated to the operator.
+Jointly Controlled Operations
+10. The operation of some joint ventures involves the use of the assets and other resources of the venturers
+rather than the establishment of a corporation, partnership or other entity, or a financial structure that is
+separate from the venturers themselves. Each venturer uses its own fixed assets and carries its own inventories. It
+also incurs its own expenses and liabilities and raises its own finance, which represent its own obligations. The joint
+venture's activities may be carried out by the venturer's employees alongside the venturer's similar activities. The
+joint venture agreement usually provides means by which the revenue from the jointly controlled operations and any
+expenses incurred in common are shared among the venturers.
+11.    An example of a jointly controlled operation is when two or more venturers combine their operations,
+resources and expertise in order to manufacture, market and distribute, jointly, a particular product, such as an
+aircraft. Different parts of the manufacturing process are carried out by each of the venturers. Each venturer bears
+its own costs and takes a share of the revenue from the sale of the aircraft, such share being determined in accordance
+with the contractual arrangement.
+12. In respect of its interests in jointly controlled operations, a venturer should recognise in its separate financial
+statements and consequently in its consolidated financial statements:
+  (a) the assets that it controls and the liabilities that it incurs; and
+  (b) the expenses that it incurs and its share of the income that it earns from the joint venture.
+13.    Because the assets, liabilities, income and expenses are already recognised in the separate financial
+statements of the venturer, and consequently in its consolidated financial statements, no adjustments or other
+consolidation procedures are required in respect of these items when the venturer presents consolidated financial
+[भाग II—खण्‍ड 3(i)]                            भारत‍का‍राजपत्र‍:‍असाधारण                                            539
+statements.
+14. Separate accounting records may not be required for the joint venture itself and financial statements may not be
+prepared for the joint venture. However, the venturers may prepare accounts for internal management reporting
+purposes so that they may assess the performance of the joint venture.
+Jointly Controlled Assets
+15. Some joint ventures involve the joint control, and often the joint ownership, by the venturers of one or
+more assets contributed to, or acquired for the purpose of, the joint venture and dedicated to the purposes of the joint
+venture. The assets are used to obtain economic benefits for the venturers. Each venturer may take a share of the
+output from the assets and each bears an agreed share of the expenses incurred.
+16. These joint ventures do not involve the establishment of a corporation, partnership or other entity, or a financial
+structure that is separate from the venturers themselves. Each venturer has control over its share of future
+economic benefits through its share in the jointly controlled asset.
+17. An example of a jointly controlled asset is an oil pipeline jointly controlled and operated by a number of oil
+production companies. Each venturer uses the pipeline to transport its own product in return for which it bears an
+agreed proportion of the expenses of operating the pipeline. Another example of a jointly controlled asset is
+when two enterprises jointly control a property, each taking a share of the rents received and bearing a share of
+the expenses.
+18.    In respect of its interest in jointly controlled assets, a venturer should recognise, in its separate
+financial statements, and consequently in its consolidated financial statements:
+
+
+
+
+                                                                                  e
+   (a) its share of the jointly controlled assets, classified according to the nature of the assets;
+
+
+                                                                           od
+   (b) any liabilities which it has incurred;
+   (c)   its share of any liabilities incurred jointly with the other venturers in relation to the joint venture;
+                                                                   aC
+   (d) any income from the sale or use of its share of the output of the joint venture, together with its share of any
+                                                              di
+
+       expenses incurred by the joint venture; and
+                                                         In
+
+
+   (e) any expenses which it has incurred in respect of its interest in the joint venture.
+19. In respect of its interest in jointly controlled assets, each venturer includes in its accounting records and
+recognises in its separate financial statements and consequently in its consolidated financial statements:
+  (a)    its share of the jointly controlled assets, classified according to the nature of the assets rather than as an
+         investment, for example, a share of a jointly controlled oil pipeline is classified as a fixed asset;
+  (b)    any liabilities which it has incurred, for example, those incurred in financing its share of the assets;
+  (c)    its share of any liabilities incurred jointly with other venturers in relation to the joint venture;
+  (d)    any income from the sale or use of its share of the output of the joint venture, together with its share of any
+         expenses incurred by the joint venture; and
+  (e)    any expenses which it has incurred in respect of its interest in the joint venture, for example, those related
+         to financing the venturer's interest in the assets and selling its share of the output.
+Because the assets, liabilities, income and expenses are already recognised in the separate financial statements of the
+venturer, and consequently in its consolidated financial statements, no adjustments or other consolidation
+procedures are required in respect of these items when the venturer presents consolidated financial statements.
+20. The treatment of jointly controlled assets reflects the substance and economic reality and, usually, the legal
+form of the joint venture. Separate accounting records for the joint venture itself may be limited to those
+expenses incurred in common by the venturers and ultimately borne by the venturers according to their agreed shares.
+Financial statements may not be prepared for the joint venture, although the venturers may prepare accounts for
+internal management reporting purposes so that they may assess the performance of the joint venture.
+Jointly Controlled Entities
+21.      A jointly controlled entity is a joint venture which involves the establishment of a corporation,
+partnership or other entity in which each venturer has an interest. The entity operates in the same way as other
+enterprises, except that a contractual arrangement between the venturers establishes joint control over the economic
+activity of the entity.
+22. A jointly controlled entity controls the assets of the joint venture, incurs liabilities and expenses and earns
+income. It may enter into contracts in its own name and raise finance for the purposes of the joint venture
+activity. Each venturer is entitled to a share of the results of the jointly controlled entity, although some jointly
+540                            THE GAZETTE OF INDIA : EXTRAORDINARY                                     [PART II—SEC. 3(i)]
+
+controlled entities also involve a sharing of the output of the joint venture.
+23. An example of a jointly controlled entity is when two enterprises combine their activities in a particular line
+of business by transferring the relevant assets and liabilities into a jointly controlled entity. Another example is
+when an enterprise commences a business in a foreign country in conjunction with the government or other agency
+in that country, by establishing a separate entity which is jointly controlled by the enterprise and the government or
+agency.
+24. Many jointly controlled entities are similar to those joint ventures referred to as jointly controlled operations
+or jointly controlled assets. For example, the venturers may transfer a jointly controlled asset, such as an oil pipeline,
+into a jointly controlled entity. Similarly, the venturers may contribute, into a jointly controlled entity, assets
+which will be operated jointly. Some jointly controlled operations also involve the establishment of a jointly
+controlled entity to deal with particular aspects of the activity, for example, the design, marketing, distribution or
+after-sales service of the product.
+25. A jointly controlled entity maintains its own accounting records and prepare s and presents financial
+statements in the same way as other enterprises in conformity with the requirements applicable to that jointly
+controlled entity.
+Separate Financial Statements of a Venturer
+26. In a venturer's separate financial statements, interest in a jointly controlled entity should be accounted for
+as an investment in accordance with Accounting Standard (AS) 13, Accounting for Investments.
+27. Each venturer usually contributes cash or other resources to the jointly controlled entity. These contributions
+are included in the accounting records of the venturer and are recognised in its separate financial statements as
+
+
+
+
+                                                                                 e
+an investment in the jointly controlled entity.
+Consolidated Financial Statements of a Venturer
+                                                                           od
+                                                                   aC
+28. In its consolidated financial statements, a venturer should report its interest in a jointly controlled entity
+using proportionate consolidation except:
+                                                              di
+
+   (a)   an interest in a jointly controlled entity which is acquired and held exclusively with a view to its
+         subsequent disposal in the near future; and
+                                                         In
+
+
+
+   (b)   an interest in a jointly controlled entity which operates under severe long-term restrictions that
+         significantly impair its ability to transfer funds to the venturer.
+Interest in such a jointly controlled entity should be accounted for as an investment in accordance with
+Accounting Standard (AS) 13, Accounting for Investments.
+Explanation:
+The period of time, which is considered as near future for the purposes of this Standard primarily depends on the
+facts and circumstances of each case. However, ordinarily, the meaning of the words ‘near future’ is
+considered as not more than twelve months from acquisition of relevant investments unless a longer period can
+be justified on the basis of facts and circumstances of the case. The intention with regard to disposal of the
+relevant investment is considered at the time of acquisition of the investment. Accordingly, if the relevant
+investment is acquired without an intention to its subsequent disposal in near future, and subsequently, it is decided
+to dispose off the investment, such an investment is not excluded from application of the proportionate
+consolidation method, until the investment is actually disposed off. Conversely, if the relevant investment is
+acquired with an intention to its subsequent disposal in near future, however, due to some valid reasons, it could
+not be disposed off within that period, the same will continue to be excluded from application of the proportionate
+consolidation method, provided there is no change in the intention.
+29. When reporting an interest in a jointly controlled entity in consolidated financial statements, it is essential
+that a venturer reflects the substance and economic reality of the arrangement, rather than the joint venture's
+particular structure or form. In a jointly controlled entity, a venturer has control over its share of future
+economic benefits through its share of the assets and liabilities of the venture. This substance and economic
+reality is reflected in the consolidated financial statements of the venturer when the venturer reports its interests in
+the assets, liabilities, income and expenses of the jointly controlled entity by using proportionate consolidation.
+30. The application of proportionate consolidation means that the consolidated balance sheet of the venturer
+includes its share of the assets that it controls jointly and its share of the liabilities for which it is jointly responsible.
+The consolidated statement of profit and loss of the venturer includes its share of the income and expenses of the
+jointly controlled entity. Many of the procedures appropriate for the application of proportionate consolidation are
+similar to the procedures for the consolidation of investments in subsidiaries, which are set out in Accounting
+Standard (AS) 21, Consolidated Financial Statements.
+[भाग II—खण्‍ड 3(i)]                               भारत‍का‍राजपत्र‍:‍असाधारण                                          541
+31. For the purpose of applying proportionate consolidation, the venturer uses the consolidated financial statements
+of the jointly controlled entity.
+32.       Under proportionate consolidation, the venturer includes separate line items for its share of the assets,
+liabilities, income and expenses of the jointly controlled entity in its consolidated financial statements. For
+example, it shows its share of the inventory of the jointly controlled entity separately as part of the inventory of the
+consolidated group; it shows its share of the fixed assets of the jointly controlled entity separately as part of the same
+items of the consolidated group.
+Explanation:
+While applying proportionate consolidation method, the venturer’s share in the post-acquisition reserves of the
+jointly controlled entity is shown separately under the relevant reserves in the consolidated financial
+statements.
+33. The financial statements of the jointly controlled entity used in applying proportionate consolidation are
+usually drawn up to the same date as the financial statements of the venturer. When the reporting dates are different,
+the jointly controlled entity often prepares, for applying proportionate consolidation, statements as at the same
+date as that of the venturer. When it is impracticable to do this, financial statements drawn up to different reporting
+dates may be used provided the difference in reporting dates is not more than six months. In such a case, adjustments
+are made for the effects of significant transactions or other events that occur between the date of financial statements of
+the jointly controlled entity and the date of the venturer's financial statements. The consistency principle requires that
+the length of the reporting periods, and any difference in the reporting dates, are consistent from period to period.
+34. The venturer usually prepares consolidated financial statements using uniform accounting policies for the like
+
+
+
+
+                                                                                     e
+transactions and events in similar circumstances. In case a jointly controlled entity uses accounting policies other
+
+
+                                                                              od
+than those adopted for the consolidated financial statements for like transactions and events in similar
+circumstances, appropriate adjustments are made to the financial statements of the jointly controlled entity when
+they are used by the venturer in applying proportionate consolidation. If it is not practicable to do so, that fact is
+                                                                       aC
+disclosed together with the proportions of the items in the consolidated financial statements to which the different
+accounting policies have been applied.
+                                                                  di
+
+35. While giving effect to proportionate consolidation, it is inappropriate to offset any assets or liabilities by the
+                                                            In
+
+
+deduction of other liabilities or assets or any income or expenses by the deduction of other expenses or income,
+unless a legal right of set-off exists and the offsetting represents the expectation as to the realisation of the asset or
+the settlement of the liability.
+36. Any excess of the cost to the venturer of its interest in a jointly controlled entity over its share of net
+assets of the jointly controlled entity, at the date on which interest in the jointly controlled entity is acquired, is
+recognised as goodwill, and separately disclosed in the consolidated financial statements. When the cost to the
+venturer of its interest in a jointly controlled entity is less than its share of the net assets of the jointly controlled
+entity, at the date on which interest in the jointly controlled entity is acquired, the difference is treated as a capital
+reserve in the consolidated financial statements. Where the carrying amount of the venturer's interest in a jointly
+controlled entity is different from its cost, the carrying amount is considered for the purpose of above computations.
+37. The losses pertaining to one or more investors in a jointly controlled entity may exceed their interests in the
+       40
+equity     of the jointly controlled entity. Such excess, and any further losses applicable to such investors, are
+recognised by the venturers in the proportion of their shares in the venture, except to the extent that the investors have
+a binding obligation to, and are able to, make good the losses. If the jointly controlled entity subsequently reports
+profits, all such profits are allocated to venturers until the investors' share of losses previously absorbed by the
+venturers has been recovered.
+38. A venturer should discontinue the use of proportionate consolidation from the date that:
+     (a)   it ceases to have joint control over a jointly controlled entity but retains, either in whole or in part, its
+           interest in the entity; or
+     (b)   the use of the proportionate consolidation is no longer appropriate because the jointly controlled
+           entity operates under severe long-term restrictions that significantly impair its ability to transfer funds
+           to the venturer.
+39. From the date of discontinuing the use of the proportionate consolidation, interest in a jointly controlled
+entity should be accounted for:
+        (a) in accordance with Accounting Standard (AS) 21, Consolidated Financial Statements, if the
+            venturer acquires unilateral control over the entity and becomes parent within the meaning of that
+
+40
+     Equity is the residual interest in the assets of an enterprise after deducting all its liabilities.
+542                           THE GAZETTE OF INDIA : EXTRAORDINARY                                 [PART II—SEC. 3(i)]
+
+         Standard; and
+      (b) in all other cases, as an investment in accordance with Accounting Standard (AS) 13, Accounting for
+          Investments, or in accordance with Accounting Standard (AS) 23, Accounting for Investments in
+          Associates in Consolidated Financial Statements, as appropriate. For this purpose, cost of the
+          investment should be determined as under:
+         (i)   the venturer's share in the net assets of the jointly controlled entity as at the date of
+               discontinuance of proportionate consolidation should be ascertained, and
+       (ii)    the amount of net assets so ascertained should be adjusted with the carrying amount of
+               the relevant goodwill/capital reserve (see paragraph 36) as at the date of discontinuance of
+               proportionate consolidation.
+Transactions between a Venturer and Joint Venture
+40. When a venturer contributes or sells assets to a joint venture, recognition of any portion of a gain or
+loss from the transaction should reflect the substance of the transaction. While the assets are retained by the joint
+venture, and provided the venturer has transferred the significant risks and rewards of ownership, the venturer
+should recognise only that portion of the gain or loss which is attributable to the interests of the other venturers. The
+venturer should recognise the full amount of any loss when the contribution or sale provides evidence of a
+reduction in the net realisable value of current assets or an impairment loss.
+41. When a venturer purchases assets from a joint venture, the venturer should not recognise its share of the
+profits of the joint venture from the transaction until it resells the assets to an independent party. A venturer
+should recognise its share of the losses resulting from these transactions in the same way as profits except that
+
+
+
+
+                                                                              e
+losses should be recognised immediately when they represent a reduction in the net realisable value of current
+
+                                                                       od
+assets or an impairment loss.
+42. To assess whether a transaction between a venturer and a joint venture provides evidence of impairment of an
+                                                                aC
+asset, the venturer determines the recoverable amount of the asset as per Accounting Standard (AS) 28, Impairment of
+Assets. In determining value in use, future cash flows from the asset are estimated based on continuing use of the asset
+                                                           di
+
+and its ultimate disposal by the joint venture.
+                                                       In
+
+
+43. In case of transactions between a venturer and a joint venture in the form of a jointly controlled entity, the
+requirements of paragraphs 40 and 41 should be applied only in the preparation and presentation of
+consolidated financial statements and not in the preparation and presentation of separate financial
+statements of the venturer.
+44. In the separate financial statements of the venturer, the full amount of gain or loss on the transactions taking
+place between the venturer and the jointly controlled entity is recognised. However, while preparing the
+consolidated financial statements, the venturer's share of the unrealised gain or loss is eliminated. Unrealised losses
+are not eliminated, if and to the extent they represent a reduction in the net realisable value of current assets or an
+impairment loss. The venturer, in effect, recognises, in consolidated financial statements, only that portion of gain or
+loss which is attributable to the interests of other venturers.
+Reporting Interests in Joint Ventures in the Financial Statements of an Investor
+45.   An investor in a joint venture, which does not have joint control, should report its interest in a joint
+venture in its consolidated financial statements in accordance with Accounting Standard (AS) 13, Accounting for
+Investments, Accounting Standard (AS) 21, Consolidated Financial Statements or Accounting Standard (AS) 23,
+Accounting for Investments in Associates in Consolidated Financial Statements, as appropriate.
+46. In the separate financial statements of an investor, the interests in joint ventures should be accounted for in
+accordance with Accounting Standard (AS) 13, Accounting for Investments.
+Operators of Joint Ventures
+47.   Operators or managers of a joint venture should account for any fees in accordance with Accounting
+Standard (AS) 9, Revenue Recognition.
+48. One or more venturers may act as the operator or manager of a joint venture. Operators are usually paid a
+management fee for such duties. The fees are accounted for by the joint venture as an expense.
+Disclosure
+49.   A venturer should disclose the information required by paragraphs 50, 51, and 52 in its separate
+financial statements as well as in consolidated financial statements.
+50. A venturer should disclose the aggregate amount of the following contingent liabilities, unless the
+probability of loss is remote, separately from the amount of other contingent liabilities:
+[भाग II—खण्‍ड 3(i)]                                भारत‍का‍राजपत्र‍:‍असाधारण                                                  543
+     (a)    any contingent liabilities that the venturer has incurred in relation to its interests in joint ventures and
+            its share in each of the contingent liabilities which have been incurred jointly with other venturers;
+     (b)     its share of the contingent liabilities of the joint ventures themselves for which it is contingently
+            liable; and
+     (c)    those contingent liabilities that arise because the venturer is contingently liable for the liabilities of the
+            other venturers of a joint venture.
+51. A venturer should disclose the aggregate amount of the following commitments in respect of its interests in
+joint ventures separately from other commitments:
+      (a)   any capital commitments of the venturer in relation to its interests in joint ventures and its share
+            in the capital commitments that have been incurred jointly with other venturers; and
+      (b)   its share of the capital commitments of the joint ventures themselves.
+52. A venturer should disclose a list of all joint ventures and description of interests in significant joint ventures.
+In respect of jointly controlled entities, the venturer should also disclose the proportion of ownership interest,
+name and country of incorporation or residence.
+53. A venturer should disclose, in its separate financial statements, the aggregate amounts of each of the assets,
+liabilities, income and expenses related to its interests in the jointly controlled entities.

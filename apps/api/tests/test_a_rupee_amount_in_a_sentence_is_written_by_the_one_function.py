@@ -51,6 +51,7 @@ for _file, _exprs, _why in (
     ("domain/ai/statutory_brief.py", ("r.individual_rate_bps / 100", "r.company_rate_bps / 100"), _BPS),
     ("domain/banking/candidate_search.py", ("hit.tds_rate_bps / 100",), _BPS),
     ("domain/banking/matcher.py", ("whole + frac / 100",), _BPS),
+    ("domain/consolidation/document.py", ("abs(bps) // 100", "abs(bps) % 100"), _BPS),
     ("domain/gst/late_filing.py", ("SECTION_50_3_NOTIFIED_RATE_BPS / 100", "SECTION_50_3_CEILING_BPS / 100"), _BPS),
     ("domain/income_tax/house_property.py", ("p.share_bps / 100",), _BPS),
     ("domain/income_tax/msmed_interest.py", ("bps / 100",), _BPS),

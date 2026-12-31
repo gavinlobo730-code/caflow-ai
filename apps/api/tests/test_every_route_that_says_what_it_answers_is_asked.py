@@ -15,8 +15,10 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from models.invoices import PurchasePaymentIn, ReceiptAllocationIn, ReceiptIn
-from tests import _answers_checked as checked, _gstr5_books as gstr5_books, test_gst_return_reconciliation as rec
+from tests import _answers_checked as checked, _gstr5_books as gstr5_books, test_a_groups_statements_come_from_the_books as group, test_gst_return_reconciliation as rec
 
+#: The two companies of the group (`OF_A_GROUP`), which the fixture's database has to know as clients.
+ITS_CLIENTS, ITS_ROWS = {group.FIRM: [group.PARENT, group.SUB]}, group.ITS_ROWS
 BOOKS = {"client_id": "CLI"}
 MONTH = {**BOOKS, "period": "092026", "gstin": "27AAACA1234A1ZK"}
 YEAR = {**BOOKS, "start_date": "2026-04-01", "end_date": "2027-03-31"}
@@ -120,6 +122,55 @@ OF_A_NON_RESIDENT: dict[str, Callable[[TestClient], object]] = {
 }
 
 
+#: A group's statements are asked of two companies whose books are both kept here, one of them bought by the other.
+_OURS = {"client_id": group.PARENT}
+_THAT_YEAR = {**_OURS, "financial_year": group.YEAR}
+
+
+def _member(c: TestClient) -> object:
+    return c.post("/api/consolidation/members", json=group._sharda().model_dump(mode="json"))
+
+
+def _their_id(c: TestClient) -> str:
+    return _member(c).json()["data"]["id"]
+
+
+def _adjustment(c: TestClient, door: str = "", words: str = "Rent") -> object:
+    body = {**_THAT_YEAR, "kind": "transaction", "debit": "Revenue from operations", "credit": "Other expenses", "amount_paise": 25_000_00, "words": words}
+    return c.put(f"/api/consolidation/adjustments/{door}", json=body) if door else c.post("/api/consolidation/adjustments", json=body)
+
+
+def _asked_of_the_group(c: TestClient, door: str, **more) -> object:
+    """With a member in it and something taken out between them, so no list of the answer is empty for want of one."""
+    _their_id(c), _adjustment(c)
+    return c.get(f"/api/consolidation/{door}", params={**_OURS, **more})
+
+
+OF_A_GROUP: dict[str, Callable[[TestClient], object]] = {
+    "routers.consolidation.list_group_members": lambda c: _asked_of_the_group(c, "members"),
+    "routers.consolidation.add_group_member": _member,
+    "routers.consolidation.change_group_member": lambda c: c.put(f"/api/consolidation/members/{_their_id(c)}", json=group._sharda(holding_bps=7_500).model_dump(mode="json")),
+    "routers.consolidation.remove_group_member": lambda c: c.delete(f"/api/consolidation/members/{_their_id(c)}", params=_OURS),
+    "routers.consolidation.state_a_members_year": lambda c: c.put(f"/api/consolidation/members/{_their_id(c)}/year", json={**_THAT_YEAR, "policy_note": "Stock at FIFO"}),
+    "routers.consolidation.interest_at_control": lambda c: c.get("/api/consolidation/interest-at-control",
+                                                                 params={**_OURS, "member_client_id": group.SUB, "control_from": "2025-04-01"}),
+    "routers.consolidation.what_is_between_the_companies": lambda c: _asked_of_the_group(c, "between", financial_year=group.YEAR),
+    "routers.consolidation.add_group_adjustment": _adjustment,
+    "routers.consolidation.change_group_adjustment": lambda c: _adjustment(c, _adjustment(c).json()["data"]["id"], "Rent and power"),
+    "routers.consolidation.remove_group_adjustment": lambda c: c.delete(f"/api/consolidation/adjustments/{_adjustment(c).json()['data']['id']}", params=_OURS),
+    "routers.consolidation.group_statements": lambda c: _asked_of_the_group(c, "statements", financial_year=group.YEAR),
+}
+
+
+@pytest.fixture
+def for_a_group():
+    db = group.two_companies()
+    db.seed("customers", {"firm_id": group.FIRM, "client_id": group.PARENT, "name": "Sharda Tools", "pan": "AABCU9603R", "opening_balance_paise": 0})
+    db.seed("client_sales_invoices", {"firm_id": group.FIRM, "client_id": group.PARENT, "customer_id": db.rows("customers")[-1]["id"], "invoice_no": "M-1",
+                                      "invoice_date": "2025-09-01", "total_paise": 118_000_00, "taxable_amount_paise": 100_000_00, "status": "issued", "deleted_at": None})
+    yield from _signed_in(group.FIRM)
+
+
 @pytest.fixture
 def for_a_non_resident(monkeypatch):
     from routers import gstr5
@@ -209,8 +260,13 @@ def test_the_return_of_a_non_resident_answers_what_it_says(name, for_a_non_resid
     _read(name, lambda: OF_A_NON_RESIDENT[name](for_a_non_resident))
 
 
+@pytest.mark.parametrize("name", sorted(OF_A_GROUP))
+def test_a_groups_answers_are_what_they_say(name, for_a_group):
+    _read(name, lambda: OF_A_GROUP[name](for_a_group))
+
+
 def test_every_declared_route_is_asked():
-    asked = set(ASKS) | set(OF_THE_LEDGER) | set(OF_A_NON_RESIDENT)
+    asked = set(ASKS) | set(OF_THE_LEDGER) | set(OF_A_NON_RESIDENT) | set(OF_A_GROUP)
     declared = _declared()
     assert len(declared) >= 20
     assert declared == asked, f"say how a screen asks: {sorted(declared - asked)}; says nothing of its answer any more: {sorted(asked - declared)}"

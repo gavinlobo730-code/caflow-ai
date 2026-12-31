@@ -18,6 +18,8 @@ database, and the figure is right for every year since.
 | What a distributor has to share, where one tax comes back below nil (FORM GSTR-6, Table 4) | GSTN's answers, question 18, and its manual, `gstn-faqs/gstr-6-faqs.txt` and `gstn-faqs/gstr-6-manual.txt` | Rs 21,600 and Rs 5,10,600: the heads are added together, a negative one too | in `test_an_input_service_distributor_shares_credit_as_rule_39_says.py` |
 | Useful life left in capital goods (rule 44(1)(b)) | the rule's own illustration, `gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt` | a part month is ignored in what is left | `test_four_years_six_months_and_fifteen_days_leave_five_months` |
 | Cash flow statement (AS 3) | Illustration I, `accounting-standards/as-3-15-18-23-from-the-2021-rules.txt` | operating 1,870, investing 30, financing (1,150), tax paid 860, the exchange difference apart, from the ledger entries of that year | `test_the_cash_flow_statement_is_the_standards_own` |
+| Group accounts (AS 21): goodwill or capital reserve, the minority interest, a loss beyond it, preference shares held outside, a whole balance sheet, a profit still in stock, the statement of profit and loss | The Institute's study material, Advanced Accounting, chapter 10 unit 1, Illustrations 1, 2, 4, 8, 13, 14 and 15 (cited, not stored: `icai/README.md`) | seven illustrations, all as the Institute works them; the revaluation of Illustration 13 is made in the subsidiary's own statement first | in `test_a_group_is_added_up_as_the_institutes_examples_are.py` |
+| An integral foreign operation (AS 11, paragraphs 21 to 23) | The same, chapter 15, question 17 and Illustration 15 | a branch in Washington: a loss of Rs 47,000 on exchange and a profit of Rs 4,90,240; a branch of a New York office: a loss of $2,000 and a profit of $17,500 | in `test_a_group_is_added_up_as_the_institutes_examples_are.py` |
 | Earnings per share after a bonus issue (AS 20) | Illustration III, `accounting-standards/as-20-from-the-2021-rules.txt` | Re 1.00, and Re 0.30 for the year before restated | `test_a_bonus_issue_restates_the_year_before_as_illustration_iii_does` |
 | Earnings per share after a rights issue (AS 20) | Illustration IV | Rs 2.20, 2.10 and 2.55 | `test_a_rights_issue_is_illustration_ivs_three_figures` |
 | Diluted earnings per share (AS 20) | Illustrations V, VI and VII | Rs 1.81, 2.29 and 3.06 | `test_the_diluted_figure_is_the_standards` |
@@ -73,7 +75,8 @@ the reading of the rule's words, which the `no-assumption-sweep/` pages record.
 | Common credit under rules 42 and 43, and the reversal under rule 37 | the CGST Rules, Circular 170/02/2022 (it states the amounts and not how they come) |
 | Composition tax and Form GSTR-4 | the rules and the portal's manuals |
 | How long an e-way bill is valid | rule 138(10) |
-| Stock valued at cost (AS 2), foreign exchange (AS 11) | the standards |
+| Stock valued at cost (AS 2), foreign exchange (AS 11) on a document and at a year end | the standards |
+| A non-integral foreign operation: the translation reserve and goodwill at the closing rate (AS 11, paragraphs 24 to 32) | the standard; the Institute's chapters on AS 11, AS 21 and foreign branches, which state the rule and work no case of it |
 | Ageing of receivables and payables (Schedule III) | the Schedule |
 | Depreciation under Schedule II of the Companies Act | the Schedule |
 | Gratuity, statutory bonus and leave encashment | the Codes, the central rules, the Labour Ministry's answers |

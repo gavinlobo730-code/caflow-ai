@@ -59,6 +59,8 @@ export const REPORT_GROUPS: ReportGroup[] = [
         href: "reports?report=cf", statute: "AS-3" },
       { id: "tb", title: "Trial Balance", desc: "Every account's debit and credit for the period",
         href: "reports?report=tb", keywords: "tb" },
+      { id: "consolidated", title: "Consolidated accounts", desc: "One balance sheet and profit and loss for the client and the companies it controls, with a column for each",
+        href: "reports?report=consolidated", statute: "Companies Act §129(3), AS 21", keywords: "group accounts consolidation subsidiary branch holding company minority interest goodwill foreign" },
       { id: "year-end", title: "Year-end close", desc: "Each year's close: its adjustments, review and approval",
         href: "reports?report=year-end", keywords: "year end finalisation" },
       { id: "related-parties", title: "Related party transactions", desc: "The AS 18 disclosure: each related party, what was sold to and bought from it, and what is open",

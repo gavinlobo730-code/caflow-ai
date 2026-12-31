@@ -143,8 +143,8 @@ def test_the_a_files_hold_only_what_claude_can_do_with_no_ones_help():
     assert spec.loader is not None
     spec.loader.exec_module(mod)
     assert mod.a_file_problems(LEDGER) == []
-    a_lines = sum(1 for _ in mod.read_items(LEDGER / "post-demo-A-mine.md"))
-    assert a_lines > 0, "the A file is empty: the collector is broken"
+    # The A file has been empty since 31-12-2026, when its last item closed, so the collector is shown to read lines on the file that still has the most.
+    assert sum(1 for _ in mod.read_items(LEDGER / "post-demo-B-ours.md")) > 0, "no line was read: the collector is broken"
 
 
 def test_the_backlog_does_not_grow_a_finding_made_since_5_november_goes_to_the_new_findings_file():

@@ -150,6 +150,7 @@ export const API_CLIENTS: Readonly<Record<string, string>> = {
   portalInvitesApi: "lib/api/payHeadFormula.ts",
   costCentresApi: "lib/api/costCentres.ts",
   chartGroupsApi: "lib/api/chartGroups.ts",
+  consolidationApi: "lib/api/consolidation.ts",
   suppliersComparedApi: "lib/api/suppliersCompared.ts",
   returnsDeskApi: "lib/api/returnsDesk.ts",
 };

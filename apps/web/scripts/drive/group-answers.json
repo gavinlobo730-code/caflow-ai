@@ -1,0 +1,1074 @@
+{
+ "ready": {
+  "group": {
+   "currencies": [
+    {
+     "code": "INR",
+     "minor_unit": 2,
+     "name": "Indian rupee"
+    },
+    {
+     "code": "USD",
+     "minor_unit": 2,
+     "name": "US dollar"
+    }
+   ],
+   "lines": {
+    "balance_sheet": [
+     {
+      "at_the_day_bought": false,
+      "line": "Share capital",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Reserves and surplus",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Money received against share warrants",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Share application money pending allotment",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Long-term borrowings",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Deferred tax liabilities (Net)",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other Long-term liabilities",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Long-term provisions",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Short-term borrowings",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Trade payables",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other current liabilities",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Short-term provisions",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Property, Plant and Equipment",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Intangible assets",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Capital work-in-progress",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Intangible assets under development",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Non-current investments",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Deferred tax assets (net)",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Long-term loans and advances",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other non-current assets",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Current investments",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Inventories",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Trade receivables",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Cash and cash equivalents",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Short-term loans and advances",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other current assets",
+      "side": "assets"
+     }
+    ],
+    "goodwill": "Goodwill on consolidation",
+    "profit_and_loss": [
+     {
+      "at_the_day_bought": false,
+      "line": "Revenue from operations",
+      "side": "income"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other income",
+      "side": "income"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Cost of materials consumed",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Purchases of Stock-in-Trade",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Employee benefits expense",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Finance costs",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Depreciation and amortisation expense",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other expenses",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Exceptional items",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Tax expense",
+      "side": "expenses"
+     }
+    ]
+   },
+   "members": [
+    {
+     "capital_at_control": 100000,
+     "client_id": "C1",
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "United States",
+     "currency": "USD",
+     "firm_id": "F1",
+     "holding_bps": 10000,
+     "id": "known-1",
+     "investment_account_id": null,
+     "investment_paise": 8000000,
+     "kind": "subsidiary",
+     "left_out": null,
+     "left_out_reason": null,
+     "member_client_id": null,
+     "minority_bears_losses": false,
+     "name": "Mehta Austin",
+     "operation": "non_integral",
+     "preference_at_control": 0,
+     "rate_at_control": "80",
+     "reserves_at_control": 0,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1",
+     "voting_bps": null
+    },
+    {
+     "capital_at_control": 20000000,
+     "client_id": "C1",
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "currency": "INR",
+     "firm_id": "F1",
+     "holding_bps": 8000,
+     "id": "known-0",
+     "investment_account_id": "shares",
+     "investment_paise": null,
+     "kind": "subsidiary",
+     "left_out": null,
+     "left_out_reason": null,
+     "member_client_id": "C2",
+     "minority_bears_losses": false,
+     "name": "Sharda Tools",
+     "operation": null,
+     "preference_at_control": 0,
+     "rate_at_control": null,
+     "reserves_at_control": 8000000,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1",
+     "voting_bps": null
+    }
+   ],
+   "years": [
+    {
+     "absorbed_before_paise": null,
+     "average_rate": "84",
+     "brought_forward_paise": null,
+     "client_id": "C1",
+     "closing_rate": "85",
+     "financial_year": "2025-26",
+     "firm_id": "F1",
+     "id": "known-3",
+     "member_id": "known-1",
+     "other_movement_paise": null,
+     "policy_note": null,
+     "preference_amount": 0,
+     "preference_dividend": 0,
+     "rate_source": "FBIL",
+     "stated_figures": {},
+     "statement": {
+      "balance_sheet": {
+       "Cash and cash equivalents": 120000,
+       "Reserves and surplus": 20000,
+       "Share capital": 100000
+      },
+      "profit_and_loss": {
+       "Other expenses": 30000,
+       "Revenue from operations": 50000
+      }
+     },
+     "statement_to": null,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1"
+    }
+   ]
+  },
+  "year": {
+   "adjustments": [
+    {
+     "amount_paise": 2500000,
+     "client_id": "C1",
+     "credit": "Other expenses",
+     "debit": "Revenue from operations",
+     "financial_year": "2025-26",
+     "firm_id": "F1",
+     "id": "known-2",
+     "kind": "transaction",
+     "shared_by": null,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1",
+     "words": "Rent Sharda paid Mehta"
+    }
+   ],
+   "financial_year": "2025-26",
+   "from": "2025-04-01",
+   "left_out": [],
+   "members": [
+    {
+     "capital_reserve_paise": 0,
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "United States",
+     "currency": "USD",
+     "earned_since_control_paise": 1680000,
+     "goodwill_paise": 0,
+     "holding_bps": 10000,
+     "id": "known-1",
+     "kind": "subsidiary",
+     "left_out": false,
+     "minority_paise": 0,
+     "minority_profit_paise": 0,
+     "name": "Mehta Austin",
+     "operation": "non_integral",
+     "translation_reserve_paise": 520000,
+     "voting_bps": null
+    },
+    {
+     "capital_reserve_paise": 0,
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "currency": "INR",
+     "earned_since_control_paise": 4800000,
+     "goodwill_paise": 7600000,
+     "holding_bps": 8000,
+     "id": "known-0",
+     "kind": "subsidiary",
+     "left_out": false,
+     "minority_paise": 6800000,
+     "minority_profit_paise": 1200000,
+     "name": "Sharda Tools",
+     "operation": null,
+     "translation_reserve_paise": 0,
+     "voting_bps": null
+    }
+   ],
+   "no_members": false,
+   "no_year_before": "The group began this year, so there is no year before to show (AS 21, paragraph 30).",
+   "not_in_it": [
+    "Associates and joint ventures are not added here (AS 23 and AS 27). A company that has one needs them for its consolidated statements to be complete.",
+    "The consolidated cash flow statement is not prepared here.",
+    "What buying or selling a company did to the year's figures (AS 21, paragraph 29 (b)(ii)) is not worked out, and is for the notes.",
+    "One day of control and one holding are kept for each company. Where more shares were bought or some were sold and control went on, the difference that makes is an adjustment to state."
+   ],
+   "notes": [],
+   "parent": {
+    "client_id": "C1",
+    "name": "Mehta Industries"
+   },
+   "problems": [],
+   "ready": true,
+   "statements": {
+    "balance_sheet": {
+     "assets": [
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": 7600000,
+          "known-0": 0,
+          "known-1": 0,
+          "parent": 0,
+          "total": 7600000
+         },
+         "before_paise": null,
+         "label": "Goodwill on consolidation"
+        },
+        {
+         "amounts": {
+          "adjustments": -38000000,
+          "known-0": 0,
+          "known-1": 0,
+          "parent": 30000000,
+          "total": -8000000
+         },
+         "before_paise": null,
+         "label": "Non-current investments"
+        }
+       ],
+       "title": "Non-Current Assets",
+       "total": {
+        "amounts": {
+         "adjustments": -30400000,
+         "known-0": 0,
+         "known-1": 0,
+         "parent": 30000000,
+         "total": -400000
+        },
+        "before_paise": null,
+        "label": "Total Non-Current Assets"
+       }
+      },
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": 0,
+          "known-0": 34000000,
+          "known-1": 10200000,
+          "parent": 85000000,
+          "total": 129200000
+         },
+         "before_paise": null,
+         "label": "Cash and cash equivalents"
+        }
+       ],
+       "title": "Current Assets",
+       "total": {
+        "amounts": {
+         "adjustments": 0,
+         "known-0": 34000000,
+         "known-1": 10200000,
+         "parent": 85000000,
+         "total": 129200000
+        },
+        "before_paise": null,
+        "label": "Total Current Assets"
+       }
+      }
+     ],
+     "equity_and_liabilities": [
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": -28000000,
+          "known-0": 20000000,
+          "known-1": 8000000,
+          "parent": 100000000,
+          "total": 100000000
+         },
+         "before_paise": null,
+         "label": "Share capital"
+        },
+        {
+         "amounts": {
+          "adjustments": -9200000,
+          "known-0": 14000000,
+          "known-1": 2200000,
+          "parent": 15000000,
+          "total": 22000000
+         },
+         "before_paise": null,
+         "label": "Reserves and surplus",
+         "parts": [
+          {
+           "amount_paise": 15000000,
+           "before_paise": null,
+           "label": "The parent's own"
+          },
+          {
+           "amount_paise": 6480000,
+           "before_paise": null,
+           "label": "The group's share of what its members earned since control"
+          },
+          {
+           "amount_paise": 520000,
+           "before_paise": null,
+           "label": "Foreign currency translation reserve"
+          }
+         ]
+        }
+       ],
+       "title": "Shareholders' Funds",
+       "total": {
+        "amounts": {
+         "adjustments": -37200000,
+         "known-0": 34000000,
+         "known-1": 10200000,
+         "parent": 115000000,
+         "total": 122000000
+        },
+        "before_paise": null,
+        "label": "Total Shareholders' Funds"
+       }
+      },
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": 6800000,
+          "known-0": 0,
+          "known-1": 0,
+          "parent": 0,
+          "total": 6800000
+         },
+         "before_paise": null,
+         "label": "Minority interest"
+        }
+       ],
+       "title": "Minority interest",
+       "total": null
+      }
+     ],
+     "out_of_balance_paise": 0,
+     "total_assets": {
+      "amounts": {
+       "adjustments": -30400000,
+       "known-0": 34000000,
+       "known-1": 10200000,
+       "parent": 115000000,
+       "total": 128800000
+      },
+      "before_paise": null,
+      "label": "Total assets"
+     },
+     "total_equity_and_liabilities": {
+      "amounts": {
+       "adjustments": -30400000,
+       "known-0": 34000000,
+       "known-1": 10200000,
+       "parent": 115000000,
+       "total": 128800000
+      },
+      "before_paise": null,
+      "label": "Total equity and liabilities"
+     }
+    },
+    "by_enterprise": [
+     {
+      "kind": "parent",
+      "name": "Mehta Industries",
+      "net_assets_bps": 8929,
+      "net_assets_paise": 115000000,
+      "profit_bps": 6614,
+      "profit_paise": 15000000
+     },
+     {
+      "kind": "subsidiary",
+      "name": "Mehta Austin",
+      "net_assets_bps": 792,
+      "net_assets_paise": 10200000,
+      "profit_bps": 741,
+      "profit_paise": 1680000
+     },
+     {
+      "kind": "subsidiary",
+      "name": "Sharda Tools",
+      "net_assets_bps": 2112,
+      "net_assets_paise": 27200000,
+      "profit_bps": 2116,
+      "profit_paise": 4800000
+     },
+     {
+      "kind": "minority",
+      "name": "Minority interest in all subsidiaries",
+      "net_assets_bps": 528,
+      "net_assets_paise": 6800000,
+      "profit_bps": 529,
+      "profit_paise": 1200000
+     },
+     {
+      "kind": "adjustments",
+      "name": "Taken out or added on consolidation",
+      "net_assets_bps": -2360,
+      "net_assets_paise": -30400000,
+      "profit_bps": 0,
+      "profit_paise": 0
+     },
+     {
+      "kind": "total",
+      "name": "The group",
+      "net_assets_bps": 10000,
+      "net_assets_paise": 128800000,
+      "profit_bps": 10000,
+      "profit_paise": 22680000
+     }
+    ],
+    "columns": [
+     {
+      "key": "parent",
+      "name": "Mehta Industries"
+     },
+     {
+      "key": "known-1",
+      "name": "Mehta Austin"
+     },
+     {
+      "key": "known-0",
+      "name": "Sharda Tools"
+     },
+     {
+      "key": "adjustments",
+      "name": "Consolidation"
+     },
+     {
+      "key": "total",
+      "name": "Group"
+     }
+    ],
+    "profit_and_loss": {
+     "results": [
+      {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 6000000,
+        "known-1": 1680000,
+        "parent": 15000000,
+        "total": 22680000
+       },
+       "before_paise": null,
+       "label": "Profit before exceptional items and tax"
+      },
+      {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 6000000,
+        "known-1": 1680000,
+        "parent": 15000000,
+        "total": 22680000
+       },
+       "before_paise": null,
+       "label": "Profit before tax"
+      },
+      {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 6000000,
+        "known-1": 1680000,
+        "parent": 15000000,
+        "total": 22680000
+       },
+       "before_paise": null,
+       "label": "Profit for the year"
+      },
+      {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 0,
+        "known-1": 0,
+        "parent": 0,
+        "total": 1200000
+       },
+       "before_paise": null,
+       "label": "Of it, the minority interest's"
+      },
+      {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 0,
+        "known-1": 0,
+        "parent": 0,
+        "total": 21480000
+       },
+       "before_paise": null,
+       "label": "Of it, the owners of the parent's"
+      }
+     ],
+     "sections": [
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": -2500000,
+          "known-0": 10000000,
+          "known-1": 4200000,
+          "parent": 50000000,
+          "total": 61700000
+         },
+         "before_paise": null,
+         "label": "Revenue from operations"
+        }
+       ],
+       "title": "Revenue",
+       "total": {
+        "amounts": {
+         "adjustments": -2500000,
+         "known-0": 10000000,
+         "known-1": 4200000,
+         "parent": 50000000,
+         "total": 61700000
+        },
+        "before_paise": null,
+        "label": "Total Revenue"
+       }
+      },
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": -2500000,
+          "known-0": 4000000,
+          "known-1": 2520000,
+          "parent": 35000000,
+          "total": 39020000
+         },
+         "before_paise": null,
+         "label": "Other expenses"
+        }
+       ],
+       "title": "Expenses",
+       "total": {
+        "amounts": {
+         "adjustments": -2500000,
+         "known-0": 4000000,
+         "known-1": 2520000,
+         "parent": 35000000,
+         "total": 39020000
+        },
+        "before_paise": null,
+        "label": "Total Expenses"
+       }
+      }
+     ]
+    },
+    "translation_reserve": {
+     "closing_paise": 520000,
+     "movement_paise": null,
+     "opening_paise": null
+    }
+   },
+   "to": "2026-03-31"
+  }
+ },
+ "waiting": {
+  "group": {
+   "currencies": [
+    {
+     "code": "INR",
+     "minor_unit": 2,
+     "name": "Indian rupee"
+    },
+    {
+     "code": "USD",
+     "minor_unit": 2,
+     "name": "US dollar"
+    }
+   ],
+   "lines": {
+    "balance_sheet": [
+     {
+      "at_the_day_bought": false,
+      "line": "Share capital",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Reserves and surplus",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Money received against share warrants",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Share application money pending allotment",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Long-term borrowings",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Deferred tax liabilities (Net)",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other Long-term liabilities",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Long-term provisions",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Short-term borrowings",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Trade payables",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other current liabilities",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Short-term provisions",
+      "side": "equity_and_liabilities"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Property, Plant and Equipment",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Intangible assets",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Capital work-in-progress",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Intangible assets under development",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Non-current investments",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Deferred tax assets (net)",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Long-term loans and advances",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other non-current assets",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Current investments",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": true,
+      "line": "Inventories",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Trade receivables",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Cash and cash equivalents",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Short-term loans and advances",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other current assets",
+      "side": "assets"
+     }
+    ],
+    "goodwill": "Goodwill on consolidation",
+    "profit_and_loss": [
+     {
+      "at_the_day_bought": false,
+      "line": "Revenue from operations",
+      "side": "income"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other income",
+      "side": "income"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Cost of materials consumed",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Purchases of Stock-in-Trade",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Employee benefits expense",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Finance costs",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Depreciation and amortisation expense",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Other expenses",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Exceptional items",
+      "side": "expenses"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Tax expense",
+      "side": "expenses"
+     }
+    ]
+   },
+   "members": [
+    {
+     "capital_at_control": 100000,
+     "client_id": "C1",
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "United States",
+     "currency": "USD",
+     "firm_id": "F1",
+     "holding_bps": 10000,
+     "id": "known-1",
+     "investment_account_id": null,
+     "investment_paise": 8000000,
+     "kind": "subsidiary",
+     "left_out": null,
+     "left_out_reason": null,
+     "member_client_id": null,
+     "minority_bears_losses": false,
+     "name": "Mehta Austin",
+     "operation": "non_integral",
+     "preference_at_control": 0,
+     "rate_at_control": "80",
+     "reserves_at_control": 0,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1",
+     "voting_bps": null
+    },
+    {
+     "capital_at_control": 20000000,
+     "client_id": "C1",
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "currency": "INR",
+     "firm_id": "F1",
+     "holding_bps": 8000,
+     "id": "known-0",
+     "investment_account_id": "shares",
+     "investment_paise": null,
+     "kind": "subsidiary",
+     "left_out": null,
+     "left_out_reason": null,
+     "member_client_id": "C2",
+     "minority_bears_losses": false,
+     "name": "Sharda Tools",
+     "operation": null,
+     "preference_at_control": 0,
+     "rate_at_control": null,
+     "reserves_at_control": 8000000,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1",
+     "voting_bps": null
+    }
+   ],
+   "years": []
+  },
+  "year": {
+   "adjustments": [],
+   "financial_year": "2025-26",
+   "from": "2025-04-01",
+   "left_out": [],
+   "members": [
+    {
+     "capital_reserve_paise": null,
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "United States",
+     "currency": "USD",
+     "earned_since_control_paise": null,
+     "goodwill_paise": null,
+     "holding_bps": 10000,
+     "id": "known-1",
+     "kind": "subsidiary",
+     "left_out": false,
+     "minority_paise": null,
+     "minority_profit_paise": null,
+     "name": "Mehta Austin",
+     "operation": "non_integral",
+     "translation_reserve_paise": null,
+     "voting_bps": null
+    },
+    {
+     "capital_reserve_paise": null,
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "currency": "INR",
+     "earned_since_control_paise": null,
+     "goodwill_paise": null,
+     "holding_bps": 8000,
+     "id": "known-0",
+     "kind": "subsidiary",
+     "left_out": false,
+     "minority_paise": null,
+     "minority_profit_paise": null,
+     "name": "Sharda Tools",
+     "operation": null,
+     "translation_reserve_paise": null,
+     "voting_bps": null
+    }
+   ],
+   "no_members": false,
+   "no_year_before": null,
+   "not_in_it": [
+    "Associates and joint ventures are not added here (AS 23 and AS 27). A company that has one needs them for its consolidated statements to be complete.",
+    "The consolidated cash flow statement is not prepared here.",
+    "What buying or selling a company did to the year's figures (AS 21, paragraph 29 (b)(ii)) is not worked out, and is for the notes.",
+    "One day of control and one holding are kept for each company. Where more shares were bought or some were sold and control went on, the difference that makes is an adjustment to state."
+   ],
+   "notes": [],
+   "parent": {
+    "client_id": "C1",
+    "name": "Mehta Industries"
+   },
+   "problems": [
+    {
+     "member_id": "known-1",
+     "name": "Mehta Austin",
+     "words": "State its balance sheet as on 31 Mar 2026 and its income and expenses from 01 Apr 2025."
+    }
+   ],
+   "ready": false,
+   "statements": null,
+   "to": "2026-03-31"
+  }
+ }
+}

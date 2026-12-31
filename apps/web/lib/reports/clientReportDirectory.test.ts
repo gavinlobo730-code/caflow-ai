@@ -33,7 +33,7 @@ test("an empty search is every group, and a search keeps only the reports with e
   assert.deepEqual(searchGroups(REPORT_GROUPS, "   "), REPORT_GROUPS);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "gstr-3b")), ["gstr3b"]);
   // A description counts as well as a name: the analysis and the export both work from the balance sheet.
-  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "BALANCE sheet")), ["bs", "schedule-iii", "statement-analysis", "export-share"]);
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "BALANCE sheet")), ["bs", "schedule-iii", "consolidated", "statement-analysis", "export-share"]);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "debtors")), ["ar-ageing", "customer-statements"]);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "pdc")), ["pdc-received", "pdc-issued"]);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "ageing payables")), ["ap-ageing"]);
