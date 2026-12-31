@@ -342,36 +342,8 @@ def _prior_period(fy_start: str, fy_end: str) -> tuple[str, str]:
     return _shift(fy_start), _shift(fy_end)
 
 
-def generate_financial_statements(
-    supabase,
-    client_id: str,
-    firm_id: str,
-    fy_start: str,
-    fy_end: str,
-    rounding_unit: str | None = None,
-    *,
-    with_accounts: bool = False,
-) -> Dict[str, Any]:
-    """
-    Generate Schedule III financial statements from the General Ledger.
-    Companies Act 2013, Schedule III, Parts I and II.
-
-    All values returned in integer paise. Never float.
-    Reconciles with Trial Balance — raises ValueError if BS does not balance
-    (within 1 paise tolerance for rounding guards).
-
-    Steps:
-    1. Read account_period_balances (pre-aggregated per account per month) for
-       this client+firm, bounded by accounts x months, never by transaction
-       count.
-    2. Aggregate balance per account_id (integer paise), per window.
-    3. Apply account_group_mappings (firm_id + account_id → schedule_line).
-    4. Aggregate by schedule_line.
-    5. Validate: total_assets == total_equity_and_liabilities (1 paise tolerance).
-    """
-    if _USE_MOCK:
-        return _mock_statements(client_id, firm_id, fy_start, fy_end)
-
+def _balances_to(*, supabase: Any, client_id: str, firm_id: str, fy_end: str) -> list:
+    """Every monthly balance of the client up to the year's end, account by account."""
     # ── 1. Read pre-aggregated monthly balances, not the ledger's own lines ──
     #
     # This used to keyset-page EVERY posted journal_lines row up to fy_end,
@@ -422,55 +394,21 @@ def generate_financial_statements(
             label="year_end_financial_service.account_period_balances")
 
     all_balances = _fetch_balances()          # every bucket <= fy_end
+    return all_balances
 
-    prior_fy_start, prior_fy_end = _prior_period(fy_start, fy_end)
 
-    def _bucket_month(row: dict) -> str:
-        return str(row.get("period_month") or "")[:10]
+def _totals(rows: list) -> tuple[Dict[str, int], Dict[str, int]]:
+    debit_totals: Dict[str, int] = {}
+    credit_totals: Dict[str, int] = {}
+    for row in rows:
+        acct = row["account_id"]
+        debit_totals[acct] = debit_totals.get(acct, 0) + int(row["debit_paise"] or 0)
+        credit_totals[acct] = credit_totals.get(acct, 0) + int(row["credit_paise"] or 0)
+    return debit_totals, credit_totals
 
-    # Four windows, two per period. A Balance Sheet is CUMULATIVE to its
-    # period end; a P&L is WINDOWED to its own year — the F10 rule, made on
-    # the monthly buckets now rather than on the ledger's own rows.
-    fy_window_balances = [r for r in all_balances if _bucket_month(r) >= fy_start]
-    prior_window_balances = [r for r in all_balances
-                             if prior_fy_start <= _bucket_month(r) <= prior_fy_end]
-    prior_cumulative_balances = [r for r in all_balances
-                                 if _bucket_month(r) <= prior_fy_end]
 
-    # Schedule III excepts "the first Financial Statements laid before the
-    # Company after incorporation". With no bucket on or before the
-    # preceding period's end there IS no such period, and a column of zeros
-    # would assert one that was nil — a different and false claim. The
-    # comparatives are omitted instead.
-    has_prior_period = bool(prior_cumulative_balances)
-
-    def _totals(rows: list) -> tuple[Dict[str, int], Dict[str, int]]:
-        debit_totals: Dict[str, int] = {}
-        credit_totals: Dict[str, int] = {}
-        for row in rows:
-            acct = row["account_id"]
-            debit_totals[acct] = debit_totals.get(acct, 0) + int(row["debit_paise"] or 0)
-            credit_totals[acct] = credit_totals.get(acct, 0) + int(row["credit_paise"] or 0)
-        return debit_totals, credit_totals
-
-    # ── 2. Aggregate integer paise balance per account_id, per window ───────
-    # All arithmetic in integer paise — never float. account_period_balances
-    # is itself a sum of the posted lines, so summing it here is associative
-    # with summing the lines directly: these totals are identical to what the
-    # deleted per-line replay produced — pinned by
-    # test_a_monthly_preaggregate_matches_the_per_line_replay_it_replaces.
-    fy_debit_totals, fy_credit_totals = _totals(fy_window_balances)
-    cum_debit_totals, cum_credit_totals = _totals(all_balances)
-    pr_fy_debit, pr_fy_credit = _totals(prior_window_balances)
-    pr_cum_debit, pr_cum_credit = _totals(prior_cumulative_balances)
-
-    # Every account with ANY posted activity <= fy_end is a key of the
-    # cumulative totals (_totals sets both dicts' keys even where one side is
-    # zero), and every other window is a date-bounded SUBSET of that same
-    # range — so the cumulative pair alone already carries every account id
-    # any window could contribute.
-    all_account_ids = set(cum_debit_totals) | set(cum_credit_totals)
-
+def _schedule_lines(*, supabase: Any, firm_id: str, all_account_ids: set[str]) -> dict[str, dict]:
+    """The Schedule III line of every account with a posting: what the firm recorded for it, and for the rest what the account itself says."""
     # ── 3. Decide each account's schedule line ───────────────────────────────
     #
     # A ROW IN account_group_mappings IS AN OVERRIDE, NOT THE ONLY SOURCE.
@@ -538,7 +476,13 @@ def generate_financial_statements(
                 "normal_balance": normal_balance_for(line),
                 "derived":        True,
             }
+    return mapping_lookup
 
+
+def _lines_of_a_possible_close(
+        *, supabase: Any, client_id: str, firm_id: str, fy_start: str, fy_end: str, all_account_ids: set[str], mapping_lookup: dict[str, dict]
+) -> list:
+    """Every line of the year's entries that touch an equity account: the only ones that can be a hand-posted close."""
     # ── 3b. Closing-entry candidates — the one place this still needs LINES ──
     #
     # account_period_balances is a per-account, per-month total; it cannot
@@ -613,6 +557,236 @@ def generate_financial_statements(
             label="year_end_financial_service.closing_candidate_lines")
 
     closing_candidate_lines = _closing_candidate_lines()
+    return closing_candidate_lines
+
+
+# ── 5. Build structured Schedule III output ──────────────────────────────
+# One period's statement, so the comparative column is produced by this
+# same function on the same rules.
+def _statement(sb, sb_cumulative):
+    bs_eq_lib = {line: sb.get(line, 0) for line in BS_EQUITY_LIABILITY_LINES}
+    bs_assets  = {line: sb.get(line, 0) for line in BS_ASSET_LINES}
+    pl_income  = {line: sb.get(line, 0) for line in PL_INCOME_LINES}
+    pl_expense = {line: sb.get(line, 0) for line in PL_EXPENSE_LINES}
+
+    total_eq_lib  = sum(bs_eq_lib.values())   # integer paise
+    total_assets  = sum(bs_assets.values())   # integer paise
+    total_income  = sum(pl_income.values())   # integer paise
+    total_expense = sum(pl_expense.values())  # integer paise
+
+    # Part II, V to VII: the exceptional items come off after the expenses and before the tax (POST-C-151). A charge is positive.
+    pbt = total_income - total_expense - _exceptional(sb)   # integer paise
+
+    # THE TAX CHARGE IS READ, NEVER INVENTED.
+    #
+    # This used to be `tax = max(0, pbt * 25 // 100)` — a flat 25% with no
+    # basis in any statute. No Indian rate is 25% of book profit: a company
+    # pays 30%, or 22% under §115BAA, or 15% under §115BAB, each plus
+    # surcharge and 4% cess, with MAT under §115JB where applicable; a
+    # proprietorship's profit is taxed in the PROPRIETOR's hands at individual
+    # slabs and is not a charge on the business at all. And because the figure
+    # was struck from BOOK profit it carried none of the disallowances,
+    # depreciation differences or regime choices that produce a real one.
+    #
+    # It corrupted more than its own line. PAT flows into reserves below, so
+    # the balance sheet's equity inherited the invention — and any real tax
+    # provision already sitting in the GL was mapped to other_expenses, so it
+    # reduced PBT as an operating cost and was then taxed again at 25%.
+    #
+    # Schedule III Part II item VII wants "Tax expense: (1) Current tax
+    # (2) Deferred tax". For a company that has provided for tax, that is a
+    # posted GL figure, so it is read from the ledger like every other line.
+    # Where nothing is mapped the charge is nil and the note below says so —
+    # a stated nil a CA can act on, rather than a plausible number they cannot
+    # tell from a real one.
+    pl_tax = {line: sb.get(line, 0) for line in PL_TAX_LINES}
+    tax = sum(pl_tax.values())                # integer paise
+    pat = pbt - tax                           # integer paise
+
+    # ── The surplus carried into equity is CUMULATIVE, not this year's ───
+    #
+    # This used to add `pat` — the CURRENT year's profit alone. Every
+    # balance-sheet line is struck cumulatively (§2 above picks the
+    # cumulative window for them), so assets and liabilities carried every
+    # prior year's postings while equity carried only the latest year's
+    # profit. Every entry that reaches the GL is balanced, so over every
+    # line up to fy_end:
+    #
+    #     A = L + [ I - E - X ]  =  L + PAT(<= fy_end)
+    #
+    # while the statement reported L + PAT(this year). The sheet was
+    # therefore out by PAT(< fy_start) — the sum of EVERY prior period's
+    # profit after tax, accumulating year on year — and the ValueError
+    # below fired. A client's second year of trading could not produce
+    # financial statements at all: HTTP 422 from the statements endpoint,
+    # the snapshot, the PDF and the audit pack alike.
+    #
+    # Schedule III, Division I, Part I wants exactly the cumulative figure.
+    # "Reserves and Surplus" carries the sub-head "Surplus, i.e., balance
+    # in Statement of Profit and Loss", and a balance is what has
+    # accumulated, not what one year added. So the old line was wrong on
+    # the statute's own terms before it was wrong arithmetically.
+    #
+    # DERIVING this rather than posting a closing journal into the GL is
+    # deliberate, and it is what the other reporting engine already does
+    # (domain/reporting/builders.balance_sheet computes net profit from the
+    # same cumulative line set it uses for assets and injects a synthetic
+    # equity row, which is why that engine never had this bug). Deriving is
+    # also SELF-CORRECTING for a firm that posts its own closing entries by
+    # hand: such an entry debits income by I_c, credits expenses by E_c and
+    # credits an equity account by P = I_c - E_c, so cumulative PAT falls by
+    # exactly P at the moment posted equity rises by exactly P. The total is
+    # invariant, which is why there is no double count — the objection that
+    # kept this unfixed. test_a_manually_posted_closing_entry_is_not_double_counted
+    # pins it.
+    cum_income = sum(sb_cumulative.get(line, 0) for line in PL_INCOME_LINES)
+    cum_expense = sum(sb_cumulative.get(line, 0) for line in PL_EXPENSE_LINES)
+    cum_tax = sum(sb_cumulative.get(line, 0) for line in PL_TAX_LINES)
+    cumulative_pat = cum_income - cum_expense - _exceptional(sb_cumulative) - cum_tax   # integer paise
+
+    bs_eq_lib["reserves_and_surplus"] = (
+        bs_eq_lib.get("reserves_and_surplus", 0) + cumulative_pat)
+    total_eq_lib += cumulative_pat
+    closing_reserves = bs_eq_lib["reserves_and_surplus"]
+
+    return {
+        "bs_eq_lib": bs_eq_lib, "bs_assets": bs_assets,
+        "pl_income": pl_income, "pl_expense": pl_expense, "pl_tax": pl_tax,
+        "total_eq_lib": total_eq_lib, "total_assets": total_assets,
+        "total_income": total_income, "total_expense": total_expense,
+        "before_exceptional": total_income - total_expense, "exceptional": _exceptional(sb),
+        "pbt": pbt, "tax": tax, "pat": pat,
+        # The movement, so the equity figure is auditable rather than a
+        # single number a CA has to take on trust. Schedule III's Reserves
+        # and Surplus note is written in exactly this shape: opening
+        # balance, add profit for the period, closing balance.
+        #
+        # Struck from the reserves figure ACTUALLY SHOWN, not from
+        # cumulative_pat. For a firm that has closed its own books,
+        # cumulative profit is nil — the close moved it into a posted
+        # equity account — while reserves carries the whole surplus. Taking
+        # the closing figure from cumulative_pat therefore printed
+        # "0 + 0 = 0" beside a reserves line of 20,000: a note that does
+        # not tie to the face of the balance sheet, which is worse than no
+        # note. Carried forward is the line above; brought forward is what
+        # it was before this year's profit.
+        "surplus_brought_forward": closing_reserves - pat,
+        "surplus_carried_forward": closing_reserves,
+    }
+
+
+def _comparatives(*, prior: Any | None, prior_fy_end: str, prior_fy_start: str) -> dict | None:
+    """The preceding period as the statements carry it, or None where there was none (the first statements after incorporation)."""
+    return None if prior is None else {
+        "fy_start": prior_fy_start,
+        "fy_end":   prior_fy_end,
+        "balance_sheet": {
+            "equity_and_liabilities": prior["bs_eq_lib"],
+            "assets":                 prior["bs_assets"],
+            "total_equity_and_liabilities_paise": prior["total_eq_lib"],
+            "total_assets_paise":                 prior["total_assets"],
+            "surplus_brought_forward_paise": prior["surplus_brought_forward"],
+            "profit_for_the_year_paise":     prior["pat"],
+            "surplus_carried_forward_paise": prior["surplus_carried_forward"],
+            # Reported, never raised on: a preceding period that does not
+            # balance is a fact about history the CA needs to see, and
+            # refusing to render the CURRENT year over it would withhold
+            # the statements they came for.
+            "is_balanced": abs(prior["total_assets"] - prior["total_eq_lib"]) <= 1,
+        },
+        "profit_loss": {
+            "income":                  prior["pl_income"],
+            "expenses":                prior["pl_expense"],
+            "total_income_paise":      prior["total_income"],
+            "total_expense_paise":     prior["total_expense"],
+            "profit_before_exceptional_paise": prior["before_exceptional"],
+            "exceptional_items_paise": prior["exceptional"],
+            "profit_before_tax_paise": prior["pbt"],
+            "current_tax_paise":       prior["pl_tax"].get("current_tax", 0),
+            "deferred_tax_paise":      prior["pl_tax"].get("deferred_tax", 0),
+            "tax_expense_paise":       prior["tax"],
+            "tax_expense_is_provided": prior["tax"] != 0,
+            "profit_after_tax_paise":  prior["pat"],
+        },
+    }
+
+
+def generate_financial_statements(
+    supabase,
+    client_id: str,
+    firm_id: str,
+    fy_start: str,
+    fy_end: str,
+    rounding_unit: str | None = None,
+    *,
+    with_accounts: bool = False,
+) -> Dict[str, Any]:
+    """
+    Generate Schedule III financial statements from the General Ledger.
+    Companies Act 2013, Schedule III, Parts I and II.
+
+    All values returned in integer paise. Never float.
+    Reconciles with Trial Balance — raises ValueError if BS does not balance
+    (within 1 paise tolerance for rounding guards).
+
+    Steps:
+    1. Read account_period_balances (pre-aggregated per account per month) for
+       this client+firm, bounded by accounts x months, never by transaction
+       count.
+    2. Aggregate balance per account_id (integer paise), per window.
+    3. Apply account_group_mappings (firm_id + account_id → schedule_line).
+    4. Aggregate by schedule_line.
+    5. Validate: total_assets == total_equity_and_liabilities (1 paise tolerance).
+    """
+    if _USE_MOCK:
+        return _mock_statements(client_id, firm_id, fy_start, fy_end)
+
+    all_balances = _balances_to(supabase=supabase, client_id=client_id, firm_id=firm_id, fy_end=fy_end)
+
+    prior_fy_start, prior_fy_end = _prior_period(fy_start, fy_end)
+
+    def _bucket_month(row: dict) -> str:
+        return str(row.get("period_month") or "")[:10]
+
+    # Four windows, two per period. A Balance Sheet is CUMULATIVE to its
+    # period end; a P&L is WINDOWED to its own year — the F10 rule, made on
+    # the monthly buckets now rather than on the ledger's own rows.
+    fy_window_balances = [r for r in all_balances if _bucket_month(r) >= fy_start]
+    prior_window_balances = [r for r in all_balances
+                             if prior_fy_start <= _bucket_month(r) <= prior_fy_end]
+    prior_cumulative_balances = [r for r in all_balances
+                                 if _bucket_month(r) <= prior_fy_end]
+
+    # Schedule III excepts "the first Financial Statements laid before the
+    # Company after incorporation". With no bucket on or before the
+    # preceding period's end there IS no such period, and a column of zeros
+    # would assert one that was nil — a different and false claim. The
+    # comparatives are omitted instead.
+    has_prior_period = bool(prior_cumulative_balances)
+
+    # ── 2. Aggregate integer paise balance per account_id, per window ───────
+    # All arithmetic in integer paise — never float. account_period_balances
+    # is itself a sum of the posted lines, so summing it here is associative
+    # with summing the lines directly: these totals are identical to what the
+    # deleted per-line replay produced — pinned by
+    # test_a_monthly_preaggregate_matches_the_per_line_replay_it_replaces.
+    fy_debit_totals, fy_credit_totals = _totals(fy_window_balances)
+    cum_debit_totals, cum_credit_totals = _totals(all_balances)
+    pr_fy_debit, pr_fy_credit = _totals(prior_window_balances)
+    pr_cum_debit, pr_cum_credit = _totals(prior_cumulative_balances)
+
+    # Every account with ANY posted activity <= fy_end is a key of the
+    # cumulative totals (_totals sets both dicts' keys even where one side is
+    # zero), and every other window is a date-bounded SUBSET of that same
+    # range — so the cumulative pair alone already carries every account id
+    # any window could contribute.
+    all_account_ids = set(cum_debit_totals) | set(cum_credit_totals)
+
+    mapping_lookup = _schedule_lines(supabase=supabase, firm_id=firm_id, all_account_ids=all_account_ids)
+
+    closing_candidate_lines = _lines_of_a_possible_close(
+        supabase=supabase, client_id=client_id, firm_id=firm_id, fy_start=fy_start, fy_end=fy_end, all_account_ids=all_account_ids,
+        mapping_lookup=mapping_lookup)
 
     # ── 4. Aggregate by schedule_line (integer paise) ────────────────────────
     # One period's aggregation, so the PRECEDING period is computed by the
@@ -669,120 +843,6 @@ def generate_financial_statements(
     # still passes.
     cumulative_balances, _cum_raw = _aggregate(
         cum_debit_totals, cum_credit_totals, cum_debit_totals, cum_credit_totals)
-
-    # ── 5. Build structured Schedule III output ──────────────────────────────
-    # One period's statement, so the comparative column is produced by this
-    # same function on the same rules.
-    def _statement(sb, sb_cumulative):
-        bs_eq_lib = {line: sb.get(line, 0) for line in BS_EQUITY_LIABILITY_LINES}
-        bs_assets  = {line: sb.get(line, 0) for line in BS_ASSET_LINES}
-        pl_income  = {line: sb.get(line, 0) for line in PL_INCOME_LINES}
-        pl_expense = {line: sb.get(line, 0) for line in PL_EXPENSE_LINES}
-
-        total_eq_lib  = sum(bs_eq_lib.values())   # integer paise
-        total_assets  = sum(bs_assets.values())   # integer paise
-        total_income  = sum(pl_income.values())   # integer paise
-        total_expense = sum(pl_expense.values())  # integer paise
-
-        # Part II, V to VII: the exceptional items come off after the expenses and before the tax (POST-C-151). A charge is positive.
-        pbt = total_income - total_expense - _exceptional(sb)   # integer paise
-
-        # THE TAX CHARGE IS READ, NEVER INVENTED.
-        #
-        # This used to be `tax = max(0, pbt * 25 // 100)` — a flat 25% with no
-        # basis in any statute. No Indian rate is 25% of book profit: a company
-        # pays 30%, or 22% under §115BAA, or 15% under §115BAB, each plus
-        # surcharge and 4% cess, with MAT under §115JB where applicable; a
-        # proprietorship's profit is taxed in the PROPRIETOR's hands at individual
-        # slabs and is not a charge on the business at all. And because the figure
-        # was struck from BOOK profit it carried none of the disallowances,
-        # depreciation differences or regime choices that produce a real one.
-        #
-        # It corrupted more than its own line. PAT flows into reserves below, so
-        # the balance sheet's equity inherited the invention — and any real tax
-        # provision already sitting in the GL was mapped to other_expenses, so it
-        # reduced PBT as an operating cost and was then taxed again at 25%.
-        #
-        # Schedule III Part II item VII wants "Tax expense: (1) Current tax
-        # (2) Deferred tax". For a company that has provided for tax, that is a
-        # posted GL figure, so it is read from the ledger like every other line.
-        # Where nothing is mapped the charge is nil and the note below says so —
-        # a stated nil a CA can act on, rather than a plausible number they cannot
-        # tell from a real one.
-        pl_tax = {line: sb.get(line, 0) for line in PL_TAX_LINES}
-        tax = sum(pl_tax.values())                # integer paise
-        pat = pbt - tax                           # integer paise
-
-        # ── The surplus carried into equity is CUMULATIVE, not this year's ───
-        #
-        # This used to add `pat` — the CURRENT year's profit alone. Every
-        # balance-sheet line is struck cumulatively (§2 above picks the
-        # cumulative window for them), so assets and liabilities carried every
-        # prior year's postings while equity carried only the latest year's
-        # profit. Every entry that reaches the GL is balanced, so over every
-        # line up to fy_end:
-        #
-        #     A = L + [ I - E - X ]  =  L + PAT(<= fy_end)
-        #
-        # while the statement reported L + PAT(this year). The sheet was
-        # therefore out by PAT(< fy_start) — the sum of EVERY prior period's
-        # profit after tax, accumulating year on year — and the ValueError
-        # below fired. A client's second year of trading could not produce
-        # financial statements at all: HTTP 422 from the statements endpoint,
-        # the snapshot, the PDF and the audit pack alike.
-        #
-        # Schedule III, Division I, Part I wants exactly the cumulative figure.
-        # "Reserves and Surplus" carries the sub-head "Surplus, i.e., balance
-        # in Statement of Profit and Loss", and a balance is what has
-        # accumulated, not what one year added. So the old line was wrong on
-        # the statute's own terms before it was wrong arithmetically.
-        #
-        # DERIVING this rather than posting a closing journal into the GL is
-        # deliberate, and it is what the other reporting engine already does
-        # (domain/reporting/builders.balance_sheet computes net profit from the
-        # same cumulative line set it uses for assets and injects a synthetic
-        # equity row, which is why that engine never had this bug). Deriving is
-        # also SELF-CORRECTING for a firm that posts its own closing entries by
-        # hand: such an entry debits income by I_c, credits expenses by E_c and
-        # credits an equity account by P = I_c - E_c, so cumulative PAT falls by
-        # exactly P at the moment posted equity rises by exactly P. The total is
-        # invariant, which is why there is no double count — the objection that
-        # kept this unfixed. test_a_manually_posted_closing_entry_is_not_double_counted
-        # pins it.
-        cum_income = sum(sb_cumulative.get(line, 0) for line in PL_INCOME_LINES)
-        cum_expense = sum(sb_cumulative.get(line, 0) for line in PL_EXPENSE_LINES)
-        cum_tax = sum(sb_cumulative.get(line, 0) for line in PL_TAX_LINES)
-        cumulative_pat = cum_income - cum_expense - _exceptional(sb_cumulative) - cum_tax   # integer paise
-
-        bs_eq_lib["reserves_and_surplus"] = (
-            bs_eq_lib.get("reserves_and_surplus", 0) + cumulative_pat)
-        total_eq_lib += cumulative_pat
-        closing_reserves = bs_eq_lib["reserves_and_surplus"]
-
-        return {
-            "bs_eq_lib": bs_eq_lib, "bs_assets": bs_assets,
-            "pl_income": pl_income, "pl_expense": pl_expense, "pl_tax": pl_tax,
-            "total_eq_lib": total_eq_lib, "total_assets": total_assets,
-            "total_income": total_income, "total_expense": total_expense,
-            "before_exceptional": total_income - total_expense, "exceptional": _exceptional(sb),
-            "pbt": pbt, "tax": tax, "pat": pat,
-            # The movement, so the equity figure is auditable rather than a
-            # single number a CA has to take on trust. Schedule III's Reserves
-            # and Surplus note is written in exactly this shape: opening
-            # balance, add profit for the period, closing balance.
-            #
-            # Struck from the reserves figure ACTUALLY SHOWN, not from
-            # cumulative_pat. For a firm that has closed its own books,
-            # cumulative profit is nil — the close moved it into a posted
-            # equity account — while reserves carries the whole surplus. Taking
-            # the closing figure from cumulative_pat therefore printed
-            # "0 + 0 = 0" beside a reserves line of 20,000: a note that does
-            # not tie to the face of the balance sheet, which is worse than no
-            # note. Carried forward is the line above; brought forward is what
-            # it was before this year's profit.
-            "surplus_brought_forward": closing_reserves - pat,
-            "surplus_carried_forward": closing_reserves,
-        }
 
     # Entries inside this year's window that look like a hand-posted close.
     # Reported, never netted out — see _closing_entries_in.
@@ -906,38 +966,7 @@ def generate_financial_statements(
         # reader of balance_sheet/profit_loss keeps working unchanged. None
         # means there is genuinely no preceding period (the first statements
         # after incorporation), which para 5 excepts — not that it was nil.
-        "comparatives": None if prior is None else {
-            "fy_start": prior_fy_start,
-            "fy_end":   prior_fy_end,
-            "balance_sheet": {
-                "equity_and_liabilities": prior["bs_eq_lib"],
-                "assets":                 prior["bs_assets"],
-                "total_equity_and_liabilities_paise": prior["total_eq_lib"],
-                "total_assets_paise":                 prior["total_assets"],
-                "surplus_brought_forward_paise": prior["surplus_brought_forward"],
-                "profit_for_the_year_paise":     prior["pat"],
-                "surplus_carried_forward_paise": prior["surplus_carried_forward"],
-                # Reported, never raised on: a preceding period that does not
-                # balance is a fact about history the CA needs to see, and
-                # refusing to render the CURRENT year over it would withhold
-                # the statements they came for.
-                "is_balanced": abs(prior["total_assets"] - prior["total_eq_lib"]) <= 1,
-            },
-            "profit_loss": {
-                "income":                  prior["pl_income"],
-                "expenses":                prior["pl_expense"],
-                "total_income_paise":      prior["total_income"],
-                "total_expense_paise":     prior["total_expense"],
-                "profit_before_exceptional_paise": prior["before_exceptional"],
-                "exceptional_items_paise": prior["exceptional"],
-                "profit_before_tax_paise": prior["pbt"],
-                "current_tax_paise":       prior["pl_tax"].get("current_tax", 0),
-                "deferred_tax_paise":      prior["pl_tax"].get("deferred_tax", 0),
-                "tax_expense_paise":       prior["tax"],
-                "tax_expense_is_provided": prior["tax"] != 0,
-                "profit_after_tax_paise":  prior["pat"],
-            },
-        },
+        "comparatives": _comparatives(prior=prior, prior_fy_end=prior_fy_end, prior_fy_start=prior_fy_start),
         "trial_balance_hash": compute_trial_balance_hash(raw_balances),
         "fy_start":           fy_start,
         "fy_end":             fy_end,

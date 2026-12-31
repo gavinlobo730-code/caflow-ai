@@ -63,6 +63,13 @@ REVIEWED: dict[tuple[str, str], str] = {
     ("gst.py", "gstr1_with_amendments_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
     ("gst.py", "gstr3b_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
     ("gst_workspace.py", "compute_iff"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,
+    # These came into the scan's reach when a long function was split into steps and the scan followed one call further (POST-A-031).
+    **{("gst_workspace.py", handler): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (the customers they name)"
+       for handler in ("compute_cmp08", "compute_gstr4_annual", "gstr1_exception_report", "gstr1_outstanding_amendments")},
+    ("reports.py", "gst_summary"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (the customers they name)",
+    ("month_summary.py", "save_month_summary"): "the vendors are the ones on this client's own bills",
+    ("cwip.py", "capitalise"): "the ledger is the one the posting kernel found in this client's own chart, not an id the caller typed",
+    ("itr_workspace.py", "create_bf_loss"): "it does not get there: the scan follows a private `_create` by its name into the vendor payments' own",
     ("gst_workspace.py", "rule42_inputs"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (the period's outward turnover, for E and F of Rule 42)",
     ("gst_workspace.py", "gstr1_advances"): "the customers are the ones on this client's own receipts",
     ("gst_workspace.py", "upload_gstr2b"): "the vendors are the ones on this client's own bills",

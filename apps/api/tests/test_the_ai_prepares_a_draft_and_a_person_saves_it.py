@@ -249,5 +249,6 @@ def test_an_invoice_made_by_its_route_is_a_draft_whatever_the_body_says():
     """The guard the owner asked for: a document a request began has no way to be posted by it. The route's model has no status, and the row it writes says draft."""
     assert "status" not in sales_invoices.SalesInvoiceIn.model_fields
     source = Path(sales_invoices.__file__).read_text(encoding="utf-8")
-    core = source[source.index("def _create_invoice_core("):source.index("def _gst_treatment_for(")]
+    core = source[source.index("def _invoices_customer("):source.index("def _gst_treatment_for(")]             # `_create_invoice_core` and its steps
+    assert "def _create_invoice_core(" in core
     assert '"status":' in core and all(line.split('"status":')[1].strip().startswith('"draft"') for line in core.splitlines() if '"status":' in line and "select" not in line)

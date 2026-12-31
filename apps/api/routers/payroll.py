@@ -2058,6 +2058,117 @@ def _half_test_gap(slips: list[dict], names: dict, recorded: Optional[bool]) -> 
             f"{rupee_text(int(shown['pf_wages_other_reading_paise']))}. Record which one this employer follows under Setup, then recompute."]
 
 
+def _what_the_year_is_expected_to_be(
+        *, emp: dict, fy: str | None, pt_month: int | None, declaration: decl_domain.Declaration | None, months_already_paid: int,
+        gross_already_paid_paise: int, months_employed_in_fy: int, firm_pt_slabs: list[dict] | None, pt_on: date | None, perquisites_paise: int,
+        other_employer: other_employer_domain.Reported | None, chennai: greater_chennai.Position | None, pt_so_far: yearly_pt.PaidSoFar | None,
+        basic: int, da: int, gross: int, hra: int, ot: one_time_domain.Bundle, own: pay_heads.Earned, recurring: int
+) -> tuple[int, int, int, int, int, int, int]:
+    """The year this month's tax is a share of: what was paid, what is still to come, and what section 16 and the employer's own pension payment do to it."""
+    # IT Act §192: TDS on salary, on the year's PROJECTED income. What the
+    # employee declared decides the regime and the deductions; §192(3) decides
+    # how the resulting annual figure is spread over what is left of the year.
+    # The year's ESTIMATED salary, not twelve times this month's. What has
+    # already been paid this year is a fact; the rest of the year is this
+    # month's pay times the months still to come — which for a mid-year joiner
+    # is fewer than twelve, and for a mid-year RAISE picks the new rate up for
+    # the remaining months without rewriting the ones already paid.
+    months_left = max(0, months_employed_in_fy - max(0, months_already_paid))
+    # THE ONE-TIME AMOUNT IS ADDED ONCE, NOT PROJECTED. `gross * months_left`
+    # is right for a monthly rate and catastrophic for a decided figure: a
+    # ₹50,000 Diwali bonus paid in April would be multiplied by the twelve
+    # months still to come and the projection would withhold tax on ₹6 lakh of
+    # income the employee will never receive.
+    #
+    # And the direction of the remaining error is deliberate. §192(1) charges
+    # tax on the "estimated income of the assessee under the head Salaries". A
+    # variable payment already made is a fact; one not yet made is a guess about
+    # somebody else's discretion, so a bonus is estimated as nil until it is
+    # paid and then estimated in full. That under-withholds by at most one
+    # month, and §192(3) corrects it in the very next run because the run reads
+    # what this deductor has already deducted. Projecting the guess forward
+    # instead over-withholds every remaining month and refunds at assessment —
+    # an error that does not self-correct and that the employee funds.
+    #
+    # `gross_already_paid_paise` needs no adjustment: earlier months' one-time
+    # amounts are in the gross that was actually paid, which is exactly right.
+    # §17(2) PERQUISITES ARE SALARY, AND §192 ESTIMATES ON SALARY (PAY-07).
+    #
+    # §17(1)(iv) puts "the value of any perquisite" inside salary and §192(1)
+    # charges the employer to deduct on "the estimated income of the assessee
+    # under the head 'Salaries' for that financial year". So the year's valued
+    # perquisites belong in the estimate, and were not in it: the value reached
+    # Form 16 Part B through 24Q Annexure II in May and never reached a
+    # payslip, which under-withheld every month of the year and left the
+    # employee with the whole liability on assessment.
+    #
+    # Added to the ANNUAL figure, not to this month's gross, and that is the
+    # distinction that matters: a perquisite is a year's value, and §192(3)
+    # then spreads the resulting tax over the months that are left — which is
+    # exactly what a perquisite valued in December needs. It is deliberately
+    # NOT added to gross pay: the employee is not paid it in cash, so adding it
+    # to gross would inflate net pay, PF wages and ESI alike.
+    #
+    # §192(1A)'s option — the employer paying the tax on a non-monetary
+    # perquisite itself — is not taken, because taking it is an act somebody
+    # has to perform and nothing in this product performs it.
+    perquisites_in_estimate = max(0, perquisites_paise)
+    annual_gross = (max(0, gross_already_paid_paise)
+                    + (recurring - own.not_taxable_paise) * months_left
+                    + ot.taxable_paise
+                    + perquisites_in_estimate)
+    # Professional tax is on the whole of what is earned in the month. The state
+    # Acts levy on "salary or wage" without the exclusions the EPF and ESI Acts
+    # carry, so gross here is gross — one-time earnings included, but for the bonus
+    # where the state's own Act leaves it out (`pt_domain.BONUS_IS_NOT_SALARY`). Three
+    # states read the YEAR's salary, or its taxable income, and not the month's.
+    bonus = pt_domain.bonus_in(ot.lines)
+    by_the_year = _yearly_pt_of(
+        emp, before=pt_so_far, salary_of_the_year_paise=annual_gross + max(0, other_employer.salary_paise if other_employer else 0), months_left=months_left,
+        bonus_paise=bonus, fy=fy, taxable=lambda: decl_domain.estimated_taxable_income(
+            decl=_with_payrolls_hra(declaration, (basic + da) * max(0, months_employed_in_fy), hra * max(0, months_employed_in_fy)),
+            projected_annual_salary_paise=annual_gross + max(0, other_employer.salary_paise if other_employer else 0), fy=fy,
+            verified_only=_verified_only_from_month(pt_month, declaration), date_of_birth=emp.get("date_of_birth")))
+    pt = _pt_of_the_month(emp, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, bonus_paise=bonus, by_the_year=by_the_year)
+    # THE YEAR IS AS LONG AS THE EMPLOYMENT, HERE TOO.
+    #
+    # `annual_gross` above is already months-employed aware, and these three
+    # figures were not: each was this month's amount times TWELVE, for an
+    # employee the very same computation knows is paid for six months. Every one
+    # of them is a per-year total feeding a per-year rule, so a twelve-month
+    # figure sitting beside a six-month salary gets the rule wrong:
+    #
+    #   * §10(13A) with Rule 2A — the exemption is the least of the HRA
+    #     received, 50%/40% of salary, and rent paid less 10% of salary, all
+    #     "for the period during which the accommodation was occupied". A
+    #     doubled salary doubles the 10% subtracted from rent and can wipe the
+    #     third limb out entirely, so the exemption collapses and the tax rises.
+    #     Measured on an October joiner at ₹1,00,000 basic + 50% HRA paying
+    #     ₹20,000 a month of metro rent: ₹85,800 of annual tax against ₹73,320.
+    #   * §16(iii) — professional tax is deductible as ACTUALLY PAID, and a
+    #     six-month employee pays it for six months.
+    #
+    # `months_employed_in_fy` is what §192(1)'s "estimated income ... for that
+    # financial year" already rests on for the salary; the reliefs against that
+    # salary have to be estimated over the same period. Floored at zero for the
+    # employee whose joining date falls after this year ends — the projection is
+    # then zero salary, and a relief against nothing is nothing.
+    months_in_year = max(0, months_employed_in_fy)
+    # THE EMPLOYER'S NPS CONTRIBUTION (POST-B-155) is salary, s.17(1)(viii), and is deducted up to a percentage of basic pay and DA, s.80CCD(2). It is
+    # added to the estimate and handed to the engine, which takes the deduction, so only what passes the limit is taxed. Nothing of it is in gross or net.
+    nps_of_the_month = employer_nps.of_the_month(emp, basic + da)
+    nps_of_the_year = employer_nps.of_the_year(emp, nps_of_the_month, month=_month_label(fy, pt_month), months_left=months_left)
+    annual_gross += nps_of_the_year
+    # THE YEAR'S PROFESSIONAL TAX ON THIS EMPLOYER'S PAY.
+    # NOT `pt * months_in_year`. Professional tax is not the same amount in
+    # every month of the year in two of the four states this file models —
+    # see _annual_pt_paise, which is where the whole argument is written.
+    own_annual_pt = _pt_of_the_year(
+        emp, recurring, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, months_employed=months_in_year,
+        bonus_paise=bonus, this_month_paise=pt, by_the_year=by_the_year)
+    return annual_gross, months_in_year, nps_of_the_month, nps_of_the_year, own_annual_pt, perquisites_in_estimate, pt
+
+
 def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str] = None,
                   esi_covered_at_period_start: bool = False,
                   pt_month: Optional[int] = None,
@@ -2182,107 +2293,11 @@ def _compute_slip(emp: dict, attendance: Optional[dict] = None, fy: Optional[str
             if emp.get("esi_applicable") else {"employee": 0, "employer": 0})
     # Rule 19(2): no employer's share for a person with disability, for up to three years (POST-A-746).
     esi = _esi_shares_payable(emp, esi, fy, pt_month)
-    # IT Act §192: TDS on salary, on the year's PROJECTED income. What the
-    # employee declared decides the regime and the deductions; §192(3) decides
-    # how the resulting annual figure is spread over what is left of the year.
-    # The year's ESTIMATED salary, not twelve times this month's. What has
-    # already been paid this year is a fact; the rest of the year is this
-    # month's pay times the months still to come — which for a mid-year joiner
-    # is fewer than twelve, and for a mid-year RAISE picks the new rate up for
-    # the remaining months without rewriting the ones already paid.
-    months_left = max(0, months_employed_in_fy - max(0, months_already_paid))
-    # THE ONE-TIME AMOUNT IS ADDED ONCE, NOT PROJECTED. `gross * months_left`
-    # is right for a monthly rate and catastrophic for a decided figure: a
-    # ₹50,000 Diwali bonus paid in April would be multiplied by the twelve
-    # months still to come and the projection would withhold tax on ₹6 lakh of
-    # income the employee will never receive.
-    #
-    # And the direction of the remaining error is deliberate. §192(1) charges
-    # tax on the "estimated income of the assessee under the head Salaries". A
-    # variable payment already made is a fact; one not yet made is a guess about
-    # somebody else's discretion, so a bonus is estimated as nil until it is
-    # paid and then estimated in full. That under-withholds by at most one
-    # month, and §192(3) corrects it in the very next run because the run reads
-    # what this deductor has already deducted. Projecting the guess forward
-    # instead over-withholds every remaining month and refunds at assessment —
-    # an error that does not self-correct and that the employee funds.
-    #
-    # `gross_already_paid_paise` needs no adjustment: earlier months' one-time
-    # amounts are in the gross that was actually paid, which is exactly right.
-    # §17(2) PERQUISITES ARE SALARY, AND §192 ESTIMATES ON SALARY (PAY-07).
-    #
-    # §17(1)(iv) puts "the value of any perquisite" inside salary and §192(1)
-    # charges the employer to deduct on "the estimated income of the assessee
-    # under the head 'Salaries' for that financial year". So the year's valued
-    # perquisites belong in the estimate, and were not in it: the value reached
-    # Form 16 Part B through 24Q Annexure II in May and never reached a
-    # payslip, which under-withheld every month of the year and left the
-    # employee with the whole liability on assessment.
-    #
-    # Added to the ANNUAL figure, not to this month's gross, and that is the
-    # distinction that matters: a perquisite is a year's value, and §192(3)
-    # then spreads the resulting tax over the months that are left — which is
-    # exactly what a perquisite valued in December needs. It is deliberately
-    # NOT added to gross pay: the employee is not paid it in cash, so adding it
-    # to gross would inflate net pay, PF wages and ESI alike.
-    #
-    # §192(1A)'s option — the employer paying the tax on a non-monetary
-    # perquisite itself — is not taken, because taking it is an act somebody
-    # has to perform and nothing in this product performs it.
-    perquisites_in_estimate = max(0, perquisites_paise)
-    annual_gross = (max(0, gross_already_paid_paise)
-                    + (recurring - own.not_taxable_paise) * months_left
-                    + ot.taxable_paise
-                    + perquisites_in_estimate)
-    # Professional tax is on the whole of what is earned in the month. The state
-    # Acts levy on "salary or wage" without the exclusions the EPF and ESI Acts
-    # carry, so gross here is gross — one-time earnings included, but for the bonus
-    # where the state's own Act leaves it out (`pt_domain.BONUS_IS_NOT_SALARY`). Three
-    # states read the YEAR's salary, or its taxable income, and not the month's.
-    bonus = pt_domain.bonus_in(ot.lines)
-    by_the_year = _yearly_pt_of(
-        emp, before=pt_so_far, salary_of_the_year_paise=annual_gross + max(0, other_employer.salary_paise if other_employer else 0), months_left=months_left,
-        bonus_paise=bonus, fy=fy, taxable=lambda: decl_domain.estimated_taxable_income(
-            decl=_with_payrolls_hra(declaration, (basic + da) * max(0, months_employed_in_fy), hra * max(0, months_employed_in_fy)),
-            projected_annual_salary_paise=annual_gross + max(0, other_employer.salary_paise if other_employer else 0), fy=fy,
-            verified_only=_verified_only_from_month(pt_month, declaration), date_of_birth=emp.get("date_of_birth")))
-    pt = _pt_of_the_month(emp, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, bonus_paise=bonus, by_the_year=by_the_year)
-    # THE YEAR IS AS LONG AS THE EMPLOYMENT, HERE TOO.
-    #
-    # `annual_gross` above is already months-employed aware, and these three
-    # figures were not: each was this month's amount times TWELVE, for an
-    # employee the very same computation knows is paid for six months. Every one
-    # of them is a per-year total feeding a per-year rule, so a twelve-month
-    # figure sitting beside a six-month salary gets the rule wrong:
-    #
-    #   * §10(13A) with Rule 2A — the exemption is the least of the HRA
-    #     received, 50%/40% of salary, and rent paid less 10% of salary, all
-    #     "for the period during which the accommodation was occupied". A
-    #     doubled salary doubles the 10% subtracted from rent and can wipe the
-    #     third limb out entirely, so the exemption collapses and the tax rises.
-    #     Measured on an October joiner at ₹1,00,000 basic + 50% HRA paying
-    #     ₹20,000 a month of metro rent: ₹85,800 of annual tax against ₹73,320.
-    #   * §16(iii) — professional tax is deductible as ACTUALLY PAID, and a
-    #     six-month employee pays it for six months.
-    #
-    # `months_employed_in_fy` is what §192(1)'s "estimated income ... for that
-    # financial year" already rests on for the salary; the reliefs against that
-    # salary have to be estimated over the same period. Floored at zero for the
-    # employee whose joining date falls after this year ends — the projection is
-    # then zero salary, and a relief against nothing is nothing.
-    months_in_year = max(0, months_employed_in_fy)
-    # THE EMPLOYER'S NPS CONTRIBUTION (POST-B-155) is salary, s.17(1)(viii), and is deducted up to a percentage of basic pay and DA, s.80CCD(2). It is
-    # added to the estimate and handed to the engine, which takes the deduction, so only what passes the limit is taxed. Nothing of it is in gross or net.
-    nps_of_the_month = employer_nps.of_the_month(emp, basic + da)
-    nps_of_the_year = employer_nps.of_the_year(emp, nps_of_the_month, month=_month_label(fy, pt_month), months_left=months_left)
-    annual_gross += nps_of_the_year
-    # THE YEAR'S PROFESSIONAL TAX ON THIS EMPLOYER'S PAY.
-    # NOT `pt * months_in_year`. Professional tax is not the same amount in
-    # every month of the year in two of the four states this file models —
-    # see _annual_pt_paise, which is where the whole argument is written.
-    own_annual_pt = _pt_of_the_year(
-        emp, recurring, gross, month=pt_month, firm_slabs=firm_pt_slabs, on=pt_on, chennai=chennai, months_employed=months_in_year,
-        bonus_paise=bonus, this_month_paise=pt, by_the_year=by_the_year)
+    annual_gross, months_in_year, nps_of_the_month, nps_of_the_year, own_annual_pt, perquisites_in_estimate, pt = _what_the_year_is_expected_to_be(
+        emp=emp, fy=fy, pt_month=pt_month, declaration=declaration, months_already_paid=months_already_paid,
+        gross_already_paid_paise=gross_already_paid_paise, months_employed_in_fy=months_employed_in_fy, firm_pt_slabs=firm_pt_slabs, pt_on=pt_on,
+        perquisites_paise=perquisites_paise, other_employer=other_employer, chennai=chennai, pt_so_far=pt_so_far, basic=basic, da=da, gross=gross,
+        hra=hra, ot=ot, own=own, recurring=recurring)
     tds_on_own_salary = _monthly_tds(
         declaration=declaration,
         annual_gross_paise=annual_gross,

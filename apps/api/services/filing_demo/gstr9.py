@@ -32,6 +32,7 @@ period='FY<financial_year>' (migration 053). They only ever hold status
 row existing, not on a status.
 """
 from __future__ import annotations
+from typing import Any
 from core.brand import PRODUCT_NAME
 
 from domain.compliance import dates_in_force
@@ -133,78 +134,9 @@ def _screens(rec: dict) -> list[dict]:
     ]
 
 
-def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
-    """ref: {"return_id": <gstr1_returns.id>} — the saved GSTR-9 draft the CA
-    is walking through. Read-only: three header selects (the draft plus at
-    most 24 monthly return headers), no writes of any kind."""
-    return_id = str(ref.get("return_id") or "")
-    if not return_id:
-        raise ValueError("gstr9 demo needs ref.return_id")
-
-    rows = (db.table("gstr1_returns").select("*")
-            .eq("id", return_id).eq("firm_id", firm_id)
-            .eq("client_id", client_id).limit(1).execute().data) or []
-    if not rows:
-        raise ValueError("GSTR-9 return not found")
-    rec = rows[0]
-    # The gstr1_returns store also holds monthly GSTR-1 rows (whose stored or
-    # defaulted return_type is 'gstr1') — walking one of those through an
-    # ANNUAL return ceremony would teach the wrong filing.
-    if (rec.get("return_type") or "gstr1") != "gstr9":
-        raise ValueError("That return is not a GSTR-9 annual return.")
-
-    # save_gstr9 writes financial_year and period='FY<fy>' together; an older
-    # row missing the column still names its FY in the period string.
-    fy = str(rec.get("financial_year") or "").strip()
-    period = str(rec.get("period") or "")
-    if not fy and period.startswith("FY"):
-        fy = period[2:]
-    fy_periods = gstr9_fy_periods(fy)  # raises a plain sentence on a bad FY
-    fy_end_year = int(fy.split("-")[0]) + 1  # FY 2025-26 ends 31 Mar 2026
-
-    gstin = rec.get("gstin") or ""
-
-    # The year's monthly return HEADERS — at most 12 + 12 rows, proportional
-    # to the answer (a 12-row month table), never per-line transaction data.
-    # The gstr9 draft row itself cannot collide with this select: its period
-    # is 'FY2025-26', never one of the twelve MMYYYY strings.
-    g1_rows = (db.table("gstr1_returns")
-               .select("period,status,return_type,total_taxable_paise,"
-                       "total_igst_paise,total_cgst_paise,total_sgst_paise,"
-                       "total_cess_paise")
-               .eq("firm_id", firm_id).eq("client_id", client_id)
-               .in_("period", fy_periods).execute().data) or []
-    g3b_rows = (db.table("gstr3b_returns").select("period,status")
-                .eq("firm_id", firm_id).eq("client_id", client_id)
-                .in_("period", fy_periods).execute().data) or []
-
-    summary = gstr9_summary_from_returns(fy, g1_rows, g3b_rows)
-    totals = summary["totals"]
-
-    # CGST Act §44: annual return due 31 December following the FY —
-    # services/compliance_engine.py::gstr9_due_date is the rule; the date shown
-    # is the one in force, a recorded extension included (POST-A-624).
-    due = dates_in_force.gstr9(fy_end_year)
-    due_text = f"{due.day} {due.strftime('%B')} {due.year}"
-    # §37(3)/§39(9)/§16(4) statutory outer limit — the demo quotes it from
-    # compliance_engine.november_30_cutoff and states the earlier-of rule that
-    # correction_window_closes() applies, rather than hardcoding a date.
-    outer = november_30_cutoff(fy_end_year)
-    outer_text = f"{outer.day} {outer.strftime('%B')} {outer.year}"
-
-    def _status_text(status) -> str:
-        if status == "submitted":
-            return "Filed"
-        return str(status) if status else "Not filed"
-
-    month_rows = [
-        [{"text": m["label"]},
-         {"text": _status_text(m["gstr1_status"])},
-         {"text": _status_text(m["gstr3b_status"])}]
-        for m in summary["months"]
-    ]
-
-    stages = [
+def _the_stages_with_the_figures(*, due_text: str, fy: str, month_rows: list[list[dict[str, Any]]], summary: dict, totals: Any) -> list[dict]:
+    """What the year adds up to: the summary, the twelve months, the outward supplies and the credit."""
+    return [
         common.summary_stage(
             f"GSTR-9 · FY {fy}",
             # CGST Act §44 (due date; gstr9_due_date above) and §47(2) (late
@@ -307,55 +239,10 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         ),
     ]
 
-    missing_g1 = summary["missing_gstr1"]
-    missing_g3b = summary["missing_gstr3b"]
-    if missing_g1 or missing_g3b:
-        parts = []
-        if missing_g1:
-            parts.append("GSTR-1 for " + ", ".join(missing_g1))
-        if missing_g3b:
-            parts.append("GSTR-3B for " + ", ".join(missing_g3b))
-        stages.append(common.warning_stage(
-            # Rule 80(1) precondition again — shown, not refused: the demo
-            # teaches what the portal would block, so it walks on where the
-            # real portal would stop.
-            f"The portal would not open GSTR-9 for FY {fy} yet — still to be "
-            f"filed: {'; '.join(parts)}. The real portal stops here until "
-            "every monthly return of the year is filed. This demo continues "
-            "so the rest of the ceremony can be shown.",
-        ))
 
-    stages += _screens(rec)
-
-    # (15) GSTN's GSTR-9 manual, parts E to G and step 25, and FAQs 36 and 37: Compute Liabilities works out any late fee; FILE
-    # GSTR-9 is enabled only once no additional cash is needed for the late fee, the Preview Draft GSTR-9 PDF has been opened and
-    # the declaration and signatory are chosen; a late return cannot be filed without paying the late fee; and any further tax the
-    # return shows is paid AFTER filing through DRC-03, from the electronic cash ledger only (POST-A-733 (15)).
-    stages.append(common.table_stage(
-        "Compute liabilities, pay any late fee, preview",
-        "What the portal asks before FILE GSTR-9 is enabled, and what "
-        "happens to any tax the return shows (GSTN's GSTR-9 manual and "
-        "FAQs).",
-        ["Step", "On the portal"],
-        [
-            [{"text": "Compute Liabilities"},
-             {"text": "Works out any late fee for filing after the due date; "
-                      "the late fee tile then opens."}],
-            [{"text": "Late fee"},
-             {"text": "Paid in cash before filing: a late GSTR-9 cannot be "
-                      "filed without it (FAQ 36), and FILE GSTR-9 stays "
-                      "disabled while additional cash is needed for it."}],
-            [{"text": "Preview Draft GSTR-9 (PDF)"},
-             {"text": "Must be opened before FILE GSTR-9 is enabled (manual "
-                      "step 25)."}],
-            [{"text": "Any further tax the return shows"},
-             {"text": "Paid after filing, through Form DRC-03, from the "
-                      "electronic cash ledger only; the portal offers the "
-                      "link once the return is filed (FAQ 37)."}],
-        ],
-    ))
-
-    stages += [
+def _the_last_stages(*, due_text: str, fy: str, gstin: Any | str, outer_text: str, period: str, return_id: str) -> list[dict]:
+    """What follows the figures: the warning, the declaration, the two ways to sign, and what the portal answers."""
+    return [
         # THE warning. CGST Act §37(3), §39(9) and §16(4), each amended by
         # the Finance Act 2022 to "30 November following the end of the
         # financial year ... or the furnishing of the relevant annual return,
@@ -429,6 +316,130 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             ],
         ),
     ]
+
+
+def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
+    """ref: {"return_id": <gstr1_returns.id>} — the saved GSTR-9 draft the CA
+    is walking through. Read-only: three header selects (the draft plus at
+    most 24 monthly return headers), no writes of any kind."""
+    return_id = str(ref.get("return_id") or "")
+    if not return_id:
+        raise ValueError("gstr9 demo needs ref.return_id")
+
+    rows = (db.table("gstr1_returns").select("*")
+            .eq("id", return_id).eq("firm_id", firm_id)
+            .eq("client_id", client_id).limit(1).execute().data) or []
+    if not rows:
+        raise ValueError("GSTR-9 return not found")
+    rec = rows[0]
+    # The gstr1_returns store also holds monthly GSTR-1 rows (whose stored or
+    # defaulted return_type is 'gstr1') — walking one of those through an
+    # ANNUAL return ceremony would teach the wrong filing.
+    if (rec.get("return_type") or "gstr1") != "gstr9":
+        raise ValueError("That return is not a GSTR-9 annual return.")
+
+    # save_gstr9 writes financial_year and period='FY<fy>' together; an older
+    # row missing the column still names its FY in the period string.
+    fy = str(rec.get("financial_year") or "").strip()
+    period = str(rec.get("period") or "")
+    if not fy and period.startswith("FY"):
+        fy = period[2:]
+    fy_periods = gstr9_fy_periods(fy)  # raises a plain sentence on a bad FY
+    fy_end_year = int(fy.split("-")[0]) + 1  # FY 2025-26 ends 31 Mar 2026
+
+    gstin = rec.get("gstin") or ""
+
+    # The year's monthly return HEADERS — at most 12 + 12 rows, proportional
+    # to the answer (a 12-row month table), never per-line transaction data.
+    # The gstr9 draft row itself cannot collide with this select: its period
+    # is 'FY2025-26', never one of the twelve MMYYYY strings.
+    g1_rows = (db.table("gstr1_returns")
+               .select("period,status,return_type,total_taxable_paise,"
+                       "total_igst_paise,total_cgst_paise,total_sgst_paise,"
+                       "total_cess_paise")
+               .eq("firm_id", firm_id).eq("client_id", client_id)
+               .in_("period", fy_periods).execute().data) or []
+    g3b_rows = (db.table("gstr3b_returns").select("period,status")
+                .eq("firm_id", firm_id).eq("client_id", client_id)
+                .in_("period", fy_periods).execute().data) or []
+
+    summary = gstr9_summary_from_returns(fy, g1_rows, g3b_rows)
+    totals = summary["totals"]
+
+    # CGST Act §44: annual return due 31 December following the FY —
+    # services/compliance_engine.py::gstr9_due_date is the rule; the date shown
+    # is the one in force, a recorded extension included (POST-A-624).
+    due = dates_in_force.gstr9(fy_end_year)
+    due_text = f"{due.day} {due.strftime('%B')} {due.year}"
+    # §37(3)/§39(9)/§16(4) statutory outer limit — the demo quotes it from
+    # compliance_engine.november_30_cutoff and states the earlier-of rule that
+    # correction_window_closes() applies, rather than hardcoding a date.
+    outer = november_30_cutoff(fy_end_year)
+    outer_text = f"{outer.day} {outer.strftime('%B')} {outer.year}"
+
+    def _status_text(status) -> str:
+        if status == "submitted":
+            return "Filed"
+        return str(status) if status else "Not filed"
+
+    month_rows = [
+        [{"text": m["label"]},
+         {"text": _status_text(m["gstr1_status"])},
+         {"text": _status_text(m["gstr3b_status"])}]
+        for m in summary["months"]
+    ]
+
+    stages = _the_stages_with_the_figures(due_text=due_text, fy=fy, month_rows=month_rows, summary=summary, totals=totals)
+
+    missing_g1 = summary["missing_gstr1"]
+    missing_g3b = summary["missing_gstr3b"]
+    if missing_g1 or missing_g3b:
+        parts = []
+        if missing_g1:
+            parts.append("GSTR-1 for " + ", ".join(missing_g1))
+        if missing_g3b:
+            parts.append("GSTR-3B for " + ", ".join(missing_g3b))
+        stages.append(common.warning_stage(
+            # Rule 80(1) precondition again — shown, not refused: the demo
+            # teaches what the portal would block, so it walks on where the
+            # real portal would stop.
+            f"The portal would not open GSTR-9 for FY {fy} yet — still to be "
+            f"filed: {'; '.join(parts)}. The real portal stops here until "
+            "every monthly return of the year is filed. This demo continues "
+            "so the rest of the ceremony can be shown.",
+        ))
+
+    stages += _screens(rec)
+
+    # (15) GSTN's GSTR-9 manual, parts E to G and step 25, and FAQs 36 and 37: Compute Liabilities works out any late fee; FILE
+    # GSTR-9 is enabled only once no additional cash is needed for the late fee, the Preview Draft GSTR-9 PDF has been opened and
+    # the declaration and signatory are chosen; a late return cannot be filed without paying the late fee; and any further tax the
+    # return shows is paid AFTER filing through DRC-03, from the electronic cash ledger only (POST-A-733 (15)).
+    stages.append(common.table_stage(
+        "Compute liabilities, pay any late fee, preview",
+        "What the portal asks before FILE GSTR-9 is enabled, and what "
+        "happens to any tax the return shows (GSTN's GSTR-9 manual and "
+        "FAQs).",
+        ["Step", "On the portal"],
+        [
+            [{"text": "Compute Liabilities"},
+             {"text": "Works out any late fee for filing after the due date; "
+                      "the late fee tile then opens."}],
+            [{"text": "Late fee"},
+             {"text": "Paid in cash before filing: a late GSTR-9 cannot be "
+                      "filed without it (FAQ 36), and FILE GSTR-9 stays "
+                      "disabled while additional cash is needed for it."}],
+            [{"text": "Preview Draft GSTR-9 (PDF)"},
+             {"text": "Must be opened before FILE GSTR-9 is enabled (manual "
+                      "step 25)."}],
+            [{"text": "Any further tax the return shows"},
+             {"text": "Paid after filing, through Form DRC-03, from the "
+                      "electronic cash ledger only; the portal offers the "
+                      "link once the return is filed (FAQ 37)."}],
+        ],
+    ))
+
+    stages += _the_last_stages(due_text=due_text, fy=fy, gstin=gstin, outer_text=outer_text, period=period, return_id=return_id)
 
     return common.envelope(
         "gstr9",

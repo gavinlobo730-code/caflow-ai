@@ -296,7 +296,9 @@ def test_the_quantity_text_has_no_exponent_and_no_trailing_zeros():
 
 def _function(rel: str, name: str) -> str:
     tree = ast.parse((API / rel).read_text())
-    return ast.unparse(next(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name))
+    functions = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    steps = [functions[c.func.id] for c in ast.walk(functions[name]) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name) and c.func.id in functions]
+    return "\n".join(ast.unparse(f) for f in (functions[name], *steps))          # the function with the steps it calls in its own file
 
 
 def test_both_invoice_doors_check_the_lines_and_carry_the_link():

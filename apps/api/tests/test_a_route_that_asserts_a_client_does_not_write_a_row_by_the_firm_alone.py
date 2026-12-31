@@ -36,7 +36,7 @@ from tests.test_a_client_table_a_migration_creates_is_assignment_scoped import c
 API = pathlib.Path(__file__).resolve().parent.parent
 ROUTERS = API / "routers"
 CALLEE_DIRS = [API / "services", API / "domain", API / "repositories"]
-DEPTH = 3
+DEPTH = 4                                                        # one call further since long functions became named steps (POST-A-031)
 
 # (router file, handler): why the write is tied to the client although the scan does not see how. A handler that is fixed leaves this
 # list (the second test fails on a stale entry), and a new one that fires must be fixed or added here with its reason.

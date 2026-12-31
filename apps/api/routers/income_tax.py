@@ -428,55 +428,9 @@ class ComputeITRRequest(BaseModel):
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
-@router.post("/compute")
-def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("income_tax", "compute"))):
-    """
-    Compute ITR tax liability from income and deduction inputs.
-    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
-    Returns full computation working, deduction breakdown, and net payable/refund.
-    """
-    # Resolve WHO is being assessed before anything is computed. An unmapped
-    # entity type is REFUSED rather than defaulted to "individual": the default
-    # is what produced the defect, and it produced it silently.
-    kind = req.assessee_kind
-    if kind is None:
-        if req.entity_type is None:
-            kind = "individual"
-        else:
-            kind, refusal = assessee_kind_for_entity_type(req.entity_type, req.society_kind)
-            if kind is None:
-                raise HTTPException(status_code=422, detail=refusal)
-    elif kind not in ALL_ASSESSEE_KINDS:
-        raise HTTPException(
-            status_code=422,
-            detail=(f"Unknown assessee kind {kind!r}. Expected one of "
-                    f"{', '.join(ALL_ASSESSEE_KINDS)}."))
-
-    has_an_exemption = kind == "trust" or (kind == "domestic_company" and req.company_is_registered_charity)
-    if not has_an_exemption and (req.trust_income_paise or req.specified_income_115bbi_paise or req.anonymous_donations_115bbc_paise):
-        raise HTTPException(status_code=422, detail="The amounts of the trust worksheet are for a trust, or for a company registered as a charity. This client is not computed as either. Clear them.")
-    if kind != "cooperative_society" and req.deduction_80p_paise:
-        raise HTTPException(status_code=422, detail="Section 80P is a deduction of a co-operative society, and this client is not assessed as one. Clear it.")
-    if req.dividend_income_paise is not None and req.dividend_income_paise > max(0, req.other_income_paise):
-        raise HTTPException(status_code=422, detail=(
-            f"The dividend ({rupee_whole_text(req.dividend_income_paise)}) is more than the other income it is part of "
-            f"({rupee_whole_text(req.other_income_paise)}). Enter the dividend in Other Income as well."))
-
-    # A loss named by its record id is offered at what the record says THIS year may use (POST-A-073); one without an id is as typed.
-    from services import bf_loss_service
-    if req.client_id:
-        assert_client_access(current_user, req.client_id)
-    try:
-        losses_to_compute, loss_notes = bf_loss_service.resolve_for_compute(
-            current_user,
-            [{**l.model_dump(), "id": str(l.id) if l.id else None} for l in req.brought_forward_losses],
-            req.fy or current_fy(), req.client_id)
-    except bf_loss_service.LossNotFound as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from None
-    except (bf_loss_service.DuplicateLoss, bf_loss_service.ClientNotNamed) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from None
-
-    engine_req = ITRComputeRequest(
+def _what_the_engine_is_asked(*, req: ComputeITRRequest, kind: str, losses_to_compute: list[dict]) -> ITRComputeRequest:
+    """The request as the engine takes it: the figures sent, and the losses the record says are still there to use."""
+    return ITRComputeRequest(
         fy=req.fy,
         assessee_kind=kind,
         aop_shares_determinate=req.aop_shares_determinate,
@@ -568,6 +522,57 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         startup_esop_tax_deferred_paise=req.startup_esop_tax_deferred_paise,
         startup_esop_tax_due_now_paise=req.startup_esop_tax_due_now_paise,
     )
+
+
+@router.post("/compute")
+def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("income_tax", "compute"))):
+    """
+    Compute ITR tax liability from income and deduction inputs.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal
+    Returns full computation working, deduction breakdown, and net payable/refund.
+    """
+    # Resolve WHO is being assessed before anything is computed. An unmapped
+    # entity type is REFUSED rather than defaulted to "individual": the default
+    # is what produced the defect, and it produced it silently.
+    kind = req.assessee_kind
+    if kind is None:
+        if req.entity_type is None:
+            kind = "individual"
+        else:
+            kind, refusal = assessee_kind_for_entity_type(req.entity_type, req.society_kind)
+            if kind is None:
+                raise HTTPException(status_code=422, detail=refusal)
+    elif kind not in ALL_ASSESSEE_KINDS:
+        raise HTTPException(
+            status_code=422,
+            detail=(f"Unknown assessee kind {kind!r}. Expected one of "
+                    f"{', '.join(ALL_ASSESSEE_KINDS)}."))
+
+    has_an_exemption = kind == "trust" or (kind == "domestic_company" and req.company_is_registered_charity)
+    if not has_an_exemption and (req.trust_income_paise or req.specified_income_115bbi_paise or req.anonymous_donations_115bbc_paise):
+        raise HTTPException(status_code=422, detail="The amounts of the trust worksheet are for a trust, or for a company registered as a charity. This client is not computed as either. Clear them.")
+    if kind != "cooperative_society" and req.deduction_80p_paise:
+        raise HTTPException(status_code=422, detail="Section 80P is a deduction of a co-operative society, and this client is not assessed as one. Clear it.")
+    if req.dividend_income_paise is not None and req.dividend_income_paise > max(0, req.other_income_paise):
+        raise HTTPException(status_code=422, detail=(
+            f"The dividend ({rupee_whole_text(req.dividend_income_paise)}) is more than the other income it is part of "
+            f"({rupee_whole_text(req.other_income_paise)}). Enter the dividend in Other Income as well."))
+
+    # A loss named by its record id is offered at what the record says THIS year may use (POST-A-073); one without an id is as typed.
+    from services import bf_loss_service
+    if req.client_id:
+        assert_client_access(current_user, req.client_id)
+    try:
+        losses_to_compute, loss_notes = bf_loss_service.resolve_for_compute(
+            current_user,
+            [{**l.model_dump(), "id": str(l.id) if l.id else None} for l in req.brought_forward_losses],
+            req.fy or current_fy(), req.client_id)
+    except bf_loss_service.LossNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except (bf_loss_service.DuplicateLoss, bf_loss_service.ClientNotNamed) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+    engine_req = _what_the_engine_is_asked(req=req, kind=kind, losses_to_compute=losses_to_compute)
 
     result = itr_engine.compute(engine_req)
 

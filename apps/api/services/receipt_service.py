@@ -15,7 +15,7 @@ import os
 import uuid
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 from types import SimpleNamespace
 
 from fastapi import HTTPException
@@ -849,6 +849,69 @@ def _assert_invoices_can_take_a_rupee_receipt(db, firm_id: str, client_id: str, 
                     chk.data[0].get("invoice_no") or _inv, _billed_in))
 
 
+def _receipt_in_mock_mode(
+        *, firm_id: str, data: dict, actor: dict, allocations: Any, amount_paise: Any, client_id: Any, fy: str, tds_paise: int,
+        unallocated_paise: int, writeoff_kind: Any | None, writeoff_paise: int) -> dict:
+    """The receipt as mock mode keeps it: a dict in a list."""
+    seq = sequence_after(
+        (r.get("receipt_no") for r in MOCK_RECEIPTS
+         if r["client_id"] == client_id), f"RCPT-{fy}-")
+    receipt_no = f"RCPT-{fy}-{seq:04d}"
+    receipt_id = str(uuid.uuid4())
+    receipt = {
+        "id":                receipt_id,
+        "firm_id":           firm_id,
+        "client_id":         client_id,
+        "customer_id":       data["customer_id"],
+        "receipt_no":        receipt_no,
+        "receipt_date":      data["receipt_date"],
+        "amount_paise":      amount_paise,
+        "tds_paise":         tds_paise,
+        "writeoff_paise":    writeoff_paise,
+        "writeoff_kind":     writeoff_kind,
+        "unallocated_paise": unallocated_paise,
+        "payment_mode":      data.get("payment_mode", ""),
+        "reference_no":      data.get("reference_no", ""),
+        "notes":             data.get("notes", ""),
+        "created_at":        datetime.now(timezone.utc).isoformat(),
+    }
+    MOCK_RECEIPTS.append(receipt)
+    from services.phase2_journal_service import phase2_journal_service
+    phase2_journal_service.journal_for_receipt(receipt, firm_id or "", client_id, created_by=(actor or {}).get("id"))
+    return {**receipt, "allocations": allocations}
+
+
+def _no_invoice_is_given_more_than_it_owes(*, firm_id: str, db: Any, allocations: Any, client_id: Any) -> None:
+    """Every allocation against what the invoice still has open, asked before anything is written; several rows for one invoice count together."""
+    # F7 hardening: validate EVERY allocation against LIVE invoice outstanding
+    # BEFORE posting anything (journal or receipt). Previously this check only ran
+    # deep inside the settlement loop, AFTER the journal and receipt had already
+    # committed — so a single over-allocated request left a phantom Dr Bank / Cr
+    # Trade Receivables entry and a receipt row for an operation the API reported
+    # as failed. Multiple allocation rows for the same invoice are summed so the
+    # check reflects the whole request, not just one row at a time.
+    _alloc_by_invoice: dict = {}
+    for _a in allocations:
+        _inv = _a.get("sales_invoice_id")
+        _amt = int(_a.get("allocated_paise", 0) or 0)
+        if _inv and _amt > 0:
+            _alloc_by_invoice[_inv] = _alloc_by_invoice.get(_inv, 0) + _amt
+    for _inv_id, _cum_amt in _alloc_by_invoice.items():
+        _row = (db.table("client_sales_invoices").select("total_paise,paid_paise,credited_paise,debit_note_paise")
+                .eq("id", _inv_id).eq("firm_id", firm_id).eq("client_id", client_id)
+                .limit(1).execute().data)
+        if not _row:
+            continue  # already rejected by the ownership check above
+        # (total + debit notes) is the true ceiling — a sales debit note
+        # (CGST Act §34(3)) increases what the invoice can still collect.
+        _total = int(_row[0].get("total_paise", 0)) + int(_row[0].get("debit_note_paise", 0) or 0)
+        _credited = int(_row[0].get("credited_paise", 0) or 0)
+        _paid = int(_row[0].get("paid_paise", 0) or 0)
+        if _paid + _credited + _cum_amt > _total:
+            raise HTTPException(status_code=422,
+                detail=f"Invoice {_inv_id}: allocation would exceed invoice outstanding")
+
+
 def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Optional[str] = None) -> dict:
     """Create a customer receipt with optional invoice allocations — the single
     source of truth for receipt creation.
@@ -922,62 +985,13 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db, *, row_id: Op
     fy = fy_code(data["receipt_date"])
 
     if db is None:
-        seq = sequence_after(
-            (r.get("receipt_no") for r in MOCK_RECEIPTS
-             if r["client_id"] == client_id), f"RCPT-{fy}-")
-        receipt_no = f"RCPT-{fy}-{seq:04d}"
-        receipt_id = str(uuid.uuid4())
-        receipt = {
-            "id":                receipt_id,
-            "firm_id":           firm_id,
-            "client_id":         client_id,
-            "customer_id":       data["customer_id"],
-            "receipt_no":        receipt_no,
-            "receipt_date":      data["receipt_date"],
-            "amount_paise":      amount_paise,
-            "tds_paise":         tds_paise,
-            "writeoff_paise":    writeoff_paise,
-            "writeoff_kind":     writeoff_kind,
-            "unallocated_paise": unallocated_paise,
-            "payment_mode":      data.get("payment_mode", ""),
-            "reference_no":      data.get("reference_no", ""),
-            "notes":             data.get("notes", ""),
-            "created_at":        datetime.now(timezone.utc).isoformat(),
-        }
-        MOCK_RECEIPTS.append(receipt)
-        from services.phase2_journal_service import phase2_journal_service
-        phase2_journal_service.journal_for_receipt(receipt, firm_id or "", client_id, created_by=(actor or {}).get("id"))
-        return {**receipt, "allocations": allocations}
+        return _receipt_in_mock_mode(
+            firm_id=firm_id, data=data, actor=actor, allocations=allocations, amount_paise=amount_paise, client_id=client_id, fy=fy,
+            tds_paise=tds_paise, unallocated_paise=unallocated_paise, writeoff_kind=writeoff_kind, writeoff_paise=writeoff_paise)
 
     _assert_invoices_can_take_a_rupee_receipt(db, firm_id, client_id, allocations, data.get("customer_id"))
 
-    # F7 hardening: validate EVERY allocation against LIVE invoice outstanding
-    # BEFORE posting anything (journal or receipt). Previously this check only ran
-    # deep inside the settlement loop, AFTER the journal and receipt had already
-    # committed — so a single over-allocated request left a phantom Dr Bank / Cr
-    # Trade Receivables entry and a receipt row for an operation the API reported
-    # as failed. Multiple allocation rows for the same invoice are summed so the
-    # check reflects the whole request, not just one row at a time.
-    _alloc_by_invoice: dict = {}
-    for _a in allocations:
-        _inv = _a.get("sales_invoice_id")
-        _amt = int(_a.get("allocated_paise", 0) or 0)
-        if _inv and _amt > 0:
-            _alloc_by_invoice[_inv] = _alloc_by_invoice.get(_inv, 0) + _amt
-    for _inv_id, _cum_amt in _alloc_by_invoice.items():
-        _row = (db.table("client_sales_invoices").select("total_paise,paid_paise,credited_paise,debit_note_paise")
-                .eq("id", _inv_id).eq("firm_id", firm_id).eq("client_id", client_id)
-                .limit(1).execute().data)
-        if not _row:
-            continue  # already rejected by the ownership check above
-        # (total + debit notes) is the true ceiling — a sales debit note
-        # (CGST Act §34(3)) increases what the invoice can still collect.
-        _total = int(_row[0].get("total_paise", 0)) + int(_row[0].get("debit_note_paise", 0) or 0)
-        _credited = int(_row[0].get("credited_paise", 0) or 0)
-        _paid = int(_row[0].get("paid_paise", 0) or 0)
-        if _paid + _credited + _cum_amt > _total:
-            raise HTTPException(status_code=422,
-                detail=f"Invoice {_inv_id}: allocation would exceed invoice outstanding")
+    _no_invoice_is_given_more_than_it_owes(firm_id=firm_id, db=db, allocations=allocations, client_id=client_id)
 
     seq = _next_receipt_seq(db, firm_id, client_id, fy)
     receipt_no = f"RCPT-{fy}-{seq:04d}"

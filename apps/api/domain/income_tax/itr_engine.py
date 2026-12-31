@@ -928,6 +928,183 @@ class ITREngine:
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
 
+    def _old_regime_deductions(
+            self, *, req: ITRComputeRequest, deductions: int, head_reliefs: int, ordinary_income: int, result: ITRComputeResult) -> tuple[int, int]:
+        """Chapter VI-A and the two reliefs a head gives, as the old regime allows them: the deductions, and what comes off a head before the total."""
+        # 80C
+        s80c_total = req.s80c.total_paise()
+        s80c_eligible = min(s80c_total, LIMIT_80C_PAISE)
+        result.deduction_80c_paise = s80c_eligible
+        deductions += s80c_eligible
+
+        # 80CCD(1B) — additional NPS (both regimes allow employer NPS but not employee 80CCD)
+        nps_eligible = min(req.nps_80ccd1b_paise, LIMIT_80CCD1B_PAISE)
+        result.deduction_80ccd_paise = nps_eligible
+        deductions += nps_eligible
+
+        # 80D
+        d80d = req.s80d.eligible_paise()
+        result.deduction_80d_paise = d80d
+        deductions += d80d
+
+        # 80TTA / 80TTB
+        if req.is_senior_citizen or req.is_very_senior_citizen:
+            tta_ttb = min(req.savings_interest_80tta_paise, LIMIT_80TTB_PAISE)
+        else:
+            tta_ttb = min(req.savings_interest_80tta_paise, LIMIT_80TTA_PAISE)
+        result.deduction_80tta_paise = tta_ttb
+        deductions += tta_ttb
+
+        # HRA exemption (Section 10(13A)). NOT Chapter VI-A: §10 exempts
+        # the allowance from total income altogether, so it never enters
+        # salary in the first place. It reduces the income — see
+        # `head_reliefs` above.
+        hra_exempt = req.hra.exemption_paise()
+        result.deduction_hra_paise = hra_exempt
+        head_reliefs += hra_exempt
+
+        # Section 24(b) — home loan interest. NOT Chapter VI-A either:
+        # §24 is inside the head "Income from house property" (§§22-27),
+        # which is why the return puts it in Schedule HP and not in
+        # Schedule VI-A.
+        d24b = min(req.home_loan_interest_24b_paise, LIMIT_24B_PAISE)
+        result.deduction_24b_paise = d24b
+        head_reliefs += d24b
+
+        # ── Chapter VI-A BY SECTION, each with its own limit (IT-32) ──
+        #
+        # §80E, §80EE/§80EEA, §80DD, §80DDB and §80U. Every one of these
+        # used to go through `other_deductions_paise` below — one
+        # unlabelled figure, uncapped and unattributed — which is exactly
+        # the set a CA is most often asked to substantiate.
+        #
+        # §80GG is NOT here: its ceiling is a percentage of income after
+        # every other Chapter VI-A deduction, so it is added below beside
+        # §80G, which takes its base the same way and for the same reason.
+        chvia = compute_chapter_vi_a(req.chapter_vi_a)
+
+        # ANYTHING ELSE THE CA CLAIMS, WITH NO SECTION ATTACHED.
+        #
+        # This IS Chapter VI-A — it is the catch-all for the heads this
+        # engine does not model — so it belongs in `deductions`. But
+        # nothing here can check it, and that is worth saying out loud
+        # rather than leaving as an uncapped addition: §80CCE caps §80C,
+        # §80CCC and §80CCD(1) at ₹1,50,000 BETWEEN THEM, and §80E, §80DD,
+        # §80DDB, §80U and §80GG each carry a limit of their own. An §80C
+        # item routed through here escapes the §80CCE cap entirely, which
+        # is the failure worth naming because `Deductions80C` has no field
+        # for several §80C(2) clauses and a CA has nowhere else to put
+        # them — except `s80c.other_paise`, which exists and IS inside the
+        # cap.
+        if req.other_deductions_paise > 0:
+            deductions += req.other_deductions_paise
+            result.warnings.append(
+                f"{rupee_whole_text(req.other_deductions_paise)} is claimed as "
+                f"'other deductions' with no section stated, so no ceiling "
+                f"could be applied to it. §80CCE caps §80C, §80CCC and "
+                f"§80CCD(1) at ₹1,50,000 between them, and §80E, §80DD, "
+                f"§80DDB, §80U and §80GG each carry their own limit. If any "
+                f"part of this is an §80C item, claim it under §80C instead "
+                f"— that total is inside the cap.")
+
+        # 80G — computed LAST, because its own ceiling is a percentage
+        # of what is left after every other deduction.
+        #
+        # IT Act Section 80G(4) caps the qualifying amount at 10% of
+        # gross total income "as reduced by any portion thereof on which
+        # income-tax is not payable under any provision of this Act and
+        # by any amount in respect of which the assessee is entitled to
+        # a deduction under any other provision of this Chapter" — what
+        # is conventionally called adjusted gross total income. Read
+        # with Section 112(2) and Section 111A(2), which require the
+        # capital gains charged at those special rates to be taken out
+        # of gross total income before any Chapter VI-A deduction is
+        # computed at all, the base is:
+        #
+        #     gross total income
+        #   − the long-term capital gains in it        (Section 112(2))
+        #   − the short-term gains charged u/s 111A    (Section 111A(2))
+        #   − every other Chapter VI-A deduction allowed  (Section 80G(4))
+        #
+        # `ordinary_income` is already gross total income less all three
+        # capital-gains buckets, so the base is it less the deductions
+        # accumulated above. HRA under Section 10(13A) and the interest
+        # under Section 24(b) are in that running total although neither
+        # is a Chapter VI-A deduction; both are exemptions/deductions
+        # that reduce the head income and so are already outside gross
+        # total income properly computed. Subtracting them here puts
+        # them where they belong rather than double-counting them.
+        #
+        # NOT subtracted, and deliberately: income of a non-resident
+        # chargeable under Sections 115A/115AB/115AC/115AD, and a share
+        # of AOP/BOI profit on which no tax is payable under Section 86,
+        # are excluded from the base by their own sections. This engine
+        # models a resident assessee and has no input for either, and
+        # inventing a figure nobody supplied would move the ceiling in
+        # the direction that over-claims. If either is ever added as an
+        # input it belongs in this subtraction.
+        adjusted_gti = max(0, ordinary_income - head_reliefs - deductions)
+
+        # §80GG BEFORE §80G, and the order is the Act's rather than a
+        # preference. §80GG's own limbs are 25% of "total income" and rent
+        # over 10% of it, where that figure is gross total income reduced
+        # by every OTHER Chapter VI-A deduction — and §80G(4)'s ceiling is
+        # in turn reduced by "any amount in respect of which the assessee
+        # is entitled to a deduction under any other provision of this
+        # Chapter", which §80GG now is. Computing §80G first would leave
+        # §80GG out of its base and over-state the donation ceiling.
+        add_section_80gg(chvia, req.chapter_vi_a, adjusted_gti)
+        result.chapter_vi_a_lines = [l.to_dict() for l in chvia.lines]
+        result.chapter_vi_a_paise = chvia.total_allowed_paise
+        deductions += chvia.total_allowed_paise
+        result.warnings.extend(chvia.gaps)
+        # The caveats travel too: the certificates a claim rests on and
+        # what the module refuses to compute are the CA's to see.
+        result.warnings.extend(chvia.caveats)
+
+        adjusted_gti = max(0, ordinary_income - head_reliefs - deductions)
+        d80g, warnings_80g = compute_80g_deduction(req.donations_80g, adjusted_gti)
+        result.deduction_80g_paise = d80g
+        deductions += d80g
+        result.warnings.extend(warnings_80g)
+        return deductions, head_reliefs
+
+    def _say_what_the_regime_set_aside(self, *, req: ITRComputeRequest, result: ITRComputeResult) -> None:
+        """What was entered and the year's rules did not let through, in words, so that nothing is left out in silence."""
+        # 10. Warnings
+        if req.use_new_regime and (req.s80c.total_paise() > 0 or req.nps_80ccd1b_paise > 0):
+            result.warnings.append(
+                "Section 80C/80CCD(1B) deductions are not available under the new regime "
+                "(Section 80CCD(2), employer NPS, is — see the deductions breakdown)"
+            )
+        if req.use_new_regime and req.donations_80g:
+            # Same silence as the 80C case above: donations were entered,
+            # nothing was deducted, and nothing said why.
+            total_donated = sum(d.amount_paise for d in req.donations_80g)
+            result.warnings.append(
+                f"{rupee_whole_text(total_donated)} of Section 80G donations gives no deduction under "
+                f"the new regime — Section 115BAC(2) allows no Chapter VI-A deduction except "
+                f"Section 80CCD(2)/80CCH(2)/80JJAA."
+            )
+        if req.house_property_income_paise < 0:
+            loss = -req.house_property_income_paise
+            if req.use_new_regime:
+                result.warnings.append(
+                    f"House property loss of {rupee_whole_text(loss)} is NOT set off against "
+                    f"other income under the new regime (Section 115BAC(2)(ii)(b)), and is "
+                    f"not carried forward either: Section 115BAC(3) treats it as already used."
+                )
+            elif loss > LIMIT_SET_OFF_71_3A_PAISE:
+                result.warnings.append(
+                    f"House property loss capped at ₹2,00,000 (Section 71(3A)). Excess "
+                    f"loss {rupee_whole_text((loss - LIMIT_SET_OFF_71_3A_PAISE))} carried forward."
+                )
+        if req.disallowances_paise > 0:
+            result.warnings.append(
+                f"{rupee_whole_text(req.disallowances_paise)} of disallowed expenditure has "
+                f"been added back to business income."
+            )
+
     def compute(self, req: ITRComputeRequest) -> ITRComputeResult:
         # A firm, an LLP and a company are each taxed on a completely different
         # basis from an individual and from each other. Running them through the
@@ -1096,142 +1273,8 @@ class ITREngine:
         deductions += d80ccd2
 
         if not req.use_new_regime:
-            # 80C
-            s80c_total = req.s80c.total_paise()
-            s80c_eligible = min(s80c_total, LIMIT_80C_PAISE)
-            result.deduction_80c_paise = s80c_eligible
-            deductions += s80c_eligible
-
-            # 80CCD(1B) — additional NPS (both regimes allow employer NPS but not employee 80CCD)
-            nps_eligible = min(req.nps_80ccd1b_paise, LIMIT_80CCD1B_PAISE)
-            result.deduction_80ccd_paise = nps_eligible
-            deductions += nps_eligible
-
-            # 80D
-            d80d = req.s80d.eligible_paise()
-            result.deduction_80d_paise = d80d
-            deductions += d80d
-
-            # 80TTA / 80TTB
-            if req.is_senior_citizen or req.is_very_senior_citizen:
-                tta_ttb = min(req.savings_interest_80tta_paise, LIMIT_80TTB_PAISE)
-            else:
-                tta_ttb = min(req.savings_interest_80tta_paise, LIMIT_80TTA_PAISE)
-            result.deduction_80tta_paise = tta_ttb
-            deductions += tta_ttb
-
-            # HRA exemption (Section 10(13A)). NOT Chapter VI-A: §10 exempts
-            # the allowance from total income altogether, so it never enters
-            # salary in the first place. It reduces the income — see
-            # `head_reliefs` above.
-            hra_exempt = req.hra.exemption_paise()
-            result.deduction_hra_paise = hra_exempt
-            head_reliefs += hra_exempt
-
-            # Section 24(b) — home loan interest. NOT Chapter VI-A either:
-            # §24 is inside the head "Income from house property" (§§22-27),
-            # which is why the return puts it in Schedule HP and not in
-            # Schedule VI-A.
-            d24b = min(req.home_loan_interest_24b_paise, LIMIT_24B_PAISE)
-            result.deduction_24b_paise = d24b
-            head_reliefs += d24b
-
-            # ── Chapter VI-A BY SECTION, each with its own limit (IT-32) ──
-            #
-            # §80E, §80EE/§80EEA, §80DD, §80DDB and §80U. Every one of these
-            # used to go through `other_deductions_paise` below — one
-            # unlabelled figure, uncapped and unattributed — which is exactly
-            # the set a CA is most often asked to substantiate.
-            #
-            # §80GG is NOT here: its ceiling is a percentage of income after
-            # every other Chapter VI-A deduction, so it is added below beside
-            # §80G, which takes its base the same way and for the same reason.
-            chvia = compute_chapter_vi_a(req.chapter_vi_a)
-
-            # ANYTHING ELSE THE CA CLAIMS, WITH NO SECTION ATTACHED.
-            #
-            # This IS Chapter VI-A — it is the catch-all for the heads this
-            # engine does not model — so it belongs in `deductions`. But
-            # nothing here can check it, and that is worth saying out loud
-            # rather than leaving as an uncapped addition: §80CCE caps §80C,
-            # §80CCC and §80CCD(1) at ₹1,50,000 BETWEEN THEM, and §80E, §80DD,
-            # §80DDB, §80U and §80GG each carry a limit of their own. An §80C
-            # item routed through here escapes the §80CCE cap entirely, which
-            # is the failure worth naming because `Deductions80C` has no field
-            # for several §80C(2) clauses and a CA has nowhere else to put
-            # them — except `s80c.other_paise`, which exists and IS inside the
-            # cap.
-            if req.other_deductions_paise > 0:
-                deductions += req.other_deductions_paise
-                result.warnings.append(
-                    f"{rupee_whole_text(req.other_deductions_paise)} is claimed as "
-                    f"'other deductions' with no section stated, so no ceiling "
-                    f"could be applied to it. §80CCE caps §80C, §80CCC and "
-                    f"§80CCD(1) at ₹1,50,000 between them, and §80E, §80DD, "
-                    f"§80DDB, §80U and §80GG each carry their own limit. If any "
-                    f"part of this is an §80C item, claim it under §80C instead "
-                    f"— that total is inside the cap.")
-
-            # 80G — computed LAST, because its own ceiling is a percentage
-            # of what is left after every other deduction.
-            #
-            # IT Act Section 80G(4) caps the qualifying amount at 10% of
-            # gross total income "as reduced by any portion thereof on which
-            # income-tax is not payable under any provision of this Act and
-            # by any amount in respect of which the assessee is entitled to
-            # a deduction under any other provision of this Chapter" — what
-            # is conventionally called adjusted gross total income. Read
-            # with Section 112(2) and Section 111A(2), which require the
-            # capital gains charged at those special rates to be taken out
-            # of gross total income before any Chapter VI-A deduction is
-            # computed at all, the base is:
-            #
-            #     gross total income
-            #   − the long-term capital gains in it        (Section 112(2))
-            #   − the short-term gains charged u/s 111A    (Section 111A(2))
-            #   − every other Chapter VI-A deduction allowed  (Section 80G(4))
-            #
-            # `ordinary_income` is already gross total income less all three
-            # capital-gains buckets, so the base is it less the deductions
-            # accumulated above. HRA under Section 10(13A) and the interest
-            # under Section 24(b) are in that running total although neither
-            # is a Chapter VI-A deduction; both are exemptions/deductions
-            # that reduce the head income and so are already outside gross
-            # total income properly computed. Subtracting them here puts
-            # them where they belong rather than double-counting them.
-            #
-            # NOT subtracted, and deliberately: income of a non-resident
-            # chargeable under Sections 115A/115AB/115AC/115AD, and a share
-            # of AOP/BOI profit on which no tax is payable under Section 86,
-            # are excluded from the base by their own sections. This engine
-            # models a resident assessee and has no input for either, and
-            # inventing a figure nobody supplied would move the ceiling in
-            # the direction that over-claims. If either is ever added as an
-            # input it belongs in this subtraction.
-            adjusted_gti = max(0, ordinary_income - head_reliefs - deductions)
-
-            # §80GG BEFORE §80G, and the order is the Act's rather than a
-            # preference. §80GG's own limbs are 25% of "total income" and rent
-            # over 10% of it, where that figure is gross total income reduced
-            # by every OTHER Chapter VI-A deduction — and §80G(4)'s ceiling is
-            # in turn reduced by "any amount in respect of which the assessee
-            # is entitled to a deduction under any other provision of this
-            # Chapter", which §80GG now is. Computing §80G first would leave
-            # §80GG out of its base and over-state the donation ceiling.
-            add_section_80gg(chvia, req.chapter_vi_a, adjusted_gti)
-            result.chapter_vi_a_lines = [l.to_dict() for l in chvia.lines]
-            result.chapter_vi_a_paise = chvia.total_allowed_paise
-            deductions += chvia.total_allowed_paise
-            result.warnings.extend(chvia.gaps)
-            # The caveats travel too: the certificates a claim rests on and
-            # what the module refuses to compute are the CA's to see.
-            result.warnings.extend(chvia.caveats)
-
-            adjusted_gti = max(0, ordinary_income - head_reliefs - deductions)
-            d80g, warnings_80g = compute_80g_deduction(req.donations_80g, adjusted_gti)
-            result.deduction_80g_paise = d80g
-            deductions += d80g
-            result.warnings.extend(warnings_80g)
+            deductions, head_reliefs = self._old_regime_deductions(
+                req=req, deductions=deductions, head_reliefs=head_reliefs, ordinary_income=ordinary_income, result=result)
 
         # Gross total income is §14's figure: the heads AFTER each head's own
         # computation, and before Chapter VI-A. So the §10(13A) exemption and
@@ -1354,39 +1397,7 @@ class ITREngine:
         _state_net_payable(result, max(0, result.total_tax_paise - startup_esop.put_off(req, result)
                                        - _state_foreign_tax_relief(req, result, result.total_tax_paise)) - result.tds_and_advance_paise)
 
-        # 10. Warnings
-        if req.use_new_regime and (req.s80c.total_paise() > 0 or req.nps_80ccd1b_paise > 0):
-            result.warnings.append(
-                "Section 80C/80CCD(1B) deductions are not available under the new regime "
-                "(Section 80CCD(2), employer NPS, is — see the deductions breakdown)"
-            )
-        if req.use_new_regime and req.donations_80g:
-            # Same silence as the 80C case above: donations were entered,
-            # nothing was deducted, and nothing said why.
-            total_donated = sum(d.amount_paise for d in req.donations_80g)
-            result.warnings.append(
-                f"{rupee_whole_text(total_donated)} of Section 80G donations gives no deduction under "
-                f"the new regime — Section 115BAC(2) allows no Chapter VI-A deduction except "
-                f"Section 80CCD(2)/80CCH(2)/80JJAA."
-            )
-        if req.house_property_income_paise < 0:
-            loss = -req.house_property_income_paise
-            if req.use_new_regime:
-                result.warnings.append(
-                    f"House property loss of {rupee_whole_text(loss)} is NOT set off against "
-                    f"other income under the new regime (Section 115BAC(2)(ii)(b)), and is "
-                    f"not carried forward either: Section 115BAC(3) treats it as already used."
-                )
-            elif loss > LIMIT_SET_OFF_71_3A_PAISE:
-                result.warnings.append(
-                    f"House property loss capped at ₹2,00,000 (Section 71(3A)). Excess "
-                    f"loss {rupee_whole_text((loss - LIMIT_SET_OFF_71_3A_PAISE))} carried forward."
-                )
-        if req.disallowances_paise > 0:
-            result.warnings.append(
-                f"{rupee_whole_text(req.disallowances_paise)} of disallowed expenditure has "
-                f"been added back to business income."
-            )
+        self._say_what_the_regime_set_aside(req=req, result=result)
 
         self._say_what_became_of_a_capital_loss(req, result, bool(stcg or ltcg or ltcg_other))
         return result
