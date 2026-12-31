@@ -866,15 +866,17 @@ def _stamp_rate_provenance(result, requested_fy: Optional[str], rates) -> None:
     makes this list necessary") and several callers depend on getting a number.
     What was wrong was claiming it had been checked.
     """
-    requested = (requested_fy or "").strip()
+    # No year named is the present one. From 1 April until its Finance Act is entered the registry does not hold it, and this said last year's rates
+    # were checked and gave no warning (POST-A-986).
+    requested = (requested_fy or "").strip() or current_fy()
     result.fy = rates.fy
     # The sentences live in `statutory_rates.fy_rate_gap` so payroll, which
     # withholds §192 tax at these same rates, says the same thing in the same
     # words. A year that was held but unverified (FY 2026-27 today) used to set
     # `rates_verified = False` and write NOTHING to `warnings`: a CA reading the
     # words rather than the flag saw no sign of it.
-    gap = fy_rate_gap(requested or rates.fy)
-    if requested and requested != rates.fy:
+    gap = fy_rate_gap(requested)
+    if requested != rates.fy:
         result.rates_verified = False
     else:
         result.rates_verified = rates.verified
