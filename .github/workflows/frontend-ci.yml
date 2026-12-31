@@ -40,6 +40,7 @@ jobs:
   scope:
     name: scope — does this touch the frontend?
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       web: ${{ steps.detect.outputs.web }}
     steps:
@@ -82,6 +83,7 @@ jobs:
   ci:
     name: lint · typecheck · test · build (Node 22)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: scope
 
     steps:

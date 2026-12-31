@@ -66,6 +66,7 @@ jobs:
   scope:
     name: scope — does this touch the backend?
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       api: ${{ steps.detect.outputs.api }}
       web: ${{ steps.detect.outputs.web }}
@@ -151,6 +152,9 @@ jobs:
   test-part:
     name: pytest — mock mode, part ${{ matrix.part }} of 6
     runs-on: ubuntu-latest
+    # A part takes 15 to 25 minutes. A machine that freezes is given up here and the part is red, so it can be run again: without a limit it
+    # held the merge queue until it was found by hand, for up to GitHub's own six hours (POST-A-985, 1-1-2027).
+    timeout-minutes: 60
     needs: scope
     if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
     permissions:
@@ -207,6 +211,7 @@ jobs:
   test:
     name: pytest — mock mode (Python 3.11)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # THE GATE. It runs whatever the parts did (`!cancelled()`: unless the whole run was cancelled, when it is cancelled too and does
     # not pass), so a failed part or a failed scope job turns THIS check red rather than leaving it skipped, which branch protection
     # would count as passing.
@@ -429,6 +434,8 @@ jobs:
   migrations-part:
     name: migration apply — real Postgres 16, part ${{ matrix.part }} of 6
     runs-on: ubuntu-latest
+    # As for the mock suite's parts: a frozen machine is given up after an hour.
+    timeout-minutes: 60
     needs: scope
     if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
     permissions:
@@ -556,6 +563,7 @@ jobs:
   migrations:
     name: migration apply — real Postgres 16
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # THE GATE, as for the mock suite: it runs whatever the parts did, and turns red on a failed part, a failed scope job or a
     # report that does not add up to the whole suite. Its database server is used by the docs lane alone.
     needs: [scope, migrations-part]
@@ -788,6 +796,7 @@ jobs:
   browser-contract:
     name: browser contract — python guards that read a frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: scope
     # Runs when apps/web changed. When apps/api changed too, the full suite
     # above already covers these, so this is skipped as redundant.
