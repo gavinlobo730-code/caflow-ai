@@ -218,7 +218,7 @@ export default function AssignmentsPage() {
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                     placeholder="Filter clients…"
-                    className="flex-1 text-sm outline-none"
+                    className="flex-1 text-sm outline-hidden"
                   />
                   <span className="text-2xs text-ps-hint">{assigned.size} assigned</span>
                 </div>

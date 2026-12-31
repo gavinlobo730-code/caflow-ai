@@ -17,7 +17,7 @@
 //     type into. Fourteen inputs wore it, and ten more wore gray-400 (2.54:1),
 //     eight of them as the legacy `placeholder-gray-400`: the same defect in
 //     another spelling.
-//  3. `outline-none` WITH NOTHING IN ITS PLACE. Sixteen controls removed the
+//  3. `outline-none` (`outline-hidden` since Tailwind 4) WITH NOTHING IN ITS PLACE. Sixteen controls removed the
 //     browser's focus outline and drew nothing instead — mostly the `<select>`
 //     in each line-item table — so tabbing along a row of an invoice showed no
 //     sign of where focus was (WCAG 2.4.7). The finding's 461 figure was mostly
@@ -196,10 +196,10 @@ test("the palette comment says a placeholder is not an inactive control", () => 
 // ═════════════════════════════════════════════════════════════════════════════
 
 /** A focus indicator: a ring, a border change, a shadow, an underline or a
- *  background change on focus — `focus:outline-none` does NOT count as one. */
+ *  background change on focus — `focus:outline-none` or `-hidden` does NOT count as one. */
 const INDICATOR =
-  /(?:focus|focus-visible|focus-within):(?:ring|border|shadow|underline|bg-|outline-(?!none))/;
-const REMOVES_OUTLINE = /(?<![\w-])(?:focus:|focus-visible:)?outline-none(?![\w-])/;
+  /(?:focus|focus-visible|focus-within):(?:ring|border|shadow|underline|bg-|outline-(?!none|hidden))/;
+const REMOVES_OUTLINE = /(?<![\w-])(?:focus:|focus-visible:)?outline-(?:none|hidden)(?![\w-])/;
 
 interface Bag { text: string; start: number }
 
@@ -263,8 +263,9 @@ test("the hole detector catches a removed outline with nothing in its place", ()
   assert.equal(holesIn(`<select className="px-1 border rounded focus:outline-none text-xs" />`).length, 1);
   assert.equal(holesIn(`<input className="flex-1 text-sm outline-none" />`).length, 1);
   assert.equal(holesIn('const cls = "w-full outline-none";').length, 1, "a class constant outside a className is judged too");
-  // `focus:outline-none` is not its own replacement — the bug in the first count.
+  // `focus:outline-none` (or `-hidden`) is not its own replacement — the bug in the first count.
   assert.equal(holesIn(`<a className="focus:outline-none" />`).length, 1);
+  assert.equal(holesIn(`<a className="focus:outline-hidden" />`).length, 1);
 });
 
 test("the hole detector leaves a ring, a border change, a conditional ring and focus-visible alone", () => {
@@ -360,7 +361,7 @@ test("no control removes its outline without drawing a focus indicator", () => {
   }
   // The boxes of nearly every screen take their ring from the shared one, so what proves the scan reads is that it read THAT file and what is left.
   assert.ok(REMOVES_OUTLINE.test(code("components/ui/field.tsx")), "the shared box is not among what was read");
-  assert.ok(scanned > 30, `only ${scanned} files mention outline-none — the scan is broken`);
+  assert.ok(scanned > 30, `only ${scanned} files take their outline away — the scan is broken`);
   assert.deepEqual(unexplained, [],
     "these remove the browser's focus outline and draw nothing in its place, so a keyboard user cannot see " +
     "where focus is (WCAG 2.4.7). Add `focus:ring-2 focus:ring-brand` (or `focus-visible:` on a select or " +

@@ -1290,7 +1290,7 @@ export function InvoiceEditor({
       </p>
       {!isLocked && attempted && !validation.ok && (
         <div className="flex items-start gap-1.5 text-3xs text-state-problem bg-state-problem-surface rounded px-2 py-1.5">
-          <AlertCircle size={12} className="mt-px flex-shrink-0" />
+          <AlertCircle size={12} className="mt-px shrink-0" />
           <span>{validation.errors.customer ?? validation.errors.invoiceNo ?? validation.errors.invoiceDate ?? validation.errors.lines ?? validation.errors.exchangeRate ?? validation.errors.supplyState ?? validation.errors.supplyType}</span>
         </div>
       )}
@@ -1829,7 +1829,7 @@ export function InvoiceEditor({
                             <button type="button" onClick={() => setInclusiveFor(line._k)} tabIndex={-1}
                               aria-label={`Line ${idx + 1}: work out the rate from a price including GST`}
                               title="Work out the rate from a price including GST" data-inclusive-open=""
-                              className="shrink-0 rounded p-1 max-lg:p-1.5 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                              className="shrink-0 rounded p-1 max-lg:p-1.5 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
                               <Calculator size={13} aria-hidden />
                             </button>
                           )}

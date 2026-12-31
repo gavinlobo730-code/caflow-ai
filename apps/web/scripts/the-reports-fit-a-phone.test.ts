@@ -31,7 +31,7 @@ test("each of the three report pages puts its title above its controls below 768
   for (const rel of [AGEING, TREND, RATIOS]) {
     const text = read(rel);
     assert.match(text, /className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3"/, `${rel}: the header no longer stacks on a phone`);
-    assert.match(text, /className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap"/, `${rel}: the controls no longer wrap on a phone`);
+    assert.match(text, /className="flex items-center gap-2 shrink-0 max-md:flex-wrap"/, `${rel}: the controls no longer wrap on a phone`);
   }
 });
 

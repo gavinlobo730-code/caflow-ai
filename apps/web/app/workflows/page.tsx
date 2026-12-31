@@ -404,7 +404,7 @@ export default function WorkflowsPage() {
                   <div key={template.id} className="bg-white border border-ps-border rounded-xl p-5 hover:shadow-sm transition-shadow">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                        <div className="mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
                           style={{ backgroundColor: template.is_active ? BRAND_SURFACE : MUTED }}>
                           <Zap size={16} style={{ color: template.is_active ? BRAND : HINT }} />
                         </div>
@@ -443,7 +443,7 @@ export default function WorkflowsPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 sm:justify-end sm:flex-shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 sm:justify-end sm:shrink-0">
                         {mayWrite && !template.is_system && !template.archived_at && (
                           <>
                             <Button variant="plain" size="none" spinner={false} onClick={() => setRunning(template)}

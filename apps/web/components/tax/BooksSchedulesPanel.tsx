@@ -334,7 +334,7 @@ export function BooksSchedulesPanel({ sheet, filingId, mayChangeHeads = false, o
         </div>
         <button
           onClick={() => window.print()}
-          className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-hover print:hidden flex-shrink-0"
+          className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-hover print:hidden shrink-0"
         >
           Print
         </button>

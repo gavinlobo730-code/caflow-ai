@@ -19,7 +19,7 @@
  * into a link to nothing. The landmark also takes `tabIndex={-1}`: a fragment
  * jump scrolls to a non-focusable element but does not move focus, and the
  * whole point is that the NEXT Tab lands inside the page. It is given
- * `outline-none` for the reason a dialog container is — it receives focus
+ * `outline-hidden` for the reason a dialog container is — it receives focus
  * programmatically and is not a control, and a ring around the entire page
  * body would say nothing useful.
  *

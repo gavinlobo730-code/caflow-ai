@@ -146,7 +146,7 @@ function isOverdueForUi(inv: SalesInvoice): boolean {
 function LoadingSkeleton() {
   return (
     <LoadingRegion label="Loading sales" className="flex flex-col h-full overflow-hidden" noticeClassName="px-6">
-      <div className="flex-shrink-0 px-4 sm:px-6 pt-5 pb-0">
+      <div className="shrink-0 px-4 sm:px-6 pt-5 pb-0">
         <Skeleton className="h-8 w-96 rounded-lg" />
       </div>
       <div className="flex-1 px-4 sm:px-6 pb-6 pt-4">
@@ -264,7 +264,7 @@ export default function SalesPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Sub-tab bar */}
-      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {TABS.map((t) => (
             <button
@@ -1739,7 +1739,7 @@ function DeleteInvoiceModal({
   return (
     <Modal title="Delete draft invoice?" maxWidthClass="max-w-md" onClose={() => { if (!deleting) onClose(); }}>
         <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-full bg-state-problem-surface text-state-problem flex-shrink-0"><AlertTriangle size={16} /></div>
+          <div className="p-2 rounded-full bg-state-problem-surface text-state-problem shrink-0"><AlertTriangle size={16} /></div>
           <div>
             <p className="text-xs text-ps-label mt-1">
               <span className="font-mono">{invoice.invoice_no}</span> will be removed from your invoice

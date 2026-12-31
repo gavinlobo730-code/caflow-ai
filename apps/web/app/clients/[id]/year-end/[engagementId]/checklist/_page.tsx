@@ -38,10 +38,10 @@ const STATUS_BADGE: Record<ChecklistItemStatus, string> = {
 };
 
 function StatusIcon({ status }: { status: ChecklistItemStatus }) {
-  if (status === "complete") return <CheckCircle2 size={16} className="text-state-ready flex-shrink-0" />;
-  if (status === "in_progress") return <Clock size={16} className="text-state-attention flex-shrink-0" />;
-  if (status === "not_applicable") return <Ban size={16} className="text-ps-hint flex-shrink-0" />;
-  return <Circle size={16} className="text-ps-disabled flex-shrink-0" />;
+  if (status === "complete") return <CheckCircle2 size={16} className="text-state-ready shrink-0" />;
+  if (status === "in_progress") return <Clock size={16} className="text-state-attention shrink-0" />;
+  if (status === "not_applicable") return <Ban size={16} className="text-ps-hint shrink-0" />;
+  return <Circle size={16} className="text-ps-disabled shrink-0" />;
 }
 
 export default function ChecklistPage() {
@@ -310,7 +310,7 @@ export default function ChecklistPage() {
                       <Button variant="plain" size="none"
                         onClick={() => markNA(item)}
                         disabled={!!updatingId}
-                        className="text-3xs text-ps-hint hover:text-ps-label flex-shrink-0 disabled:opacity-50"
+                        className="text-3xs text-ps-hint hover:text-ps-label shrink-0 disabled:opacity-50"
                         title="Mark N/A"
                       >
                         N/A

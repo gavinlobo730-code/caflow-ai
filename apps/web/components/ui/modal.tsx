@@ -116,7 +116,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative w-full ${maxWidthClass} bg-white rounded-xl shadow-xl p-4 space-y-3 ${placement === "top" ? "max-h-[min(calc(100vh-6rem),100%)] overflow-y-auto" : "max-h-[min(90vh,100%)] overflow-y-auto"} outline-none${footer ? " scroll-pb-16" : ""}`}
+        className={`relative w-full ${maxWidthClass} bg-white rounded-xl shadow-xl p-4 space-y-3 ${placement === "top" ? "max-h-[min(calc(100vh-6rem),100%)] overflow-y-auto" : "max-h-[min(90vh,100%)] overflow-y-auto"} outline-hidden${footer ? " scroll-pb-16" : ""}`}
       >
         <div className="flex items-center justify-between gap-3">
           <h3 id={titleId} className="text-sm font-semibold text-ps-ink">{title}</h3>
@@ -124,7 +124,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="text-ps-hint hover:text-ps-label rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="text-ps-hint hover:text-ps-label rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
           >
             <X size={16} />
           </button>

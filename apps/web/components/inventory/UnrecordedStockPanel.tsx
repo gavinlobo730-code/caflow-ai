@@ -200,7 +200,7 @@ export function UnrecordedStockPanel({ clientId }: { clientId: string }) {
           what you said; it can be taken off.
         </p>
         <div role="region" aria-label="Documents marked as settled by hand" tabIndex={0}
-          className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          className="overflow-x-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
           <table className="w-full text-sm">
             <caption className="sr-only">Documents marked as settled by hand</caption>
             <thead>

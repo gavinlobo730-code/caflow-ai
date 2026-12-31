@@ -1,6 +1,29 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* NOT IN CASCADE LAYERS, which is what `@import "tailwindcss"` would give: a rule outside a layer beats every rule inside one, whatever their weight,
+   so the plain rules of this file (the border colour of every element among them) would have beaten every class on every element. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
+@import "./kept-from-tailwind-3.css";
+@import "tailwindcss/utilities.css" source(none);
+@config "../tailwind.config.ts";
+@source not inline("space-y-{0,1,2,2.5,3,4,5,8}");
+/* A hover rule holds on a touch screen too, as it always has here: Tailwind 4 would keep it for a mouse, and a button a list shows when its row is
+   pointed at would never appear on a tablet. */
+@custom-variant hover (&:hover);
+/* Tailwind 4 redrew its own palette. The few of its colours used here keep the value they had. */
+@theme {
+  --color-emerald-400: #34d399;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-900: #0f172a;
+}
 
 /* ─── PracticeSync marketing — base ──────────────────────────────────────────
    Palette (shared with apps/web):

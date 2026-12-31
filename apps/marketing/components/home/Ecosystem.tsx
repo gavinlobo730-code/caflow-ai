@@ -236,7 +236,7 @@ export function Ecosystem() {
                 onMouseEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
                 aria-pressed={on}
-                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark"
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full outline-hidden focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-brand-dark"
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
                 <span

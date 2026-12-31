@@ -53,7 +53,7 @@ function Tile({ href, label, icon: Icon, active, onNavigate }: {
       aria-current={active ? "page" : undefined}
       className={cn(
         "module-card group flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-3 min-w-0",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+        "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand",
         active ? "border-brand ring-1 ring-brand" : "border-ps-border hover:border-brand",
       )}
     >

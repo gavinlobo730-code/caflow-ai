@@ -516,7 +516,7 @@ export function PurchaseCreditNoteEditor({
       </p>
       {!isLocked && attempted && !validation.ok && (
         <div className="flex items-start gap-1.5 text-3xs text-state-problem bg-state-problem-surface rounded px-2 py-1.5">
-          <AlertCircle size={12} className="mt-px flex-shrink-0" />
+          <AlertCircle size={12} className="mt-px shrink-0" />
           <span>{validation.errors.vendor ?? validation.errors.creditNoteDate ?? validation.errors.lines}</span>
         </div>
       )}

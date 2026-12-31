@@ -42,7 +42,7 @@ const DN_STATUS_BADGE: Record<string, string> = {
 function DetailRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <span className="text-xs text-ps-hint flex-shrink-0">{label}</span>
+      <span className="text-xs text-ps-hint shrink-0">{label}</span>
       <span className={`text-xs min-w-0 text-ps-body text-right ${mono ? "font-mono break-all" : "break-words"}`}>{value}</span>
     </div>
   );
@@ -185,7 +185,7 @@ export function SalesDebitNoteViewDrawer({
                 <p className="text-sm font-semibold text-ps-ink truncate">{customerName || "—"}</p>
                 <p className="text-3xs text-ps-hint">{isInterstate ? "Inter-state · IGST" : "Intra-state · CGST+SGST"}</p>
               </div>
-              <div className="text-right flex-shrink-0">
+              <div className="text-right shrink-0">
                 <p className="text-base font-semibold text-ps-ink font-mono">{fmt(dn.total_paise ?? 0)}</p>
                 <p className="text-3xs text-ps-hint">Debit note total</p>
               </div>

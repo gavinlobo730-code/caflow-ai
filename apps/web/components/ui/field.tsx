@@ -13,7 +13,7 @@
  * spelling, counted then:
  *
  *     <input>     w-full border border-ps-border rounded-lg px-3 py-2 text-sm
- *                 focus:outline-none focus:ring-2 focus:ring-brand     (29)
+ *                 focus:outline-hidden focus:ring-2 focus:ring-brand     (29)
  *     <select>    the same string                                          (17)
  *     <label>     block text-xs font-medium text-ps-label mb-1            (180)
  *
@@ -58,7 +58,7 @@ import { cn } from "@/lib/utils";
 const CONTROL =
   "w-full rounded-lg border border-ps-border bg-white " +
   "text-ps-ink placeholder:text-ps-hint " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:border-brand " +
+  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand focus-visible:border-brand " +
   "disabled:cursor-not-allowed disabled:bg-ps-muted disabled:text-ps-label " +
   "transition-[border-color,box-shadow] duration-150";
 

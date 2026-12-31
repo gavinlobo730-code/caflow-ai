@@ -193,8 +193,8 @@ test("the gap detector reads a class list, not a spelling", () => {
   assert.deepEqual(printGaps("flex h-screen flex-col overflow-hidden bg-ps-bg"),
     ["print:h-auto", "print:block", "print:overflow-visible"], "the shell as it was");
   assert.deepEqual(printGaps("flex flex-col h-screen overflow-hidden bg-ps-bg print:block print:h-auto print:overflow-visible"), []);
-  assert.deepEqual(printGaps("min-h-0 flex-1 overflow-y-auto outline-none"), ["print:overflow-visible"], "<main> as it was");
-  assert.deepEqual(printGaps("min-h-0 flex-1 overflow-y-auto outline-none print:overflow-visible"), []);
+  assert.deepEqual(printGaps("min-h-0 flex-1 overflow-y-auto outline-hidden"), ["print:overflow-visible"], "<main> as it was");
+  assert.deepEqual(printGaps("min-h-0 flex-1 overflow-y-auto outline-hidden print:overflow-visible"), []);
   assert.deepEqual(printGaps("rounded-xl border"), [], "a class list that clips nothing owes nothing");
   assert.deepEqual(printGaps("flex-1 overflow-x-auto"), [], "horizontal scroll of a table is not a clip of the page");
 });

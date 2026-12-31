@@ -253,7 +253,7 @@ function GroupCard({ id, title, desc, icon: Icon, reports, clientId, favourites,
   return (
     <section aria-labelledby={`reports-${id}`} className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-4 border-b border-ps-border flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg border border-brand-light bg-brand-surface flex items-center justify-center flex-shrink-0">
+        <div className="w-8 h-8 rounded-lg border border-brand-light bg-brand-surface flex items-center justify-center shrink-0">
           <Icon size={15} className="text-brand" aria-hidden />
         </div>
         <div className="min-w-0">
@@ -279,7 +279,7 @@ function GroupCard({ id, title, desc, icon: Icon, reports, clientId, favourites,
                   </div>
                   <p className="text-xs text-ps-label mt-0.5">{r.desc}</p>
                 </div>
-                <ArrowRight size={14} className="text-ps-disabled group-hover:text-ps-label flex-shrink-0" aria-hidden />
+                <ArrowRight size={14} className="text-ps-disabled group-hover:text-ps-label shrink-0" aria-hidden />
               </Link>
               <button
                 type="button"
@@ -287,7 +287,7 @@ function GroupCard({ id, title, desc, icon: Icon, reports, clientId, favourites,
                 aria-pressed={on}
                 aria-label={on ? `Remove ${r.title} from favourites` : `Star ${r.title}`}
                 title={on ? "Remove from favourites" : "Keep at the top"}
-                className="flex w-11 flex-shrink-0 items-center justify-center hover:bg-ps-bg">
+                className="flex w-11 shrink-0 items-center justify-center hover:bg-ps-bg">
                 <Star size={15} className={on ? "text-brand" : "text-ps-hint"} fill={on ? "currentColor" : "none"} aria-hidden />
               </button>
             </li>

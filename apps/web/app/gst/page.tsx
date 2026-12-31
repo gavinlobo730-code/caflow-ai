@@ -943,7 +943,7 @@ export default function GSTPage() {
             >
               <span className="font-semibold">{d.label}</span>
               <span className="font-mono">{d.date}</span>
-              <span className="text-opacity-75 hidden sm:inline">· {d.note}</span>
+              <span className="hidden sm:inline">· {d.note}</span>
             </div>
           ))}
         </div>

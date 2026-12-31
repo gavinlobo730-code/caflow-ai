@@ -1202,7 +1202,7 @@ export function PurchaseBillEditor({
       </p>
       {!isLocked && attempted && !validation.ok && (
         <div className="flex items-start gap-1.5 text-3xs text-state-problem bg-state-problem-surface rounded px-2 py-1.5">
-          <AlertCircle size={12} className="mt-px flex-shrink-0" />
+          <AlertCircle size={12} className="mt-px shrink-0" />
           <span>{validation.errors.vendor ?? validation.errors.billDate ?? validation.errors.unread ?? validation.errors.lines ?? validation.errors.exchangeRate}</span>
         </div>
       )}
@@ -1307,7 +1307,7 @@ export function PurchaseBillEditor({
                   <div className="space-y-1">
                     {(aiTotals.failures ?? []).map((reason, i) => (
                       <p key={i} className="flex items-start gap-1 text-3xs text-state-problem bg-state-problem-surface rounded px-1.5 py-1">
-                        <AlertTriangle size={11} className="mt-px flex-shrink-0" />
+                        <AlertTriangle size={11} className="mt-px shrink-0" />
                         <span>{reason}</span>
                       </p>
                     ))}
@@ -1315,7 +1315,7 @@ export function PurchaseBillEditor({
                 )}
                 {aiTotals?.checked && !aiTotals.agrees && (aiTotals.failures?.length ?? 0) === 0 && (
                   <p className="flex items-start gap-1 text-3xs text-state-problem bg-state-problem-surface rounded px-1.5 py-1">
-                    <AlertTriangle size={11} className="mt-px flex-shrink-0" />
+                    <AlertTriangle size={11} className="mt-px shrink-0" />
                     <span>
                       These do not add up — off by {fmt(Math.abs(aiTotals.difference_paise))}.{" "}
                       {aiTotals.note}
@@ -1328,7 +1328,7 @@ export function PurchaseBillEditor({
                     of supply only the invoice can show. Both WARN. */}
                 {(aiSupplier?.failures ?? []).map((f) => (
                   <p key={f.check} className="flex items-start gap-1 text-3xs text-state-problem bg-state-problem-surface rounded px-1.5 py-1">
-                    <AlertTriangle size={11} className="mt-px flex-shrink-0" />
+                    <AlertTriangle size={11} className="mt-px shrink-0" />
                     <span>{f.reason}</span>
                   </p>
                 ))}
@@ -1344,7 +1344,7 @@ export function PurchaseBillEditor({
                   && Number(aiExtracted.total_paise ?? 0) > 0
                   && Math.abs(totals.grand_total_paise - Number(aiExtracted.total_paise ?? 0)) > 100 && (
                   <p className="flex items-start gap-1 text-3xs text-state-attention bg-state-attention-surface rounded px-1.5 py-1">
-                    <AlertTriangle size={11} className="mt-px flex-shrink-0" />
+                    <AlertTriangle size={11} className="mt-px shrink-0" />
                     <span>
                       The lines below come to {fmtAmt(totals.grand_total_paise)} against the{" "}
                       {fmt(Number(aiExtracted.total_paise ?? 0))} read from the document.
@@ -1519,7 +1519,7 @@ export function PurchaseBillEditor({
 
         {blockedCreditHits.length > 0 && (
           <div className="flex items-start gap-2 bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2.5 text-xs text-state-attention">
-            <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
+            <AlertTriangle size={14} className="mt-0.5 shrink-0" />
             <div className="space-y-1">
               <p className="font-medium">Possible blocked ITC — review before saving (CGST Act §17(5))</p>
               {blockedCreditHits.map((h, i) => (
@@ -1767,7 +1767,7 @@ export function PurchaseBillEditor({
                             <button type="button" onClick={() => setInclusiveFor(line._k)} tabIndex={-1}
                               aria-label={`Line ${idx + 1}: work out the rate from a price including GST`}
                               title="Work out the rate from a price including GST" data-inclusive-open=""
-                              className="shrink-0 rounded p-1 max-lg:p-1.5 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                              className="shrink-0 rounded p-1 max-lg:p-1.5 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
                               <Calculator size={13} aria-hidden />
                             </button>
                           )}

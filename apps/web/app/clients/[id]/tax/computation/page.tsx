@@ -947,7 +947,7 @@ export default function TaxComputationPage() {
 
       {/* CA Review Banner */}
       <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-state-attention flex-shrink-0" />
+        <AlertTriangle size={13} className="text-state-attention shrink-0" />
         <p className="text-xs text-state-attention font-medium">CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT</p>
       </div>
 

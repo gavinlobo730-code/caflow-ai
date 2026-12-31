@@ -80,7 +80,7 @@ export function SavedFilters<T>({ storageKey, now, defs, labels, onUse, buttonCl
           {list.length === 0 && <p className="px-2 py-1 text-xs text-ps-label">Filter the list, then save the filters under a name.</p>}
           <form className="mt-1 flex items-center gap-1.5 border-t border-ps-border px-1 pt-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
             <input value={name} onChange={(e) => { setName(e.target.value); setSaid(null); }} maxLength={NAME_MAX} aria-label="Name for these filters" placeholder="Name for these filters"
-              className="min-w-0 flex-1 rounded-lg border border-ps-border px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
+              className="min-w-0 flex-1 rounded-lg border border-ps-border px-2 py-1 text-xs focus:outline-hidden focus:ring-1 focus:ring-brand" />
             <button type="submit" className={buttonClass}>Save</button>
           </form>
           <p role="status" className="px-1 pt-1 text-3xs text-ps-label">{said ?? "Kept in this browser. A name already used is replaced."}</p>

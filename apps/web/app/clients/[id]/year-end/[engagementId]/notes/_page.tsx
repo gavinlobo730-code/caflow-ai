@@ -219,9 +219,9 @@ export default function NotesPage() {
                 onClick={() => setExpandedId(isExpanded ? null : note.id)}
               >
                 {isExpanded ? (
-                  <ChevronDown size={14} className="text-ps-hint flex-shrink-0" />
+                  <ChevronDown size={14} className="text-ps-hint shrink-0" />
                 ) : (
-                  <ChevronRight size={14} className="text-ps-hint flex-shrink-0" />
+                  <ChevronRight size={14} className="text-ps-hint shrink-0" />
                 )}
                 <span className="text-xs font-semibold text-ps-body min-w-[56px]">
                   Note {noteNumber(note)}
@@ -231,7 +231,7 @@ export default function NotesPage() {
                 </span>
                 <p className="text-xs text-ps-label flex-1 truncate">{note.title}</p>
                 {note.is_locked && (
-                  <span title="Locked"><Lock size={12} className="text-ps-hint flex-shrink-0" /></span>
+                  <span title="Locked"><Lock size={12} className="text-ps-hint shrink-0" /></span>
                 )}
               </div>
 

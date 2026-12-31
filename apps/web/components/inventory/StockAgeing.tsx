@@ -92,7 +92,7 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
       <button onClick={() => setOpen((v) => !v)}
         className="w-full px-5 py-3 flex items-center justify-between gap-3 bg-ps-bg border-b border-ps-border text-left hover:bg-ps-hover transition-colors">
         <span className="flex items-center gap-2 min-w-0">
-          <Hourglass size={14} className="text-ps-label flex-shrink-0" />
+          <Hourglass size={14} className="text-ps-label shrink-0" />
           <span className="min-w-0">
             <span className="block font-semibold text-ps-ink text-sm">Stock ageing</span>
             <span className="block text-xs text-ps-label">
@@ -100,7 +100,7 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
             </span>
           </span>
         </span>
-        <span className="flex items-center gap-3 flex-shrink-0">
+        <span className="flex items-center gap-3 shrink-0">
           {data && oldValue > 0 && (
             /* THE HEADLINE IS THE OBSOLESCENCE FIGURE, because it is the one
                a CA opens this for. It is a sum of two bands the server sent,
@@ -207,7 +207,7 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
               <div className="mt-4 pt-3 border-t border-ps-border space-y-1.5">
                 {data.notes.map((n, i) => (
                   <p key={i} className="text-xs text-ps-label flex gap-2">
-                    <Info size={12} className="mt-0.5 flex-shrink-0 text-ps-hint" />
+                    <Info size={12} className="mt-0.5 shrink-0 text-ps-hint" />
                     <span>{n}</span>
                   </p>
                 ))}

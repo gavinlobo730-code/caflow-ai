@@ -65,7 +65,7 @@ const GENERIC_FAILURE =
 type Status = "idle" | "sending" | "sent" | "failed";
 
 const field =
-  "w-full rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-3 text-[15px] text-white placeholder:text-white/35 outline-none transition-colors focus:border-brand-light/60 focus:bg-white/[0.07]";
+  "w-full rounded-lg border border-white/15 bg-white/[0.04] px-3.5 py-3 text-[15px] text-white placeholder:text-white/35 outline-hidden transition-colors focus:border-brand-light/60 focus:bg-white/[0.07]";
 const label = "block text-[12px] font-semibold uppercase tracking-[0.14em] text-white/50";
 
 export function DemoForm({ contactEmail }: { contactEmail: string }) {

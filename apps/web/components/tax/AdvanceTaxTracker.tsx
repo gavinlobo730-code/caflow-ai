@@ -837,7 +837,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                     CA read a floor as the answer. */}
                 {!lateResult.itr_due_date.decided && (
                   <p className="text-2xs text-state-attention flex items-start gap-1">
-                    <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" />
+                    <AlertTriangle size={11} className="mt-0.5 shrink-0" />
                     {say("The due date is not settled on what is recorded for this client, so the earlier of the two was used and the §234A interest above is a floor.")}
                     {(lateResult.itr_due_date.statutory_gaps ?? []).length > 0
                       && ` ${lateResult.itr_due_date.statutory_gaps.join(" ")}`}

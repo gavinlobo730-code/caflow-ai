@@ -180,7 +180,7 @@ export function VerifyBooks({ clientId }: { clientId: string }) {
         <Button variant="plain" size="none"
           onClick={runVerification}
           disabled={verifying || !clientId || clientId === "_placeholder"}
-          className="flex-shrink-0 text-xs font-medium px-4 py-2 bg-brand-dark text-white rounded-lg hover:bg-brand disabled:opacity-50 disabled:cursor-not-allowed"
+          className="shrink-0 text-xs font-medium px-4 py-2 bg-brand-dark text-white rounded-lg hover:bg-brand disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {verifying ? "Verifying…" : "Verify Books"}
         </Button>
@@ -227,12 +227,12 @@ export function VerifyBooks({ clientId }: { clientId: string }) {
 
       {runs.length > 0 && (
         <div className="bg-white rounded-xl border border-ps-border p-3 flex items-center gap-2 overflow-x-auto shadow-sm">
-          <span className="text-3xs text-ps-hint flex-shrink-0 pl-1">Past runs:</span>
+          <span className="text-3xs text-ps-hint shrink-0 pl-1">Past runs:</span>
           {runs.map((r) => (
             <button
               key={r.id}
               onClick={() => setActiveRun(r)}
-              className={`flex-shrink-0 text-xs px-2.5 py-1 rounded-md whitespace-nowrap ${
+              className={`shrink-0 text-xs px-2.5 py-1 rounded-md whitespace-nowrap ${
                 activeRun?.id === r.id ? "bg-brand-dark text-white" : "bg-ps-muted text-ps-label hover:bg-ps-border"
               }`}
             >
@@ -290,7 +290,7 @@ export function VerifyBooks({ clientId }: { clientId: string }) {
                 <Button variant="plain" size="none"
                   onClick={() => resolveFinding(f.id)}
                   disabled={resolvingId === f.id}
-                  className="flex-shrink-0 text-xs px-3 py-1.5 bg-ps-muted text-ps-body rounded-md hover:bg-ps-border disabled:opacity-50"
+                  className="shrink-0 text-xs px-3 py-1.5 bg-ps-muted text-ps-body rounded-md hover:bg-ps-border disabled:opacity-50"
                 >
                   {resolvingId === f.id ? "Saving…" : "Mark Reviewed"}
                 </Button>

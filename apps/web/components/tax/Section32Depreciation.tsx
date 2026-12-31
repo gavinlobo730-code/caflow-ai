@@ -298,7 +298,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                 </p>
               </div>
               {mayCompute && (
-              <div className="flex gap-2 flex-shrink-0">
+              <div className="flex gap-2 shrink-0">
                 <Button size="sm" variant="outline" disabled={busy}
                         onClick={() => recordBusiness(true)}>
                   This client is

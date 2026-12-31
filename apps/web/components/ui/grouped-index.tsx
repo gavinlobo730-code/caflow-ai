@@ -96,7 +96,7 @@ export function GroupedIndex({ title, allLabel, chooseLabel, groups, activeId, s
             value={search.value}
             onChange={(e) => search.onChange(e.target.value)}
             placeholder={search.placeholder}
-            className="w-full rounded-lg border border-ps-border-strong bg-white py-2 pl-9 pr-3 text-sm text-ps-ink placeholder:text-ps-hint focus:border-brand focus:outline-none"
+            className="w-full rounded-lg border border-ps-border-strong bg-white py-2 pl-9 pr-3 text-sm text-ps-ink placeholder:text-ps-hint focus:border-brand focus:outline-hidden"
           />
         </label>
       )}

@@ -69,7 +69,7 @@ export function ClientShell({
             area, and makes the window itself as tall as the content: on a long page the window then scrolled past
             the end, the top bar went out of view and a screen of blank space showed below. Positioned here, every
             such descendant is laid out and clipped inside the area that scrolls. */}
-        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative flex-1 min-h-0 min-w-0 overflow-y-auto outline-none print:overflow-visible"><PrintHeader />{children}</main>
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative flex-1 min-h-0 min-w-0 overflow-y-auto outline-hidden print:overflow-visible"><PrintHeader />{children}</main>
       </div>
       <MenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)}>
         <ClientMenu practicePath={practicePath} onNavigate={() => setMenuOpen(false)} />

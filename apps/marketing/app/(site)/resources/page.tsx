@@ -196,7 +196,7 @@ export default function ResourcesPage() {
           {/* The table is wider than a phone, so the box that scrolls it takes focus (axe's `scrollable-region-focusable`, found by the marketing
               quality pass, POST-A-507) and is named, as the product showcase's is. */}
           <div
-            className="mt-12 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-light"
+            className="mt-12 overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-light"
             tabIndex={0}
             role="region"
             aria-label="Key statutory due dates"

@@ -391,8 +391,19 @@ const config: Config = {
 
          `text-[9px]` (29 sites) gets no name on purpose: it is below the size
          at which the remaining steps are distinguishable, and naming it would
-         bless it. */
+         bless it.
+
+         The steps from `xs` up are Tailwind 3's own, written out because Tailwind 4 gives them a line height as a RATIO: a 10px line inside a
+         `text-xs` table inherits 16px of leading here, and would inherit 13px there, which moved 69 screens when it was measured. */
       fontSize: {
+        xs: ["0.75rem", { lineHeight: "1rem" }],
+        sm: ["0.875rem", { lineHeight: "1.25rem" }],
+        base: ["1rem", { lineHeight: "1.5rem" }],
+        lg: ["1.125rem", { lineHeight: "1.75rem" }],
+        xl: ["1.25rem", { lineHeight: "1.75rem" }],
+        "2xl": ["1.5rem", { lineHeight: "2rem" }],
+        "3xl": ["1.875rem", { lineHeight: "2.25rem" }],
+        "4xl": ["2.25rem", { lineHeight: "2.5rem" }],
         "3xs": "10px",
         "2xs": "11px",
       },
@@ -454,7 +465,17 @@ const config: Config = {
       backgroundImage: {
         "front-door": "linear-gradient(to bottom right, #2563EB, #312E81, #60A5FA)",
       },
+      /* Tailwind 4 moved these names one step (its `shadow-sm` is what `shadow` was) and thinned its bare `ring`. They keep the size every screen was
+         drawn with. */
+      boxShadow: {
+        sm: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        DEFAULT: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+      },
+      blur: { sm: "4px", DEFAULT: "8px" },
+      ringWidth: { DEFAULT: "3px" },
+      ringColor: { DEFAULT: "rgb(59 130 246 / 0.5)" },
       borderRadius: {
+        DEFAULT: "0.25rem",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

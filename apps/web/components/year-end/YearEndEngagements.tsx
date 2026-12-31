@@ -266,7 +266,7 @@ export default function YearEndPage() {
             <Link href={`/clients/${clientId}/year-end/${eng.id}`}
               key={eng.id}
               className="w-full bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg text-left">
-              <Calendar size={16} className="text-brand flex-shrink-0" />
+              <Calendar size={16} className="text-brand shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink">
                   {eng.engagement_name ?? `FY ${eng.financial_year}`}
@@ -278,7 +278,7 @@ export default function YearEndPage() {
               <span className={`text-3xs font-medium px-2 py-0.5 rounded-full capitalize ${STATUS_BADGE[eng.status] ?? "bg-ps-muted text-ps-label"}`}>
                 {eng.status.replace("_", " ")}
               </span>
-              <ChevronRight size={14} className="text-ps-disabled flex-shrink-0" />
+              <ChevronRight size={14} className="text-ps-disabled shrink-0" />
             </Link>
           ))}
         </div>

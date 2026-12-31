@@ -57,10 +57,10 @@ test("the checklist's '+ Add note' and 'N/A' are not coloured like disabled cont
   const src = read(`${DIR}/[engagementId]/checklist/_page.tsx`);
   assert.ok(!src.includes('className="text-3xs text-ps-disabled hover:text-ps-hint mt-1"'),
     "'+ Add note' still uses the disabled-control colour");
-  assert.ok(!src.includes('className="text-3xs text-ps-disabled hover:text-ps-hint flex-shrink-0 disabled:opacity-50"'),
+  assert.ok(!src.includes('className="text-3xs text-ps-disabled hover:text-ps-hint shrink-0 disabled:opacity-50"'),
     "the 'Mark N/A' button still uses the disabled-control colour");
   assert.ok(src.includes('className="text-3xs text-ps-hint hover:text-ps-label mt-1"'),
     "'+ Add note' should read as a hint, darkening to label on hover");
-  assert.ok(src.includes('className="text-3xs text-ps-hint hover:text-ps-label flex-shrink-0 disabled:opacity-50"'),
+  assert.ok(src.includes('className="text-3xs text-ps-hint hover:text-ps-label shrink-0 disabled:opacity-50"'),
     "the 'Mark N/A' button should read as a hint, darkening to label on hover");
 });

@@ -238,7 +238,7 @@ function LoadingSpinner({ allClients, inClient }: { allClients: boolean; inClien
       <div className="h-10 bg-ps-muted rounded w-64 animate-pulse" />
       {allClients && (
         <div className="flex items-start gap-2 px-4 py-2.5 rounded-lg text-xs bg-ps-bg border border-ps-border text-ps-label">
-          <AlertTriangle size={13} className="text-ps-hint flex-shrink-0 mt-0.5" />
+          <AlertTriangle size={13} className="text-ps-hint shrink-0 mt-0.5" />
           <span>
             Consolidating financial statements across every client you can see
             — for a large practice this can take noticeably longer than a
@@ -488,7 +488,7 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
                   column a reader would take for nil. */}
               {!showPrior && data?.comparatives?.reason && (
                 <div className="mx-4 mt-3 px-4 py-2.5 rounded-lg text-2xs bg-ps-bg border border-ps-border text-ps-label flex items-start gap-2">
-                  <AlertTriangle size={13} className="text-ps-hint flex-shrink-0 mt-0.5" />
+                  <AlertTriangle size={13} className="text-ps-hint shrink-0 mt-0.5" />
                   <span>
                     <span className="font-medium text-ps-body">No comparative column.</span>{" "}
                     {data.comparatives.reason}

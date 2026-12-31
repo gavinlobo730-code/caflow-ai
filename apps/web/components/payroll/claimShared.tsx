@@ -100,7 +100,7 @@ export function ClaimForm({ kinds, busy, action, before, ready = true, onSend, o
         </label>
         <label className={`${LABEL} sm:col-span-2`}>The bill, as a photo or a PDF{kind && !kind.needs_bill ? " (optional)" : ""}
           <input ref={picker} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.heic" onChange={(e) => setBill(e.target.files?.[0] ?? null)}
-            className="border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-brand w-full mt-1 bg-white" />
+            className="border border-ps-border rounded-lg px-2 py-1.5 text-xs outline-hidden focus:border-brand w-full mt-1 bg-white" />
         </label>
       </div>
       {kind && <p className="text-2xs text-ps-label">{kindInWords(kind)}</p>}

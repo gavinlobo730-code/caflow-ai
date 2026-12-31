@@ -446,7 +446,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
             className,
           )}
         >
-          <Search size={13} className="flex-shrink-0 text-ps-hint" />
+          <Search size={13} className="shrink-0 text-ps-hint" />
           <input
             ref={inputRef}
             id={baseId}
@@ -461,9 +461,9 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
             onKeyDown={onKeyDown}
             placeholder={searchPlaceholder}
             autoComplete="off"
-            className="w-full min-w-0 bg-transparent text-xs text-ps-body placeholder:text-ps-hint focus:outline-none"
+            className="w-full min-w-0 bg-transparent text-xs text-ps-body placeholder:text-ps-hint focus:outline-hidden"
           />
-          {busy && <Loader2 size={13} className="flex-shrink-0 animate-spin text-ps-hint" />}
+          {busy && <Loader2 size={13} className="shrink-0 animate-spin text-ps-hint" />}
         </div>
       ) : (
         <button
@@ -482,7 +482,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
             }
           }}
           className={cn(
-            "items-center gap-2 text-left text-ps-body transition-colors focus:outline-none disabled:cursor-not-allowed disabled:text-ps-hint",
+            "items-center gap-2 text-left text-ps-body transition-colors focus:outline-hidden disabled:cursor-not-allowed disabled:text-ps-hint",
             plain
               ? "inline-flex rounded focus:ring-1 focus:ring-brand"
               : cn("flex w-full justify-between rounded-lg border border-ps-border bg-white focus:ring-2 focus:ring-brand disabled:bg-ps-bg", SIZE[size]),
@@ -500,7 +500,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
               : triggerLabel || placeholder}
           </span>
           {!plain && (
-            <span className="flex flex-shrink-0 items-center gap-1">
+            <span className="flex shrink-0 items-center gap-1">
               {clearable && !multiple && selectedArr.length > 0 && !disabled && (
                 <span
                   role="button"
@@ -529,7 +529,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
               box still lives here, inside the panel, exactly as before. */}
           {plain && (
             <div className="flex items-center gap-2 border-b border-ps-border px-2.5 py-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand">
-              <Search size={13} className="flex-shrink-0 text-ps-hint" />
+              <Search size={13} className="shrink-0 text-ps-hint" />
               <input aria-label={ariaLabel ? `Search ${ariaLabel}` : (searchPlaceholder ?? "Search")}
                 ref={inputRef}
                 id={inputId}
@@ -543,9 +543,9 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                 onKeyDown={onKeyDown}
                 placeholder={searchPlaceholder}
                 autoComplete="off"
-                className="w-full bg-transparent text-xs text-ps-body placeholder:text-ps-hint focus:outline-none"
+                className="w-full bg-transparent text-xs text-ps-body placeholder:text-ps-hint focus:outline-hidden"
               />
-              {busy && <Loader2 size={13} className="flex-shrink-0 animate-spin text-ps-hint" />}
+              {busy && <Loader2 size={13} className="shrink-0 animate-spin text-ps-hint" />}
             </div>
           )}
 
@@ -575,7 +575,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                   highlighted === createIdx ? "bg-brand-surface" : "hover:bg-ps-bg",
                 )}
               >
-                <Plus size={13} className="flex-shrink-0" />
+                <Plus size={13} className="shrink-0" />
                 <span className="truncate">{emptyCreateLabel ?? (createLabel ?? defaultCreateLabel)(query.trim())}</span>
               </div>
             )}
@@ -613,7 +613,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                     onClick={() => void doCreate()}
                     className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover"
                   >
-                    <Plus size={13} className="flex-shrink-0" />
+                    <Plus size={13} className="shrink-0" />
                     {emptyCreateLabel ?? (createLabel ?? defaultCreateLabel)(query.trim())}
                   </button>
                 )}
@@ -652,7 +652,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                           )}
                         </span>
                       )}
-                      {selected && <Check size={13} className="flex-shrink-0 text-brand" />}
+                      {selected && <Check size={13} className="shrink-0 text-brand" />}
                     </div>
                   );
                 })}
@@ -676,7 +676,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                       highlighted === createIdx ? "bg-brand-surface" : "hover:bg-ps-bg",
                     )}
                   >
-                    <Plus size={13} className="flex-shrink-0" />
+                    <Plus size={13} className="shrink-0" />
                     <span className="truncate">{(createLabel ?? defaultCreateLabel)(query.trim())}</span>
                   </div>
                 )}

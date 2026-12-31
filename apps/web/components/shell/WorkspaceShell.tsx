@@ -45,7 +45,7 @@ export function WorkspaceShell({
         {!isSettings && <SideMenu label="Area menu"><ContextPanel onOpenSearch={onOpenSearch} /></SideMenu>}
         {/* The skip link's target — see SkipToContent. `relative` (PRE-A-024) keeps an absolutely positioned descendant inside
             the area that scrolls; ClientShell has the account. */}
-        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto outline-none print:overflow-visible">
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto outline-hidden print:overflow-visible">
           {children}
         </main>
       </div>

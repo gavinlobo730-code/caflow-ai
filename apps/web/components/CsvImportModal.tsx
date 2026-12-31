@@ -508,7 +508,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                           <span className="text-xs text-ps-body truncate">{name}</span>
                           <button
                             onClick={() => setResolveTarget({ resolver, name })}
-                            className="flex-shrink-0 flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover"
+                            className="shrink-0 flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover"
                           >
                             <Plus className="w-3 h-3" /> Add
                           </button>

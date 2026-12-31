@@ -589,14 +589,14 @@ export default function MigrationPage() {
         </div>
         {canStartImport && (
           <button onClick={() => { setShowCreate(true); setStep("create"); setJobId(null); setParseResult(null); setImportResult(null); setProgress(null); setClientId(""); setError(null); }}
-            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover flex-shrink-0">
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover shrink-0">
             <Plus size={12} /> New Import
           </button>
         )}
       </div>
 
       <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-state-attention flex-shrink-0" />
+        <AlertTriangle size={13} className="text-state-attention shrink-0" />
         <p className="text-xs text-state-attention font-medium">
           Always run dry-run first. Review preview before importing. Rollback available if needed.
         </p>
@@ -912,8 +912,8 @@ export default function MigrationPage() {
             <div key={j.id} role="button" tabIndex={0}
               onClick={() => resumeJob(j)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); resumeJob(j); } }}
-              className="bg-white border border-ps-border rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand">
-              <Database size={16} className="text-brand flex-shrink-0" />
+              className="bg-white border border-ps-border rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-brand/40 focus:outline-hidden focus:ring-2 focus:ring-brand">
+              <Database size={16} className="text-brand shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink">{j.name}</p>
                 <p className="text-3xs text-ps-hint">
@@ -930,7 +930,7 @@ export default function MigrationPage() {
                   </p>
                 )}
               </div>
-              <span className={`text-3xs font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_COLOR[j.status]}`}>
+              <span className={`text-3xs font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLOR[j.status]}`}>
                 {j.status.replace(/_/g, " ")}
               </span>
               {/* `completed`, not `imported`: `imported` is an ITEM status and
@@ -939,7 +939,7 @@ export default function MigrationPage() {
                   not be reached. */}
               {j.status === "completed" && !j.is_dry_run && j.imported_items > 0 && (
                 <button onClick={(e) => { e.stopPropagation(); rollback(j); }} disabled={busyJob === j.id}
-                  className="text-3xs px-2 py-1 rounded-lg border border-ps-border text-state-problem hover:bg-state-problem-surface disabled:opacity-40 flex-shrink-0">
+                  className="text-3xs px-2 py-1 rounded-lg border border-ps-border text-state-problem hover:bg-state-problem-surface disabled:opacity-40 shrink-0">
                   {busyJob === j.id ? "Rolling back…" : "Roll back"}
                 </button>
               )}
@@ -949,7 +949,7 @@ export default function MigrationPage() {
                   an 'importing' one is being written to right now. */}
               {canStartImport && !NOT_DISCARDABLE.has(j.status) && (
                 <button onClick={(e) => { e.stopPropagation(); discard(j); }} disabled={busyJob === j.id}
-                  className="text-3xs px-2 py-1 rounded-lg border border-ps-border text-ps-label hover:bg-ps-bg disabled:opacity-40 flex-shrink-0">
+                  className="text-3xs px-2 py-1 rounded-lg border border-ps-border text-ps-label hover:bg-ps-bg disabled:opacity-40 shrink-0">
                   {busyJob === j.id ? "Discarding…" : "Discard"}
                 </button>
               )}

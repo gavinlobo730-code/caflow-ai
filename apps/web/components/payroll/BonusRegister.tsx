@@ -222,7 +222,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
               </div>
               {mayRecord && (
               <button onClick={() => setEditing((v) => !v)}
-                      className="flex-shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
+                      className="shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
                 {editing ? "Cancel" : "Record"}
               </button>
               )}
@@ -404,7 +404,7 @@ function DisqualificationForm({ clientId, year, data, onChanged }: {
           ))}
         </div>
         <button onClick={() => { setOpen((v) => !v); setError(null); }}
-                className="flex-shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
+                className="shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
           {open ? "Cancel" : "Add a dismissal"}
         </button>
       </div>

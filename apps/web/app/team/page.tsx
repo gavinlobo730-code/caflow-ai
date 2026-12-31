@@ -1153,7 +1153,7 @@ export default function TeamPage() {
             <div className="px-5 py-8 text-sm text-ps-body" data-team-unread="">
               <p>The list of team members could not be read, so nothing is shown here. That is not the same as there being no team members.</p>
               <button type="button" onClick={() => void loadTeam()}
-                className="mt-3 rounded-lg border border-ps-border px-3 py-1.5 text-sm font-medium text-ps-ink hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                className="mt-3 rounded-lg border border-ps-border px-3 py-1.5 text-sm font-medium text-ps-ink hover:border-brand focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand">
                 Try again
               </button>
             </div>

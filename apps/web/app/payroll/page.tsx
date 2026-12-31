@@ -746,7 +746,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
                     {formatDate(toLocalISO(d.dueDate))}
                   </p>
                 </div>
-                <div className="ml-4 flex-shrink-0">
+                <div className="ml-4 shrink-0">
                   <StatusBadge status={d.status} />
                 </div>
               </div>
@@ -793,7 +793,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
             <div className="space-y-3">
               {/* CA Review notice */}
               <div className="flex items-start gap-2 p-3 bg-state-attention-surface border border-state-attention-border rounded-lg">
-                <AlertCircle size={15} className="text-state-attention mt-0.5 flex-shrink-0" />
+                <AlertCircle size={15} className="text-state-attention mt-0.5 shrink-0" />
                 <p className="text-xs text-state-attention">
                   <strong>CA Review Required.</strong> These files are generated for review only.
                   Do not upload to any government portal without explicit CA verification and approval.

@@ -699,7 +699,7 @@ export default function ITRFilingPage() {
 
       {/* CA Review Banner */}
       <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-state-problem flex-shrink-0" />
+        <AlertTriangle size={13} className="text-state-problem shrink-0" />
         <p className="text-xs font-medium text-state-problem">
           CA REVIEW REQUIRED — Partner review mandatory before Ready for Filing. DO NOT AUTO-SUBMIT.
         </p>
@@ -708,7 +708,7 @@ export default function ITRFilingPage() {
       {/* Workflow Status Legend */}
       <div className="flex items-center gap-1 overflow-x-auto pb-1">
         {STATUS_ORDER.map((s, i) => (
-          <div key={s} className="flex items-center gap-1 flex-shrink-0">
+          <div key={s} className="flex items-center gap-1 shrink-0">
             <span className={`text-3xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLOR[s]}`}>
               {STATUS_LABEL[s]}
             </span>
@@ -872,7 +872,7 @@ export default function ITRFilingPage() {
                 selectedFiling?.id === f.id ? "border-brand-light bg-brand-surface/30" : "border-ps-border"
               }`}
             >
-              <FileText size={16} className="text-brand flex-shrink-0" />
+              <FileText size={16} className="text-brand shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink flex items-center gap-1.5">
                   {f.itr_form} — FY {f.financial_year}
@@ -892,7 +892,7 @@ export default function ITRFilingPage() {
                     && ` · supersedes ${f.original_acknowledgement_number}`}
                 </p>
               </div>
-              <span className={`text-3xs font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${STATUS_COLOR[f.status]}`}>
+              <span className={`text-3xs font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLOR[f.status]}`}>
                 {STATUS_LABEL[f.status]}
               </span>
             </button>
@@ -1174,7 +1174,7 @@ function KeyingSheetPanel({ sheet, filing }: { sheet: KeyingSheet; filing: Filin
         </div>
         <button
           onClick={() => window.print()}
-          className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-hover print:hidden flex-shrink-0"
+          className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-hover print:hidden shrink-0"
         >
           Print
         </button>

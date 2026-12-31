@@ -32,7 +32,7 @@ export function StuckLoadingNotice({ after = STUCK_AFTER_MS }: { after?: number 
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="inline-flex items-center rounded-lg border border-brand-light bg-white px-3 py-1.5 text-xs font-medium text-brand transition-colors hover:bg-ps-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="inline-flex items-center rounded-lg border border-brand-light bg-white px-3 py-1.5 text-xs font-medium text-brand transition-colors hover:bg-ps-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand"
           >
             Reload
           </button>

@@ -69,7 +69,7 @@ export function RequestUpload({
         onClick={() => { if (!sending) inputRef.current?.click(); }}
         disabled={sending}
         aria-controls={inputId}
-        className="inline-flex items-center gap-1 rounded-md border border-ps-border px-2 py-1 text-2xs font-medium text-ps-ink hover:bg-ps-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex items-center gap-1 rounded-md border border-ps-border px-2 py-1 text-2xs font-medium text-ps-ink hover:bg-ps-bg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Upload size={12} aria-hidden />
         {sending ? (progress && percentSent(progress) !== null ? `Sending… ${percentSent(progress)}%` : "Sending…") : "Send a file"}

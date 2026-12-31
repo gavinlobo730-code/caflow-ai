@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import subprocess
 
 import pytest
@@ -137,15 +138,16 @@ def test_the_product_may_hold_tokens_the_marketing_site_does_not():
 
 
 def test_the_dead_shadow_tokens_did_not_come_back():
-    """`card`, `card-hover` and `modal` were declared and never used. T3-a
-    deleted the same three from apps/web; they are not re-declared here without
-    a call site."""
+    """`card`, `card-hover` and `modal` were declared and never used. T3-a deleted the same three from apps/web; they are not re-declared here without a call
+    site. `sm` and the bare name are declared since Tailwind 4 (POST-A-213), at the size they had, and both are worn."""
     src = MKT_CONFIG.read_text(encoding="utf-8")
     code = "\n".join(line.split("//", 1)[0] for line in src.splitlines())
-    assert "boxShadow: {" not in code, (
-        "apps/marketing declares boxShadow tokens again. If they are used, say "
-        "where; if they are not, they are the palette T3-a deleted."
-    )
+    declared = set(re.findall(r"(?:^|[{,\n])\s*[\"']?([\w-]+)[\"']?\s*:\s*\"", code[code.index("boxShadow: {"):].split("}", 1)[0]))
+    assert declared == {"sm", "DEFAULT"}, declared
+    pages = "\n".join(f.read_text(encoding="utf-8") for d in ("app", "components") for f in (MKT_CONFIG.parent / d).rglob("*.tsx"))
+    for name in declared:
+        worn = "shadow" if name == "DEFAULT" else f"shadow-{name}"
+        assert re.search(rf"[\"'\s:]{worn}[\"'\s]", pages), f"apps/marketing declares {worn} and no page wears it: take it out"
 
 
 @pytest.mark.parametrize("token", ["brand-hover", "brand\\.hover"])
