@@ -61,7 +61,6 @@ engagement_templates	firm
 engagements	client
 entity_client_links	a Partner
 entity_roles	client
-escalation_rules	firm
 eway_bill_records	client
 filings	client
 firm_branding	firm, not a Reviewer
@@ -154,7 +153,6 @@ stock_count_sessions	client, not a Reviewer
 tally_migration_items	client, not a Reviewer
 tally_migration_jobs	client, not a Reviewer
 task_dependencies	its own person
-task_escalations	client, not a Reviewer
 task_recurring_configs	client
 task_tags	its own person
 task_templates	firm

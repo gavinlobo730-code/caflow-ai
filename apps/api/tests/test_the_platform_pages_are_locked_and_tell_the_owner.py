@@ -88,8 +88,7 @@ def _standing_for(db, uid):
 # ── lock 3, the facts ─────────────────────────────────────────────────────────────────────────────────────────────────
 def test_an_account_with_a_row_in_any_principal_table_belongs_to_a_firm():
     for table in pa.PRINCIPAL_TABLES:
-        column = "portal_user_id" if table == "clients" else "auth_user_id"
-        db = _DB({"platform_admins": [{"auth_user_id": "old"}], table: [{column: "old"}]})
+        db = _DB({"platform_admins": [{"auth_user_id": "old"}], table: [{"auth_user_id": "old"}]})
         assert _standing_for(db, "old").belongs_to == (table,), table
 
 
@@ -330,11 +329,6 @@ def test_once_on_the_rule_stays_on_when_the_dedicated_account_later_gains_a_firm
     assert _standing_for(db, "old") == pa.Standing(belongs_to=("users",), firmless_admin_on_list=True)
     assert _standing_for(db, "new").belongs_to == ("users",)
     assert len(db.rows["platform_audit"]) == 1                # recorded once
-
-
-def test_the_old_one_contact_portal_link_counts_as_belonging_to_a_firm():
-    db = _DB({"platform_admins": [{"auth_user_id": "old"}], "clients": [{"portal_user_id": "old", "id": "c1"}]})
-    assert _standing_for(db, "old").belongs_to == ("clients",)
 
 
 def test_every_notice_runs_on_its_own_thread_and_not_on_the_response():

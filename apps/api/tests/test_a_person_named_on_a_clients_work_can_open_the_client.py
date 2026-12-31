@@ -269,27 +269,6 @@ def test_the_nightly_reminder_goes_to_the_people_who_can_open_the_client_and_nam
     assert cos._notify_internal(FIRM, {**rec, "id": "rec-3", "client_id": A}, "due_3", None) == {"exec-a", "partner-1"}
 
 
-# ── the escalation engine ────────────────────────────────────────────────────────────────────────────────────────────────────
-def test_the_escalation_engine_picks_and_tells_only_people_who_can_open_the_tasks_client(staff, monkeypatch):
-    from services import escalation_service as es
-    import repositories.user_repository as ur
-    people = staff.rows("users")
-    monkeypatch.setattr(ur.user_repo, "find_all", lambda firm_id=None, role=None: [u for u in people if u["role"] == role])
-    monkeypatch.setattr(es, "user_repo", ur.user_repo)
-    svc = es.EscalationService()
-    assert svc._find_least_busy_user(FIRM, "Executive", client_id=B) is None
-    assert svc._find_least_busy_user(FIRM, "Executive", client_id=A)["id"] == "exec-a"
-    # No Manager is assigned to A, so the Partner is told.
-    assert svc._find_manager_for_task(FIRM, {"client_id": A, "assigned_to": "exec-a"})["id"] == "partner-1"
-    sent = []
-    monkeypatch.setattr(es, "notifications_repo", type("R", (), {"create": staticmethod(lambda row: sent.append(row) or row)}))
-    task = {"id": "t-1", "client_id": B, "title": "File"}
-    assert svc._create_escalation_notification(FIRM, task, "due_soon", "Executive", 2) is None
-    assert svc._create_escalation_notification(FIRM, task, "due_soon", "Partner", 2)["client_id"] == B
-    src = (API / "services" / "escalation_service.py").read_text()
-    assert src.count('"client_id": task.get("client_id")') == 3, "every escalation notice carries the task's client"
-
-
 # ── the unread count ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_the_unread_count_counts_what_the_list_shows(monkeypatch):
     import repositories.notifications_repository as nr

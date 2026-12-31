@@ -382,25 +382,11 @@ def send_compliance_due_soon(to: str, client_name: str, compliance_type: str, du
     return _send(to, subject, html)
 
 
-def send_escalation_alert(to: str, manager_name: str, task_title: str, assignee_name: str, client_name: str) -> bool:
-    subject = f"Escalation: {task_title} is overdue"
-    html = f"""
-    <p>Hi {manager_name},</p>
-    <p>A task assigned to your team member requires attention:</p>
-    <table cellpadding="8">
-      <tr><td><strong>Task</strong></td><td>{task_title}</td></tr>
-      <tr><td><strong>Assigned To</strong></td><td>{assignee_name}</td></tr>
-      <tr><td><strong>Client</strong></td><td>{client_name}</td></tr>
-    </table>
-    """
-    return _send(to, subject, html)
-
-
 # ── The practice's own notices that are not one task or one obligation ───────
 #
 # Everything below ESCAPES what it interpolates: a client's name, a task's title
 # and a portal message's sender are all typed by somebody, and a mail body is
-# HTML. The four older notices above interpolate raw and are left as they were —
+# HTML. The three older notices above interpolate raw and are left as they were —
 # `test_internal_notifications_are_unchanged` pins their exact wire shape.
 
 def _esc(value: object) -> str:

@@ -170,7 +170,7 @@ tally_migration 10
 task_extras 14
 task_recurring 9
 task_templates 6
-tasks 8
+tasks 7
 tax_audits 4
 tax_planning 2
 tds 12

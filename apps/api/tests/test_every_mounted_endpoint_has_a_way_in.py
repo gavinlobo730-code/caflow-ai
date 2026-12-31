@@ -110,7 +110,7 @@ BUDGET: dict[str, int] = {
     # and were deleted with it: nothing ever generated a recommendation.)
     # /api/task-recurring 9 -> 4 on 24-12-2026 (POST-B-334): the list, create, edit, delete and make-due routes have the Recurring Tasks screen. The
     # four assignment-rule routes stay: a role rule picks the first member it finds, so offering one would promise a choice nobody makes.
-    "/api/task-recurring": 4, "/api/tasks": 8, "/api/copilot": 6,
+    "/api/task-recurring": 4, "/api/tasks": 7, "/api/copilot": 6,
     # /api/income-tax 6 -> 5 on 18-09-2026: POST /book-to-tax-bridge got its
     # first caller (FA-06). The engine and the endpoint had been complete for
     # months with two comments in apps/web and nothing calling either.
@@ -378,7 +378,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 177 -> 173 on 23-12-2026 (POST-A-666, POST-A-768, POST-B-165): `/api/payroll` 6 -> 2, the bonus disqualification's two halves, the payroll
 # settings and the ECR retract (now the way a declared month is withdrawn).
 # 159 -> 155 on 26-12-2026 (POST-C-170): `/api/xbrl` 4 -> 0.
-TOTAL_BUDGET = 142
+TOTAL_BUDGET = 141
 
 
 # ---------------------------------------------------------------------------

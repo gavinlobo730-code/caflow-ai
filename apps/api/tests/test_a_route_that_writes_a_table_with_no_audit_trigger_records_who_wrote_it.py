@@ -506,7 +506,6 @@ EXEMPT: dict[tuple[str, str], tuple[str, str]] = {
     ("task_extras", "add_tag"): ("own_log", "The task's own timeline row names who added the tag; the tag row itself carries the trigger."),
     ("task_recurring", "generate_tasks"): ("derived", "The notifications and the task timeline lines are written by the product about the tasks it generated from the saved schedules; the tasks carry the trigger."),
     ("task_templates", "instantiate_template"): ("derived", "The notifications, the task timeline lines and the mail log are written by the product about the tasks it made from the template; the tasks carry the trigger."),
-    ("tasks", "trigger_escalations"): ("derived", "The escalation rows, notifications, task timeline lines and the mail log are written by the product for the tasks that are overdue; nobody states them."),
     ("tasks", "trigger_recurring_generation"): ("derived", "The notifications and the task timeline lines are written by the product about the tasks it generated from the saved schedules; the tasks carry the trigger."),
     ("timeline", "write_timeline_event"): ("own_log", "The event row IS the record: the server sets its actor to the signed-in person and its firm from the caller."),
     # ── the last part (28-11-2026): a function handed to the thread pool is followed, and this is the one route that flagged ──

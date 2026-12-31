@@ -73,7 +73,7 @@ STANDING_UNREADABLE_SENTENCE = (
 
 # The tables whose rows make a sign-in account somebody inside a firm: a member of staff, a client's portal contact,
 # an employee with portal access. A platform account is none of them.
-PRINCIPAL_TABLES = ("users", "client_portal_users", "payroll_employees", "clients")
+PRINCIPAL_TABLES = ("users", "client_portal_users", "payroll_employees")
 #: The `platform_audit` row that says the firm-less rule has turned on. Once written it is never undone by this code, so
 #: the rule cannot switch itself off if the dedicated account later gains a firm row (by running the new-practice wizard
 #: or accepting an invitation, found by the independent review of 27-11-2026): that account is then refused too, which
@@ -98,10 +98,7 @@ def _tables_holding(auth_user_id: str) -> tuple[str, ...]:
               .eq("auth_user_id", auth_user_id).limit(1).execute().data)
     employee = (db.table("payroll_employees").select("auth_user_id")
                 .eq("auth_user_id", auth_user_id).limit(1).execute().data)
-    # The legacy one-contact portal link on the client's own row (`portal_access_service._legacy_client`). It includes
-    # the firm's own practice on purpose: whoever the link names belongs to a firm.
-    legacy = db.table("clients").select("id").eq("portal_user_id", auth_user_id).limit(1).execute().data
-    found = {"users": staff, "client_portal_users": portal, "payroll_employees": employee, "clients": legacy}
+    found = {"users": staff, "client_portal_users": portal, "payroll_employees": employee}
     return tuple(t for t in PRINCIPAL_TABLES if found[t])
 
 

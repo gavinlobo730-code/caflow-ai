@@ -157,7 +157,7 @@ def list_quotations(db, firm_id: str, client_id: str,
             "is_inter_state, currency, discount_percent_bps, discount_paise, "
             "taxable_paise, cgst_paise, sgst_paise, "
             "igst_paise, cess_paise, total_paise, converted_to_order_id, "
-            "converted_to_invoice_id, notes, created_at, created_by, updated_at")
+            "notes, created_at, created_by, updated_at")
              .eq("firm_id", firm_id).eq("client_id", client_id))
         return b.eq("kind", kind) if kind else b
     rows = fetch_all(q, key="id", label="sales_cycle.quotations")
@@ -601,7 +601,7 @@ def _one(db, table: str, firm_id: str, row_id: str, what: str) -> dict:
             "is_inter_state, currency, discount_percent_bps, discount_paise, "
             "taxable_paise, cgst_paise, sgst_paise, "
             "igst_paise, cess_paise, total_paise, converted_to_order_id, "
-            "converted_to_invoice_id, notes, created_at, created_by, updated_at")
+            "notes, created_at, created_by, updated_at")
                .eq("firm_id", firm_id).eq("id", row_id).limit(1).execute())
     elif table == "sales_orders":
         res = (db.table("sales_orders").select(

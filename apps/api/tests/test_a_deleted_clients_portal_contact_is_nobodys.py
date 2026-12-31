@@ -4,7 +4,7 @@ Deleting a client sets `clients.deleted_at` and hides it from every staff screen
 `client_portal_users` rows, so an active contact kept signing in to the deleted client's portal, read its fee invoices,
 documents and compliance list, and posted messages that notified staff about a client none of them could open. Every
 portal route resolves its principal through `list_portal_memberships`, so that one function is where the rule holds,
-on both paths (the multi-contact rows and the legacy `clients.portal_user_id` link) and in mock and real mode.
+in mock and real mode.
 """
 import pytest
 from fastapi import HTTPException
@@ -58,13 +58,6 @@ def test_a_contact_whose_only_client_was_deleted_is_not_a_portal_user():
     assert e.value.status_code == 403
 
 
-def test_the_legacy_link_to_a_deleted_client_is_not_a_membership():
-    pa.MOCK_LEGACY_PORTAL["legacy-uid"] = {"client_id": "CL-DEL-1", "firm_id": FIRM}
-    assert [m["client_id"] for m in pa.list_portal_memberships("legacy-uid", None)] == ["CL-DEL-1"]
-    CLIENT_INDEX["CL-DEL-1"]["deleted_at"] = "2026-11-18T05:00:00+00:00"
-    assert pa.list_portal_memberships("legacy-uid", None) == []
-
-
 class _Q:
     """A recording stand-in for one PostgREST query: what was asked, and the rows the stand-in database holds."""
     def __init__(self, db, table):
@@ -116,11 +109,10 @@ def test_the_real_path_reads_the_clients_row_by_firm_and_client_and_drops_a_dele
             {"id": "c3", "auth_user_id": "u", "status": "active", "client_id": "K3", "firm_id": "F1"},
         ],
         "clients": [
-            {"id": "K1", "firm_id": "F1", "deleted_at": None, "portal_user_id": None},
-            {"id": "K2", "firm_id": "F1", "deleted_at": "2026-11-18T05:00:00+00:00", "portal_user_id": None},
-            {"id": "K3", "firm_id": "F2", "deleted_at": None, "portal_user_id": None},
+            {"id": "K1", "firm_id": "F1", "deleted_at": None},
+            {"id": "K2", "firm_id": "F1", "deleted_at": "2026-11-18T05:00:00+00:00"},
+            {"id": "K3", "firm_id": "F2", "deleted_at": None},
         ],
     })
     assert [m["client_id"] for m in pa.list_portal_memberships("u", None, db=db)] == ["K1"]
-    legacy = [f for t, f in db.asked if t == "clients" and ("eq", "portal_user_id", "u") in f]
-    assert legacy and ("is", "deleted_at", "null") in legacy[0]
+    assert not [f for _, f in db.asked if any(part[1] == "portal_user_id" for part in f if len(part) > 1)], "the older link on the client's own row is read again; nothing writes it (POST-A-023)"

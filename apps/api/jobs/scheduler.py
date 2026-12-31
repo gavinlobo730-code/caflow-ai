@@ -3,9 +3,8 @@ In-process daily scheduler for Phase 1.2 automation.
 
 Runs (per firm, once per day):
   1. Recurring task generation (assignment rules applied inside the service)
-  2. Escalation rules (due-soon + overdue), and the staff MAILS that go with them:
-     one per manager for what escalated to them, one per assignee for their own
-     overdue tasks (practice_management-03)
+  2. One mail per person listing their own overdue tasks, then a reminder each week
+     (practice_management-03)
   3. Invoice overdue transitions (Issued -> Overdue)
   4. Collections — AR overdue sweep + internal reminder logging (no email)
   5. Recurring invoices (DRAFT generation)
@@ -61,7 +60,7 @@ _scheduler = None
 # exactly the jobs run_daily_jobs gates, so a job added to one cannot miss the other.
 KNOWN_JOBS = [
     "recurring_generation",
-    "escalations",
+    "overdue_task_mail",
     "collections",
     "recurring_invoices",
     "recurring_journals",
@@ -303,20 +302,20 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         else:
             firm_result["recurring"] = {"skipped": _skip_reason("recurring_generation", fid)}
 
-        # 2. Escalation rules
-        if _begin("escalations", fid, force):
+        # 2. Each person's own overdue tasks, by mail
+        if _begin("overdue_task_mail", fid, force):
             t0 = _now_iso()
             try:
-                from services.escalation_service import escalation_service
-                outcome = escalation_service.run_all_escalations(fid)
-                firm_result["escalations"] = outcome
-                _log_run("escalations", fid, "success", outcome, started_at=t0)
+                from services.practice_mail_service import tell_people_what_is_overdue
+                outcome = tell_people_what_is_overdue(fid)
+                firm_result["overdue_task_mail"] = outcome
+                _log_run("overdue_task_mail", fid, "success", outcome, started_at=t0)
             except Exception as e:
-                logger.error(f"Escalation job failed for firm {fid}: {e}", exc_info=True)
-                firm_result["escalations"] = {"error": str(e)}
-                _log_run("escalations", fid, "failed", {"error": str(e)}, started_at=t0)
+                logger.error(f"Overdue-task mail failed for firm {fid}: {e}", exc_info=True)
+                firm_result["overdue_task_mail"] = {"error": str(e)}
+                _log_run("overdue_task_mail", fid, "failed", {"error": str(e)}, started_at=t0)
         else:
-            firm_result["escalations"] = {"skipped": _skip_reason("escalations", fid)}
+            firm_result["overdue_task_mail"] = {"skipped": _skip_reason("overdue_task_mail", fid)}
 
         # 3. (Retired 3-12-2026, POST-B-193.) The nightly sweep that moved the EARLIER fee invoices from Issued to Overdue is gone with
         # the rest of that engine's writers: those rows are read-only history. The practice's own invoices are on the sales engine,

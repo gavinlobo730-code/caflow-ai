@@ -1,0 +1,23 @@
+# Every column the code or a screen reads that nothing in the product writes, and why that is all right (POST-A-023).
+# Read tests/_column_writers.py before touching this file. Exact both ways: a new one fails until something writes it, nothing reads it, or it is written here, and a line that is no longer true
+# must come off. `*` stands for every column of a table that nothing writes at all.
+#
+#   table | column | reason | note
+#
+# reason is one of: history (the rows an earlier version of the product wrote, kept to be read), seeded (a reference table a migration fills), export-only (an empty table the export of a firm's
+# records still copies, so that a row in it could not be left behind), never-deleted (a filter on `deleted_at` where nothing deletes the row: it is cancelled, reversed or switched off instead).
+bank_reconciliation_matches | * | export-only | The matches of the first bank reconciliation; a bank line has carried its own match since POST-A-007.
+currencies | * | seeded | The world's currencies with their symbols and decimals, filled by migration 122.
+engagement_letters | * | export-only | The first letters table; a letter is a row of `engagements`.
+escalation_rules | * | export-only | The rules of an engine that is gone: no door ever made one (POST-A-023).
+fee_invoices | * | history | The practice's fee invoices before its bills moved to the sales engine (POST-B-193).
+fee_receipts | * | history | Receipts against those fee invoices (POST-B-193).
+gst_challans | * | export-only | An early table of GST challans; a payment is a journal, and the challan is on the portal.
+it_deductions | * | export-only | An early table of Chapter VI-A deductions; they are kept with the computation.
+capital_work_in_progress | deleted_at | never-deleted | A project is capitalised or stays open.
+cwip_additions | deleted_at | never-deleted | A cost added by mistake is reversed.
+debit_notes | deleted_at | never-deleted | A note is cancelled.
+purchase_credit_notes | deleted_at | never-deleted | A note is cancelled.
+godowns | deleted_at | never-deleted | A place is switched off, because its stock's history names it.
+inventory_batches | deleted_at | never-deleted | A lot stays with its history.
+rcm_documents | deleted_at | never-deleted | A self-invoice and a payment voucher stay in their series.

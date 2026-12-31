@@ -226,7 +226,7 @@ CHILD_TABLES = {
     "purchase_credit_note_lines": "credit_note_id", "purchase_payment_allocations": "purchase_payment_id", "receipt_allocations": "receipt_id",
     "recurring_invoice_template_lines": "template_id", "recurring_journal_template_lines": "template_id",
     "recurring_purchase_bill_template_lines": "template_id", "sales_debit_note_lines": "debit_note_id", "task_dependencies": "task_id",
-    "task_escalations": "task_id", "workflow_action_logs": "instance_id", "workflow_steps": "template_id",
+    "workflow_action_logs": "instance_id", "workflow_steps": "template_id",
 }
 
 #: The rest of what the server reads that has no firm column, and why no firm's scope belongs on it.

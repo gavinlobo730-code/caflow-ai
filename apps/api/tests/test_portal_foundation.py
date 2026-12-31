@@ -2,8 +2,8 @@
 Phase 4.5.1 — Customer Portal Foundation tests (mock mode), incl. the multi-client
 membership fix.
 
-Covers: membership listing (one→one, one→many, mixed active/deactivated, legacy
-backward-compat, unknown), explicit/deterministic active-client selection (single
+Covers: membership listing (one→one, one→many, mixed active/deactivated,
+unknown), explicit/deterministic active-client selection (single
 auto, multiple requires header, non-member denied), the invite lifecycle, audit
 logging, strict client/firm isolation, and the get_current_portal_client identity
 layer (single, multi-with-header, multi-without-header 409, non-member 403).
@@ -148,12 +148,6 @@ def test_accept_invite_is_single_use(_isolate):
     with pytest.raises(HTTPException) as ei:
         pa.accept_portal_invite(c["invite_token"], "uid-A", "a@c.test")   # replay
     assert ei.value.status_code == 404
-
-
-def test_legacy_portal_user_id_backward_compatible(_isolate):
-    pa.MOCK_LEGACY_PORTAL["legacy-uid"] = {"client_id": "CL-9", "firm_id": FIRM}
-    ms = pa.list_portal_memberships("legacy-uid", "old@c.test")
-    assert _ids(ms) == ["CL-9"] and ms[0]["legacy"] is True and ms[0]["contact_id"] is None
 
 
 def test_unknown_identity_has_no_memberships(_isolate):

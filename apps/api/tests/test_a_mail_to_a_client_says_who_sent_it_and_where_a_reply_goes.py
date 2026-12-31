@@ -156,7 +156,7 @@ def test_a_malformed_reply_to_does_not_reach_the_provider(wire):
 
 def test_internal_notifications_are_unchanged(wire):
     es.send_task_assigned("staff@f.test", "Sam", "Do the thing", "Acme", "2026-10-01")
-    es.send_escalation_alert("m@f.test", "Mo", "T", "Sam", "Acme")
+    es.send_task_overdue("m@f.test", "Mo", "T", "Acme", "1 October 2026")
     assert len(wire) == 2
     for body in wire:
         assert body["from"] == DEFAULT_FROM and "reply_to" not in body

@@ -16,8 +16,7 @@ WHAT IS HELD (no database)
     * `recurring_journal_template_lines` is named by one module only, and no caller hands that module's functions a client of its
       own, so every read and write of it is on `_db`, which is `db_provider.service_db`; the branding repository writes through
       `_svc`, the same function (always privileged, with no fallback to the request's client);
-    * `escalation_rules` has no write method at all (the base repository's `create` and `update` raise NotImplementedError, so a
-      future caller fails loudly instead of reaching a database that would refuse it);
+    * `escalation_rules` is read by the whole-firm export and by nothing else, and written by nothing: the engine that read it went on 31-12-2026, because no rule could ever be made (POST-A-023);
     * the browser (`apps/web`) names none of the sixteen tables anywhere in a line, an embed inside a select string included, so no
       screen needs a signed-in write or read on any of them;
     * the scanner is shown each spelling a write can take and fires on each (a negative control for the guard itself).
@@ -28,14 +27,12 @@ import ast
 import re
 from pathlib import Path
 
-from repositories.escalation_rule_repository import EscalationRuleRepository
 from tests._table_uses import sources as _sources, uses as _uses
 
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
 
 BRANDING = "repositories/branding_repository.py"
-ESCALATION = "repositories/escalation_rule_repository.py"
 RECURRING = "services/recurring_journal_service.py"
 
 NOTHING_USES = ["ai_trigger_registry", "entity_addresses", "entity_documents", "lead_activities", "lead_contacts", "pending_invites",
@@ -100,7 +97,7 @@ def test_the_walk_reads_enough_modules_to_mean_something():
     rels = [rel for rel, _ in _sources()]
     assert len(rels) > 300, len(rels)
     assert any(r.startswith("scripts/") for r in rels), "the scripts directory is not walked: a one-off writer would pass"
-    assert BRANDING in rels and ESCALATION in rels and RECURRING in rels
+    assert BRANDING in rels and RECURRING in rels
 
 
 def _module_level_assignment(tree: ast.Module, name: str) -> ast.AST:
@@ -185,20 +182,6 @@ def test_the_recurring_journal_lines_are_used_by_one_module_on_the_privileged_cl
             if any(k.arg == "db" for k in node.keywords) or (fname in positions and len(node.args) > positions[fname]):
                 handed.append((rel, node.lineno, fname))
     assert not handed, f"a caller hands the recurring-journal service a client of its own: {handed}"
-
-
-def test_the_escalation_rule_repository_has_no_write_method():
-    tree = ast.parse((API_ROOT / ESCALATION).read_text(encoding="utf-8"))
-    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "EscalationRuleRepository")
-    defined = {n.name for n in cls.body if isinstance(n, ast.FunctionDef)}
-    assert not defined & {"create", "update", "delete", "soft_delete", "upsert"}, defined
-    # the inherited ones fail loudly rather than reach a database that would refuse them
-    for call in (lambda r: r.create({}), lambda r: r.update("x", {})):
-        try:
-            call(EscalationRuleRepository())
-        except NotImplementedError:
-            continue
-        raise AssertionError("an inherited write method did not raise NotImplementedError")
 
 
 def test_the_browser_reaches_none_of_the_sixteen_tables():

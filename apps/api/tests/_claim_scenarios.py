@@ -93,7 +93,7 @@ SCENARIOS: dict[str, list] = {
         claim("b", "inst-B", claimed=True, attempt=1, date=D2),
         claim("c", "inst-B", claimed=True, attempt=1, firm=FIRM_B),
         claim("d", "inst-B", claimed=True, attempt=1, key="sched-1@2026-10-01T00:30:00+00:00"),
-        claim("e", "inst-B", claimed=True, attempt=1, job="escalations"),
+        claim("e", "inst-B", claimed=True, attempt=1, job="overdue_task_mail"),
         claim("f", "inst-B", claimed=False, status="running"),
     ],
 }

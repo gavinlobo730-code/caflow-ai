@@ -121,35 +121,13 @@ def _assert_service_scope(current_user: dict, service_id: str) -> Optional[str]:
     return client_id
 
 
-def _fy_start_or_april_default(financial_year_start: Optional[str]) -> str:
-    """Pure: the client's financial-year start if given, else 1 April of the
-    CURRENT (IST) financial year — mirrors opening_balance_service.py's
-    _default_opening_date fallback (the same "as of" convention already
-    used for customers'/vendors'/bank accounts' opening balances), rather
-    than silently dating an opening stock balance to whenever it happened
-    to be typed in. See migration 196 / domain/inventory_service.py. Uses
-    ist_today(), not a bare UTC now() — the FY the CA is actually in can
-    already have rolled over IST-side while the server's UTC day hasn't."""
-    if financial_year_start:
-        return str(financial_year_start)
+def _default_opening_balance_date() -> str:
+    """1 April of the CURRENT (IST) financial year, which is the "as of" date opening_balance_service.py falls back to for customers', vendors' and bank accounts' opening balances, rather than
+    silently dating an opening stock balance to whenever it happened to be typed in. See migration 196 / domain/inventory_service.py. Uses ist_today(), not a bare UTC now(): the FY the CA is
+    actually in can already have rolled over IST-side while the server's UTC day hasn't."""
     today = ist_today()
     fy_start_year = today.year if today.month >= 4 else today.year - 1
     return f"{fy_start_year}-04-01"
-
-
-def _default_opening_balance_date(db, client_id: str) -> str:
-    """Single-client convenience wrapper around _fy_start_or_april_default —
-    for create_service/update_service, which each resolve exactly one row's
-    client. bulk_create_services batches this lookup itself (one .in_()
-    query for every distinct client that needs a default) rather than
-    calling this per row."""
-    try:
-        resp = db.table("clients").select("financial_year_start").eq("id", client_id).limit(1).execute()
-        fy_start = resp.data[0].get("financial_year_start") if resp.data else None
-    except Exception as e:
-        _logger.warning("_default_opening_balance_date: client FY-start lookup failed: %s", e)
-        fy_start = None
-    return _fy_start_or_april_default(fy_start)
 
 
 def _opening_stock_answer(db, firm_id: str, payloads: list, *, edited: bool = False) -> dict:
@@ -249,14 +227,10 @@ def _has_seedable_opening_balance(qty, cost) -> bool:
 
 
 def _resolve_opening_balance_date(
-    db, firm_id: str, client_id: str, requested: Optional[str],
-    *, default_date: Optional[str] = None, locked_fy_cache: Optional[dict] = None,
+    firm_id: str, client_id: str, requested: Optional[str], *, locked_fy_cache: Optional[dict] = None,
 ) -> tuple[Optional[str], Optional[str]]:
     """Resolve the date an opening-stock movement is struck at: the CA's
-    explicit choice if given and well-formed, else `default_date` if the
-    caller already computed one (bulk import batches this per distinct
-    client instead of a per-row lookup), else _default_opening_balance_date's
-    own single-client lookup. `locked_fy_cache`, when passed, memoizes the
+    explicit choice if given and well-formed, else _default_opening_balance_date's. `locked_fy_cache`, when passed, memoizes the
     locked-FY check per financial year across a whole bulk request (see
     period_validation_service.validate_posting_date_cached) — pass None for
     normal single-row behavior.
@@ -274,7 +248,7 @@ def _resolve_opening_balance_date(
             return None, f"Invalid opening balance date '{requested}' — expected YYYY-MM-DD."
         date = requested
     else:
-        date = default_date if default_date is not None else _default_opening_balance_date(db, client_id)
+        date = _default_opening_balance_date()
     try:
         period_validation_service.validate_posting_date_cached(firm_id, date, locked_fy_cache)
     except HTTPException as e:
@@ -486,7 +460,7 @@ def create_service(
         resolved_opening_date = None
         if has_opening_balance:
             resolved_opening_date, date_error = _resolve_opening_balance_date(
-                db, firm_id, client_id, payload.get("opening_balance_date"),
+                firm_id, client_id, payload.get("opening_balance_date"),
             )
             if date_error:
                 raise HTTPException(status_code=422, detail=date_error)
@@ -679,9 +653,7 @@ def bulk_create_services(
 
         # ── Step 4.5: resolve the opening-balance "as of" date for every
         # seedable row surviving the duplicate guard — the CA's explicit
-        # choice for the whole batch, else each row's client's FY start (ONE
-        # .in_() query for every distinct client that needs a default, not
-        # one query per client and never one per row). Runs AFTER dedup so a
+        # choice for the whole batch, else 1 April of the current FY. Runs AFTER dedup so a
         # duplicate row's date is never resolved at all. A row whose date
         # can't be resolved (locked FY, malformed date) is pulled OUT of
         # to_insert and reported as a per-row error — silently creating the
@@ -693,20 +665,13 @@ def bulk_create_services(
                 if p.get("kind") == "good"
                 and _has_seedable_opening_balance(p.get("opening_qty_units"), p.get("opening_cost_paise"))
             })
-            # ONE read of `clients` for the whole batch, serving BOTH the
-            # default opening-balance date and the client's own cost formula
-            # (AS-2 par. 16, INV-02). Two reads would be two
-            # Singapore-to-Mumbai round trips for facts that live in the same
-            # row — and this is the function whose per-row loop is what made a
-            # 300-product import hang in the first place. Unconditional now:
-            # an explicit `opening_balance_date` removes the need for the FY
-            # start and not the need for the formula.
-            default_date_by_client: dict = {}
+            # ONE read of `clients` for the whole batch, for each client's own cost formula (AS-2 par. 16, INV-02): this is the
+            # function whose per-row loop is what made a 300-product import hang in the first place.
             policy_by_client: dict = {}
             if seedable_client_ids:
                 client_rows = (
                     db.table("clients")
-                    .select("id, financial_year_start, inventory_costing_method")
+                    .select("id, inventory_costing_method")
                     .in_("id", seedable_client_ids).execute().data or []
                 )
                 by_client = {r["id"]: r for r in client_rows}
@@ -715,12 +680,6 @@ def bulk_create_services(
                         cid, (by_client.get(cid) or {}).get("inventory_costing_method"))
                     for cid in seedable_client_ids
                 }
-                if not data.opening_balance_date:
-                    default_date_by_client = {
-                        cid: _fy_start_or_april_default(
-                            (by_client.get(cid) or {}).get("financial_year_start"))
-                        for cid in seedable_client_ids
-                    }
 
             locked_fy_cache: dict = {}
             still_ok: list[tuple[int, dict]] = []
@@ -732,8 +691,8 @@ def bulk_create_services(
                     continue
                 cid = payload.get("client_id")
                 resolved_date, date_error = _resolve_opening_balance_date(
-                    db, firm_id, cid, data.opening_balance_date,
-                    default_date=default_date_by_client.get(cid), locked_fy_cache=locked_fy_cache,
+                    firm_id, cid, data.opening_balance_date,
+                    locked_fy_cache=locked_fy_cache,
                 )
                 if date_error:
                     errors.append({"index": idx, "name": payload.get("name"), "error": date_error})
@@ -930,7 +889,7 @@ def update_service(
             # PATCH (rather than nulling out a previously-valid
             # opening_balance_date) when the date can't be resolved.
             resolved_opening_date, date_error = _resolve_opening_balance_date(
-                db, firm_id, owned_row["client_id"], patch.get("opening_balance_date"),
+                firm_id, owned_row["client_id"], patch.get("opening_balance_date"),
             )
             if date_error:
                 raise HTTPException(status_code=422, detail=date_error)

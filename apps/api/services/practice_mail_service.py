@@ -73,7 +73,7 @@ def mail_enabled() -> bool:
     or on (case and surrounding spaces ignored). It is read at CALL time, so
     changing it needs no code and a test can flip it. It is the one firm-wide
     switch over everything this module and `portal_notice_service` send: a
-    notice to staff about a task or a deadline, an escalation, and a mail to a
+    notice to staff about a task or a deadline, and a mail to a
     client's portal contact about a document request or a message. Off is what
     the product did before that mail existed (an assignment made an in-app
     notification and nothing more), so switching it off removes a behaviour and
@@ -675,56 +675,13 @@ def send_overdue_task_mails(firm_id: str, tasks: list[dict],
     return tally
 
 
-def send_escalation_mails(firm_id: str, items: list[dict],
-                          today: Optional[date] = None) -> dict:
-    """One mail per MANAGER listing what the firm's escalation rules sent them.
+def tell_people_what_is_overdue(firm_id: str) -> dict:
+    """The nightly look at the firm's open tasks: each person is mailed their own overdue ones (`send_overdue_task_mails`). Nothing is read while the practice's own mail is switched off.
 
-    `items` are `{recipient_id, kind, task, new_assignee_name?, days_threshold?}`
-    gathered by `EscalationService` where it already creates the in-app
-    notification. `kind` is `due_soon`, `overdue` or `reassigned`.
-    """
-    today = today or ist_today()
-    by_manager: dict[str, list[dict]] = {}
-    for it in items:
-        if it.get("recipient_id") and (it.get("task") or {}).get("id"):
-            by_manager.setdefault(str(it["recipient_id"]), []).append(it)
-    if not by_manager:
-        return {}
-    all_tasks = [it["task"] for its in by_manager.values() for it in its]
-    names = client_names(firm_id, [t.get("client_id") for t in all_tasks])
-    tally: dict[str, int] = {}
-    for user_id, its in by_manager.items():
-        person = _staff_member(firm_id, user_id)
-        if not person:
-            continue
-        by_ref = {Ref("task", str(it["task"]["id"]), it["kind"]): it for it in its}
-
-        def send(refs: list[Ref], person=person, by_ref=by_ref) -> bool:
-            todo = [by_ref[r] for r in refs]
-            to = str(person.get("email"))
-            if len(todo) == 1 and todo[0]["kind"] in ("overdue", "reassigned"):
-                it = todo[0]
-                t = it["task"]
-                assignee = _staff_member(firm_id, _assignee_of(t))
-                return email_service.send_escalation_alert(
-                    to, person.get("full_name") or "", t.get("title") or "A task",
-                    (assignee or {}).get("full_name") or (assignee or {}).get("email") or "your team",
-                    names.get(str(t.get("client_id")), "a client"))
-            groups = []
-            for kind, heading in (("overdue", "Overdue"), ("reassigned", "Reassigned"),
-                                  ("due_soon", "Due soon")):
-                lines = [f"{i['task'].get('title')} — "
-                         f"{names.get(str(i['task'].get('client_id')), 'a client')}"
-                         f"{' (due ' + pretty_date(i['task'].get('due_date')) + ')' if i['task'].get('due_date') else ''}"
-                         for i in todo if i["kind"] == kind]
-                if lines:
-                    groups.append((heading, lines))
-            return email_service.send_attention_digest(
-                to, person.get("full_name") or "",
-                f"{len(todo)} tasks have escalated to you",
-                "Your firm's escalation rules sent you these tasks:", groups,
-                link=app_link("/tasks"))
-
-        status = deliver(firm_id, "escalation", person, list(by_ref), send, day=today)
-        tally[status] = tally.get(status, 0) + 1
-    return tally
+    Until 31-12-2026 the same step also ran the firm's "escalation rules", which told a manager or moved a task to somebody else. No route, screen or function could ever make such a rule and no
+    firm had one, so it had never told anybody anything (POST-A-023); whether a manager is told is POST-A-976, the owner's to say."""
+    if not mail_enabled():
+        return {"mailed": 0}
+    from repositories.task_repository import task_repo
+    tally = send_overdue_task_mails(firm_id, task_repo.find_all(firm_id=firm_id, status=None))
+    return {"mailed": tally.get("sent", 0), **tally}

@@ -12,6 +12,8 @@ Trial Balance / Balance Sheet reconcile with customer & vendor balances. Verifie
   * a bank account's mapped CoA account is used when set
   * nothing is posted when there are no opening balances
 """
+from datetime import date
+
 from services import opening_balance_service as obs
 from tests.e2e_harness import (
     FakeDB, wire_e2e, seed_standard_coa, trial_balance, coa_id, account_balance,
@@ -43,6 +45,7 @@ def _vendor(db, paise):
 
 def test_posts_balanced_opening_journal(monkeypatch):
     db = _setup(monkeypatch)
+    monkeypatch.setattr(obs, "ist_today", lambda: date(2025, 12, 31))
     _cust(db, 500_000)
     _cust(db, 300_000)
     _vendor(db, 200_000)
@@ -51,7 +54,7 @@ def test_posts_balanced_opening_journal(monkeypatch):
     assert res["posted"] is True
     assert res["ar_paise"] == 800_000
     assert res["ap_paise"] == 200_000
-    assert res["opening_date"] == "2025-04-01"          # from client's FY start
+    assert res["opening_date"] == "2025-04-01"          # no master carries a date, so 1 April of the current year
 
     # Trial balance must be balanced (double-entry intact).
     tb = trial_balance(db, FIRM, "CLI")

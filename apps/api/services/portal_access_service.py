@@ -2,8 +2,8 @@
 Portal Access service (Phase 4.5.1) — multi-contact portal foundation.
 
 Reuses Supabase auth (no parallel auth system). A client may have MANY portal
-contacts (client_portal_users), while the legacy single-user link
-(clients.portal_user_id) keeps working — both are resolved here.
+contacts (client_portal_users). The older link, one login on the client's own row
+(clients.portal_user_id), was still read here until 31-12-2026; nothing had written it since the contacts came, and no client had one (POST-A-023).
 
 Lifecycle: invite (status='invited') → first login binds auth_user_id and flips to
 'active' (activation) → deactivate (status='deactivated', loses access). Every CA
@@ -30,8 +30,6 @@ _INVITE_TTL = timedelta(days=14)
 
 # Mock stores (mock/dev mode only).
 MOCK_PORTAL_CONTACTS: list[dict] = []
-# Simulates the legacy clients.portal_user_id link: {auth_user_id: {"client_id","firm_id"}}.
-MOCK_LEGACY_PORTAL: dict[str, dict] = {}
 
 
 _db = db_provider.service_db
@@ -43,18 +41,16 @@ def _now() -> str:
 
 def reset_mock_stores() -> None:  # test helper
     MOCK_PORTAL_CONTACTS.clear()
-    MOCK_LEGACY_PORTAL.clear()
 
 
-def _ctx(contact: dict, legacy: bool = False) -> dict:
+def _ctx(contact: dict) -> dict:
     return {
         "client_id": contact["client_id"],
         "firm_id": contact.get("firm_id"),
-        "contact_id": None if legacy else contact.get("id"),
+        "contact_id": contact.get("id"),
         "email": contact.get("email"),
         "name": contact.get("name"),
         "status": "active",
-        "legacy": legacy,
     }
 
 
@@ -101,19 +97,6 @@ def _of_live_clients(contacts: list[dict], db) -> list[dict]:
             for r in (db.table("clients").select("id,firm_id").in_("firm_id", firms).in_("id", ids)
                       .is_("deleted_at", "null").execute().data or [])}
     return [c for c in contacts if (str(c.get("client_id")), str(c.get("firm_id"))) in live]
-
-
-def _legacy_client(auth_user_id: str, db) -> Optional[dict]:
-    """Backward-compat: the single legacy clients.portal_user_id link."""
-    if not auth_user_id:
-        return None
-    if _USE_MOCK:
-        leg = MOCK_LEGACY_PORTAL.get(auth_user_id)
-        return dict(leg) if leg and not _mock_client_deleted(leg.get("client_id")) else None
-    rows = (db.table("clients").select("id,firm_id")
-            .eq("portal_user_id", auth_user_id).eq("portal_enabled", True).is_("deleted_at", "null")
-            .limit(1).execute().data or [])
-    return {"client_id": rows[0]["id"], "firm_id": rows[0]["firm_id"]} if rows else None
 
 
 def _find_by_invite_token(token: str, db) -> Optional[dict]:
@@ -181,19 +164,14 @@ def accept_portal_invite(token: str, auth_user_id: str, email: str, db=None) -> 
 def list_portal_memberships(auth_user_id: Optional[str], email: Optional[str], db=None) -> list[dict]:
     """ALL ALREADY-ACTIVE client memberships for a Supabase identity (a person may
     be a portal contact for several clients — a multi-company owner / shared CFO
-    sees all of them here). Includes the legacy portal_user_id link.
+    sees all of them here).
 
     Read-only (F22 fix): this used to ALSO auto-bind any pending invite matching
     the email on every call — see accept_portal_invite for the explicit,
     token-gated replacement. A NEW invite must be accepted once (via its token)
     before it appears here; already-active memberships are unaffected."""
     db = db or (None if _USE_MOCK else _db())
-    memberships = [_ctx(c) for c in _find_all_active_by_auth(auth_user_id, db)]
-    legacy = _legacy_client(auth_user_id, db)
-    if legacy and not any(str(m["client_id"]) == str(legacy["client_id"]) for m in memberships):
-        memberships.append({"client_id": legacy["client_id"], "firm_id": legacy.get("firm_id"),
-                            "contact_id": None, "email": email, "name": None, "status": "active", "legacy": True})
-    return memberships
+    return [_ctx(c) for c in _find_all_active_by_auth(auth_user_id, db)]
 
 
 def membership_labels(memberships: list[dict], db=None) -> list[dict]:

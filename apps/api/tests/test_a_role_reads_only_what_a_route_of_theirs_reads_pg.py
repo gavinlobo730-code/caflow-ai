@@ -95,7 +95,9 @@ ON_THE_SERVERS_CLIENT["cost_centres"] = {"accounting:approve", "banking:read", "
 ALWAYS_ON_THE_SERVERS_CLIENT = {"credit_note_allocations", "debit_note_allocations", "sales_debit_note_allocations", "purchase_credit_note_allocations"}
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
-READ_BY_NOBODY = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
+CLOSED_BY_958 = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
+#: And the ones a later change left with no reader: 1011 (the escalation engine is deleted, POST-A-023).
+READ_BY_NOBODY = (*CLOSED_BY_958, "escalation_rules", "task_escalations")
 
 
 def outside() -> list[str]:
@@ -162,8 +164,8 @@ def test_every_pair_a_policy_asks_is_a_real_one_at_its_own_lowest_role():
 
 def test_the_rollback_undoes_each_statement():
     assert set(re.findall(r"DROP POLICY IF EXISTS (\w+)_read_tier", ROLLBACK)) == set(tiers())
-    assert set(re.findall(r"GRANT SELECT ON public\.(\w+) TO authenticated;", ROLLBACK)) == set(READ_BY_NOBODY)
-    assert set(re.findall(r"REVOKE SELECT ON public\.(\w+) FROM PUBLIC, authenticated, anon;", MIGRATION)) == set(READ_BY_NOBODY)
+    assert set(re.findall(r"GRANT SELECT ON public\.(\w+) TO authenticated;", ROLLBACK)) == set(CLOSED_BY_958)
+    assert set(re.findall(r"REVOKE SELECT ON public\.(\w+) FROM PUBLIC, authenticated, anon;", MIGRATION)) == set(CLOSED_BY_958)
     assert MIGRATION.count("AND NOT c.is_internal") == 2 and "is_internal" not in ROLLBACK
 
 

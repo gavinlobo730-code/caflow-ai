@@ -120,13 +120,12 @@ def _default_opening_date(db, firm_id: str, client_id: str, customers: list[dict
 
       1. the date the posted opening family already uses — one book, one opening
          date, and a later delta must not open a second one;
-      2. the client's financial-year start;
-      3. the earliest master opening_balance_date;
-      4. April 1 of the current FY.
+      2. the earliest master opening_balance_date;
+      3. April 1 of the current FY.
 
     (1) is ahead of (2) deliberately. Where they disagree the family is already
     posted and immutable, so matching it is the only way the opening position
-    stays on a single date."""
+    stays on a single date. A financial-year start on the client's own row used to be asked between the two; nothing in the product ever wrote it (POST-A-023)."""
     existing = None
     try:
         existing = existing_opening_date(db, firm_id, client_id)
@@ -134,16 +133,6 @@ def _default_opening_date(db, firm_id: str, client_id: str, customers: list[dict
         _logger.warning("opening_balance: existing-family date lookup failed: %s", e)
     if existing:
         return existing
-    try:
-        cl = db.table("clients").select("financial_year_start").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute()
-        if cl.data and cl.data[0].get("financial_year_start"):
-            return str(cl.data[0]["financial_year_start"])
-    except Exception as e:
-        _logger.warning("opening_balance: client FY-start lookup failed: %s", e)
-    _logger.warning(
-        "opening_balance: client %s has no financial_year_start — dating the opening "
-        "entry from the earliest master record instead. That is a guess, and it is "
-        "how an opening balance lands in the wrong financial year.", client_id)
     dates = [r.get("opening_balance_date") for r in (customers + vendors + banks)
              if r.get("opening_balance_date")]
     if dates:

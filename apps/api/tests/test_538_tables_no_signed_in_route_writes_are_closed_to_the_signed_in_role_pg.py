@@ -32,6 +32,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back_reads
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -100,6 +102,8 @@ def dsn(pg_template):
             INSERT INTO invoice_settings (firm_id) VALUES ('{FIRM}');
         """)
         assert seed.returncode == 0, seed.stderr
+        # 1011 took the read of this one away when the code that used it was deleted (POST-A-023); what is measured here is the write.
+        assert hand_back_reads(d, ("escalation_rules",)) == ["escalation_rules"]
         yield d
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

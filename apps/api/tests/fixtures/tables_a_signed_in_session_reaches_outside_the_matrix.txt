@@ -69,7 +69,6 @@ engagement_templates	read
 engagements	read
 entity_client_links	read
 entity_roles	read
-escalation_rules	read
 eway_bill_records	read
 filings	read
 firm_branding	read
@@ -162,7 +161,6 @@ stock_count_sessions	read
 tally_migration_items	read
 tally_migration_jobs	read
 task_dependencies	read
-task_escalations	read
 task_recurring_configs	read
 task_tags	read
 task_templates	read

@@ -115,7 +115,7 @@ class TestScheduler:
         first = scheduler.run_daily_jobs(firm_id="firm-sched-test")
         second = scheduler.run_daily_jobs(firm_id="firm-sched-test")
         firm_result = second["firms"]["firm-sched-test"]
-        for job in ("recurring", "escalations", "collections"):
+        for job in ("recurring", "overdue_task_mail", "collections"):
             # Either skipped (success first time) or attempted again after failure
             if "skipped" not in firm_result[job]:
                 assert "error" in str(first["firms"]["firm-sched-test"][job])
@@ -124,7 +124,7 @@ class TestScheduler:
         from jobs import scheduler
         result = scheduler.run_daily_jobs(firm_id="firm-sched-test", force=True)
         firm_result = result["firms"]["firm-sched-test"]
-        for job in ("recurring", "escalations", "collections"):
+        for job in ("recurring", "overdue_task_mail", "collections"):
             assert "skipped" not in firm_result[job]
 
 

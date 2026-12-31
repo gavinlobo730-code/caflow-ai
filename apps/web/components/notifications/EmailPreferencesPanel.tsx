@@ -4,8 +4,8 @@
  * Which of the practice's own mail THIS person gets (practice_management-03).
  *
  * The product mails staff about an assigned task, an overdue task, a deadline
- * that has reached its 7/3/1-day point or gone overdue, a task escalated to a
- * manager, and a client writing on the portal. Mail nobody can switch off is the
+ * that has reached its 7/3/1-day point or gone overdue, and a client writing on
+ * the portal. Mail nobody can switch off is the
  * mail a practice learns to filter away, so each kind has a switch here.
  *
  * NOTHING IS DECIDED IN THIS FILE. The vocabulary, the sentences and the
