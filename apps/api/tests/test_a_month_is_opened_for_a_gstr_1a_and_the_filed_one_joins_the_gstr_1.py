@@ -227,7 +227,7 @@ def test_the_routes_ask_who_and_the_csv_is_the_list(db):
 OUTWARD = {
     ("services/sales_invoices/invoice_creation.py", "_create_invoice_core"), ("services/sales_invoices/invoice_edits.py", "update_invoice"),
     ("routers/credit_notes.py", "create_credit_note"), ("routers/credit_notes.py", "update_credit_note"), ("routers/credit_notes.py", "issue_credit_note"),
-    ("routers/sales_debit_notes.py", "create_sales_debit_note"), ("routers/sales_debit_notes.py", "update_sales_debit_note"), ("routers/sales_debit_notes.py", "issue_sales_debit_note"),
+    ("services/sales_debit_note_creation.py", "create_sales_debit_note"), ("routers/sales_debit_notes.py", "update_sales_debit_note"), ("routers/sales_debit_notes.py", "issue_sales_debit_note"),
     ("services/receipt_service.py", "_assert_open_where_a_receipt_feeds_a_return"), ("services/advance_voucher_service.py", "issue_voucher"), ("services/issue_readiness_service.py", "_locks"),
     # The Rule 54(1A) invoice or credit note that hands a reverse-charge bill's credit to the distributor: Tables 4A and 9B, or the 12 (POST-B-102).
     ("services/isd_records_service.py", "pass_credit_to_an_isd"), ("services/isd_records_service.py", "take_back_passed_credit"),

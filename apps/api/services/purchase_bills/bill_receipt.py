@@ -151,7 +151,7 @@ def receive_purchase_bill(*, bill_id: str, current_user: dict):
         # apply_purchase_to_inventory itself never raises; this try/except is
         # belt-and-suspenders.
         # What it did comes back and rides on the response (POST-A-092).
-        from domain.inventory_service import apply_purchase_to_inventory
+        from services.inventory_service import apply_purchase_to_inventory
         stock = stock_effects.guarded(
             "purchase_bill", updated_bill.get("bill_no"),
             lambda: apply_purchase_to_inventory(
@@ -273,7 +273,7 @@ def cancel_purchase_bill(*, bill_id: str, current_user: dict):
         # lines on this bill. Runs AFTER cancellation is committed — never
         # blocks it.
         try:
-            from domain.inventory_service import reverse_purchase_stock
+            from services.inventory_service import reverse_purchase_stock
             reverse_purchase_stock(
                 db, firm_id=firm_id or "", client_id=bill.get("client_id", ""), bill_id=bill_id,
                 bill_reference=bill.get("bill_no") or bill.get("our_reference") or bill_id,

@@ -95,7 +95,7 @@ def test_the_stock_ledger_never_learns_a_second_unit_exists():
     """The discipline migration 398 took about a batch, restated: a column that
     COULD change what is stored is the one that eventually does. `record_stock_
     out` and the position reader must not mention the alternate unit."""
-    for name in ("domain/inventory_service.py", "domain/reporting/stock_position.py",
+    for name in ("services/inventory_service.py", "domain/reporting/stock_position.py",
                  "domain/inventory/costing.py"):
         src = (_API / name).read_text(encoding="utf-8")
         assert "alternate_unit" not in src, name

@@ -36,7 +36,7 @@ from __future__ import annotations
 import pytest
 
 from domain.income_tax import form26as_matcher as m
-import domain.income_tax.form26as_service as svc
+import services.form26as_service as svc
 from tests import stores
 
 

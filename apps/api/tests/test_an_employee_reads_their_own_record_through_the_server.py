@@ -27,7 +27,7 @@ from fastapi.testclient import TestClient
 from tests import seams
 import routers.portal_employee as portal_mod
 from core.auth import get_jwt_user
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from domain.payroll.run_status import PAYROLL_RELEASED
 from tests.e2e_harness import FakeDB
 from tests._fastapi_compat import body_annotation

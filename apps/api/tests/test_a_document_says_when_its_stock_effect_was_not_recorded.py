@@ -16,7 +16,7 @@ import uuid
 
 import pytest
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 import routers.sales_invoices as si
 from domain.inventory import stock_effect as se
 from models.invoices import InvoiceLineIn, SalesInvoiceIn
@@ -466,7 +466,7 @@ def test_a_route_that_moves_stock_runs_it_through_guarded_and_attaches_what_it_d
 
 
 def test_every_function_that_moves_a_documents_stock_returns_a_stock_effect():
-    tree = ast.parse((API / "domain" / "inventory_service.py").read_text())
+    tree = ast.parse((API / "services" / "inventory_service.py").read_text())
     wanted = {name for name, _kind in ROUTES.values()}
     found = {}
     for node in ast.walk(tree):

@@ -125,7 +125,7 @@ def test_a_customers_identifier_can_still_be_corrected(monkeypatch):
 
 def test_the_mock_mode_branch_of_the_customer_edit_clears_too(monkeypatch):
     stores.CUSTOMERS.hold([{"id": "M1", "firm_id": FIRM, "client_id": "CLI", "name": "M", "email": "m@b.in", "gstin": None}])
-    monkeypatch.setattr(cu, "log_event", lambda *a, **k: None)
+    seams.put(monkeypatch, [cu], "log_event", lambda *a, **k: None)
     monkeypatch.setattr(cu, "_load_customer_or_404", lambda user, cid: next(c for c in stores.CUSTOMERS if c["id"] == cid))
     out = cu.update_customer("M1", CustomerUpdateIn(email=None), CALLER)
     assert out["success"] is True and out["data"]["email"] is None

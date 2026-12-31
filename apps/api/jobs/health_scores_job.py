@@ -88,7 +88,7 @@ def run_health_scores_for_firm(firm_id: str) -> dict:
     if not is_firm_active(firm_id):
         return {"skipped": "firm inactive"}
 
-    import routers.health as health
+    from services import client_health_scoring as health
     from core.db_paging import fetch_all
     db = _get_db()
     clients = health.clients_to_score(db, firm_id)

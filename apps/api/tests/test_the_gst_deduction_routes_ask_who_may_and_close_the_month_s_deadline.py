@@ -22,7 +22,7 @@ from services.purchase_bills import bill_scope
 import routers.sales_invoices as invoices
 from services.sales_invoices import invoice_scope
 from core.auth import get_current_user
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from models.client import ClientCreate, ClientUpdate
 from repositories.compliance_records_repository import compliance_records_repo
 from tests._gst_tds_books import CLIENT, DEDUCTOR, FIRM, MH, SEPTEMBER, a_bill, a_client_that_deducts, deduct

@@ -1,6 +1,6 @@
 from typing import Optional
 from repositories.base import BaseRepository
-from services.task_service import compute_task_urgency
+from domain.practice.task_urgency import compute_task_urgency
 from core import db_provider
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today

@@ -87,7 +87,7 @@ class CashBasisProjector:
 
     def _is_inventory_movement_companion(self, entry: JournalEntry) -> bool:
         """True for a sale/purchase document's OWN inventory-movement posting —
-        the -INV / -COGSTRUEUP / -INVRET journals `domain/inventory_service.py`
+        the -INV / -COGSTRUEUP / -INVRET journals `services/inventory_service.py`
         posts ALONGSIDE (never inside) the document's primary accrual entry:
         Dr Inventory / Cr Purchases for a bill's own -INV receipt journal
         (`post_inventory_receipt_journal_entry`), Dr Cost of Goods Sold /

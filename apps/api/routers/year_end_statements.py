@@ -29,7 +29,7 @@ from domain.reporting.year_end_lines import (
 # already delegate the same way) — also closes the same
 # .single()-raises-on-zero-rows bug _get_engagement had, already fixed
 # elsewhere in this sweep.
-from routers.year_end import _assert_engagement_scope
+from services.year_end_scope import _assert_engagement_scope
 
 
 router = APIRouter(prefix="/year-end", tags=["year-end-statements"])

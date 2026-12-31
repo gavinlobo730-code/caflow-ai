@@ -222,7 +222,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CREDIT NOTE, A DEBIT NOTE AND A DELIVERY CHALLAN PRINT WITH THE PARTICULARS THEIR RULE LISTS, AND A DRAFT DOES NOT
 - A SUPPLIER'S BILL IS RECORDED WITH THE TAX AND THE TOTAL ON ITS OWN PAPER, AND A RUPEE APART IS NOT ROUNDING
 
-### `docs/design-record/engineering-and-ci.md` (32 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (33 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -256,6 +256,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - NINE EMPTY TABLES NOTHING READ ARE DROPPED, AND A TEST THAT RUNS AN OLDER ROLLBACK PUTS THEM BACK FIRST
 - THE SERVER HAS ONE VERSION OF ITSELF, AND THE TESTS BRING THE DATABASE
 - A ROUTE READS THE REQUEST, ASKS WHO MAY, CALLS THE SERVICE AND WRAPS THE ANSWER, AND A ROUTER WHOSE WORK MOVED OUT READS NO TABLE
+- AN IMPORT POINTS DOWN: core, domain, models, repositories, services, jobs, middleware, routers, AND A ROUTER IMPORTS NO OTHER ROUTER
 
 ### `docs/design-record/filing-and-compliance.md` (17 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
@@ -802,7 +803,7 @@ frontend environment is at best ignored and at worst published. All AI calls hap
   `llama-3.3-70b-versatile` until 29-09-2026, when Groq retired it for this account
   (a live `model_not_found` 404); this file kept naming the dead one for a day after.
 - **Gemini** — image-based invoice extraction (photographed or scanned bills, and a
-  PDF with no text layer — see below), in `routers/document_intelligence_v1.py`.
+  PDF with no text layer — see below), in `services/invoice_reading.py`.
   Needs `GEMINI_API_KEY`. Default model `gemini-3.5-flash`, overridable via
   `GEMINI_VISION_MODEL`.
 
@@ -848,7 +849,7 @@ guard that states the rule rather than a spelling of it:
   unreadable file, more than three pages — **never read in part**, because a reading
   that stops at page three drops the line items on page four and says nothing).
 - **Every route that reaches a model is rate limited, per firm AND per user.**
-  `middleware/rate_limit.ai_limit(bucket)` is a dependency declared AFTER `rbac()` so a
+  `core/rate_limit.ai_limit(bucket)` is a dependency declared AFTER `rbac()` so a
   permission refusal spends nothing; `enforce` is the same check for a route that only
   sometimes reaches a model (a statement upload is a model call only when it is a scan).
   Buckets differ on purpose: `chat` 20/min, `intelligence` 10, `extract` 10, `vision` 5,
@@ -2410,14 +2411,14 @@ record is in `docs/design-record/fixed-assets-and-inventory.md`.
   is that endpoint's own design.
   **And on the paths that FILE with one, since GST-29's second half.**
   `domain/gst/validator.GSTValidator.validate_gstin` was a bare shape regex
-  and so was `core/validators.validate_gstin` — the one
+  and so was `domain/validators.validate_gstin` — the one
   `routers/gst_workspace.py` records a filed return through — so a
   valid-shaped wrong GSTIN built the whole GSTR-1 or GSTR-3B and offered it
   for filing under a registration belonging to somebody else. Both delegate
   to `problem_with` now. The CLIENT'S OWN GSTIN is a hard refusal (the return
   is filed under it); the COUNTERPARTY's is REPORTED in the return's own
   exception list, because refusing a whole build for one wrong customer is
-  how a CA learns to skip the validator. **`core/validators` no longer holds
+  how a CA learns to skip the validator. **`domain/validators` no longer holds
   a GSTIN pattern at all** — the pattern is an invitation to answer the
   question the cheap way. `models/parties.CustomerIn` and `VendorIn` read the
   shared function, so the refusal now happens at the MODEL; the bulk path
@@ -2431,7 +2432,7 @@ record is in `docs/design-record/fixed-assets-and-inventory.md`.
   (the reasons are in `docs/design-record/identifiers.md`):
   `domain/gst/validator` for a PLACE OF SUPPLY (holds 96, not 99),
   `domain/gst/gstin` for a GSTIN's first two characters (99, not 96),
-  `core/validators` for a registration's own state (both).
+  `domain/validators` for a registration's own state (both).
   `lib/constants/indianStates.ts` is what a person picks from and leaves out
   the dead 25 and 28. Never collapse any two. A party's own `state_code` is
   refused at all four doors (`models/parties._state_code_problem`), and the

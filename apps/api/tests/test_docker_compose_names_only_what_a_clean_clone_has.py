@@ -293,7 +293,7 @@ def test_the_dockerignore_does_not_hide_anything_the_image_runs_from():
     and the CMD imports has to survive it."""
     ignore = {l.strip() for l in (REPO / "apps/api/.dockerignore").read_text().splitlines()
               if l.strip() and not l.startswith("#")}
-    for needed in ("main.py", "requirements.txt", "core", "routers", "services", "domain", "migrations"):
+    for needed in ("main.py", "requirements.txt", "core", "middleware", "routers", "services", "domain", "migrations"):
         assert needed not in ignore and f"{needed}/" not in ignore, f"{needed} is excluded from the image"
 
 

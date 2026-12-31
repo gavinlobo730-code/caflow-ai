@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 
 from core import db_provider
 from core.ist_clock import ist_fy_label
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from core.uploads import accept_upload
 from domain.payroll import claims
 from models.claims import BILL_BYTES, BILL_TYPES, ClaimDecisionIn, FlexibleChoiceIn

@@ -31,6 +31,7 @@ from core.auth import get_current_user
 from core import db_provider
 from core.observability import capture_soft_failure
 from domain.pan import is_pan
+from repositories.internal_client_repository import get_internal_client_id
 
 _logger = logging.getLogger("caflow.internal_client")
 
@@ -44,16 +45,6 @@ _db = db_provider.service_db
 def is_partner(current_user: dict) -> bool:
     """True if the user holds the Owner-equivalent (Partner) role."""
     return str(current_user.get("role", "")).strip().lower() in _PARTNER_ROLES
-
-
-def get_internal_client_id(firm_id: Optional[str]) -> Optional[str]:
-    """Return firms.internal_client_id for the firm, or None (also None with no database)."""
-    if not firm_id:
-        return None
-    res = _db().table("firms").select("internal_client_id").eq("id", firm_id).limit(1).execute()
-    if res.data:
-        return res.data[0].get("internal_client_id")
-    return None
 
 
 def is_internal_client(client_id: Optional[str], firm_id: Optional[str]) -> bool:
@@ -187,7 +178,7 @@ def provision(
         _logger.warning("Skipping internal-client provisioning for firm %s: no valid PAN", firm_id)
         return None
 
-    from core.validators import derive_state_code
+    from domain.validators import derive_state_code
     derived_state_code = derive_state_code(state_code, state, gstin)
 
     try:

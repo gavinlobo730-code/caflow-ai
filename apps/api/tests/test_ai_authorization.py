@@ -7,7 +7,7 @@ Tests target the synchronous context builder (no Groq call) and the router gate.
 import pytest
 from fastapi import HTTPException
 
-from domain.ai_copilot_service import AICopilotService
+from services.ai_copilot_service import AICopilotService
 
 # C2's STATUS is distinctive because the client block no longer carries a NAME
 # (ai-15): these tests used the name as the thing that proves a client was or was
@@ -23,7 +23,7 @@ CLIENTS = [
 @pytest.fixture
 def svc(monkeypatch):
     s = AICopilotService.__new__(AICopilotService)  # no repo needed for _build_context
-    import domain.ai_copilot_service as mod
+    import services.ai_copilot_service as mod
 
     class _Repo:
         def find_all(self, firm_id=None, **kw):

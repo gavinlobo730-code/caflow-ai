@@ -30,7 +30,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // every transposition inside the PAN, which is the commonest wrong GSTIN and
 // exactly the one a spreadsheet import introduces.
 // PAN — IT Act §139A, through `lib/identifiers/pan.panProblem`, which
-// normalises exactly as `core/validators.validate_pan` does. A private
+// normalises exactly as `domain/validators.validate_pan` does. A private
 // shape regex here tested the raw cell.
 
 export interface ImportColumn { key: string; label: string; required: boolean; hint?: string; }
@@ -405,7 +405,7 @@ export interface BuiltBillLine {
   gst_rate_percent: number;
   unit?: string;
   // Links this line to a Product/Service catalogue item so a RECEIVED bill
-  // actually restocks inventory — domain/inventory_service.py's
+  // actually restocks inventory — services/inventory_service.py's
   // apply_purchase_to_inventory only moves stock for lines carrying this
   // (see PurchaseBillLineIn.service_catalogue_id). Mirrors
   // lib/invoices/importMapping.ts's BuiltLine.service_catalogue_id. REQUIRED:

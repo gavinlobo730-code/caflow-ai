@@ -63,7 +63,7 @@ function RuleBasedInsights() {
 
   /**
    * ⚠️ THE GENERATOR EXISTED AND NOTHING COULD PRESS IT.
-   * `domain/ai_insight_service.generate_insights_for_client` is written and
+   * `services/ai_insight_service.generate_insights_for_client` is written and
    * tested, `POST /api/ai-insights/generate/{client_id}` mounts it, and
    * `api.aiInsights.generate` has carried the method in `lib/api` with NO
    * caller — so this screen read `ai_insights` over PostgREST and showed an

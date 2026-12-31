@@ -1,6 +1,6 @@
 """A field whose NAME says money may not be computed from how many tasks exist.
 
-WHAT WAS WRONG. `domain/memory_pipeline.compute_client_profile` carried a block
+WHAT WAS WRONG. `services/memory_pipeline.compute_client_profile` carried a block
 headed "Financial patterns" whose own comment read "Derive from task activity
 patterns by month". It set `seasonal_revenue_peak` to the month in which the
 most TASKS had been created and `cash_flow_risk_months` to the two months with
@@ -41,11 +41,11 @@ import re
 
 import pytest
 
-from domain.memory_pipeline import MemoryPipeline
+from services.memory_pipeline import MemoryPipeline
 from repositories.memory_repository import MemoryRepository
 
 _API = pathlib.Path(__file__).resolve().parents[1]
-_PIPELINE = _API / "domain" / "memory_pipeline.py"
+_PIPELINE = _API / "services" / "memory_pipeline.py"
 _WEB = _API.parents[1] / "apps" / "web"
 
 # A field naming one of these is about MONEY. The list is the rule; the keys it
@@ -113,7 +113,7 @@ def test_the_money_words_would_catch_the_fields_this_is_about():
 def test_no_money_named_profile_field_is_written_by_the_pipeline():
     offenders = sorted({k for k in _assigned_profile_keys() if _money_named(k)})
     assert offenders == [], (
-        "domain/memory_pipeline.py assigns money-named profile fields "
+        "services/memory_pipeline.py assigns money-named profile fields "
         f"{offenders}. Nothing in that module measures money — it reads tasks, "
         "compliance records and workflow templates. If one of these is now "
         "genuinely derived from the ledger, move the derivation to where the "
@@ -209,7 +209,7 @@ class _WorkflowRepo:
 
 @pytest.fixture
 def wired(monkeypatch):
-    import domain.memory_pipeline as mp
+    import services.memory_pipeline as mp
     monkeypatch.setattr(mp, "_get_task_repo", lambda: _TaskRepo())
     monkeypatch.setattr(mp, "_get_client_repo", lambda: _ClientRepo())
     monkeypatch.setattr(mp, "_get_compliance_records_repo", lambda: _ComplianceRepo())
@@ -256,7 +256,7 @@ def test_a_task_created_after_half_past_eleven_at_night_is_in_the_indian_month(m
     """`created_at` is a timestamptz and comes back in UTC. 20:00 UTC on 31
     March is 01:30 IST on 1 April, so counting the UTC month puts the task in
     the wrong month — and at a month boundary that is a whole month out."""
-    import domain.memory_pipeline as mp
+    import services.memory_pipeline as mp
 
     class _Boundary:
         def find_all(self, firm_id=None, client_id=None, **kw):

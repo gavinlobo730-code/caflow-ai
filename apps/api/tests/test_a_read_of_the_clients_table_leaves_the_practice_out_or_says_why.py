@@ -34,7 +34,7 @@ from pathlib import Path
 from tests._call_graph import chain_of
 
 API = Path(__file__).resolve().parents[1]
-SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core")
+SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core", "middleware")
 
 #: (module, function) -> why the practice is in this read's answer. Each was read on 16-11-2026.
 PRACTICE_IN_ON_PURPOSE: dict[tuple[str, str], str] = {
@@ -177,12 +177,12 @@ def test_the_nightly_figures_are_not_computed_for_the_practice(monkeypatch):
 def _rows_the_benchmark_counts(monkeypatch, stored, practice, allowed=None):
     """The practice is found the way production finds it, off `firms.internal_client_id`."""
     import routers.analytics as an
-    import services.internal_client_service as ics
+    from repositories import internal_client_repository
     from tests._capped_postgrest import CappedDB
 
     firms = CappedDB({"firms": [{"id": FIRM, "internal_client_id": practice},
                                 {"id": "firm-other", "internal_client_id": "c-one"}]})
-    monkeypatch.setattr(ics, "_db", lambda: firms)
+    monkeypatch.setattr(internal_client_repository, "_db", lambda: firms)
     monkeypatch.setattr(an, "_client_period_metrics", lambda firm_id, fy: [{"client_id": c} for c in stored])
     monkeypatch.setattr(an.client_repo, "names_by_id", lambda firm_id, include_archived=False: {"c-one": "One", "c-two": "Two"})
     return [r.client_id for r in an._benchmark_rows(FIRM, "2026-27", allowed)]

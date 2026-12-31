@@ -14,7 +14,7 @@ WHAT THIS MODULE IS, AND IS NOT
     which of them cannot post yet and why. It reads no database and posts
     nothing. `services/stock_count_service.py` fetches its inputs and
     `routers/inventory.py` posts the answer through
-    `domain/inventory_service.apply_stock_adjustment` — the SAME function the
+    `services/inventory_service.apply_stock_adjustment` — the SAME function the
     single-item path uses, once per varying line. One write path.
 
 THE SYSTEM QUANTITY IS ON BOTH SIDES OF TIME, AND ONLY ONE OF THEM DECIDES

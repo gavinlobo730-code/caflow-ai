@@ -30,7 +30,7 @@ from domain.engagement import sign_token as token_form
 from domain.practice import proposal_terms
 from middleware.public_rate_limit import public_limit
 from models.common import api_response
-from routers.engagement_letters import write_letter_from_proposal
+from services.engagement_letter_records import write_letter_from_proposal
 from services import proposal_follow_on_service
 
 router = APIRouter(prefix="/api/public/proposals", tags=["proposal_public"], dependencies=[Depends(public_limit("esign"))])

@@ -12,7 +12,7 @@ from pydantic_core import PydanticCustomError
 from typing import ClassVar, FrozenSet, Literal, Optional
 import re
 
-from core.validators import validate_pan
+from domain.validators import validate_pan
 from domain.pan import NOT_THE_SHAPE, pan_problem
 from domain.payroll import greater_chennai, lwf
 from domain.payroll import identity as identity_domain

@@ -357,7 +357,7 @@ def _check_and_claim_post(db, firm_id: str, client_id: str, run_id: str, compone
                           conversion: int, actor: dict) -> None:
     """A draft's last refusals before its first movement, then the claim (draft -> posting) that makes it this request's: a
     component short in stock at the run's date or today, and other outputs valued above what the run will cost."""
-    from domain import inventory_service as inv
+    from services import inventory_service as inv
     today = ist_today().isoformat()
     ids = [c["component_item_id"] for c in components]
     names = {k: v.get("name") for k, v in items.items()}
@@ -382,7 +382,7 @@ def _check_and_claim_post(db, firm_id: str, client_id: str, run_id: str, compone
 
 def post_run(db, firm_id: str, client_id: str, run_id: str, actor: dict) -> dict:
     """Post a draft run, or finish one whose posting stopped. Answers the run as it then stands."""
-    from domain import inventory_service as inv
+    from services import inventory_service as inv
     from services import period_lock_service
     from services.period_validation_service import period_validation_service
 
@@ -540,7 +540,7 @@ def reverse_run(db, firm_id: str, client_id: str, run_id: str, reason: Optional[
     back at exactly the value it went out at, and the conversion journal reversed through the kernel. The run and its reversal
     then net to nothing in the stock ledger and in the general ledger. A reversal that stops is finished by asking again and
     moves nothing twice. Answers the run as it then stands."""
-    from domain import inventory_service as inv
+    from services import inventory_service as inv
     from services import period_lock_service
     from services.period_validation_service import period_validation_service
 

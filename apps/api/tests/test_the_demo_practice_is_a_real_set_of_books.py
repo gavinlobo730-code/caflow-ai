@@ -23,14 +23,14 @@ from datetime import date
 import pytest
 
 # ⚠️ TWO FUNCTIONS ARE CALLED `validate_pan` AND THEY RETURN OPPOSITE THINGS.
-# `core.validators.validate_pan` answers None WHEN VALID and an error sentence
+# `domain.validators.validate_pan` answers None WHEN VALID and an error sentence
 # when not — the `problem_with` convention this codebase uses everywhere else.
 # `models.client.validate_pan` is a Pydantic field validator that RETURNS THE
 # VALUE and raises. The first draft of this module asserted
 # `validate_pan(x) == x` and failed on eight valid PANs. Same shape as the two
 # `log_event`s CLAUDE.md warns about; `pan_problem` is named here so the
 # convention is visible at the call site.
-from core.validators import validate_pan as pan_problem
+from domain.validators import validate_pan as pan_problem
 from domain.demo import fixture
 from domain.gst import gstin as gstin_rule
 from domain.gst.uqc import problem_with as uqc_problem
@@ -274,7 +274,7 @@ def test_it_holds_no_database_handle_and_makes_no_call():
 
 
 def test_the_two_validate_pan_functions_still_disagree():
-    """A premise, pinned. `core.validators.validate_pan` answers None WHEN
+    """A premise, pinned. `domain.validators.validate_pan` answers None WHEN
     VALID; `models.client.validate_pan` returns the value and raises. If one of
     them is ever made to match the other, the assertions above silently invert
     and pass over everything — so the disagreement is asserted rather than

@@ -373,7 +373,7 @@ def transfer(db, *, firm_id: str, client_id: str, service_catalogue_id: str,
     # of the client's own shelves — the item's quantity, value and average cost
     # are exactly what they were. Recomputing them would make the chain
     # disagree with itself across a pair that nets to zero.
-    from domain.inventory_service import _last_ledger_row, ledger_writer
+    from services.inventory_service import _last_ledger_row, ledger_writer
     previous = _last_ledger_row(db, service_catalogue_id) or {}
     running_qty = previous.get("running_qty_units", "0")
     running_value = int(previous.get("running_value_paise") or 0)

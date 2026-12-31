@@ -14,7 +14,7 @@ import pytest
 from fastapi import HTTPException
 
 import services.compliance_obligation_service as ob
-from domain.compliance_record_service import VALID_TRANSITIONS, compliance_record_service
+from services.compliance_record_service import VALID_TRANSITIONS, compliance_record_service
 from repositories.compliance_records_repository import compliance_records_repo
 from repositories.engagement_repository import engagement_repo
 from repositories.client_repository import client_repo

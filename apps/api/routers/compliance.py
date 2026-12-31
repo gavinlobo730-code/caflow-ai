@@ -17,7 +17,7 @@ from core import db_provider
 from services.compliance_engine import gst_state_category, MONTHLY, QUARTERLY
 from services.gst_filing_record_service import (
     FILING_TYPE_FOR_RETURN, NO_FILING_ROW_DEFAULT, NO_FILING_ROW_REASON)
-from domain.compliance_record_service import clean_filed_date, compliance_record_service
+from services.compliance_record_service import clean_filed_date, compliance_record_service
 from domain.practice.compliance_overdue import as_calendar_entry
 from core.exceptions import NotFoundError, ValidationError as RecordValidationError
 from typing import Annotated, Literal, Optional

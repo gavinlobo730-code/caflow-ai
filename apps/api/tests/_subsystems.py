@@ -66,7 +66,7 @@ RULES: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
     ("ai", ("domain.ai", "routers.ai", "services.groq", "routers.assistant", "routers.document_intelligence", "services.ai", "routers.health",
             "services.health"),
      ("ai_", "_ai", "copilot", "assistant", "model_call", "groq", "gemini", "extraction", "redact", "insight", "health_score", "health")),
-    ("security_and_tenancy", ("core.auth", "core.authz", "core.permissions", "core.platform_auth", "core.portal_auth", "middleware.rate_limit",
+    ("security_and_tenancy", ("core.auth", "core.authz", "core.permissions", "middleware.platform_auth", "middleware.portal_auth", "core.rate_limit",
                               "services.audit_service", "services.user_permission"),
      ("rls", "tenan", "firm_scope", "another_firm", "cross_tenant", "signed_in", "privileged", "permission", "rbac", "mfa", "auth", "audit",
       "scope", "assignment", "grant", "policy", "policies", "session", "token", "pin", "portal", "upload", "storage", "secur",

@@ -28,7 +28,7 @@ from services.audit_service import log_event
 # check: same table, same mock store (already imported cross-file below),
 # one place the client-assignment logic can live rather than two copies
 # that could drift apart.
-from routers.year_end import _assert_engagement_scope
+from services.year_end_scope import _assert_engagement_scope
 from core.observability import capture_soft_failure
 
 
@@ -359,7 +359,7 @@ def reopen(
             detail=f"Role '{role}' cannot reopen a finalised year-end. Only a Partner can.",
         )
     if not reason:
-        from routers.year_end import REOPEN_REASON_REQUIRED
+        from services.year_end_scope import REOPEN_REASON_REQUIRED
         raise HTTPException(status_code=422, detail=REOPEN_REASON_REQUIRED)
 
     eng = _assert_engagement_scope(current_user, engagement_id)

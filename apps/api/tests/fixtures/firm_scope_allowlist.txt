@@ -20,19 +20,6 @@ core/auth.py | _get_user_and_firm | call:_read_user_row | read | 1 | principal-l
 core/auth.py | _read_user_row | users | read | 2 | principal-lookup | chain=de7f809fdf
 core/auth.py | get_current_user | call:_get_user_and_firm | read | 1 | principal-lookup | chain=34a0876341
 core/auth.py | refuse_a_member_whose_session_has_ended | call:_get_user_and_firm | read | 1 | principal-lookup | chain=30758ad300
-core/platform_auth.py | _firm_standing | call:_tables_holding | read | 2 | principal-lookup | chain=8fb45b73fd
-core/platform_auth.py | _tables_holding | client_portal_users | read | 1 | principal-lookup | chain=5019a1e59c
-core/platform_auth.py | _tables_holding | payroll_employees | read | 1 | principal-lookup | chain=1ac08592d6
-core/platform_auth.py | _tables_holding | users | read | 1 | principal-lookup | chain=319670c792
-core/platform_auth.py | administrators_who_can_act | call:_tables_holding | read | 1 | principal-lookup | chain=50cfab80f8
-core/platform_auth.py | require_platform_admin | call:_firm_standing | read | 1 | principal-lookup | chain=70b190d4e0
-core/portal_auth.py | get_current_portal_client | call:list_portal_memberships | read | 1 | principal-lookup | chain=169d79b984
-core/portal_auth.py | get_current_portal_employee | payroll_employees | read | 1 | principal-lookup | chain=36660a961d
-domain/ai_copilot_service.py | AICopilotService._build_context | repo:client_repo.find_by_id | read | 1 | gated-by-route | route=routers/ai_copilot_v2.py::send_message via=chat chain=c21b7f5352
-domain/inventory_service.py | _last_ledger_row | inventory_stock_ledger | read | 1 | helper-of-allowlisted-call | chain=694ad9ea63
-domain/workflow_engine_v2.py | WorkflowEngineV2._execute_steps | repo:workflow_repo.list_steps | read | 1 | from-scoped-row | source=repositories/workflow_repository.py::WorkflowRepository.get_template chain=455909fee7
-domain/workflow_engine_v2.py | WorkflowEngineV2.resume_after_approval | repo:workflow_repo.list_action_logs | read | 1 | from-scoped-row | source=domain/workflow_engine_v2.py::WorkflowEngineV2.resume_after_approval chain=ea0e5da9d1
-domain/workflow_engine_v2.py | WorkflowEngineV2.resume_due_delays | repo:workflow_repo.list_action_logs | read | 1 | from-scoped-row | source=domain/workflow_engine_v2.py::WorkflowEngineV2.resume_due_delays chain=ea0e5da9d1
 jobs/bill_upload_job.py | stopped | bill_upload_items | read | 1 | system-job | chain=d811621c81
 jobs/data_export_job.py | claim_next | data_export_jobs | read | 1 | system-job | chain=a029ec766f
 jobs/data_export_job.py | tick | data_export_jobs | read | 2 | system-job | chain=1b0688c98d
@@ -41,6 +28,10 @@ jobs/scheduler.py | _last_run_for_job | scheduler_runs | read | 1 | system-job |
 jobs/scheduler.py | _list_firm_ids | tasks | read | 1 | system-job | chain=ea69865595
 jobs/scheduler.py | run_due_schedules | repo:workflow_repo.list_schedules_due | read | 1 | system-job | chain=eec2ce6129
 jobs/scheduler.py | run_due_schedules | repo:workflow_repo.list_waiting_delays | read | 1 | system-job | chain=db0788e596
+middleware/platform_auth.py | _firm_standing | call:_tables_holding | read | 2 | principal-lookup | chain=8fb45b73fd
+middleware/platform_auth.py | require_platform_admin | call:_firm_standing | read | 1 | principal-lookup | chain=70b190d4e0
+middleware/portal_auth.py | get_current_portal_client | call:list_portal_memberships | read | 1 | principal-lookup | chain=169d79b984
+middleware/portal_auth.py | get_current_portal_employee | payroll_employees | read | 1 | principal-lookup | chain=36660a961d
 repositories/ai_insights_repository.py | AIInsightsRepository.create | ai_insights | insert | 1 | repository-contract | chain=359d031c10
 repositories/approval_repository.py | ApprovalRepository.create | approval_requests | insert | 1 | repository-contract | chain=ce54dc54b4
 repositories/branding_repository.py | BrandingRepository.create_invoice_template | invoice_templates | insert | 1 | repository-contract | chain=5b8b01e20f
@@ -95,6 +86,7 @@ routers/purchase_payments.py | list_purchase_payments | call:_allocations_for_bi
 routers/rcm_documents.py | issue_document | call:issue | read | 1 | from-scoped-row | source=services/rcm_document_service.py::_bill_or_none chain=9f31dae681
 routers/service_catalogue.py | bulk_create_services | clients | read | 1 | gated-in-function | gate=_assert_batch_scope chain=6bfb04569a
 routers/tally_migration.py | rollback_import | call:imported_parties_with_records | read | 1 | from-scoped-row | source=services/party_dependencies.py::recorded_against chain=3848166d35
+services/ai_copilot_service.py | AICopilotService._build_context | repo:client_repo.find_by_id | read | 1 | gated-by-route | route=routers/ai_copilot_v2.py::send_message via=chat chain=c21b7f5352
 services/banking/bank_account_desk.py | _delete_blockers._rows | <dynamic> | read | 1 | from-scoped-row | source=services/banking/bank_account_desk.py::delete_bank_account chain=d11c62ac74
 services/bill_of_entry_service.py | lines_name_the_bills_own_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/named_row_ownership.py::purchase_bill_is_the_clients chain=54f121cfd9
 services/bill_payments.py | paid_by_bill | purchase_payment_allocations | read | 1 | child-by-parent | source=services/bill_payments.py::paid_by_bill chain=104cfb4ec7
@@ -173,6 +165,7 @@ services/gst_return_service.py | _cmp08_lines | sales_debit_note_lines | read | 
 services/income_ledger.py | _from_the_invoice | client_sales_invoice_lines | read | 1 | child-by-parent | source=services/named_row_ownership.py::note_invoice_is_its_customers chain=38b49892c2
 services/income_ledger.py | put_on | call:_from_the_invoice | read | 1 | from-scoped-row | source=services/named_row_ownership.py::note_invoice_is_its_customers chain=8f1a741a10
 services/inventory_location_service.py | transfer | call:_last_ledger_row | read | 1 | gated-in-function | gate=position_detail chain=2b5045e795
+services/inventory_service.py | _last_ledger_row | inventory_stock_ledger | read | 1 | helper-of-allowlisted-call | chain=694ad9ea63
 services/inward_untaxed_service.py | _bill_lines | purchase_bill_lines | read | 1 | child-by-parent | source=services/gst_return_service.py::_posted_bills_unscoped chain=b9a4d72125
 services/inward_untaxed_service.py | table_5 | debit_note_lines | read | 1 | child-by-parent | source=services/gst_return_service.py::_posted_bills_unscoped chain=644b3feab9
 services/inward_untaxed_service.py | table_5 | purchase_credit_note_lines | read | 1 | child-by-parent | source=services/gst_return_service.py::_posted_bills_unscoped chain=3432662538
@@ -215,6 +208,10 @@ services/phase2_journal_service.py | Phase2JournalService._payroll_by_centre | p
 services/phase2_journal_service.py | Phase2JournalService._payroll_employer_contribution | payroll_slips | read | 1 | child-by-parent | source=services/payroll/payroll_scope.py::_run_client_id chain=2d3be4f370
 services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_by_centre | read | 1 | from-scoped-row | source=services/payroll/payroll_scope.py::_run_client_id chain=3d0c116e9f
 services/phase2_journal_service.py | Phase2JournalService.journal_for_payroll | call:_payroll_employer_contribution | read | 1 | from-scoped-row | source=services/payroll/payroll_scope.py::_run_client_id chain=34b87f8b40
+services/platform_admins.py | _tables_holding | client_portal_users | read | 1 | principal-lookup | chain=5019a1e59c
+services/platform_admins.py | _tables_holding | payroll_employees | read | 1 | principal-lookup | chain=1ac08592d6
+services/platform_admins.py | _tables_holding | users | read | 1 | principal-lookup | chain=319670c792
+services/platform_admins.py | administrators_who_can_act | call:_tables_holding | read | 1 | principal-lookup | chain=50cfab80f8
 services/portal_access_service.py | _bind | client_portal_users | update | 1 | helper-of-allowlisted-call | chain=c02e1e9400
 services/portal_access_service.py | _find_all_active_by_auth | client_portal_users | read | 1 | helper-of-allowlisted-call | chain=fcff8b79ef
 services/portal_access_service.py | _find_by_invite_token | client_portal_users | read | 1 | bearer-token | token=invite_token chain=f899e520df
@@ -234,3 +231,6 @@ services/sales_cycle_service.py | update_order | call:invoice_lines_naming | rea
 services/sales_invoices/invoice_creation.py | _write_the_invoices_lines | client_sales_invoice_lines | insert | 1 | child-by-parent | source=services/sales_invoices/invoice_creation.py::_create_invoice_core chain=a8bf875e29
 services/sales_invoices/invoice_edits.py | _reprice_the_edited_lines | call:put_on | read | 1 | from-scoped-row | source=services/sales_invoices/invoice_edits.py::update_invoice chain=533ad5c20d
 services/sales_invoices/invoice_pricing.py | _invoices_totals_in_rupees | call:put_on | read | 1 | from-scoped-row | source=services/sales_invoices/invoice_creation.py::_create_invoice_core chain=a9bc62a5a0
+services/workflow_engine_v2.py | WorkflowEngineV2._execute_steps | repo:workflow_repo.list_steps | read | 1 | from-scoped-row | source=repositories/workflow_repository.py::WorkflowRepository.get_template chain=455909fee7
+services/workflow_engine_v2.py | WorkflowEngineV2.resume_after_approval | repo:workflow_repo.list_action_logs | read | 1 | from-scoped-row | source=services/workflow_engine_v2.py::WorkflowEngineV2.resume_after_approval chain=ea0e5da9d1
+services/workflow_engine_v2.py | WorkflowEngineV2.resume_due_delays | repo:workflow_repo.list_action_logs | read | 1 | from-scoped-row | source=services/workflow_engine_v2.py::WorkflowEngineV2.resume_due_delays chain=ea0e5da9d1

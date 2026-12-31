@@ -33,8 +33,8 @@ from decimal import Decimal
 
 import pytest
 
-import domain.inventory_service as inventory_service
-from domain.inventory_service import record_stock_in, seed_opening_balances_batch
+import services.inventory_service as inventory_service
+from services.inventory_service import record_stock_in, seed_opening_balances_batch
 from tests.e2e_harness import FakeDB, account_balance
 from tests import stores
 

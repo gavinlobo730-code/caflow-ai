@@ -22,6 +22,7 @@ from services.coa_seed_service import STANDARD_COA, standard_key
 from services.customer_statement_service import customer_statement_service
 from services.vendor_statement_service import vendor_statement_service
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests import seams
 
 FIRM, CLIENT = "11111111-1111-1111-1111-111111111111", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner", "email": "p@example.test"}
@@ -246,7 +247,7 @@ def test_undoing_the_import_takes_every_voucher_off_the_ledger_and_the_statement
 
 def test_a_customer_an_old_voucher_moved_is_not_deleted_for_good(world, monkeypatch):
     import routers.customers as customers
-    monkeypatch.setattr(customers, "privileged_for", lambda _db: world)
+    seams.put(monkeypatch, [customers], "privileged_for", lambda _db: world)
     _run(world, SALE)
     held = customers._customer_dependencies(world, "asha", 0)
     assert held["has_any"] and held["counts"]["old_books"] == 1 and held["latest_record_date"] == "2025-05-10"

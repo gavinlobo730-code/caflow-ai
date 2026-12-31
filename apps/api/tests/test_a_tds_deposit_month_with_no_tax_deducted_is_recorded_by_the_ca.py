@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
 from core.ist_clock import ist_today
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from repositories.compliance_records_repository import compliance_records_repo
 from services import tds_month_books as books
 from tests.e2e_harness import FakeDB

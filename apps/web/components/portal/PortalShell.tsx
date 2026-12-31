@@ -23,7 +23,7 @@
  * (`menu`) and keeps deciding which one is open; this file only draws them, so the two portals cannot draw them two ways.
  *
  * IT IS NOT `AppShell`, and that is deliberate. A portal principal is not
- * staff — `core/portal_auth` resolves two of them and neither has an RBAC role
+ * staff — `middleware/portal_auth` resolves two of them and neither has an RBAC role
  * — so there is no client switcher for a firm's book, no search over the
  * practice, no Settings. Rendering the staff rail here would offer a client
  * links their own principal is refused at, which is worse than a plain header.

@@ -26,7 +26,7 @@ difference to **Realized FX Gain/Loss** instead of being rejected:
 
 ## Unrealized FX — period-end revaluation (Tasks 4–6)
 
-`domain/currency/fx_revaluation_service.FXRevaluationService.revalue(...)`:
+`services/fx_revaluation_service.FXRevaluationService.revalue(...)`:
 
 - Revalues open foreign **AR and AP** at the closing rate: `Dr/Cr control account`
   vs `Unrealized FX Gain/Loss`, dated period-end, and **auto-reverses on day 1 of

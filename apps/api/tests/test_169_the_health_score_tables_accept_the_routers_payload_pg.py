@@ -48,7 +48,8 @@ pytestmark = pytest.mark.skipif(
 )
 
 sys.path.insert(0, str(API_ROOT))
-from routers.health import DIMENSION_WEIGHTS_BP, _grade, _weighted_score  # noqa: E402
+from routers.health import DIMENSION_WEIGHTS_BP
+from services.client_health_scoring import _grade, _weighted_score  # noqa: E402
 
 
 def _psql(dsn: str, sql: str, tuples: bool = False) -> subprocess.CompletedProcess:

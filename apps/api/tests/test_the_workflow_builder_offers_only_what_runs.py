@@ -67,7 +67,7 @@ def test_every_step_kind_the_builder_offers_is_one_the_engine_carries_out():
     types."""
     from domain.workflow import outside, vocabulary
     from services import workflow_actions, workflow_ai_steps  # noqa: F401
-    src = (API / "domain" / "workflow_engine_v2.py").read_text(encoding="utf-8")
+    src = (API / "services" / "workflow_engine_v2.py").read_text(encoding="utf-8")
     tree = ast.parse(src)
     compared: set[str] = set()
     for node in ast.walk(tree):
@@ -114,7 +114,7 @@ def test_no_starter_step_carries_an_unchecked_citation_or_a_code_marker():
 # ── The engine: a starter's task is due on the deadline that started it ───────
 
 def test_a_task_is_due_on_the_deadline_only_when_its_step_says_so():
-    from domain.workflow_engine_v2 import WorkflowEngineV2 as E
+    from services.workflow_engine_v2 import WorkflowEngineV2 as E
     run = {"trigger_data": {"due_date": "2026-12-20"}}
     assert E._task_due_date({"due_on_the_deadline": True}, run, {}) == "2026-12-20"
     assert E._task_due_date({}, run, {}) is None

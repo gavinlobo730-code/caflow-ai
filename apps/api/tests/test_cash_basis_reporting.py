@@ -366,7 +366,7 @@ def test_trial_balance_shows_synthetic_advance_accounts_real_name():
 # ── Cost of Sales / Gross Profit (task #104) ────────────────────────────────────
 
 def test_cogs_split_into_cost_of_sales_not_operating_expenses():
-    """domain/inventory_service.py posts every COGS journal to the account
+    """services/inventory_service.py posts every COGS journal to the account
     matched by system_key="cogs" (falling back to the "%Cost of Goods Sold%"
     name pattern it uses for _find_account). profit_loss() must present that
     as Cost of Sales so Gross Profit = Revenue − COGS, not silently fold it
@@ -396,7 +396,7 @@ def test_cogs_split_holds_on_cash_basis_too():
 
 
 # ── A document's OWN inventory-movement companion journal (apex-accounting- ────
-# reports-02, defect 3). domain/inventory_service.py posts the -INV/-COGS
+# reports-02, defect 3). services/inventory_service.py posts the -INV/-COGS
 # reclassification as a SEPARATE journal entry from the document's own
 # primary accrual entry, sharing that document's source_type/source_id
 # (journal_source.PURCHASE_BILL/SALES_INVOICE) but carrying its OWN entry id —

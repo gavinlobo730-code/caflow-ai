@@ -43,7 +43,7 @@ from pathlib import Path
 import pytest
 
 from domain.ai import gateway, gemini_vision, groq_text
-from middleware.rate_limit import BUCKETS
+from core.rate_limit import BUCKETS
 from tests.test_render_manifest_matches_code import _read_by_code
 
 API = Path(__file__).resolve().parents[1]
@@ -128,7 +128,7 @@ def test_the_rate_limit_figures_the_page_states_are_the_buckets_the_code_enforce
         assert name in BUCKETS, f"CLAUDE.md names a `{name}` bucket the limiter does not have"
         limit, window_seconds = BUCKETS[name]
         assert (limit, window_seconds) == (per_minute, 60), (
-            f"CLAUDE.md says `{name}` is {per_minute}/min and middleware/rate_limit.py allows {limit} per "
+            f"CLAUDE.md says `{name}` is {per_minute}/min and core/rate_limit.py allows {limit} per "
             f"{window_seconds} s")
 
 

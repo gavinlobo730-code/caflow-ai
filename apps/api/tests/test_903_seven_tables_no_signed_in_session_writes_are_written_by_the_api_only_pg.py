@@ -159,7 +159,7 @@ def test_nothing_in_the_api_or_the_web_app_reads_or_writes_the_six_and_the_seven
     """The premise, read off the source: no `.table("<name>")` or `.from("<name>")` names one of the six on a caller's own client (a download of
     everything the firm holds, and the search for a person in it, name two of them and start at the server's), and every use of
     `user_notification_preferences` starts at the service client."""
-    api_files = [p for d in ("routers", "services", "domain", "core", "jobs", "repositories", "models")
+    api_files = [p for d in ("routers", "services", "domain", "core", "middleware", "jobs", "repositories", "models")
                  if (API_ROOT / d).is_dir() for p in (API_ROOT / d).rglob("*.py")] + [API_ROOT / "main.py"]
     web = API_ROOT.parent / "web"
     web_files = [p for d in ("app", "components", "lib") if (web / d).is_dir() for p in (web / d).rglob("*.ts*")]

@@ -17,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 from tests import stores as tables
 
+ITS_CLIENTS = {"firm-1": ["c-001"]}
 _USER = {
     "auth_user_id": "u-partner", "id": "u-partner", "firm_id": "firm-1",
     "email": "partner@test.example", "role": "Partner",
@@ -35,21 +36,6 @@ def client():
         yield TestClient(app)
     finally:
         app.dependency_overrides.pop(get_current_user, None)
-
-
-@pytest.fixture(autouse=True)
-def _client_belongs_to_firm(monkeypatch):
-    """create_task's tenancy guard (R2.7 adversarial-review finding) needs
-    client_repo.find_by_id(client_id, firm_id) to resolve — the demo
-    MOCK_CLIENTS dataset doesn't model firm_id per client at all, so every
-    lookup here would otherwise 404 regardless of the id passed. Stub it to
-    accept any id under this suite's firm, matching how other route-level
-    suites isolate this exact dependency."""
-    from repositories import client_repository
-    monkeypatch.setattr(
-        client_repository.client_repo, "find_by_id",
-        lambda cid, firm_id=None: {"id": cid, "firm_id": _USER["firm_id"]},
-    )
 
 
 @pytest.fixture(autouse=True)

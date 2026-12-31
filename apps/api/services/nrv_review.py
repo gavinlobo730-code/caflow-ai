@@ -13,7 +13,7 @@ WHAT THIS MODULE IS, AND IS NOT
     figure on it (the average cost, a selling price, an ageing band) is offered as an estimate of NRV. NRV is the CA's
     judgement; the product records it and works out what it does.
 
-    The arithmetic is `domain/inventory_service.nrv_writedown_answer`, which runs `_compute_nrv_writedown`, the function the
+    The arithmetic is `services/inventory_service.nrv_writedown_answer`, which runs `_compute_nrv_writedown`, the function the
     posting runs, on the item's latest ledger row. `services/nrv_review_service.py` reads the rows (one question for the
     whole register, `stock_latest_rows`) and posts through `apply_nrv_writedown`, once per line, the SAME function the
     single-item door calls. One write path.
@@ -97,7 +97,7 @@ def _qty(row: Optional[Mapping]) -> Decimal:
 
 def sheet_row(item: Mapping, latest: Optional[Mapping], nrv_per_unit_paise: Optional[int]) -> dict:
     """One item of the sheet: what it holds now and, where the CA typed an NRV, what that NRV writes down."""
-    from domain.inventory_service import nrv_writedown_answer
+    from services.inventory_service import nrv_writedown_answer
 
     qty = _qty(latest)
     base = {

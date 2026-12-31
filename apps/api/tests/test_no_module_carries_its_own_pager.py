@@ -133,7 +133,7 @@ MOVED = [
     "services/reconciliation_service.py", "services/tds_return_service.py", "services/gst_advance_service.py",
     "services/customer_statement_service.py", "services/gst_return_service.py", "services/fx_reporting_service.py",
     "services/gst_2b_reconciliation_service.py", "services/itc_register_service.py",
-    "domain/currency/fx_revaluation_service.py",
+    "services/fx_revaluation_service.py",
 ]
 
 
@@ -284,7 +284,7 @@ def test_a_last_row_without_the_key_stops_the_read_and_says_so(small_pages, capl
 # test_statement_aging_scale.py already.
 
 def _cases():
-    from domain.currency import fx_revaluation_service as fxv
+    from services import fx_revaluation_service as fxv
     from services import (ageing_schedule_service as ags, collections_service as col, fx_reporting_service as fxr,
                           gst_2b_reconciliation_service as g2b, gst_advance_service as adv,
                           gst_return_service as grs, itc_register_service as itc,
@@ -529,7 +529,7 @@ class _AnyFilterOrdered(OrderedQuery):
 
 
 def test_the_three_stock_readers_page_past_one_page_and_read_every_tied_row_once(monkeypatch):
-    from domain import inventory_service
+    from services import inventory_service
     from services import stock_ageing_service, stock_position_service
     rows = [{**r, "service_catalogue_id": "X", "quantity_delta": "1", "value_delta_paise": 1} for r in _movements()]
     expected = ["a01", *[f"m{i:02d}" for i in range(7)], "b01", "z01"]

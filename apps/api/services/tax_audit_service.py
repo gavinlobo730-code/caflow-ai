@@ -258,7 +258,7 @@ def _note_udin(record: Mapping, udin: str, *, firm_id: str, client_id: str, acto
     if udin in notes:
         return
     from core.observability import capture_soft_failure
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     try:
         compliance_record_service.update_record(record["id"], {"notes": f"{notes}\n{line}".strip()}, firm_id=firm_id,
                                                 actor=actor)

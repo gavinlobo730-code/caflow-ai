@@ -6,7 +6,7 @@
 //     inventory_stock_ledger carries a per-movement delta AND a stored running
 //     total, and the two answer different questions. The running totals are
 //     chained in INSERTION order — deliberately, so a bill received late does
-//     not fall out of the chain (apps/api/domain/inventory_service.py,
+//     not fall out of the chain (apps/api/services/inventory_service.py,
 //     _last_ledger_row). get_stock_ledger returns rows in DATE order. This
 //     screen rendered the stored columns beside the date order, so with a
 //     1 July bill entered after a 10 July sale it showed "+20 → balance 110"

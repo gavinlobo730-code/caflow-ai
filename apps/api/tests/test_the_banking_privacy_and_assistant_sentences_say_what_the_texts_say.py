@@ -215,7 +215,7 @@ def test_the_din_refusal_cites_the_sub_section_that_bars_the_appointment():
     """Companies Act 2013 s.152(3): "No person shall be appointed as a director of a company unless he has been allotted the Director
     Identification Number under section 154 or any other number as may be prescribed under section 153." Section 153 is the
     individual's application for one. The refusal cited s.153 for "every director must hold a valid DIN"."""
-    from core import validators
+    from domain import validators
     act = text("companies-act", "companies-act-2013-ss152-155.txt")
     assert re.search(r"\(3\) No person shall be appointed as a director of a company unless he has been allotted the Director "
                      r"Identification Number under section 154 1?\[?or any other number as may be prescribed under section 153\]?\.", act)

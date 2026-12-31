@@ -11,7 +11,7 @@ import uuid
 
 import pytest
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 from core.db_paging import fetch_all, fetch_all_in
 from domain.inventory import stock_effect as se
 from domain.reporting.sources import SupabaseLedgerSource

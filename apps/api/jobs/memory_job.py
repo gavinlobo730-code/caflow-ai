@@ -30,7 +30,7 @@ _get_db = db_provider.service_db
 
 
 def _get_pipeline():
-    from domain.memory_pipeline import memory_pipeline
+    from services.memory_pipeline import memory_pipeline
     return memory_pipeline
 
 

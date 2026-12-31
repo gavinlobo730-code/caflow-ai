@@ -100,8 +100,8 @@ def sql_functions_defined(sql: str) -> list[str]:
     return re.findall(r"CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?(\w+)\s*\(", sql, re.IGNORECASE)
 
 
-def modules_asking_the_lock(directory: Path) -> list[str]:
-    return sorted(p.stem for p in directory.glob("*.py") if "validate_posting_date" in _read(p))
+def modules_asking_the_lock(directory: Path, starting: str = "") -> list[str]:
+    return sorted(p.stem for p in directory.glob(f"{starting}*.py") if "validate_posting_date" in _read(p))
 
 
 # ── 04 ───────────────────────────────────────────────────────────────────────
@@ -160,7 +160,7 @@ def test_03_names_the_closures_and_every_currency_module_that_asks_the_lock():
     doc = _read(ARCH / "03-financial-years.md")
     sql = _read(next(API.glob("migrations/361_*.sql")))
     functions = sorted(set(sql_functions_defined(sql)))
-    modules = modules_asking_the_lock(API / "domain" / "currency")
+    modules = modules_asking_the_lock(API / "services", "fx_")
     unnamed = [n for n in functions + modules if not mentions(doc, n)]
     assert not unnamed, f"03-financial-years.md does not name: {unnamed}"
 
@@ -186,7 +186,7 @@ def test_the_collectors_are_not_vacuous():
     assert top_level_functions(_read(API / "services" / "coa_seed_service.py"), "seed_")
     sql = _read(next(API.glob("migrations/361_*.sql")))
     assert {"period_closure_reason", "period_lock_reason"} <= set(sql_functions_defined(sql))
-    assert "fx_revaluation_service" in modules_asking_the_lock(API / "domain" / "currency")
+    assert "fx_revaluation_service" in modules_asking_the_lock(API / "services", "fx_")
     assert {"opening-documents", "opening-register"} <= mounted_opening_segments()
 
 

@@ -47,7 +47,7 @@ MONEY_PATH_FILES = (
     "services/bank_split_service.py", "services/bank_payee_service.py", "services/late_interest_service.py",
     "services/payment_service.py", "services/internal_client_service.py", "repositories/invoice_repository.py",
     "routers/customer_statements.py", "routers/credit_notes.py", "routers/debit_notes.py", "routers/sales_debit_notes.py",
-    "routers/purchase_credit_notes.py", "services/note_settlement_service.py", "services/note_journal.py", "services/note_money.py", "routers/banking.py", "routers/vendors.py", "routers/customers.py",
+    "routers/purchase_credit_notes.py", "services/note_settlement_service.py", "services/note_journal.py", "services/note_money.py", "routers/banking.py", "routers/vendors.py", "routers/customers.py", "services/customer_records.py", "services/sales_debit_note_creation.py",
 )
 REPORTERS = {"capture_soft_failure", "capture_posting_failure"}
 
@@ -102,7 +102,8 @@ def test_a_rollback_that_fails_is_a_posting_failure_not_a_soft_one():
     for relative, operations in {
         "routers/banking.py": {"bank_account.create_rollback", "bank_account.update_rollback"},
         "routers/vendors.py": {"vendor.create_rollback", "vendor.bulk_create_rollback", "vendor.update_rollback"},
-        "routers/customers.py": {"customer.create_rollback", "customer.bulk_create_rollback", "customer.update_rollback"},
+        "services/customer_records.py": {"customer.create_rollback"},
+        "routers/customers.py": {"customer.bulk_create_rollback", "customer.update_rollback"},
     }.items():
         found = {}
         for call in reporter_calls(_read(relative)):

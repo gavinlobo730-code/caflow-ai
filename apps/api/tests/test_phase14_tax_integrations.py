@@ -224,25 +224,25 @@ PART C
 """
 
     def test_parse_returns_records(self):
-        from domain.income_tax.form26as_service import read_26as_text
+        from services.form26as_service import read_26as_text
         records = read_26as_text(self.SAMPLE_26AS).records
         assert len(records) >= 2
 
     def test_parsed_amounts_are_integer_paise(self):
-        from domain.income_tax.form26as_service import read_26as_text
+        from services.form26as_service import read_26as_text
         records = read_26as_text(self.SAMPLE_26AS).records
         for r in records:
             assert isinstance(r["tds_deposited_paise"], int), "TDS must be integer paise"
             assert isinstance(r["amount_credited_paise"], int), "Amount must be integer paise"
 
     def test_part_a_is_tds_salary(self):
-        from domain.income_tax.form26as_service import read_26as_text
+        from services.form26as_service import read_26as_text
         records = read_26as_text(self.SAMPLE_26AS).records
         part_a = [r for r in records if r.get("part") == "A"]
         assert all(r["record_type"] == "tds_salary" for r in part_a)
 
     def test_create_upload(self):
-        from domain.income_tax.form26as_service import create_upload
+        from services.form26as_service import create_upload
         upload = create_upload("f1", "c1", "2025-26", "u1")
         assert upload["parse_status"] == "pending"
         assert upload["financial_year"] == "2025-26"
@@ -267,7 +267,7 @@ PART C
         Migration 291 converges them: each side gains whichever column it lacks,
         nullable. Naming both satisfies production's NOT NULL and the template
         alike, and that is what this now pins."""
-        import domain.income_tax.form26as_service as mod
+        import services.form26as_service as mod
 
         captured = {}
 
@@ -293,7 +293,7 @@ PART C
         assert captured["document_id"] == "doc-9"
 
     def test_save_parsed_records(self):
-        from domain.income_tax.form26as_service import (
+        from services.form26as_service import (
             create_upload, read_26as_text, save_parsed_records
         )
         upload = create_upload("f1", "c_26as1", "2025-26", "u1")
@@ -303,7 +303,7 @@ PART C
         assert result["total_records"] >= 2
 
     def test_reconciliation_creates_summary(self):
-        from domain.income_tax.form26as_service import (
+        from services.form26as_service import (
             create_upload, read_26as_text, save_parsed_records, run_reconciliation
         )
         upload = create_upload("f1", "c_recon1", "2025-26", "u1")
@@ -574,7 +574,7 @@ class TestPaiseArithmetic:
         assert isinstance(result, int)
 
     def test_26as_amounts_are_int(self):
-        from domain.income_tax.form26as_service import _parse_amount
+        from services.form26as_service import _parse_amount
         result = _parse_amount("1,00,000")  # ₹1,00,000
         assert isinstance(result, int)
         assert result == 10_000_000  # 1 lakh in paise

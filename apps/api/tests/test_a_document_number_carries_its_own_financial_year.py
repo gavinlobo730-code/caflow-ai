@@ -188,7 +188,7 @@ def test_the_six_numbering_modules_number_from_the_document():
         "services/purchase_payment_service.py":   "VPMT",
         "routers/credit_notes.py":                "CN",
         "routers/debit_notes.py":                 "DN",
-        "routers/sales_debit_notes.py":           "SDN",
+        "services/sales_debit_note_creation.py":  "SDN",
         "routers/purchase_credit_notes.py":       "PCN",
     }
     for rel, prefix in MODULES.items():

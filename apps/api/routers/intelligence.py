@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from models.common import api_response
 from core.permissions import can_user, rbac
 from core.authz import effective_client_ids
-from middleware.rate_limit import ai_limit
+from core.rate_limit import ai_limit
 
 router = APIRouter(prefix="/api/intelligence", tags=["intelligence"])
 

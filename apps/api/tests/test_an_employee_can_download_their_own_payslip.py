@@ -44,7 +44,7 @@ from services.payroll import slip_reads
 from tests import seams
 import routers.portal_employee as portal_mod
 import services.payslip_pdf_service as pdf_service
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from domain.payroll.run_status import PAYROLL_RELEASED
 from services import employee_payslip_service as svc
 from tests.e2e_harness import FakeDB

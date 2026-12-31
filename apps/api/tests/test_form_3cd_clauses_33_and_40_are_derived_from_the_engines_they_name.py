@@ -91,13 +91,12 @@ class _Reporting:
 
 @pytest.fixture
 def books(monkeypatch):
-    import routers.accounting as acc
-    from services import stock_position_service
+    from services import reporting_engine, stock_position_service
     state = {
         "2025-04-01": _pl(10_00_000_00, 50_000_00, 6_00_000_00, 1_00_000_00, "2025-04-01", "2026-03-31"),
         "2024-04-01": _pl(8_00_000_00, 0, 5_00_000_00, 80_000_00, "2024-04-01", "2025-03-31"),
     }
-    monkeypatch.setattr(acc, "_reporting_service", lambda user: _Reporting(state))
+    monkeypatch.setattr(reporting_engine, "scoped_reporting_service", lambda user: _Reporting(state))
     monkeypatch.setattr(c40svc, "production_totals", lambda *a: {})
     monkeypatch.setattr(stock_position_service, "position",
                         lambda db, f, c, as_of, item_id=None: {"items": [{"service_catalogue_id": "i1",

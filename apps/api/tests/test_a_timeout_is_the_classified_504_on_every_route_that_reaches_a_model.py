@@ -31,9 +31,10 @@ import routers.document_intelligence_v1 as v1
 import routers.document_intelligence_v2 as v2
 from core.auth import get_current_user
 from domain import financial_analysis_service as fa
-from domain.ai_copilot_service import AICopilotService
+from services.ai_copilot_service import AICopilotService
 from tests._route_answer import from_response
 from tests import stores
+from tests import seams
 
 ITS_CLIENTS = {"F-504": ["c-1"]}
 
@@ -93,7 +94,7 @@ def test_the_assistant(groq_never_answers):
 
 
 def test_the_copilots_domain_layer(groq_never_answers, monkeypatch):
-    import domain.ai_copilot_service as mod
+    import services.ai_copilot_service as mod
     monkeypatch.setattr(mod, "_GROQ_API_KEY", "k")
     with pytest.raises(HTTPException) as e:
         asyncio.run(AICopilotService()._call_groq([{"role": "user", "content": "hi"}]))
@@ -101,7 +102,7 @@ def test_the_copilots_domain_layer(groq_never_answers, monkeypatch):
 
 
 def test_invoice_extraction_from_a_pdf(groq_never_answers, monkeypatch):
-    monkeypatch.setattr(v1, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v1], "_GROQ_KEY", "k")
     r = _client(v1.router).post("/api/document-intelligence-v1/extract-invoice",
                                 files={"file": ("i.pdf", _pdf(), "application/pdf")},
                                 data={"client_id": "c-1"})
@@ -112,7 +113,7 @@ def test_invoice_extraction_from_a_pdf(groq_never_answers, monkeypatch):
 
 
 def test_invoice_extraction_from_a_photograph(gemini_never_answers, monkeypatch):
-    monkeypatch.setattr(v1, "_GEMINI_KEY", "k")
+    seams.put(monkeypatch, [v1], "_GEMINI_KEY", "k")
     r = _client(v1.router).post("/api/document-intelligence-v1/extract-invoice",
                                 files={"file": ("b.jpg", b"\xff\xd8\xff x", "image/jpeg")},
                                 data={"client_id": "c-1"})
@@ -121,7 +122,7 @@ def test_invoice_extraction_from_a_photograph(gemini_never_answers, monkeypatch)
 
 
 def test_notice_extraction(groq_never_answers, monkeypatch):
-    monkeypatch.setattr(v2, "_GROQ_KEY", "k")
+    seams.put(monkeypatch, [v2], "_GROQ_KEY", "k")
     stores.GOVERNMENT_NOTICES.clear()
     r = _client(v2.router).post("/api/document-intelligence-v2/notices/extract",
                                 json={"client_id": "c-1", "document_text": "A notice."})

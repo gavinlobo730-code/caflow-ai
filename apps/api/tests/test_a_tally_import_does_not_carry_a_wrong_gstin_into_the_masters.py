@@ -264,7 +264,7 @@ def test_a_clean_export_reports_nothing_withheld(monkeypatch):
 # ── no second implementation ────────────────────────────────────────────────
 
 def test_the_importer_carries_no_gstin_pattern_of_its_own():
-    """core/validators no longer holds a GSTIN pattern for the same reason:
+    """domain/validators no longer holds a GSTIN pattern for the same reason:
     the pattern is an invitation to answer the question the cheap way."""
     src = SERVICE.read_text()
     tree = ast.parse(src)

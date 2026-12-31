@@ -23,12 +23,13 @@ from __future__ import annotations
 
 import pytest
 
-import domain.ai_copilot_service as mod
-import domain.memory_pipeline as memory
+import services.ai_copilot_service as mod
+import services.memory_pipeline as memory
 from domain.health.client_scores import attach
 from tests.e2e_harness import FakeDB
 from tests.health_double import CappedAtMaxRows, StoredScoresFrom
 from tests import stores
+from tests import seams
 
 FIRM = "f1"
 
@@ -368,11 +369,11 @@ def _recalculate(monkeypatch, expire, clients_scored=True):
     monkeypatch.setattr(hl, "_db", lambda: _Database())
     monkeypatch.setattr(hl, "effective_client_ids", lambda user: None)
     if clients_scored:
-        monkeypatch.setattr(hl, "_calculate_scores_db", lambda db, client_id, firm_id: {"overall_score": 70, "health_grade": "Fair"})
+        seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda db, client_id, firm_id: {"overall_score": 70, "health_grade": "Fair"})
     else:
         def boom(db, client_id, firm_id):
             raise RuntimeError("the engine failed")
-        monkeypatch.setattr(hl, "_calculate_scores_db", boom)
+        seams.put(monkeypatch, [hl], "_calculate_scores_db", boom)
     import repositories.ai_copilot_repository as repo_module
     monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda firm_id, kind: expire(firm_id, kind))
     return hl.recalculate_all(current_user={"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"})
@@ -403,9 +404,9 @@ def test_a_repository_that_cannot_be_loaded_never_fails_the_calculation(monkeypa
     import routers.health as hl
     monkeypatch.setattr(hl, "_db", lambda: _Database())
     monkeypatch.setattr(hl, "effective_client_ids", lambda user: None)
-    monkeypatch.setattr(hl, "_calculate_scores_db", lambda db, client_id, firm_id: {"overall_score": 70, "health_grade": "Fair"})
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda db, client_id, firm_id: {"overall_score": 70, "health_grade": "Fair"})
     reported: list = []
-    monkeypatch.setattr(hl, "capture_soft_failure", lambda exc, operation, **kw: reported.append(operation))
+    seams.put(monkeypatch, [hl], "capture_soft_failure", lambda exc, operation, **kw: reported.append(operation))
     out = hl.recalculate_all(current_user={"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"})
     assert out["data"]["updated"] == 1
     assert reported == ["health.expire_cached_summaries"], "and it is reported, not just survived"
@@ -414,7 +415,7 @@ def test_a_repository_that_cannot_be_loaded_never_fails_the_calculation(monkeypa
 def test_an_expiry_that_fails_is_reported_under_the_operation_it_lost(monkeypatch):
     import routers.health as hl
     reported: list = []
-    monkeypatch.setattr(hl, "capture_soft_failure", lambda exc, operation, **kw: reported.append((operation, kw.get("firm_id"))))
+    seams.put(monkeypatch, [hl], "capture_soft_failure", lambda exc, operation, **kw: reported.append((operation, kw.get("firm_id"))))
 
     def broken(firm_id, kind):
         raise RuntimeError("the cache table is unreachable")
@@ -478,7 +479,7 @@ def _calculate_one(monkeypatch, expire):
     stores.HEALTH_SCORE_HISTORY.hold([])
     monkeypatch.setattr(hl, "_db", lambda: _Database())
     monkeypatch.setattr(hl, "assert_client_access", lambda user, client_id: None)
-    monkeypatch.setattr(hl, "_calculate_scores_db", lambda db, client_id, firm_id: {
+    seams.put(monkeypatch, [hl], "_calculate_scores_db", lambda db, client_id, firm_id: {
         "overall_score": 70, "health_grade": "Fair", "grade": "Fair", "is_at_risk": False})
     import repositories.ai_copilot_repository as repo_module
     monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries", lambda firm_id, kind: expire(firm_id, kind))

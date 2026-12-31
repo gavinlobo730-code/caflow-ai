@@ -36,7 +36,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-import domain.ai_copilot_service as copilot
+import services.ai_copilot_service as copilot
 from core.auth import get_current_user
 from domain.ai import groq_text
 from routers import assistant as assistant_router

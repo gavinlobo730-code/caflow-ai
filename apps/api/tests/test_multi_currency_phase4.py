@@ -16,7 +16,7 @@ from models.invoices import (
     SalesInvoiceIn, InvoiceLineIn, ReceiptIn, ReceiptAllocationIn,
     PurchaseBillIn, PurchaseBillLineIn, PurchasePaymentIn,
 )
-from domain.currency.fx_revaluation_service import fx_revaluation_service as REVAL
+from services.fx_revaluation_service import fx_revaluation_service as REVAL
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, trial_balance, account_balance, coa_id
 from services.purchase_bills import bill_creation
 

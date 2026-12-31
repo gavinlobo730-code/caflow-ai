@@ -16,6 +16,7 @@ import pytest
 import jobs.health_scores_job as job
 from core.ist_clock import IST
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 FIRM, OTHER = "firm-h", "firm-other"
 TODAY = date(2026, 12, 6)
@@ -69,8 +70,8 @@ def test_the_nightly_run_prunes_and_says_so_only_when_rows_went(monkeypatch):
     monkeypatch.setattr(job, "_get_db", lambda: db)
     monkeypatch.setattr("jobs.memory_job.is_firm_active", lambda firm_id: True)
     import routers.health as hl
-    monkeypatch.setattr(hl, "clients_to_score", lambda _db, _f: [])
-    monkeypatch.setattr(hl, "recalculate_clients",
+    seams.put(monkeypatch, [hl], "clients_to_score", lambda _db, _f: [])
+    seams.put(monkeypatch, [hl], "recalculate_clients",
                         lambda _db, _f, _c, deadline=None: {"updated": 0, "failed": 0, "unscored": 0})
     monkeypatch.delenv("HEALTH_HISTORY_KEEP_DAYS", raising=False)
     assert "history_pruned" not in job.run_health_scores_for_firm(FIRM)

@@ -103,7 +103,7 @@ from datetime import date, datetime, timedelta
 from typing import Iterable, Iterator, Mapping, Optional, Sequence
 
 from core.ist_clock import fy_bounds, fy_quarters, ist_date_of, ist_fy_label
-from core.validators import validate_email
+from domain.validators import validate_email
 
 #: The sentence the screen shows where it used to say reports are "emailed automatically". Nothing is mailed by
 #: itself (the owner's decision of 9 October 2026, on D27's reasoning).
@@ -660,7 +660,7 @@ def normalise_address(value: object) -> Optional[str]:
 
 
 def address_problem(address: Optional[str]) -> Optional[str]:
-    """What is wrong with the shape of an address. `core.validators.validate_email` is the one pattern; the
+    """What is wrong with the shape of an address. `domain.validators.validate_email` is the one pattern; the
     separators it lets through (a comma or a semicolon makes one string several addresses, angle brackets a display
     name) are refused here, because a recipient is an address and never a header."""
     if not address or len(address) > _MAX_ADDRESS or validate_email(address) or _SEPARATORS.search(address):

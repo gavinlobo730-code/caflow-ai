@@ -202,7 +202,7 @@ def test_the_page_puts_what_reaches_every_code_first_and_counts_the_whole_list(w
 
 
 def test_every_platform_route_is_behind_the_platform_locks():
-    from core.platform_auth import require_platform_admin
+    from middleware.platform_auth import require_platform_admin
     for route in platform.router.routes:
         assert require_platform_admin in {d.call for d in route.dependant.dependencies}, route.path
 

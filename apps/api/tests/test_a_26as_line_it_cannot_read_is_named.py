@@ -16,7 +16,7 @@ deliberately no wrapper handing back only the records.
 """
 import pytest
 
-from domain.income_tax.form26as_service import Reading26AS, read_26as_text
+from services.form26as_service import Reading26AS, read_26as_text
 from dataclasses import FrozenInstanceError
 
 HEADER = "PART A\nSr.\tName of Deductor\tTAN\tDate\tAmount Paid\tTDS\tStatus\n"
@@ -101,7 +101,7 @@ def test_headers_and_part_markers_are_not_counted_as_data():
 def test_there_is_no_lossy_view_of_the_reading():
     """A convenience wrapper returning only the records is how the silent
     drop comes back — and is exactly what the old name did."""
-    import domain.income_tax.form26as_service as svc
+    import services.form26as_service as svc
     assert not hasattr(svc, "parse_26as_text"), (
         "parse_26as_text returned the records alone; that IS the defect")
 

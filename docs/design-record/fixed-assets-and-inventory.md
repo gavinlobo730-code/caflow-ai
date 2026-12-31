@@ -171,7 +171,7 @@ Ind AS 2) paragraph 6 puts "duties and taxes (OTHER THAN THOSE SUBSEQUENTLY
 RECOVERABLE by the enterprise from the taxing authorities)" in the cost of
 purchase — so creditable GST is excluded and always was, and credit barred by
 CGST §17(5) is recoverable from nobody and belongs in cost.
-`domain/inventory_service._blocked_tax_on_line` is the rule and
+`services/inventory_service._blocked_tax_on_line` is the rule and
 `apply_purchase_to_inventory` costs the receipt at the line's taxable value
 PLUS it. It used to cost the receipt at the taxable value ALONE while PUR-04's
 `blocked_total` block had already debited that tax to the LINE'S OWN expense
@@ -403,7 +403,7 @@ reference tying them to the count. `domain/inventory/count_session.py` is the
 RULE (which lines vary, by how much, in which direction, and which cannot post
 yet); it reads nothing and posts nothing.
 `services/stock_count_service.py` fetches its inputs and posts through
-`domain/inventory_service.apply_stock_adjustment` once per varying line — the
+`services/inventory_service.apply_stock_adjustment` once per varying line — the
 SAME function the single-item path calls, so there is no second stock write
 path — with the session's own `reference_no` on every one.
 **THE SYSTEM QUANTITY IS ON BOTH SIDES OF TIME.**

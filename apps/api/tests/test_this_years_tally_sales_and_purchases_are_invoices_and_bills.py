@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-import domain.inventory_service as inv
+import services.inventory_service as inv
 import domain.tally.migration_service as svc
 import routers.purchase_bills as pb
 import routers.sales_invoices as si

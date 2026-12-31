@@ -20,6 +20,7 @@ import pytest
 import routers.lifecycle as lifecycle
 import routers.relationships as relationships
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 FIRM = "FIRM-A"
 USER = {"firm_id": FIRM, "id": "u-1", "role": "Partner"}
@@ -81,7 +82,7 @@ def _entity_window(monkeypatch, db, **kw):
 
 
 def _lead_window(monkeypatch, db, **kw):
-    monkeypatch.setattr(lifecycle, "_db", lambda: db)
+    seams.put(monkeypatch, [lifecycle], "_db", lambda: db)
     args = {"stage": None, "assigned_to": None, "limit": 50, "offset": 0, "current_user": USER, **kw}
     return lifecycle.list_leads(**args)["data"]
 

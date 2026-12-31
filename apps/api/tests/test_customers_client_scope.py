@@ -34,6 +34,7 @@ from fastapi import HTTPException
 import routers.customers as cu
 from models.parties import CustomerUpdateIn
 from tests import stores
+from tests import seams
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -55,7 +56,7 @@ def deny(monkeypatch):
         seen.append(client_id)
         return client_id != THEIRS
 
-    monkeypatch.setattr(cu, "assert_client_access", _assert)
+    seams.put(monkeypatch, [cu], "assert_client_access", _assert)
     monkeypatch.setattr(cu, "can_access_client", _can)
     return seen
 

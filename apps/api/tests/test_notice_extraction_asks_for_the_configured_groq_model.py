@@ -30,6 +30,8 @@ import pytest
 import routers.document_intelligence_v1 as v1
 import routers.document_intelligence_v2 as v2
 from domain.ai import groq_text
+from services import invoice_reading
+from services import notice_reading
 
 _RealAsyncClient = httpx.AsyncClient
 
@@ -63,19 +65,19 @@ def groq_calls(monkeypatch):
 
 def test_the_model_sent_is_the_one_the_environment_names(monkeypatch, groq_calls):
     monkeypatch.setenv("GROQ_TEXT_MODEL", "llama-4-something-newer")
-    out = v2._extract_with_groq("DRC-01 notice text")
+    out = notice_reading._extract_with_groq("DRC-01 notice text")
     assert out["authority"] == "GSTN"
     assert groq_calls[-1]["model"] == "llama-4-something-newer"
 
 
 def test_with_nothing_set_it_is_the_same_default_invoice_extraction_uses(groq_calls):
-    v2._extract_with_groq("DRC-01 notice text")
+    notice_reading._extract_with_groq("DRC-01 notice text")
     notice_model = groq_calls[-1]["model"]
 
     # Invoice extraction, through the same door, asks for the same model.
     groq_calls.clear()
     try:
-        v1._groq_extract_text("Tax invoice text")
+        invoice_reading._groq_extract_text("Tax invoice text")
     except Exception:                                           # noqa: BLE001
         pass  # the stand-in answers with a notice; only the MODEL is under test
     assert groq_calls, "invoice extraction made no request"

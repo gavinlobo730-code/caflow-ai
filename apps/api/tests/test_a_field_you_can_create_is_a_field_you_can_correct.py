@@ -56,6 +56,7 @@ IMMUTABLE_ON_UPDATE: dict[tuple[str, str], str] = {
     ("MatchingRuleUpdateIn", "client_id"): "a rule belongs to one client",
     ("PurchaseBillUpdateIn", "client_id"): "a bill belongs to one set of books",
     ("SalesInvoiceUpdateIn", "client_id"): "an invoice belongs to one set of books",
+    ("SalesDebitNoteUpdateIn", "client_id"): "a debit note belongs to one set of books",
     ("CustomerUpdateIn", "client_id"): "a customer belongs to one client",
     ("VendorUpdateIn", "client_id"): "a vendor belongs to one client",
     ("FixedAssetUpdateIn", "client_id"): (

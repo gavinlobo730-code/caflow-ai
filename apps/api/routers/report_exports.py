@@ -29,7 +29,7 @@ from fastapi.responses import Response
 
 from core.authz import assert_client_access
 from core.permissions import rbac
-from core.validators import real_day_problem
+from domain.validators import real_day_problem
 from models.fy import OptionalFYLabel
 from domain.reporting.export_document import ExportRefused
 from services import report_export_service as exports
@@ -84,10 +84,10 @@ def export_report(
         if problem:
             raise HTTPException(status_code=422, detail=problem)
     db = _prod_db()
-    from routers.accounting import _reporting_service
+    from services import reporting_engine
     try:
         out = exports.export_report(
-            report, format, svc=_reporting_service(current_user), db=db,
+            report, format, svc=reporting_engine.scoped_reporting_service(current_user), db=db,
             firm_id=current_user["firm_id"], client_id=client_id,
             params={"account_id": account_id, "start_date": start_date,
                     "end_date": end_date, "as_of_date": as_of_date, "as_of": as_of,

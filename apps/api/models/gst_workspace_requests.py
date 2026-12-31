@@ -7,7 +7,7 @@ from typing import Optional
 from uuid import UUID
 from pydantic import BaseModel, Field
 from models.gst_period import PeriodMMYYYY, OptionalPeriodMMYYYY
-from services import gst_2b_bulk_service
+from domain.gst import gstr2b_intake
 from models.fy import FYLabel
 
 
@@ -92,7 +92,7 @@ class GSTR2BBulkRequest(BaseModel):
     """Several clients' files in one action. NO client_id and NO period: each
     file says whose it is and which month it is for (gst-10)."""
     files: list[GSTR2BBulkFile] = Field(
-        ..., min_length=1, max_length=gst_2b_bulk_service.MAX_FILES_PER_REQUEST)
+        ..., min_length=1, max_length=gstr2b_intake.MAX_FILES_PER_REQUEST)
     #: The drop this request belongs to (POST-A-057): absent on a drop's first
     #: request, which answers the id; every later request of the drop names it.
     drop_id: Optional[UUID] = None

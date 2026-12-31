@@ -178,7 +178,7 @@ def test_the_twin_takes_the_newest_recorded_row_then_the_larger_id_and_nothing_o
 
 
 def test_the_posting_chain_breaks_a_tie_on_the_recorded_instant_the_way_the_register_does(monkeypatch):
-    from domain import inventory_service
+    from services import inventory_service
     db = FakeDB()
     for row_id, qty in (("0001", "4"), ("0002", "6")):
         db.seed("inventory_stock_ledger", {"id": row_id, "service_catalogue_id": "X", "created_at": "2025-01-01T00:00:00+00:00",

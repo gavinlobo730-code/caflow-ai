@@ -253,7 +253,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 
 - **NOT EVERY PART OF FORM 26AS IS A CREDIT, and the client-as-DEDUCTEE
   reconciliation used to sum all of them.** `_PART_RECORD_TYPE` in
-  `domain/income_tax/form26as_service.py` names each part and
+  `services/form26as_service.py` names each part and
   `CREDIT_RECORD_TYPES` says which count: **A / A1 / A2** is TDS deducted FROM
   the client and **B** is TCS collected from them (§206C(4)) — both credits;
   **C** is advance and self-assessment tax the client PAID THEMSELVES, **D** is

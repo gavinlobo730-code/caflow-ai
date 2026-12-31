@@ -40,7 +40,7 @@ from core.migration_files import in_order
 
 API = Path(__file__).resolve().parents[1]
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "rpc_without_a_firm.txt"
-SERVER_DIRS = ("routers", "services", "domain", "repositories", "core", "jobs")
+SERVER_DIRS = ("routers", "services", "domain", "repositories", "core", "middleware", "jobs")
 REASONS = ("no-tenant", "catalogue", "database-asks-the-caller", "payload-of-the-caller")
 
 

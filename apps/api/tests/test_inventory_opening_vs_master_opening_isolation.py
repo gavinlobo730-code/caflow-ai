@@ -1,6 +1,6 @@
 """
 Cross-feature isolation: an inventory opening-stock journal
-(domain/inventory_service.post_opening_stock_journal_entry) must NEVER be
+(services/inventory_service.post_opening_stock_journal_entry) must NEVER be
 swept into services/opening_balance_service.py's AR/AP/Bank reconciliation.
 
 Confirmed live (Apex Trading Solutions test client, 2026-07-12): a client
@@ -17,7 +17,7 @@ whatever had already legitimately happened to that account. The real
 Balance Sheet showed Inventory at -₹9,89,11,710 and Opening Balance Equity
 at -₹10,29,65,710 as a result.
 
-Fix: domain/inventory_service.py now tags its opening-stock journal with
+Fix: services/inventory_service.py now tags its opening-stock journal with
 source_type="InventoryOpening", a distinct family opening_balance_service.py
 never queries. These tests assert that isolation directly, at the same
 _current_opening_net() layer where the bug actually lived — the cheapest

@@ -25,8 +25,8 @@ from decimal import Decimal
 
 import pytest
 
-from core.validators import validate_pan as pan_problem
-from core.validators import validate_tan as tan_problem
+from domain.validators import validate_pan as pan_problem
+from domain.validators import validate_tan as tan_problem
 from domain.demo import fixture
 
 FY = "2025-26"

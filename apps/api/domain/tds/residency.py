@@ -483,7 +483,7 @@ _REGISTER_ONLY_AND_WHY: dict[str, str] = {
 #: is PAYING there is nothing to withhold under it, and the direction is the
 #: opposite of every other section on this screen: when §194N bites, the BANK
 #: deducts from the client, the client is the deductee, and the credit turns up
-#: in their Form 26AS — `domain/income_tax/form26as_service.py` is where that
+#: in their Form 26AS — `services/form26as_service.py` is where that
 #: side lives.
 #:
 #: Refused rather than added with a rate, for the same three reasons §206C is:

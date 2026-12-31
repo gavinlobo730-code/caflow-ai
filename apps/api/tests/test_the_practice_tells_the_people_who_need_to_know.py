@@ -48,7 +48,7 @@ import services.email_service as es  # noqa: E402
 import services.portal_data_service as portal_data_service  # noqa: E402
 import services.practice_mail_service as mail  # noqa: E402
 from core.auth import get_current_user  # noqa: E402
-from core.portal_auth import get_current_portal_client  # noqa: E402
+from middleware.portal_auth import get_current_portal_client  # noqa: E402
 from domain import practice_notices as rules  # noqa: E402
 from repositories.compliance_records_repository import compliance_records_repo  # noqa: E402
 from repositories.user_repository import user_repo  # noqa: E402

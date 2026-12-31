@@ -1,12 +1,12 @@
 """The cross-item NRV review (POST-A-111): the sheet, read in one question, and the batch, posted one line at a time through the
 single-item door's own function.
 
-The rule is `domain/inventory/nrv_review.py`. This module reads its inputs and posts its answer:
+The rule is `services/nrv_review.py`. This module reads its inputs and posts its answer:
 
 * the sheet reads the client's goods once (`service_catalogue`, every page, in the register's own name order) and every good's latest
   stock-ledger row in ONE question (`stock_latest_rows_service.latest_rows_for`, the register's own read), so what crosses the wire is
   one row per item and never the ledger;
-* the batch calls `domain.inventory_service.apply_nrv_writedown` once per line, exactly as `POST /items/{id}/writedown` calls it, under
+* the batch calls `services.inventory_service.apply_nrv_writedown` once per line, exactly as `POST /items/{id}/writedown` calls it, under
   one reference, with the client's cost formula read once. The batch is not atomic and cannot be (each write-down is its own journal
   through the posting kernel), so a line that could not be recorded is NAMED, and posting the same sheet again is safe: a line already
   written down to the value entered is no longer above it, so it is left alone.
@@ -21,7 +21,7 @@ from fastapi import HTTPException
 
 from core.db_paging import fetch_all, fetch_all_ordered
 from core.observability import capture_posting_failure, capture_soft_failure
-from domain.inventory import nrv_review
+from services import nrv_review
 
 
 def _review_goods(db, firm_id: str, client_id: str) -> list[dict]:
@@ -88,7 +88,7 @@ def post_review(db, *, firm_id: str, client_id: str, writedown_date: str, refere
     `apply_nrv_writedown` has written the line's stock row, which would then stand in a closed year with no journal behind it. The
     filed-return lock is not asked, for the single door's reason: a write-down carries no GST line and reverses no credit, so it
     cannot change what a return said."""
-    from domain.inventory_service import apply_nrv_writedown, nrv_writedown_answer, resolve_costing_policy
+    from services.inventory_service import apply_nrv_writedown, nrv_writedown_answer, resolve_costing_policy
     from services.stock_latest_rows_service import latest_rows_for
 
     goods = _review_goods(db, firm_id, client_id)

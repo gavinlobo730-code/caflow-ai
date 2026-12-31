@@ -41,7 +41,7 @@ Reports are cumulative over posted `journal_lines`, so balances carry across yea
 
 ## Multi-currency note
 
-FY handling is purely **date-based** and therefore currency-irrelevant — it needs no change for multi-currency (per `06-multi-currency-phase0.md`). Period-end FX revaluation is built (`domain/currency/fx_revaluation_service.py`, behind `routers/fx_revaluation.py`: `POST /api/fx-revaluation/preview` and `/run`) and respects these locks: it calls `validate_posting_date` for the period end **and** for the reversal day (the next day, on which it auto-reverses), and the kernel then asks the client's own year-end closure for each entry it posts. The filed-return branch is deliberately not asked: CGST Rule 34 fixes the rate of exchange at the time of supply, so restating the rupee carrying amount afterwards changes no figure a filed GSTR-1 or GSTR-3B reported.
+FY handling is purely **date-based** and therefore currency-irrelevant — it needs no change for multi-currency (per `06-multi-currency-phase0.md`). Period-end FX revaluation is built (`services/fx_revaluation_service.py`, behind `routers/fx_revaluation.py`: `POST /api/fx-revaluation/preview` and `/run`) and respects these locks: it calls `validate_posting_date` for the period end **and** for the reversal day (the next day, on which it auto-reverses), and the kernel then asks the client's own year-end closure for each entry it posts. The filed-return branch is deliberately not asked: CGST Rule 34 fixes the rate of exchange at the time of supply, so restating the rupee carrying amount afterwards changes no figure a filed GSTR-1 or GSTR-3B reported.
 
 ## Tests
 

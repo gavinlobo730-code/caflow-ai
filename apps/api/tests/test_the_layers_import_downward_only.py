@@ -1,21 +1,29 @@
-"""The layers of the backend import downward only, and today's exceptions are a list that can only shrink (POST-A-032).
+"""The layers of the backend import downward only (POST-A-032, finished 31-12-2026).
 
-THE RULE. `domain/` is the lowest layer: it holds the rules and the arithmetic and must not reach up into `services/` (which talk to the
-database and to each other) or `routers/` (the HTTP doors). `services/` must not import `routers/`. A router must not import another router:
-the thing it wanted is a helper that belongs in a service. Nothing enforced any of this, and on 28-11-2026 the tree had 106 upward import statements in 47 files: 40 statements in 15
-files of `domain/` reaching into `services` (`domain/inventory_service.py` fifteen, `domain/compliance_record_service.py` eleven), 18 in 10
-services importing a router (mostly to reuse a document-creation function that lives there) and 48 in 22 routers importing another router.
+THE RULE. Every module of the backend belongs to one layer, and a module imports its own layer or one below it, never one above:
 
-WHAT IS HELD. The scan reads every module of the three layers with `ast`, resolves a relative import against the importer's own package, and
-counts each import STATEMENT once, wherever it sits (a lazy import inside a function is the usual way an upward import hides, so it counts).
-`from services import x` is an import of `services.x`. The exceptions are `tests/fixtures/upward_imports.txt`, one line per
-(contract, importer, imported module) with the number of statements, and the figure is an EXACT equality in both directions: a new upward
-import fails until somebody decides it is fine and writes the line, and a line whose import has gone fails until it is taken off. So the
-list can shrink and cannot grow by accident. Moving a function down into the layer that should own it is the way to take a line off.
+    core           who is calling, the database client, the clock, settings, what every other layer stands on
+    domain         the rules and the arithmetic; no database
+    models         what a request may carry, judged with core's and domain's rules
+    repositories   the reads and writes of one table each
+    services       the work: rules, repositories and other services put together
+    jobs           what runs by itself at night, through services
+    middleware     the gates a request passes before a route runs
+    routers        the HTTP doors
 
-WHAT IT DOES NOT HOLD. `core/`, `repositories/`, `models/`, `jobs/`, `middleware/` and `main.py` are outside the contract (their place in the
-order has not been decided); a `services` module that imports `domain` is the intended direction and is not looked at; and an import made
-by `importlib` or by name in a string is not seen.
+A router imports no other router: what it wanted is a helper, and a helper belongs in a service. `main.py` puts the routers together, so it
+stands above them all and nothing imports it.
+
+WHY. An import that points up is a loop waiting to happen (which is why most of them hid inside functions), and it means the thing imported
+lives in the wrong place: until this was finished, a customer was added to the books by calling an HTTP route from a service. Nothing
+enforced the order: on 28-11-2026 there were 106 upward import statements in 47 files of `domain`, `services` and `routers`, a list that
+could only shrink held them, and it was emptied on 31-12-2026, when `core`, `models`, `repositories`, `jobs` and `middleware` were given
+their places too. There is no list any more: an upward import fails, and the way out is to move what is needed down into the layer that owns it.
+
+WHAT IS HELD. The scan reads every module of the layers with `ast`, resolves a relative import against the importer's own package, and
+judges each import STATEMENT wherever it sits (a lazy import inside a function counts). `from services import x` is an import of `services.x`.
+
+WHAT IT DOES NOT HOLD. An import made by `importlib` or by name in a string; `scripts/` and `tests/`, which may import anything.
 """
 from __future__ import annotations
 
@@ -23,22 +31,19 @@ import ast
 import collections
 from pathlib import Path
 
-API = Path(__file__).resolve().parents[1]
-LIST = API / "tests" / "fixtures" / "upward_imports.txt"
+import pytest
 
-#: contract name -> (layer of the importer, the test of an imported module that breaks it)
-CONTRACTS = {
-    "domain must not import services": ("domain", lambda importer, imported: imported.split(".")[0] == "services"),
-    "domain must not import routers": ("domain", lambda importer, imported: imported.split(".")[0] == "routers"),
-    "services must not import routers": ("services", lambda importer, imported: imported.split(".")[0] == "routers"),
-    "a router must not import another router": ("routers", lambda importer, imported: imported.split(".")[0] == "routers" and imported != importer),
-}
+API = Path(__file__).resolve().parents[1]
+
+#: The layers, lowest first. A module may import its own layer and every one before it.
+LAYERS = ("core", "domain", "models", "repositories", "services", "jobs", "middleware", "routers")
+PLACE = {layer: i for i, layer in enumerate(LAYERS)}
 
 
 def modules(root: Path = API) -> dict[str, str]:
-    """{dotted module name: text} for every module of the three layers."""
+    """{dotted module name: text} for every module of the layers."""
     found = {}
-    for layer in ("domain", "services", "routers"):
+    for layer in LAYERS:
         for p in (root / layer).rglob("*.py"):
             if "__pycache__" in p.parts:
                 continue
@@ -68,7 +73,7 @@ def imported_modules(module: str, text: str, is_package: bool = False) -> list[s
                 target = node.module or ""
             if not target:
                 continue
-            if "." not in target and target in ("services", "routers", "domain"):
+            if "." not in target and target in PLACE:
                 # `from services import x` imports services.x
                 out.extend(f"{target}.{alias.name}" for alias in node.names)
             else:
@@ -76,77 +81,70 @@ def imported_modules(module: str, text: str, is_package: bool = False) -> list[s
     return out
 
 
+def broken_by(importer: str, imported: str) -> str | None:
+    """What an import breaks, in words, or None when it points down or sideways."""
+    mine, theirs = importer.split(".")[0], imported.split(".")[0]
+    if theirs == "main":
+        return "nothing imports main.py, which stands above every layer"
+    if mine not in PLACE or theirs not in PLACE:
+        return None                                       # the standard library or an installed package
+    if PLACE[theirs] > PLACE[mine]:
+        return f"{mine} must not import {theirs}"
+    if mine == theirs == "routers" and imported.split(".")[:2] != importer.split(".")[:2]:
+        return "a router must not import another router"
+    return None
+
+
 def violations(sources: dict[str, str]) -> dict[tuple[str, str, str], int]:
-    """{(contract, importer module, imported module): number of import statements} for every upward import the contracts forbid."""
+    """{(what it breaks, importer module, imported module): number of import statements} for every import that does not point down."""
     found: dict[tuple[str, str, str], int] = collections.Counter()
     for module, text in sources.items():
-        layer = module.split(".")[0]
         is_package = module.endswith(".__init__")
         name = module[: -len(".__init__")] if is_package else module
         for imported in imported_modules(name, text, is_package):
-            for contract, (importer_layer, breaks) in CONTRACTS.items():
-                if layer == importer_layer and breaks(name, imported):
-                    found[(contract, module, imported)] += 1
+            breaks = broken_by(name, imported)
+            if breaks:
+                found[(breaks, module, imported)] += 1
     return dict(found)
-
-
-def listed() -> dict[tuple[str, str, str], int]:
-    out = {}
-    for raw in LIST.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        contract, importer, imported, count = (part.strip() for part in line.split("|"))
-        out[(contract, importer, imported)] = int(count)
-    return out
-
-
-def render(found: dict[tuple[str, str, str], int]) -> str:
-    return "\n".join(f"{c} | {i} | {m} | {n}" for (c, i, m), n in sorted(found.items()))
 
 
 # ── the rule over the tree ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def _lines(found: dict) -> str:
-    return "\n  ".join(f"{c} | {i} | {m} | {n}" for (c, i, m), n in sorted(found.items()))
+def test_every_import_points_down():
+    found = violations(modules())
+    assert not found, (
+        "These imports point up. Move what is needed down into the layer that should own it (a helper a router wanted from another router "
+        "is a service):\n  " + "\n  ".join(f"{importer} imports {imported} ({n}): {what}" for (what, importer, imported), n in sorted(found.items())))
 
 
-def test_every_upward_import_is_on_the_list_and_every_listed_one_still_happens():
-    found, allowed = violations(modules()), listed()
-    new = {k: n for k, n in found.items() if k not in allowed}
-    changed = {k: (allowed[k], n) for k, n in found.items() if k in allowed and allowed[k] != n}
-    gone = {k: n for k, n in allowed.items() if k not in found}
-    parts = ["The layers import downward only (domain, then services, then routers)."]
-    if new:
-        parts.append("NEW upward imports, not on tests/fixtures/upward_imports.txt (move what you need down into the layer that should own it; "
-                     "if it is genuinely right, add the line and say why in the commit):\n  " + _lines(new))
-    if changed:
-        parts.append(f"COUNT CHANGED (listed, now): {sorted(changed.items())}")
-    if gone:
-        parts.append("LISTED BUT NO LONGER IMPORTED, take the line off:\n  " + _lines(gone))
-    assert not (new or changed or gone), "\n".join(parts)
-
-
-def test_the_list_is_sorted_and_says_what_it_is():
-    lines = [l.strip() for l in LIST.read_text(encoding="utf-8").splitlines() if l.strip() and not l.strip().startswith("#")]
-    assert lines == sorted(lines), "keep the list sorted"
-    assert all(l.split("|")[0].strip() in CONTRACTS for l in lines), "a line names a contract that does not exist"
+def test_every_folder_of_the_backends_own_code_has_a_place():
+    """A new folder of modules is given a place in the order above, or named here with why it needs none."""
+    outside = {"tests": "may import anything", "seed": "rows for a developer's own database, imported by nothing", "scripts": "run by hand or by CI, never imported by the server", "migrations": "SQL"}
+    folders = {p.name for p in API.iterdir() if p.is_dir() and any(f for f in p.rglob("*.py") if "__pycache__" not in f.parts)}
+    assert folders - set(LAYERS) - set(outside) == set()
 
 
 def test_the_scan_reads_enough_to_mean_something():
     sources = modules()
     per_layer = collections.Counter(m.split(".")[0] for m in sources)
     assert per_layer["domain"] >= 100 and per_layer["services"] >= 150 and per_layer["routers"] >= 80, per_layer
-    assert sum(len(imported_modules(m, t, m.endswith(".__init__"))) for m, t in sources.items()) >= 3000
+    assert all(per_layer[layer] >= 3 for layer in LAYERS), per_layer
+    assert sum(len(imported_modules(m, t, m.endswith(".__init__"))) for m, t in sources.items()) >= 5000
 
 
 # ── the rule can fail, and it reads what it claims to ─────────────────────────────────────────────────────────────────────────────────────────
 
-def test_a_domain_module_importing_a_service_is_found_wherever_the_import_sits():
+def test_an_upward_import_is_found_wherever_it_sits():
     top = violations({"domain.a": "from services.x import f\n"})
     lazy = violations({"domain.a": "def g():\n    from services.x import f\n    return f()\n"})
     plain = violations({"domain.a": "import services.x\n"})
     assert top == lazy == plain == {("domain must not import services", "domain.a", "services.x"): 1}
+
+
+@pytest.mark.parametrize("lower, upper", [(LAYERS[i], LAYERS[j]) for i in range(len(LAYERS)) for j in range(i + 1, len(LAYERS))])
+def test_each_layer_may_import_the_ones_below_it_and_none_above(lower, upper):
+    assert violations({f"{upper}.a": f"from {lower}.x import f\n"}) == {}
+    assert violations({f"{lower}.a": f"from {upper}.x import f\n"}) == {(f"{lower} must not import {upper}", f"{lower}.a", f"{upper}.x"): 1}
 
 
 def test_from_a_layer_import_a_name_is_an_import_of_that_module():
@@ -164,16 +162,14 @@ def test_a_relative_import_is_resolved_against_the_importers_own_package():
     assert imported_modules("domain.gst.a", "from ..b import f\n") == ["domain.b"]
 
 
-def test_the_downward_direction_is_not_flagged():
-    assert violations({"services.s": "from domain.x import f\n", "routers.r": "from services.s import g\nfrom domain.x import f\n"}) == {}
+def test_a_router_importing_a_router_is_found_and_itself_is_not_another():
+    assert violations({"routers.a": "from routers.b import h\n"}) == {("a router must not import another router", "routers.a", "routers.b"): 1}
+    assert violations({"routers.a": "from routers import b\n"}) == {("a router must not import another router", "routers.a", "routers.b"): 1}
+    assert violations({"routers.a": "from routers.a import h\n"}) == {}
 
 
-def test_a_service_importing_a_router_and_a_router_importing_a_router_are_found():
-    assert violations({"services.s": "def f():\n    from routers.sales_invoices import make\n"}) == {
-        ("services must not import routers", "services.s", "routers.sales_invoices"): 1}
-    assert violations({"routers.a": "from routers.b import h\n"}) == {
-        ("a router must not import another router", "routers.a", "routers.b"): 1}
-    assert violations({"routers.a": "from routers.a import h\n"}) == {}, "a module importing itself is not another router"
+def test_nothing_imports_main():
+    assert list(violations({"services.a": "from main import app\n"})) == [("nothing imports main.py, which stands above every layer", "services.a", "main")]
 
 
 def test_two_statements_of_one_pair_are_counted_twice():

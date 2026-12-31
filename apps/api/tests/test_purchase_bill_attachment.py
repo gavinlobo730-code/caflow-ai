@@ -26,6 +26,7 @@ from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 # is never sent to the text model (ai-03) — see tests/test_ai_extraction_does_not_fabricate_data_or_persist_mock_notices._text_pdf.
 from tests.test_ai_extraction_does_not_fabricate_data_or_persist_mock_notices import _TEXT_PDF
 from tests._route_answer import from_response
+from tests import seams
 
 ITS_CLIENTS = {"firm-aaa": ["c-001"]}
 
@@ -102,13 +103,13 @@ class TestUploadBillDocument:
 class TestExtractInvoiceAttachment:
     def test_document_url_included_on_successful_extraction(self, monkeypatch):
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
-        monkeypatch.setattr(mod, "_groq_extract_text", MagicMock(return_value={
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_groq_extract_text", MagicMock(return_value={
             "vendor_name": "V", "vendor_gstin": None, "invoice_no": "I-1", "invoice_date": None,
             "taxable_amount_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0,
             "total_paise": 0, "line_items": [],
         }))
-        monkeypatch.setattr(mod, "_upload_bill_document", MagicMock(return_value="firm-aaa/c-001/purchase_bill/abc_invoice.pdf"))
+        seams.put(monkeypatch, [mod], "_upload_bill_document", MagicMock(return_value="firm-aaa/c-001/purchase_bill/abc_invoice.pdf"))
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("invoice.pdf", _TEXT_PDF, "application/pdf")}
         r = c.post("/api/document-intelligence-v1/extract-invoice", files=files, data={"client_id": "c-001"})
@@ -121,9 +122,9 @@ class TestExtractInvoiceAttachment:
         """The original file is retained as evidence even when Groq fails —
         the CA enters the bill manually but the attachment isn't lost."""
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
-        monkeypatch.setattr(mod, "_groq_extract_text", MagicMock(side_effect=RuntimeError("groq down")))
-        monkeypatch.setattr(mod, "_upload_bill_document", MagicMock(return_value="firm-aaa/c-001/purchase_bill/abc_invoice.pdf"))
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_groq_extract_text", MagicMock(side_effect=RuntimeError("groq down")))
+        seams.put(monkeypatch, [mod], "_upload_bill_document", MagicMock(return_value="firm-aaa/c-001/purchase_bill/abc_invoice.pdf"))
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("invoice.pdf", _TEXT_PDF, "application/pdf")}
         r = c.post("/api/document-intelligence-v1/extract-invoice", files=files, data={"client_id": "c-001"})
@@ -134,13 +135,13 @@ class TestExtractInvoiceAttachment:
 
     def test_document_url_null_when_upload_failed(self, monkeypatch):
         import routers.document_intelligence_v1 as mod
-        monkeypatch.setattr(mod, "_GROQ_KEY", "fake-key")
-        monkeypatch.setattr(mod, "_groq_extract_text", MagicMock(return_value={
+        seams.put(monkeypatch, [mod], "_GROQ_KEY", "fake-key")
+        seams.put(monkeypatch, [mod], "_groq_extract_text", MagicMock(return_value={
             "vendor_name": "V", "vendor_gstin": None, "invoice_no": "I-1", "invoice_date": None,
             "taxable_amount_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0,
             "total_paise": 0, "line_items": [],
         }))
-        monkeypatch.setattr(mod, "_upload_bill_document", MagicMock(return_value=None))
+        seams.put(monkeypatch, [mod], "_upload_bill_document", MagicMock(return_value=None))
         c = _client_for(mod.router, PARTNER_A)
         files = {"file": ("invoice.pdf", _TEXT_PDF, "application/pdf")}
         r = c.post("/api/document-intelligence-v1/extract-invoice", files=files, data={"client_id": "c-001"})

@@ -31,6 +31,7 @@ from domain.payroll.statutory import esi_contribution_period
 from services import lwf_service
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
+from domain.payroll.remittance_state import SUBMITTED, PAID, STATUSES
 
 ESIC = "esic"
 PROFESSIONAL_TAX = "professional_tax"
@@ -40,9 +41,6 @@ EPF = "epf"
 LWF = "lwf"
 SCHEMES = (ESIC, PROFESSIONAL_TAX, EPF, LWF)
 
-SUBMITTED = "submitted"
-PAID = "paid"
-STATUSES = (SUBMITTED, PAID)
 
 _MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 

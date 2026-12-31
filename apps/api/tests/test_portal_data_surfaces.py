@@ -320,7 +320,7 @@ def test_compliance_projection_strips_internal_fields(monkeypatch):
                  "status": "pending", "filed_date": None, "acknowledgement_no": None,
                  "notes": "internal", "assigned_to": "staff-2", "risk_score": 90, "engagement_id": "E-1"}]
 
-    import domain.compliance_record_service as crs
+    import services.compliance_record_service as crs
     monkeypatch.setattr(crs.compliance_record_service, "list_records", _fake_list_records)
 
     out = pds.compliance(FIRM, PORTAL_CLIENT)
@@ -372,7 +372,7 @@ def test_current_fy_range():
 def client():
     from fastapi.testclient import TestClient
     from main import app
-    from core.portal_auth import get_current_portal_client
+    from middleware.portal_auth import get_current_portal_client
     app.dependency_overrides[get_current_portal_client] = lambda: {
         "portal": True, "client_id": PORTAL_CLIENT, "firm_id": FIRM,
         "portal_contact_id": "c-1", "email": "a@c.test", "name": "Alice",
@@ -408,7 +408,7 @@ def test_invoice_pdf_ownership_gate_blocks_unowned(client):
 
 
 def test_compliance_route_strips_internal_fields(client, monkeypatch):
-    import domain.compliance_record_service as crs
+    import services.compliance_record_service as crs
     monkeypatch.setattr(crs.compliance_record_service, "list_records",
                         lambda firm_id, client_id: [{
                             "compliance_type": "GST", "obligation_type": "GSTR-3B", "status": "pending",

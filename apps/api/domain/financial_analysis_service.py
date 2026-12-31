@@ -6,7 +6,7 @@ totals the reporting engine (domain/reporting) already returns — no figure is
 derived anywhere else.
 
 Uses Groq's text model (GROQ_TEXT_MODEL, through domain/ai/groq_text's shared
-default), same call shape as domain/ai_copilot_service.py. The prompt
+default), same call shape as services/ai_copilot_service.py. The prompt
 contains ONLY the numbers computed below; the model is instructed to use no
 other knowledge and invent nothing, since a hallucinated figure in a CA's
 working file is a real risk. When Groq is unavailable (no GROQ_API_KEY, or

@@ -2,7 +2,7 @@
 
 /**
  * Inventory — stock register for kind='good' Product/Service catalogue items
- * (migration 188; costing engine in apps/api/domain/inventory_service.py).
+ * (migration 188; costing engine in apps/api/services/inventory_service.py).
  * Most stock movements are written as a side effect of issuing a sales
  * invoice, receiving a purchase bill, issuing a credit/debit note, or
  * seeding an opening balance on the product form. The one exception is the
@@ -150,7 +150,7 @@ const ADJUSTMENT_REASONS: { value: string; label: string; direction: "increase" 
 
 /** True once an item has gone negative on hand with no cost ever recorded
  * against it (no opening balance, no purchase) — record_stock_out still
- * tracks the movement (domain/inventory_service.py) rather than skip it
+ * tracks the movement (services/inventory_service.py) rather than skip it
  * silently, but the Rs 0 cost is a real "unknown," not a computed zero. */
 function isUntrackedOversold(i: { stock_qty_units: number | null; avg_cost_paise: number | null }): boolean {
   return (i.stock_qty_units ?? 0) < 0 && !(i.avg_cost_paise ?? 0);

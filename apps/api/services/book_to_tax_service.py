@@ -33,7 +33,7 @@ WHAT IS DERIVED, AND WHAT IS NOT (four inputs since POST-A-890)
                          by the whole provision, under a sentence calling the
                          bridge complete. The robot CA's return for FY 2025-26
                          found it.
-    depreciation (books) `fixed_asset_movement.posted_depreciation_paise`,
+    depreciation (books) `depreciation_in_the_books.posted_depreciation_paise`,
                          which reads what was actually POSTED to the ledger.
                          Imported rather than restated: FA-05 records why this
                          must be the ledger's figure and not the register's
@@ -79,6 +79,7 @@ from typing import Optional
 from domain.day_text import day_text
 from domain.income_tax import form_3cd_clause_40 as _c40
 from domain.reporting import fixed_asset_movement as _mv
+from services import depreciation_in_the_books
 from services import fixed_asset_note_service, gratuity_provision_service
 
 _logger = logging.getLogger("caflow.book_to_tax")
@@ -130,13 +131,13 @@ def book_profit_and_tax(db, firm_id: str, client_id: str, fy_start: str,
     """Profit per the accounts, from the same P&L the client has already read,
     and the income tax that P&L charged in reaching it. ONE read for both.
 
-    Through `routers.accounting._reporting_service` so the CALLER'S SCOPE
+    Through `services/reporting_engine.scoped_reporting_service` so the CALLER'S SCOPE
     applies: a report built without it spans the whole firm for an Executive
     (ACC-17), and a bridge is a per-client document.
     """
     try:
-        from routers.accounting import _reporting_service
-        pl = _reporting_service(current_user).profit_loss(
+        from services import reporting_engine
+        pl = reporting_engine.scoped_reporting_service(current_user).profit_loss(
             firm_id, client_id, fy_start, fy_end, basis="accrual")
     except Exception as e:                                        # noqa: BLE001
         _logger.warning("book profit for %s %s: %s", client_id, fy_end, e)
@@ -168,12 +169,12 @@ def depreciation_per_books(db, firm_id: str, client_id: str, fy_start: str,
     note and the Reports tab came to disagree.
     """
     try:
-        value = _mv.posted_depreciation_paise(db, firm_id, client_id,
+        value = depreciation_in_the_books.posted_depreciation_paise(db, firm_id, client_id,
                                               fy_start, fy_end)
     except Exception as e:                                        # noqa: BLE001
         _logger.warning("book depreciation for %s: %s", client_id, e)
         value = None
-    if value is None and _mv.has_nothing_to_depreciate(db, firm_id, client_id, fy_start, fy_end):
+    if value is None and depreciation_in_the_books.has_nothing_to_depreciate(db, firm_id, client_id, fy_start, fy_end):
         # A client with no fixed asset on the register and no depreciation in the ledger has nothing to depreciate: the charge in the
         # accounts is nil, which is a reading and not a failure to read. Without this the bridge could never complete for an
         # individual with a small business and no assets (POST-A-268).

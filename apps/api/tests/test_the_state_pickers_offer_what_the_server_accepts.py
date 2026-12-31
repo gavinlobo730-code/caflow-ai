@@ -1,7 +1,7 @@
 """The state pickers offer the codes the server accepts, no more and no fewer (POST-A-103).
 
 `apps/web/lib/constants/indianStates.ts` is the browser's one state list. The server holds three, for three different
-questions (`core.validators` names them): a GSTIN's first two characters, a PLACE OF SUPPLY, and a registration's state.
+questions (`domain.validators` names them): a GSTIN's first two characters, a PLACE OF SUPPLY, and a registration's state.
 The picker for a document's place of supply (and an export customer's state) was missing 96, the place of supply GSTN
 requires on an export, so a CA could not key it although the API accepted it. This holds the browser's two lists to the
 server's, from the side that owns the vocabulary (a guard written in `apps/web` would assert the browser against a copy of

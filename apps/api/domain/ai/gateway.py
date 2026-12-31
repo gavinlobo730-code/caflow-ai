@@ -40,7 +40,7 @@ WHAT IT DOES NOT DO
     There is no per-firm monthly budget and no usage screen; those need this
     table and a screen for a Partner to read it, and are their own piece of work
     (the table is firm-scoped so that work can read it). The rate limiter in
-    `middleware/rate_limit` is untouched and still asked first. What it DOES now
+    `core/rate_limit` is untouched and still asked first. What it DOES now
     keep, in memory, is the last attempt and the last answer per provider
     (`last_attempt`, `last_success`, `provider_status`), which `/health` and the
     Partner's AI status screen read (ai-06) — see `domain/ai/probe`.

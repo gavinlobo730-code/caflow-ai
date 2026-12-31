@@ -239,7 +239,7 @@ def test_the_annual_returns_of_the_first_three_years_have_the_dates_their_notifi
 
 
 def test_every_state_and_union_territory_is_in_one_row_of_notification_06_2020_and_only_one():
-    from core.validators import _VALID_STATE_CODES
+    from domain.validators import _VALID_STATE_CODES
     rows = [set(e.state_codes) for e in R.EXTENSIONS if e.obligation_type == "GSTR9" and e.state_codes]
     assert len(rows) == 2 and not rows[0] & rows[1]
     # 96 and 99 are no State: a foreign place of supply and the Centre's own jurisdiction.

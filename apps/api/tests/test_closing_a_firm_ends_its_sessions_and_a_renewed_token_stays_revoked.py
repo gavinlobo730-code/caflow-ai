@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 
 import core.auth as auth
 import core.auth_time as at
-import core.platform_auth as pa
+import middleware.platform_auth as pa
 import routers.platform as plat
 from core.auth import get_jwt_user
 

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client, filter_by_client
-from domain.ai_insight_service import (
+from services.ai_insight_service import (
     get_all_insights,
     generate_insights_for_client,
     acknowledge_insight,

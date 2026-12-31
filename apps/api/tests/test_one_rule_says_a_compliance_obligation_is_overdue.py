@@ -37,9 +37,9 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 import core.ist_clock as ist_clock
-import domain.ai_copilot_service as copilot
-import domain.compliance_record_service as crs
-import domain.memory_pipeline as memory
+import services.ai_copilot_service as copilot
+import services.compliance_record_service as crs
+import services.memory_pipeline as memory
 from domain.practice import compliance_overdue as co
 
 FIRM = "f1"
@@ -332,7 +332,7 @@ class _Insights:
 
 
 def _generator(monkeypatch, records, existing=()):
-    import domain.ai_insight_service as ai
+    import services.ai_insight_service as ai
     import repositories.ai_insights_repository as insights_module
     import repositories.client_repository as client_module
     store = _Insights(existing)
@@ -495,7 +495,7 @@ def test_the_compliance_dashboard_counts_a_hand_set_overdue_and_says_which_queue
 #: held a compliance reader with its own settled words. An entry that no longer matches anything fails, so the list cannot go stale.
 OTHER_ENTITIES = {
     ("services/intelligence_service.py", "_relationship_rows"): "invoices: a job writes 'Overdue' onto an invoice",
-    ("domain/memory_pipeline.py", "compute_client_profile"): "tasks (their lowercase vocabulary, not this table's)",
+    ("services/memory_pipeline.py", "compute_client_profile"): "tasks (their lowercase vocabulary, not this table's)",
     ("services/risk_register_service.py", "build_register"): "loans",
 }
 
@@ -566,7 +566,7 @@ def _asks_the_stored_word(tree: ast.AST, *, rel: str = "") -> list[tuple[str, in
 #: is. A literal that decides whether a compliance obligation is late does not belong here: it asks `domain/practice/compliance_overdue`.
 #: What it cannot see, said plainly: a word built from pieces, a lowercase `overdue`, and anything in SQL.
 LITERAL_INVENTORY = {
-    "domain/compliance_record_service.py": (4, "the stored status vocabulary and VALID_TRANSITIONS: a transition somebody makes by hand"),
+    "services/compliance_record_service.py": (4, "the stored status vocabulary and VALID_TRANSITIONS: a transition somebody makes by hand"),
     "domain/hub/worklist.py": (1, "a column heading"),
     "domain/practice/compliance_overdue.py": (1, "STORED_OVERDUE, the rule's own word"),
     "domain/practice/obligation_csv.py": (1, "a column's text in the calendar spreadsheet: the label of the bucket the calendar read already decided"),

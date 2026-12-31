@@ -35,7 +35,7 @@ def _assert_upload_scope(upload_id: str, current_user: dict) -> dict:
     annual tax statement (IT Act s.285BB), so this is taxpayer data, not
     metadata. ONE fixed message covers missing, wrong-firm and unassigned
     alike, so the response is not an existence oracle."""
-    from domain.income_tax.form26as_service import get_upload
+    from services.form26as_service import get_upload
     upload = get_upload(current_user["firm_id"], upload_id)
     if not upload:
         raise HTTPException(status_code=404, detail="Upload not found")
@@ -70,7 +70,7 @@ def create_upload(
     # id of a sibling client's file was stored as this upload's. Asked before the try, whose handler would turn the 404 into a 500.
     named_row_ownership.client_document_is_the_clients(
         db_provider.request_db(), current_user["firm_id"], req.client_id, req.document_id)
-    from domain.income_tax.form26as_service import create_upload
+    from services.form26as_service import create_upload
     try:
         upload = create_upload(
             firm_id=current_user["firm_id"],
@@ -95,7 +95,7 @@ def parse_upload(
     Parse Form 26AS text content into structured records.
     Upload the raw text from TRACES portal (PDF → text extraction).
     """
-    from domain.income_tax.form26as_service import (
+    from services.form26as_service import (
         read_26as_text, save_parsed_records
     )
     # Resolves the row, the firm AND the assigned book in one place — this
@@ -152,7 +152,7 @@ def list_uploads(
     financial_year: OptionalFYLabel = None,
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
-    from domain.income_tax.form26as_service import list_uploads as _list
+    from services.form26as_service import list_uploads as _list
     # Mount-guard-covered (required client_id query param); explicit so the
     # scope check is visible at the read.
     assert_client_access(current_user, client_id)
@@ -180,7 +180,7 @@ def run_reconciliation(
     # anything; the output is a working paper.
     """
     assert_client_access(current_user, req.client_id)
-    from domain.income_tax.form26as_service import list_uploads, run_reconciliation as _run
+    from services.form26as_service import list_uploads, run_reconciliation as _run
 
     uploads = list_uploads(current_user["firm_id"], req.client_id, req.financial_year)
     parsed_uploads = [u for u in uploads if u.get("parse_status") == "parsed"]
@@ -255,7 +255,7 @@ def get_claimable_credit(
     # nothing here files anything, and the CA may override every figure.
     """
     from domain.income_tax import act_2025_places
-    from domain.income_tax.form26as_service import claimable_credit
+    from services.form26as_service import claimable_credit
     # Mount-guard-covered (required client_id query param); explicit so the
     # scope check is visible at the read.
     assert_client_access(current_user, client_id)

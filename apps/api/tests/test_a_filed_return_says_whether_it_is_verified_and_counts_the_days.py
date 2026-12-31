@@ -12,7 +12,7 @@ import pytest
 from core.exceptions import ValidationError
 from core.ist_clock import ist_today
 from domain.compliance_names import OBLIGATION_NAMES
-from domain.compliance_record_service import ComplianceRecordService
+from services.compliance_record_service import ComplianceRecordService
 from domain.income_tax import filing_season, return_verification as rule
 from repositories import compliance_records_repository as repo
 from services import itr_verification_service as service

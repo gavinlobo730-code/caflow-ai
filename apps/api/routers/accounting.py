@@ -24,8 +24,8 @@ from core.exceptions import (ValidationError, log_door_failure, postgres_message
 from core.observability import capture_posting_failure, capture_soft_failure
 from core.permissions import rbac
 from core.auth import require_a_fresh_authenticator_code
-from core.validators import real_day_problem
-from middleware.rate_limit import ai_limit
+from domain.validators import real_day_problem
+from core.rate_limit import ai_limit
 # filter_by_client is not called by anything below any more (its one call site
 # was the retired GET /journal list route, apex-sales-purchases-01) but stays
 # imported: tests/test_accounting_client_scope.py's shared `deny` fixture
@@ -1594,7 +1594,7 @@ def get_ledger_span(
         scoped = None if ids is None else sorted(ids)
 
     db = _prod_db()
-    from services.ledger_span_service import ledger_span
+    from domain.reporting.ledger_span import ledger_span
     return api_response(True, ledger_span(db, current_user["firm_id"], scoped))
 
 

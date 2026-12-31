@@ -197,7 +197,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
             "line_total_paise": taxable + cgst + sgst + igst + cess["cess_paise"],
             # Which Product/Service (goods only, in practice) this return
             # de-stocks — migration 189. Optional: unset just means this line
-            # never moves stock (domain.inventory_service.apply_debit_note_to_inventory).
+            # never moves stock (services.inventory_service.apply_debit_note_to_inventory).
             "service_catalogue_id": ln.get("service_catalogue_id"),
             "cost_centre_id": ln.get("cost_centre_id"),
         })
@@ -534,7 +534,7 @@ def issue_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting",
         # lines only). Runs AFTER issuance and the AP/GL effects above have
         # committed — never blocks issuing the debit note.
         # What it did comes back and rides on the response (POST-A-092).
-        from domain.inventory_service import apply_debit_note_to_inventory
+        from services.inventory_service import apply_debit_note_to_inventory
         stock = stock_effects.guarded(
             "debit_note", updated.get("debit_note_no"),
             lambda: apply_debit_note_to_inventory(

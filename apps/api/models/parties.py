@@ -9,7 +9,7 @@ the client is the deductor, and its 26Q return reports the vendor's PAN.
 """
 from pydantic import BaseModel, field_validator, model_validator
 from typing import ClassVar, FrozenSet, Optional
-from core.validators import (validate_gstin, validate_pan, validate_tan,
+from domain.validators import (validate_gstin, validate_pan, validate_tan,
                              validate_phone, validate_email, validate_pincode)
 from domain.tds.section_195_rates import ALL_PAYEE_CLASSES
 from domain.tds.residency import (NON_RESIDENT, RESIDENTIAL_STATUSES,
@@ -259,7 +259,7 @@ def _state_code_problem(value: Optional[str]) -> Optional[str]:
     THE PLACE-OF-SUPPLY LIST, DELIBERATELY — `domain/gst/validator`, which holds
     **96** (outside India). An export customer IS outside India and 96 is the
     place of supply GSTN requires on that invoice, so the GSTIN list would
-    refuse exactly the party this field exists to describe. `core/validators`
+    refuse exactly the party this field exists to describe. `domain/validators`
     names all three lists and what each is for.
 
     Nothing NORMALISES here beyond stripping: a state code is two characters

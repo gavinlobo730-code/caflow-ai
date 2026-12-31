@@ -39,21 +39,23 @@ from tests.test_a_swallowed_failure_on_a_money_path_is_reported_not_silent impor
     reporter_calls,
     silent_broad_handlers,
 )
+from tests import seams
+from services import lead_stage_service
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
 #: Files cleared by the later slices. Adding one is a statement that it has no silent broad handler.
 CLEARED_FILES = (
-    "routers/engagement_letters.py",
-    "routers/lifecycle.py",
+    "routers/engagement_letters.py", "services/engagement_letter_records.py",
+    "routers/lifecycle.py", "services/lead_stage_service.py",
     "routers/search.py",
     "routers/tasks.py",
-    "domain/ai_copilot_service.py",
-    "domain/memory_pipeline.py",
-    "routers/branding.py", "routers/document_intelligence_v1.py", "routers/dsc.py",
+    "services/ai_copilot_service.py",
+    "services/memory_pipeline.py",
+    "routers/branding.py", "routers/document_intelligence_v1.py", "services/invoice_reading.py", "routers/dsc.py",
     "routers/engagement_sign_public.py", "routers/engagements.py", "routers/practice.py", "routers/relationships.py",
     "routers/scheduler_status.py", "routers/task_extras.py", "routers/task_templates.py", "routers/year_end_reviews.py",
-    "domain/ai_insight_service.py", "services/employee_portal_service.py", "services/knowledge_service.py",
+    "services/ai_insight_service.py", "services/employee_portal_service.py", "services/knowledge_service.py",
     "services/portal_access_service.py",
 )
 
@@ -98,8 +100,7 @@ def spy(monkeypatch):
     seen: list[tuple[str, dict]] = []
 
     def install(module):
-        monkeypatch.setattr(module, "capture_soft_failure",
-                            lambda exc, *, operation, **ctx: seen.append((operation, ctx)), raising=True)
+        seams.put(monkeypatch, [module], "capture_soft_failure", lambda exc, *, operation, **ctx: seen.append((operation, ctx)))
         return seen
     return install
 
@@ -118,8 +119,8 @@ def test_a_lead_stage_sync_that_fails_is_reported_and_the_letter_action_goes_on(
     import routers.engagement_letters as mod
     import routers.lifecycle as lifecycle
     seen = spy(mod)
-    monkeypatch.setattr(lifecycle, "advance_lead_stage", _boom)
-    monkeypatch.setattr(lifecycle, "revert_lead_after_engagement_closed", _boom)
+    seams.put(monkeypatch, [lifecycle], "advance_lead_stage", _boom)
+    seams.put(monkeypatch, [lifecycle], "revert_lead_after_engagement_closed", _boom)
     user = {"auth_user_id": "u1", "email": "a@b.in"}
     mod._advance_lead("lead-1", "firm-1", "Engaged", user)
     mod._revert_lead("lead-1", "firm-1", user)
@@ -202,9 +203,9 @@ def test_the_recipient_and_merge_reads_ask_for_a_row_that_may_be_absent():
 def test_the_lifecycle_audit_surfaces_each_report_what_they_lost(monkeypatch, spy):
     import routers.lifecycle as mod
     seen = spy(mod)
-    monkeypatch.setattr(mod, "log_event", _boom)
-    mod._audit_auto_stage_change(_BrokenDb(), "lead-1", "firm-1", "Lead", "Engaged", "u1", "a@b.in", "2026-11-16T00:00:00Z")
-    mod._audit_lead_stage_revert(_BrokenDb(), "lead-1", "firm-1", "Engaged", "Lead", "u1", "a@b.in", "2026-11-16T00:00:00Z")
+    seams.put(monkeypatch, [mod], "log_event", _boom)
+    lead_stage_service._audit_auto_stage_change(_BrokenDb(), "lead-1", "firm-1", "Lead", "Engaged", "u1", "a@b.in", "2026-11-16T00:00:00Z")
+    lead_stage_service._audit_lead_stage_revert(_BrokenDb(), "lead-1", "firm-1", "Engaged", "Lead", "u1", "a@b.in", "2026-11-16T00:00:00Z")
     assert [op for op, _ in seen] == [
         "lifecycle.auto_advance_audit", "lifecycle.auto_advance_event",
         "lifecycle.revert_audit", "lifecycle.revert_event",
@@ -256,7 +257,7 @@ def test_a_task_audit_entry_that_fails_is_reported_and_the_task_is_still_created
 
 
 def test_a_malformed_stamp_in_the_memory_pipeline_skips_one_data_point_and_is_a_narrow_handler():
-    tree = ast.parse(_read("domain/memory_pipeline.py"))
+    tree = ast.parse(_read("services/memory_pipeline.py"))
     handlers = [n for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler)
                 and n.type is not None and "ValueError" in ast.unparse(n.type)]
     assert len(handlers) >= 4, "the four per-row stamp parses must name the errors they expect"
@@ -264,7 +265,7 @@ def test_a_malformed_stamp_in_the_memory_pipeline_skips_one_data_point_and_is_a_
 
 def test_the_deadline_trigger_parse_that_once_hid_a_type_error_now_reports_it(spy):
     """That very `except` swallowed a TypeError for months and the detector never produced a trigger."""
-    import domain.memory_pipeline as mod
+    import services.memory_pipeline as mod
     seen = spy(mod)
 
     class Repo:
@@ -306,7 +307,7 @@ def test_the_employee_portal_invitation_report_carries_no_address(monkeypatch, s
 
 
 def test_a_workflow_rule_that_cannot_be_compared_does_not_match_and_a_bad_due_date_is_tolerated():
-    from domain.workflow_engine_v2 import WorkflowEngineV2
+    from services.workflow_engine_v2 import WorkflowEngineV2
     engine = WorkflowEngineV2.__new__(WorkflowEngineV2)
     rule = {"field": "amount", "operator": "gt", "value": "ten", "value_type": "number"}
     assert engine._eval_rule(rule, {"amount": "5"}) is False

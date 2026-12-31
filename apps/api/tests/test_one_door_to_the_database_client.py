@@ -185,7 +185,7 @@ ALIASES = [
     ("services.payroll.run_builder", "_db", "SERVICE"),             # privileged (was routers.payroll)
     ("services.hub_service", "_db", "SERVICE"),                    # imported the getter at module level
     ("repositories.assignment_repository", "_db", "REQUEST"),
-    ("domain.compliance_record_service", "_filing_db", "REQUEST"),
+    ("services.compliance_record_service", "_filing_db", "REQUEST"),
     ("routers.accounting", "_prod_db", "SERVICE"),
 ]
 

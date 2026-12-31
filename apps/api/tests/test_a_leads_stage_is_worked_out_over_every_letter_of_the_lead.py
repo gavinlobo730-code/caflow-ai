@@ -31,6 +31,8 @@ import inspect
 
 import routers.lifecycle as lc
 from tests import stores
+from tests import seams
+from services import lead_stage_service
 
 
 class _Query:
@@ -84,7 +86,7 @@ def _world(monkeypatch, *, privileged: bool):
     as_the_server = _Db({"leads": [dict(LEAD)], "engagements": [dict(SIGNED_ON_AN_UNASSIGNED_CLIENT), dict(SENT)]})
     stores.serve(as_the_caller, monkeypatch)
     monkeypatch.setattr(lc.db_provider, "service_db_or_none", lambda: as_the_server if privileged else None)
-    monkeypatch.setattr(lc, "_audit_lead_stage_revert", lambda *a, **k: None)
+    seams.put(monkeypatch, [lc], "_audit_lead_stage_revert", lambda *a, **k: None)
     return as_the_caller, as_the_server
 
 
@@ -104,7 +106,7 @@ def test_the_callers_own_client_is_the_fallback_and_mock_mode_has_none(monkeypat
 
 def test_a_lead_with_a_signed_letter_the_caller_cannot_see_is_not_downgraded(monkeypatch):
     caller, server = _world(monkeypatch, privileged=True)
-    changed = lc.revert_lead_after_engagement_closed("L1", "F1")
+    changed = lead_stage_service.revert_lead_after_engagement_closed("L1", "F1")
     assert changed is False, "the stage was recomputed over the letters the caller can see"
     assert caller.updates == [] and server.updates == [], "a stage was written"
 
@@ -112,7 +114,7 @@ def test_a_lead_with_a_signed_letter_the_caller_cannot_see_is_not_downgraded(mon
 def test_read_as_the_caller_the_same_lead_is_downgraded_which_is_the_defect(monkeypatch):
     """The control: with no privileged client the caller's own view is all there is, and it reads one letter, Sent."""
     caller, _server = _world(monkeypatch, privileged=False)
-    changed = lc.revert_lead_after_engagement_closed("L1", "F1")
+    changed = lead_stage_service.revert_lead_after_engagement_closed("L1", "F1")
     assert changed is True
     assert caller.updates and caller.updates[0][1]["stage"] == "Engagement Sent"
 

@@ -28,8 +28,8 @@ WHAT "A PRINCIPAL" IS HERE
 
       * `core.auth.get_current_user` anywhere in it — STAFF (`rbac()` hangs
         off it, so every `rbac(...)` route is staff);
-      * `core.portal_auth.get_current_portal_client` — the CLIENT principal;
-      * `core.portal_auth.get_current_portal_employee` — the EMPLOYEE principal;
+      * `middleware.portal_auth.get_current_portal_client` — the CLIENT principal;
+      * `middleware.portal_auth.get_current_portal_employee` — the EMPLOYEE principal;
       * only `get_jwt_user` — any authenticated identity (the invite and
         activation doors are this, because the caller has no principal yet);
       * none of them — public.
@@ -49,7 +49,7 @@ from pathlib import Path
 import pytest
 
 from core.auth import get_current_user, get_jwt_user
-from core.portal_auth import get_current_portal_client, get_current_portal_employee
+from middleware.portal_auth import get_current_portal_client, get_current_portal_employee
 from main import app
 
 REPO = Path(__file__).resolve().parents[3]

@@ -167,7 +167,7 @@ def test_the_preview_and_the_posting_share_one_arithmetic_function():
     """The rule, not a spelling: the preview does no arithmetic of its own. It reads the ledger row and hands it to the
     function the posting uses."""
     import inspect
-    from domain import inventory_service as svc
+    from services import inventory_service as svc
 
     # The preview hands the row to `nrv_writedown_answer` (shared with the cross-item NRV review, POST-A-111), and that hands it to
     # the posting's function; neither rounds on its own. Followed one level, so the shared helper cannot become a place to compute.

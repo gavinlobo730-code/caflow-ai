@@ -2,7 +2,7 @@
 R3.5e (indexes half) — proves migration 173 actually creates the 4 missing
 composite indexes on real PostgreSQL, with the exact column order and partial
 predicates that match the hot-path filter chains found in routers/health.py,
-routers/analytics.py, and domain/compliance_record_service.py (see migration
+routers/analytics.py, and services/compliance_record_service.py (see migration
 173's header comment for the file:line grep that identified each gap).
 
 A clean migration-runner exit code only proves the SQL didn't error — it does

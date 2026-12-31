@@ -110,7 +110,7 @@ paragraph 11 retranslates a MONETARY item held in a foreign currency at the
 CLOSING rate on each balance sheet date and paragraph 13 takes the difference
 to the profit and loss account, so a client with an open USD receivable at
 31 March carries it at the rate it was invoiced at until somebody restates it.
-`domain/currency/fx_revaluation_service.py` has done exactly that since
+`services/fx_revaluation_service.py` has done exactly that since
 Multi-Currency Phase 4 — idempotent, self-healing, period-aware, posting
 through the one kernel and auto-reversing on day 1 of the next period — with
 **ZERO production importers**. `revalue()` is the only writer of

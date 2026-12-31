@@ -245,7 +245,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
             "line_total_paise": taxable + cgst + sgst + igst + cess["cess_paise"],
             # Which Product/Service (goods only, in practice) this return
             # restocks — migration 189. Optional: a line with no pick just
-            # never moves stock (domain.inventory_service.apply_credit_note_to_inventory).
+            # never moves stock (services.inventory_service.apply_credit_note_to_inventory).
             "service_catalogue_id": ln.get("service_catalogue_id"),
             "cost_centre_id": ln.get("cost_centre_id"),
             "charge_kind": ln.get("charge_kind"),     # the invoice's freight, packing or insurance, corrected (POST-B-199)
@@ -688,7 +688,7 @@ def issue_credit_note(
         # lines only). Runs AFTER issuance and the AR/GL effects above have
         # committed — never blocks issuing the credit note.
         # What it did comes back and rides on the response (POST-A-092).
-        from domain.inventory_service import apply_credit_note_to_inventory
+        from services.inventory_service import apply_credit_note_to_inventory
         stock = stock_effects.guarded(
             "credit_note", updated_cn.get("credit_note_no"),
             lambda: apply_credit_note_to_inventory(

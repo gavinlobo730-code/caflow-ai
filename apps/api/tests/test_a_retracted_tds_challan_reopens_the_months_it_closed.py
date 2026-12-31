@@ -97,7 +97,7 @@ def close(db, row, *, quarter="Q2"):
 
 
 def reopen(rec, why="The pairing was wrong"):
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     return compliance_record_service.reopen_record(rec["id"], why, firm_id=FIRM, actor=MANAGER)
 
 
@@ -323,7 +323,7 @@ def test_a_month_that_cannot_be_reopened_is_named_and_does_not_fail_the_retracti
     for ob in (july, august):
         compliance_records_repo.update(ob["id"], {"status": "Filed"}, firm_id=FIRM, client_id=ob["client_id"])
         compliance_records_repo.stamp_closing_tds_challans(ob["id"], FIRM, [c["id"]], client_id=ob["client_id"])
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     real = compliance_record_service.reopen_record
 
     def refuse_july(record_id, *a, **k):
@@ -342,7 +342,7 @@ def test_a_month_that_cannot_be_reopened_is_named_and_does_not_fail_the_retracti
 def test_an_unexpected_failure_reopening_is_reported_and_never_fails_the_retraction(world):
     client, db, _s, _tw, mp = world
     _db, ob, c = a_july_closed_on(world)
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     seen = []
     mp.setattr(compliance_record_service, "reopen_record", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("db down")))
     import core.observability as obs
@@ -411,7 +411,7 @@ def test_a_person_who_marks_the_month_filed_from_compliance_clears_the_record(wo
     _db, ob, a = a_july_closed_on(world)
     reopen(now(ob))
     assert now(ob)["closing_tds_challan_ids"] == [a["id"]], "a person's reopen keeps the record"
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     compliance_record_service.mark_filed(ob["id"], firm_id=FIRM, actor=MANAGER, acknowledgement_no="REAL-CHALLAN", filed_date="2025-08-06")
     rec = now(ob)
     assert rec["status"] == "Filed" and rec["acknowledgement_no"] == "REAL-CHALLAN"
@@ -424,7 +424,7 @@ def test_a_person_who_marks_the_month_filed_from_compliance_clears_the_record(wo
 def test_moving_from_filed_to_completed_keeps_the_record(world):
     _client, _db, _s, _tw, _mp = world
     _db, ob, a = a_july_closed_on(world)
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     compliance_record_service.update_record(ob["id"], {"status": "Completed"}, firm_id=FIRM, actor=MANAGER)
     rec = now(ob)
     assert rec["status"] == "Completed" and rec["closing_tds_challan_ids"] == [a["id"]]
@@ -482,7 +482,7 @@ def test_a_failed_write_of_the_new_ids_leaves_no_record_and_never_the_old_ones(w
 def test_the_reopen_door_does_not_forget_the_record_by_default(world):
     _client, _db, _s, _tw, _mp = world
     import inspect
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     assert inspect.signature(compliance_record_service.reopen_record).parameters["forget_what_closed_it"].default is False
 
 

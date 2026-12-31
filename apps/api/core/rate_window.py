@@ -2,7 +2,7 @@
 
 WHY IT IS ITS OWN MODULE
     `routers/demo_request.py` has a limiter written inside it and
-    `middleware/rate_limit.py` has another, keyed on (firm, path prefix) for the AI
+    `core/rate_limit.py` has another, keyed on (firm, path prefix) for the AI
     endpoints. Neither is reusable by a caller that has no firm and wants one
     number per address, and a third private copy inside the payment webhook would
     be the thing this repository keeps having to record. This is the small,

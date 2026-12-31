@@ -175,7 +175,7 @@ def calendar_effect(*, firm_id: str, client_id: str, challan: dict, reason: Opti
 def _reopen(rec: dict, *, challan: dict, reason: str, actor: dict, firm_id: str, client_id: str) -> Optional[str]:
     """Reopen one obligation the retracted challan closed. None when it was reopened, otherwise the sentence for why not."""
     from core.exceptions import NotFoundError, ValidationError
-    from domain.compliance_record_service import MAX_REOPEN_REASON_CHARS, compliance_record_service
+    from services.compliance_record_service import MAX_REOPEN_REASON_CHARS, compliance_record_service
     why = (f"The TDS challan {challan.get('challan_no') or 'recorded for it'} that this month was closed on was retracted: "
            f"{reason}")[:MAX_REOPEN_REASON_CHARS]
     try:

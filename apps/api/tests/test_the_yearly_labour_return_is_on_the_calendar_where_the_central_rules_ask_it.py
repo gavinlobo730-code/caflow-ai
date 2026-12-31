@@ -93,6 +93,6 @@ def test_only_a_payroll_engagement_is_asked():
 
 
 def test_it_is_a_return_of_a_year_that_has_ended_and_may_be_recorded_as_not_required():
-    from domain.compliance_record_service import NOT_REQUIRABLE_OBLIGATION_TYPES, REOPENABLE_OBLIGATION_TYPES
+    from services.compliance_record_service import NOT_REQUIRABLE_OBLIGATION_TYPES, REOPENABLE_OBLIGATION_TYPES
     assert "LABOUR_ANNUAL_RETURN" in cos.RETURN_OBLIGATION_TYPES
     assert "LABOUR_ANNUAL_RETURN" in NOT_REQUIRABLE_OBLIGATION_TYPES & REOPENABLE_OBLIGATION_TYPES

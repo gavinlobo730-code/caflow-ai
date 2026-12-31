@@ -21,7 +21,7 @@ from tests import seams
 import routers.payroll_claims as R
 import routers.portal_employee_claims as E
 import services.expense_claim_service as S
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from core.storage_door import FolderStorage
 from domain.payroll import claims as C
 from domain.payroll.annexure2 import build_annexure_ii

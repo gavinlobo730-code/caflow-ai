@@ -86,9 +86,6 @@ from services import gst_2b_reconciliation_service as recon
 
 _logger = logging.getLogger("caflow.gst_2b_bulk")
 
-#: How many files one request may carry. See the module docstring: a request is
-#: bounded because the browser aborts at 45 seconds and never retries.
-MAX_FILES_PER_REQUEST = 5
 
 RECONCILED = "reconciled"
 UNMATCHED_GSTIN = gstr2b_routing.UNMATCHED_GSTIN

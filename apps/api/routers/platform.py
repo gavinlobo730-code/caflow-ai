@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from models.common import api_response
-from core.platform_auth import require_platform_admin, require_platform_admin_mfa, is_platform_admin
+from middleware.platform_auth import require_platform_admin, require_platform_admin_mfa, is_platform_admin
 from core.supabase_client import get_service_supabase
 from services.audit_service import log_event
 from services import platform_notice

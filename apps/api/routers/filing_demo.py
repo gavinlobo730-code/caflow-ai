@@ -189,10 +189,10 @@ def _through_the_door(flow: str, record_id: str, reference: str, filed_on: str, 
         door = gstr3b_desk.update_gstr3b_status if flow == "gstr3b" else gstr1_desk.update_gstr1_status
         return door(return_id=record_id, current_user=current_user, body=UpdateStatusRequest(
             status="submitted", ca_approved=True, arn=reference, filed_date=filed_on))
-    from routers import itr_workspace
-    return itr_workspace.record_acknowledgement(filing_id=record_id, current_user=current_user,
-                                                req=itr_workspace.AcknowledgementRequest(
-        acknowledgement_number=reference, filing_date=filed_on)).get("data")
+    from models.itr_acknowledgement import AcknowledgementRequest
+    from services.itr_acknowledgement_service import record_an_acknowledgement
+    return record_an_acknowledgement(filing_id=record_id, current_user=current_user, req=AcknowledgementRequest(
+        acknowledgement_number=reference, filing_date=filed_on))
 
 
 @router.post("/{flow}/record")

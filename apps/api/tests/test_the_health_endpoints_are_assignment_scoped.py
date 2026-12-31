@@ -41,6 +41,7 @@ from fastapi import HTTPException
 import core.authz as authz
 import routers.health as health
 from tests.e2e_harness import FakeDB
+from tests import seams
 
 
 FIRM_A = "FIRM-A"
@@ -181,7 +182,7 @@ def test_calculate_score_404s_for_unassigned_client(monkeypatch):
     _wire(monkeypatch, db)
     _scope_exec_to(monkeypatch, {"CL-A"})       # exec is NOT assigned to CL-B
     db.seed("clients", {"id": "CL-B", "firm_id": FIRM_A, "client_name": "B Co", "is_internal": False})
-    monkeypatch.setattr(health, "_calculate_scores_db",
+    seams.put(monkeypatch, [health], "_calculate_scores_db",
                         lambda db, cid, fid: {"overall_score": 90, "grade": "Healthy",
                                               "health_grade": "Healthy", "trend": "+0",
                                               "hard_override": None, "hard_override_reason": None,
@@ -196,7 +197,7 @@ def test_calculate_score_still_works_for_an_assigned_executive(monkeypatch):
     _wire(monkeypatch, db)
     _scope_exec_to(monkeypatch, {"CL-A"})
     db.seed("clients", {"id": "CL-A", "firm_id": FIRM_A, "client_name": "A Co", "is_internal": False})
-    monkeypatch.setattr(health, "_calculate_scores_db",
+    seams.put(monkeypatch, [health], "_calculate_scores_db",
                         lambda db, cid, fid: {"overall_score": 90, "grade": "Healthy",
                                               "health_grade": "Healthy", "trend": "+0",
                                               "hard_override": None, "hard_override_reason": None,

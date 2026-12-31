@@ -32,7 +32,7 @@ from fastapi.testclient import TestClient
 from tests import seams
 import routers.portal_employee as portal_mod
 import tests.e2e_harness as harness
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from tests.e2e_harness import FakeDB
 
 FIRM, OTHER_FIRM = "F1", "F2"

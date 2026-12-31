@@ -32,7 +32,7 @@ from __future__ import annotations
 import pytest
 
 import services.itc_register_service as reg
-from domain import inventory_service as inv
+from services import inventory_service as inv
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 
 FIRM = "FIRM-A"

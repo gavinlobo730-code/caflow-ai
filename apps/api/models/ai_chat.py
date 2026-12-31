@@ -8,7 +8,7 @@ WHAT WAS WRONG
     a SYSTEM message — the one slot the product's own statutory brief occupies —
     and a history of ten thousand messages was a prompt of ten thousand messages,
     on the firm's quota, up to the provider's own refusal.
-    `domain/ai_copilot_service._build_messages` already whitelisted `user` and
+    `services/ai_copilot_service._build_messages` already whitelisted `user` and
     `assistant` and kept the last eight, so the two chat doors disagreed about
     what a client may say; `/api/ai-copilot/chat` had the same open `role: str`.
 

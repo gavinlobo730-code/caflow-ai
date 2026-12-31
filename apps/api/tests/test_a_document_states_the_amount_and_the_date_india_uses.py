@@ -38,7 +38,7 @@ import pathlib
 import re
 
 API = pathlib.Path(__file__).resolve().parents[1]
-ROOTS = ("services", "routers", "domain", "jobs", "core")
+ROOTS = ("services", "routers", "domain", "jobs", "core", "middleware")
 
 
 def _code(p: pathlib.Path) -> str:
@@ -183,7 +183,6 @@ def test_the_business_date_services_ask_the_ist_clock():
     """The sites moved on 19 Sep 2026, stated as the property rather than as a
     count, so a file that reverts one fails by name."""
     for name in ("collections_service.py",
-                 "task_service.py",
                  "billing_service.py",
                  "timeline_service.py", "bank_exception_service.py",
                  "portal_data_service.py", "recurring_task_service.py",
@@ -194,6 +193,8 @@ def test_the_business_date_services_ask_the_ist_clock():
         assert not _NAIVE.search(src), (
             f"{name} reads the server's clock again — its 'today' is a CA's")
         assert "ist_today" in src, f"{name} no longer asks core.ist_clock"
+    assert "ist_today" in _code(API / "domain" / "practice" / "task_urgency.py"), "how near a task's day is, is asked of the Indian day"
+    assert not _NAIVE.search(_code(API / "services" / "task_service.py"))
     # The compliance date engine moved to the domain layer on 29-11-2026 (POST-A-032); it is held to the same rule there.
     engine = _code(API / "domain" / "compliance_engine.py")
     assert not _NAIVE.search(engine), "the compliance engine reads the server's clock again"

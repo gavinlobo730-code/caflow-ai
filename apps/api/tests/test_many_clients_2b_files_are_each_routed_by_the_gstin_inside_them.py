@@ -751,9 +751,9 @@ def test_the_request_names_no_client_and_no_period_and_is_bounded():
     assert set(gst_workspace_requests.GSTR2BBulkRequest.model_fields) == {"files", "drop_id"}
     assert set(gst_workspace_requests.GSTR2BBulkFile.model_fields) == {"name", "raw_data"}
     one = gst_workspace_requests.GSTR2BBulkFile(name="a", raw_data={})
-    gst_workspace_requests.GSTR2BBulkRequest(files=[one] * bulk.MAX_FILES_PER_REQUEST)
+    gst_workspace_requests.GSTR2BBulkRequest(files=[one] * gstr2b_intake.MAX_FILES_PER_REQUEST)
     with pytest.raises(ValidationError):
-        gst_workspace_requests.GSTR2BBulkRequest(files=[one] * (bulk.MAX_FILES_PER_REQUEST + 1))
+        gst_workspace_requests.GSTR2BBulkRequest(files=[one] * (gstr2b_intake.MAX_FILES_PER_REQUEST + 1))
     with pytest.raises(ValidationError):
         gst_workspace_requests.GSTR2BBulkRequest(files=[])
 

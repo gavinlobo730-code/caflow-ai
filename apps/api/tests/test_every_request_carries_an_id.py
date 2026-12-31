@@ -505,7 +505,7 @@ def test_every_authentication_dependency_binds_the_firm():
     be found by firm."""
     need = {
         "core/auth.py": {"get_current_user"},
-        "core/portal_auth.py": {"get_current_portal_client", "get_current_portal_employee"},
+        "middleware/portal_auth.py": {"get_current_portal_client", "get_current_portal_employee"},
     }
     for rel, names in need.items():
         tree = ast.parse((API_ROOT / rel).read_text())

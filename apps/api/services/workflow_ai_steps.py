@@ -29,8 +29,8 @@ from domain.ai.extraction_schemas import ExtractionRefused
 from domain.day_text import day_text
 from domain.money_sentence import rupee_text
 from domain.workflow import ai_steps, outside
-from domain.workflow_engine_v2 import WorkflowStepValidationError
-from middleware.rate_limit import enforce
+from services.workflow_engine_v2 import WorkflowStepValidationError
+from core.rate_limit import enforce
 from services import ai_book_lookups, ai_books_switch_service, client_document_store, portal_notice_service, workflow_actions
 
 _logger = logging.getLogger("caflow.workflow.ai")
@@ -152,7 +152,7 @@ def _named(row: dict) -> dict:
 
 
 def _a_bill(firm_id: str, row: dict, content: bytes) -> tuple[list[list[Optional[str]]], list[str]]:
-    from routers.document_intelligence_v1 import _run_extraction
+    from services.invoice_reading import _run_extraction
     _within_the_limit(firm_id)
     read, why, _status = _run_extraction(content, str(row.get("mime_type") or ""), str(row.get("file_name") or ""), firm_id=firm_id)
     if why or read is None:
@@ -165,7 +165,7 @@ def _a_bill(firm_id: str, row: dict, content: bytes) -> tuple[list[list[Optional
 
 
 def _a_notice(firm_id: str, row: dict, content: bytes) -> tuple[list[list[Optional[str]]], list[str]]:
-    from routers.document_intelligence_v2 import NOTICE_READ_LIMIT, _run_notice_extraction
+    from services.notice_reading import NOTICE_READ_LIMIT, _run_notice_extraction
     text = _text_of(row, content)
     _within_the_limit(firm_id)
     read, why, _status = _run_notice_extraction(text, firm_id=firm_id)

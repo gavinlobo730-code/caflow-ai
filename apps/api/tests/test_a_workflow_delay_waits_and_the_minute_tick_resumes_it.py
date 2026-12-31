@@ -23,6 +23,7 @@ from tests import stores as tables
 
 _USER = {"auth_user_id": "u-partner", "id": "u-partner", "firm_id": "firm-1", "email": "partner@test.example", "role": "Partner"}
 FIRM = _USER["firm_id"]
+ITS_CLIENTS = {FIRM: ["c-001"]}
 
 
 @pytest.fixture
@@ -37,14 +38,8 @@ def client():
 
 
 @pytest.fixture(autouse=True)
-def _clients_belong_to_the_firm(monkeypatch):
-    from repositories import client_repository
-    monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, firm_id=None: {"id": cid, "firm_id": FIRM})
-
-
-@pytest.fixture(autouse=True)
 def _no_sleeping_between_retries(monkeypatch):
-    monkeypatch.setattr("domain.workflow_engine_v2.time.sleep", lambda _s: None)
+    monkeypatch.setattr("services.workflow_engine_v2.time.sleep", lambda _s: None)
 
 
 @pytest.fixture(autouse=True)
@@ -72,7 +67,7 @@ def repo():
 
 @pytest.fixture
 def engine():
-    from domain.workflow_engine_v2 import workflow_engine
+    from services.workflow_engine_v2 import workflow_engine
     return workflow_engine
 
 
@@ -176,7 +171,7 @@ def test_a_delay_out_of_bounds_is_refused_when_the_workflow_is_saved(client, hou
 
 @pytest.mark.parametrize("raw", ["two", None, 0, -1, True, 24 * 366 + 1])
 def test_a_delay_that_is_not_hours_above_zero_is_refused_in_words_at_the_run(raw):
-    from domain.workflow_engine_v2 import WorkflowStepValidationError, _resume_moment
+    from services.workflow_engine_v2 import WorkflowStepValidationError, _resume_moment
     with pytest.raises(WorkflowStepValidationError) as e:
         _resume_moment({"delay_hours": raw}, datetime.now(timezone.utc))
     assert "a number of hours above zero and at most a year" in str(e.value)
@@ -201,7 +196,7 @@ def test_a_run_whose_workflow_is_gone_fails_in_words(client, repo, engine):
 
 def test_the_tick_resumes_waiting_runs_first_and_a_failure_there_does_not_stop_the_schedules(monkeypatch):
     import jobs.scheduler as sched
-    from domain.workflow_engine_v2 import workflow_engine
+    from services.workflow_engine_v2 import workflow_engine
     from repositories.workflow_repository import workflow_repo
     seen = []
 

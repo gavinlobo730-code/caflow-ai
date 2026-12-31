@@ -37,7 +37,7 @@ import pytest
 
 API = Path(__file__).resolve().parents[1]
 CONFIG = API / "pyproject.toml"
-PACKAGES = ("domain", "core", "models", "repositories", "services", "jobs", "routers")
+PACKAGES = ("domain", "core", "middleware", "models", "repositories", "services", "jobs", "routers")
 
 
 def run_mypy(*targets: str, cwd: Path = API, cache: Path | None = None, config: Path | None = None) -> tuple[int, str]:

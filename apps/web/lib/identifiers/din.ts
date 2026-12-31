@@ -3,13 +3,13 @@
  *
  * ── THE RULE THIS FILE BELONGS TO ───────────────────────────────────────────
  * Every validator in `lib/identifiers/` mirrors its own authority in
- * `apps/api/core/validators.py` EXACTLY, normalisation included. See `pan.ts`
+ * `apps/api/domain/validators.py` EXACTLY, normalisation included. See `pan.ts`
  * for the finding that created this directory. This one had the same defect in
  * a single copy, on the MCA directors screen.
  *
  * ── WHY BLANK IS AN ERROR HERE AND NOWHERE ELSE IN THIS DIRECTORY ───────────
  * Eight digits, allotted by the Central Government to every individual
- * intending to be a director. `core/validators.validate_din` opens
+ * intending to be a director. `domain/validators.validate_din` opens
  * `if not value: return "DIN is required…"` where `validate_pan` and
  * `validate_tan` return None — a director without a DIN is not a director, so
  * §152(3) makes it mandatory in a way §139A and §203A do not. That is the

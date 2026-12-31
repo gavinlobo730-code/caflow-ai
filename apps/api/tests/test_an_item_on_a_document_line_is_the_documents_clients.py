@@ -194,7 +194,9 @@ def _without_owner(source: str) -> list[int]:
 
 
 def _router(name: str) -> str:
-    return seams.text(API / "routers" / f"{name}.py")
+    whole = seams.text(API / "routers" / f"{name}.py")
+    beside = seams.BESIDE.get(f"routers.{name}")
+    return whole + ("\n" + (API / f"{beside.replace('.', '/')}.py").read_text(encoding="utf-8").replace("from __future__ import annotations\n", "") if beside else "")
 
 
 @pytest.mark.parametrize("name", ROUTERS)

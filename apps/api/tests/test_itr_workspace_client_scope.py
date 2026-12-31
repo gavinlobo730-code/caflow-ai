@@ -24,6 +24,7 @@ from fastapi import HTTPException
 
 import routers.itr_workspace as itr
 from tests import stores
+from tests import seams
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -46,7 +47,7 @@ def deny(monkeypatch):
         return client_id != THEIRS
 
     monkeypatch.setattr(itr, "assert_client_access", _assert)
-    monkeypatch.setattr(itr, "can_access_client", _can)
+    seams.put(monkeypatch, [itr], "can_access_client", _can)
     return seen
 
 

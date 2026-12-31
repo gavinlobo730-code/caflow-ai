@@ -776,7 +776,7 @@ def test_no_other_caller_of_the_kernel_anywhere_asks():
     import pathlib
     root = pathlib.Path(pjs.__file__).resolve().parents[1]
     asking = set()
-    for folder in ("services", "routers", "domain", "repositories", "jobs", "core"):
+    for folder in ("services", "routers", "domain", "repositories", "jobs", "core", "middleware"):
         for path in (root / folder).rglob("*.py"):
             try:
                 tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -798,10 +798,10 @@ def test_no_other_caller_of_the_kernel_anywhere_asks():
         ("services/customs_duty_service.py", "pay"),
         ("services/customs_duty_service.py", "decide"),
         ("services/phase2_journal_service.py", "journal_for_sales_invoice"),
-        ("domain/inventory_service.py", "post_cogs_journal_entry"),
-        ("domain/inventory_service.py", "post_inventory_receipt_journal_entry"),
-        ("domain/inventory_service.py", "post_sale_return_journal_entry"),
-        ("domain/inventory_service.py", "post_purchase_return_journal_entry"),
+        ("services/inventory_service.py", "post_cogs_journal_entry"),
+        ("services/inventory_service.py", "post_inventory_receipt_journal_entry"),
+        ("services/inventory_service.py", "post_sale_return_journal_entry"),
+        ("services/inventory_service.py", "post_purchase_return_journal_entry"),
     }, asking
 
 

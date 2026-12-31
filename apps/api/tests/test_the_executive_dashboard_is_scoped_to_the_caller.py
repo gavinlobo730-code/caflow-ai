@@ -20,7 +20,7 @@ import json
 
 import pytest
 
-import domain.ai_copilot_service as mod
+import services.ai_copilot_service as mod
 from tests.health_double import StoredScoresFrom
 
 FIRM = "f1"

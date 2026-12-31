@@ -145,7 +145,7 @@ class InvoiceLineIn(BaseModel):
     # computation directly: the line's own description/hsn_sac/rate are
     # always the authoritative values, copied at pick time. Shared by Sales
     # Invoices, Credit Notes and Debit Notes (all reuse this model) — for
-    # goods items it's also how domain/inventory_service.py identifies a
+    # goods items it's also how services/inventory_service.py identifies a
     # line as a stock movement for a specific product (migrations 184/188/189).
     service_catalogue_id: Optional[str] = None
 
@@ -718,7 +718,7 @@ class PurchaseBillLineIn(NamesACostCentre):
     expense_account_id: Optional[str] = None   # per-line expense classification (H10)
     # Which service_catalogue preset (if any) this line restocks — required so
     # a received bill line can be identified as a stock-in movement for a
-    # specific item (domain/inventory_service.apply_purchase_to_inventory).
+    # specific item (services/inventory_service.apply_purchase_to_inventory).
     # Pure traceability like InvoiceLineIn's own field: never read by any
     # GST/journal computation, only by the inventory costing engine.
     service_catalogue_id: Optional[str] = None

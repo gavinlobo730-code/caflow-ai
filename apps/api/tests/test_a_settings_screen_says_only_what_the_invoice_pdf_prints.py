@@ -173,7 +173,7 @@ def test_the_look_settings_the_pdf_does_not_read_are_the_ones_the_screen_says_ar
 
 def test_the_firms_branding_is_read_by_the_invoice_pdf_and_the_screen_that_edits_it_and_by_nothing_else():
     readers = set()
-    for rel in ("services", "routers", "domain", "jobs", "core", "repositories"):
+    for rel in ("services", "routers", "domain", "jobs", "core", "middleware", "repositories"):
         for path in (API / rel).rglob("*.py"):
             text = path.read_text(encoding="utf-8")
             if re.search(r"\.get_branding\(|[\"']firm_branding[\"']", text):
@@ -203,7 +203,7 @@ def test_no_property_the_pdf_reads_of_the_layout_depends_on_the_style_name():
 
 def test_the_invoice_template_is_read_by_the_invoice_pdf_and_by_nothing_that_builds_another_document():
     readers = set()
-    for rel in ("services", "routers", "domain", "jobs", "core", "repositories"):
+    for rel in ("services", "routers", "domain", "jobs", "core", "middleware", "repositories"):
         for path in (API / rel).rglob("*.py"):
             text = path.read_text(encoding="utf-8")
             if re.search(r"\b(layout_from_row|get_default_invoice_template)\(", text):

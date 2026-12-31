@@ -428,7 +428,7 @@ def preview(db, firm_id: str, client_id: str, as_of: Optional[date] = None,
 #: The catalogue item every interest line is put under. EVERY sales-invoice line
 #: must name a Product/Service (`models/invoices.InvoiceLineIn`), and it cannot
 #: be one of the client's own GOODS: a goods line is how
-#: `domain/inventory_service` recognises a stock movement, so an interest line
+#: `services/inventory_service` recognises a stock movement, so an interest line
 #: under a stocked item would take stock out when the draft is issued. So the
 #: interest goes under a SERVICE of its own, found by name and created once if
 #: the client has none — a billing preset, which is all `service_catalogue` is.
@@ -523,7 +523,8 @@ def _draft_a_debit_note(db, client_id: str, customer_id: str, group: L.DraftGrou
     sales ledger unless its line is given another. A note is in its invoice's currency (POST-A-585), so interest worked in rupees on an invoice billed abroad is asked for
     in that currency at the invoice's own rate."""
     from models.invoices import SalesNoteLineIn
-    from routers.sales_debit_notes import SalesDebitNoteIn, create_sales_debit_note
+    from models.sales_debit_notes import SalesDebitNoteIn
+    from services.sales_debit_note_creation import create_sales_debit_note
     doc = group.documents[0]
     invoice = note_kinds.document_of(db, note_kinds.SALES_DEBIT_NOTE, doc.invoice_id, firm_id=actor["firm_id"], client_id=client_id) or {}
     billed = document_currency_from_row(db, invoice)

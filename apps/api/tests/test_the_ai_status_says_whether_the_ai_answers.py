@@ -36,7 +36,7 @@ from fastapi.testclient import TestClient
 from core.auth import get_current_user, mfa_guard
 from domain.ai import gateway, probe
 from domain.ai.redaction import contains_identifier
-from middleware import rate_limit
+from core import rate_limit
 from services import ai_status_service
 from tests.e2e_harness import FakeDB
 

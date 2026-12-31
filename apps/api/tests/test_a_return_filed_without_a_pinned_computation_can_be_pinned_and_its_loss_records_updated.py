@@ -17,6 +17,7 @@ from fastapi import HTTPException
 import routers.itr_workspace as itr
 from services import bf_loss_service as svc
 from tests import stores
+from tests import seams
 
 L = 1_00_000_00
 FIRM = "F1"
@@ -28,7 +29,7 @@ USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@example.
 def _fresh(monkeypatch):
     for store in (stores.BROUGHT_FORWARD_LOSSES, stores.TAX_COMPUTATION_SNAPSHOTS, stores.ITR_FILINGS):
         store.clear()
-    monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
+    seams.put(monkeypatch, [itr], "can_access_client", lambda user, client_id: True)
     monkeypatch.setattr(itr, "assert_client_access", lambda user, client_id: None)
     monkeypatch.setattr(itr.timeline_service, "log", lambda **k: None)
     monkeypatch.setattr(svc, "can_access_client", lambda user, client_id: True)
@@ -110,7 +111,7 @@ def test_a_return_that_already_has_a_pin_keeps_it():
 def test_a_filing_the_caller_may_not_reach_is_not_found(monkeypatch):
     snapshot("S1")
     filing("F1")
-    monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: False)
+    seams.put(monkeypatch, [itr], "can_access_client", lambda user, client_id: False)
     with pytest.raises(HTTPException) as e:
         pin("F1", "S1")
     assert e.value.status_code == 404

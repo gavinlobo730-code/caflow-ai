@@ -30,7 +30,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from repositories import compliance_records_repository as repo_module
 from repositories.compliance_records_repository import compliance_records_repo
 from services import compliance_obligation_service as obligations

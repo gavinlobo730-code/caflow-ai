@@ -24,6 +24,7 @@ from domain.reporting.export_document import EMPHASIS, ExportRefused
 from models.income_tax_requests import ComputeITRRequest
 from routers.income_tax import compute_itr
 from services import report_pdf_service, report_xlsx_service
+from tests import seams
 
 PARTNER = {"firm_id": "f", "id": "u1", "role": "Partner"}
 L = 1_00_000_00     # one lakh, in paise
@@ -145,7 +146,7 @@ def test_the_route_gives_only_a_computation_of_a_client_the_caller_may_see(monke
     app.dependency_overrides[get_current_user] = lambda: PARTNER
     saved = {**_saved(**CASES["old regime"]), "id": "s1", "client_id": "c1"}
     monkeypatch.setattr(computation_workspace, "get_snapshot", lambda firm, sid: saved if (firm, sid) == ("f", "s1") else None)
-    monkeypatch.setattr(itr_workspace, "can_access_client", lambda user, cid: cid == "c1")
+    seams.put(monkeypatch, [itr_workspace], "can_access_client", lambda user, cid: cid == "c1")
     monkeypatch.setattr(db_provider, "request_db_or_503", lambda *_a: object())
     monkeypatch.setattr(report_export_service, "export_built",
                         lambda doc, fmt, **k: report_export_service.ExportedFile(content=b"x", media_type="application/pdf", filename=f"{doc.file_stem}.{fmt}"))

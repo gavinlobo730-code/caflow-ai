@@ -18,7 +18,7 @@ WHY THERE IS A DOOR
 
 WHAT THE DOOR DOES FOR A WRITER
     * It runs the statement on the privileged client where there is one, and on the caller's own where there is none (a
-    test double, as `domain.inventory_service.ledger_writer` does), so a test that patches the caller's client keeps
+    test double, as `services.inventory_service.ledger_writer` does), so a test that patches the caller's client keeps
       seeing the statement.
     * The privileged client carries no row security, so the statement names the document's id, its firm AND its client itself
       (a document that is not this client's matches nothing, exactly as a document the caller could not see did), and a writer

@@ -23,7 +23,7 @@ database into an outage of the assistant for every firm, which is the larger har
 IT IS PER PROCESS. With one worker (what Render runs today) the count is exact up to the
 refresh interval. With several, each counts what it saw until its next refresh, so the
 overshoot is bounded by the interval and the number of workers; the database total is
-always the authority. `middleware/rate_limit` has the same stated limit.
+always the authority. `core/rate_limit` has the same stated limit.
 
 NOTHING HERE IS A DEFAULT. A firm with no row has no limit; this module never supplies one.
 

@@ -1,7 +1,7 @@
 """What is owed on a day for goods that have arrived and are not billed, worked out and recorded (POST-B-210). The rule is `domain/purchases/goods_accrual.py`.
 
 EACH TIME IT IS RECORDED IS A RUN. The first posts the whole figure on the day and takes it back the next. A later one, after a bill was found or a price corrected, posts
-only the change from the runs before it, the way the exchange-rate revaluation does (`domain/currency/fx_revaluation_service.py`), so nothing in the books is rewritten.
+only the change from the runs before it, the way the exchange-rate revaluation does (`services/fx_revaluation_service.py`), so nothing in the books is rewritten.
 Taking a figure back altogether is a run whose figure is nothing.
 
 A RUN THAT STOPPED HALF WAY IS FINISHED FIRST. The entry of the day and the one that takes it back are two postings. If the second did not go in, the figure would stay in

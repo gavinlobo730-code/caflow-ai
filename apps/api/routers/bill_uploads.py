@@ -14,7 +14,7 @@ from core.authz import assert_client_access
 from core.exceptions import refusal_sentence
 from core.permissions import rbac
 from core.uploads import AcceptedUpload, UploadRejected, accept_upload, display_name, split_extension
-from middleware.rate_limit import ai_limit
+from core.rate_limit import ai_limit
 from models.common import api_response
 from services.audit_service import audited
 from services.internal_client_service import assert_partner_for_internal_id

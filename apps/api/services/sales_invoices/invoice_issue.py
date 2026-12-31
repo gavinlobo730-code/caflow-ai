@@ -160,7 +160,7 @@ def issue_invoice(*, invoice_id: str, current_user: dict):
         # belt-and-suspenders.
         # What it did comes back and rides on the response (POST-A-092): an invoice whose stock effect was not
         # all recorded is issued all the same, and the CA is told on the same screen that issued it.
-        from domain.inventory_service import apply_sale_to_inventory
+        from services.inventory_service import apply_sale_to_inventory
         stock = stock_effects.guarded(
             "sales_invoice", updated_inv.get("invoice_no"),
             lambda: apply_sale_to_inventory(
@@ -285,7 +285,7 @@ def cancel_invoice(*, invoice_id: str, current_user: dict):
         # posted at issue time, for any goods lines on this invoice. Runs
         # AFTER cancellation is committed — never blocks it.
         try:
-            from domain.inventory_service import reverse_sale_stock
+            from services.inventory_service import reverse_sale_stock
             reverse_sale_stock(
                 db, firm_id=firm_id or "", client_id=inv.get("client_id", ""), invoice_id=invoice_id,
                 # journal_entries.created_by FK references users(id), not auth_user_id.

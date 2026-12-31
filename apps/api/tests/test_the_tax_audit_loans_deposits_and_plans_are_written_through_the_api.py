@@ -171,7 +171,7 @@ class _Calendar:
 @pytest.fixture
 def calendar(monkeypatch):
     import repositories.compliance_records_repository as repo_mod
-    from domain import compliance_record_service as crs_mod
+    from services import compliance_record_service as crs_mod
     cal = _Calendar([{"id": "ob-25", "firm_id": FIRM, "client_id": CLIENT, "compliance_type": "Income Tax",
                       "obligation_type": "TAX_AUDIT", "period_start": "2025-04-01", "period_end": "2026-03-31",
                       "status": "Not Started", "notes": "Chase the auditor"},

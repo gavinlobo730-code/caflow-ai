@@ -1,7 +1,7 @@
 """
 Task #223 — wire existing GSTIN/CIN/DIN/PAN validators into write endpoints.
 
-Working validators already existed (core/validators.py, domain/tds/tds_validator.py)
+Working validators already existed (domain/validators.py, domain/tds/tds_validator.py)
 but several write endpoints accepted these Indian tax/company identifiers as raw
 unvalidated strings:
 
@@ -20,7 +20,7 @@ matching what was actually validated.
 import pytest
 from fastapi.testclient import TestClient
 
-from core.validators import validate_din
+from domain.validators import validate_din
 from tests import stores
 
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
@@ -49,7 +49,7 @@ _CLIENT_ID = "client-123"
 ITS_ROWS = {"clients": [{"id": _CLIENT_ID, "firm_id": "firm-1", "client_name": "Client", "gstin": "27AABCU9603R1ZN"}]}
 
 
-# ── core.validators.validate_din (new) ─────────────────────────────────────────
+# ── domain.validators.validate_din (new) ─────────────────────────────────────────
 
 def test_validate_din_accepts_8_digits():
     assert validate_din("00012345") is None

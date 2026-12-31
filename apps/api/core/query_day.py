@@ -21,7 +21,7 @@ from typing import Literal, Optional, overload
 
 from fastapi import HTTPException
 
-from models.iso_date import a_real_date
+from core.real_day import a_real_date
 
 
 @overload

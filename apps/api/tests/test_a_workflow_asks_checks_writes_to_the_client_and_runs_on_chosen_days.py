@@ -19,7 +19,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from domain.workflow import outside, step_links, vocabulary
-from domain.workflow_engine_v2 import workflow_engine as engine
+from services.workflow_engine_v2 import workflow_engine as engine
 from repositories import client_repository, workflow_repository as wr
 from services import practice_mail_service, workflow_actions, workflow_events, workflow_schedule_service as schedules
 from tests import stores as tables
@@ -52,7 +52,7 @@ def world(monkeypatch):
     tables.TASKS.clear()
     monkeypatch.setattr(client_repository.client_repo, "find_by_id", lambda cid, fid=None: CLIENTS.get(cid))
     monkeypatch.setattr(client_repository.client_repo, "find_all", lambda firm_id=None, **_k: list(CLIENTS.values()))
-    monkeypatch.setattr("domain.workflow_engine_v2.time.sleep", lambda _s: None)
+    monkeypatch.setattr("services.workflow_engine_v2.time.sleep", lambda _s: None)
     monkeypatch.setattr(practice_mail_service, "mail_enabled", lambda: False)
     yield SimpleNamespace(tasks=tables.TASKS_ROWS, requests=tables.DOCUMENT_REQUESTS)
     for s, was in zip(stores, kept, strict=True):

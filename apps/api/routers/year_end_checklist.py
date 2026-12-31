@@ -17,7 +17,7 @@ from services.audit_service import audited
 # engagement by firm_id alone (via _fetch_engagement_db, now removed). Delegates to
 # year_end.py's own _assert_engagement_scope rather than duplicating the
 # check against the same table in a third file.
-from routers.year_end import _assert_engagement_scope
+from services.year_end_scope import _assert_engagement_scope
 
 
 router = APIRouter(prefix="/year-end", tags=["year-end-checklist"])

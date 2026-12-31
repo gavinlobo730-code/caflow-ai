@@ -2067,8 +2067,8 @@ class Phase2JournalService:
         is the identity (rate 1) handled inline — so the INR path stays zero-overhead.
         The seam exists so foreign-document phases obtain an immutable RateQuote and
         freeze it on the posting, with zero change to the kernel or reports."""
-        from domain.currency import ExchangeRateService, ManualRateProvider
-        return ExchangeRateService([ManualRateProvider(db)], default_source="manual")
+        from domain.currency.exchange_rate_service import rates_a_posting_may_read
+        return rates_a_posting_may_read(db)
 
     def _currency_kwargs(self, db, doc_row: dict, firm_id: str, client_id: str, lines: list[dict]) -> dict:
         """For a foreign document (Multi-Currency Phase 3): reconstruct the frozen

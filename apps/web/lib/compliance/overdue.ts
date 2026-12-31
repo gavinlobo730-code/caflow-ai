@@ -20,7 +20,7 @@
  * until the day is out — and not settled: "filed" and "na" (not applicable)
  * owe nothing whatever the date. A row somebody has explicitly moved to
  * "overdue" is overdue, the same reading
- * domain/compliance_record_service._compute_risk_score gives the stored
+ * services/compliance_record_service._compute_risk_score gives the stored
  * status (`status == "Overdue" or days_until_due < 0`).
  *
  * "Today" is the CA's calendar date from lib/dateMath (never a UTC

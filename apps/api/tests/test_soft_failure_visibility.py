@@ -111,11 +111,15 @@ def _silent_handlers(path: Path) -> list[int]:
             and len(n.body) == 1 and isinstance(n.body[0], ast.Pass)]
 
 
+#: The page's own routes, and the scoring they and the nightly sweep share (POST-A-032).
+HEALTH_FILES = ("routers/health.py", "services/client_health_scoring.py")
+
+
 def test_the_health_engine_no_longer_swallows_anything_silently():
-    silent = _silent_handlers(API_ROOT / "routers" / "health.py")
+    silent = [(rel, line) for rel in HEALTH_FILES for line in _silent_handlers(API_ROOT / rel)]
     assert not silent, (
-        f"routers/health.py swallows without reporting at lines {silent}. "
-        "Every query in that file feeds a number a CA is shown; a silent "
+        f"the health score swallows without reporting at {silent}. "
+        "Every query in those files feeds a number a CA is shown; a silent "
         "failure there is a confident wrong answer."
     )
 
@@ -123,12 +127,10 @@ def test_the_health_engine_no_longer_swallows_anything_silently():
 def test_every_health_swallow_names_the_operation_it_lost():
     """A report with no operation name groups everything into one Sentry issue
     and tells you nothing about which dimension broke."""
-    src = (API_ROOT / "routers" / "health.py").read_text(encoding="utf-8")
-    tree = ast.parse(src)
-    calls = [n for n in ast.walk(tree)
+    calls = [n for rel in HEALTH_FILES for n in ast.walk(ast.parse((API_ROOT / rel).read_text(encoding="utf-8")))
              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
              and n.func.id == "capture_soft_failure"]
-    assert len(calls) >= 25, f"only {len(calls)} reports in health.py — wiring likely regressed"
+    assert len(calls) >= 25, f"only {len(calls)} reports in the health files — wiring likely regressed"
     for c in calls:
         ops = [k.value for k in c.keywords
                if k.arg == "operation" and isinstance(k.value, ast.Constant)]
@@ -186,13 +188,16 @@ def test_every_health_swallow_names_the_operation_it_lost():
 # transport 1, the request-token reset 1).
 #
 # 16 -> 7 (POST-A-021, sixth slice, 28-11-2026): the compliance builder's nine (services/compliance_obligation_service.py 7,
-# domain/compliance_record_service.py 2: the audit row and timeline line of a generated, reassigned, escalated or moved obligation, and
+# services/compliance_record_service.py 2: the audit row and timeline line of a generated, reassigned, escalated or moved obligation, and
 # the escalation's in-app notifications) report through capture_soft_failure; tests/test_the_compliance_builders_swallows_are_reported.py
 # holds them. What is left is the seven that run inside an error path by design (core/exceptions 3, the AI gateway's error-body
 # parses 2, the mail transport 1, the request-token reset 1).
-MAX_SILENT_SWALLOWS_ELSEWHERE = 7
+#
+# 7 -> 8 (POST-A-032, 31-12-2026): nothing new is silent. `middleware/` is read too since two modules moved there from `core/`, and the request log's own
+# line is written in a `finally` that must not fail the request it describes (middleware/request_context 1).
+MAX_SILENT_SWALLOWS_ELSEWHERE = 8
 
-_SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core")
+_SCAN_DIRS = ("routers", "services", "domain", "repositories", "jobs", "core", "middleware")
 
 
 def test_silent_swallows_elsewhere_do_not_grow():

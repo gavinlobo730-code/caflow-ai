@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from core import db_provider
 from core.ist_clock import ist_today
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from models.common import api_response
 from models.leave import LeaveAskedIn
 from services import leave_service

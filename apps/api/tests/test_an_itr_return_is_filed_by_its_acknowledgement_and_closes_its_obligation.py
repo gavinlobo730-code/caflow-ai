@@ -29,12 +29,13 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import routers.itr_workspace as itr
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from domain.income_tax import itr_workflow as wf
 from repositories.compliance_records_repository import compliance_records_repo
 from services import itr_return_closes_obligation as closes
 from services import obligation_closure
 from tests import stores
+from tests import seams
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -52,7 +53,7 @@ def world(monkeypatch):
     monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(itr.timeline_service, "log", lambda *a, **k: None)
     monkeypatch.setattr(itr, "assert_client_access", lambda user, client_id: None)
-    monkeypatch.setattr(itr, "can_access_client", lambda user, client_id: True)
+    seams.put(monkeypatch, [itr], "can_access_client", lambda user, client_id: True)
     yield
     stores.COMPLIANCE_RECORDS_ROWS.clear()
     stores.ITR_FILINGS.clear()
@@ -233,7 +234,7 @@ def test_a_second_form_for_the_same_year_finds_the_obligation_already_filed(worl
 
 
 def test_a_caller_without_compliance_access_files_and_the_obligation_stays_open(world, monkeypatch):
-    monkeypatch.setattr(itr, "can_user", lambda user, resource, action: not (resource == "compliance" and action == "write"))
+    seams.put(monkeypatch, [itr], "can_user", lambda user, resource, action: not (resource == "compliance" and action == "write"))
     obligation = _obligation()
     out = _ack(_filing())
     assert out["success"] is True and out["data"]["status"] == "filed"
@@ -244,7 +245,7 @@ def test_a_caller_without_compliance_access_files_and_the_obligation_stays_open(
 
 def test_the_permission_asked_is_compliance_write_per_person(world, monkeypatch):
     asked = []
-    monkeypatch.setattr(itr, "can_user", lambda user, resource, action: asked.append((resource, action)) or True)
+    seams.put(monkeypatch, [itr], "can_user", lambda user, resource, action: asked.append((resource, action)) or True)
     _obligation()
     _ack(_filing())
     assert ("compliance", "write") in asked

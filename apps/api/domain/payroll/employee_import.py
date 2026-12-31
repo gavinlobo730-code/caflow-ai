@@ -76,7 +76,7 @@ from datetime import date
 from types import MappingProxyType
 from typing import Iterable, Mapping, Optional
 
-from core.validators import validate_pan
+from domain.validators import validate_pan
 
 # ONE COPY, in domain/payroll/identity.py (PAY-30). Both patterns lived here
 # and again in ecr.py, and the API validated neither — so a UAN typed on the

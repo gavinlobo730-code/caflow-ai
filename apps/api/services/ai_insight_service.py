@@ -24,7 +24,7 @@ from core.observability import capture_soft_failure
 def generate_insights_for_client(client_id: str, firm_id: Optional[str] = None) -> list[dict]:
     """Analyze client records and generate insights, persisting via repo."""
     from repositories.ai_insights_repository import ai_insights_repo
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     from repositories.client_repository import client_repo
 
     clients = client_repo.find_all(firm_id=firm_id)

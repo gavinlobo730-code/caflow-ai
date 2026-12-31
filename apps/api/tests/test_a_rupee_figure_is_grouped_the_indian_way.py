@@ -46,7 +46,7 @@ import pytest
 from domain.money_text import group_indian, rupees_paise, whole_rupees
 
 API = Path(__file__).resolve().parents[1]
-ROOTS = ("domain", "routers", "services", "repositories", "core", "jobs", "models")
+ROOTS = ("domain", "routers", "services", "repositories", "core", "middleware", "jobs", "models")
 
 
 def _code(p: Path) -> str:

@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import hmac
 import logging
-import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -55,6 +54,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from core.client_ip import client_ip
 from core.rate_window import SlidingWindowLimiter
 from models.common import api_response
+from services.scheduler_token import MIN_TOKEN_LENGTH, _configured_token
 
 router = APIRouter(prefix="/api/internal/scheduler", tags=["scheduler"])
 
@@ -62,27 +62,11 @@ _logger = logging.getLogger("caflow.scheduler_trigger")
 
 TOKEN_ENV = "SCHEDULER_TRIGGER_TOKEN"
 TOKEN_HEADER = "X-Scheduler-Token"
-#: `openssl rand -hex 32` is 64 characters; anything under half of that is refused.
-MIN_TOKEN_LENGTH = 32
 
 #: Wrong or missing tokens per address per minute. Successes are not counted.
 FAILED_PER_IP_MAX = 20
 FAILED_WINDOW_SECONDS = 60
 _failures = SlidingWindowLimiter(FAILED_PER_IP_MAX, FAILED_WINDOW_SECONDS)
-
-
-def _configured_token() -> str:
-    # The name is a literal HERE and not TOKEN_ENV: tests/test_render_manifest_matches_code
-    # finds a variable by the literal in an os.environ.get call, and a read it cannot see is a
-    # declaration it reports as dead.
-    return os.environ.get("SCHEDULER_TRIGGER_TOKEN", "").strip()
-
-
-def token_configured() -> bool:
-    """Whether this deployment can accept the external trigger at all. A boolean and
-    nothing about the value: `GET /api/scheduler/status` serves it, so a Partner can
-    see that the human step was done without ever being shown the secret."""
-    return len(_configured_token()) >= MIN_TOKEN_LENGTH
 
 
 def _reset_failures() -> None:  # test seam

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
 
 from core import db_provider
-from core.portal_auth import get_current_portal_client
+from middleware.portal_auth import get_current_portal_client
 from core.uploads import accept_upload
 from domain.practice import questionnaires as rule
 from models.common import api_response

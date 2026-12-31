@@ -33,7 +33,7 @@ REPO = API.parents[1]
 ONE_WORKER_STATE: dict[tuple[str, str], str] = {
     ("services/stock_effect_retry_service.py", "_in_flight"):
         "the claim on a document whose stock is being completed: a second worker holds no claim, so two clicks could both write the missing line.",
-    ("middleware/rate_limit.py", "_windows"):
+    ("core/rate_limit.py", "_windows"):
         "the windows of every rate limit on a route that reaches a model or a public door: each worker would count its own, so N a minute becomes N per worker.",
     ("services/year_lock_service.py", "_actor_attempts"):
         "the count of one person's guesses at the year-lock PIN: each worker would allow the full number.",

@@ -362,7 +362,7 @@ def calendar(monkeypatch):
     import routers.compliance as mod
     import services.audit_service as au
     import services.timeline_service as ts
-    from domain import compliance_record_service as crs
+    from services import compliance_record_service as crs
     from repositories.compliance_records_repository import compliance_records_repo
     stores.COMPLIANCE_RECORDS_ROWS.clear()
     d = FakeDB()

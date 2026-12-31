@@ -59,7 +59,7 @@ async function resolveUserContext(user: User | null): Promise<ResolvedContext> {
  * Is the current tab a PORTAL principal's, not firm staff's?
  *
  * `AuthContext` wraps the whole app, `/portal/*` included, and a portal
- * session — a client (core/portal_auth.get_current_portal_client) or an
+ * session — a client (middleware/portal_auth.get_current_portal_client) or an
  * employee (get_current_portal_employee) — has no `users` row and no RBAC
  * role. `"PortalClient"`/`"PortalEmployee"` are not entries in `PERMISSIONS`
  * (CLAUDE.md), so `GET /api/identity/permissions` correctly 403s for either

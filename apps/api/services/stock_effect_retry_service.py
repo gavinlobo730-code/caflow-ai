@@ -51,7 +51,7 @@ class _Kind:
     date_column: str
     #: the keyword the apply function takes the document under
     param: str
-    #: the name of the apply function on `domain.inventory_service`
+    #: the name of the apply function on `services.inventory_service`
     apply_name: str
     opening_column: bool
 
@@ -281,7 +281,7 @@ def retry(db, *, firm_id: str, client_id: str, kind: str, document_id: str, crea
     if not _claim(key):
         raise Refused(f"A retry for {subject} is already running. Wait for it to finish.")
     try:
-        from domain import inventory_service
+        from services import inventory_service
         apply = getattr(inventory_service, spec.apply_name)
         effect = stock_effects.guarded(
             kind, reference,

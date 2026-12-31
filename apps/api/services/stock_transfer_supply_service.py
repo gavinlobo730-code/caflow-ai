@@ -114,14 +114,14 @@ def listing(db, firm_id: str, client_id: str) -> dict:
 def _receiving_registration(db, firm_id: str, client_id: str, gstin: str, actor: dict) -> str:
     """The customer that is this client under its other registration, found by the GSTIN or added with it."""
     from models.parties import CustomerIn
-    from routers.customers import create_customer
+    from services.customer_records import add_customer
     held = (db.table("customers").select("id, gstin, is_active").eq("firm_id", firm_id).eq("client_id", client_id).eq("gstin", gstin)
             .eq("is_active", True).limit(1).execute().data) or []
     if held:
         return held[0]["id"]
     client = (db.table("clients").select("id, legal_name, client_name").eq("firm_id", firm_id).eq("id", client_id).limit(1).execute().data or [{}])[0]
     name = client.get("legal_name") or client.get("client_name") or "This client"
-    made = create_customer(CustomerIn(client_id=client_id, name=f"{name} (registration {gstin})", gstin=gstin, state_code=gstin[:2]), actor)
+    made = add_customer(CustomerIn(client_id=client_id, name=f"{name} (registration {gstin})", gstin=gstin, state_code=gstin[:2]), actor)
     return made["data"]["id"]
 
 

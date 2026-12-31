@@ -1,7 +1,7 @@
 """The compliance builder's nine silent handlers report what they lose (POST-A-021, the sixth slice).
 
 WHAT WAS WRONG
-    `services/compliance_obligation_service.py` (7) and `domain/compliance_record_service.py` (2) were the last broad handlers outside
+    `services/compliance_obligation_service.py` (7) and `services/compliance_record_service.py` (2) were the last broad handlers outside
     the error-path ones whose whole body was `pass`, each marked `# pragma: no cover`: the audit row and the client timeline line of an
     obligation being generated, reassigned, escalated or moved between statuses, and the escalation's in-app notifications. They are
     rightly fail-soft (a lost log line must not stop the nightly sweep or undo a reassignment), but a failed audit write on a
@@ -11,7 +11,7 @@ WHAT WAS WRONG
 WHAT IS HELD
     * in the two files no broad handler is only `pass` / `continue`;
     * every report in them names a literal operation of its own, shared with no report in the money-path files or the earlier slices
-      (two existing reports in `domain/compliance_record_service.py` build their names from the event, for the two events that reach
+      (two existing reports in `services/compliance_record_service.py` build their names from the event, for the two events that reach
       them, and are named below as the exceptions);
     * driven for real: a failing audit write, timeline write and notification each reports with its operation and the record, and the
       action itself still finishes with the answer it had before.
@@ -30,11 +30,11 @@ import pytest
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
-CLEARED_FILES = ("services/compliance_obligation_service.py", "domain/compliance_record_service.py")
+CLEARED_FILES = ("services/compliance_obligation_service.py", "services/compliance_record_service.py")
 
 #: the two reports whose operation is built from the event (`not_required`, `required_again`), which an earlier slice wrote and which
 #: name their operations by construction.
-BUILT_FROM_THE_EVENT = ("domain/compliance_record_service.py", ("f'compliance.{event}.audit'", "f'compliance.{event}.timeline'"))
+BUILT_FROM_THE_EVENT = ("services/compliance_record_service.py", ("f'compliance.{event}.audit'", "f'compliance.{event}.timeline'"))
 
 
 def _read(relative: str) -> str:
@@ -130,7 +130,7 @@ def test_an_escalation_whose_timeline_audit_and_notifications_fail_is_reported_a
 
 
 def test_a_status_change_whose_audit_and_timeline_fail_is_reported(spy, broken_logs):
-    import domain.compliance_record_service as mod
+    import services.compliance_record_service as mod
     seen = spy(mod)
     assert mod._audit_transition(dict(REC), "Not Started", "In Progress", "firm-1", {"email": "a@b.c"}) is None
     assert [op for op, _ in seen] == ["compliance.status_change.audit", "compliance.status_change.timeline"]
@@ -139,7 +139,7 @@ def test_a_status_change_whose_audit_and_timeline_fail_is_reported(spy, broken_l
 
 def test_nothing_is_reported_when_nothing_fails(monkeypatch, spy):
     """The reports are for a failure and not a habit: a working audit write and timeline write say nothing."""
-    import domain.compliance_record_service as mod
+    import services.compliance_record_service as mod
     import services.audit_service as audit
     from services.timeline_service import timeline_service
     seen = spy(mod)

@@ -101,7 +101,7 @@ def _legacy_reads(source: str) -> list[int]:
 
 def test_no_module_reads_the_legacy_rate_off_a_row_but_the_rule():
     found = {}
-    for folder in ("routers", "services", "domain", "repositories", "jobs", "core", "models"):
+    for folder in ("routers", "services", "domain", "repositories", "jobs", "core", "middleware", "models"):
         for path in sorted((API / folder).rglob("*.py")):
             rel = path.relative_to(API).as_posix()
             lines = _legacy_reads(path.read_text(encoding="utf-8"))

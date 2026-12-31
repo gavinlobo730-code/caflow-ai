@@ -22,7 +22,7 @@ import pytest
 from domain.day_text import day_text
 
 API = Path(__file__).resolve().parents[1]
-FOLDERS = ("domain", "core", "services", "routers", "jobs")
+FOLDERS = ("domain", "core", "middleware", "services", "routers", "jobs")
 A_DAY = re.compile(r"(^|_)(date|as_of|as_at|due|on|start|end|from|to|until|deadline|closes|upto|filed|earlier|COMMENCEMENT)$")
 #: What stands straight before a value that is not being said: a filter's operator, or a joint in a file's name.
 RUNS_ON = re.compile(r"[-._/=:]$")
@@ -35,7 +35,7 @@ LEFT: dict[tuple[str, str], str] = {
     ("domain/account_recent.py", "used_on"): "the document an account was used on",
     ("domain/gst/delivery_challan.py", "on"): "the numbers of the lots, worded",
     ("domain/income_tax/regime_election.py", "filed"): "a whole sentence about the withdrawal's form",
-    ("domain/memory_pipeline.py", "days_until_due"): "a count of days",
+    ("services/memory_pipeline.py", "days_until_due"): "a count of days",
     ("domain/payroll/ecr_sequence.py", "months_known_from"): "a wage month, worded",
     ("domain/reporting/report_schedule.py", "due"): "a whole sentence: Due 5 Oct 2026.",
     ("domain/reporting/report_schedule.py", "on"): "a day of the month, worded: on the 5th",

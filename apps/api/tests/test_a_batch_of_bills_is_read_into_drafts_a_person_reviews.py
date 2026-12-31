@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 
 from services import bill_upload_service as svc
 from tests import stores
+from tests import seams
 
 ITS_ROWS = {"vendors": [{"id": "v-mine", "firm_id": "f", "client_id": "c"}]}
 
@@ -73,8 +74,8 @@ def reading(monkeypatch):
         made.append(bill)
         return bill
 
-    monkeypatch.setattr(di, "_run_extraction", run_extraction)
-    monkeypatch.setattr(di, "_client_for_checks", lambda cid, fid: None)
+    seams.put(monkeypatch, [di], "_run_extraction", run_extraction)
+    seams.put(monkeypatch, [di], "_client_for_checks", lambda cid, fid: None)
     monkeypatch.setattr(svc, "_make_draft", make_draft)
     return made
 

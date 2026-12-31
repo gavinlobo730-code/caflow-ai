@@ -12,7 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 import services.portal_access_service as pa
-from core.portal_auth import get_current_portal_client
+from middleware.portal_auth import get_current_portal_client
 from tests import stores
 
 FIRM = "F1"

@@ -28,8 +28,8 @@ import pathlib
 
 import pytest
 
-import domain.ai_copilot_service as mod
-import domain.memory_pipeline as memory
+import services.ai_copilot_service as mod
+import services.memory_pipeline as memory
 from domain.health import scoring
 from domain.health.client_scores import attach
 from domain.practice import executive_dashboard as ed
@@ -60,10 +60,10 @@ def test_a_hard_override_is_critical_at_any_score_the_function_is_asked_about():
 
 
 def test_the_router_stores_the_flags_the_scoring_module_gives_and_no_threshold_of_its_own():
-    """No dict in the Health router stores `is_critical` / `is_at_risk` from a comparison of its own, and the score builder stores
+    """No dict in the health score stores `is_critical` / `is_at_risk` from a comparison of its own, and the score builder stores
     them by asking the module. Written as the rule (no threshold beside the flag, one call to the one
     definition) and not as a spelling of the old comparison."""
-    tree = ast.parse((API_ROOT / "routers" / "health.py").read_text(encoding="utf-8"))
+    tree = ast.parse((API_ROOT / "services" / "client_health_scoring.py").read_text(encoding="utf-8"))
     calls = {"is_critical": 0, "is_at_risk": 0}
     for node in ast.walk(tree):
         if not isinstance(node, ast.Dict):
@@ -72,13 +72,13 @@ def test_the_router_stores_the_flags_the_scoring_module_gives_and_no_threshold_o
             if not (isinstance(key, ast.Constant) and key.value in calls):
                 continue
             assert not any(isinstance(n, ast.Compare) for n in ast.walk(value)), (
-                f"routers/health.py line {value.lineno} stores {key.value} from a comparison of its own")
+                f"services/client_health_scoring.py line {value.lineno} stores {key.value} from a comparison of its own")
             if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == key.value:
                 calls[key.value] += 1
                 # A hard override is what only the stored flag can say, so the builder must hand it over.
                 handed = [a.id for a in value.args if isinstance(a, ast.Name)]
                 assert handed == (["overall_score", "hard_override"] if key.value == "is_critical" else ["overall_score"]), (
-                    f"routers/health.py line {value.lineno} asks {key.value} with {handed}")
+                    f"services/client_health_scoring.py line {value.lineno} asks {key.value} with {handed}")
     assert calls == {"is_critical": 1, "is_at_risk": 1}, "the builder asks the module for both flags"
 
 

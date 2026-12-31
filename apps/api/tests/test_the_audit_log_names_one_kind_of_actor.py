@@ -69,7 +69,7 @@ import pathlib
 import pytest
 
 API = pathlib.Path(__file__).resolve().parents[1]
-SCANNED = ("routers", "services", "domain", "jobs", "core", "repositories")
+SCANNED = ("routers", "services", "domain", "jobs", "core", "middleware", "repositories")
 
 #: A `log_event` call whose actor_id is a NAME that this function did not bind
 #: from a `.get("auth_user_id")` — because it arrives as a PARAMETER. Each

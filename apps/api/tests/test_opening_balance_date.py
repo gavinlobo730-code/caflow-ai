@@ -37,7 +37,7 @@ def test_the_default_is_1_april_of_the_indian_day_and_not_the_utc_one(monkeypatc
 # ── _has_seedable_opening_balance ───────────────────────────────────────────
 
 def test_has_seedable_opening_balance_matches_seed_opening_balance_gate():
-    # Mirrors domain/inventory_service.py's seed_opening_balance: both
+    # Mirrors services/inventory_service.py's seed_opening_balance: both
     # present AND quantity > 0 — cost may legitimately be 0 (free stock).
     assert _has_seedable_opening_balance(10, 5000) is True
     assert _has_seedable_opening_balance(10, 0) is True
@@ -121,7 +121,7 @@ def test_resolve_reuses_locked_fy_cache_across_calls(monkeypatch):
 # ── seed_opening_balances_batch: explicit-date-vs-legacy-fallback contract ──
 
 def test_batch_row_with_explicit_none_date_skips_seeding_not_falls_back():
-    from domain.inventory_service import seed_opening_balances_batch
+    from services.inventory_service import seed_opening_balances_batch
 
     db = FakeDB()
     item_id = "item-locked-1"
@@ -143,7 +143,7 @@ def test_batch_row_with_explicit_none_date_skips_seeding_not_falls_back():
 
 
 def test_batch_row_with_explicit_date_uses_it_not_created_at():
-    from domain.inventory_service import seed_opening_balances_batch
+    from services.inventory_service import seed_opening_balances_batch
 
     db = FakeDB()
     item_id = "item-dated-1"

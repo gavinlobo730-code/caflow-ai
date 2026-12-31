@@ -422,7 +422,7 @@ class Walk:
 
 def _sources() -> dict[str, str]:
     found = {}
-    for sub in ("routers", "services", "domain", "core", "jobs", "repositories"):
+    for sub in ("routers", "services", "domain", "core", "middleware", "jobs", "repositories"):
         for p in (API / sub).rglob("*.py"):
             if p.name == "__init__.py" or "__pycache__" in p.parts:
                 continue

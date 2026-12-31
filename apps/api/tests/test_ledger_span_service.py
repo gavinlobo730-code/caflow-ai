@@ -1,5 +1,5 @@
 """
-services/ledger_span_service.py — what "All Time" resolves to.
+domain/reporting/ledger_span.py — what "All Time" resolves to.
 
 The span feeds a UI decision (how many columns a report is split into), so the
 failure modes that matter are the quiet ones: a draft entry stretching the
@@ -8,7 +8,7 @@ empty client scope silently widening to the whole firm.
 """
 import pytest
 
-from services.ledger_span_service import ledger_span
+from domain.reporting.ledger_span import ledger_span
 
 
 class _Query:

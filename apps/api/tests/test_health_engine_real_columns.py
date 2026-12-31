@@ -54,6 +54,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _schema_checked_db import PhantomColumn, SchemaCheckedDB  # noqa: E402
+from services import client_health_scoring
 
 FIRM = "firm-1"
 CLIENT = "client-1"
@@ -81,7 +82,7 @@ def test_advance_tax_override_does_not_ask_for_phantom_columns():
     `instalment_number` — which in production was swallowed by `except`."""
     db = SchemaCheckedDB({"advance_tax_payments": [
         _atp("2026-27", 1, _past(120), 0), _atp("2026-27", 2, _past(30), 0)]})
-    assert health._detect_hard_override_db(db, CLIENT, FIRM) == "advance_tax_2_consecutive"
+    assert client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM) == "advance_tax_2_consecutive"
 
 
 def test_ai_insight_override_does_not_ask_for_phantom_columns():
@@ -89,7 +90,7 @@ def test_ai_insight_override_does_not_ask_for_phantom_columns():
     db = SchemaCheckedDB({"ai_insights": [
         {"id": "i1", "firm_id": FIRM, "client_id": CLIENT,
          "severity": "critical", "status": "open", "created_at": old}]})
-    assert health._detect_hard_override_db(db, CLIENT, FIRM) == "critical_ai_insight_14d"
+    assert client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM) == "critical_ai_insight_14d"
 
 
 def test_ai_risk_dimension_does_not_ask_for_phantom_columns():
@@ -99,7 +100,7 @@ def test_ai_risk_dimension_does_not_ask_for_phantom_columns():
         {"id": "a", "firm_id": FIRM, "client_id": CLIENT, "severity": "critical", "status": "open"},
         {"id": "b", "firm_id": FIRM, "client_id": CLIENT, "severity": health._WARNING_SEVERITY, "status": "open"},
     ]})
-    assert health._dim_ai_risk_signals_db(db, CLIENT, FIRM) == 70  # 100 - 20 - 10
+    assert client_health_scoring._dim_ai_risk_signals_db(db, CLIENT, FIRM) == 70  # 100 - 20 - 10
 
 
 # ── The semantics, not just the column names ─────────────────────────────────
@@ -112,7 +113,7 @@ def test_only_unpaid_and_overdue_instalments_count_as_missed():
         _atp("2026-27", 2, _past(30), 0),         # missed
         _atp("2026-27", 3, future, 0),         # not due yet
     ]})
-    assert health._detect_hard_override_db(db, CLIENT, FIRM) is None
+    assert client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM) is None
 
 
 def test_misses_in_two_different_years_are_not_consecutive():
@@ -123,7 +124,7 @@ def test_misses_in_two_different_years_are_not_consecutive():
         _atp("2025-26", 1, (date.today() - timedelta(days=400)).isoformat(), 0),
         _atp("2026-27", 2, _past(30), 0),
     ]})
-    assert health._detect_hard_override_db(db, CLIENT, FIRM) is None
+    assert client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM) is None
 
 
 def test_two_consecutive_misses_within_one_year_do_fire():
@@ -131,7 +132,7 @@ def test_two_consecutive_misses_within_one_year_do_fire():
         _atp("2026-27", 2, _past(120), 0),
         _atp("2026-27", 3, _past(30), None),   # NULL, not 0
     ]})
-    assert health._detect_hard_override_db(db, CLIENT, FIRM) == "advance_tax_2_consecutive"
+    assert client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM) == "advance_tax_2_consecutive"
 
 
 def test_non_consecutive_misses_in_one_year_do_not_fire():
@@ -139,7 +140,7 @@ def test_non_consecutive_misses_in_one_year_do_not_fire():
         _atp("2026-27", 1, _past(120), 0),
         _atp("2026-27", 3, _past(30), 0),
     ]})
-    assert health._detect_hard_override_db(db, CLIENT, FIRM) is None
+    assert client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM) is None
 
 
 # ── The literals the CHECK constraints actually permit ───────────────────────

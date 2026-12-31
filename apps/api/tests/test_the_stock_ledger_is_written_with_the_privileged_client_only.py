@@ -39,7 +39,7 @@ import pytest
 from fastapi import HTTPException
 
 import core.db_provider
-import domain.inventory_service as inventory_service
+import services.inventory_service as inventory_service
 import services.inventory_location_service as location_service
 from tests._table_uses import WRITE_VERBS, sources as _sources, uses as _uses
 from tests.e2e_harness import FakeDB
@@ -47,11 +47,11 @@ from tests.e2e_harness import FakeDB
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
 
-STOCK_FILES = ("domain/inventory_service.py", "services/inventory_location_service.py")
+STOCK_FILES = ("services/inventory_service.py", "services/inventory_location_service.py")
 # table -> {file: the set of functions that write it}
 EXPECTED_WRITERS = {
     "inventory_stock_ledger": {
-        "domain/inventory_service.py": {"_insert_and_cache", "_set_ledger_journal_entry_id", "seed_opening_balances_batch"},
+        "services/inventory_service.py": {"_insert_and_cache", "_set_ledger_journal_entry_id", "seed_opening_balances_batch"},
         "services/inventory_location_service.py": {"transfer"},
         # Undoing a Tally import (POST-C-157): the rows that stay are named to the opening entry posted again for them.
         "services/tally_stock_service.py": {"_name_the_entry"},
@@ -105,7 +105,7 @@ def test_the_walk_reads_enough_modules_to_mean_something():
 def test_each_write_goes_through_the_client_its_helper_returned_and_never_the_one_it_was_handed():
     """A write on `db` itself is the defect; so is a helper called after the write, and so is the helper's name being re-bound
     to something else in the same function."""
-    allowed_name = {"domain/inventory_service.py": None, "services/inventory_location_service.py": "writer"}
+    allowed_name = {"services/inventory_service.py": None, "services/inventory_location_service.py": "writer"}
     for table, files in EXPECTED_WRITERS.items():
         for rel in files:
             text = (API_ROOT / rel).read_text(encoding="utf-8")
@@ -128,11 +128,11 @@ def test_each_write_goes_through_the_client_its_helper_returned_and_never_the_on
 
 CACHE_COLUMNS = {"stock_qty_units", "avg_cost_paise", "stock_version"}
 # the only functions that WRITE the item's cached stock figures (a statement on the catalogue chained off the privileged helper)
-CACHE_WRITERS = {("domain/inventory_service.py", "_insert_and_cache"), ("domain/inventory_service.py", "_restore_stock_cache_from_ledger"),
-                 ("domain/inventory_service.py", "_write_opening_cache")}
+CACHE_WRITERS = {("services/inventory_service.py", "_insert_and_cache"), ("services/inventory_service.py", "_restore_stock_cache_from_ledger"),
+                 ("services/inventory_service.py", "_write_opening_cache")}
 # the only functions that BUILD a cache column as a value to store (a payload may be handed to a writer in another function)
-CACHE_BUILDERS = {("domain/inventory_service.py", "_insert_and_cache"), ("domain/inventory_service.py", "_restore_stock_cache_from_ledger"),
-                  ("domain/inventory_service.py", "seed_opening_balances_batch")}
+CACHE_BUILDERS = {("services/inventory_service.py", "_insert_and_cache"), ("services/inventory_service.py", "_restore_stock_cache_from_ledger"),
+                  ("services/inventory_service.py", "seed_opening_balances_batch")}
 # functions that put the ledger's figure under one of those names to SHOW it, and write nothing: a response overlay and a report's own
 # `avg_cost_paise`. A new one is classified here with its reason, or it is a builder above.
 CACHE_DISPLAYS = {("routers/inventory.py", "list_stock_items"): "the stock register shows the ledger's last row under the cache's names",

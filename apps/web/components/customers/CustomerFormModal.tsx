@@ -50,7 +50,7 @@ export { isValidGstin } from "@/lib/gst/gstin";
 
 /** Validate PAN format: AAAAA9999A (IT Act §139A) */
 // RE-EXPORTED, not reimplemented — `lib/identifiers/pan.ts` is the one browser
-// PAN rule and it normalises the way `core/validators.validate_pan` does. The
+// PAN rule and it normalises the way `domain/validators.validate_pan` does. The
 // bare shape regex that used to be here tested the RAW value, so it disagreed
 // with the server on every PAN merely typed in lower case. The name is kept
 // because callers import it from this module.
@@ -67,7 +67,7 @@ export function isValidPan(pan: string): boolean {
  */
 // RE-EXPORTED from `lib/identifiers/pan.ts`, the one browser identifier
 // module. The bare shape regex that used to be here tested the RAW value,
-// where `core/validators.validate_tan` strips and uppercases first — the same
+// where `domain/validators.validate_tan` strips and uppercases first — the same
 // defect the seven PAN copies had. The name is kept because callers import it
 // from this module.
 export function isValidTan(tan: string): boolean {

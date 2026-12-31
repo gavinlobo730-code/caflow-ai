@@ -279,7 +279,7 @@ class _Workflows:
 
 @pytest.fixture
 def world(monkeypatch):
-    import domain.ai_copilot_service as mod
+    import services.ai_copilot_service as mod
     monkeypatch.setattr(mod, "_get_client_repo", lambda: _Clients())
     monkeypatch.setattr(mod, "_get_task_repo", lambda: _Tasks())
     monkeypatch.setattr(mod, "_get_compliance_records_repo", lambda: _Compliance())

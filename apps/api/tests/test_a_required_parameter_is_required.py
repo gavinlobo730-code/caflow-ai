@@ -141,7 +141,7 @@ def _cases():
 def a_portal_employee():
     """The employee portal has its own door (a JWT that resolves to a payroll employee); without a stand-in the 403 comes
     before the request is validated, and the test would be about the door and not about the year."""
-    from core.portal_auth import get_current_portal_employee
+    from middleware.portal_auth import get_current_portal_employee
     app.dependency_overrides[get_current_portal_employee] = lambda: {"id": "e1", "firm_id": "firm-001", "client_id": "c1"}
     yield
     app.dependency_overrides.pop(get_current_portal_employee, None)

@@ -191,7 +191,7 @@ def test_the_live_registry_heads_the_table_with_fy_2026_27_and_no_gap():
 def test_the_copilot_prompts_name_both_acts_too(monkeypatch):
     from tests._an_unverified_year import an_unverified_2026_27
     an_unverified_2026_27(monkeypatch)
-    from domain.ai_copilot_service import _system_prompt
+    from services.ai_copilot_service import _system_prompt
     p = _system_prompt()
     assert "Income-tax Act 2025" in p and "Income-tax Act 1961" in p
     assert f"Form {vocab.statement_form('resident_non_salary', fy_label='2025-26')} -> Form " \

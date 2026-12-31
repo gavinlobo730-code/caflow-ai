@@ -15,7 +15,7 @@ WHAT WAS MISSING
     door onto it.
 
 THE PRINCIPAL IS DELIBERATELY NARROW (owner decision, 14-09-2026)
-    Read-only, self-scoped, no client switcher — `core/portal_auth.
+    Read-only, self-scoped, no client switcher — `middleware/portal_auth.
     get_current_portal_employee` states each and why. What that buys is on this
     side: no endpoint in this module takes an employee_id or a client_id. They
     come from the resolved principal, so there is no parameter to tamper with
@@ -66,7 +66,7 @@ from core.db_paging import fetch_all
 from core.ist_clock import ist_today
 from domain.dpdp import rights_notice
 from services import data_rights_service
-from core.portal_auth import get_current_portal_employee
+from middleware.portal_auth import get_current_portal_employee
 from domain.payroll import declarations as decl_domain
 from domain.payroll import payslip_email
 from domain.payroll.run_status import PAYROLL_RELEASED

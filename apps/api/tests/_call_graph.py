@@ -17,7 +17,7 @@ import ast
 import collections
 from pathlib import Path
 
-SCAN_DIRS = ("services", "domain", "repositories", "routers", "models", "core", "jobs")
+SCAN_DIRS = ("services", "domain", "repositories", "routers", "models", "core", "middleware", "jobs")
 
 
 def called_name(call: ast.Call):

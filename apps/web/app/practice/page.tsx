@@ -38,7 +38,7 @@ interface PracticeIdentity {
  *
  * IT DECIDES NOTHING. The PAN and GSTIN formats, the check digit and the
  * state-code derivation are all `models/client.PracticeIdentityUpdate` and
- * `core/validators`; this sends what was typed and renders what comes back.
+ * `domain/validators`; this sends what was typed and renders what comes back.
  * Fields left blank are left ALONE — the endpoint treats `None` as unchanged,
  * which is what lets a Partner correct one identifier without re-typing the
  * others.

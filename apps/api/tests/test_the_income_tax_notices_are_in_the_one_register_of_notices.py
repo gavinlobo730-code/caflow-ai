@@ -21,6 +21,7 @@ from core.ist_clock import ist_today
 from domain import notices
 from domain.ai.extraction_schemas import NOTICE_TYPES
 from tests.e2e_harness import FakeDB
+from services import client_health_scoring
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parents[1] / "apps" / "web"
@@ -103,10 +104,10 @@ def test_one_typed_as_already_answered_asks_nobody_for_anything(world, status):
 
 
 def test_the_clients_health_counts_it_and_an_overdue_one_makes_the_client_critical(world):
-    quiet = health._dim_compliance_health_db(world.db, CLIENT, FIRM)
+    quiet = client_health_scoring._dim_compliance_health_db(world.db, CLIENT, FIRM)
     _record(world, response_due_date=(TODAY - timedelta(days=1)).isoformat())
-    assert health._dim_compliance_health_db(world.db, CLIENT, FIRM) == quiet - 20
-    assert health._detect_hard_override_with_reason_db(world.db, CLIENT, FIRM)[0] == "notice_deadline_missed"
+    assert client_health_scoring._dim_compliance_health_db(world.db, CLIENT, FIRM) == quiet - 20
+    assert client_health_scoring._detect_hard_override_with_reason_db(world.db, CLIENT, FIRM)[0] == "notice_deadline_missed"
     [line] = health._dimension_detail_db(world.db, CLIENT, FIRM, "open_notices")
     assert line["label"].startswith("Income tax notice under s.143(2): reply was due ") and line["action_url"] == f"/clients/{CLIENT}/compliance"
 

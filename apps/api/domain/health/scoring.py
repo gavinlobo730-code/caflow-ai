@@ -87,7 +87,7 @@ def _floor_of(band: str) -> int:
 #: "Critical clients" and "At-risk clients" on the Health pages, the executive dashboard's counts, the assistant's counts and the
 #: churn signals all mean exactly this and ask `is_critical` / `is_at_risk`, or the flags stored from them.
 #: (Other graded numbers in the product are other measures with their own words and lines: the relationship health in
-#: `services/intelligence_service` and the compliance risk level in `domain/compliance_record_service`.)
+#: `services/intelligence_service` and the compliance risk level in `services/compliance_record_service`.)
 CRITICAL_BELOW: int = _floor_of("At Risk")
 AT_RISK_BELOW: int = _floor_of("Needs Attention")
 #: The line under which a score is not "Healthy" or "Good": the floor of "Good". The band between it and `AT_RISK_BELOW` is the early

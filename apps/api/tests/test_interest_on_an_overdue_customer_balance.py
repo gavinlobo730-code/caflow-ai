@@ -746,7 +746,7 @@ def test_an_export_is_named_while_an_ordinary_invoice_beside_it_is_drafted(monke
 def test_every_line_names_a_service_item_created_once_and_never_a_stocked_good(monkeypatch):
     """A sales-invoice line must name a Product/Service. Putting interest under
     one of the client's GOODS would make it a stock movement when the draft is
-    issued (`domain/inventory_service` keys on a goods line), so it goes under
+    issued (`services/inventory_service` keys on a goods line), so it goes under
     a service of its own, found by name and created once."""
     db = _book(monkeypatch)
     _overdue(db, 1)

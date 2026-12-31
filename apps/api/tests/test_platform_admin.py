@@ -12,7 +12,7 @@ import time
 from fastapi import FastAPI, Depends
 from fastapi.testclient import TestClient
 
-import core.platform_auth as pa
+import middleware.platform_auth as pa
 from core.auth import get_jwt_user
 
 

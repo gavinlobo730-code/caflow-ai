@@ -24,9 +24,10 @@ from pathlib import Path
 import pytest
 
 from domain.health.scoring import DIMENSION_WEIGHTS_BP, DIMENSIONS, GRADE_BANDS, grade, weighted_score
-from routers.health import HARD_OVERRIDE_REASONS
+from services.client_health_scoring import HARD_OVERRIDE_REASONS
 
 ROUTER = Path(__file__).resolve().parents[1] / "routers" / "health.py"
+SCORING = ROUTER.parents[1] / "services" / "client_health_scoring.py"
 
 
 # ── the dimensions and their weights ────────────────────────────────────────────────────────────────────────────────
@@ -113,6 +114,6 @@ def test_every_hard_override_the_router_can_name_has_a_reason():
 
 
 def test_both_score_paths_of_the_router_force_critical_and_cap_at_34():
-    source = ROUTER.read_text(encoding="utf-8")
+    source = SCORING.read_text(encoding="utf-8")
     forced = re.findall(r'if hard_override:\s*\n\s*band = "Critical"\s*\n\s*overall_score = min\(overall_score, 34\)', source)
     assert len(forced) == 1, "the scoring path must force Critical and cap the score at 34"

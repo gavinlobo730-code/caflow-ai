@@ -99,7 +99,7 @@ export const AI_DISCLOSURES: Record<AiDisclosureSurface, AiDisclosureEntry> = {
     sentence: "Your questions and this conversation are sent to an AI service outside India that does not store what it is sent. Anything shaped like a PAN or a GSTIN is replaced before it is sent; names and amounts you type are sent as written.",
   },
 
-  // domain/ai_copilot_service.py: the CA's messages, counts from the practice's own records and the CA's own open tasks go to
+  // services/ai_copilot_service.py: the CA's messages, counts from the practice's own records and the CA's own open tasks go to
   // Groq; a client's name in any of them is replaced by a placeholder first (domain/ai/my_tasks.py, POST-A-677).
   copilot: {
     providers: ["groq"],

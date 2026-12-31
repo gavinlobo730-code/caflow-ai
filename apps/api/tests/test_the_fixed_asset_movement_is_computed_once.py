@@ -36,6 +36,7 @@ from pathlib import Path
 import pytest
 
 from domain.reporting import fixed_asset_movement as fam
+from services import depreciation_in_the_books
 from tests._split_screens import read_screen
 
 WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
@@ -385,9 +386,9 @@ def test_the_ledger_read_moved_with_the_movement():
     implementation, it is a shortcut to one."""
     import routers.fixed_assets as fa
     src = inspect.getsource(fa.fixed_asset_movement)
-    assert "fa_movement.posted_depreciation_paise(" in src
+    assert "depreciation_in_the_books.posted_depreciation_paise(" in src
     assert "from routers.year_end_notes import" not in src
-    assert callable(fam.posted_depreciation_paise)
+    assert callable(depreciation_in_the_books.posted_depreciation_paise)
 
 
 # ── and the screen reads it rather than deriving it ─────────────────────────

@@ -24,7 +24,7 @@ import textwrap
 
 import pytest
 
-from domain import memory_pipeline as memory
+from services import memory_pipeline as memory
 from repositories import memory_repository as repo_mod
 from tests.health_double import StoredScoresFrom
 from tests import stores

@@ -29,6 +29,7 @@ from pydantic import ValidationError
 import routers.practice as practice
 import services.internal_client_service as ics
 from models.client import EntityType, PracticeIdentityUpdate
+from repositories import internal_client_repository
 from tests.e2e_harness import FakeDB
 from tests._route_answer import answer
 
@@ -43,6 +44,7 @@ def world(monkeypatch):
     db = FakeDB()
     monkeypatch.setattr(practice, "_db", lambda: db)
     monkeypatch.setattr(ics, "_db", lambda: db)
+    monkeypatch.setattr(internal_client_repository, "_db", lambda: db)
     db.seed("firms", {"id": FIRM, "pan": "AAAPL1234C", "internal_client_id": PRACTICE})
     db.seed("firms", {"id": OTHER_FIRM, "pan": "BBBPL1234C", "internal_client_id": "PRACTICE-B"})
     base = {"pan": "AAAPL1234C", "gstin": None, "state": "Maharashtra", "state_code": "27"}

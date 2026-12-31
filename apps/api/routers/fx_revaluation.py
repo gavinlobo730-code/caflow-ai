@@ -7,7 +7,7 @@ paragraph 13 takes the difference to the profit and loss account. A client with
 an open USD receivable at 31 March is carrying it at the rate it was invoiced
 at, and the accounts are wrong by the movement until somebody restates it.
 
-`domain/currency/fx_revaluation_service.py` has done that correctly since
+`services/fx_revaluation_service.py` has done that correctly since
 Multi-Currency Phase 4 — idempotent, self-healing, period-lock aware, posting
 through the one kernel and auto-reversing on day 1 of the next period — and it
 had **zero production importers**. `revalue()` is the only writer of
@@ -38,7 +38,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from core.authz import assert_client_access
 from core.permissions import rbac
 from domain.currency import resolve_currency_policy
-from domain.currency.fx_revaluation_service import fx_revaluation_service
+from services.fx_revaluation_service import fx_revaluation_service
 
 from models.common import api_response
 from services.audit_service import log_event

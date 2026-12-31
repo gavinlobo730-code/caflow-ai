@@ -2,7 +2,7 @@
 consequence for changing it (INV-02).
 
 WHY THIS EXISTS
-    `domain/inventory_service.py` priced every issue at the MOVING AVERAGE and
+    `services/inventory_service.py` priced every issue at the MOVING AVERAGE and
     had no other answer. AS-2 paragraph 16 permits the cost of inventories to
     be assigned by using the **first-in, first-out (FIFO)** or **weighted
     average** cost formula, and a practice's clients use both: FIFO is
@@ -255,7 +255,7 @@ class Position:
     """What a replay of an item's movements leaves behind.
 
     `deficit` is the OVERSOLD quantity — units issued that no receipt had yet
-    covered. It is not a layer and has no cost: `domain/inventory_service`'s
+    covered. It is not a layer and has no cost: `services/inventory_service`'s
     force-close invariant pairs a quantity at or below zero with a value of
     exactly zero, and the next receipt absorbs the deficit before any of it
     becomes stock on hand. Replaying without tracking it would turn that

@@ -163,7 +163,7 @@ def test_no_records_is_a_clean_nil_and_not_a_crash():
 def test_a_year_with_no_parsed_26as_refuses_rather_than_answering_zero(monkeypatch):
     """Nobody having uploaded the statement and the client having no credit are
     OPPOSITE facts. A prefilled 0 would quietly become a filed 0."""
-    from domain.income_tax import form26as_service as svc
+    from services import form26as_service as svc
     monkeypatch.setattr(svc, "list_uploads", lambda *a, **k: [])
     out = svc.claimable_credit("f1", "c1", "2025-26")
     assert out["available"] is False
@@ -172,7 +172,7 @@ def test_a_year_with_no_parsed_26as_refuses_rather_than_answering_zero(monkeypat
 
 
 def test_an_unparsed_upload_does_not_count(monkeypatch):
-    from domain.income_tax import form26as_service as svc
+    from services import form26as_service as svc
     monkeypatch.setattr(svc, "list_uploads",
                         lambda *a, **k: [{"id": "u1", "parse_status": "pending"}])
     assert svc.claimable_credit("f1", "c1", "2025-26")["available"] is False
@@ -181,7 +181,7 @@ def test_an_unparsed_upload_does_not_count(monkeypatch):
 def test_the_claim_names_which_statement_it_came_off(monkeypatch):
     """A prefilled number whose provenance is invisible is one a reviewer
     cannot check."""
-    from domain.income_tax import form26as_service as svc
+    from services import form26as_service as svc
     monkeypatch.setattr(svc, "list_uploads", lambda *a, **k: [
         {"id": "u1", "parse_status": "parsed", "created_at": "2026-07-01T00:00:00Z"}])
     monkeypatch.setattr(svc, "_load_records", lambda f, u: [_r()])
@@ -196,7 +196,7 @@ def test_the_claim_names_which_statement_it_came_off(monkeypatch):
 def test_the_reconciliation_response_carries_the_same_claim(monkeypatch):
     """One derivation, two places. A second computation of the claim is how
     the panel and the working paper come to disagree."""
-    from domain.income_tax import form26as_service as svc
+    from services import form26as_service as svc
     monkeypatch.setattr(svc, "_load_records", lambda f, u: [
         _r(id="r1"),
         _r(id="r2", record_type="tax_paid_by_client", tds_deposited_paise=90_000_00,
@@ -219,7 +219,7 @@ def test_the_claim_is_reported_beside_the_summary_never_inside_it(monkeypatch):
     added to `summary` one line later in `run_reconciliation`, which is where
     it would actually reach the INSERT.
     """
-    from domain.income_tax import form26as_service as svc
+    from services import form26as_service as svc
     monkeypatch.setattr(svc, "_load_records", lambda f, u: [_r(id="r1")])
     monkeypatch.setattr(svc, "_load_book_credits", lambda *a, **k: [])
     monkeypatch.setattr(svc, "_gl_control_paise", lambda *a, **k: 0)

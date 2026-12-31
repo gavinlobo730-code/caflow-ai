@@ -22,7 +22,7 @@ from tests import stores
 
 TODAY = date(2026, 12, 29)
 FIRM = "f-1"
-ITS_CLIENTS = {FIRM: ["c-acme", "c-x"]}
+ITS_CLIENTS = {FIRM: ["c-acme", "c-x", "c-own"]}
 ITS_MEMBERS = {FIRM: ["ravi", "meera"]}
 RAVI = {"id": "ravi", "firm_id": FIRM, "auth_user_id": "a-ravi", "email": "ravi@x.in", "full_name": "Ravi", "role": "Executive", "is_active": True}
 REENA = {**RAVI, "id": "reena", "auth_user_id": "a-reena", "email": "reena@x.in", "full_name": "Reena", "role": "Reviewer"}

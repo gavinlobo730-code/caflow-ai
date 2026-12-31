@@ -61,7 +61,7 @@ def books(monkeypatch):
 def _allow(monkeypatch, allowed):
     """The caller holds exactly the `allowed` pairs, whatever the role table says."""
     monkeypatch.setattr(permissions, "can_user", lambda user, resource, action: (resource, action) in allowed)
-    monkeypatch.setattr(iw, "can_user", lambda user, resource, action: (resource, action) in allowed)
+    seams.put(monkeypatch, [iw], "can_user", lambda user, resource, action: (resource, action) in allowed)
 
 
 # ── the door ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -33,6 +33,7 @@ from fastapi import HTTPException
 import routers.lifecycle as lc
 import routers.ai_insights as ai
 from tests import stores
+from tests import seams
 
 FIRM, OTHER_FIRM = "firm-1", "firm-2"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -260,7 +261,7 @@ def test_leads_are_still_firm_scoped(monkeypatch):
         def range(self, *_a): return self
         def execute(self): return type("R", (), {"data": [{"id": "L1"}]})()
 
-    monkeypatch.setattr(lc, "_db", lambda: type("DB", (), {"table": lambda _s, _n: _Q()})())
+    seams.put(monkeypatch, [lc], "_db", lambda: type("DB", (), {"table": lambda _s, _n: _Q()})())
     out = lc.list_leads(stage=None, assigned_to=None, limit=50, offset=0,
                         current_user=USER)
     assert filters == {"firm_id": FIRM}

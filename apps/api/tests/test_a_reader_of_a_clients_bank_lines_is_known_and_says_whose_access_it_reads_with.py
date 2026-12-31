@@ -76,7 +76,7 @@ SERVICE_CLIENT = {
     "services/reconciliation_service.py",    # "Verify Books": the router hands it `get_service_supabase()`
 }
 CHOSEN_READER = {
-    "routers/health.py",                     # `_bank_db`
+    "services/client_health_scoring.py",     # `_bank_db`
     "services/gst_return_service.py",        # `_service_db() or db` in `_bank_lines_declaring_gst`
     "services/fixed_asset_disposal_undo.py",  # `privileged_for(db)`: is a bank line tied to a sale being taken back, after the route has checked the
                                              # caller's access to the client (POST-A-773; proved in its own test file)

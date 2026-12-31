@@ -186,7 +186,7 @@ def test_the_stamp_has_one_caller_which_judges_every_day_it_stamps():
     judges it (`delivery_challan.goods_back_problem`) before it records the lot, and `update_challan` judges its own. A severity argued from 'nothing else reaches this' is a test: a second caller fails
     here and must judge its day with the rule first."""
     root = Path(__file__).resolve().parent.parent
-    callers = sorted(str(p.relative_to(root)) for base in ("services", "routers", "domain", "jobs", "core")
+    callers = sorted(str(p.relative_to(root)) for base in ("services", "routers", "domain", "jobs", "core", "middleware")
                      if (root / base).exists() for p in (root / base).rglob("*.py")
                      if p.name != "delivery_challan_writes.py" and re.search(r"(?<![\w.])(?:\w+\.)?(?:record_lot|record_challan_lot_atomic)\(", p.read_text(encoding="utf-8")))
     assert callers == ["services/itc_04_service.py"]

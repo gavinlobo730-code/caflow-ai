@@ -79,6 +79,10 @@ from domain.gst.return_period import parse_month
 from domain.spreadsheet_cells import parse_cell_date
 
 #: Where the period the answer carries came from.
+#: How many files one request may carry (`services/gst_2b_bulk_service` says why): a request is bounded because the browser aborts at
+#: 45 seconds and never retries.
+MAX_FILES_PER_REQUEST = 5
+
 FROM_FILE = "file"
 FROM_REQUEST = "typed"
 NOWHERE = "none"

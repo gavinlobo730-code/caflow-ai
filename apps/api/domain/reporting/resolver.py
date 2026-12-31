@@ -18,7 +18,7 @@ _NAME_PATTERNS = {
     "ap": ("trade payable", "accounts payable", "sundry creditor"),
     "advance_customer": ("advance from customer", "customer advance", "advance received"),
     "advance_vendor": ("advance to vendor", "vendor advance", "advance paid"),
-    # domain/inventory_service.py posts every COGS journal to the account matched
+    # services/inventory_service.py posts every COGS journal to the account matched
     # by this same "%Cost of Goods Sold%" pattern (_find_account); mirrored here
     # so the P&L can separate Cost of Sales from Operating Expenses for Gross
     # Profit, exactly as the account the money actually posted to.

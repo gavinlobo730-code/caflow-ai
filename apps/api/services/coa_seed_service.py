@@ -51,7 +51,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("1002", "Petty Cash",                   "Asset", "Cash"),
     ("1101", "Bank Account",                 "Asset", "Bank"),          # %Bank%
     ("1201", "Trade Receivables",            "Asset", "Receivable"),    # %Trade Receivable%
-    ("1202", "Inventory",                    "Asset", "Inventory"),     # %Inventor% (domain/inventory_service.py)
+    ("1202", "Inventory",                    "Asset", "Inventory"),     # %Inventor% (services/inventory_service.py)
     ("1203", "Goods Received, Bill Awaited", "Asset", "Inventory"),     # goods_bill_awaited (POST-B-210)
     # Input tax by head (POST-B-176): each purchase, note and bank charge debits its own head's ledger, found by key. 1301 stays for
     # credit whose head nobody records (stock written off), and is the only one a firm seeded before has.
@@ -150,7 +150,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("4901", "Profit on Asset Disposal",     "Revenue", "Other Income"), # %Profit on Asset Disposal%
     ("4902", "Impairment & Revaluation Loss Reversed", "Revenue", "Other Income"),  # asset_value_loss_reversed
     # ── Expenses ──
-    ("5000", "Cost of Goods Sold",           "Expense", "Cost of Goods Sold"), # %Cost of Goods Sold% (domain/inventory_service.py)
+    ("5000", "Cost of Goods Sold",           "Expense", "Cost of Goods Sold"), # %Cost of Goods Sold% (services/inventory_service.py)
     ("5001", "Purchases",                    "Expense", "Purchases"),         # %Purchase%
     ("5002", "Salaries Expense",             "Expense", "Salary"),            # %Salaries Expense%
     ("5003", "Depreciation Expense",         "Expense", "Depreciation"),      # %Depreciation Expense%

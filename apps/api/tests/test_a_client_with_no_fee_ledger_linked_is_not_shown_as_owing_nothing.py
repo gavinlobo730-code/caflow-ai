@@ -84,7 +84,7 @@ def test_the_lookup_keeps_returning_a_plain_list_and_the_unknown_is_kept_apart(d
 @pytest.fixture
 def client(db, monkeypatch):
     from fastapi.testclient import TestClient
-    from core.portal_auth import get_current_portal_client
+    from middleware.portal_auth import get_current_portal_client
     from main import app
     monkeypatch.setattr(pds, "_db", lambda: db)
 

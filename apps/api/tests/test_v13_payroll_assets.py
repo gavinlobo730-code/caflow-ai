@@ -486,56 +486,56 @@ class TestTDS192Boundary:
 # ─── Validator Tests ──────────────────────────────────────────────────────────
 
 class TestValidators:
-    """Tests for core/validators.py — Indian tax identifier validation."""
+    """Tests for domain/validators.py — Indian tax identifier validation."""
 
     def test_valid_gstin(self):
-        from core.validators import validate_gstin
+        from domain.validators import validate_gstin
         assert validate_gstin("27AAAAA0000A1Z2") is None
 
     def test_invalid_gstin_format(self):
-        from core.validators import validate_gstin
+        from domain.validators import validate_gstin
         assert validate_gstin("INVALID") is not None
         assert validate_gstin("00AAAAA0000A1Z5") is not None  # state 00 invalid
 
     def test_gstin_required(self):
-        from core.validators import validate_gstin
+        from domain.validators import validate_gstin
         err = validate_gstin(None)
         assert err is not None
         assert "required" in err.lower()
 
     def test_valid_pan(self):
-        from core.validators import validate_pan
+        from domain.validators import validate_pan
         assert validate_pan("ABCCE1234F") is None
 
     def test_invalid_pan(self):
-        from core.validators import validate_pan
+        from domain.validators import validate_pan
         assert validate_pan("123AB456CD") is not None
         assert validate_pan("ABCDE12345") is not None  # digit at end
 
     def test_pan_optional(self):
-        from core.validators import validate_pan
+        from domain.validators import validate_pan
         assert validate_pan(None) is None
 
     def test_valid_phone(self):
-        from core.validators import validate_phone
+        from domain.validators import validate_phone
         assert validate_phone("9876543210") is None
         assert validate_phone("+919876543210") is None
 
     def test_invalid_phone(self):
-        from core.validators import validate_phone
+        from domain.validators import validate_phone
         assert validate_phone("123") is not None  # too short
 
     def test_valid_pincode(self):
-        from core.validators import validate_pincode
+        from domain.validators import validate_pincode
         assert validate_pincode("400001") is None
 
     def test_invalid_pincode(self):
-        from core.validators import validate_pincode
+        from domain.validators import validate_pincode
         assert validate_pincode("000001") is not None  # starts with 0
         assert validate_pincode("12345") is not None   # only 5 digits
 
     def test_collect_errors_aggregates(self):
-        from core.validators import collect_errors, validate_gstin, validate_pan
+        from domain.validators import collect_errors, validate_gstin, validate_pan
         errors = collect_errors(
             gstin=(validate_gstin, "BAD"),
             pan=(validate_pan, "BADPAN"),
@@ -543,7 +543,7 @@ class TestValidators:
         assert len(errors) == 2
 
     def test_collect_errors_empty_on_valid(self):
-        from core.validators import collect_errors, validate_gstin, validate_pan
+        from domain.validators import collect_errors, validate_gstin, validate_pan
         errors = collect_errors(
             gstin=(validate_gstin, "27AAAAA0000A1Z2"),
             pan=(validate_pan, "ABCCE1234F"),

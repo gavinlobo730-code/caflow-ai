@@ -17,6 +17,7 @@ from datetime import date, timedelta
 
 import routers.health as health
 from tests.e2e_harness import FakeDB
+from services import client_health_scoring
 
 FIRM = "FIRM-A"
 CLIENT = "CLI-1"
@@ -39,7 +40,7 @@ def test_itr_hard_override_fires_when_overdue_past_six_months():
     seven_months_ago = (date.today() - timedelta(days=210)).isoformat()
     _seed_record(db, obligation_type="ITR", status="Not Started", due_date=seven_months_ago)
 
-    result = health._detect_hard_override_db(db, CLIENT, FIRM)
+    result = client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM)
     assert result == "itr_overdue_6months"
 
 
@@ -48,7 +49,7 @@ def test_itr_hard_override_does_not_fire_when_recently_overdue():
     one_month_ago = (date.today() - timedelta(days=30)).isoformat()
     _seed_record(db, obligation_type="ITR", status="Not Started", due_date=one_month_ago)
 
-    result = health._detect_hard_override_db(db, CLIENT, FIRM)
+    result = client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM)
     assert result is None
 
 
@@ -57,7 +58,7 @@ def test_itr_hard_override_does_not_fire_when_filed():
     seven_months_ago = (date.today() - timedelta(days=210)).isoformat()
     _seed_record(db, obligation_type="ITR", status="Filed", due_date=seven_months_ago)
 
-    result = health._detect_hard_override_db(db, CLIENT, FIRM)
+    result = client_health_scoring._detect_hard_override_db(db, CLIENT, FIRM)
     assert result is None
 
 
@@ -66,7 +67,7 @@ def test_compliance_health_dimension_penalizes_overdue_return():
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     _seed_record(db, status="Not Started", due_date=yesterday)
 
-    score = health._dim_compliance_health_db(db, CLIENT, FIRM)
+    score = client_health_scoring._dim_compliance_health_db(db, CLIENT, FIRM)
     assert score == 75   # 100 - 25 for the one overdue return
 
 
@@ -76,7 +77,7 @@ def test_compliance_health_dimension_penalizes_late_filing():
     filed_late = (date.today() - timedelta(days=10)).isoformat()
     _seed_record(db, status="Filed", due_date=due, filed_date=filed_late)
 
-    score = health._dim_compliance_health_db(db, CLIENT, FIRM)
+    score = client_health_scoring._dim_compliance_health_db(db, CLIENT, FIRM)
     assert score == 92   # 100 - 8 for the one late filing
 
 
@@ -86,7 +87,7 @@ def test_compliance_health_dimension_no_penalty_for_on_time_filing():
     filed_on_time = (date.today() - timedelta(days=1)).isoformat()
     _seed_record(db, status="Filed", due_date=due, filed_date=filed_on_time)
 
-    score = health._dim_compliance_health_db(db, CLIENT, FIRM)
+    score = client_health_scoring._dim_compliance_health_db(db, CLIENT, FIRM)
     assert score == 100
 
 

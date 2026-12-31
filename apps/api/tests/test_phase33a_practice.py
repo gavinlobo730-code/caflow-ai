@@ -5,7 +5,7 @@ derivation, and canonical CoA consolidation. Pure-logic regression tests (no DB)
 import re
 import pytest
 
-from core.validators import derive_state_code, INDIAN_STATE_CODES
+from domain.validators import derive_state_code, INDIAN_STATE_CODES
 from services.coa_seed_service import STANDARD_COA
 from models.client import PracticeIdentityUpdate
 from pydantic import ValidationError

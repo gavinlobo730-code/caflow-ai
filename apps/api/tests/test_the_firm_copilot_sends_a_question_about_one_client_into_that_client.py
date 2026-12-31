@@ -14,7 +14,7 @@ import pathlib
 
 import pytest
 
-import domain.ai_copilot_service as svc
+import services.ai_copilot_service as svc
 from domain.ai.firm_or_client_question import FIRM_SCREENS, clients_named, firm_screens
 
 CLIENTS = [{"id": "c1", "client_name": "Demo Fabrication Works Private Limited"},

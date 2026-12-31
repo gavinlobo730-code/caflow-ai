@@ -189,7 +189,7 @@ def test_list_stock_items_item_with_no_ledger_history_shows_zero(monkeypatch):
 
 def test_list_stock_items_uses_last_inserted_ledger_row(monkeypatch):
     """Multiple ledger rows for the same item — must use the one inserted
-    LAST (created_at), matching domain/inventory_service.py::_last_ledger_row,
+    LAST (created_at), matching services/inventory_service.py::_last_ledger_row,
     not the first or an arbitrary one."""
     db = _setup(monkeypatch)
     db.seed("inventory_stock_ledger", {

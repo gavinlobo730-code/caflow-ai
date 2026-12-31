@@ -19,7 +19,7 @@ from domain.banking import account_kind, ofx
 from domain.banking import vision
 from services import statement_vision
 from domain.ai import gateway
-from middleware import rate_limit
+from core import rate_limit
 from domain.banking.normalizer import balance_agreement, header_fingerprint, inspect_statement, validate_mapping
 from services import bank_column_mapping_service as column_mappings
 from core.uploads import read_limited

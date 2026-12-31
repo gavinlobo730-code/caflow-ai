@@ -28,7 +28,8 @@ from __future__ import annotations
 import pytest
 from fastapi import HTTPException
 
-from core import portal_auth, supabase_client
+from middleware import portal_auth
+from core import supabase_client
 from tests.e2e_harness import FakeDB
 
 FIRM, OTHER_FIRM = "F-504", "F-OTHER"

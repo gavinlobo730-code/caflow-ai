@@ -22,7 +22,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from models.common import api_response
-from core.portal_auth import get_current_portal_client
+from middleware.portal_auth import get_current_portal_client
 from core.storage_door import storage_folder
 from core.uploads import accept_upload
 from core.query_day import query_day

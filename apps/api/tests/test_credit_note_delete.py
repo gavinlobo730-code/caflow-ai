@@ -64,7 +64,10 @@ class _Query:
         event = {"table": self._table, "op": self._op,
                  "payload": self._payload, "filters": dict(self._filters)}
         self._rec.append(event)
-        return self._ctl(event)
+        answered = self._ctl(event)
+        if self._table == "clients" and self._op == "select" and not answered.data and self._filters.get("firm_id") == "F1":
+            return _Resp(data=[{"id": self._filters.get("id")}])      # the client the caller names is one of their firm's
+        return answered
 
 
 class _FakeDB:

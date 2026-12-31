@@ -14,6 +14,7 @@ import pytest
 from fastapi import HTTPException
 
 from tests._signed_in_postgrest import SignedInDb
+from tests import seams
 
 _ADMIN = os.environ.get("HARNESS_PG", "")
 pytestmark = pytest.mark.skipif(not _ADMIN, reason="needs HARNESS_PG (a real Postgres)")
@@ -116,7 +117,7 @@ def signed_in(db, monkeypatch):
 
     def be(who):
         mine = SignedInDb(db, auth_user_id=AUTH[who])
-        monkeypatch.setattr(pipeline, "_db", lambda: mine)
+        seams.put(monkeypatch, [pipeline], "_db", lambda: mine)
         monkeypatch.setattr(letters, "_db", lambda: mine)
         return {"id": USER[who], "auth_user_id": AUTH[who], "firm_id": FIRM, "role": ROLE[who], "email": f"{who}@m877.test"}
     return be
@@ -221,7 +222,7 @@ def test_the_routes_narrow_by_themselves_when_the_database_would_not(db, signed_
     import routers.lifecycle as pipeline
     manager = signed_in("manager")
     server = SignedInDb(db, role="service_role")
-    monkeypatch.setattr(pipeline, "_db", lambda: server)
+    seams.put(monkeypatch, [pipeline], "_db", lambda: server)
     monkeypatch.setattr(letters, "_db", lambda: server)
     assert LEAD["partners"] not in _listed(pipeline.list_leads, manager) and LEAD["nobody"] not in _listed(pipeline.list_leads, manager)
     got = letters.list_engagements(status=None, lead_id=None, client_id=None, current_user=manager)["data"]["engagements"]

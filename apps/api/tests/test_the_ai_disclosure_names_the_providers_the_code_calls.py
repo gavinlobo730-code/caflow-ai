@@ -51,18 +51,18 @@ DISCLOSURE = WEB / "lib" / "ai" / "disclosure.ts"
 #: Not the router that mounts the route where the call happens elsewhere: the statement
 #: scan is mounted in routers/banking.py and sends from services/statement_vision.py.
 SURFACE_MODULES = {
-    "invoice_extraction": "routers/document_intelligence_v1.py",
+    "invoice_extraction": "services/invoice_reading.py",
     "statement_scan": "services/statement_vision.py",
-    "notice_extraction": "routers/document_intelligence_v2.py",
+    "notice_extraction": "services/notice_reading.py",
     "assistant": "routers/assistant.py",
-    "copilot": "domain/ai_copilot_service.py",
+    "copilot": "services/ai_copilot_service.py",
     # "Where is…?" (POST-A-538): the question and the names of the product's own screens.
     "guide": "routers/guide.py",
     # The steps of a workflow the AI does (POST-A-051): the message and the summary are asked for here; a bill and a notice through their own readers, below.
     "workflow": "services/workflow_ai_steps.py",
 }
 #: A surface whose module hands some of its content to another surface's reader: what it lists is what they all call.
-READS_THROUGH = {"workflow": ("routers/document_intelligence_v1.py", "routers/document_intelligence_v2.py")}
+READS_THROUGH = {"workflow": ("services/invoice_reading.py", "services/notice_reading.py")}
 
 #: Modules that send to a provider and are NOT a surface, each with its category and why.
 #:   figures-only: what is sent is figures the product computed itself (counts, totals,
@@ -238,7 +238,7 @@ def test_the_sending_functions_are_exactly_the_ones_the_doors_expose():
 def test_the_scan_finds_the_modules_that_send_and_is_not_vacuous():
     callers = _callers()
     assert len(callers) >= 8, f"found only {sorted(callers)}"
-    assert callers["routers/document_intelligence_v1.py"] == {"groq", "gemini"}
+    assert callers["services/invoice_reading.py"] == {"groq", "gemini"}
     assert callers["services/statement_vision.py"] == {"gemini"}
     assert callers["routers/assistant.py"] == {"groq"}
 
@@ -328,11 +328,11 @@ def test_a_sentence_names_no_provider_says_what_each_service_it_reaches_does_and
 
 
 def test_the_invoice_sentence_states_the_page_limit_the_code_enforces(disclosure):
-    from routers.document_intelligence_v1 import SCANNED_PDF_PAGE_LIMIT
+    from services.invoice_reading import SCANNED_PDF_PAGE_LIMIT
     word = NUMBER_WORDS[SCANNED_PDF_PAGE_LIMIT]
     sentence = disclosure["entries"]["invoice_extraction"]["sentence"]
     assert f"up to {word} pages" in sentence, (
-        f"routers/document_intelligence_v1.SCANNED_PDF_PAGE_LIMIT is {SCANNED_PDF_PAGE_LIMIT} "
+        f"services/invoice_reading.SCANNED_PDF_PAGE_LIMIT is {SCANNED_PDF_PAGE_LIMIT} "
         f"and the sentence does not say 'up to {word} pages'")
 
 

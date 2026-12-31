@@ -392,7 +392,7 @@ def test_no_fetch_all_query_orders_for_itself():
     import pathlib
     api = pathlib.Path(__file__).resolve().parent.parent
     calls, offenders = 0, []
-    for folder in ("routers", "services", "domain", "jobs", "repositories", "core"):
+    for folder in ("routers", "services", "domain", "jobs", "repositories", "core", "middleware"):
         for path in sorted((api / folder).rglob("*.py")):
             text = path.read_text()
             if "fetch_all" not in text:

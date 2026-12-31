@@ -29,7 +29,7 @@ THE INVARIANT THAT TIES IT ALL TOGETHER
 from decimal import Decimal
 
 
-from domain.inventory_service import (
+from services.inventory_service import (
     record_stock_in, record_stock_out, get_stock_ledger, seed_opening_balance,
 )
 from domain.reporting import stock_position

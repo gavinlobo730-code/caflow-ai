@@ -62,7 +62,7 @@ def mark_filed_and_answer(
     filed and the CA can still mark the obligation from Compliance."""
     # Imported here: the domain module imports repositories and services lazily in places, and this module is imported
     # by routers at load.
-    from domain.compliance_record_service import compliance_record_service
+    from services.compliance_record_service import compliance_record_service
     try:
         compliance_record_service.mark_filed(
             record["id"], firm_id=firm_id, actor=actor, acknowledgement_no=arn or None, filed_date=filed_date)

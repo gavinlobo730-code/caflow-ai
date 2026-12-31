@@ -43,6 +43,7 @@ from domain.fixed_assets import disposal_month, extra_shift, opening_register, s
 from domain.gst import section_18_6 as s186
 from domain.income_tax import appendix_i, block_names
 from domain.reporting import fixed_asset_movement as fa_movement
+from services import depreciation_in_the_books
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client
 from services.timeline_service import timeline_service
@@ -2784,7 +2785,7 @@ def fixed_asset_movement(
     posted = None
     if fy_end:
         fy_start, fy_last = fa_movement.fy_window(fy_end)
-        posted = fa_movement.posted_depreciation_paise(db, firm_id, client_id,
+        posted = depreciation_in_the_books.posted_depreciation_paise(db, firm_id, client_id,
                                                        fy_start, fy_last)
 
     return api_response(True, {

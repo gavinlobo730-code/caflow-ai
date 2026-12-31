@@ -20,6 +20,7 @@ import routers.year_end as ye
 import routers.year_end_notes as yen
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests import stores
+from tests import seams
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -38,7 +39,7 @@ def deny(monkeypatch):
         seen.append(client_id)
         return client_id != THEIRS
 
-    monkeypatch.setattr(ye, "can_access_client", _can)
+    seams.put(monkeypatch, [ye], "can_access_client", _can)
     return seen
 
 

@@ -851,7 +851,7 @@ class WorkflowRepository(BaseRepository):
         finding: create_schedule left next_run_at NULL and nothing else ever
         set it — list_schedules_due only matches non-NULL next_run_at, so a
         freshly created (or re-activated) schedule could never become due."""
-        from jobs.scheduler import compute_next_run
+        from domain.workflow.next_run import compute_next_run
         return compute_next_run(cron_expression, tz)
 
     def create_schedule(

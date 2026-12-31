@@ -28,6 +28,7 @@ EXEC = {"id": "e", "firm_id": "F1", "role": "Executive", "email": "e@firm.com"}
 REVIEWER = {"id": "r", "firm_id": "F1", "role": "Reviewer", "email": "r@firm.com"}
 CLIENT = {"id": "c", "firm_id": "F1", "role": "Client", "email": "c@firm.com"}
 
+ITS_CLIENTS = {"F1": ["C1", "INT"]}
 _FAKE_CLIENTS = {
     "C1": {"id": "C1", "firm_id": "F1", "is_internal": False},
     "INT": {"id": "INT", "firm_id": "F1", "is_internal": True},

@@ -14,6 +14,7 @@ import routers.customers as cu
 from services.customer_statement_service import customer_statement_service as CS
 from services.vendor_statement_service import vendor_statement_service as VS
 from tests.e2e_harness import FakeDB, _apply_generated
+from tests import seams
 
 FIRM, CLIENT = "11111111-1111-1111-1111-111111111111", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 class _NoRpc:
@@ -75,5 +76,5 @@ def customers(monkeypatch):
     import core.supabase_client as sc
     monkeypatch.setattr(sc, "get_supabase", lambda: db)
     monkeypatch.setattr(cu, "_load_customer_or_404", lambda _u, _id: db.rows("customers")[0])
-    monkeypatch.setattr(cu, "assert_client_access", lambda *a, **k: None)
+    seams.put(monkeypatch, [cu], "assert_client_access", lambda *a, **k: None)
     return db

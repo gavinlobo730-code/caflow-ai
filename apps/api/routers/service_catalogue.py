@@ -6,7 +6,7 @@ unit price) so the invoice editor can drop a fully pre-priced line in one
 pick. Historically NOT an inventory master (no stock, valuation, quantity,
 SKU, barcode or warehouse — only billing defaults); migration 188
 deliberately supersedes that for kind='good' rows, which now also carry
-real stock quantity and moving-average cost (domain/inventory_service.py).
+real stock quantity and moving-average cost (services/inventory_service.py).
 kind='service' rows are unaffected — those columns stay NULL/0 for them.
 
 CLIENT-owned (migration 182): "Client B must never inherit Client A's
@@ -107,7 +107,7 @@ def _assert_service_scope(current_user: dict, service_id: str) -> Optional[str]:
 
 def _default_opening_balance_date() -> str:
     """1 April of the CURRENT (IST) financial year, which is the "as of" date opening_balance_service.py falls back to for customers', vendors' and bank accounts' opening balances, rather than
-    silently dating an opening stock balance to whenever it happened to be typed in. See migration 196 / domain/inventory_service.py. Uses ist_today(), not a bare UTC now(): the FY the CA is
+    silently dating an opening stock balance to whenever it happened to be typed in. See migration 196 / services/inventory_service.py. Uses ist_today(), not a bare UTC now(): the FY the CA is
     actually in can already have rolled over IST-side while the server's UTC day hasn't."""
     today = ist_today()
     fy_start_year = today.year if today.month >= 4 else today.year - 1
@@ -121,7 +121,7 @@ def _opening_stock_answer(db, firm_id: str, payloads: list, *, edited: bool = Fa
     stock ledger. Asked of the ledger and not inferred from the seeding having returned, because it also returns when its insert
     was refused. `domain/inventory/opening_stock_report` holds the states and the sentence."""
     from domain.inventory import opening_stock_report
-    from domain.inventory_service import items_with_an_opening_row
+    from services.inventory_service import items_with_an_opening_row
     asked = [{"id": p["id"], "name": p.get("name")} for p in payloads
              if p.get("kind") == "good" and p.get("opening_balance_date")
              and _has_seedable_opening_balance(p.get("opening_qty_units"), p.get("opening_cost_paise"))]
@@ -173,7 +173,7 @@ def _seed_the_edited_opening_stock(db, *, firm_id: str, current_user: dict, serv
     can only be the one that RECORDS the opening stock when there was none: that is asked BEFORE the seeding runs, and only then does the
     response carry `opening_stock`. An edit of the quantity on an item that already has an opening row is not applied and is not
     answered here (named on POST-A-092). The product is saved whatever happens here: a failure is logged, never raised."""
-    from domain.inventory_service import items_with_an_opening_row, seed_opening_balance
+    from services.inventory_service import items_with_an_opening_row, seed_opening_balance
     before = items_with_an_opening_row(db, firm_id=firm_id, item_ids=[service_id])
     had_opening_row = before is not None and str(service_id) in before
     try:
@@ -195,7 +195,7 @@ def _seed_the_edited_opening_stock(db, *, firm_id: str, current_user: dict, serv
 
 
 def _has_seedable_opening_balance(qty, cost) -> bool:
-    """True iff (qty, cost) is an opening balance domain.inventory_service.
+    """True iff (qty, cost) is an opening balance services.inventory_service.
     seed_opening_balance would actually seed — both present, quantity > 0.
     Every call site that decides whether to resolve/validate an opening-
     balance date must use this SAME gate, so a date is never resolved for a
@@ -414,7 +414,7 @@ def create_service(
         # row already exists, so a failure here is logged, not raised.
         if has_opening_balance and resolved_opening_date:
             try:
-                from domain.inventory_service import seed_opening_balance
+                from services.inventory_service import seed_opening_balance
                 seed_opening_balance(
                     db, firm_id=firm_id, client_id=client_id, service_catalogue_id=created["id"],
                     movement_date=resolved_opening_date, opening_qty=payload.get("opening_qty_units"),
@@ -640,7 +640,7 @@ def bulk_create_services(
         # path's seed_opening_balance, which stays per-row/idempotent for
         # PATCH-time opening-balance additions to an already-live item).
         # Never blocks the import: seeding failures are logged, not raised.
-        from domain.inventory_service import seed_opening_balances_batch
+        from services.inventory_service import seed_opening_balances_batch
         seed_opening_balances_batch(
             # journal_entries.created_by FK references users(id), not auth_user_id.
             db, firm_id=firm_id, created_by=current_user.get("id"), rows=rows,

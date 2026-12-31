@@ -471,7 +471,7 @@ def tick(monkeypatch, mock_sched):
                   "next_run_at": "2026-10-01T03:30:00+00:00"}]
     repo, engine = _Repo(schedules), _Engine()
     import repositories.workflow_repository as wr
-    import domain.workflow_engine_v2 as eng
+    import services.workflow_engine_v2 as eng
     import services.workflow_schedule_service as schedules_service
     monkeypatch.setattr(wr, "workflow_repo", repo)
     monkeypatch.setattr(schedules_service, "workflow_repo", repo)

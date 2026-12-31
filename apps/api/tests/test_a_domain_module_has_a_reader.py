@@ -8,7 +8,7 @@ carefully, tested, and never wired to anything:
         Three validators cited `VALID_UQC_CODES` in their COMMENTS and none
         imported it, so GSTR-1 Table 12 filed 'PIECES' as a UQC.
 
-    domain/currency/fx_revaluation_service.py    AS 11's year-end retranslation.
+    services/fx_revaluation_service.py    AS 11's year-end retranslation.
         The only writer of `fx_revaluations`, so the Unrealized FX report was a
         structural nil for every client.
 

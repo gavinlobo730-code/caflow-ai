@@ -522,7 +522,7 @@ def _seed_two_godowns_under_one_registration(d):
 
 
 def _fifo_stock_in_godown(d, on, method=costing.FIFO):
-    """A stamped purchase and a stamped sale: what `domain/inventory_service` writes, which does stamp."""
+    """A stamped purchase and a stamped sale: what `services/inventory_service` writes, which does stamp."""
     d.seed("inventory_stock_ledger", {
         "firm_id": FIRM, "client_id": CLIENT, "service_catalogue_id": "s1", "movement_type": "purchase",
         "movement_date": on, "quantity_delta": "100", "value_delta_paise": 10_000_00, "godown_id": "g1",

@@ -13,7 +13,7 @@ from decimal import Decimal
 import pytest
 from fastapi import HTTPException
 
-from domain import inventory_service
+from services import inventory_service
 from domain.inventory import landed_cost as lc
 from routers import purchase_bills as route
 from models import purchase_bill_requests

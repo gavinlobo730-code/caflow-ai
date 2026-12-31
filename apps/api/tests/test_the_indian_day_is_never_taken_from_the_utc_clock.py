@@ -398,7 +398,7 @@ def test_a_stored_instant_is_turned_into_its_indian_day(stamp, expected):
 
 def test_the_helpers_that_name_today_say_the_indian_day(monkeypatch):
     _freeze(monkeypatch)
-    from domain import inventory_service
+    from services import inventory_service
     from services import ageing_schedule_service, fx_reporting_service
 
     assert inventory_service._today() == "2026-04-01"
@@ -619,7 +619,7 @@ def test_the_deadline_at_risk_detector_counts_days_from_the_indian_day_and_reads
     it from an aware clock, which raises TypeError, and the `except` beside it swallowed that: it had never produced a
     trigger. At 01:40 IST on 1 April a deadline on 3 April is two days away (the UTC date, 31 March, would say three)."""
     _freeze(monkeypatch)
-    import domain.memory_pipeline as mp
+    import services.memory_pipeline as mp
 
     memory = _MemoryRepoDouble()
     monkeypatch.setattr(mp, "_get_memory_repo", lambda: memory)
@@ -638,7 +638,7 @@ def test_task_volume_is_bucketed_by_the_indian_month(monkeypatch):
     """Eight tasks created at 19:00 UTC on 31 March are April tasks in India. Bucketed by the UTC month they sat in March
     and April showed none, so a real spike was read as an ordinary month."""
     _freeze(monkeypatch)
-    import domain.memory_pipeline as mp
+    import services.memory_pipeline as mp
 
     created = [f"{m}-15T10:00:00+00:00" for m in ("2025-11", "2025-12", "2026-01", "2026-02", "2026-03")]
     created += ["2026-03-31T19:00:00+00:00"] * 8

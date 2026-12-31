@@ -22,7 +22,7 @@ import routers.purchase_bills as bills
 import services.isd_records_service as records
 from core import authz
 from core.auth import get_current_user
-from domain import compliance_record_service as crs
+from services import compliance_record_service as crs
 from repositories.compliance_records_repository import compliance_records_repo
 from services import isd_pdf_service as printed
 from tests._isd_books import CLIENT, FIRM, ISD, KA, MAY, MH, OTHER, a_bill, a_client_with_a_distributor, a_suppliers_note, filed, issue, turned_over, used_by

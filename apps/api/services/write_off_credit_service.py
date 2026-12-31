@@ -6,7 +6,7 @@ from typing import Mapping, Optional
 
 from core.db_paging import fetch_all_in
 from core.db_provider import privileged_for
-from domain import inventory_service
+from services import inventory_service
 from domain.currency.lines_in_rupees import in_rupees
 from domain.gst import customs_deferral
 from domain.inventory import costing

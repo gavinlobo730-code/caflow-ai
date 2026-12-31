@@ -17,7 +17,6 @@ from core.exceptions import _sqlstate, unhandled_failure
 from core.ist_clock import assessment_year_for
 from core.permissions import can_user, rbac
 from core.authz import assert_client_access, can_access_client
-from domain.day_text import day_text
 from domain.income_tax.act_2025 import return_year
 from models.common import api_response
 from services.audit_service import audited
@@ -26,6 +25,10 @@ from services.timeline_service import timeline_service
 from models.fy import AYLabel, FYLabel, OptionalAYLabel
 from core import db_provider
 from core.query_day import query_day
+from models.itr_acknowledgement import AcknowledgementRequest
+from services.itr_acknowledgement_service import (
+    _assert_filing_scope, record_an_acknowledgement,
+    _audit_the_loss_records)
 
 router = APIRouter(prefix="/api/itr", tags=["itr_workspace"])
 _logger = logging.getLogger("caflow.itr.router")
@@ -111,17 +114,6 @@ def _assert_snapshot_scope(current_user: dict, snapshot_id: str) -> dict:
 _challan_db = db_provider.request_db
 
 
-def _assert_filing_scope(current_user: dict, filing_id: str) -> dict:
-    """Resolve an itr_filings row and 404 unless the caller may access its
-    client. Shared by every endpoint addressed by filing_id (transition,
-    save_version, acknowledge) — they all act on the same row."""
-    from domain.income_tax.itr_workflow import get_filing
-    filing = get_filing(current_user["firm_id"], filing_id)
-    if not filing or not can_access_client(current_user, filing.get("client_id")):
-        raise HTTPException(status_code=404, detail="Filing not found")
-    return filing
-
-
 def _assert_disallowance_scope(current_user: dict, disallowance_id: str) -> dict:
     """Resolve a tax_disallowances row and 404 unless the caller may access
     its client."""
@@ -185,7 +177,7 @@ class CreateFilingRequest(BaseModel):
         absent, and the workflow refuses a revised or updated return that has no date in words."""
         if v is None or not str(v).strip():
             return None
-        from domain.compliance_record_service import clean_filed_date
+        from domain.compliance.filed_day import clean_filed_date
         try:
             return clean_filed_date(v, "The earlier return's filing date")
         except ValueError as refusal:
@@ -203,30 +195,6 @@ class TransitionFilingRequest(BaseModel):
     notes: Optional[str] = None
 
 
-class AcknowledgementRequest(BaseModel):
-    acknowledgement_number: str = Field(..., min_length=1)
-    #: The day the CA filed on the portal: YYYY-MM-DD, a real date, not in the future (IST). Free text reached a DATE
-    #: column and came back as a 500 from Postgres; `clean_filed_date` is the rule the GST status door applies too.
-    filing_date: str
-
-    @field_validator("acknowledgement_number")
-    @classmethod
-    def _number_is_present(cls, v: str) -> str:
-        text = str(v or "").strip()
-        if not text:
-            raise ValueError("Enter the acknowledgement number from the income-tax portal.")
-        return text
-
-    @field_validator("filing_date")
-    @classmethod
-    def _date_is_a_filing_date(cls, v: str) -> str:
-        from domain.compliance_record_service import clean_filed_date
-        try:
-            return clean_filed_date(v, "The filing date")
-        except ValueError as refusal:
-            raise ValueError(str(refusal)) from None
-
-
 class VerificationRequest(BaseModel):
     """How and when a filed return was verified (POST-A-908). It asks for no OTP and no portal password: this records what was done there."""
     how: Literal["electronic", "itr_v", "digital_signature"]
@@ -235,7 +203,7 @@ class VerificationRequest(BaseModel):
     @field_validator("verified_on")
     @classmethod
     def _a_day_that_has_come(cls, v: str) -> str:
-        from domain.compliance_record_service import clean_filed_date
+        from domain.compliance.filed_day import clean_filed_date
         try:
             return clean_filed_date(v, "The day it was verified")
         except ValueError as refusal:
@@ -970,40 +938,6 @@ def transition_filing(
         raise HTTPException(500, detail=str(e)) from e
 
 
-def _filed_after_the_year_it_declares(financial_year: Optional[str], filing_date: str) -> None:
-    """A return cannot have been filed before the year it declares has ended: the same rule `mark_filed` applies to the
-    date it is given (`compliance_record_service._filed_date_for` refuses a date earlier than the obligation's period end),
-    applied to the date the CA typed BEFORE it is stored, so the acknowledgement and the calendar cannot disagree about it.
-    A label that is not a year is not judged here."""
-    from domain.compliance_record_service import year_end_not_yet_reached_on
-    year_end = year_end_not_yet_reached_on(financial_year, filing_date)
-    if year_end:
-        raise HTTPException(400, detail=(
-            f"A return for FY {financial_year} cannot have been filed before the year ended on {day_text(year_end)}. "
-            "Check the date on the acknowledgement."))
-
-
-def _close_the_obligation(current_user: dict, filing: dict, req: AcknowledgementRequest) -> dict:
-    """Close the calendar's ITR obligation for the return whose acknowledgement was just recorded, and say what became
-    of it. NEVER FAILS THE RECORDING: the acknowledgement is stored and the CA has said the return is filed. Whatever
-    stops the obligation closing comes back in the answer for the screen to show and goes to the error reporter."""
-    from core.observability import capture_soft_failure
-    from services import itr_return_closes_obligation as closes
-    firm_id = current_user["firm_id"]
-    try:
-        return closes.close_for_filed_return(
-            firm_id=firm_id, client_id=filing.get("client_id") or "",
-            financial_year=str(filing.get("financial_year") or ""), return_type=filing.get("return_type"),
-            filed_date=req.filing_date, acknowledgement_number=req.acknowledgement_number, actor=current_user,
-            may_write_compliance=can_user(current_user, "compliance", "write"))
-    except Exception as exc:                                    # noqa: BLE001
-        capture_soft_failure(exc, operation="itr_workspace.close_the_obligation",
-                             firm_id=firm_id, client_id=filing.get("client_id"))
-        return {"state": "not_closed", "closed": False, "obligation_id": None,
-                "message": "The acknowledgement is recorded, but the compliance calendar could not be updated just now. "
-                           "Mark the obligation filed from Compliance."}
-
-
 class PinComputationRequest(BaseModel):
     computation_snapshot_id: str = Field(..., min_length=1)
 
@@ -1050,24 +984,6 @@ def update_loss_records_from_a_filed_return(
     return api_response(True, {"brought_forward_losses": loss_records})
 
 
-def _audit_the_loss_records(current_user: dict, filing: dict, loss_records: dict) -> None:
-    """One audit event per loss record this acknowledgement changed. The row-level edit log records WHAT moved on a loss when the write is
-    made under the person's own token; this is the intent-level record, written whatever client made the write, saying which return moved it
-    and by how much. Non-fatal by construction (`log_event` never raises), and the acknowledgement does not wait on it."""
-    from services.audit_service import log_event
-    for r in loss_records.get("losses") or []:
-        if r.get("state") != "written":
-            continue
-        log_event(current_user.get("firm_id") or "", "brought_forward_loss", str(r.get("loss_id") or ""), "update",
-                  actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-                  new_data={"itr_filing_id": filing.get("id"), "financial_year": filing.get("financial_year"),
-                            "return_type": filing.get("return_type") or "original", "used_paise": r.get("used_paise"),
-                            "requested_paise": r.get("requested_paise"),
-                            # A use a person recorded by hand for the year, which this write replaced (absent when there was none).
-                            **({"replaced_by_hand_paise": r["replaced_by_hand_paise"]} if r.get("replaced_by_hand_paise") else {})},
-                  metadata={"reason": "an ITR acknowledgement was recorded; the loss record now shows what the return used"})
-
-
 @router.post("/filings/{filing_id}/acknowledge")
 def record_acknowledgement(
     filing_id: str,
@@ -1078,48 +994,7 @@ def record_acknowledgement(
     Record ITR acknowledgement after CA files on Income Tax Portal.
     # CA REVIEW REQUIRED — CA must manually file on portal before calling this
     """
-    # M2 audit finding: row-addressed by filing_id, no client check at all.
-    filing = _assert_filing_scope(current_user, filing_id)
-    _filed_after_the_year_it_declares(filing.get("financial_year"), req.filing_date)
-    from domain.income_tax.itr_workflow import record_filing_acknowledgement
-    try:
-        result = record_filing_acknowledgement(
-            firm_id=current_user["firm_id"],
-            filing_id=filing_id,
-            acknowledgement_number=req.acknowledgement_number,
-            filing_date=req.filing_date,
-            actor_id=current_user["id"],
-        )
-        timeline_service.log(
-            client_id=result.get("client_id", ""),
-            category="tax",
-            title="ITR filed",
-            description=f"ITR filed — Ack: {req.acknowledgement_number}",
-            severity="success",
-            firm_id=current_user["firm_id"],
-            entity_type="itr_filing", entity_id=filing_id,
-        )
-        # The year, the client and the kind of return come from the filing the scope check loaded, not from `result`: an
-        # update that returns no row (the database's own answer is an empty list when it matched none) must not turn
-        # into "the return names no client".
-        # What the filed return used of each brought-forward loss is written back to the loss records (POST-A-073). It never fails the
-        # recording; whatever it did not write comes back, loss by loss, with the reason.
-        from services import bf_loss_service
-        loss_records = bf_loss_service.write_back_filing(current_user, filing)
-        _audit_the_loss_records(current_user, filing, loss_records)
-        # The thirty days to verify it start now (POST-A-908): a line on the calendar, or a sentence saying why there is none.
-        from services import itr_verification_service
-        countdown = itr_verification_service.start({**filing, **result}, current_user)
-        return api_response(True, {
-            **result, "compliance_obligation": _close_the_obligation(current_user, filing, req),
-            "brought_forward_losses": loss_records, "verification": countdown})
-    except ValueError as e:
-        # The state-machine refusal (IT-23): a draft cannot be marked filed,
-        # and an already-filed return cannot be silently re-acknowledged. Both
-        # are the CA's to see, not a 500.
-        raise HTTPException(400, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(500, detail=str(e)) from e
+    return api_response(True, record_an_acknowledgement(filing_id=filing_id, req=req, current_user=current_user))
 
 
 def _log_verification(filing: dict, title: str, description: str, severity: str) -> None:

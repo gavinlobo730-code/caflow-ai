@@ -55,7 +55,7 @@ from pathlib import Path
 from tests._call_graph import chain_of
 
 API = Path(__file__).resolve().parent.parent
-SCAN_DIRS = ("routers", "services", "repositories", "domain", "jobs", "core")
+SCAN_DIRS = ("routers", "services", "repositories", "domain", "jobs", "core", "middleware")
 
 #: (table, column) -> the id it holds. Read against production on 1-11-2026 (POST-A-361): every row of each held that id.
 READ_FROM_ROWS: dict[tuple[str, str], str] = {
@@ -234,7 +234,7 @@ NOT_SEEN: set[tuple[str, str]] = set(BUILT_ELSEWHERE) | set(TYPED_AND_CHECKED)
 #: the engagement's own people. (file, function, the value as written) -> (table, column) it is read from.
 READ_OFF_A_ROW: dict[tuple[str, str, str], tuple[str, str]] = {
     ("services/compliance_obligation_service.py", "generate_for_engagement", "engagement.get('assigned_to')"): ("fee_engagements", "assigned_to"),
-    ("routers/engagement_letters.py", "write_letter_from_proposal", "proposal.get('created_by')"): ("proposals", "created_by"),
+    ("services/engagement_letter_records.py", "write_letter_from_proposal", "proposal.get('created_by')"): ("proposals", "created_by"),
     ("services/proposal_follow_on_service.py", "_start_billing", "terms.get('set_by')"): ("proposal_billing_terms", "set_by"),
     ("services/compliance_obligation_service.py", "generate_for_engagement", "engagement.get('reviewer_id')"): ("fee_engagements", "reviewer_id"),
     ("services/compliance_obligation_service.py", "generate_for_engagement", "engagement.get('partner_id')"): ("fee_engagements", "partner_id"),

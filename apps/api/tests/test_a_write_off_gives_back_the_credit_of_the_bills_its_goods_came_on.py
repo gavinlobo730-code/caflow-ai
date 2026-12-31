@@ -19,7 +19,7 @@ from fastapi import HTTPException
 
 import routers.inventory as route
 import services.itc_register_service as reg
-from domain import inventory_service as inv
+from services import inventory_service as inv
 from domain.inventory import write_off_credit as woc
 from models.inventory import StockAdjustmentIn, UnitsOnBill, WriteOffCreditIn
 from services import write_off_credit_service as svc

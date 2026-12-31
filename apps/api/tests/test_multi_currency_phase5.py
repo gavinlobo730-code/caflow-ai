@@ -497,7 +497,7 @@ def _bank_reval_setup(monkeypatch):
 
 
 def test_foreign_bank_balance_revaluation_posts_and_reverses(monkeypatch):
-    from domain.currency.fx_revaluation_service import fx_revaluation_service as REVAL
+    from services.fx_revaluation_service import fx_revaluation_service as REVAL
     from tests.e2e_harness import account_balance, coa_id
     db, bfirm, bank_coa = _bank_reval_setup(monkeypatch)
     caller = {"firm_id": bfirm, "id": "u1", "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -523,7 +523,7 @@ def test_foreign_bank_balance_revaluation_posts_and_reverses(monkeypatch):
 
 
 def test_foreign_bank_revaluation_is_idempotent(monkeypatch):
-    from domain.currency.fx_revaluation_service import fx_revaluation_service as REVAL
+    from services.fx_revaluation_service import fx_revaluation_service as REVAL
     db, bfirm, bank_coa = _bank_reval_setup(monkeypatch)
     caller = {"firm_id": bfirm, "id": "u1", "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
     REVAL.revalue(db, bfirm, "CLI", "2026-03-31", {"USD": "84.0"}, caller)

@@ -124,7 +124,7 @@ def _outbound_calls(path: Path):
 
 def test_every_outbound_http_call_sends_the_id_or_is_reviewed():
     problems = []
-    for sub in ("services", "domain", "core", "routers", "jobs"):
+    for sub in ("services", "domain", "core", "middleware", "routers", "jobs"):
         for path in (API / sub).rglob("*.py"):
             rel = str(path.relative_to(API))
             calls = _outbound_calls(path)

@@ -3,7 +3,7 @@ answer through the one adjustment path (INV-08).
 
 The split is this file's whole point: the domain module is pure and takes
 facts, this one reads them, and POSTING goes through
-`domain/inventory_service.apply_stock_adjustment` — the same function the
+`services/inventory_service.apply_stock_adjustment` — the same function the
 single-item path calls — once per varying line. There is no second stock write
 path, for the same reason there is no second posting kernel.
 """
@@ -229,7 +229,7 @@ def credits_of(db, *, firm_id: str, session: dict, plan: cs.CountPlan) -> dict[s
     marked = [p for p in plan.postable if p.direction == cs.DECREASE and p.line.reverse_itc]
     if not marked or session["status"] != cs.STATUS_OPEN:
         return {}
-    from domain.inventory_service import resolve_costing_policy
+    from services.inventory_service import resolve_costing_policy
     from services import write_off_credit_service
     policy = resolve_costing_policy(db, session["client_id"])
     return {p.line.service_catalogue_id: write_off_credit_service.credit_to_give_back(
@@ -289,7 +289,7 @@ def post_session(db, *, firm_id: str, session_id: str, actor_id: Optional[str]) 
            for p in reversing):
         period_lock_service.assert_open(db, firm_id, session["client_id"], session["count_date"], only_in_gstr3b=True)
 
-    from domain.inventory_service import apply_stock_adjustment, resolve_costing_policy
+    from services.inventory_service import apply_stock_adjustment, resolve_costing_policy
     # ONE read of the client's cost formula for the whole sheet — a
     # hundred-line count would otherwise be a hundred `clients` round trips.
     policy = resolve_costing_policy(db, session["client_id"])

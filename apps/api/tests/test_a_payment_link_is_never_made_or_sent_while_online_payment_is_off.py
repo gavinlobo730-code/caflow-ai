@@ -69,7 +69,7 @@ class _Env:
         import services.portal_data_service as pds
         import core.supabase_client as sc
         from core.auth import get_current_user
-        from core.portal_auth import get_current_portal_client
+        from middleware.portal_auth import get_current_portal_client
         self.app = app
         self.db = FakeDB()
         _seed_invoice(self.db, firm=FIRM, client=CLIENT, customer=CUSTOMER, iid="INV-1")

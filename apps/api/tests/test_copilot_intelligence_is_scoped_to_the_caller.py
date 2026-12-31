@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import pytest
 
-from domain.ai_copilot_service import ai_copilot_service as svc
+from services.ai_copilot_service import ai_copilot_service as svc
 
 FIRM = "f1"
 MINE, THEIRS = "c-mine", "c-theirs"
@@ -119,7 +119,7 @@ class _Repo:
 @pytest.fixture()
 def wf(monkeypatch):
     repo = _Repo({"i-mine": MINE, "i-theirs": THEIRS, "i-firm": None})
-    monkeypatch.setattr("domain.ai_copilot_service._get_workflow_repo", lambda: repo)
+    monkeypatch.setattr("services.ai_copilot_service._get_workflow_repo", lambda: repo)
     return repo
 
 
