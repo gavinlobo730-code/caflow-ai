@@ -11,7 +11,8 @@
     "lint": "eslint app components lib",
     "test": "node --experimental-strip-types --test",
     "smoke:build": "NEXT_PUBLIC_API_URL=http://127.0.0.1:4319/__api NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4319/__supabase NEXT_PUBLIC_SUPABASE_ANON_KEY=smoke-anon-key npm run build",
-    "smoke": "node scripts/smoke-walk.mjs"
+    "smoke": "node scripts/smoke-walk.mjs",
+    "wording": "node --experimental-strip-types scripts/collect-wording.ts"
   },
   "dependencies": {
     "@radix-ui/react-scroll-area": "^1.4.0",

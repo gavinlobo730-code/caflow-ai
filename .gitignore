@@ -173,3 +173,6 @@ coverage.json
 
 # The word index of the stored law, built into the server image (apps/api/Dockerfile) and never committed.
 apps/api/domain/law/index.sqlite
+
+# Every screen's and the server's wording, collected when asked for (docs/operations/translating-the-product.md)
+.wording/
