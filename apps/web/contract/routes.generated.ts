@@ -7065,6 +7065,11 @@ export type StockEffectSettleIn = {
   document_id: string;
   reason: string;
 };
+export type StockMovementLink = {
+  id: string;
+  service_catalogue_id: string;
+  movement_date: string;
+};
 export type StopEmployerNpsIn = {
   client_id: string;
   last_month: string;
@@ -8846,6 +8851,7 @@ export interface RouteAnswers {
   "GET /api/consolidation/statements": GroupYear;
   "GET /api/credits-held/{party}/{party_id}": CreditsHeld | null;
   "GET /api/gstr5": Gstr5Month;
+  "GET /api/inventory/movements/{movement_id}": StockMovementLink;
   "GET /api/note-currency/{kind}": NoteCurrencyQuestion | null;
   "GET /api/purchase-bills/": PurchaseBillRow[];
   "GET /api/purchase-bills/{bill_id}": PurchaseBillDetail;

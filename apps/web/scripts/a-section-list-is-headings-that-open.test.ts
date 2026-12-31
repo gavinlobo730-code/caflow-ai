@@ -74,7 +74,9 @@ test("Inventory shows one section at a time beside the list of its sections, and
     assert.match(page, new RegExp(`\\{ id: "${id}", label: "`), `the ${id} section is not listed`);
     assert.match(page, new RegExp(`section === "${id}"`), `the ${id} section is not drawn on its own`);
   }
-  assert.match(page, /setProductionDoc\(t && TABS\.some\(\(x\) => x\.id === t\) \? doc : null\)/);
+  // The document in the address is the section's own: a run in Production, a movement in the register.
+  assert.match(page, /setProductionDoc\(tab === "production" \? doc : null\)/);
+  assert.match(page, /setAskedMovement\(tab === "register" \? doc : null\)/);
 });
 
 test("the Advance Tax tracker shows its instalments, its interest and its self-assessment tax one at a time", () => {

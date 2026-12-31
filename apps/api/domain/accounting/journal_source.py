@@ -114,6 +114,15 @@ CWIP_CAPITALISATION = "cwip_capitalisation"
 
 #: Manufacturing. A production run's conversion journal, and its reversal, point at the RUN (migration 813, POST-B-217).
 PRODUCTION_VOUCHER = "production_voucher"
+#: Stock somebody corrected by hand, or wrote down to what it will fetch (POST-A-981): each names the MOVEMENT (`inventory_stock_ledger`) it was posted for, and the
+#: movement names the item whose ledger a CA opens.
+STOCK_ADJUSTMENT = "stock_adjustment"
+STOCK_WRITEDOWN = "stock_write_down"
+#: The value of the items a client already held when the books began. One entry stands for every item of the save, so it is the record.
+OPENING_STOCK = "opening_stock"
+#: Foreign balances restated at the closing rate of a day, and taken back the next (AS 11 paragraph 11). `fx_revaluations` is written after its two entries and names them,
+#: so the entry is the record.
+FX_REVALUATION = "currency_revaluation"
 
 #: Banking.
 BANK_TRANSACTION = "bank_transaction"
@@ -140,7 +149,8 @@ ALL_SOURCES = frozenset({
     PAYROLL_RUN, PAYROLL_DISBURSEMENT, SETTLEMENT,
     FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS, ASSET_VALUATION,
     CWIP_ADDITION, CWIP_CAPITALISATION,
-    PRODUCTION_VOUCHER,
+    PRODUCTION_VOUCHER, STOCK_ADJUSTMENT, STOCK_WRITEDOWN, OPENING_STOCK,
+    FX_REVALUATION,
     BANK_TRANSACTION, BANK_OVERPAYMENT, FOREIGN_BANK_ENTRY,
     OPENING, TRIAL_BALANCE_IMPORT, YEAR_END_ADJUSTMENT, CARRIED_OVER_VOUCHER,
 })
@@ -158,7 +168,7 @@ ALL_SOURCES = frozenset({
 #: Every OTHER source names a row — an invoice, a bill, a note, a payroll run,
 #: an asset, a bank line — and a source_type without its source_id there is a
 #: breadcrumb leading nowhere, which is what the guard test refuses.
-ENTRY_IS_THE_RECORD = frozenset({MANUAL, OPENING, TRIAL_BALANCE_IMPORT, FOREIGN_BANK_ENTRY, CARRIED_OVER_VOUCHER})
+ENTRY_IS_THE_RECORD = frozenset({MANUAL, OPENING, TRIAL_BALANCE_IMPORT, FOREIGN_BANK_ENTRY, CARRIED_OVER_VOUCHER, OPENING_STOCK, FX_REVALUATION})
 
 #: What to call each one when telling a CA where to go. Used by the refusal in
 #: manual_journal_service, so the sentence names the document rather than
@@ -186,6 +196,10 @@ SOURCE_LABEL = {
     CWIP_ADDITION: "capital work-in-progress",
     CWIP_CAPITALISATION: "capitalisation of work-in-progress",
     PRODUCTION_VOUCHER: "production run",
+    STOCK_ADJUSTMENT: "stock adjustment",
+    STOCK_WRITEDOWN: "write-down of stock to its realisable value",
+    OPENING_STOCK: "opening stock",
+    FX_REVALUATION: "revaluation of foreign currency balances",
     ISD_DISTRIBUTION: "Input Service Distributor's distribution",
     GST_TDS: "GST deducted at source",
     PARTY_REFUND: "refund of a party's credit",

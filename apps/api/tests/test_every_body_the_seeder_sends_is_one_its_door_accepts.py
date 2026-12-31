@@ -823,7 +823,7 @@ def _sent(run, method, path):
 def test_every_catalogue_item_that_opens_stock_is_dated_to_the_books_first_day(_run):
     """Left out, the router dates an opening balance to the financial year the
     CLOCK is in -- 2026-27 for books that begin 1 April 2025 -- which put thirty
-    InventoryOpening journals a year after the sales they were meant to
+    opening-stock journals a year after the sales they were meant to
     cover."""
     firm = fixture.build()
     first_day = f"{firm.financial_year[:4]}-04-01"

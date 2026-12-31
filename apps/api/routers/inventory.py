@@ -14,7 +14,9 @@ import logging
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
+from models.answers import answers
 from models.common import api_response
+from models.inventory_answers import StockMovementLink
 from models.inventory import (StockAdjustmentIn, WriteOffCreditIn, units_by_bill, NrvWritedownIn, NrvWritedownPreviewIn,
                               NrvReviewSheetIn, NrvReviewPostIn,
                               StockCountOpenIn, StockCountSaveIn,
@@ -310,6 +312,18 @@ def get_item_stock_ledger(
     except Exception as e:
         _logger.error("get_item_stock_ledger: %s", e)
         raise HTTPException(status_code=500, detail="Unable to load the stock ledger. Please try again.") from e
+
+
+@router.get("/movements/{movement_id}", responses=answers(StockMovementLink))
+def find_stock_movement(movement_id: str, client_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
+    """Which item one movement is of, and its day: what a journal row of a stock adjustment or a write-down opens (POST-A-981)."""
+    assert_client_access(current_user, client_id)
+    from core.supabase_client import get_supabase
+    from services.inventory_service import movement_for_a_link
+    movement = movement_for_a_link(get_supabase(), movement_id, firm_id=current_user.get("firm_id") or "", client_id=client_id)
+    if movement is None:
+        raise HTTPException(status_code=404, detail="Stock movement not found.")
+    return api_response(True, movement)
 
 
 def _credit_to_give_back(db, service_catalogue_id: str, data, *, firm_id: str) -> dict:

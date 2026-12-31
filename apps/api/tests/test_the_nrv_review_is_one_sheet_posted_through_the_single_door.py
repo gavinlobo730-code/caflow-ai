@@ -147,7 +147,7 @@ def test_a_batch_posts_each_line_under_one_reference_and_names_what_it_left(monk
     assert len(rows) == 2 and {r["reference_no"] for r in rows} == {"VAL-2026-03"}
     assert all(r["journal_entry_id"] for r in rows), "each write-down has its journal behind it"
     assert all(p["journal_posted"] is True for p in got["posted"])
-    entries = [e for e in db.rows("journal_entries") if e.get("source_type") == "nrv_writedown"]
+    entries = [e for e in db.rows("journal_entries") if e.get("source_type") == "stock_write_down"]
     assert len(entries) == 2
     assert "₹3,004.00" in got["message"] and "VAL-2026-03" in got["message"]
     # One audit entry per line, the single door's own event, the judgement kept for the lines that wrote nothing down too.
@@ -315,7 +315,7 @@ def test_a_finalised_client_year_refuses_the_batch_before_any_line_is_written(mo
     with pytest.raises(HTTPException) as e:
         _post([("ROD", 1000), ("BOLT", 70_000)])
     assert e.value.status_code == 422 and "closed for this client" in e.value.detail
-    assert _nrv_rows(db) == [] and [r for r in db.rows("journal_entries") if r.get("source_type") == "nrv_writedown"] == []
+    assert _nrv_rows(db) == [] and [r for r in db.rows("journal_entries") if r.get("source_type") == "stock_write_down"] == []
 
 
 def test_a_finalised_client_year_refuses_the_single_write_down_before_the_stock_row_is_written(monkeypatch):

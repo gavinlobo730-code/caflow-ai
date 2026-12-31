@@ -18,7 +18,7 @@ Balance Sheet showed Inventory at -₹9,89,11,710 and Opening Balance Equity
 at -₹10,29,65,710 as a result.
 
 Fix: services/inventory_service.py now tags its opening-stock journal with
-source_type="InventoryOpening", a distinct family opening_balance_service.py
+source_type="opening_stock", a distinct family opening_balance_service.py
 never queries. These tests assert that isolation directly, at the same
 _current_opening_net() layer where the bug actually lived — the cheapest
 place to pin it down, and immune to unrelated changes in how vendors/

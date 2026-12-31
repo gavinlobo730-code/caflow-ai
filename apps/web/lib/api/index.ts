@@ -7621,6 +7621,9 @@ export const api = {
         `/api/inventory/item-groups?${new URLSearchParams(params)}`),
     ledger: (serviceCatalogueId: string, params: Record<string, string>) =>
       request(`/api/inventory/items/${serviceCatalogueId}/ledger?${new URLSearchParams(params)}`),
+    /** The item and the day of one movement, for a ledger row posted for it. */
+    movement: (movementId: string, params: Record<string, string>) =>
+      request<ApiResp<Data<"GET /api/inventory/movements/{movement_id}">>>(`/api/inventory/movements/${encodeURIComponent(movementId)}?${new URLSearchParams(params)}`),
     adjust: (serviceCatalogueId: string, body: Body<"POST /api/inventory/items/{service_catalogue_id}/adjust">) =>
       request(`/api/inventory/items/${serviceCatalogueId}/adjust`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/inventory/items/{service_catalogue_id}/adjust">) }),
     writedown: (serviceCatalogueId: string, body: Body<"POST /api/inventory/items/{service_catalogue_id}/writedown">) =>

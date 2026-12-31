@@ -114,7 +114,7 @@ def test_there_are_posting_paths_to_check_at_all():
 
 def test_every_posting_path_stamps_the_document_it_came_from():
     missing = [f"{f}:{ln}" for f, ln, kw, _n, _c in _calls_to_create_journal()
-               if "source_type" not in kw and f not in STAMPS_NOTHING_YET]
+               if "source_type" not in kw]
     assert missing == [], (
         "these posting paths write a journal nothing can trace back to its "
         f"document: {missing}. journal_entries.source_type/source_id exist and "
@@ -129,11 +129,6 @@ def test_every_posting_path_stamps_the_document_it_came_from():
 PROPAGATED = "<propagated>"
 #: A stock posting made for a document takes the document from whoever asks for it: `test_a_posting_made_for_a_document_...` reads what each caller hands.
 HANDED = "<handed by the caller>"
-
-#: What no word of the vocabulary names yet (POST-A-981): the entry is refused by the manual journal like every other, and the screen can only call it
-#: "a source document". The inventory and the currency revaluation were in `domain/`, which this guard did not read, until POST-A-032. Only shrinks.
-NOT_NAMED_YET = {"adjustment", "nrv_writedown", "InventoryOpening"}
-STAMPS_NOTHING_YET = {"services/fx_revaluation_service.py"}
 
 
 def _parameters(tree) -> dict:
@@ -201,7 +196,7 @@ def test_the_exempt_sources_really_are_the_ones_with_no_document():
     path that simply forgot its id."""
     # A transaction recorded by hand on a foreign-currency account (POST-A-617) is typed as an entry: no statement line or voucher stands behind it.
     # A voucher of the client's old books (POST-C-154) is posted as it stood there: the row kept beside it names its parties, and is no document of ours.
-    assert JS.ENTRY_IS_THE_RECORD == {JS.MANUAL, JS.OPENING, JS.TRIAL_BALANCE_IMPORT, JS.FOREIGN_BANK_ENTRY, JS.CARRIED_OVER_VOUCHER}
+    assert JS.ENTRY_IS_THE_RECORD == {JS.MANUAL, JS.OPENING, JS.TRIAL_BALANCE_IMPORT, JS.FOREIGN_BANK_ENTRY, JS.CARRIED_OVER_VOUCHER, JS.OPENING_STOCK, JS.FX_REVALUATION}
     for src in JS.ENTRY_IS_THE_RECORD:
         assert src in JS.ALL_SOURCES
 
@@ -212,27 +207,33 @@ def test_nothing_is_stamped_outside_the_one_vocabulary():
     bad = [f"{f}:{ln} -> {_stamped_source(node, consts)!r}"
            for f, ln, kw, node, consts in _calls_to_create_journal()
            if "source_type" in kw
-           and _stamped_source(node, consts) not in (JS.ALL_SOURCES | {PROPAGATED, HANDED} | NOT_NAMED_YET)]
+           and _stamped_source(node, consts) not in (JS.ALL_SOURCES | {PROPAGATED, HANDED})]
     assert bad == [], (
         f"stamped a source that is not in journal_source.ALL_SOURCES: {bad}")
 
 
+#: The stock ledger's own rows are stamped with what moved the goods, in a column of that table: these are its words and not the journal's.
+OF_THE_STOCK_LEDGER_ALONE = {"adjustment", "nrv_writedown"}
+
+
 def test_a_posting_made_for_a_document_is_handed_a_word_of_the_vocabulary():
-    """The stock postings take the source from their caller. Every literal any caller hands is read here, and one that is no word of the vocabulary is on
-    the list of what has none yet."""
-    handed = set()
+    """The stock postings take the source from their caller. Every literal and every `JS.NAME` any caller hands is read here: what goes to a `post_…` is stamped on
+    the journal entry and is a word of the vocabulary, and only the two words above are of the stock ledger's own column."""
+    posted, kept = set(), set()
     for d in SEARCH_DIRS:
         for path in sorted((API_ROOT / d).rglob("*.py")):
             for node in ast.walk(ast.parse(path.read_text())):
                 if isinstance(node, ast.Call) and "inventory" in path.name:
-                    handed |= {k.value.value for k in node.keywords if k.arg == "source_type" and isinstance(k.value, ast.Constant) and k.value.value}
-    assert {"sales_invoice", "purchase_bill", "credit_note"} <= handed, "the scan reads nothing"
-    assert handed - JS.ALL_SOURCES == NOT_NAMED_YET, "one more has no word, or one of these has one now: take it off the list"
-
-
-def test_what_stamps_nothing_still_stamps_nothing():
-    silent = {f for f, _ln, kw, _n, _c in _calls_to_create_journal() if "source_type" not in kw}
-    assert silent == STAMPS_NOTHING_YET, "it names its document now: take it off the list"
+                    called = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+                    for k in node.keywords:
+                        if k.arg == "source_type":
+                            word = k.value.value if isinstance(k.value, ast.Constant) else getattr(JS, k.value.attr, "?") if isinstance(k.value, ast.Attribute) else None
+                            if word:
+                                (posted if called.startswith("post_") else kept).add(word)
+    assert {JS.STOCK_ADJUSTMENT, JS.STOCK_WRITEDOWN} <= posted, "the scan reads nothing"
+    assert posted <= JS.ALL_SOURCES, f"stamped on a journal entry and no word of the vocabulary: {posted - JS.ALL_SOURCES}"
+    assert {"sales_invoice", "purchase_bill", "credit_note"} <= kept, "the scan reads nothing"
+    assert kept - JS.ALL_SOURCES == OF_THE_STOCK_LEDGER_ALONE
 
 
 # ── the property stamping could have broken ──────────────────────────────────

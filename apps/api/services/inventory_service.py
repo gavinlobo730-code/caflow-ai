@@ -55,6 +55,7 @@ from core.db_provider import privileged_for
 from core.ist_clock import ist_today, ist_date_of
 from core.observability import capture_posting_failure
 from domain.accounting import centre_legs
+from domain.accounting import journal_source as JS
 from domain.currency.lines_in_rupees import in_rupees
 from domain.inventory import costing
 from domain.inventory import landed_cost as landed
@@ -1016,6 +1017,13 @@ def get_stock_ledger(db, service_catalogue_id: str, start_date: Optional[str] = 
     return fetch_all_ordered(base_q, ("movement_date", "created_at"), label="inventory.stock_ledger")
 
 
+def movement_for_a_link(db, movement_id: str, *, firm_id: str, client_id: str) -> Optional[dict]:
+    """The item and the day of one stock movement, for a ledger row that was posted for it (POST-A-981), or None where this client has no such movement."""
+    rows = (db.table("inventory_stock_ledger").select("id, service_catalogue_id, movement_date")
+            .eq("id", movement_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
+    return rows[0] if rows else None
+
+
 # ── COGS / Inventory journal postings ────────────────────────────────────────
 # Deliberately posted as SEPARATE journal entries alongside the sales-invoice
 # / purchase-bill's own (unmodified, already-tested) entry, rather than
@@ -1345,7 +1353,7 @@ def post_opening_stock_journal_entry(
         return phase2_journal_service._create_journal(
             db=db, firm_id=firm_id, client_id=client_id, entry_date=movement_date,
             reference_no=reference_no, narration=narration,
-            entry_type="Opening", source_type="InventoryOpening", source_id=None, created_by=created_by,
+            entry_type="Opening", source_type=JS.OPENING_STOCK, source_id=None, created_by=created_by,
             lines=lines,
         )
     except Exception as e:
@@ -2586,14 +2594,14 @@ def apply_stock_adjustment(
                 db, firm_id=firm_id, client_id=client_id, movement_date=movement_date,
                 item_name=item_name, value_paise=value_paise, gst_rate_bps=int(item.get("gst_rate_bps") or 0),
                 reverse_itc=reverse_itc, reference_no=journal_ref,
-                source_type="adjustment", source_id=movement.get("id"), created_by=created_by,
+                source_type=JS.STOCK_ADJUSTMENT, source_id=movement.get("id"), created_by=created_by,
                 itc_reversal_is_interstate=itc_reversal_is_interstate, credit=credit, said=said,
             )
         else:
             journal_id = post_stock_surplus_journal_entry(
                 db, firm_id=firm_id, client_id=client_id, movement_date=movement_date,
                 item_name=item_name, value_paise=value_paise, reference_no=journal_ref,
-                source_type="adjustment", source_id=movement.get("id"), created_by=created_by,
+                source_type=JS.STOCK_ADJUSTMENT, source_id=movement.get("id"), created_by=created_by,
             )
         _set_ledger_journal_entry_id(db, movement.get("id"), journal_id)
         if direction == "decrease" and reverse_itc and credit is not None:
@@ -2784,7 +2792,7 @@ def apply_nrv_writedown(
         journal_id = post_nrv_writedown_journal_entry(
             db, firm_id=firm_id, client_id=client_id, movement_date=movement_date,
             item_name=item_name, value_paise=write_down_paise, reference_no=journal_ref,
-            source_type="nrv_writedown", source_id=movement.get("id"), created_by=created_by,
+            source_type=JS.STOCK_WRITEDOWN, source_id=movement.get("id"), created_by=created_by,
         )
         _set_ledger_journal_entry_id(db, movement.get("id"), journal_id)
         return movement

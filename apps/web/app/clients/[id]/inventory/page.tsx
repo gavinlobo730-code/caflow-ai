@@ -42,6 +42,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import type { StockPosition } from "@/lib/inventory/stockPosition";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { financialYearOfMonth } from "@/lib/dates/periods";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
@@ -214,9 +215,17 @@ export default function InventoryPage() {
   const askedSection = deepLink.get("tab");
   const section: InventorySection = TABS.some((t) => t.id === askedSection) ? (askedSection as InventorySection) : "register";
   const [productionDoc, setProductionDoc] = useState<string | null>(null);
+  // A journal row of a stock adjustment or a write-down (`?tab=register&doc=<movement id>`) names a movement: its item's ledger opens on it (POST-A-981).
+  const [askedMovement, setAskedMovement] = useState<string | null>(null);
+  const [shownMovement, setShownMovement] = useState<{ id: string; day: string } | null>(null);
+  const [movementMiss, setMovementMiss] = useState("");
+  // A movement is opened once: putting the item in the address changes the address this is read from, and closing the ledger would open it again.
+  const openedMovement = useRef<string | null>(null);
   useEffect(() => {
     const { tab: t, doc } = openedAt(deepLink.toString());
-    setProductionDoc(t && TABS.some((x) => x.id === t) ? doc : null);
+    const tab = TABS.some((x) => x.id === t) ? t : null;
+    setProductionDoc(tab === "production" ? doc : null);
+    setAskedMovement(tab === "register" ? doc : null);
   }, [deepLink]);
   // Adjusting stock, writing it down to its realisable value and opening a physical count ask `accounting` `write`, a
   // Manager's or a Partner's; they were drawn to an Executive, whose `accounting` is read only, and came back refused (POST-A-455).
@@ -358,6 +367,27 @@ export default function InventoryPage() {
     ready: loadedOnce && !loading && !loadFailed, rows: items, openId: drillDown?.id ?? null, open: setDrillDown,
     missing: missingItem,
   });
+
+  const registerRead = loadedOnce && !loading && !loadFailed;
+  useEffect(() => {
+    if (!askedMovement || !registerRead || openedMovement.current === askedMovement) return;
+    let live = true;
+    void (async () => {
+      const res = await api.inventory.movement(askedMovement, { client_id: clientId })
+        .catch(() => { /* said below: the movement could not be read, so no ledger is open */ return null; });
+      if (!live) return;
+      openedMovement.current = askedMovement;
+      const item = res?.success && res.data ? items.find((i) => i.id === res.data!.service_catalogue_id) : undefined;
+      if (!item) {
+        setMovementMiss(res?.success ? missingItem() : "The stock movement this entry was posted for could not be read, so its item's ledger is not open.");
+        return;
+      }
+      setMovementMiss("");
+      setShownMovement({ id: res!.data!.id, day: res!.data!.movement_date });
+      setDrillDown(item);
+    })();
+    return () => { live = false; };
+  }, [askedMovement, registerRead, clientId, items, missingItem]);
 
   if (!clientId || clientId === "_placeholder") {
     return (
@@ -540,6 +570,7 @@ export default function InventoryPage() {
             after the cost formula and before Locations and Batches, so the
             DOM order finally matches what those comments already assert. */}
         {itemAddressMiss && <Callout tone="attention">{itemAddressMiss}</Callout>}
+        {movementMiss && <Callout tone="attention">{movementMiss}</Callout>}
         <DataTable
           data={items}
           columns={columns}
@@ -631,7 +662,8 @@ export default function InventoryPage() {
       )}
 
       {drillDown && (
-        <StockLedgerDrillDown clientId={clientId} item={drillDown} onClose={() => setDrillDown(null)} onAdjusted={load} />
+        <StockLedgerDrillDown clientId={clientId} item={drillDown} shown={shownMovement}
+          onClose={() => { setDrillDown(null); setShownMovement(null); }} onAdjusted={load} />
       )}
 
       {rowAction?.kind === "adjust" && (
@@ -655,10 +687,12 @@ export default function InventoryPage() {
 }
 
 function StockLedgerDrillDown({
-  clientId, item, onClose, onAdjusted,
+  clientId, item, shown, onClose, onAdjusted,
 }: {
   clientId: string;
   item: StockItem;
+  /** The movement a journal row sent the person to: the ledger opens on its year and rings it. */
+  shown: { id: string; day: string } | null;
   onClose: () => void;
   onAdjusted: () => void;
 }) {
@@ -669,8 +703,8 @@ function StockLedgerDrillDown({
   // then edits freely — the date pair is the filter, and it is already on this
   // panel. So the seed is the year we are actually in, rather than one carried
   // over from a selector in the client header that this panel had no way to
-  // show or change.
-  const financialYear = getCurrentFinancialYear();
+  // show or change. One opened on a movement is seeded with the movement's year.
+  const financialYear = shown ? financialYearOfMonth(shown.day.slice(0, 7)) : getCurrentFinancialYear();
   const fyRange = fyDateRange(financialYear);
   const [startDate, setStartDate] = useState(fyRange.start);
   const [endDate, setEndDate] = useState(fyRange.end);
@@ -732,6 +766,8 @@ function StockLedgerDrillDown({
   }, [clientId, item.id, startDate, endDate, windowReversed]);
 
   useEffect(() => { load(); }, [load]);
+  const shownRow = useRef<HTMLTableRowElement | null>(null);
+  useEffect(() => { shownRow.current?.scrollIntoView?.({ block: "center" }); }, [lines]);
 
   // The ledger is the shared dialog (POST-A-130), and the two dialogs it opens are shared dialogs drawn over it: the shared dialogs keep a
   // stack, so Escape and a click outside reach only the top one, and a dialog over a posting still in flight holds its own close. The key
@@ -821,7 +857,8 @@ function StockLedgerDrillDown({
                   {lines.map((l) => {
                     const delta = parseFloat(l.quantity_delta);
                     return (
-                      <tr key={l.id} className="hover:bg-ps-bg">
+                      <tr key={l.id} ref={l.id === shown?.id ? shownRow : undefined}
+                        className={l.id === shown?.id ? "bg-state-attention-surface ring-2 ring-inset ring-state-attention-border" : "hover:bg-ps-bg"}>
                         <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(l.movement_date)}</td>
                         <td className="px-3 py-2 text-ps-body">{MOVEMENT_LABELS[l.movement_type] ?? l.movement_type}</td>
                         <td className="px-3 py-2 font-mono text-ps-hint">{l.reference_no ?? "—"}</td>

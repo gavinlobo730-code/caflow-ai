@@ -65,6 +65,7 @@ ASKS: dict[str, Callable[[TestClient, dict], object]] = {
     "routers.gst.gstr3b_from_books_endpoint": lambda c, at: c.post("/api/gst/gstr3b/from-books", json=MONTH),
     "routers.gst_workspace.build_and_keep_gstr1": lambda c, at: c.post("/api/gst-workspace/gstr1/build", json=MONTH),
     "routers.gst_workspace.build_and_keep_gstr3b": lambda c, at: c.post("/api/gst-workspace/gstr3b/build", json=MONTH),
+    "routers.inventory.find_stock_movement": lambda c, at: c.get(f"/api/inventory/movements/{at['movement']}", params=BOOKS),
     "routers.banking.set_bank_transaction_cost_centre": lambda c, at: c.put(f"/api/banking/transactions/{at['bank_line']}/cost-centre", json={"cost_centre_id": None}),
 }
 #: The statements are read off an in-memory ledger: their database half is a set of SQL functions, which the double does not run and
@@ -204,10 +205,10 @@ def over_a_ledger(monkeypatch):
 @pytest.fixture
 def books(monkeypatch) -> dict:
     """One invoice part received, one bill part paid, and the entries they made."""
-    from routers import accounting, banking, credits_held, gst_workspace, purchase_payments, receipts
+    from routers import accounting, banking, credits_held, gst_workspace, inventory, purchase_payments, receipts
     monkeypatch.setattr(rec, "GSTIN", MONTH["gstin"])
     db = rec._setup(monkeypatch)
-    rec.wire_e2e(monkeypatch, db, [receipts, purchase_payments, gst_workspace, accounting, banking, credits_held])
+    rec.wire_e2e(monkeypatch, db, [receipts, purchase_payments, gst_workspace, accounting, banking, credits_held, inventory])
     invoice = rec._issue_invoice(db, "INV-0001", 1000000, 90000, 90000, date="2026-09-10")
     bill = rec._receive_bill(db, "GS/2026/114", 500000, date="2026-09-12")["id"]
     receipt = receipts.create_receipt(ReceiptIn(client_id="CLI", customer_id="CUST1", receipt_date="2026-09-20", amount_paise=500000,
@@ -222,7 +223,8 @@ def books(monkeypatch) -> dict:
     # PostgREST hands an entry's lines over inside the entry; the double keeps the two tables apart.
     entry["lines"] = [{**line, "account": ledgers[line["account_id"]]} for line in db.rows("journal_lines") if line["journal_entry_id"] == entry["id"]]
     bank_line = db.seed("bank_transactions", {"firm_id": rec.FIRM, "client_id": "CLI", "transaction_date": "2026-09-28", "description": "Rent", "debit_paise": 100000})["id"]
-    return {"invoice": invoice, "bill": bill, "receipt": receipt, "payment": payment, "journal": entry["id"], "bank_line": bank_line}
+    movement = db.seed("inventory_stock_ledger", {"firm_id": rec.FIRM, "client_id": "CLI", "service_catalogue_id": "ITEM", "movement_date": "2026-09-28"})["id"]
+    return {"invoice": invoice, "bill": bill, "receipt": receipt, "payment": payment, "journal": entry["id"], "bank_line": bank_line, "movement": movement}
 
 
 #: A route whose answer for these books is that there is nothing to ask: a note against an invoice in rupees has no question of currency.
