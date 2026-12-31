@@ -189,15 +189,18 @@ def test_the_scan_finds_enough_to_be_meaningful(catalog):
 
 @_NEEDS_PG
 def test_a_view_is_a_relation(catalog):
-    """public.accounts is a VIEW, and reading it as a phantom is the specific
-    mistake this file is built around — made twice in this repository, once by
-    the frontend guard and once by the sweep that led here. Pinned so a later
-    'tidy-up' to relkind='r' fails rather than reintroduces it."""
+    """public.who_has_a_client is a VIEW, and reading a view as a phantom is the
+    specific mistake this file is built around — made twice in this repository
+    over public.accounts, once by the frontend guard and once by the sweep that
+    led here. Pinned so a later 'tidy-up' to relkind='r' fails rather than
+    reintroduces it. (The pin was on public.accounts until POST-A-162 deleted
+    the last routes that read it.)"""
     relations, _functions = catalog
-    assert "accounts" in relations
-    assert any(rel == "accounts" for _p, rel in relation_refs(API_ROOT)), (
-        "nothing names public.accounts any more — this pin no longer pins "
-        "anything and should be re-pointed at another view rather than deleted")
+    assert "who_has_a_client" in relations
+    assert any(rel == "who_has_a_client" for _p, rel in relation_refs(API_ROOT)), (
+        "nothing names public.who_has_a_client any more — this pin no longer "
+        "pins anything and should be re-pointed at another view rather than "
+        "deleted")
 
 
 # ── The checks themselves ────────────────────────────────────────────────────

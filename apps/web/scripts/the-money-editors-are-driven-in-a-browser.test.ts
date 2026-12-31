@@ -476,6 +476,7 @@ const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   "components/gst/EwayPortalFile.tsx": { scenario: "ewayPortalFiles.mjs", names: "Transport document date" },
   "components/gst/ItcReversalDialog.tsx": { scenario: "creditReversalEntry.mjs", names: "Entry date" },
   "components/inventory/TransferSupplies.tsx": { scenario: "transferInvoice.mjs", names: "Invoice date" },
+  "components/relationships/EntityLinks.tsx": { scenario: "givenAScreen.mjs", names: "Connected since" },
   "components/sales/AdvanceVoucherPanel.tsx": { scenario: "advanceVouchers.mjs", names: "Date of issue" },
   "components/tds/EarlierInTheYearPanel.tsx": { scenario: "tdsEarlierInTheYear.mjs", names: "#earlier-up-to" },
   "components/tax/RegimeElectionPanel.tsx": { scenario: "incomeTaxRecords.mjs", names: "Form 10-IEA filed on" },

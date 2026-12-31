@@ -11,6 +11,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MarkFiledModal } from "@/components/compliance/MarkFiledModal";
+import { WhoDoesThisModal } from "@/components/compliance/WhoDoesThisModal";
 import { ReopenObligationModal } from "@/components/compliance/ReopenObligationModal";
 import { NO_TAX_DEDUCTED_STATEMENT_TYPES, NO_TAX_DEDUCTED_TYPES, ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
 import Link from "next/link";
@@ -155,6 +156,7 @@ function DeadlinesContent() {
   const [markFiled, setMarkFiled] = useState<MarkFiledForm | null>(null);
   // Rows a bulk "Mark Filed" is waiting to ask ONE date for.
   const [bulkFiling, setBulkFiling] = useState<ComplianceEntry[] | null>(null);
+  const [assigning, setAssigning] = useState<ComplianceEntry[] | null>(null);
   const [filingLoading, setFilingLoading] = useState(false);
   // The server's sentence when the last attempt was refused — shown in the
   // prompt, because the old flow had no catch at all and a refusal vanished.
@@ -509,6 +511,9 @@ function DeadlinesContent() {
     ...(mayMarkFiled ? [{
       id: "bulk-mark-filed", label: "Mark Filed", icon: <CheckCircle size={13} />,
       run: askForBulkDate,
+    }, {
+      id: "bulk-who", label: "Who does this", icon: <Users size={13} />,
+      run: (rows: ComplianceEntry[]) => { setAssigning(rows); return false; },
     }] : []),
     exportSelectedAction<ComplianceEntry>("deadlines-selected.csv", columns),
   ], [askForBulkDate, columns, mayMarkFiled]);
@@ -622,6 +627,14 @@ function DeadlinesContent() {
           onClose={() => { setRequiredForm(null); setRequiredError(null); }}
         />
       )}
+      {assigning && (
+        <WhoDoesThisModal
+          records={assigning}
+          label={assigning.length === 1 ? obligationLabel(assigning[0], clientMap, names) : `${assigning.length} obligations`}
+          onSaved={() => { setAssigning(null); void loadData(); }}
+          onClose={() => setAssigning(null)}
+        />
+      )}
       {bulkFiling && (
         <MarkFiledModal
           title={`Mark ${bulkFiling.length} filed`}
@@ -683,6 +696,9 @@ function DeadlinesContent() {
               >
                 <CheckCircle size={12} /> Mark Filed
               </button>
+            )}
+            {mayMarkFiled && r.filing_status !== "filed" && r.filing_status !== "na" && (
+              <button onClick={() => setAssigning([r])} className="text-xs text-link hover:underline">Who does this</button>
             )}
             {r.filing_status === "filed" && (
               <span className="text-xs text-state-ready flex items-center gap-1">

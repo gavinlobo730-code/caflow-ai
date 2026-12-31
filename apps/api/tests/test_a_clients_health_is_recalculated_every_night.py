@@ -44,7 +44,7 @@ def _world(monkeypatch, *, score=70, fails=()):
     expired: list = []
     import repositories.ai_copilot_repository as repo_module
     monkeypatch.setattr(repo_module.ai_copilot_repo, "expire_summaries",
-                        lambda firm_id, kind, entity_id=None: expired.append((firm_id, kind, entity_id)))
+                        lambda firm_id, kind: expired.append((firm_id, kind)))
     reported: list = []
     monkeypatch.setattr(hl, "_report_soft_failure", lambda exc, operation, **kw: reported.append((operation, kw)))
 
@@ -145,7 +145,7 @@ def test_what_was_cached_from_the_old_scores_is_marked_stale_once_per_run(monkey
     db, expired, _ = _world(monkeypatch)
     _clients(db, {"id": "a"}, {"id": "b"}, {"id": "c"})
     job.run_health_scores_for_firm(FIRM)
-    assert expired == [(FIRM, "executive", None), (FIRM, "client", None)], "the dashboard and every client's report, once, not three times"
+    assert expired == [(FIRM, "executive")], "the dashboard, once, not three times"
 
 
 def test_a_firm_with_no_clients_runs_clean_and_expires_nothing(monkeypatch):

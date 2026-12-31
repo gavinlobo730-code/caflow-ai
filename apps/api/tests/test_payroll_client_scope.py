@@ -117,8 +117,7 @@ def test_an_unknown_run_is_the_same_404_as_a_forbidden_one(db, deny):
     assert missing.value.status_code == hidden.value.status_code == 404
 
 
-@pytest.mark.parametrize("fn", ["update_run_status", "finalize_run",
-                                "disburse_run", "reverse_run", "get_run_slips"])
+@pytest.mark.parametrize("fn", ["finalize_run", "disburse_run", "reverse_run", "get_run_slips"])
 def test_every_run_endpoint_refuses_before_it_acts(fn, deny, monkeypatch):
     """`disburse_run` moves money and `reverse_run` writes a reversing journal.
     A refusal after the fact is not a refusal, so the guard has to be the first

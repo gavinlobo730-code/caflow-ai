@@ -20,7 +20,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Input, Select } from "@/components/ui/field";
-import { formatDate } from "@/lib/dates/format";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
 import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
 import { readSacOptions, sacLabel, type SacOptions } from "@/lib/billing/practiceSac";
@@ -190,6 +191,26 @@ function Billing() {
   } finally { setRowBusy(false); }
   }
 
+  /** One draft for each schedule that is due. The server decides which are due and leaves a period already prepared alone. */
+  async function prepareDue() {
+    if (!await confirmDialog({ title: "Prepare every fee that is due?", message: `${due.length} ${due.length === 1 ? "schedule is" : "schedules are"} due. Each gets a draft invoice in the practice's own books. Nothing is numbered, issued or sent.`, confirmLabel: "Prepare drafts" })) return;
+    setRowBusy(true);
+    say(null);
+    try {
+      const res = await api.billing.prepareDue();
+      if (!res.success) { say(res.error || "The drafts were not prepared."); return; }
+      const waiting = arrayOrEmpty<{ client_id: string | null }>(res.data?.needs_code);
+      say([
+        `${res.data.generated_count} ${res.data.generated_count === 1 ? "draft" : "drafts"} prepared. Replace each placeholder number in Edit before you issue it.`,
+        res.data.skipped_count > 0 ? `${res.data.skipped_count} had already been prepared for the period.` : "",
+        waiting.length > 0 ? `Still due, because no service code is chosen: ${waiting.map((w) => clientName(w.client_id ?? "")).join(", ")}.` : "",
+      ].filter(Boolean).join(" "));
+      await load();
+    } catch (e) { say(e instanceof Error && e.message ? e.message : "The drafts were not prepared."); } finally { setRowBusy(false); }
+  }
+
+  const today = todayIstISO();
+  const due = schedules.filter((s) => s.is_active && s.next_run_date !== null && s.next_run_date <= today);
   const list = useList(schedules, {
     client: (s) => clientName(s.client_id),
     cadence: (s) => s.cadence,
@@ -212,6 +233,9 @@ function Billing() {
         title="Billing Schedules"
         actions={
           <div className="flex items-center gap-3">
+            {due.length > 0 && (
+              <Button size="sm" variant="secondary" disabled={rowBusy} onClick={() => prepareDue()}>Prepare the {due.length} due</Button>
+            )}
             <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark">
               <Plus size={13} /> New schedule
             </button>

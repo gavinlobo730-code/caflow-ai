@@ -335,12 +335,10 @@ def test_a_firm_that_saved_no_template_gets_the_built_in_wording():
 
 # ── the doors ────────────────────────────────────────────────────────────────
 
-def test_both_email_doors_ask_the_one_validator():
-    """A validator on create alone is one PATCH from being none, and the PATCH
-    is the door reached SECOND — after the template already looks saved."""
+def test_the_email_door_asks_the_one_validator():
+    """One door creates and corrects a template, and it asks before it saves."""
     import routers.branding as b
-    for fn in (b.upsert_email_template, b.update_email_template):
-        assert "_et.problem_with" in inspect.getsource(fn), fn.__name__
+    assert "_et.problem_with" in inspect.getsource(b.upsert_email_template)
 
 
 def test_the_router_serves_the_vocabulary_rather_than_holding_one():

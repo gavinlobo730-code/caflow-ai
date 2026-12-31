@@ -87,7 +87,6 @@ ANOTHER_KIND = {
     ("models/banking.py", "BankAccountIn"): "a bank account's own kind",
     ("models/banking.py", "BankAccountUpdateIn"): "a bank account's own kind",
     ("routers/accounting.py", "TrialBalanceRowIn"): "an old trial balance's own word, read by domain/accounting/trial_balance, which names a row it cannot read",
-    ("routers/year_end_mappings.py", "MappingIn"): "handed back beside a mapping, and never written to an account",
 }
 
 

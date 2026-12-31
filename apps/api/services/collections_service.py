@@ -536,37 +536,9 @@ def flag_overdue_for_internal_followup(firm_id: str, today: Optional[date] = Non
 # escalates its tone on that number, so three sweep nights turned the customer's
 # FIRST contact into a final demand.
 
-# Only attach_pdf remains. enabled/interval_days/max_reminders governed the
-# automatic bulk cadence run (run_due_reminders), removed entirely: it looped
-# every open invoice unbounded and, on any firm with a large enough overdue
-# backlog, could never finish in one pass — starving every job scheduled after
-# it in the nightly sweep, for that firm, every single day. The manual,
-# CA-initiated single-invoice send (send_invoice_reminder, below) is the only
-# way a reminder goes out now; attach_pdf is the one setting it still reads.
-REMINDER_DEFAULTS = {"attach_pdf": True}
-
-
-def reminder_settings(firm_id: str, db=None) -> dict:
-    """Per-firm reminder policy (currently just attach_pdf). Falls back to defaults."""
-    if _USE_MOCK:
-        return dict(REMINDER_DEFAULTS)
-    db = db or _db()
-    try:
-        rows = db.table("reminder_settings").select("*").eq("firm_id", firm_id).limit(1).execute().data or []
-        if rows:
-            return {"attach_pdf": bool(rows[0].get("attach_pdf", True))}
-    except Exception as swallowed:
-        capture_soft_failure(swallowed, operation="collections.reminder_settings", firm_id=firm_id)
-    return dict(REMINDER_DEFAULTS)
-
-
-def update_reminder_settings(firm_id: str, fields: dict, db=None) -> dict:
-    db = db or _db()
-    payload = {k: v for k, v in fields.items() if k == "attach_pdf" and v is not None}
-    payload["firm_id"] = firm_id
-    payload["updated_at"] = datetime.now(timezone.utc).isoformat()
-    privileged_for(db).table("reminder_settings").upsert(payload, on_conflict="firm_id").execute()
-    return reminder_settings(firm_id, db=db)
+# A reminder goes out when a person sends one, and always with the invoice attached. The bulk cadence run and its settings were removed first (it looped
+# every open invoice unbounded and starved the jobs after it every night), and the last setting, whether to attach the PDF, went with POST-A-162: no
+# screen ever offered it and the dialog says the invoice is attached.
 
 
 def _customer_for(db, firm_id: str, customer_id: Optional[str]) -> dict:
@@ -622,7 +594,7 @@ def client_name_on_mails(db, firm_id: str, client_id) -> str:
 
 def _dispatch_invoice_reminder(db, firm_id: str, inv: dict, customer: dict,
                                reminder_number: int, actor_id: Optional[str] = None,
-                               attach_pdf: bool = True, manual: bool = False) -> bool:
+                               manual: bool = False) -> bool:
     """Send ONE customer reminder, record the delivery, and on success advance
     last_reminded_at / reminder_count. Returns True on send success."""
     from services.email_service import send_payment_reminder_to_customer
@@ -636,11 +608,10 @@ def _dispatch_invoice_reminder(db, firm_id: str, inv: dict, customer: dict,
     invoice_id = inv["id"]
 
     pdf_bytes = pdf_name = None
-    if attach_pdf:
-        try:
-            pdf_bytes, pdf_name = get_sales_invoice_pdf(invoice_id, firm_id)
-        except Exception as e:  # best-effort — still send the reminder text
-            _logger.warning("Reminder PDF generation failed for %s: %s", invoice_id, e)
+    try:
+        pdf_bytes, pdf_name = get_sales_invoice_pdf(invoice_id, firm_id)
+    except Exception as e:  # best-effort — still send the reminder text
+        _logger.warning("Reminder PDF generation failed for %s: %s", invoice_id, e)
 
     delivery_id = None
     try:
@@ -733,16 +704,14 @@ def send_invoice_reminder(firm_id: str, invoice_id: str, actor_id: Optional[str]
     customer = _customer_for(db, firm_id, inv.get("customer_id"))
     if not customer.get("email"):
         raise HTTPException(status_code=422, detail="Customer has no email address on file.")
-    s = reminder_settings(firm_id, db=db)
     number = int(inv.get("reminder_count", 0)) + 1
-    if not _dispatch_invoice_reminder(db, firm_id, inv, customer, number, actor_id=actor_id,
-                                      attach_pdf=s["attach_pdf"], manual=True):
+    if not _dispatch_invoice_reminder(db, firm_id, inv, customer, number, actor_id=actor_id, manual=True):
         raise HTTPException(status_code=502, detail="Reminder email could not be sent.")
     return {"sent": True, "to": customer["email"], "reminder_number": number}
 
 
 def invoice_reminder_history(firm_id: str, invoice_id: str, db=None) -> list[dict]:
     db = db or _db()
-    return (db.table("invoice_deliveries").select("*")
+    return (db.table("invoice_deliveries").select("id, sent_to, status, error_message, created_at, sent_at")
             .eq("firm_id", firm_id).eq("invoice_id", invoice_id).eq("kind", "reminder")
             .order("created_at", desc=True).execute().data or [])

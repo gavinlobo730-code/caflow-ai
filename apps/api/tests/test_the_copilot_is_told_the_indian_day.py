@@ -103,7 +103,7 @@ def test_the_cached_summary_and_its_reader_write_an_instant_the_same_way():
     string comparison lie, so both must be aware UTC."""
     svc = _code("domain/ai_copilot_service.py")
     repo = _code("repositories/ai_copilot_repository.py")
-    assert re.search(r"expires_at\"?\s*:\s*\(now \+ timedelta", svc), (
+    assert re.search(r"expires_at\"?\s*:\s*\(now \+ ttl", svc), (
         "expires_at is no longer built from `now` — check the reader still "
         "compares the same shape")
     assert "datetime.now(timezone.utc).isoformat()" in repo, (

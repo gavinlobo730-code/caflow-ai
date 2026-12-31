@@ -32,7 +32,9 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import csv
 import dataclasses
+import io
 import json
 import sys
 import time
@@ -69,12 +71,14 @@ class Api:
         self.calls = 0
 
     def _request(self, method: str, path: str, body: Optional[dict] = None) -> dict:
-        data = json.dumps(body).encode() if body is not None else None
+        return self._send(method, path, json.dumps(body).encode() if body is not None else None, "application/json")
+
+    def _send(self, method: str, path: str, data: Optional[bytes], content_type: str) -> dict:
         req = urllib.request.Request(
             f"{self.base}{path}", data=data, method=method,
             headers={
                 "Authorization": f"Bearer {self.token}",
-                "Content-Type": "application/json",
+                "Content-Type": content_type,
             },
         )
         self.calls += 1
@@ -98,6 +102,14 @@ class Api:
     def post(self, path: str, body: dict) -> dict:
         return self._write("POST", path, body)
 
+    def upload(self, path: str, fields: dict, filename: str, content: bytes) -> dict:
+        """A form with one file in it, the way the browser sends a bank statement."""
+        edge = "practicesync-seeder-form-part"
+        parts = [f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()]
+        parts.append(f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\nContent-Type: text/csv\r\n\r\n'.encode())
+        parts.append(content + f"\r\n--{edge}--\r\n".encode())
+        return self._checked("POST", path, self._send("POST", path, b"".join(parts), f"multipart/form-data; boundary={edge}"))
+
     def put(self, path: str, body: dict) -> dict:
         """Two of the doors this seeder drives are PUTs — payroll enablement
         and attendance — and neither is a POST by accident: each REPLACES a
@@ -113,7 +125,10 @@ class Api:
         return self._write("PATCH", path, body)
 
     def _write(self, method: str, path: str, body: dict) -> dict:
-        out = self._request(method, path, body)
+        return self._checked(method, path, self._request(method, path, body))
+
+    @staticmethod
+    def _checked(method: str, path: str, out: dict) -> dict:
         # THE ENVELOPE IS CHECKED, ALWAYS. Several routers in this product
         # answer a refusal as HTTP 200 with `{"success": false}` — the GST
         # workspace notably — so a seeder trusting the status code would
@@ -652,8 +667,8 @@ def _engagements(api: Api, c, client_id: str, fy: str, fy_start: str,
     for GST only, and for everything else (the return, TDS, payroll, advance
     tax, the company's filings) from a fee engagement's service type -- so a
     seeded client had a compliance calendar of nothing, and one with no GSTIN
-    had no obligation of any kind. The engagement is the door, and
-    `generate-obligations` is the same call a CA presses; it is idempotent, and
+    had no obligation of any kind. The engagements are the door, and
+    generating the client's obligations is the same call a CA presses; it is idempotent, and
     the financial year is passed because the default is the one the clock is
     in, which is not the books'.
 
@@ -672,10 +687,10 @@ def _engagements(api: Api, c, client_id: str, fy: str, fy_start: str,
         })
         written["engagements"] += 1
         ids[e.service_type] = _id(engagement)
-        out = api.post(
-            f"/api/engagements/{ids[e.service_type]}/generate-obligations"
-            f"?financial_year={fy}", {}).get("data") or {}
-        written["obligations"] += int(out.get("generated") or 0)
+    if not ids:
+        return ids
+    out = api.post(f"/api/compliance/obligations/generate?client_id={client_id}&financial_year={fy}", {}).get("data") or {}
+    written["obligations"] += int(out.get("generated") or 0)
     return ids
 
 
@@ -1686,18 +1701,26 @@ def _statement(api: Api, c, client_id: str, bank_id: str,
         return
     rows.sort(key=lambda r: (r["transaction_date"], r["description"]))
 
-    running = c.banks[0].opening_balance_paise
+    opening = running = c.banks[0].opening_balance_paise
+    sheet = io.StringIO()
+    lines = csv.writer(sheet, lineterminator="\n")
+    lines.writerow(["Date", "Description", "Ref No", "Debit", "Credit", "Balance"])
     for r in rows:
         running += r["credit_paise"] - r["debit_paise"]
-        r["balance_paise"] = running
+        y, m, d = r["transaction_date"].split("-")
+        lines.writerow([f"{d}/{m}/{y}", r["description"], r["reference_no"] or "",
+                        *(f"{p // 100}.{p % 100:02d}" if p else "" for p in (r["debit_paise"], r["credit_paise"])),
+                        f"{'-' if running < 0 else ''}{abs(running) // 100}.{abs(running) % 100:02d}"])
 
-    out = api.post("/api/banking/statements/import", {
+    # The file a bank gives and the door the screen sends it to, with both balances printed on it, so the import checks its own arithmetic.
+    out = api.upload("/api/banking/statements/upload", {
         "client_id": client_id,
         "bank_name": c.banks[0].bank_name,
         "account_number": c.banks[0].account_no,
         "bank_account_id": bank_id,
-        "rows": rows,
-    }).get("data") or {}
+        "opening_balance_paise": opening,
+        "closing_balance_paise": running,
+    }, "statement.csv", sheet.getvalue().encode()).get("data") or {}
     written["bank_lines"] += int(out.get("imported") or 0)
 
     # PROPOSE, AND DELIBERATELY DO NOT PASS. "Pass N ready" is the thing the

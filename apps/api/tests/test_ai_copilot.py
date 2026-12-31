@@ -30,11 +30,6 @@ class TestConversations:
         alpha_convs = repo.list_conversations("firm-alpha", "user-x")
         assert all(c["firm_id"] == "firm-alpha" for c in alpha_convs)
 
-    def test_archive_conversation(self, repo):
-        conv = repo.create_conversation("firm-test", "user-001", {})
-        archived = repo.archive_conversation("firm-test", conv["id"])
-        assert archived["is_archived"] is True
-
     def test_get_nonexistent_conversation_returns_none(self, repo):
         result = repo.get_conversation("firm-test", "nonexistent-id")
         assert result is None

@@ -39,7 +39,7 @@ NOTHING_USES = ["ai_trigger_registry", "entity_addresses", "entity_documents", "
                 "permission_grants", "retainer_logs", "team_members"]
 # table -> {file: the functions that write it}; an empty dict is a table nothing writes
 EXPECTED_WRITERS = {
-    "email_templates": {BRANDING: {"upsert_email_template", "update_email_template", "delete_email_template"}},
+    "email_templates": {BRANDING: {"upsert_email_template", "delete_email_template"}},
     "firm_branding": {BRANDING: {"upsert_branding"}},
     "invoice_settings": {BRANDING: {"upsert_invoice_settings"}},
     "invoice_templates": {BRANDING: {"create_invoice_template", "update_invoice_template", "delete_invoice_template",
@@ -125,7 +125,7 @@ def test_the_branding_repository_writes_only_through_the_privileged_client():
             ok = (isinstance(receiver, ast.Call) and isinstance(receiver.func, ast.Name) and receiver.func.id == "_svc")
             assert ok, f"{BRANDING}:{line} {fn} writes {table} through {ast.dump(receiver)[:90]}, not _svc()"
             checked += 1
-    assert checked >= 12, checked
+    assert checked >= 11, checked
 
 
 def test_the_recurring_journal_lines_are_used_by_one_module_on_the_privileged_client_and_no_caller_hands_in_its_own():

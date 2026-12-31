@@ -479,26 +479,6 @@ def update_schedule(firm_id: str, schedule_id: str, data: dict,
     return res.data[0] if res.data else None
 
 
-def preview_due(firm_id: str, as_of: Optional[str] = None) -> list[dict]:
-    """Active schedules whose next_run_date is due, with the period that would be
-    generated and whether an invoice already exists (idempotent preview, no writes)."""
-    as_of = as_of or _today_iso()
-    due = []
-    for s in list_schedules(firm_id, active_only=True):
-        nrd = s.get("next_run_date")
-        if nrd and nrd <= as_of:
-            period = period_for(s.get("cadence", "monthly"), nrd)
-            existing = _find_generated(firm_id, s["id"], period)
-            due.append({
-                "schedule_id": s["id"], "client_id": s["client_id"],
-                "cadence": s.get("cadence"), "amount_paise": s.get("amount_paise"),
-                "period": period, "already_generated": bool(existing),
-                # No draft is made for it until a Partner chooses its code (POST-A-606).
-                "needs_code": not existing and bool(practice_sac.sac_problem(s.get("sac_code"))),
-            })
-    return due
-
-
 # ── Batch 5: billable / cost-rate capture + unbilled-work visibility ─────────
 # This module captures and shows rates; it computes no margin. `users.cost_rate_paise` — what an hour of a member's
 # time costs the practice — IS read by one computation, `/api/analytics/profitability` (POST-B-321), through

@@ -94,14 +94,6 @@ class ReceiptRow(StoredRow):
     posting_account_notice: Optional[str]
 
 
-class ReceiptAllocationRow(StoredRow):
-    TABLE: ClassVar[str] = "receipt_allocations"
-
-
-class ReceiptDetail(ReceiptRow):
-    allocations: list[ReceiptAllocationRow]
-
-
 # ── Purchases ────────────────────────────────────────────────────────────────
 
 class PurchaseBillRow(StoredRow):

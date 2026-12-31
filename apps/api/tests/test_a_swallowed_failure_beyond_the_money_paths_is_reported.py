@@ -84,7 +84,9 @@ def test_every_report_names_its_operation_literally_and_none_is_shared_with_anot
     # which wrote a counter nothing reads (migration 805 dropped the function that did).
     # 89 -> 86 on 24-12-2026 (POST-B-086): three reports went with `routers/documents.py`, the second document store, deleted whole.
     # 86 -> 84 on 24-12-2026: the two reports of a lead's stage missing from a client's timeline went with the writes, which the database could only refuse.
-    assert len(cleared) >= 84, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
+    # 84 -> 80 with POST-A-162: the reports of the copilot's client, compliance, workflow and relationship write-ups went with the write-ups,
+    # which no screen asked for.
+    assert len(cleared) >= 80, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
 
 
 # ── driven for real ─────────────────────────────────────────────────────────────────────────────────
@@ -250,33 +252,6 @@ def test_a_task_audit_entry_that_fails_is_reported_and_the_task_is_still_created
     out = mod.create_task(body, {"firm_id": "firm-1", "auth_user_id": "u1", "email": "a@b.in", "id": "i1"})
     assert out["success"] is True
     assert ("tasks.create_audit", {"firm_id": "firm-1", "task_id": "t1"}) in seen
-
-
-def test_a_copilot_context_section_that_cannot_be_read_is_reported(monkeypatch, spy):
-    import asyncio
-    import domain.ai_copilot_service as mod
-    seen = spy(mod)
-
-    class Repo:
-        def find_all(self, **_k):
-            raise RuntimeError("compliance_records unreachable")
-
-    monkeypatch.setattr(mod, "_get_compliance_records_repo", lambda: Repo())
-    svc = mod.AICopilotService.__new__(mod.AICopilotService)
-
-    class Summaries:
-        def get_summary(self, *_a, **_k):
-            return None
-
-        def __getattr__(self, _n):
-            return lambda *_a, **_k: None
-
-    svc._repo = Summaries()
-    try:
-        asyncio.run(svc.get_compliance_intelligence("firm-1", None))
-    except Exception:
-        pass  # what happens after the read is not this test's business; the report is
-    assert ("ai_copilot.compliance_intelligence", {"firm_id": "firm-1"}) in seen
 
 
 def test_a_malformed_stamp_in_the_memory_pipeline_skips_one_data_point_and_is_a_narrow_handler():

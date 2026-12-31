@@ -546,9 +546,9 @@ def update_account(account_id: str, data: AccountUpdateIn, current_user: dict = 
 # helper had no caller either — deleted alongside this).
 #
 # The underlying domain function is NOT deleted: `services/intelligence_
-# service.compute_journal_suggestions` (GET /api/intelligence/journal-
-# suggestions) still calls `accounting_service.list_journal_entries` directly
-# in Python, and removing it would break that endpoint outright. That endpoint
+# service.compute_journal_suggestions` (one of the practice's recommended
+# actions) still calls `accounting_service.list_journal_entries` directly
+# in Python. It
 # carries the identical defect — it too never sees a posted database entry —
 # but that is a separate, unfixed finding and out of scope here; fixing it
 # needs its own date-windowed, DB-backed read and is not a one-line change.
@@ -657,45 +657,6 @@ def _create_journal_entry(data: JournalEntryIn, current_user: dict):
 # so every edit/post/discard 500'd with "The server is not permitted to
 # write this table." Same fix as routers/fixed_assets.py (PR #626).
 _prod_db = db_provider.service_db_or_none
-
-
-class OpeningBalancePostIn(BaseModel):
-    client_id: str
-    opening_date: OptionalIsoDate = None  # defaults to the client's FY start
-
-
-@router.post("/opening-balances")
-def post_opening_balances_endpoint(
-    data: OpeningBalancePostIn,
-    current_user: dict = Depends(rbac("accounting", "write")),
-):
-    """Internal/backfill: (re)post a client's opening-balance journal from master
-    records. Opening balances now post AUTOMATICALLY when a customer/vendor/bank
-    opening balance is created or edited; this endpoint is retained only for
-    one-off backfill of records entered before auto-posting existed. Idempotent;
-    refuses to write into a locked financial year."""
-    assert_client_access(current_user, data.client_id)
-    from services.opening_balance_service import post_opening_balances
-    try:
-        result = post_opening_balances(
-            firm_id=current_user["firm_id"],
-            client_id=data.client_id,
-            opening_date=data.opening_date,
-            # created_by FKs to public.users.id (internal), not the Supabase auth id.
-            created_by=current_user.get("id"),
-        )
-        if result.get("posted") and result.get("journal_entry_id"):
-            log_event(
-                current_user["firm_id"], "journal_entry", result["journal_entry_id"],
-                "opening_balance_post", actor_id=current_user.get("auth_user_id"),
-                actor_email=current_user.get("email"), new_data=result,
-            )
-        return api_response(True, result)
-    except HTTPException:
-        raise
-    except ValueError as e:
-        # e.g. required COA account missing
-        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
 class TrialBalanceRowIn(BaseModel):

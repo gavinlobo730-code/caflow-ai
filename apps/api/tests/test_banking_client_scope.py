@@ -59,8 +59,8 @@ def test_the_route_sweep_actually_finds_the_endpoints():
     assert len(routes) >= 30, f"expected the banking row-addressed routes, got {len(routes)}"
     paths = {p for p, _m, _e in routes}
     # The write that motivated the fix, and the read that leaks the most.
-    assert "/api/banking/transactions/{txn_id}/post" in paths
-    assert "/api/banking/transactions/{txn_id}/suggestions" in paths
+    assert "/api/banking/transactions/{txn_id}/pass" in paths
+    assert "/api/banking/transactions/{txn_id}/candidate-search" in paths
     assert "/api/banking/reconciliations/{recon_id}/report.csv" in paths
 
 
@@ -200,15 +200,14 @@ def test_posting_refuses_before_it_can_write_a_journal(deny, monkeypatch):
     reached = []
 
     class _Spy:
-        def post(self, *a, **k):
+        def pass_entry(self, *a, **k):
             reached.append(a)
             return {}
 
-    monkeypatch.setattr(rb, "bank_posting_service", _Spy())
+    monkeypatch.setattr(rb, "bank_entry_service", _Spy())
     monkeypatch.setattr(rb, "_db", lambda: _db_with("bank_transactions", "t1"))
-    from models.banking import PostBankTxnIn
     with pytest.raises(HTTPException) as e:
-        rb.post_transaction("t1", PostBankTxnIn(), current_user=USER)
+        rb.pass_entry("t1", None, current_user=USER)
 
     assert e.value.status_code == 404
     assert reached == [], "the posting service was reached despite the refusal"

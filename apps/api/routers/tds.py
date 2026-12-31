@@ -22,7 +22,6 @@ from domain.tds import TDSComputer
 from domain.tds import deductor as tds_deductor
 from domain.tds.section_rates import fy_rate_gap, rates_are_verified, split_note, tds_rates_for
 from domain.tds.tds_computer import is_company_pan, pan_is_a_companys, has_pan as pan_on_file
-from repositories.tds_repository import tds_repo
 from models.fy import OptionalFYLabel
 from models.iso_date import OptionalIsoDate
 from models.tds_from_books import FromBooksRequest
@@ -405,99 +404,6 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
         },
         "error": None,
     }
-
-
-@router.get("/rate-coverage")
-def tds_rate_coverage(user: dict = Depends(rbac("tds", "read"))):
-    """Which financial years the rate registries hold, and whether each was
-    CONFIRMED against that year's Finance Act.
-
-    Exists because the alternative is reading a docstring in a Python module,
-    and the trap CLAUDE.md names is that a missing year is NOT an error — every
-    registry here falls back to the last held year and returns it confidently.
-    A firm withholding in a year marked unverified should be able to see that
-    without asking an engineer.
-
-    Section 195's registry is verified for FY 2020-21 to FY 2026-27, each read
-    against Part II of its own year's Finance Act's First Schedule
-    (domain/tds/section_195_rates.rates_are_verified; POST-A-722). Confirming a year is a pure data
-    change.
-    """
-    from domain.tds.section_195_rates import coverage as s195_coverage
-    from domain.tds.section_rates import TDS_RATES_BY_FY, LATEST_VERIFIED_TDS_FY
-    resident = [
-        {"fy": fy, "verified": getattr(TDS_RATES_BY_FY[fy], "verified", False)}
-        for fy in sorted(TDS_RATES_BY_FY)
-    ]
-    s195 = s195_coverage()
-    return {
-        "success": True,
-        "data": {
-            "resident_sections": {
-                "years": resident,
-                "latest_verified_fy": LATEST_VERIFIED_TDS_FY,
-            },
-            "section_195": {
-                "years": s195,
-                "any_verified": any(y["verified"] for y in s195),
-                "note": "A year marked verified was read against Part II of "
-                        "the First Schedule to its own Finance Act. A year that "
-                        "is not was NOT read: confirm it before relying on it. "
-                        "A year not listed is priced on the latest verified year.",
-            },
-        },
-        "error": None,
-    }
-
-
-@router.get("/returns/{client_id}")
-def get_tds_returns(client_id: str, user: dict = Depends(rbac("tds", "read"))):
-    """Fetch all TDS returns for a client."""
-    assert_client_access(user, client_id)
-    firm_id = user["firm_id"]
-    data = tds_repo.get_returns(client_id=client_id, firm_id=firm_id)
-    return {"success": True, "data": data, "error": None}
-
-
-@router.get("/deductions/{client_id}")
-def get_tds_deductions(
-    client_id: str,
-    financial_year: OptionalFYLabel = None,
-    quarter: Optional[str] = None,
-    return_type: Optional[str] = Query(
-        None, description="Filter to one quarterly statement — '26Q' (payments "
-                          "to residents) or '27Q' (payments to non-residents), "
-                          "which Rule 31A(1) keeps apart. Omit for both."),
-    user: dict = Depends(rbac("tds", "read")),
-):
-    """Fetch TDS deductions for a client, optionally filtered by FY/quarter.
-
-    The register holds 26Q and 27Q rows together, because they come from the
-    same purchase bills and the same deduction event. They are FILED apart, so
-    a caller assembling either one has to say which — Rule 31A(1)(b)(ii) and (i).
-    """
-    # An omitted parameter reaches a DIRECT call as FastAPI's Query default
-    # object, not None — truthy, and not a valid return_type, so the validation
-    # below would 422 every caller that never asked for a filter. Normalised the
-    # same way routers/gst_workspace.py's return_type filter already is; its
-    # comment records the same trap.
-    if not isinstance(return_type, str):
-        return_type = None
-    assert_client_access(user, client_id)
-    firm_id = user["firm_id"]
-    if return_type is not None and return_type not in ("24Q", "26Q", "27Q", "27EQ"):
-        raise HTTPException(
-            status_code=422,
-            detail="return_type must be one of 24Q, 26Q, 27Q or 27EQ "
-                   "(migration 014's CHECK on tds_deductions.return_type).")
-    data = tds_repo.get_deductions(
-        client_id=client_id,
-        firm_id=firm_id,
-        financial_year=financial_year,
-        quarter=quarter,
-        return_type=return_type,
-    )
-    return {"success": True, "data": data, "error": None}
 
 
 # ── The firm's DTAA readings (migration 310) ─────────────────────────────────

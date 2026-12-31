@@ -130,15 +130,6 @@ def test_update_record_filed_date_uses_ist(monkeypatch):
     assert updated["filed_date"] == "2026-04-01"
 
 
-def test_get_firm_summary_due_this_week_uses_ist(monkeypatch):
-    _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
-    firm = "FIRM-SUMMARY-TEST"
-    compliance_records_repo.create({"firm_id": firm, "client_id": CLIENT, "compliance_type": "GST",
-                                    "obligation_type": "GSTR1", "due_date": "2026-04-01", "status": "Not Started"})
-    summary = crs.compliance_record_service.get_firm_summary(firm_id=firm)
-    assert summary["due_this_week"] == 1
-
-
 # ── 3. GST module ────────────────────────────────────────────────────────────
 
 def test_gst_dashboard_current_period_uses_ist_today(monkeypatch):
@@ -156,20 +147,6 @@ def test_mca_calendar_status_uses_ist_today(monkeypatch):
                                       current_user={"firm_id": "FIRM-MCA-TEST"})
     aoc4 = next(e for e in resp["data"]["calendar"] if e["form_type"] == "AOC-4")
     assert aoc4["status"] == "overdue"   # AGM +30 days = 2025-10-30, long past by 1 Apr 2026
-
-
-def test_mca_complete_filing_date_default_uses_ist(monkeypatch):
-    _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
-    captured = {}
-
-    def _spy(filing_id, body, current_user):
-        captured["filing_date"] = body.filing_date
-        return {"success": True, "data": {}, "error": None}
-
-    monkeypatch.setattr(mca_workspace, "update_filing_status", _spy)
-    body = mca_workspace.UpdateFilingStatusRequest(status="filed", ca_approved=True)
-    mca_workspace.complete_filing("FILING-1", body, current_user={"firm_id": "FIRM-MCA-TEST"})
-    assert captured["filing_date"] == "2026-04-01"
 
 
 # ── 5. Income Tax module ─────────────────────────────────────────────────────

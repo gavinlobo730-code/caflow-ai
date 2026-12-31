@@ -10,7 +10,7 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from models.answers import answers
-from models.money_answers import ReceiptDetail, ReceiptRow
+from models.money_answers import ReceiptRow
 from models.common import api_response
 from models.invoices import ReceiptIn, ReceiptAllocationsUpdateIn
 from models.accounting import ChequeReturnedIn, JournalReversalIn
@@ -188,30 +188,6 @@ def _create_receipt(data: ReceiptIn, current_user: dict):
         raise
     except Exception as e:
         log_door_failure(_logger, e, "create_receipt")
-        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
-
-
-@router.get("/{receipt_id}", responses=answers(ReceiptDetail))
-def get_receipt(
-    receipt_id: str,
-    current_user: dict = Depends(rbac("accounting", "read")),
-):
-    """Get a receipt with its allocations."""
-    try:
-        receipt = _assert_receipt_scope(current_user, receipt_id)
-        if _USE_MOCK:
-            allocs = [a for a in MOCK_RECEIPT_ALLOCATIONS if a.get("receipt_id") == receipt_id]
-            return api_response(True, _stamp_posting_account({**receipt, "allocations": allocs}))
-
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        allocs_resp = db.table("receipt_allocations").select("*").eq("receipt_id", receipt_id).execute()
-        receipt["allocations"] = allocs_resp.data or []
-        return api_response(True, _stamp_posting_account(receipt))
-    except HTTPException:
-        raise
-    except Exception as e:
-        log_door_failure(_logger, e, "get_receipt")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 

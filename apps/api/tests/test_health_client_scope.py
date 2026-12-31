@@ -10,11 +10,7 @@ their own id, firm-scoped only in live mode and not even that in mock mode
 (health_overrides.client_id / health_alerts.client_id are both NOT NULL,
 migration 059); recalculate_all is a firm-wide WRITE now confined to the
 caller's own book (rbac("client","write") admits Manager, assignment-scoped
-under M3, not just Partner); health_dashboard returned NAMED critical/
-at-risk client rows and alerts firm-wide, unfiltered — a bigger leak than a
-count, closed with the same filter_by_client already used by list_scores/
-list_alerts in this same file, plus a pre-existing firm-boundary gap in its
-mock branch (_MOCK_SCORES is one process-wide store with no firm filter).
+under M3, not just Partner).
 """
 import pytest
 from fastapi import HTTPException
@@ -273,73 +269,3 @@ def test_recalculate_all_confines_to_assigned_clients_for_a_scoped_caller(monkey
     assert sorted(recalculated) == ["c-a", "c-b"]
     assert "c-c" not in recalculated
     assert out["data"]["updated"] == 2
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# health_dashboard
-# ══════════════════════════════════════════════════════════════════════════════
-
-def test_dashboard_narrows_critical_and_at_risk_clients(deny, monkeypatch):
-    hl._MOCK_SCORES.update({
-        MINE: {"client_id": MINE, "firm_id": FIRM, "overall_score": 20,
-               "grade": "Critical", "is_critical": True, "is_at_risk": False},
-        THEIRS: {"client_id": THEIRS, "firm_id": FIRM, "overall_score": 25,
-                 "grade": "Critical", "is_critical": True, "is_at_risk": False},
-    })
-    monkeypatch.setattr(hl, "filter_by_client",
-                        lambda user, rows, key="client_id": [r for r in rows if r.get(key) != THEIRS])
-    out = hl.health_dashboard(current_user=USER)
-    ids = {c["client_id"] for c in out["data"]["critical_clients"]}
-    assert ids == {MINE}
-
-
-class _DashboardFakeQuery(_FakeQuery):
-    def order(self, *_a, **_k): return self
-
-
-class _DashboardFakeDb:
-    """Returns controlled rows per table, mirroring health_dashboard's live
-    branch — MINE and THEIRS both critical, so a dropped filter_by_client
-    call would let THEIRS leak through undetected by the mock-mode tests
-    above (which never reach this branch at all)."""
-    def __init__(self):
-        self.tables = {
-            "health_scores": [
-                {"client_id": MINE, "overall_score": 20, "grade": "Critical",
-                 "is_critical": True, "is_at_risk": False},
-                {"client_id": THEIRS, "overall_score": 15, "grade": "Critical",
-                 "is_critical": True, "is_at_risk": False},
-            ],
-            "health_alerts": [
-                {"id": "A-MINE", "client_id": MINE, "severity": "critical"},
-                {"id": "A-THEIRS", "client_id": THEIRS, "severity": "critical"},
-            ],
-        }
-    def table(self, name):
-        return _DashboardFakeQuery(self.tables.get(name, []))
-
-
-def test_dashboard_narrows_the_live_mode_branch_too(monkeypatch):
-    monkeypatch.setattr(hl, "_db", lambda: _DashboardFakeDb())
-    monkeypatch.setattr(hl, "filter_by_client",
-                        lambda user, rows, key="client_id": [r for r in rows if r.get(key) != THEIRS])
-    out = hl.health_dashboard(current_user=USER)
-    ids = {c["client_id"] for c in out["data"]["critical_clients"]}
-    assert ids == {MINE}
-    alert_ids = {a["id"] for a in out["data"]["top_alerts"]}
-    assert alert_ids == {"A-MINE"}
-
-
-def test_dashboard_excludes_scores_from_another_firm_in_mock_mode(deny, monkeypatch):
-    """Pre-existing firm-boundary gap: _MOCK_SCORES had no firm filter at
-    all in this endpoint, unlike every other endpoint in this router."""
-    hl._MOCK_SCORES.update({
-        MINE: {"client_id": MINE, "firm_id": FIRM, "overall_score": 90,
-               "grade": "Healthy", "is_critical": False, "is_at_risk": False},
-        "alien": {"client_id": "alien", "firm_id": "firm-2", "overall_score": 10,
-                  "grade": "Critical", "is_critical": True, "is_at_risk": False},
-    })
-    monkeypatch.setattr(hl, "filter_by_client", lambda user, rows, key="client_id": rows)
-    out = hl.health_dashboard(current_user=USER)
-    assert out["data"]["critical_clients"] == []
-    assert out["data"]["average_score"] == 90

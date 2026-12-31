@@ -192,7 +192,6 @@ def test_an_ended_one_is_listed_apart_and_is_nobodys(given):
     out = _of()
     assert out["client_ids"] == [] == out["read_only_client_ids"]
     assert out["ended"] == [{"client_id": "b", "ends_on": day(-1), "access": "read_only"}, {"client_id": "a", "ends_on": day(-9), "access": "full"}]
-    assert route.list_client_assignments("b", current_user=PARTNER)["data"]["user_ids"] == []
 
 
 def test_giving_an_ended_client_again_brings_it_back_for_good_or_until_another_day_as_it_was(given):
@@ -202,16 +201,6 @@ def test_giving_an_ended_client_again_brings_it_back_for_good_or_until_another_d
     given.rows[0]["ends_on"] = day(-1)
     _give("a", day(10))
     assert _of()["last_days"] == {"a": day(10)}
-
-
-def test_giving_a_live_client_twice_does_not_take_its_end_away(given):
-    _give("a", day(5))
-    _give("a")
-    assert _of()["last_days"] == {"a": day(5)}
-    route.create_bulk(route.BulkAssignmentBody(user_id="u", client_ids=["a", "b"]), current_user=PARTNER)
-    assert _of()["last_days"] == {"a": day(5)} and _of()["client_ids"] == ["a", "b"]
-    _give("a", day(8))
-    assert _of()["last_days"] == {"a": day(8)}
 
 
 def test_the_last_day_is_written_moved_and_cleared_and_each_is_logged(given):
@@ -227,7 +216,7 @@ def test_the_last_day_is_written_moved_and_cleared_and_each_is_logged(given):
 
 
 @pytest.mark.parametrize("ask", [
-    lambda d: _give("a", d), lambda d: route.create_bulk(route.BulkAssignmentBody(user_id="u", client_ids=["a"], ends_on=d), current_user=PARTNER),
+    lambda d: _give("a", d),
     lambda d: route.set_assignment_last_day(route.LastDayBody(user_id="u", client_id="a", ends_on=d), current_user=PARTNER)])
 def test_a_day_that_has_gone_is_refused_by_each_door_and_nothing_is_written(given, ask):
     with pytest.raises(HTTPException) as refused:

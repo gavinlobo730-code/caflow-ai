@@ -677,7 +677,8 @@ client each time a fee invoice is prepared (29-10-2026, §3). One remains:
 - Nothing schedules draft generation: `billing_service.run_due()` is reached only from
   `POST /api/billing/run`. **Decided, 18 October 2026: it stays that way.** A billing run prepares drafts that carry a
   placeholder number a Partner has to replace before issue, so an unattended sweep would only fill the Partner's list with
-  drafts nobody asked for that morning; the Partner presses Run when they are ready to number them. If a firm wants a
+  drafts nobody asked for that morning; the Partner presses "Prepare the N due" on Billing Schedules when
+  they are ready to number them (the button came with POST-A-162; no screen could ask before it). If a firm wants a
   morning preparation, it is a deliberate, switchable job, not the default.
 
 ## 10. Index

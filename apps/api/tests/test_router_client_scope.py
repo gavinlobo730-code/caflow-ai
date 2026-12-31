@@ -140,7 +140,7 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # which is why _routes() takes the longest match rather than the first.
     "/api/tds": ("assert_client_access",),
     # GST is THREE registrations of one feature: /api/gst, /api/gst-workspace
-    # and /api/gst-portal. As with TDS, /api/gst is a string prefix of the
+    # one. As with TDS, /api/gst is a string prefix of the
     # other two — _prefix_for takes the longest match.
     "/api/gst-workspace": (
         "assert_client_access", "_visible_or_none", "can_access_client",
@@ -148,7 +148,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
         # The supplier list adds up the caller's own clients (POST-B-105): None is a Partner's every client, an empty set is none.
         "effective_client_ids",
     ),
-    "/api/gst-portal": ("assert_client_access", "_assert_job_scope"),
     "/api/gst": ("assert_client_access",),
     "/api/mca-workspace": (
         "assert_client_access", "_visible_or_none", "can_access_client",
@@ -180,9 +179,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # template routes are EXEMPT and only /instantiate names a client.
     "/api/engagements": (
         "assert_client_access", "filter_by_client", "_assert_engagement_scope",
-    ),
-    "/api/compliance-records": (
-        "assert_client_access", "filter_by_client", "effective_client_ids",
     ),
     "/api/task-templates": ("assert_client_access",),
     # customers.client_id is required by CustomerIn — never absent on a real
@@ -356,17 +352,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
     "/api/year-end/{engagement_id}/exports": (
         "can_access_client", "_assert_engagement_scope",
     ),
-    # year_end_mappings.py — Chart of Accounts -> Schedule III line mapping.
-    # account_group_mappings has firm_id and no client_id at all: a firm's
-    # mapping of its own chart of accounts to statutory line items is a
-    # firm-wide configuration, applied uniformly across every client, same
-    # reasoning as task_templates/engagement_templates/workflow_templates
-    # (all already EXEMPT below). Genuinely disjoint from the rest of the
-    # year-end cluster: "/mappings" is a distinct top-level segment, not
-    # nested under "/{engagement_id}/...". Empty tuple + EXEMPT entries
-    # below complete the entire year-end cluster this sweep started with
-    # year_end_adjustments.py.
-    "/api/year-end/mappings": (),
     # portal.py — CA-facing document requests, messages and dues for a
     # client's portal. NOT the same surface as portal_self.py/
     # portal_data.py's "/api/portal/self/*" and "/api/portal/me"/
@@ -755,17 +740,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # protection and idempotency inside payment_service — there is no
     # current_user for a client-assignment check to run against.
     "/api/payments": ("can_access_client",),
-    # insights.py — the LEGACY /api/insights alias over the same ai_insights
-    # table ai_insights.py serves under /api/ai-insights (both are mounted;
-    # the frontend's lib/api/index.ts calls this one). list_insights already
-    # used filter_by_client pre-phase. update_insight_status is row-addressed
-    # by insight_id and ai_insights_repo.update_status filters on firm_id
-    # alone — the newer router's identically-named _assert_insight_scope
-    # resolver closed exactly this hole for the ack/dismiss transitions and
-    # this alias kept it open for the generic status transition.
-    "/api/insights": (
-        "assert_client_access", "filter_by_client", "_assert_insight_scope",
-    ),
     # assignments.py — M3 client-assignment administration. Mounts the MFA
     # guard, NOT main.py's _CLIENT_GUARD, so nothing was checking client_id
     # for it. list_client_assignments (assignment:read = Manager+) let a
@@ -828,25 +802,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # `effective_client_ids` is the narrowing, done where the rows are, because
     # filter_by_client narrows a row list and this answer is one row per member.
     "/api/team": ("filter_by_client", "effective_client_ids"),
-    # ai_copilot.py — the FIRM-context copilot on /api/ai-copilot. NOT the
-    # same router as ai_copilot_v2.py, which owns /api/copilot and is already
-    # audited above; two files, two prefixes, one feature name — the same
-    # trap as /api/tasks vs /api/task-recurring.
-    # client_copilot_chat takes client_id in the path (mount-guard-covered;
-    # explicit assert_client_access added so the check is visible where the
-    # Groq call is made). get_firm_context and copilot_chat have NO client_id
-    # anywhere, so the mount guard never fires on them — and both built a
-    # NAMED list of every client in the firm: copilot_chat puts those names
-    # verbatim into the Groq system prompt, so an unassigned Executive could
-    # simply ask the copilot to list them. Narrowed via filter_by_client(...,
-    # key="id") — `clients` rows key their own id as "id", not "client_id" —
-    # and get_firm_summary now takes allowed_client_ids (the F2 convention).
-    # So do the task-dashboard and risk tallies (POST-A-054): they were left
-    # firm-wide COUNTS while they had no scoping parameter, and a scoped caller
-    # is now told counts of their own clients.
-    "/api/ai-copilot": (
-        "assert_client_access", "filter_by_client", "effective_client_ids",
-    ),
     # All three routers below already carry main.py's mount-level guard, so
     # their client_id-bearing routes were covered. What the guard structurally
     # cannot see is a route addressed by a ROW ID that carries no client_id
@@ -906,7 +861,6 @@ AUDITED: dict[str, tuple[str, ...]] = {
     "/api/assistant": ("assert_client_access",),
     "/api/audit": ("assert_client_access",),
     "/api/scheduler": ("assert_client_access",),
-    "/api/automation": ("assert_client_access",),
     "/api/onboarding": ("assert_client_access",),
     # The CLIENT PORTAL — a separate auth audience, which is why
     # require_client_access deliberately skips it (see its docstring). Staff
@@ -955,12 +909,6 @@ FOLLOW: dict[str, str] = {
     "/api/purchase-payments": "services.purchase_payment_service",
     # Every staff route on this prefix delegates to payment_service.
     "/api/payments": "services.payment_service",
-    # copilot_chat builds its whole context through _build_firm_context IN THE
-    # SAME MODULE (the mca_workspace shape above) — that is where the narrowing
-    # belongs, since get_firm_context needs the identical scoping and the two
-    # would otherwise drift. Verified by mutation: stripping the narrowing from
-    # _build_firm_context fails BOTH endpoints' sweep entries.
-    "/api/ai-copilot": "routers.ai_copilot",
 }
 
 # Endpoints whose RESOURCE has no client to scope to, with the reason. An
@@ -1137,14 +1085,6 @@ EXEMPT: dict[str, str] = {
         "the kinds of payment in lieu of salary, what each is and the section it rests on "
         "(domain/payroll/in_lieu.py). Reads no table and takes no client: the same list for "
         "every firm. The doors that record one name their client and are guarded.",
-    # A static header row and nothing else — domain/payroll/employee_import
-    # .template_csv(). It reads no table, takes no client, and returns the same
-    # bytes for every firm. The IMPORT it is a template for
-    # (POST /employees/import) calls assert_client_access.
-    "/api/payroll/employees/import-template.csv":
-        "the CSV header the bulk import reads, built from a module constant. "
-        "No table, no client_id, identical for every caller. POST "
-        "/employees/import is client-guarded.",
     "/api/engagement-letters/templates":
         "engagement_templates has firm_id and no client_id (migration 115) — a "
         "template is firm property, reused across every client. A client guard "
@@ -1170,13 +1110,6 @@ EXEMPT: dict[str, str] = {
         "workflow_templates rows with firm_id and no client (POST-A-200).",
     "/api/workflows/starters/install":
         "installs the six starter DEFINITIONS into workflow_templates, firm property with no client (POST-A-200).",
-    "/api/workflows/schedules":
-        "workflow_schedules has firm_id and nothing else (migration 068) — when "
-        "a firm-level definition runs, not who it runs for.",
-    "/api/workflows/schedules/{schedule_id}":
-        "same table, addressed by id.",
-    "/api/workflows/schedules/{schedule_id}/toggle":
-        "same table, addressed by id.",
     "/api/workflows/analytics":
         "firm-wide operational aggregates — counts, success rates and template "
         "names. No client identifier is returned, and the per-template "
@@ -1194,18 +1127,6 @@ EXEMPT: dict[str, str] = {
     "/api/gst/classify":
         "classifies transaction rows the CALLER supplied into GST buckets. "
         "TransactionClassifyRequest has no client_id — nothing to check.",
-    "/api/gst/gstr1/build":
-        "builds the GSTR-1 JSON payload from classified rows in the request "
-        "body. GSTR1Request has no client_id. The FROM-BOOKS variant, which "
-        "reads a client's ledger, is guarded.",
-    "/api/gst/gstr3b/compute":
-        "computes GSTR-3B from figures in the request body. GSTR3BRequest "
-        "has no client_id; the from-books variant is guarded.",
-    "/api/gst/validate/gstr1":
-        "runs the CGST §37 validators over a payload in the request body. "
-        "No client_id, no stored data read.",
-    "/api/gst/validate/gstr3b":
-        "same, for CGST §39.",
     "/api/task-templates":
         "task_templates has a nullable firm_id and no client_id (migration "
         "063; NULL = shared system template). A template is the firm's "
@@ -1241,6 +1162,12 @@ EXEMPT: dict[str, str] = {
         "`entity_to_entity_relationships` (migration 156) — holding, "
         "subsidiary, associate and JV edges between firm-level entities. "
         "Companies Act §2(87)/§2(6). Same reasoning, no client column.",
+    "/api/relationships/relationships/{link_id}":
+        "the same edge, taken off by its id. An edge either end of which the "
+        "caller may not see answers as one that does not exist "
+        "(`_edges_between_visible`).",
+    "/api/relationships/entity-to-entity/{link_id}":
+        "the same edge, taken off by its id, by the same rule.",
     "/api/tds/compute-amount":
         "a calculator: section + amount in, rate + TDS in paise out. The "
         "request model has no client_id at all — there is nothing to check "
@@ -1256,13 +1183,6 @@ EXEMPT: dict[str, str] = {
         "every firm and every client, served so the form holds no vocabulary "
         "and no period. Same shape as /api/tds/sections above; the request "
         "model has no client_id to check.",
-    # billing.py: every endpoint requires Partner (PERMISSIONS["billing"] is
-    # Partner-only), the sole firm-wide role — these nine paths have no
-    # client_id in the request at all (verified by
-    # test_no_exemption_covers_a_resource_that_does_carry_a_client below).
-    "/api/billing/preview-run":
-        "dry run across the firm's due schedules — no client_id in the "
-        "request. Partner-only router; same reasoning as list_schedules.",
     "/api/billing/run":
         "firm-wide batch: generate drafts for every due schedule. No single "
         "client_id addressed — the firm-wide-capability pattern used "
@@ -1280,9 +1200,6 @@ EXEMPT: dict[str, str] = {
         "firm-wide batch over the practice's OWN fee ledger. No client_id in "
         "the request, and none is possible: it is scoped to "
         "firms.internal_client_id and answers nothing where that is NULL.",
-    "/api/billing/collections/reminder-settings":
-        "firm-level policy (GET and PUT) — cadence/cap/attach-PDF for the "
-        "whole firm. No client_id in the request.",
     "/api/billing/sac-options":
         "the fixed list of service codes a practice's fee may be billed "
         "under (domain/billing/practice_sac.py, POST-A-606). It reads no "
@@ -1364,21 +1281,6 @@ EXEMPT: dict[str, str] = {
     "/api/platform/purge-requests/{request_id}/confirm":
         "carries out a request after its wait via platform_purge_firm: the firm IS the unit being removed, there is no narrower "
         "client to scope this to.",
-    "/api/year-end/mappings":
-        "account_group_mappings has firm_id and no client_id at all "
-        "(grepped the whole file) — a firm's mapping of its own chart of "
-        "accounts to Schedule III line items is firm-wide configuration, "
-        "identical across every client, the same reasoning as "
-        "task-templates/engagement-templates/workflow-templates. Covers "
-        "GET and POST, which share this path.",
-    "/api/year-end/mappings/bulk":
-        "same table, the bulk-upsert variant.",
-    "/api/year-end/mappings/defaults":
-        "same table — the per-account_type default suggestions, read-only. "
-        "It used to auto-initialize the whole firm's mappings from its chart "
-        "of accounts on a GET; that write is gone, because the classification "
-        "is derived on every read now and freezing it detached the year-end "
-        "statements from the CA's own Schedule III decisions.",
     "/api/clients":
         "shared by GET list_clients and POST create_client. create_client "
         "makes a brand-new client — there is no existing client_id to check "
@@ -1495,9 +1397,6 @@ EXEMPT: dict[str, str] = {
         "450) are the member's own assignments, ticks and mail choices.",
     "/api/identity/users/{user_id}/force-logout":
         "same table, addressed by a staff user_id.",
-    "/api/identity/users/{user_id}/login-history":
-        "login_events has a firm_id and NO client_id (migration 085) — a "
-        "staff member's own sign-in history, addressed by their user_id.",
     "/api/identity/force-logout-all":
         "firm-wide batch: revokes every staff member's sessions. No "
         "client_id in the request or touched table.",
@@ -1527,9 +1426,6 @@ EXEMPT: dict[str, str] = {
     "/api/identity/users/{user_id}/removal":
         "what still names one STAFF member before a Partner takes them off the team (POST-A-924): counts only, no client named, and "
         "team:write is a Partner's, who reaches every client; the member is checked against the caller's firm (`_get_member`)",
-    "/api/identity/users/{user_id}/devices":
-        "one STAFF member's live sessions, addressed by their user_id and checked against the caller's firm (`_get_member`): "
-        "`login_sessions` has no client_id (POST-A-486).",
     "/api/identity/devices":
         "who in the firm is signed in on which devices now: a staff roster, `login_sessions` has a firm_id and NO client_id "
         "(POST-A-486).",
@@ -1577,8 +1473,6 @@ EXEMPT: dict[str, str] = {
         "same table, filtered to the rows the CALLER raised "
         "(approval_repo.by_requester): the asker's own requests for access "
         "and nobody else's.",
-    "/api/approvals/types":
-        "the static REQUEST_TYPES tuple. No stored data read at all.",
     "/api/approvals/client-requests":
         "same table. A member of staff asks for a client by the NAME they write (POST-B-043) and is never told whether the firm has it: no client is read, "
         "and who may ask is services/client_access_request_service.prepare.",
@@ -1589,14 +1483,6 @@ EXEMPT: dict[str, str] = {
     "/api/approvals/{request_id}/cancel":
         "same table, the cancel transition (requester or Partner only, "
         "enforced by services/approval_service.cancel).",
-    # income_tax.py — stateless calculators. None of their request models
-    # carry a client_id; nothing is persisted or read from a table. (The
-    # compute route itself left this list in POST-A-073: it now takes the
-    # client being computed so a brought-forward loss named by its record can
-    # be read, and it asserts access to that client.)
-    "/api/income-tax/hra/compute":
-        "plain scalar query params (basic/hra/rent/is_metro) — Section "
-        "10(13A) exemption math, nothing stored or read.",
     "/api/income-tax/financial-years":
         "the financial years this build holds rate tables for "
         "(domain.income_tax.statutory_rates.RATES_BY_FY) — a property of the "
@@ -1660,11 +1546,6 @@ EXEMPT: dict[str, str] = {
     "/api/income-tax/presumptive/44ae":
         "Compute44AERequest has no client_id — §44AE presumptive income over "
         "a caller-supplied list of goods carriages, nothing stored or read.",
-    "/api/income-tax/itr/field-placements":
-        "ITRFieldPlacementsRequest has no client_id — it maps caller-supplied "
-        "figures onto the Department's own committed schema paths and rounds "
-        "them to rupees. The mapping is a property of the SOFTWARE, identical "
-        "for every firm and client; no row is read and no file is produced.",
     # compliance.py (sharing the /api/compliance prefix with compliance_ops.py
     # — see the AUDITED comment) — the one stateless route.
     "/api/compliance/due-dates/calculate":
@@ -1823,14 +1704,6 @@ EXEMPT: dict[str, str] = {
         "job outcomes, not client data.",
     "/api/scheduler/status":
         "whether the in-process scheduler is enabled, plus last-run times.",
-    "/api/automation/rules":
-        "automation_rules is firm-wide configuration (firm_id, trigger, "
-        "action) with no client_id — a rule is firm property, like a workflow "
-        "template. Covers GET (list) on this path.",
-    "/api/automation/rules/{rule_id}/toggle":
-        "same table, addressed by rule id — enables/disables a firm rule.",
-    "/api/automation/trigger":
-        "manually fires the firm's automation pass.",
     "/api/onboarding/firm":
         "creates the FIRM itself — there is no client yet at this point.",
     "/api/onboarding/seed-coa":
@@ -1841,17 +1714,6 @@ EXEMPT: dict[str, str] = {
         "which onboarding steps this firm has completed.",
     "/api/onboarding/first-run/dismiss":
         "the caller's own flag on their own `users` row (a person's choice to hide the dashboard checklist); no client is named.",
-    # ai_copilot.py — the client-level copilot, WITHDRAWN.
-    "/api/ai-copilot/client/{client_id}/chat":
-        "withdrawn — returns 410 unconditionally and reads nothing. It used to "
-        "post one client's name, entity type, GSTIN, PAN, task titles and "
-        "compliance records to Groq, a third-party model provider. There was no "
-        "reduced version worth keeping (unlike the firm-level copilot, which "
-        "now sends counts only), so the endpoint refuses before touching any "
-        "client data. It names no scope guard because it resolves no client — "
-        "asserting scope on a 410 would be theatre. See "
-        "test_copilot_no_client_data.py, which pins the 410 in both the "
-        "in-scope and out-of-scope directions.",
     # currencies.py — the ISO 4217 master.
     "/api/currencies":
         "the global ISO 4217 currency master (currency_service.list_currencies "
@@ -1893,11 +1755,6 @@ EXEMPT: dict[str, str] = {
         "client guard here would have to invent a client to check. Firm "
         "isolation is the real control and is enforced twice: .eq(firm_id) in "
         "the handler and a firm RLS policy on the table.",
-    "/api/tds/rate-coverage":
-        "reports which financial years the RATE REGISTRIES hold and whether "
-        "each was confirmed against the Finance Act. Statutory reference data "
-        "compiled into the application — no firm's or client's rows are read "
-        "at all, so there is nothing to scope.",
     "/api/tds/treaty-rates/{rate_id}":
         "same table, addressed by id — and the DELETE still filters on "
         "firm_id so one firm cannot remove another's reading.",
@@ -1918,25 +1775,24 @@ EXEMPT: dict[str, str] = {
 # nothing and pass.
 MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/purchase-bills": 10, "/api/engagement-letters": 18,
-              "/api/workflows": 20, "/api/knowledge": 7,
+              "/api/workflows": 19, "/api/knowledge": 7,
               "/api/clients/{client_id}/instructions": 4,
               "/api/clients/{client_id}/knowledge": 1,
               "/api/lifecycle": 19, "/api/payroll": 16, "/api/payroll/increments": 2, "/api/payroll/employee-papers": 4,
-              "/api/recurring-invoices": 11,
+              "/api/recurring-invoices": 10,
               "/api/recurring-journals": 9,
-              "/api/memory": 13,
-              "/api/tasks": 15, "/api/task-recurring": 9,
+              "/api/memory": 7,
+              "/api/tasks": 15, "/api/task-recurring": 5,
               "/api/tds-workspace": 12,
               "/api/returns-desk": 6,
               "/api/tds": 8,
-              "/api/gst-workspace": 13, "/api/gst-portal": 5,
+              "/api/gst-workspace": 13,
               "/api/gst": 7, "/api/mca-workspace": 13,
               "/api/relationships": 19,
               "/api/reconciliation": 4,
-              "/api/engagements": 7,
-              "/api/compliance-records": 5, "/api/task-templates": 6, "/api/customers": 10,
+              "/api/engagements": 6, "/api/task-templates": 6, "/api/customers": 9,
               "/api/vendors": 10, "/api/billing": 18, "/api/invoices": 2,
-              "/api/copilot": 13, "/api/health": 13,
+              "/api/copilot": 10, "/api/health": 10,
               "/api/year-end/{engagement_id}/adjustments": 7,
               "/api/itr": 17, "/api/platform": 12,
               "/api/year-end/engagements": 9,
@@ -1945,10 +1801,9 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/year-end/{engagement_id}/schedules": 1,
               "/api/year-end/{engagement_id}/notes": 5,
               "/api/year-end/{engagement_id}/exports": 5,
-              "/api/year-end/mappings": 4,
               "/api/portal/document-requests": 3, "/api/portal/messages": 3,
               "/api/portal/dues": 1, "/api/portal/clients": 2,
-              "/api/portal/contacts": 2,
+              "/api/portal/contacts": 1,
               "/api/clients": 7,
               "/api/credit-notes": 6, "/api/debit-notes": 8,
               "/api/purchase-credit-notes": 8, "/api/sales-debit-notes": 6,
@@ -1957,20 +1812,19 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/identity": 18, "/api/tally-migration": 7, "/api/reports": 2,
               "/api/accounting": 21, "/api/approvals": 8, "/api/xbrl": 7,
               "/api/income-tax": 11, "/api/compliance": 12,
-              "/api/ai-insights": 5, "/api/eway-bill": 6, "/api/inventory": 6,
+              "/api/ai-insights": 4, "/api/eway-bill": 6, "/api/inventory": 6,
               "/api/public/engagement-letters": 3,
               "/api/receipts": 5, "/api/purchase-payments": 5, "/api/foreign-advances": 3,
-              "/api/document-intelligence-v2": 5, "/api/payments": 6,
-              "/api/insights": 2, "/api/assignments": 5, "/api/risks": 1,
-              "/api/notifications": 9, "/api/workload": 4,
-              "/api/team": 1, "/api/ai-copilot": 3,
+              "/api/document-intelligence-v2": 5, "/api/payments": 5, "/api/assignments": 5, "/api/risks": 1,
+              "/api/notifications": 8, "/api/workload": 4,
+              "/api/team": 1,
               "/api/einvoice": 4, "/api/form-26as": 5, "/api/fixed-assets": 5,
-              "/api/analytics": 4, "/api/intelligence": 6, "/api/hsn": 1,
+              "/api/analytics": 4, "/api/intelligence": 5, "/api/hsn": 1,
               "/api/fx-reports": 5, "/api/currencies": 4,
               "/api/customer-statements": 4,
               "/api/timeline": 1, "/api/search": 1,
               "/api/firm-hsn-rate-history": 4, "/api/assistant": 1,
-              "/api/audit": 2, "/api/scheduler": 2, "/api/automation": 3,
+              "/api/audit": 2, "/api/scheduler": 2,
               "/api/onboarding": 3, "/api/practice": 3,
               "/api/document-intelligence-v1": 1,
               "/api/portal/self": 8, "/api/portal/me": 1,
@@ -2183,11 +2037,10 @@ def test_every_audited_router_actually_imports_the_authz_engine():
                    "routers.memory_intelligence", "routers.tasks",
                    "routers.task_extras", "routers.task_recurring",
                    "routers.tds_workspace", "routers.tds",
-                   "routers.gst_workspace", "routers.gst_portal",
+                   "routers.gst_workspace",
                    "routers.gst", "routers.mca_workspace",
                    "routers.relationships", "routers.reconciliation",
-                   "routers.engagements",
-                   "routers.compliance_records", "routers.task_templates",
+                   "routers.engagements", "routers.task_templates",
                    "routers.customers", "routers.vendors", "routers.billing",
                    "routers.invoices", "routers.ai_copilot_v2", "routers.health",
                    "routers.year_end_adjustments", "routers.itr_workspace",
@@ -2200,10 +2053,9 @@ def test_every_audited_router_actually_imports_the_authz_engine():
                    "routers.compliance", "routers.compliance_ops",
                    "routers.ai_insights", "routers.eway_bill",
                    "routers.inventory", "routers.receipts",
-                   "routers.purchase_payments", "routers.document_intelligence_v2",
-                   "routers.insights", "routers.assignments", "routers.risks",
+                   "routers.purchase_payments", "routers.document_intelligence_v2", "routers.assignments", "routers.risks",
                    "routers.notifications",
-                   "routers.workload", "routers.team", "routers.ai_copilot"):
+                   "routers.workload", "routers.team",):
         src = inspect.getsource(importlib.import_module(module))
         assert re.search(r"^from core\.authz import", src, re.M), \
             f"{module} does not import core.authz"

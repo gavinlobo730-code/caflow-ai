@@ -40,6 +40,7 @@ import { RowMenu } from "@/components/ui/row-menu";
 import { Modal } from "@/components/ui/modal";
 import { objectWithLists } from "@/lib/api/shape";
 import { readOnlinePayment } from "@/lib/payments/onlinePayment";
+import { RemindersSent } from "@/components/invoices/RemindersSent";
 import { Button } from "@/components/ui/button";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { Input } from "@/components/ui/field";
@@ -1553,7 +1554,6 @@ function RemindInvoiceModal({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const outstanding = outstandingOf(invoice);
-
   async function handleConfirm() {
     setSending(true);
     setError(null);
@@ -1588,6 +1588,7 @@ function RemindInvoiceModal({
               <span className="text-ps-label">Reminders sent</span>
               <span className="text-ps-body">{invoice.reminder_count ?? 0}</span>
             </div>
+            <RemindersSent invoiceId={invoice.id} />
           </div>
           {customerEmail ? (
             <p className="text-ps-label">

@@ -971,65 +971,6 @@ def delete_vendor(
         raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
-@router.get("/{vendor_id}/outstanding")
-def get_vendor_outstanding(
-    vendor_id: str,
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    """
-    Outstanding payable = sum of net_payable_paise on unpaid purchase bills
-    MINUS total purchase_payments made against this vendor.
-    All arithmetic in integer paise.
-    """
-    try:
-        if _USE_MOCK:
-            return api_response(True, {
-                "vendor_id": vendor_id,
-                "outstanding_paise": 0,
-            })
-
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        firm_id = current_user.get("firm_id")
-
-        # _load_vendor_or_404 fetches the whole row rather than just "id" — the
-        # M2 guard's own input, client_id, must never depend on which columns a
-        # caller's SELECT happened to need.
-        _load_vendor_or_404(current_user, vendor_id)
-
-        # M5: outstanding = Σ (net_payable − paid) over live bills, excluding drafts
-        # (never received — no payable exists yet) and cancelled bills, matching
-        # vendor_statement_service.py's _DEAD_BILL exclusion set. Computing per-bill
-        # from the bill's own paid_paise avoids the double-subtraction the old code
-        # hit (a fully-paid bill was excluded from the sum yet its payment was still
-        # subtracted). Payments now reconcile to the bill sub-ledger (H11).
-        bills_resp = (
-            db.table("purchase_bills")
-            .select("id,net_payable_paise,paid_paise,debited_paise,credit_note_paise,status")
-            .eq("firm_id", firm_id)
-            .eq("vendor_id", vendor_id)
-            .not_.in_("status", ["cancelled", "draft"])
-            .execute()
-        )
-        # Net payable per bill = (net_payable + credit notes) − paid − debited
-        # (CGST Act §34: debit notes relieve it, credit notes add to it).
-        outstanding_paise = sum(
-            int(b.get("net_payable_paise", 0) or 0) + int(b.get("credit_note_paise", 0) or 0)
-            - int(b.get("paid_paise", 0) or 0) - int(b.get("debited_paise", 0) or 0)
-            for b in (bills_resp.data or [])
-        )
-
-        return api_response(True, {
-            "vendor_id": vendor_id,
-            "outstanding_paise": outstanding_paise,
-        })
-    except HTTPException:
-        raise
-    except Exception as e:
-        _logger.error("get_vendor_outstanding: %s", e)
-        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
-
-
 @router.get("/{vendor_id}/statement")
 def vendor_statement(
     vendor_id: str,

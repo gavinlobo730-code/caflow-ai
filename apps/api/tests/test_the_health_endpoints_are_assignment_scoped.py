@@ -124,27 +124,6 @@ def test_get_dimension_detail_404s_for_unassigned_client(monkeypatch):
     assert ei.value.status_code == 404
 
 
-def test_get_score_404s_for_unassigned_client(monkeypatch):
-    db = FakeDB()
-    _wire(monkeypatch, db)
-    _scope_exec_to(monkeypatch, {"CL-A"})
-    db.seed("health_scores", {"client_id": "CL-B", "firm_id": FIRM_A, "overall_score": 80})
-
-    with pytest.raises(HTTPException) as ei:
-        health.get_score("CL-B", EXEC_A)
-    assert ei.value.status_code == 404
-
-
-def test_get_score_history_404s_for_unassigned_client(monkeypatch):
-    db = FakeDB()
-    _wire(monkeypatch, db)
-    _scope_exec_to(monkeypatch, {"CL-A"})
-
-    with pytest.raises(HTTPException) as ei:
-        health.get_score_history("CL-B", limit=20, current_user=EXEC_A)
-    assert ei.value.status_code == 404
-
-
 def test_list_overrides_404s_for_unassigned_client(monkeypatch):
     db = FakeDB()
     _wire(monkeypatch, db)

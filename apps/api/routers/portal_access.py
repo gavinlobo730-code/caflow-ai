@@ -60,14 +60,6 @@ def invite_portal_contact(client_id: str, body: InviteContactBody,
     return api_response(True, {"contact": contact})
 
 
-@router.post("/contacts/{contact_id}/resend")
-def resend_portal_invite(contact_id: str,
-                         current_user: dict = Depends(rbac("portal", "write"))):
-    """Re-send a pending invitation."""
-    _assert_contact_scope(current_user, contact_id)
-    return api_response(True, {"contact": portal.resend_invite(current_user["firm_id"], contact_id, actor=current_user)})
-
-
 @router.post("/contacts/{contact_id}/deactivate")
 def deactivate_portal_contact(contact_id: str,
                               current_user: dict = Depends(rbac("portal", "write"))):

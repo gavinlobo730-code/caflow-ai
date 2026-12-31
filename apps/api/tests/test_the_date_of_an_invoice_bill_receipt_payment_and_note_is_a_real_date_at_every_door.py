@@ -191,13 +191,6 @@ def bills_client():
     return TestClient(app, raise_server_exceptions=False)
 
 
-@pytest.mark.parametrize("bad", ["soon", "2026-02-30", "2026-07-01T10:00:00", 20260701])
-def test_a_reading_with_a_date_that_is_not_a_day_is_a_422_and_not_a_bill_dated_that(bills_client, bad):
-    r = bills_client.post("/api/purchase-bills/from-document", json={"client_id": "c1", "extracted_data": {"invoice_no": "A/1", "invoice_date": bad}})
-    assert r.status_code == 422, r.text
-    assert "invoice_date must be a date written YYYY-MM-DD." in r.text
-
-
 def test_a_reading_with_a_real_date_gets_past_the_date_and_stops_at_the_next_thing_it_lacks(bills_client):
     r = bills_client.post("/api/purchase-bills/from-document", json={"client_id": "c1", "extracted_data": {"invoice_no": "A/1", "invoice_date": " 2026-07-01 "}})
     assert "invoice_date must be a date" not in r.text          # whatever it stops at (a vendor, the lines), it is not the date

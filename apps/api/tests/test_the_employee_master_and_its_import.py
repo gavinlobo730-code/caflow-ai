@@ -322,14 +322,6 @@ def test_an_empty_file_is_a_problem_not_a_success():
     assert not result.ok and "no rows" in result.problems[0]
 
 
-def test_the_template_is_a_header_and_nothing_else():
-    """A template with example rows gets uploaded WITH the examples still in,
-    and "Ravi Kumar, 50000" becomes an employee."""
-    csv = importer.template_csv()
-    assert csv.count("\n") == 1
-    assert csv.startswith("employee_code,name,pan,date_of_birth")
-
-
 # ─── the endpoint, on the real path ─────────────────────────────────────────
 
 import routers.payroll as payroll_mod  # noqa: E402

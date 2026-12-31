@@ -67,18 +67,6 @@ def test_listing_your_own_client_is_unaffected(deny):
     assert deny == [MINE]
 
 
-def test_the_outstanding_total_is_scoped_too(deny):
-    """A single number still discloses the size of another client's book."""
-    with pytest.raises(HTTPException):
-        si.get_outstanding(client_id=THEIRS, current_user=USER)
-
-
-def test_hsn_suggestions_are_scoped_too(deny):
-    """It reads the client's own invoice history, so it leaks what they sell."""
-    with pytest.raises(HTTPException):
-        si.hsn_suggestions(client_id=THEIRS, query="cons", limit=5, current_user=USER)
-
-
 def test_listing_another_managers_client_bills_is_refused(deny):
     with pytest.raises(HTTPException) as e:
         pb.list_purchase_bills(client_id=THEIRS, current_user=USER)

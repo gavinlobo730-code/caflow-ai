@@ -120,7 +120,7 @@ def test_an_expense_mapping_on_an_asset_is_ignored_by_the_balance_sheet():
 # ── The P&L side, and the defect that was live ───────────────────────────────
 
 def test_cost_of_materials_reaches_the_profit_and_loss_not_the_balance_sheet():
-    """`_CAPTION_TO_SCHEDULE_LINE` carried the key "Cost of Materials" while
+    """`CAPTION_TO_SCHEDULE_LINE` carried the key "Cost of Materials" while
     pl_bucket returns "Cost of materials consumed", and the fallback was
     other_current_assets — so on a trading client the largest expense on the P&L
     was a current asset in the year-end statements."""
@@ -137,6 +137,6 @@ def test_cost_of_materials_reaches_the_profit_and_loss_not_the_balance_sheet():
     assert pl_buckets["Cost of materials consumed"] == 12_00_000
     assert "Cost of materials consumed" not in bs_buckets
 
-    from routers.year_end_mappings import _schedule_line_for_account
-    assert _schedule_line_for_account("Expense", "Raw Material") == \
+    from domain.reporting.year_end_lines import schedule_line_for_account
+    assert schedule_line_for_account("Expense", "Raw Material") == \
         "cost_of_materials_consumed"

@@ -261,28 +261,3 @@ def get_claimable_credit(
     assert_client_access(current_user, client_id)
     return api_response(True, act_2025_places.say(claimable_credit(
         current_user["firm_id"], client_id, financial_year), financial_year))
-
-
-@router.post("/uploads/{upload_id}/uploaded")
-@audited("form_26as_upload", "mark_uploaded")
-def mark_26as_uploaded(
-    upload_id: str,
-    current_user: dict = Depends(rbac("income_tax", "compute")),
-):
-    """Mark that CA has uploaded 26AS from TRACES portal."""
-    # One resolver for both modes — the old mock branch read _MOCK_UPLOADS
-    # directly and enforced neither firm nor assignment.
-    upload = _assert_upload_scope(upload_id, current_user)
-    # Was `action=..., metadata=...` — parameters log() does not have — so this
-    # endpoint raised TypeError on EVERY call and has never once answered 200.
-    timeline_service.log(
-        client_id=upload.get("client_id", ""),
-        firm_id=current_user["firm_id"],
-        category="tax",
-        title="Form 26AS uploaded",
-        description=f"Form 26AS uploaded for FY {upload.get('financial_year')}",
-        severity="info",
-        entity_type="form_26as_upload",
-        entity_id=upload_id,
-    )
-    return api_response(True, upload)

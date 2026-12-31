@@ -20,7 +20,6 @@ from models.common import api_response
 from core.client_ip import client_ip
 from core.permissions import rbac
 from core.auth import mfa_guard
-from domain.payments import availability as payable
 from services import payment_service
 from services.payments import availability as online_payment
 from core import db_provider
@@ -73,17 +72,6 @@ def create_payment_link(body: CreateLinkBody, current_user: dict = Depends(rbac(
 def list_payment_links(invoice_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     db = _require_db()
     return api_response(True, payment_service.list_links(db, current_user.get("firm_id"), invoice_id, current_user))
-
-
-@router.get("/links/{link_id}", dependencies=[Depends(mfa_guard)])
-def get_payment_link(link_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
-    db = _require_db()
-    link = payment_service.get_link(db, current_user.get("firm_id"), link_id, current_user)
-    if not link:
-        raise HTTPException(status_code=404, detail="Payment link not found.")
-    # `get_link` is the sender's own resolver and returns the stored row; what a SCREEN is shown has an address
-    # that goes nowhere taken off it.
-    return api_response(True, payable.mask_link(link))
 
 
 @router.post("/links/{link_id}/send", dependencies=[Depends(mfa_guard)])

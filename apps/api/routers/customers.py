@@ -8,7 +8,6 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from domain.accounting.opening_documents import RECEIVABLE, not_itemised_paise
 from domain.gst.gstin import problem_with as gstin_problem
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ValidationError as PydanticValidationError
@@ -21,7 +20,6 @@ from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rol
 from core.permissions import rbac
 from services import party_dependencies, party_erasure
 from services.audit_service import log_event
-from services.carried_over_voucher_service import moved_by_party
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label
 from core.observability import capture_posting_failure
@@ -604,60 +602,6 @@ def recent_customers(
         raise HTTPException(status_code=500, detail="The recently used customers could not be read.") from e
 
 
-@router.get("/outstanding")
-def get_outstanding_summary(
-    client_id: str = Query(...),
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    """Aggregate outstanding balances across all customers for a client."""
-    assert_client_access(current_user, client_id)
-    try:
-        if _USE_MOCK:
-            return api_response(True, {"client_id": client_id, "total_outstanding_paise": 0, "customers": []})
-
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        firm_id = current_user.get("firm_id")
-        customers = db.table("customers").select("id,name,opening_balance_paise").eq("client_id", client_id).eq("firm_id", firm_id).eq("is_active", True).execute()
-
-        result = []
-        moved = moved_by_party(db, firm_id, client_id, RECEIVABLE)       # by the old books' own vouchers, since the opening day (POST-A-946)
-        for cust in (customers.data or []):
-            inv_resp = (
-                db.table("client_sales_invoices")
-                .select("id,total_paise,paid_paise,credited_paise,debit_note_paise,status,is_opening")
-                .eq("customer_id", cust["id"])
-                .eq("firm_id", firm_id)
-                .is_("deleted_at", "null")
-                .not_.in_("status", ["cancelled", "draft"])
-                .execute()
-            )
-            # Net receivable = (total + debit notes) − cash paid − credit notes
-            # applied (CGST Act §34, integer paise). A draft invoice was never issued
-            # (no journal posted) so it isn't a receivable yet — excluded here to match
-            # customer_statement_service.py's _DEAD_INVOICE set.
-            inv_outstanding = sum(
-                (i.get("total_paise", 0) + (i.get("debit_note_paise", 0) or 0)
-                 - i.get("paid_paise", 0) - (i.get("credited_paise", 0) or 0))
-                for i in (inv_resp.data or []) if i.get("status") != "paid"
-            )
-            # Integer arithmetic only. A carried-over invoice is already above, so only what none of them makes up is added (POST-A-943).
-            opening = not_itemised_paise(int(cust.get("opening_balance_paise") or 0) + moved.get(str(cust["id"]), 0), inv_resp.data or [])
-            result.append({
-                "customer_id": cust["id"],
-                "customer_name": cust["name"],
-                "outstanding_paise": inv_outstanding + opening,
-            })
-
-        total = sum(r["outstanding_paise"] for r in result)
-        return api_response(True, {"client_id": client_id, "total_outstanding_paise": total, "customers": result})
-    except HTTPException:
-        raise
-    except Exception as e:
-        _logger.error("get_outstanding_summary: %s", e)
-        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
-
-
 @router.get("/ar-aging")
 def ar_aging(
     client_id: str = Query(..., description="CA client ID — required"),
@@ -906,68 +850,4 @@ def delete_customer(
         raise
     except Exception as e:
         _logger.error("delete_customer: %s", e)
-        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
-
-
-@router.get("/{customer_id}/outstanding")
-def get_customer_outstanding(
-    customer_id: str,
-    current_user: dict = Depends(rbac("client", "read")),
-):
-    """
-    Outstanding balance = sum of (total_paise - paid_paise) on open invoices
-    PLUS opening_balance_paise.
-    All arithmetic in integer paise.
-    """
-    try:
-        if _USE_MOCK:
-            return api_response(True, {
-                "customer_id": customer_id,
-                "outstanding_paise": 0,
-                "invoices": [],
-            })
-
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-
-        # _load_customer_or_404 fetches the whole row (not just
-        # opening_balance_paise, the field this endpoint actually wants) —
-        # the M2 guard's own input, client_id, must never depend on which
-        # columns a caller's SELECT happened to need.
-        firm_id = current_user.get("firm_id")
-        cust = _load_customer_or_404(current_user, customer_id)
-
-        inv_resp = (
-            db.table("client_sales_invoices")
-            .select("id,invoice_no,invoice_date,total_paise,paid_paise,credited_paise,debit_note_paise,status,is_opening")
-            .eq("customer_id", customer_id)
-            .eq("firm_id", firm_id)
-            .is_("deleted_at", "null")
-            .not_.in_("status", ["cancelled", "draft"])
-            .execute()
-        )
-        invoices = [i for i in (inv_resp.data or []) if i.get("status") != "paid"]
-        # A carried-over invoice is on the list already, so only what none of them makes up is added (POST-A-943).
-        moved = moved_by_party(db, firm_id, str(cust["client_id"]), RECEIVABLE).get(str(customer_id), 0)      # as in the summary above
-        opening_balance = not_itemised_paise(int(cust.get("opening_balance_paise") or 0) + moved, inv_resp.data or [])
-        # Net receivable = (total + debit notes) − cash paid − credit notes
-        # applied (CGST Act §34, integer paise). A draft invoice was never issued
-        # (no journal posted) so it isn't a receivable yet — excluded here to match
-        # customer_statement_service.py's _DEAD_INVOICE set.
-        inv_outstanding = sum(
-            (i.get("total_paise", 0) + (i.get("debit_note_paise", 0) or 0)
-             - i.get("paid_paise", 0) - (i.get("credited_paise", 0) or 0))
-            for i in invoices
-        )
-        total_outstanding = inv_outstanding + opening_balance  # integer paise
-
-        return api_response(True, {
-            "customer_id": customer_id,
-            "outstanding_paise": total_outstanding,
-            "invoices": invoices,
-        })
-    except HTTPException:
-        raise
-    except Exception as e:
-        _logger.error("get_customer_outstanding: %s", e)
         raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e

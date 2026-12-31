@@ -186,33 +186,6 @@ def test_naming_a_client_checks_it_rather_than_narrowing(repo, deny, monkeypatch
 # Child tables — client data with no client column
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_the_audit_trail_is_narrowed_through_the_parent_instance(repo, narrow):
-    """workflow_executions has no client_id. Every row here is only reachable
-    because its instance was resolved first."""
-    out = wb.list_executions(instance_id=None, limit=100, current_user=USER)
-    assert [x["id"] for x in out["data"]["executions"]] == ["X1", "X3"]
-
-
-def test_a_child_row_whose_parent_has_vanished_is_dropped_not_kept(repo, narrow):
-    """It cannot be shown to belong to a client the caller may see, and keeping
-    it would be the permissive reading of an unanswerable question."""
-    out = wb.list_executions(instance_id=None, limit=100, current_user=USER)
-    assert "X4" not in [x["id"] for x in out["data"]["executions"]]
-
-
-def test_asking_for_one_instances_trail_is_refused_not_silently_empty(repo, deny):
-    """An empty list reads as "nothing happened", which is a different and more
-    misleading answer than "not yours"."""
-    with pytest.raises(HTTPException) as e:
-        wb.list_executions(instance_id="I-THEIRS", limit=100, current_user=USER)
-    assert e.value.status_code == 404
-
-
-def test_the_failure_list_is_narrowed_through_the_parent(repo, narrow):
-    out = wb.list_failures(resolved=False, limit=50, current_user=USER)
-    assert [f["id"] for f in out["data"]["failures"]] == ["F-MINE"]
-
-
 def test_the_approval_queue_is_narrowed_through_the_parent(repo, narrow):
     out = wb.list_approvals(status="pending", limit=50, current_user=USER)
     assert [a["id"] for a in out["data"]["approvals"]] == ["A-MINE"]
@@ -232,17 +205,6 @@ def test_resolving_another_clients_failure_is_refused_before_the_write(repo, den
         wb.resolve_failure("F-THEIRS", current_user=USER)
     assert e.value.status_code == 404
     assert repo.wrote == []
-
-
-def test_the_parent_lookup_is_one_query_for_the_whole_page(repo, narrow, monkeypatch):
-    """Resolving the parent one row at a time would be a query per row on a page
-    of 200."""
-    calls = []
-    real = repo.client_ids_for_instances
-    monkeypatch.setattr(repo, "client_ids_for_instances",
-                        lambda f, ids: calls.append(list(ids)) or real(f, ids))
-    wb.list_executions(instance_id=None, limit=100, current_user=USER)
-    assert len(calls) == 1
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -288,18 +250,13 @@ def test_firing_a_template_with_no_client_is_a_firm_level_run(repo, deny, monkey
 # Definitions are firm property — guarding them would be theatre
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_templates_and_schedules_do_not_consult_client_scope(repo, monkeypatch):
-    """workflow_templates and workflow_schedules have firm_id and nothing else
-    (migration 068). Over-guarding is a real failure mode: a client check here
+def test_templates_do_not_consult_client_scope(repo, monkeypatch):
+    """workflow_templates has firm_id and nothing else (migration 068). Over-guarding is a real failure mode: a client check here
     would either block a legitimate user or check something meaningless."""
     monkeypatch.setattr(wb, "assert_client_access",
                         lambda *_a: pytest.fail("a definition has no client to scope to"))
     monkeypatch.setattr(repo, "list_templates",
                         lambda *a, **k: [{"id": "T1", "firm_id": FIRM}], raising=False)
-    monkeypatch.setattr(repo, "list_schedules",
-                        lambda *a, **k: [{"id": "S1", "firm_id": FIRM,
-                                          "template_id": "T1"}], raising=False)
     assert wb.list_templates(category=None, trigger_type=None, is_active=None,
                              search=None, limit=50, offset=0,
                              current_user=USER)["success"] is True
-    assert wb.list_schedules(is_active=None, current_user=USER)["success"] is True

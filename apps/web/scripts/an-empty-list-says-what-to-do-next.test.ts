@@ -104,7 +104,6 @@ const ntd = (count: number, reason: string): Frozen => ({ count, kind: "nothing-
 
 const FROZEN_BARE: Record<string, Frozen> = {
   "app/accounting/receivables/page.tsx": ntd(1, "an ageing list with nothing owed is the good state of a report"),
-  "app/clients/[id]/ai-insights/page.tsx": ntd(1, "rule-based insights derived from the books; nothing to add"),
   "components/gst/FilingHistoryTab.tsx": ntd(1, "the history of returns filed (made by Mark Filed on a return, not here); in its own file since POST-A-133"),
   "components/fixed-assets/DisposalTab.tsx": ntd(1, "a disposal picker with no active asset; the register behind it is where assets are added"),
   "app/clients/[id]/sales/page.tsx": ntd(3, "three sub-lists inside a document drawer: histories of what happened to one document, and a pointer at a control in the same drawer"),
@@ -117,7 +116,7 @@ const FROZEN_BARE: Record<string, Frozen> = {
   "app/memory/page.tsx": ntd(1, "client profiles are derived by the product"),
   "app/notifications/whatsapp/page.tsx": ntd(2, "a client picker's no-result and a log of messages sent"),
   "app/portal/employee/page.tsx": ntd(2, "the employee portal is read-only by owner decision (14-09-2026); there is nothing an employee can add"),
-  "app/relationships/[entity_id]/EntityDetailClient.tsx": ntd(2, "derived graph views of one entity"),
+  "app/relationships/[entity_id]/EntityDetailClient.tsx": ntd(1, "derived graph views of one entity"),
   "app/relationships/explorer/page.tsx": ntd(1, "a search result and derived relationships"),
   "app/relationships/intelligence/page.tsx": ntd(3, "summaries the product derives from the registry; nothing to add"),
   "app/relationships/ownership-map/page.tsx": ntd(1, "a graph the product derives from the registry; nothing to add"),

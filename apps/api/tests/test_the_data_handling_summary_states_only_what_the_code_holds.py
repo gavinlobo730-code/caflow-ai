@@ -665,28 +665,6 @@ def _copilot_chat(context_type: str, context_id):
     return drive
 
 
-def _client_intelligence(monkeypatch) -> None:
-    asyncio.run(_copilot(monkeypatch).get_client_intelligence("f1", "c1"))
-
-
-def _compliance_intelligence(monkeypatch) -> None:
-    asyncio.run(_copilot(monkeypatch).get_compliance_intelligence("f1", allowed_client_ids=None))
-
-
-def _relationship_intelligence(monkeypatch) -> None:
-    asyncio.run(_copilot(monkeypatch).get_relationship_intelligence("f1", allowed_client_ids=None))
-
-
-def _firm_copilot_route(monkeypatch) -> None:
-    import routers.ai_copilot as cp
-    from repositories.client_repository import client_repo
-
-    monkeypatch.setattr(cp, "check_rate_limit", lambda *a, **k: None)
-    monkeypatch.setattr(client_repo, "find_all", lambda *a, **k: list(_CLIENTS))
-    user = {"id": "u1", "firm_id": "f1", "auth_user_id": "u1", "role": "Partner"}
-    asyncio.run(cp.copilot_chat(request=None, body=cp.CopilotRequest(message="What is due?"), current_user=user))
-
-
 #: feature -> (the module it lives in, what runs it, a figure it MUST be seen to send). The last is what keeps
 #: the no-name test from passing on an empty prompt: a builder that sent nothing would contain no name.
 FIGURE_FEATURES = {
@@ -696,11 +674,6 @@ FIGURE_FEATURES = {
     "executive_dashboard": ("domain/ai_copilot_service.py", _executive_dashboard, "Clients in view: 2"),
     "copilot_global": ("domain/ai_copilot_service.py", _copilot_chat("global", None), "TOTAL CLIENTS: 2"),
     "copilot_client": ("domain/ai_copilot_service.py", _copilot_chat("client", "c1"), "HEALTH SCORE: 30"),
-    "client_intelligence": ("domain/ai_copilot_service.py", _client_intelligence, "Health Score: 30/100"),
-    "compliance_intelligence": ("domain/ai_copilot_service.py", _compliance_intelligence, "Overdue filings: 2"),
-    "relationship_intelligence": ("domain/ai_copilot_service.py", _relationship_intelligence,
-                                  "PANs appearing across multiple entities: 1"),
-    "firm_copilot_route": ("routers/ai_copilot.py", _firm_copilot_route, "Clients: 2"),
 }
 
 
@@ -790,40 +763,6 @@ def test_no_client_name_is_attached_to_a_figure_the_product_sends(name, sent, mo
     assert must_see in everything, f"{name}: the prompt no longer carries {must_see!r}, so this is not the builder it was"
     leaked = [p for p in PLANTED if p in everything]
     assert not leaked, f"{name}: a client's name, identifier or free text reached the prompt: {leaked}"
-
-
-def test_the_workflow_report_sends_the_names_the_firm_gave_its_workflows_and_no_client_name(sent, monkeypatch):
-    """The one builder left out of the list above, and why. The copilot's workflow report names the firm's failing
-    and slow workflow TEMPLATES and counts their failure reasons: words the firm typed when it built them (delimited as data since POST-A-047). They are
-    not a client's name field and the product adds none, which is the sentence the page makes; but a firm that
-    named a template after a client sends that name, and the page's figures paragraph does not claim otherwise because
-    it does not list this report. If this stops being true, reword the header of this file."""
-    class _Failing(_Workflows):
-        def get_analytics(self, firm_id):
-            return [{"template_name": "Onboarding checklist", "failed": 2, "avg_duration_ms": 4_000_000}]
-
-        def list_failures(self, firm_id, **_kw):
-            return [{"instance_id": "i1", "error_type": "step timed out"}]
-
-    import domain.ai_copilot_service as mod
-
-    svc = _copilot(monkeypatch)
-    monkeypatch.setattr(mod, "_get_workflow_repo", lambda: _Failing())
-    asyncio.run(svc.get_workflow_intelligence("f1", allowed_client_ids=None))
-    everything = _text(sent[0])
-    # The names are still sent (the page says the product attaches no CLIENT name, and a firm's own words are not that),
-    # but since POST-A-047 they sit between the untrusted markers and the instruction carries only counts.
-    from domain.ai import untrusted
-
-    user = [m for m in sent[0] if m.get("role") == "user"][-1]["content"]      # the system message names the markers too
-    head, rest = user.split(untrusted.BEGIN, 1)
-    block = rest.split(untrusted.END, 1)[0]
-    assert "Failing workflows: 1 (the first 1 are named below)" in head
-    assert "Slow workflows (>1h avg): 1 (the first 1 are named below)" in head
-    assert "Onboarding checklist" not in head and "step timed out" not in head
-    assert "Failing workflow: Onboarding checklist" in block and "Slow workflow: Onboarding checklist" in block
-    assert "step timed out" in block
-    assert not [p for p in PLANTED if p in everything]
 
 
 def test_every_module_that_sends_the_products_own_figures_has_a_driver_here():
@@ -1119,4 +1058,3 @@ def test_the_address_a_sign_in_records_is_our_servers_and_is_sent_nowhere():
                 "repositories/login_sessions_repository.py", "repositories/login_events_repository.py"):
         text = (API / rel).read_text(encoding="utf-8")
         assert not banned.search(text), f"{rel} imports something that could send an address elsewhere to be looked up"
-

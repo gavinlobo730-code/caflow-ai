@@ -63,9 +63,6 @@ class _FakeDB:
         return _Query(name, self._rec, self._ctl)
 
 
-_USER = {"firm_id": "F1", "auth_user_id": "u1", "email": "u@firm.test", "role": "Partner"}
-
-
 @pytest.fixture
 def fake_db(monkeypatch):
     recorder: list[dict] = []
@@ -95,46 +92,6 @@ class TestNormalizeDesc:
 # ---------------------------------------------------------------------------
 # hsn_suggestions endpoint
 # ---------------------------------------------------------------------------
-
-class TestHsnSuggestions:
-    def test_empty_query_short_circuits(self, fake_db):
-        recorder, holder = fake_db
-        resp = sales_invoices.hsn_suggestions(client_id="C1", query="   ", limit=5, current_user=_USER)
-        assert resp["success"] is True
-        assert resp["data"] == []
-        assert recorder == [], "no DB call should be made for an empty query"
-
-    def test_ranked_deduped_and_reason_text(self, fake_db):
-        recorder, holder = fake_db
-        # Two distinct codes + a duplicate of the top one (must collapse).
-        holder["controller"] = lambda e: _Resp(data=[
-            {"hsn_sac": "998221", "sample_description": "GST Filing",
-             "gst_rate_bps": 1800, "use_count": 47, "last_used_at": "2026-06-19"},
-            {"hsn_sac": "998221", "sample_description": "GST filing",
-             "gst_rate_bps": 1800, "use_count": 9, "last_used_at": "2026-06-10"},
-            {"hsn_sac": "998222", "sample_description": "GST Filing (annual)",
-             "gst_rate_bps": 1800, "use_count": 3, "last_used_at": "2026-05-01"},
-        ])
-        resp = sales_invoices.hsn_suggestions(client_id="C1", query="GST Filing", limit=5, current_user=_USER)
-
-        data = resp["data"]
-        assert [d["hsn_sac"] for d in data] == ["998221", "998222"], "deduped, order preserved"
-        assert data[0]["reason"] == "Used in 47 previous GST Filing invoices"
-        # The DB lookup used the normalised key as an ILIKE filter.
-        sel = [e for e in recorder if e["table"] == "hsn_sac_preferences"][0]
-        assert sel["filters"]["ilike:description_key"] == "%gst filing%"
-        assert sel["filters"]["firm_id"] == "F1"
-        assert sel["filters"]["client_id"] == "C1"
-
-    def test_singular_reason_for_one_use(self, fake_db):
-        recorder, holder = fake_db
-        holder["controller"] = lambda e: _Resp(data=[
-            {"hsn_sac": "998314", "sample_description": "Audit",
-             "gst_rate_bps": 1800, "use_count": 1, "last_used_at": "2026-06-19"},
-        ])
-        resp = sales_invoices.hsn_suggestions(client_id="C1", query="Audit", limit=5, current_user=_USER)
-        assert resp["data"][0]["reason"] == "Used in 1 previous Audit invoice"
-
 
 # ---------------------------------------------------------------------------
 # _record_hsn_preferences  (the learning path)

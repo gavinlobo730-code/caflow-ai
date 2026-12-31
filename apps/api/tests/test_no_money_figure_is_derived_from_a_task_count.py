@@ -189,7 +189,7 @@ class _TaskRepo:
 
 
 class _ClientRepo:
-    def find_by_id(self, client_id):
+    def find_by_id(self, client_id, firm_id=None):
         return {"id": client_id, "firm_id": "firm-money", "client_name": "Acme",
                 "health_score": 80}
 

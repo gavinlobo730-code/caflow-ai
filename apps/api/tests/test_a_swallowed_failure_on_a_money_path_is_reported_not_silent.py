@@ -182,19 +182,6 @@ def test_a_failed_statement_audit_entry_is_reported(monkeypatch, spy):
     assert seen == [("soft", "customer_statement.audit_log", {"firm_id": "firm-1", "customer_id": "cust-1"})]
 
 
-def test_an_unreadable_reminder_setting_falls_back_to_the_default_and_says_so(monkeypatch, spy):
-    import services.collections_service as mod
-    seen = spy(mod)
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
-
-    class Broken:
-        def table(self, *_a):
-            raise RuntimeError("settings table unreachable")
-
-    assert mod.reminder_settings("firm-1", Broken()) == dict(mod.REMINDER_DEFAULTS)
-    assert seen == [("soft", "collections.reminder_settings", {"firm_id": "firm-1"})]
-
-
 def test_the_report_reaches_the_error_log_without_sentry(monkeypatch, caplog):
     """SENTRY_DSN is optional: the report must also be a log line at ERROR, which is what made the original silence visible."""
     import services.audit_service as audit

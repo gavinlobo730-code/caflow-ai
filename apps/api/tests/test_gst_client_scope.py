@@ -1,10 +1,7 @@
 """
-Client-assignment scope on the THREE GST routers.
-
-`gst_workspace` (13 endpoints, `/api/gst-workspace`), `gst_portal` (5,
-`/api/gst-portal`) and `gst` (7, `/api/gst`) are one feature and three
-registrations. `/api/gst` is a string prefix of the other two — the sweep takes
-the longest match, which is why that had to be fixed before this phase.
+Client-assignment scope on the two GST routers, `gst_workspace` (`/api/gst-workspace`)
+and `gst` (`/api/gst`). `/api/gst` is a string prefix of the other, so the sweep takes
+the longest match. A third, `gst_portal`, had no screen and was deleted (POST-A-162).
 
 WHAT WAS THERE
     `gst_workspace` called `assert_client_access` on its four POST bodies (task
@@ -13,7 +10,7 @@ WHAT WAS THERE
     client's GSTR-1, GSTR-3B, GSTR-9 and GSTR-2B reconciliation, and could move
     any client's return to "submitted" (CGST §37/§39).
 
-    `gst.py` and `gst_portal.py` imported no authz at all.
+    `gst.py` imported no authz at all.
 
 THE TWO STATUS ENDPOINTS HAD NO READ AT ALL
     `PATCH /gstr1/{id}/status` fired the UPDATE and used whatever came back.
@@ -24,7 +21,6 @@ import pytest
 from fastapi import HTTPException
 
 import routers.gst_workspace as gw
-import routers.gst_portal as gp
 import routers.gst as g
 from domain.gst import registrations
 from tests import _gst_answers
@@ -52,7 +48,6 @@ def deny(monkeypatch):
 
     monkeypatch.setattr(gw, "assert_client_access", _assert)
     monkeypatch.setattr(gw, "can_access_client", _can)
-    monkeypatch.setattr(gp, "assert_client_access", _assert)
     monkeypatch.setattr(g, "assert_client_access", _assert)
     return seen
 
@@ -329,115 +324,6 @@ def test_the_live_path_still_submits_your_own_return(live_db, deny, monkeypatch)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# gst_portal — read-only against the portal, but every row names a client
-# ══════════════════════════════════════════════════════════════════════════════
-
-def test_creating_a_sync_job_for_another_clients_gstin_is_refused(deny, monkeypatch):
-    created = []
-    monkeypatch.setattr("domain.gst.portal_service.create_sync_job",
-                        lambda **k: created.append(k) or {})
-    with pytest.raises(HTTPException) as e:
-        gp.create_sync_job(gp.CreateSyncJobRequest(
-            client_id=THEIRS, gstin="27AAPFU0939F1ZV"), current_user=USER)
-    assert e.value.status_code == 404
-    assert created == []
-
-
-def test_saving_a_snapshot_against_another_client_is_refused(deny, monkeypatch):
-    saved = []
-    monkeypatch.setattr("domain.gst.portal_service.save_manual_snapshot",
-                        lambda **k: saved.append(k) or {})
-    with pytest.raises(HTTPException):
-        gp.save_manual_snapshot(gp.ManualSnapshotRequest(
-            client_id=THEIRS, gstin="27AAPFU0939F1ZV",
-            snapshot_type="gstr2b", data={}), current_user=USER)
-    assert saved == []
-
-
-@pytest.mark.parametrize("fn,kw", [
-    ("list_sync_jobs", {}),
-    ("list_snapshots", {"snapshot_type": None}),
-])
-def test_listing_another_clients_portal_data_is_refused(fn, kw, deny, monkeypatch):
-    listed = []
-    for name in ("list_sync_jobs", "list_snapshots"):
-        monkeypatch.setattr(f"domain.gst.portal_service.{name}",
-                            lambda *a, **k: listed.append(a) or [])
-    with pytest.raises(HTTPException) as e:
-        getattr(gp, fn)(client_id=THEIRS, current_user=USER, **kw)
-    assert e.value.status_code == 404
-    assert listed == []
-
-
-# ── Running a sync job is addressed by the JOB, so the job is resolved first ──
-
-@pytest.fixture
-def jobs(monkeypatch):
-    store = {
-        "J-MINE": {"id": "J-MINE", "firm_id": FIRM, "client_id": MINE},
-        "J-THEIRS": {"id": "J-THEIRS", "firm_id": FIRM, "client_id": THEIRS},
-        "J-OTHER-FIRM": {"id": "J-OTHER-FIRM", "firm_id": "firm-2",
-                         "client_id": "c-x"},
-    }
-    monkeypatch.setattr(
-        "domain.gst.portal_service.get_sync_job",
-        lambda firm_id, job_id: (lambda j: j if j and j["firm_id"] == firm_id
-                                 else None)(store.get(job_id)))
-    return store
-
-
-def test_get_sync_job_will_not_hand_over_another_firms_job(monkeypatch):
-    """The `jobs` fixture below STUBS get_sync_job, so every test using it
-    checks my stand-in rather than the function. This one drives the real
-    thing — otherwise the firm filter inside it is asserted by nothing."""
-    import domain.gst.portal_service as ps
-    monkeypatch.setitem(ps._MOCK_SYNC_JOBS, "J-OURS",
-                        {"id": "J-OURS", "firm_id": FIRM, "client_id": MINE})
-    monkeypatch.setitem(ps._MOCK_SYNC_JOBS, "J-ALIEN",
-                        {"id": "J-ALIEN", "firm_id": "firm-2", "client_id": "c-x"})
-    assert ps.get_sync_job(FIRM, "J-OURS")["client_id"] == MINE
-    assert ps.get_sync_job(FIRM, "J-ALIEN") is None
-    assert ps.get_sync_job(FIRM, "J-NOPE") is None
-
-
-def test_running_another_clients_sync_job_is_refused(jobs, deny, monkeypatch):
-    """Running it WRITES snapshots into that client's record, so resolving the
-    job's client afterwards — which is all run_sync_job itself could do — is
-    too late."""
-    ran = []
-    monkeypatch.setattr("domain.gst.portal_service.run_sync_job",
-                        lambda *a, **k: ran.append(a) or {})
-    with pytest.raises(HTTPException) as e:
-        gp.run_sync_job("J-THEIRS", current_user=USER)
-    assert e.value.status_code == 404
-    assert ran == [], "the sync ran despite the refusal"
-
-
-def test_running_a_job_from_another_firm_is_refused_before_the_client_check(jobs, deny):
-    with pytest.raises(HTTPException) as e:
-        gp.run_sync_job("J-OTHER-FIRM", current_user=USER)
-    assert e.value.status_code == 404
-    assert deny == [], "the client guard was reached for another firm's job"
-
-
-def test_an_unknown_job_and_a_forbidden_one_are_the_same_404(jobs, deny):
-    with pytest.raises(HTTPException) as missing:
-        gp.run_sync_job("J-NOPE", current_user=USER)
-    with pytest.raises(HTTPException) as hidden:
-        gp.run_sync_job("J-THEIRS", current_user=USER)
-    assert missing.value.status_code == hidden.value.status_code == 404
-
-
-def test_running_your_own_job_still_works(jobs, deny, monkeypatch):
-    monkeypatch.setattr("domain.gst.portal_service.run_sync_job",
-                        lambda *a, **k: {"status": "completed",
-                                         "snapshots_created": 1})
-    monkeypatch.setattr(gp.timeline_service, "log", lambda **k: None)
-    out = gp.run_sync_job("J-MINE", current_user=USER)
-    assert out["success"] is True
-
-
-# ══════════════════════════════════════════════════════════════════════════════
 # gst.py — from-books reads the ledger; everything else is a pure function
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -490,14 +376,3 @@ def test_building_from_your_own_books_still_works(fn, service, deny, monkeypatch
                         lambda *a, **k: ({}, _gst_answers.amendments()))
     out = getattr(g, fn)(_from_books(MINE), current_user=USER)
     assert out["success"] is True
-
-
-def test_the_pure_validators_are_not_client_scoped(deny):
-    """`/validate/gstr1` runs the CGST §37 validators over a payload in the
-    request body. Its model has no client_id and it reads nothing stored.
-    Over-guarding is a real failure mode — this fails if somebody "fixes" it."""
-    out = g.validate_gstr1_endpoint(
-        g.ValidateGSTR1Request(gstin="27AAPFU0939F1ZV", period="012026",
-                               invoices=[]), current_user=USER)
-    assert out["success"] is True
-    assert deny == [], "a pure validator asked about a client"

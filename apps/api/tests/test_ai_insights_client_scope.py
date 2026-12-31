@@ -156,15 +156,3 @@ def test_dismissing_your_own_insight_still_works(monkeypatch):
 # ══════════════════════════════════════════════════════════════════════════════
 # insight_feed — firm-wide, confined via effective_client_ids
 # ══════════════════════════════════════════════════════════════════════════════
-
-def test_insight_feed_threads_effective_client_ids_into_the_domain_call(monkeypatch):
-    captured = {}
-
-    def _fake_feed(firm_id, limit, allowed_client_ids):
-        captured["allowed"] = allowed_client_ids
-        return []
-
-    monkeypatch.setattr(ai, "get_insight_feed", _fake_feed)
-    monkeypatch.setattr(ai, "effective_client_ids", lambda user: {MINE})
-    ai.insight_feed(limit=20, current_user=USER)
-    assert captured["allowed"] == {MINE}

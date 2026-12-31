@@ -15,8 +15,8 @@ from domain.ai import budget, gateway
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
-#: `feature="..."` as a keyword argument in the production tree: what the gateway records each call under.
-_FEATURE_KWARG = re.compile(r"""\bfeature\s*=\s*["']([a-z_]+)["']""")
+#: `feature="..."` as a keyword argument, or the name `gateway.attributed("...")` gives every call a method makes: what the gateway records each call under.
+_FEATURE_KWARG = re.compile(r"""(?:\bfeature\s*=\s*|\battributed\(\s*)["']([a-z_]+)["']""")
 
 
 def _features_the_code_records() -> set[str]:
@@ -31,7 +31,7 @@ def _features_the_code_records() -> set[str]:
 
 def test_the_scan_finds_the_features_and_is_not_vacuous():
     found = _features_the_code_records()
-    assert {"assistant", "firm_copilot", "invoice_extraction", "statement_scan"} <= found, found
+    assert {"assistant", "copilot_chat", "executive_summary", "invoice_extraction", "statement_scan"} <= found, found
 
 
 def test_every_feature_the_code_records_has_a_name_with_the_products_name_in_it():

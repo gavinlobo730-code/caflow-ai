@@ -3,12 +3,11 @@
 # the migrations and reviewed line by line; a line changes only with the policy that changed it. The seeded rows name no person, so a table where
 # a member also reads what is THEIRS (notifications, the tasks' small tables, a conversation with the AI) shows here as a Partner's or nobody's.
 account_budgets	client, not a Reviewer
-account_group_mappings	firm
 account_period_balances	client
 advance_tax_payments	client
 ai_conversations	its own person
 ai_firm_budgets	a Partner, one row
-ai_memory_triggers	client, not a Reviewer
+ai_memory_triggers	client, a Manager up
 ai_messages	its own person
 ai_recommendations	client
 ai_usage_events	a Partner
@@ -17,11 +16,8 @@ ais_reconciliations	client
 ais_records	client
 ais_uploads	client
 approval_requests	firm, a Manager up
-assignment_rules	client
 audit_log	a Partner
 auto_journal_suggestions	a Partner
-automation_executions	firm, a Manager up
-automation_rules	firm, a Manager up
 billing_schedules	a Partner
 bills_of_entry	client
 capital_gain_reinvestments	client
@@ -30,7 +26,7 @@ capital_work_in_progress	client, not a Reviewer
 client_gst_registrations	client
 client_gst_turnover	client
 client_lifecycle_events	client, a Manager up
-client_period_metrics	client, not a Reviewer
+client_period_metrics	client, a Manager up
 client_portal_sessions	client
 client_profile_history	client, not a Reviewer
 client_profiles	client, not a Reviewer
@@ -66,7 +62,7 @@ filings	client
 firm_branding	firm, not a Reviewer
 firm_hsn_library	firm, not a Reviewer
 firm_hsn_rate_history	firm, not a Reviewer
-firm_profiles	firm, not a Reviewer
+firm_profiles	firm, a Manager up
 fixed_asset_movements	client, not a Reviewer
 fixed_asset_verification_findings	client, not a Reviewer
 fixed_asset_verifications	client, not a Reviewer
@@ -78,8 +74,6 @@ goods_receipt_lines	client, not a Reviewer
 goods_receipt_notes	client
 gst_challans	a Partner
 gst_credit_ledger_openings	client
-gst_portal_snapshots	client
-gst_sync_jobs	client
 gstr2b_uploads	client, not a Reviewer
 gstr4_annual_b2b_rc_supplies	client
 gstr4_annual_b2b_supplies	client
@@ -99,7 +93,6 @@ invoice_settings	firm, not a Reviewer
 invoice_templates	firm, not a Reviewer
 it_deductions	a Partner
 itc_reversal_register	client
-itr_filing_versions	client, not a Reviewer
 journal_narration_templates	client
 knowledge_article_versions	client
 late_interest_charges	client, not a Reviewer
@@ -110,7 +103,7 @@ notifications	a Partner
 onboarding_checklist_steps	client
 onboarding_checklists	client
 onboarding_tasks	client
-pattern_anomalies	client, not a Reviewer
+pattern_anomalies	client, a Manager up
 portal_messages	client, and its contact
 post_dated_cheques	client
 practice_email_log	a Partner
@@ -136,7 +129,6 @@ recurring_purchase_bill_runs	client, not a Reviewer
 recurring_purchase_bill_template_lines	client
 recurring_purchase_bill_templates	client
 related_party_loans	client
-reminder_settings	firm, one row, not a Reviewer
 sales_debit_note_allocations	client, not a Reviewer
 sales_debit_note_lines	client
 sales_order_lines	client, not a Reviewer
@@ -146,7 +138,7 @@ sales_quotations	client, not a Reviewer
 schedule_iii_ratio_explanations	client, not a Reviewer
 schedule_iii_ratio_inputs	client, not a Reviewer
 schedule_iii_unbilled_reviews	client, not a Reviewer
-scheduler_runs	firm, not a Reviewer
+scheduler_runs	firm, a Manager up
 self_assessment_challans	client
 stock_count_lines	client, not a Reviewer
 stock_count_sessions	client, not a Reviewer
@@ -174,4 +166,4 @@ workflow_steps	firm
 workflow_templates	firm
 workflows	firm
 year_end_checklist_items	client, not a Reviewer
-year_end_reports	client, not a Reviewer
+year_end_reports	client, a Manager up

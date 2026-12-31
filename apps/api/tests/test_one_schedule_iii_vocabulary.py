@@ -4,7 +4,7 @@ TOTAL over it.
 
 WHAT THIS EXISTS TO PREVENT, WITH THE ONE THAT HAPPENED
 
-    `routers/year_end_mappings._CAPTION_TO_SCHEDULE_LINE` carried the key
+    `CAPTION_TO_SCHEDULE_LINE` (`domain/reporting/year_end_lines`) carried the key
     "Cost of Materials" while `pl_bucket` has always returned "Cost of Materials
     Consumed", and the lookup's fallback was the literal `"other_current_assets"`.
 
@@ -107,11 +107,11 @@ def test_the_residual_captions_are_declared_captions():
 # ── Every translation table is TOTAL over the vocabulary ─────────────────────
 
 def test_every_caption_has_a_schedule_line():
-    """THE ONE THAT WOULD HAVE CAUGHT IT. _CAPTION_TO_SCHEDULE_LINE must hold
+    """THE ONE THAT WOULD HAVE CAUGHT IT. CAPTION_TO_SCHEDULE_LINE must hold
     every caption the buckets can return — a missing row is not an error, it is
     a silent reclassification into whatever the fallback points at."""
-    from routers.year_end_mappings import _CAPTION_TO_SCHEDULE_LINE
-    missing = sorted(c for c in CAPTIONS if c not in _CAPTION_TO_SCHEDULE_LINE)
+    from domain.reporting.year_end_lines import CAPTION_TO_SCHEDULE_LINE
+    missing = sorted(c for c in CAPTIONS if c not in CAPTION_TO_SCHEDULE_LINE)
     assert missing == [], (
         f"Schedule III captions with no year-end schedule_line: {missing}. "
         "Without a row each of these is classified by the fallback — which put "
@@ -121,21 +121,21 @@ def test_every_caption_has_a_schedule_line():
 def test_the_schedule_line_table_holds_no_caption_that_cannot_happen():
     """A key no bucket returns is dead — and a dead key beside a live one is
     exactly how "Cost of Materials" sat there looking correct."""
-    from routers.year_end_mappings import _CAPTION_TO_SCHEDULE_LINE
+    from domain.reporting.year_end_lines import CAPTION_TO_SCHEDULE_LINE
     # Two aliases are deliberate: the year-end taxonomy splits Tax Expense into
     # current and deferred, and carries both names so a hand-edited mapping is
     # still understood.
     aliases = {"Current Tax", "Deferred Tax"}
-    dead = sorted(set(_CAPTION_TO_SCHEDULE_LINE) - CAPTIONS - aliases)
+    dead = sorted(set(CAPTION_TO_SCHEDULE_LINE) - CAPTIONS - aliases)
     assert dead == [], f"captions no bucket returns: {dead}"
 
 
 def test_cost_of_materials_is_an_expense_not_an_asset():
     """The defect itself, named, so the fix cannot be mistaken for a rename."""
-    from routers.year_end_mappings import _schedule_line_for_account
-    assert _schedule_line_for_account("Expense", "Raw Material Purchases") == \
+    from domain.reporting.year_end_lines import schedule_line_for_account
+    assert schedule_line_for_account("Expense", "Raw Material Purchases") == \
         "cost_of_materials_consumed"
-    assert _schedule_line_for_account("Expense", "Cost of Goods Sold") == \
+    assert schedule_line_for_account("Expense", "Cost of Goods Sold") == \
         "cost_of_materials_consumed"
 
 

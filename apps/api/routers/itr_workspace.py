@@ -203,10 +203,6 @@ class TransitionFilingRequest(BaseModel):
     notes: Optional[str] = None
 
 
-class SaveVersionRequest(BaseModel):
-    json_payload: dict
-
-
 class AcknowledgementRequest(BaseModel):
     acknowledgement_number: str = Field(..., min_length=1)
     #: The day the CA filed on the portal: YYYY-MM-DD, a real date, not in the future (IST). Free text reached a DATE
@@ -972,30 +968,6 @@ def transition_filing(
         return api_response(True, result)
     except ValueError as e:
         raise HTTPException(400, detail=str(e)) from e
-    except Exception as e:
-        raise HTTPException(500, detail=str(e)) from e
-
-
-@router.post("/filings/{filing_id}/versions")
-@audited("itr_filing_version", "create")
-def save_version(
-    filing_id: str,
-    req: SaveVersionRequest,
-    current_user: dict = Depends(rbac("income_tax", "compute")),
-):
-    # M2 audit finding: row-addressed by filing_id, no client check at all.
-    _assert_filing_scope(current_user, filing_id)
-    from domain.income_tax.itr_workflow import save_itr_version
-    try:
-        ver = save_itr_version(
-            firm_id=current_user["firm_id"],
-            filing_id=filing_id,
-            json_payload=req.json_payload,
-            created_by=current_user["id"],
-        )
-        return api_response(True, ver)
-    except ValueError as e:
-        raise HTTPException(404, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(500, detail=str(e)) from e
 

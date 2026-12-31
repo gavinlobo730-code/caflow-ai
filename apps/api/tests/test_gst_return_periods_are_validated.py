@@ -37,7 +37,6 @@ EXEMPT = {
     ("routers/billing.py", "generate"): "a billing month, YYYY-MM",
     ("routers/fixed_assets.py", "reverse_depreciation"): "a depreciation month, YYYY-MM",
     ("routers/time_tracking.py", "my_summary"): "a relative window ('week')",
-    ("routers/gst_portal.py", "ManualSnapshotRequest"): "free-form: a portal snapshot's own label, not read as a month",
     ("routers/questionnaires.py", "SendQuestionsIn"): "the month a question list is about, YYYY-MM",
     ("routers/mca_workspace.py", "CreateFilingRequest"): "an MCA form's period, whatever the form calls it",
     ("models/accounting.py", "DepreciationIn"): "a depreciation month, YYYY-MM",

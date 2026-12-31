@@ -501,20 +501,6 @@ def test_the_overdue_read_pages_past_the_thousand_row_cap_and_uses_the_indian_da
         "due today, another firm's, completed and soft-deleted tasks are not overdue tasks of this firm")
 
 
-def test_automation_statistics_count_the_executions_of_the_indian_day(monkeypatch):
-    _freeze(monkeypatch)
-    from repositories.automation_repository import AutomationRepository
-
-    repo = AutomationRepository()
-    monkeypatch.setattr(repo, "get_rules", lambda firm_id=None: [{"is_enabled": True}])
-    monkeypatch.setattr(repo, "get_executions", lambda firm_id=None, limit=1000: [
-        {"executed_at": "2026-03-31T19:00:00+00:00", "status": "success"},      # 00:30 IST on 1 April: today
-        {"executed_at": "2026-03-31T10:00:00+00:00", "status": "success"},      # 15:30 IST on 31 March: yesterday
-        {"executed_at": None, "status": "success"},
-    ])
-    assert repo.get_stats(firm_id="f1")["executions_today"] == 1
-
-
 def test_the_timeline_files_an_event_under_the_indian_month(monkeypatch):
     """01:40 IST on 1 April: the UTC clock still reads March."""
     _freeze(monkeypatch)
@@ -604,17 +590,6 @@ def test_an_allocation_made_after_midnight_in_india_is_a_july_allocation(monkeyp
     # Each allocation also names the invoice it settles (POST-B-091: Table 11B keeps an adjustment in the invoice's registration);
     # these rows name none. The day is what this test is about.
     assert [(amount, day) for amount, day, _invoice in got] == [(100, "2027-07-01"), (50, "2027-07-01"), (7, "9999-12-31")]
-
-
-def test_the_in_memory_automation_statistic_counts_the_executions_of_the_indian_day(monkeypatch):
-    _freeze(monkeypatch)
-    import domain.automation_engine as engine
-
-    monkeypatch.setattr(engine, "MOCK_AUTOMATION_EXECUTIONS", [
-        {"executed_at": "2026-03-31T19:00:00", "status": "success"},            # naive UTC, 00:30 IST on 1 April: today
-        {"executed_at": "2026-03-31T10:00:00", "status": "success"},            # 15:30 IST on 31 March: yesterday
-    ])
-    assert engine.get_automation_stats()["executions_today"] == 1
 
 
 class _MemoryRepoDouble:

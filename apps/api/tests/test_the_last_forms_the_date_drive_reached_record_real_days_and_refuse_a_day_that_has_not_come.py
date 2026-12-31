@@ -245,12 +245,12 @@ def test_a_manual_run_for_a_day_that_is_not_one_is_a_422_naming_the_field_and_a_
     assert created.status_code == 200, created.text
     template_id = created.json()["data"]["id"]
     try:
-        for path in ("/api/recurring-invoices/run", f"/api/recurring-invoices/{template_id}/run"):
-            for bad in ("30/09/2026", "soon", "2026-02-30"):
-                r = client.post(path, params={"as_of": bad})
-                assert r.status_code == 422, (path, bad, r.text)
-                assert "as_of must be a date written YYYY-MM-DD." in r.text, (path, bad, r.text)
-        r = client.post("/api/recurring-invoices/run", params={"as_of": ""})
+        path = f"/api/recurring-invoices/{template_id}/run"
+        for bad in ("30/09/2026", "soon", "2026-02-30"):
+            r = client.post(path, params={"as_of": bad})
+            assert r.status_code == 422, (bad, r.text)
+            assert "as_of must be a date written YYYY-MM-DD." in r.text, (bad, r.text)
+        r = client.post(path, params={"as_of": ""})
         assert r.status_code == 200, f"a blank day is no day: the run is for today ({r.text})"
         # Access first: a template that is not there for this caller is refused as it always was, whatever day was asked for.
         r = client.post("/api/recurring-invoices/no-such-template/run", params={"as_of": "soon"})

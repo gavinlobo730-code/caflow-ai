@@ -1,17 +1,13 @@
 """
-Client-assignment scope on the small-router batch: engagements,
-compliance_records, task_templates.
+Client-assignment scope on the small-router batch: engagements and
+task_templates. (The third, compliance_records, was deleted with POST-A-162:
+no screen called it, and the obligations have one door.)
 
 The tail of the "guards the body, not the record" list, taken together because
 each is small enough that a phase apiece would be ceremony. What each needed:
 
   engagements (7)         five gaps — every row-addressed endpoint was firm-only,
                           and update's destination-client check was firm-only.
-  compliance_records (5)  already fully guarded (task #238); the list/get/create/
-                          update guards were already tested elsewhere. The one
-                          router guard nothing pinned — /client/{id}/health — is
-                          pinned here (/firm/summary, which was pinned here too,
-                          was deleted on 2-11-2026 with POST-A-208).
   task_templates (6)      the firm-template pattern: five EXEMPT template routes
                           (firm_id nullable, no client_id — migration 063), and
                           /instantiate, the one route that names a client.
@@ -20,7 +16,6 @@ import pytest
 from fastapi import HTTPException
 
 import routers.engagements as eng
-import routers.compliance_records as cr
 import routers.task_templates as tt
 
 FIRM = "firm-1"
@@ -48,7 +43,7 @@ def deny(monkeypatch):
     monkeypatch.setattr("core.authz.assert_client_access", _assert)
     monkeypatch.setattr("core.authz.can_access_client", _can)
     monkeypatch.setattr(eng, "can_access_client", _can)
-    for mod in (eng, cr, tt):
+    for mod in (eng, tt):
         monkeypatch.setattr(mod, "assert_client_access", _assert)
     return seen
 
@@ -78,11 +73,9 @@ def engagements(monkeypatch):
 
 
 @pytest.mark.parametrize("call", [
-    lambda: eng.get_engagement("E-THEIRS", current_user=USER),
     lambda: eng.update_engagement("E-THEIRS", eng.EngagementUpdate(notes="x"),
                                   current_user=USER),
-    lambda: eng.delete_engagement("E-THEIRS", current_user=USER),
-], ids=["get", "update", "delete"])
+], ids=["update"])
 def test_every_row_endpoint_refuses_another_clients_engagement(call, deny,
                                                                engagements):
     with pytest.raises(HTTPException) as e:
@@ -93,33 +86,17 @@ def test_every_row_endpoint_refuses_another_clients_engagement(call, deny,
     assert engagements == [], "the engagement was written despite the refusal"
 
 
-def test_generating_obligations_for_another_clients_engagement_is_refused(
-        deny, engagements, monkeypatch):
-    """This one WRITES draft statutory obligations into the client's
-    compliance records — the heaviest consequence in the router."""
-    ran = []
-    monkeypatch.setattr("services.compliance_obligation_service.generate_for_engagement",
-                        lambda *a, **k: ran.append(a) or {})
-    with pytest.raises(HTTPException) as e:
-        eng.generate_engagement_obligations("E-THEIRS", financial_year="2025-26",
-                                            current_user=USER)
-    assert e.value.status_code == 404
-    assert ran == [], "obligations were generated despite the refusal"
-
-
 def test_another_firms_engagement_never_reaches_the_client_guard(deny, engagements):
     """Tenancy first: the firm check and the client check share one 404, and a
     foreign firm's row must be refused without its client ever being looked at."""
     with pytest.raises(HTTPException) as e:
-        eng.get_engagement("E-ALIEN", current_user=USER)
+        eng.update_engagement("E-ALIEN", eng.EngagementUpdate(notes="x"), current_user=USER)
     assert e.value.status_code == 404
     assert deny == [], "the client guard was reached for another firm's row"
 
 
-def test_your_own_engagement_still_reads_and_updates(deny, engagements,
+def test_your_own_engagement_still_updates(deny, engagements,
                                                      monkeypatch):
-    out = eng.get_engagement("E-MINE", current_user=USER)
-    assert out["data"]["engagement"]["id"] == "E-MINE"
     out = eng.update_engagement("E-MINE", eng.EngagementUpdate(notes="x"),
                                 current_user=USER)
     assert out["success"] is True
@@ -162,33 +139,6 @@ def test_creating_an_engagement_for_another_client_is_refused(deny, monkeypatch)
                                  start_date="2026-04-01"),
             current_user=USER)
     assert created == []
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# compliance_records — the two guards nothing pinned
-# ══════════════════════════════════════════════════════════════════════════════
-
-def test_the_firm_summary_route_is_gone():
-    """POST-A-208: nothing opened it, so it was deleted; the service function the assistant reads stays and keeps its scope tests."""
-    assert not any(getattr(r, "path", "") == "/api/compliance-records/firm/summary" for r in cr.router.routes)
-    assert not hasattr(cr, "get_firm_summary")
-
-
-def test_another_clients_health_score_is_refused(deny, monkeypatch):
-    reached = []
-    monkeypatch.setattr(cr.compliance_record_service, "get_client_health_score",
-                        lambda *a, **k: reached.append(a) or {})
-    with pytest.raises(HTTPException) as e:
-        cr.get_client_health(THEIRS, current_user=USER)
-    assert e.value.status_code == 404
-    assert reached == []
-
-
-def test_your_own_clients_health_score_still_loads(deny, monkeypatch):
-    monkeypatch.setattr(cr.compliance_record_service, "get_client_health_score",
-                        lambda *a, **k: {"score": 87})
-    out = cr.get_client_health(MINE, current_user=USER)
-    assert out["data"] == {"score": 87}
 
 
 # ══════════════════════════════════════════════════════════════════════════════

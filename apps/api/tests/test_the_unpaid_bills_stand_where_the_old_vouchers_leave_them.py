@@ -159,12 +159,6 @@ def test_removing_a_bill_the_old_books_paid_forgets_it(books):
         ods.remove(books, FIRM, CLIENT, kind=od.RECEIVABLE, document_id=paid["id"])
 
 
-def test_what_a_customer_owes_counts_the_old_vouchers_once(books):
-    _run(books, *APRIL)
-    said = customers_router.get_outstanding_summary(client_id=CLIENT, current_user=PARTNER)["data"]
-    assert {c["customer_id"]: c["outstanding_paise"] for c in said["customers"]} == {"asha": 110_000, "bela": 7_000}
-
-
 def test_an_invoice_made_here_takes_the_number_an_unpaid_one_of_the_old_books_had(books):
     books.rows("client_sales_invoices")[0]["customers"] = {"name": "Asha Traders"}
     assert ods.give_way(books, FIRM, CLIENT, "OP1") == "OP1 (Asha Traders)" and ods.give_way(books, FIRM, CLIENT, "OP1") is None

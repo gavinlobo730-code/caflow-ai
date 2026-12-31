@@ -67,27 +67,6 @@ export async function updateTransactionAccount(id: string, accountId: string): P
   if (!res.success) throw new Error(res.error ?? "Failed to update transaction");
 }
 
-/**
- * Post a single bank transaction to the accounting ledger (double-entry).
- *
- * The double-entry generation now lives in the backend banking service (which
- * reuses the shared journal engine and enforces FY locks) — the browser only
- * triggers it. bankAccountId is the bank's GL (chart_of_accounts) account;
- * accountId is the mapped counter-account.
- * Double-entry rules (IT Act §145): money out of bank → Dr counter / Cr bank;
- * money into bank → Dr bank / Cr counter.
- */
-export async function postBankTransaction(
-  transactionId: string,
-  accountId: string,
-  bankAccountId: string,
-): Promise<void> {
-  const res = (await api.banking.postTransaction(transactionId, {
-    account_id: accountId, bank_account_id: bankAccountId,
-  })) as ApiResp<unknown>;
-  if (!res.success) throw new Error(res.error ?? "Failed to post transaction");
-}
-
 /** Mark a bank transaction as ignored (no ledger impact). */
 export async function ignoreBankTransaction(transactionId: string): Promise<void> {
   const res = (await api.banking.ignoreTransaction(transactionId)) as ApiResp<unknown>;

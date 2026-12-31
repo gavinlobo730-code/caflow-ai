@@ -268,10 +268,10 @@ class YearEnd:
             if any(v is False for v in _deep(snapshot, "is_balanced")):
                 raise SystemExit(f"robot: the statements of {fy} do not balance, and a CA would stop here")
         order = ("draft", "in_review", "approved", "locked")
-        for status in order[1:]:
+        for status, step in (("in_review", "submit-for-review"), ("approved", "approve"), ("locked", "final-approve")):
             if order.index(engagement.get("status") or "draft") < order.index(status):
                 self.api.doing = f"moving the year end of {fy} to {status.replace('_', ' ')}"
-                self.api.patch(f"/api/year-end/engagements/{eid}/status", {"status": status, "comment": "Year end prepared by the robot CA"})
+                self.api.post(f"/api/year-end/engagements/{eid}/reviews/{step}", {"comment": "Year end prepared by the robot CA"})
                 engagement["status"] = status
         self.done["years_closed"] += 1
 
@@ -313,7 +313,7 @@ class YearEnd:
         if filing.get("status") != "in_progress":
             self.api.patch(f"/api/mca-workspace/filings/{fid}/status", {"status": "in_progress"})
         self.api.doing = f"recording the {form} as filed (nothing is sent to the MCA portal) on {d}"
-        self.api.put(f"/api/mca-workspace/filings/{fid}/complete", {
+        self.api.patch(f"/api/mca-workspace/filings/{fid}/status", {
             "status": "filed", "ca_approved": True, "srn": honest_reference("mca", fid), "filing_date": d.isoformat()})
         self.done["mca_forms"] += 1
 

@@ -4,6 +4,7 @@ import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { ChecklistSection, CommentsSection } from "@/components/tasks/TaskChecklistAndComments";
+import { HistorySection, LabelsSection } from "@/components/tasks/TaskLabelsAndHistory";
 import { RecordPapers } from "@/components/documents/RecordPapers";
 import { TaskBoard } from "@/components/tasks/TaskBoard";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
@@ -426,10 +427,12 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                 <Row label="Created" value={fmt(task.created_at)} />
               </div>
 
+              <LabelsSection key={`labels-${task.id}`} taskId={task.id} />
               <DependenciesSection taskId={task.id} allTasks={allTasks} />
               <ChecklistSection taskId={task.id} />
               <RecordPapers kind="task" recordId={task.id} />
               <CommentsSection taskId={task.id} teamMembers={teamMembers} />
+              <HistorySection key={`history-${task.id}`} taskId={task.id} teamMembers={teamMembers} />
             </>
           )}
         </div>

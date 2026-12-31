@@ -451,25 +451,6 @@ class TestScheduler:
         assert schedule["next_run_at"] is not None
         assert schedule["next_run_at"] > datetime.now(timezone.utc).isoformat()
 
-    def test_toggle_schedule_reseeds_next_run_at_on_activation(self, repo):
-        """Re-activating a schedule must re-seed next_run_at from 'now', not
-        leave a stale (possibly already-past) timestamp in place."""
-        from repositories.workflow_repository import MOCK_SCHEDULES
-        schedule = repo.create_schedule("firm-retoggle", None, "Retoggle", "0 3 * * *")
-        stale = (datetime.now(timezone.utc) - timedelta(days=10)).isoformat()
-        for s in MOCK_SCHEDULES:
-            if s["id"] == schedule["id"]:
-                s["next_run_at"] = stale
-                break
-
-        off = repo.toggle_schedule("firm-retoggle", schedule["id"])
-        assert off["is_active"] is False
-
-        back_on = repo.toggle_schedule("firm-retoggle", schedule["id"])
-        assert back_on["is_active"] is True
-        assert back_on["next_run_at"] > stale
-        assert back_on["next_run_at"] > datetime.now(timezone.utc).isoformat()
-
     def test_run_due_schedules_fires_only_its_own_template(self, repo):
         """R2.7 adversarial-review finding: a schedule must fire ONLY the
         template it targets — not every active 'scheduled'-type template in

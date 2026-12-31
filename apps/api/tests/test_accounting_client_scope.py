@@ -168,19 +168,6 @@ def test_creating_a_journal_entry_for_an_own_client_is_allowed(deny):
 # post_opening_balances_endpoint — client_id is on the body
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_posting_opening_balances_for_a_hidden_client_is_refused(deny):
-    with pytest.raises(HTTPException) as exc:
-        acct.post_opening_balances_endpoint(
-            acct.OpeningBalancePostIn(client_id=THEIRS), current_user=MANAGER_USER)
-    assert exc.value.status_code == 404
-
-
-def test_posting_opening_balances_for_an_own_client_is_allowed(deny):
-    resp = acct.post_opening_balances_endpoint(
-        acct.OpeningBalancePostIn(client_id=MINE), current_user=MANAGER_USER)
-    assert resp["success"] is True
-
-
 # ══════════════════════════════════════════════════════════════════════════
 # PATCH /journal/{entry_id}/post IS GONE (ACC-20) — three tests removed here
 # ══════════════════════════════════════════════════════════════════════════

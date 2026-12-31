@@ -232,11 +232,6 @@ def test_a_history_shows_a_link_the_test_double_made_with_no_address_and_says_wh
     assert data["online_payment"]["available"] is False and data["online_payment"]["state"] == rule.NOT_SWITCHED_ON
     assert data["online_payment"]["settings_to_check"] == ["PAYMENT_PROVIDER"]
     assert data["can_pay_online"] is True and data["outstanding_paise"] == 100000
-    # the other two reads of a link are masked the same way
-    listed = env.client.get("/api/payments/links", params={"invoice_id": "INV-1"}).json()["data"]
-    assert next(l for l in listed if l["id"] == "L-OLD")["short_url"] is None
-    one = env.client.get("/api/payments/links/L-OLD").json()["data"]
-    assert one["short_url"] is None and one["note"] == rule.MASKED_LINK_NOTE
 
 
 @pytest.mark.parametrize("status,payable", [("issued", True), ("partially_paid", True),

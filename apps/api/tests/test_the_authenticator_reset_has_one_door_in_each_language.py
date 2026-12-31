@@ -23,7 +23,7 @@ import pytest
 import services.mfa_reset_service as mfa
 from core.auth import mfa_guard
 from routers.approvals import router as approvals_router
-from services.approval_service import REQUEST_TYPES
+from services.approval_service import _SPECS
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
@@ -83,7 +83,7 @@ def test_the_browsers_request_type_is_the_servers():
     spelled = re.search(r'AUTHENTICATOR_RESET\s*=\s*"([a-z_]+)"', ts)
     assert spelled, "the browser no longer names the request type in one constant"
     assert spelled.group(1) == mfa.REQUEST_TYPE
-    assert mfa.REQUEST_TYPE in REQUEST_TYPES
+    assert mfa.REQUEST_TYPE in _SPECS
 
 
 def test_no_screen_spells_the_request_type_itself():

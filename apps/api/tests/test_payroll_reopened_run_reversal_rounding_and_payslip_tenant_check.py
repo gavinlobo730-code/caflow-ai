@@ -35,41 +35,13 @@ def payroll_app(monkeypatch):
     return app, db
 
 
-# ── update_run_status: block reverting a "paid" run, not just "finalized" ──
+# ── finalize_run: a paid run stays paid and posts nothing more ──
 
-def test_update_run_status_rejects_reverting_paid_run(payroll_app):
-    app, db = payroll_app
-    run = db.seed("payroll_runs", {
-        "firm_id": "F1", "client_id": "C1", "status": "paid", "month": "2026-06",
-    })
-    r = _client_for(app, PARTNER_F1).patch(f"/api/payroll/runs/{run['id']}/status", json={"status": "draft"})
-    assert r.status_code == 404
-    assert db.rows("payroll_runs")[0]["status"] == "paid"  # untouched
-
-
-def test_update_run_status_still_rejects_reverting_finalized_run(payroll_app):
-    app, db = payroll_app
-    run = db.seed("payroll_runs", {
-        "firm_id": "F1", "client_id": "C1", "status": "finalized", "month": "2026-06",
-    })
-    r = _client_for(app, PARTNER_F1).patch(f"/api/payroll/runs/{run['id']}/status", json={"status": "draft"})
-    assert r.status_code == 404
-
-
-def test_update_run_status_still_allows_draft_to_review(payroll_app):
-    app, db = payroll_app
-    run = db.seed("payroll_runs", {
-        "firm_id": "F1", "client_id": "C1", "status": "draft", "month": "2026-06",
-    })
-    r = _client_for(app, PARTNER_F1).patch(f"/api/payroll/runs/{run['id']}/status", json={"status": "review"})
-    assert r.status_code == 200
-    assert r.json()["data"]["status"] == "review"
-
-
-def test_a_paid_run_can_no_longer_be_reopened_and_double_finalized(payroll_app, monkeypatch):
-    """End-to-end reproduction of the exact bug: revert -> re-finalize used to
-    post a second accrual journal for the same month. The revert step must now
-    be rejected outright, so finalize_run is never reached a second time."""
+def test_a_paid_run_cannot_be_finalized_a_second_time(payroll_app, monkeypatch):
+    """Finalizing again used to post a second accrual journal for the same
+    month, by way of a door that put a paid run back to draft. That door is
+    gone (POST-A-162: no screen opened it), and a paid run finalized again
+    still posts nothing."""
     app, db = payroll_app
     posted = []
     monkeypatch.setattr(
@@ -80,13 +52,8 @@ def test_a_paid_run_can_no_longer_be_reopened_and_double_finalized(payroll_app, 
         "firm_id": "F1", "client_id": "C1", "status": "paid", "month": "2026-06",
         "total_gross_paise": 100000_00, "journal_entry_id": "JE-1",
     })
-    client = _client_for(app, PARTNER_F1)
-    revert = client.patch(f"/api/payroll/runs/{run['id']}/status", json={"status": "review"})
-    assert revert.status_code == 404
-    client.post(f"/api/payroll/runs/{run['id']}/finalize")
-    # finalize_run's own status=="finalized" guard doesn't fire since status
-    # is still "paid" -- but the run was never reverted to review/draft, so
-    # its accrual journal was never re-posted either.
+    _client_for(app, PARTNER_F1).post(f"/api/payroll/runs/{run['id']}/finalize")
+    assert db.rows("payroll_runs")[0]["status"] == "paid"
     assert not posted, "no second accrual journal should ever be posted"
 
 

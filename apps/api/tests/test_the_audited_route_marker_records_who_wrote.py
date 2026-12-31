@@ -246,17 +246,15 @@ def test_a_body_field_never_overwrites_a_path_parameter_of_the_same_name(events)
 
 
 
-# ── the six routes the wider walk found to be a person's act with no record of who (POST-A-167, 28-11-2026) ──────────────────────────
+# ── the routes the wider walk found to be a person's act with no record of who (POST-A-167, 28-11-2026; two of its six went with POST-A-162) ──────────────────────────
 
 @pytest.mark.parametrize("module, route, kind, action", [
     ("routers.ai_insights", "ack_insight", "ai_insight", "acknowledge"),
     ("routers.ai_insights", "dis_insight", "ai_insight", "dismiss"),
-    ("routers.insights", "update_insight_status", "ai_insight", "status_change"),
     ("routers.task_extras", "remove_dependency", "task", "remove_dependency"),
     ("routers.notifications", "create_notification", "notification", "create"),
-    ("routers.form_26as", "mark_26as_uploaded", "form_26as_upload", "mark_uploaded"),
 ])
-def test_the_six_routes_carry_the_marker_on_the_function_the_router_registered(module, route, kind, action):
+def test_the_routes_carry_the_marker_on_the_function_the_router_registered(module, route, kind, action):
     """The marker must be on the function FastAPI was given (it goes below the `@router` line), or the route answers without recording."""
     import importlib
     mod = importlib.import_module(module)

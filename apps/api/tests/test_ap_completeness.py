@@ -86,15 +86,6 @@ def test_payment_on_cancelled_bill_blocked(monkeypatch):
     assert ex.value.status_code == 409
 
 
-# ── M5: vendor outstanding nets payments correctly (no double-count) ──────────
-def test_vendor_outstanding_after_full_payment_is_zero(monkeypatch):
-    db = _setup(monkeypatch)
-    bid, net = _received_bill(db, rate=1_00000)
-    _pay(db, bid, net)                                  # fully paid → bill excluded
-    # Old bug: paid bill dropped from the sum but payment still subtracted → negative.
-    assert ve.get_vendor_outstanding("VEND1", CALLER)["data"]["outstanding_paise"] == 0
-
-
 # ── H10: purchase journal debits each line's own expense account ──────────────
 def test_per_line_expense_accounts(monkeypatch):
     db = _setup(monkeypatch)

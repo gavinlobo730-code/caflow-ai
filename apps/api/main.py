@@ -42,15 +42,15 @@ from core.urls import allowed_origins
 _ALLOWED_ORIGINS = allowed_origins()
 _logger.info("CORS allowed origins: %s", _ALLOWED_ORIGINS)
 
-from routers import clients, compliance, assistant, insights, tasks, team
+from routers import clients, compliance, assistant, tasks, team
 from routers import due_date_extensions  # POST-B-324: the central list of due-date extensions
 from routers import bill_uploads  # POST-B-083: the batch bill upload and its review queue
-from routers import accounting, compliance_records
+from routers import accounting
 from routers import currencies  # Multi-Currency Phase 1 (read-only currency master + policy)
 from routers import firms  # the practice's own profile — the one door that writes it
 from routers import fx_reports  # Multi-Currency Phase 5 (read-only FX reporting)
 from routers import fx_revaluation  # AS 11 period-end revaluation (its own router: this one POSTS)
-from routers import risks, ai_insights, automation, notifications, ai_copilot
+from routers import risks, ai_insights, notifications
 from routers import gst, tds, income_tax
 from routers import task_templates, task_extras, task_recurring
 from routers import time_tracking, timesheets, workload, analytics, engagements, invoices
@@ -125,13 +125,13 @@ from routers import cash_flow_forecast
 from routers import timeline
 from routers import engagement_letters
 # Phase 14 routers that existed but were never mounted (production-readiness fix)
-from routers import einvoice, eway_bill, tally_migration, xbrl_engine, itr_workspace, form_26as, gst_portal
+from routers import einvoice, eway_bill, tally_migration, xbrl_engine, itr_workspace, form_26as
 from routers import ais
 from routers import income_tax_worksheets
 # Phase 6 — Year End
 from routers import year_end, year_end_checklist, year_end_adjustments
 from routers import year_end_statements, year_end_notes, year_end_reviews
-from routers import year_end_exports, year_end_gratuity, year_end_mappings
+from routers import year_end_exports, year_end_gratuity
 # Phase 7 — Unified Intelligence Layer
 from routers.lifecycle import router as lifecycle_router
 from routers.relationships import router as relationships_router
@@ -402,7 +402,6 @@ app.include_router(it_notice_attachments.router, dependencies=_STAFF)
 # and query (the Module 9.0 hardening), which is where this endpoint's
 # client_id lives.
 app.include_router(assistant.router, dependencies=_STAFF)
-app.include_router(insights.router, dependencies=_STAFF)
 app.include_router(tasks.router, dependencies=_STAFF)
 # The legacy Phase-2 workflows router was DELETED in R2.7 (audit F11): its
 # GET /{workflow_id} catch-all shadowed every single-segment GET on the
@@ -427,12 +426,9 @@ app.include_router(currencies.router, dependencies=_STAFF)
 app.include_router(firms.router, dependencies=_MFA_GUARD)
 app.include_router(fx_reports.router, dependencies=_STAFF)
 app.include_router(fx_revaluation.router, dependencies=_STAFF)
-app.include_router(compliance_records.router, dependencies=_STAFF)
 app.include_router(risks.router, dependencies=_STAFF)
 app.include_router(ai_insights.router, dependencies=_STAFF)
-app.include_router(automation.router, dependencies=_MFA_GUARD)
 app.include_router(notifications.router, dependencies=_MFA_GUARD)
-app.include_router(ai_copilot.router, dependencies=_STAFF)
 app.include_router(gst.router, dependencies=_STAFF)
 app.include_router(tds.router, dependencies=_STAFF)
 app.include_router(income_tax.router, dependencies=_STAFF)
@@ -491,7 +487,6 @@ app.include_router(ais.router, dependencies=_STAFF)
 app.include_router(einvoice.router, dependencies=_STAFF)
 app.include_router(eway_bill.router, dependencies=_STAFF)
 app.include_router(tally_migration.router, dependencies=_STAFF)
-app.include_router(gst_portal.router, dependencies=_STAFF)
 app.include_router(customers.router, dependencies=_STAFF)
 app.include_router(vendors.router, dependencies=_STAFF)
 app.include_router(sales_invoices.router, dependencies=_STAFF)
@@ -602,7 +597,6 @@ app.include_router(year_end_statements.router, prefix="/api", dependencies=_MFA_
 app.include_router(year_end_notes.router, prefix="/api", dependencies=_MFA_GUARD)
 app.include_router(year_end_reviews.router, prefix="/api", dependencies=_MFA_GUARD)
 app.include_router(year_end_exports.router, prefix="/api", dependencies=_STAFF)
-app.include_router(year_end_mappings.router, prefix="/api", dependencies=_MFA_GUARD)
 # Phase 7 — Unified Intelligence Layer
 app.include_router(lifecycle_router, dependencies=_MFA_GUARD)
 app.include_router(relationships_router, dependencies=_STAFF)

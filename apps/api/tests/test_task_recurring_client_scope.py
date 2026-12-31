@@ -45,8 +45,6 @@ CONFIGS = [
      "template_id": None, "next_due_date": "2026-01-01", "is_active": True,
      "frequency": "monthly", "priority": "low"},
 ]
-RULES = [{"id": "R-1", "firm_id": FIRM, "recurring_config_id": "C-THEIRS"},
-         {"id": "R-2", "firm_id": FIRM, "recurring_config_id": "C-MINE"}]
 CLIENTS = [{"id": MINE, "firm_id": FIRM, "client_name": "My Client"},
            {"id": THEIRS, "firm_id": FIRM, "client_name": "Acme Holdings"}]
 
@@ -131,7 +129,7 @@ class _FakeDb:
 
 @pytest.fixture
 def db(monkeypatch):
-    fake = _FakeDb({"task_recurring_configs": CONFIGS, "assignment_rules": RULES,
+    fake = _FakeDb({"task_recurring_configs": CONFIGS,
                     "clients": CLIENTS, "users": [{"id": "u1", "firm_id": FIRM}],
                     "task_templates": [], "tasks": []})
     monkeypatch.setattr(trc, "_get_db", lambda: fake)
@@ -203,8 +201,6 @@ def test_another_firms_config_is_not_reachable_at_all(db, deny):
 @pytest.mark.parametrize("fn,args", [
     ("update_recurring", (trc.RecurringUpdate(title="renamed"),)),
     ("delete_recurring", ()),
-    ("list_assignment_rules", ()),
-    ("create_assignment_rule", (trc.AssignmentRuleCreate(rule_type="fallback"),)),
 ])
 def test_every_config_endpoint_refuses_before_it_acts(fn, args, db, deny):
     with pytest.raises(HTTPException) as e:
@@ -213,34 +209,10 @@ def test_every_config_endpoint_refuses_before_it_acts(fn, args, db, deny):
     assert _writes(db) == [], f"{fn} wrote despite the refusal"
 
 
-@pytest.mark.parametrize("fn,args", [
-    ("update_assignment_rule", (trc.AssignmentRuleUpdate(priority=5),)),
-    ("delete_assignment_rule", ()),
-])
-def test_every_rule_endpoint_refuses_before_it_acts(fn, args, db, deny, monkeypatch):
-    """`assignment_rules` carries a firm_id and a recurring_config_id and no
-    client of its own, so it can only be scoped through its config."""
-    touched = []
-    for name in ("update", "delete"):
-        monkeypatch.setattr(trc.assignment_rule_repo, name,
-                            (lambda n: lambda *a, **k: touched.append(n) or {})(name))
-    with pytest.raises(HTTPException) as e:
-        getattr(trc, fn)("C-THEIRS", "R-1", *args, current_user=USER)
-    assert e.value.status_code == 404
-    assert touched == [], f"{fn} reached the repository despite the refusal"
-
-
 def test_deleting_your_own_config_still_works(db, deny):
     out = trc.delete_recurring("C-MINE", current_user=USER)
     assert out["success"] is True
     assert ("task_recurring_configs", "delete") in _writes(db)
-
-
-def test_listing_the_rules_of_your_own_config_still_works(db, deny, monkeypatch):
-    monkeypatch.setattr(trc.assignment_rule_repo, "find_all",
-                        lambda **_k: [RULES[1]])
-    out = trc.list_assignment_rules("C-MINE", current_user=USER)
-    assert out["data"]["total"] == 1
 
 
 # ── Moving a config between clients touches two clients ──────────────────────

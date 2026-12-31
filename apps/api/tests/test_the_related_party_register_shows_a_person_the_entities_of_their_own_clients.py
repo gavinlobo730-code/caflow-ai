@@ -147,12 +147,10 @@ def test_an_entity_at_both_clients_opens_with_only_the_callers_role_and_no_edge_
     assert {r["client_id"] for r in both["roles"]} == {MINE}
 
 
-@pytest.mark.parametrize("lister", ["list_relationships", "list_entity_to_entity_relationships"])
-def test_the_edge_lists_drop_an_edge_to_a_hidden_entity_and_refuse_a_hidden_one(register, lister):
-    assert [e["id"] for e in getattr(rel, lister)(entity_id="e-mine", current_user=EXECUTIVE)["data"]] == ["x-1"]
-    assert {e["id"] for e in getattr(rel, lister)(entity_id="e-mine", current_user=PARTNER)["data"]} == {"x-1", "x-2"}
+def test_a_partner_is_shown_both_edges_and_a_hidden_entity_does_not_open(register):
+    assert {e["id"] for e in rel.get_entity("e-mine", current_user=PARTNER)["data"]["relationships"]} == {"x-1", "x-2"}
     with pytest.raises(HTTPException) as exc:
-        getattr(rel, lister)(entity_id="e-theirs", current_user=EXECUTIVE)
+        rel.get_entity("e-theirs", current_user=EXECUTIVE)
     assert exc.value.status_code == 404
 
 
@@ -164,9 +162,9 @@ def test_nothing_can_be_attached_to_a_hidden_entity(register, monkeypatch):
         "a role": lambda: rel.add_entity_role("e-theirs", rel.EntityRoleIn(client_id=MINE, role_type="Director"), current_user=EXECUTIVE),
         "an edit": lambda: rel.update_entity("e-theirs", rel.EntityUpdateIn(full_name="Renamed"), current_user=EXECUTIVE),
         "an edge from it": lambda: rel.create_relationship(
-            rel.RelationshipIn(from_entity_id="e-theirs", to_entity_id="e-mine", relationship_type="spouse"), current_user=EXECUTIVE),
+            rel.RelationshipIn(from_entity_id="e-theirs", to_entity_id="e-mine", relationship_type="Spouse"), current_user=EXECUTIVE),
         "an edge to it": lambda: rel.create_relationship(
-            rel.RelationshipIn(from_entity_id="e-mine", to_entity_id="e-theirs", relationship_type="spouse"), current_user=EXECUTIVE),
+            rel.RelationshipIn(from_entity_id="e-mine", to_entity_id="e-theirs", relationship_type="Spouse"), current_user=EXECUTIVE),
         "a loan": lambda: rel.create_loan(
             rel.LoanIn(client_id=MINE, entity_id="e-theirs", loan_type="to_director", principal_paise=100, interest_rate=1.0),
             current_user=EXECUTIVE),

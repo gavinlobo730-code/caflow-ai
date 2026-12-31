@@ -104,12 +104,6 @@ class EmailTemplateUpsert(BaseModel):
     is_active: bool = True
 
 
-class EmailTemplateUpdate(BaseModel):
-    subject: Optional[str] = None
-    body: Optional[str] = None
-    is_active: Optional[bool] = None
-
-
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _audit(firm_id, entity_id, action, current_user, *, old_data=None, new_data=None):
@@ -462,36 +456,6 @@ def upsert_email_template(body: EmailTemplateUpsert, current_user: dict = Depend
     saved = branding_repo.upsert_email_template(firm_id, body.template_type, data)
     _audit(firm_id, saved["id"], "update", current_user, new_data=data)
     return api_response(True, {"template": saved})
-
-
-@router.patch("/email-templates/{template_id}")
-def update_email_template(
-    template_id: str,
-    body: EmailTemplateUpdate,
-    current_user: dict = Depends(rbac("branding", "write")),
-):
-    firm_id = current_user["firm_id"]
-    existing = branding_repo.get_email_template(template_id, firm_id=firm_id)
-    if not existing or existing.get("firm_id") != firm_id:
-        raise HTTPException(status_code=404, detail="Email template not found")
-
-    updates = body.model_dump(exclude_unset=True)
-    # THE SAME VALIDATOR ON THIS DOOR TOO. A check on create alone is one
-    # PATCH from being none, and this is the door reached SECOND — after the
-    # template already looks saved.
-    problem = _et.problem_with(
-        existing.get("template_type") or "",
-        updates.get("subject", existing.get("subject")),
-        updates.get("body", existing.get("body")))
-    if problem:
-        raise HTTPException(status_code=422, detail=problem)
-
-    updated = branding_repo.update_email_template(template_id, updates, firm_id=firm_id)
-    if not updated:
-        raise HTTPException(status_code=404, detail="Email template not found")
-
-    _audit(firm_id, template_id, "update", current_user, old_data=existing, new_data=updates)
-    return api_response(True, {"template": updated})
 
 
 @router.delete("/email-templates/{template_id}")

@@ -37,10 +37,6 @@ def enforced(monkeypatch):
     yield
 
 
-def _never_called(*_a, **_k):
-    raise AssertionError("downstream create/persist call must not run when access is denied")
-
-
 # =============================================================================
 # tds_workspace.py
 # =============================================================================
@@ -406,47 +402,3 @@ def test_create_capital_gains_accepts_own_firm(enforced):
 # =============================================================================
 # compliance_records.py
 # =============================================================================
-
-def test_create_compliance_record_rejects_foreign_client(enforced):
-    import routers.compliance_records as m
-    body = m.ComplianceRecordIn(client_id="C-OTHER", compliance_type="gstr1", due_date="2026-07-11")
-    with pytest.raises(HTTPException) as ei:
-        m.create_compliance_record(body, PARTNER_F1)
-    assert ei.value.status_code == 404
-
-
-def test_create_compliance_record_accepts_own_firm(enforced, monkeypatch):
-    import routers.compliance_records as m
-    monkeypatch.setattr(
-        m.compliance_record_service, "create_record",
-        lambda data, firm_id: {"id": "cr1", "firm_id": firm_id, **data})
-    body = m.ComplianceRecordIn(client_id="C1", compliance_type="gstr1", due_date="2026-07-11")
-    resp = m.create_compliance_record(body, PARTNER_F1)
-    assert resp["success"] is True
-    assert resp["data"]["client_id"] == "C1"
-
-
-def test_update_compliance_record_rejects_foreign_client(enforced, monkeypatch):
-    import routers.compliance_records as m
-    monkeypatch.setattr(
-        m.compliance_record_service, "get_record",
-        lambda record_id, firm_id=None: {"id": record_id, "firm_id": firm_id, "client_id": "C-OTHER"})
-    monkeypatch.setattr(m.compliance_record_service, "update_record", _never_called)
-    body = m.ComplianceRecordUpdateIn(notes="hijack")
-    with pytest.raises(HTTPException) as ei:
-        m.update_compliance_record("cr1", body, PARTNER_F1)
-    assert ei.value.status_code == 404
-
-
-def test_update_compliance_record_accepts_own_firm(enforced, monkeypatch):
-    import routers.compliance_records as m
-    monkeypatch.setattr(
-        m.compliance_record_service, "get_record",
-        lambda record_id, firm_id=None: {"id": record_id, "firm_id": firm_id, "client_id": "C1"})
-    monkeypatch.setattr(
-        m.compliance_record_service, "update_record",
-        lambda record_id, data, firm_id=None: {"id": record_id, "firm_id": firm_id, "client_id": "C1", **data})
-    body = m.ComplianceRecordUpdateIn(notes="ok")
-    resp = m.update_compliance_record("cr1", body, PARTNER_F1)
-    assert resp["success"] is True
-    assert resp["data"]["client_id"] == "C1"

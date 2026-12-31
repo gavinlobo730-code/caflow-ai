@@ -55,7 +55,6 @@ import pytest
 
 import domain.inventory_service as inv
 from tests.test_inventory_service import _FakeDB, _seed_catalogue_item
-from tests.e2e_harness import FakeDB as SharedDB
 
 OWN, THEIRS = "firm-1", "firm-2"
 
@@ -155,72 +154,7 @@ def test_a_line_naming_the_firms_own_item_still_moves_stock(kind, post):
 
 # ── the mapping's account name ───────────────────────────────────────────────
 
-class _DB:
-    def __init__(self):
-        self.store = {"accounts": [
-            {"id": "acct-own", "firm_id": OWN, "account_name": "Our Bank"},
-            {"id": "acct-theirs", "firm_id": THEIRS, "account_name": "Their Secret Reserve"},
-        ]}
-
-    def table(self, name): return SharedDB.over(self.store).table(name)
-
-
-def _post_mapping(monkeypatch, account_id):
-    import routers.year_end_mappings as ye
-    import core.supabase_client as sc
-    db = _DB()
-    monkeypatch.setattr(ye, "_USE_MOCK", False)
-    monkeypatch.setattr(sc, "get_supabase", lambda: db)
-    monkeypatch.setattr(ye, "log_event", lambda *a, **k: None)
-    out = ye.create_or_update_mapping(
-        ye.MappingIn(account_id=account_id, schedule_line="cash_and_bank"),
-        current_user={"firm_id": OWN, "auth_user_id": "u", "email": "a@b.c"})
-    return db, out
-
-
-def test_a_mapping_names_only_an_account_of_this_firm(monkeypatch):
-    db, out = _post_mapping(monkeypatch, "acct-own")
-    assert out["data"]["account_name"] == "Our Bank"
-
-
-def test_a_mapping_naming_another_firms_account_gets_no_name_from_it(monkeypatch):
-    db, out = _post_mapping(monkeypatch, "acct-theirs")
-    stored = db.store["account_group_mappings"][0]
-    assert stored["account_name"] != "Their Secret Reserve", (
-        "another firm's account name was copied into this firm's mapping")
-    assert stored["firm_id"] == OWN
-    assert out["data"]["account_name"] is None, (
-        "an account that is not this firm's reads as no account, as an unknown id does")
-
-
 # ── the kanban ───────────────────────────────────────────────────────────────
-
-def test_a_kanban_for_one_firm_carries_only_that_firms_tasks(monkeypatch):
-    import repositories.task_repository as tr
-    from domain.task_service import task_domain_service
-    if not tr._USE_MOCK:
-        pytest.skip("this checks the mock branch, which the suite runs")
-
-    def task(i, firm, status):
-        return {"id": i, "firm_id": firm, "client_id": "c1", "title": i, "status": status,
-                "priority": "high", "due_date": None}
-
-    monkeypatch.setattr(tr, "MOCK_TASKS", [task("a1", "firm-A", "todo"),
-                                           task("a2", "firm-A", "in_progress"),
-                                           task("b1", "firm-B", "todo"),
-                                           task("b2", "firm-B", "completed")])
-    board = task_domain_service.get_kanban(firm_id="firm-A")
-    ids = {t["id"] for column in board.values() for t in column}
-    assert ids == {"a1", "a2"}, f"the board for firm-A carried {sorted(ids)}"
-
-
-def test_a_kanban_without_a_firm_is_refused_not_read_for_every_firm():
-    import repositories.task_repository as tr
-    with pytest.raises(ValueError):
-        tr.task_repo.group_by_status("")
-    with pytest.raises(TypeError):
-        tr.task_repo.group_by_status()  # type: ignore[call-arg]
-
 
 # ── an id that does not resolve under the firm says so in the log ───────────
 

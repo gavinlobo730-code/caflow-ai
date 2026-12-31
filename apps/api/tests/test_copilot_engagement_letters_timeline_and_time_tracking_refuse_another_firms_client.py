@@ -10,13 +10,11 @@ client_id-scoped endpoints) or an explicit firm_id-scoped repository lookup
 (for task_id/entry_id-scoped endpoints, mirroring tasks.py's own
 update_task pattern).
 """
-import asyncio
 
 import pytest
 from fastapi import HTTPException
 
 import core.authz as authz
-import routers.ai_copilot_v2 as copilot_router
 import routers.engagement_letters as engagement_router
 import routers.timeline as timeline_router
 import routers.task_extras as task_extras_router
@@ -44,23 +42,6 @@ def enforced(monkeypatch):
 
 
 # ── AI Copilot client intelligence ───────────────────────────────────────────
-
-def test_client_intelligence_rejects_another_firms_client(enforced):
-    with pytest.raises(HTTPException) as ei:
-        asyncio.run(copilot_router.client_intelligence("C-OTHER", PARTNER_F1))
-    assert ei.value.status_code == 404
-
-
-def test_client_intelligence_accepts_own_firms_client(enforced, monkeypatch):
-    async def fake_get_client_intelligence(firm_id, client_id):
-        return {"client_id": client_id, "firm_id": firm_id}
-    monkeypatch.setattr(
-        copilot_router._service(), "get_client_intelligence", fake_get_client_intelligence
-    )
-    result = asyncio.run(copilot_router.client_intelligence("C1", PARTNER_F1))
-    assert result["success"] is True
-    assert result["data"]["client_id"] == "C1"
-
 
 # ── Engagement letters ────────────────────────────────────────────────────────
 

@@ -79,8 +79,8 @@ def test_debit_note_relieves_payable_and_reconciles(monkeypatch):
     assert tb["total_debit_paise"] == tb["total_credit_paise"]
     assert any(a["debit_note_id"] == dn_id and a["allocated_paise"] == dn_total
                for a in db.rows("debit_note_allocations"))
-    # Vendor outstanding reflects the relief.
-    assert ve.get_vendor_outstanding("VEND1", CALLER)["data"]["outstanding_paise"] == net_payable - dn_total
+    # What is still open on the bill reflects the relief.
+    assert bill["outstanding_paise"] == net_payable - dn_total
 
 
 def test_issue_debit_note_propagates_journal_http_exception(monkeypatch):
@@ -141,7 +141,7 @@ def test_full_debit_note_marks_bill_paid(monkeypatch):
     assert dn.issue_debit_note(dn_id, CALLER)["success"] is True
     assert _bill(db, bill_id)["status"] == "paid"
     assert _ap(db) == 0
-    assert ve.get_vendor_outstanding("VEND1", CALLER)["data"]["outstanding_paise"] == 0
+    assert _bill(db, bill_id)["outstanding_paise"] == 0
 
 
 def test_debit_note_exceeding_outstanding_rejected(monkeypatch):

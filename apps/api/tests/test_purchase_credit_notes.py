@@ -88,7 +88,6 @@ def test_purchase_credit_note_increases_payable_and_reconciles(monkeypatch):
     assert tb["total_debit_paise"] == tb["total_credit_paise"]
     assert any(a["credit_note_id"] == pcn_id and a["allocated_paise"] == pcn_total
                for a in db.rows("purchase_credit_note_allocations"))
-    assert ve.get_vendor_outstanding("VEND1", CALLER)["data"]["outstanding_paise"] == net_payable + pcn_total
 
 
 def test_purchase_credit_note_has_no_ceiling(monkeypatch):

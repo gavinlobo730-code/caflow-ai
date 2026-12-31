@@ -362,7 +362,8 @@ def seeded(pg_template):
                   "onboarding_tasks", "year_end_checklist_items")
         assert hand_back(d, handed) == sorted(handed)
         # Migration 958 took the read as well: the payment events from everybody signed in, the letters' events from whoever no letter is shown to.
-        assert hand_back_reads(d, ("customer_payment_events", "engagement_events")) == ["customer_payment_events", "engagement_events"]
+        assert hand_back_reads(d, ("customer_payment_events", "engagement_events", "itr_filing_versions")) == [
+            "customer_payment_events", "engagement_events", "itr_filing_versions"]
         yield name, w.ids
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

@@ -138,13 +138,6 @@ def test_a_status_change_without_a_date_is_untouched(world):
     assert out["success"] is True and out["data"]["status"] == "in_progress"
 
 
-def test_the_complete_route_stamps_today_and_is_judged_like_any_other_date(world):
-    """`PUT .../complete` fills in today when none is given, so a filing for a year that has not ended is refused there too."""
-    filing = _filing(world, fy="2030-31")
-    out = answer(mw.complete_filing, filing["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn="T1"), current_user=USER)
-    assert out["success"] is False and "cannot have been filed before the year ended on 31 Mar 2031" in out["error"], out
-
-
 # ── one rule, asked by both doors ────────────────────────────────────────────
 
 @pytest.mark.parametrize("year, day, expected", [

@@ -36,7 +36,7 @@ client = TestClient(app, raise_server_exceptions=False)
 #: (which asks `accounting:approve`, not banking, and is behind the read gate too).
 SAMPLE = [
     ("POST", "/api/banking/accounts", {}, ("banking", "write")),
-    ("POST", "/api/banking/statements/import", {}, ("banking", "write")),
+    ("POST", "/api/banking/statements/upload", {}, ("banking", "write")),
     ("DELETE", "/api/banking/rules/r1", None, ("banking", "write")),
     ("POST", "/api/banking/transactions/batch-exclude", {}, ("banking", "write")),
     ("PUT", "/api/banking/reconciliations/rec1/adjustment", {}, ("banking", "approve")),

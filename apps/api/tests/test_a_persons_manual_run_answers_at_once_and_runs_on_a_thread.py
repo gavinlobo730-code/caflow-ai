@@ -1,7 +1,7 @@
 """A person's manual run of the daily jobs answers at once and runs on a thread (POST-A-289, item 8).
 
 WHAT WAS WRONG
-    `POST /api/scheduler/run` and `POST /api/tasks/trigger-scheduler-run` ran the whole sweep inside the request. The sweep is minutes
+    `POST /api/scheduler/run` (and a second door under /api/tasks, deleted with POST-A-162) ran the whole sweep inside the request. The sweep is minutes
     (the nightly health step alone reads about twenty-five rows per client, one after another across regions), so the caller held a
     connection past a proxy's timeout and was told 502 for a run that carried on. The token-protected external trigger has always
     started its run on a thread and answered at once.
@@ -11,7 +11,7 @@ WHAT IS HELD
     * an empty firm id starts nothing, because `run_daily_jobs` given none runs EVERY firm's jobs and a person's request must never
       reach that far;
     * a second press for the same firm while one is running starts nothing and says so; a finished or failed run releases the firm;
-    * neither route calls `run_daily_jobs` itself (a source rule over both), and both answer with the starter's answer.
+    * the route does not call `run_daily_jobs` itself (a source rule over both routers), and it answers with the starter's answer.
 """
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ from pathlib import Path
 
 import jobs.scheduler as js
 import routers.scheduler_status as sched
-import routers.tasks as tasks
 
 API = Path(__file__).resolve().parent.parent
 PARTNER = {"id": "u1", "firm_id": "f1", "role": "Partner", "email": "p@example.test"}
@@ -108,17 +107,17 @@ def test_a_finished_run_and_a_failed_run_both_release_the_firm(monkeypatch):
     assert "f1" not in js._manual_runs_in_progress, "a run that raised kept the firm blocked"
 
 
-def test_both_routes_answer_with_the_starters_answer_and_start_the_callers_firm(monkeypatch):
+def test_the_route_answers_with_the_starters_answer_and_starts_the_callers_firm(monkeypatch):
     seen = []
     monkeypatch.setattr(js, "start_daily_jobs",
                         lambda firm_id, force=False: seen.append((firm_id, force)) or {"started": True, "reason": "x"})
     a = sched.trigger_run(force=True, current_user=PARTNER)
-    b = tasks.trigger_scheduler_run(force=False, current_user=PARTNER)
+    b = sched.trigger_run(force=False, current_user=PARTNER)
     assert a["data"] == {"started": True, "reason": "x"} and b["data"] == {"started": True, "reason": "x"}
     assert seen == [("f1", True), ("f1", False)]
 
 
-def test_neither_route_runs_the_sweep_inside_the_request():
+def test_no_route_runs_the_sweep_inside_the_request():
     """The rule, not the spelling: no function in either router calls `run_daily_jobs`."""
     for rel in ("routers/scheduler_status.py", "routers/tasks.py"):
         tree = ast.parse((API / rel).read_text())

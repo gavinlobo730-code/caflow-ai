@@ -418,3 +418,20 @@ def test_catchup_real_sweep_does_not_raise(_catchup_ready):
     """No spy — the real run_daily_jobs, in mock mode, end to end."""
     result = sched.run_catchup_if_stale(background=False)
     assert result["ran"] is True
+
+
+def test_the_manual_run_is_refused_to_a_manager_who_was_given_the_permission(monkeypatch):
+    """The daily jobs run over every client of the firm, so a Partner's tick on the Team screen does not let somebody who is on some of them
+    start one: a 403, not a 404, because nothing is hidden. The sentence is built from the roles that are firm-wide, so it cannot name one
+    that is not. The route is called past its permission, which is what the tick would do."""
+    import pytest
+    from fastapi import HTTPException
+
+    from core.authz import firmwide_roles_label
+    from routers.scheduler_status import trigger_run
+    ran = []
+    monkeypatch.setattr("jobs.scheduler.start_daily_jobs", lambda *a, **k: ran.append(a) or {"started": True, "reason": None})
+    with pytest.raises(HTTPException) as e:
+        trigger_run(force=False, current_user={"id": "m", "firm_id": "F1", "role": "Manager", "email": "m@firm.com"})
+    assert e.value.status_code == 403 and ran == []
+    assert firmwide_roles_label() in e.value.detail and "Manager" not in e.value.detail

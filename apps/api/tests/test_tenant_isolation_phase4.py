@@ -8,8 +8,6 @@ is an explicit .eq("firm_id", ...) on every query. These tests drive the real
 router functions against a shared DB seeded with TWO firms and assert firm A can
 never see firm B's rows.
 """
-import pytest
-from fastapi import HTTPException
 
 import routers.customers as cu
 import routers.vendors as ve
@@ -71,17 +69,6 @@ def test_list_credit_notes_cross_tenant_blocked(monkeypatch):
     _setup(monkeypatch)
     assert cn.list_credit_notes(CLI_B, None, A)["data"] == []
     assert any(c["id"] == "CN-B" for c in cn.list_credit_notes(CLI_B, None, B)["data"])
-
-
-def test_vendor_outstanding_cross_tenant_404(monkeypatch):
-    _setup(monkeypatch)
-    # Firm A guessing firm B's vendor id → 404 (firm-scoped lookup), never its payables.
-    with pytest.raises(HTTPException) as ex:
-        ve.get_vendor_outstanding("VEND-B", A)
-    assert ex.value.status_code == 404
-    # Firm B gets its real outstanding (bill 5000, no payments).
-    out = answer(ve.get_vendor_outstanding, "VEND-B", B)
-    assert out["data"]["outstanding_paise"] == 5000
 
 
 # ── M11: DB error text is never echoed to the client ──────────────────────────

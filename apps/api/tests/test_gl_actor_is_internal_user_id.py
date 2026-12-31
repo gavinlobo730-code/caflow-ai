@@ -61,14 +61,14 @@ def captured(monkeypatch):
     monkeypatch.setattr(rb, "_assert_txn_scope", lambda *a, **k: "client-1")
     monkeypatch.setattr(ra, "_prod_db", lambda: object())
     monkeypatch.setattr(ra, "_assert_draft_scope", lambda *a, **k: None)
-    monkeypatch.setattr(rb.bank_posting_service, "post", _capture)
+    monkeypatch.setattr(rb.bank_entry_service, "pass_entry", lambda *a, **kw: {**_capture(**kw), "status": "passed"})
     monkeypatch.setattr(ra.journal_posting_service, "post_draft", _capture)
     return seen
 
 
 def test_bank_post_identifies_the_actor_by_internal_user_id(captured):
     """The FK-bearing one. actor_id must be users.id, never the JWT sub."""
-    rb.post_transaction("txn-1", rb.PostBankTxnIn(), current_user=CURRENT_USER)
+    rb.pass_entry("txn-1", None, current_user=CURRENT_USER)
     assert captured["actor_id"] == USER_ID, (
         "bank post sent the Supabase auth id as actor_id — "
         "journal_entries_created_by_fkey rejects it")

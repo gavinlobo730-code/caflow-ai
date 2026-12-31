@@ -11,15 +11,11 @@ from __future__ import annotations
 import pytest
 
 import routers.customers as cu
-from domain.accounting import opening_documents as od
 from services.customer_statement_service import customer_statement_service as CS
 from services.vendor_statement_service import vendor_statement_service as VS
 from tests.e2e_harness import FakeDB, _apply_generated
 
 FIRM, CLIENT = "11111111-1111-1111-1111-111111111111", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "au1", "role": "Partner"}
-
-
 class _NoRpc:
     """Mock mode: no database function to ask, so the whole history is replayed."""
 
@@ -82,21 +78,3 @@ def customers(monkeypatch):
     monkeypatch.setattr(cu, "_load_customer_or_404", lambda _u, _id: db.rows("customers")[0])
     monkeypatch.setattr(cu, "assert_client_access", lambda *a, **k: None)
     return db
-
-
-def test_what_a_customer_owes_counts_a_carried_over_invoice_once(customers):
-    one = cu.get_customer_outstanding("c1", current_user=PARTNER)["data"]
-    assert one["outstanding_paise"] == 25_000 + 10_000, "OP2 and this year's invoice; OP1 has been paid"
-    assert {i["id"] for i in one["invoices"]} == {"i2", "i3"}
-    every = cu.get_outstanding_summary(client_id=CLIENT, current_user=PARTNER)["data"]
-    assert every["total_outstanding_paise"] == 35_000
-
-
-def test_the_part_of_the_balance_no_bill_makes_up_is_still_owed(customers):
-    customers.rows("customers")[0]["opening_balance_paise"] = 90_000
-    assert cu.get_customer_outstanding("c1", current_user=PARTNER)["data"]["outstanding_paise"] == 35_000 + 20_000
-
-
-def test_the_rule_reads_the_whole_of_each_carried_over_document():
-    assert od.not_itemised_paise(70_000, [{"is_opening": True, "total_paise": 45_000}, {"is_opening": False, "total_paise": 9}, {"total_paise": 9}]) == 25_000
-    assert od.not_itemised_paise(None, []) == 0

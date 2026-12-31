@@ -51,12 +51,6 @@ class AccessBody(BaseModel):
     access: Literal["full", "read_only"]
 
 
-class BulkAssignmentBody(BaseModel):
-    user_id: str
-    client_ids: list[str]
-    ends_on: OptionalIsoDate = None
-
-
 def _refuse_a_day_that_has_gone(ends_on: "str | None") -> None:
     problem = assignment_term.problem_with(ends_on, ist_today())
     if problem:
@@ -111,22 +105,6 @@ def create_assignment(body: AssignmentBody, current_user: dict = Depends(rbac("a
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               new_data={"user_id": body.user_id, "client_id": body.client_id, "ends_on": row.get("ends_on")})
     return api_response(True, row)
-
-
-@router.post("/bulk")
-def create_bulk(body: BulkAssignmentBody, current_user: dict = Depends(rbac("assignment", "write"))):
-    firm_id = current_user.get("firm_id")
-    _refuse_a_day_that_has_gone(body.ends_on)
-    _validate_user_in_firm(body.user_id, firm_id)
-    created = []
-    for cid in body.client_ids:
-        _validate_client_in_firm(cid, firm_id)
-        assert_client_access(current_user, cid)
-        created.append(assignment_repo.create(firm_id, body.user_id, cid, body.ends_on, given_by=current_user.get("id")))
-    log_event(firm_id, "user_client_assignment", body.user_id, "create",
-              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
-              new_data={"user_id": body.user_id, "client_ids": body.client_ids, "ends_on": body.ends_on})
-    return api_response(True, {"created": created, "count": len(created)})
 
 
 @router.delete("")
@@ -198,18 +176,6 @@ def set_assignment_last_day(body: LastDayBody, current_user: dict = Depends(rbac
               old_data={"user_id": body.user_id, "ends_on": was}, new_data={"user_id": body.user_id, "ends_on": body.ends_on})
     return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "ends_on": body.ends_on,
                                "still_have_it": staff_team_service.given_on(firm_id, body.user_id, body.client_id)})
-
-
-@router.get("/clients/{client_id}")
-def list_client_assignments(client_id: str, current_user: dict = Depends(rbac("assignment", "read"))):
-    """User ids of everybody who has a client, by an assignment of their own or through a team.
-
-    M2: assignment:read is Manager+, and this router mounts the MFA guard
-    rather than the client guard, so nothing checked client_id before —
-    a Manager could enumerate the staff roster of any client in the firm."""
-    firm_id = current_user.get("firm_id")
-    assert_client_access(current_user, client_id)
-    return api_response(True, {"client_id": client_id, "user_ids": assignment_repo.list_for_client(firm_id, client_id)})
 
 
 @router.get("/users/{user_id}")

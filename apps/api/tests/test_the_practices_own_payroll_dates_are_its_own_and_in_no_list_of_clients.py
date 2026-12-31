@@ -117,11 +117,6 @@ def test_a_read_that_names_no_client_leaves_the_practice_out_and_one_that_names_
     assert PRACTICE not in {str(c.get("client_id")) for c in board.get("by_client", [])}, "the practice is listed as a client"
     assert ours["id"] not in {str(q.get("id")) for q in board.get("queue", [])}
 
-    from domain.risk_engine import _derive_compliance_risks
-    derived = _derive_compliance_risks(firm_id=FIRM, client_id=None)
-    assert PRACTICE not in {r.get("client_id") for r in derived}, "an overdue deposit of the practice became a client's risk"
-    assert A_CLIENT in {r.get("client_id") for r in derived}, "premise: the client's overdue row is still a risk"
-
 
 def test_no_firm_and_a_firm_with_no_practice_are_untouched(practice):
     row = _row(PRACTICE, "2026-05-15")

@@ -287,16 +287,6 @@ class BrandingRepository(BaseRepository[dict]):
         )
         return r.data[0]
 
-    def update_email_template(self, template_id: str, data: dict, *, firm_id: str) -> Optional[dict]:
-        if _USE_MOCK:
-            t = next((t for t in _MOCK_EMAIL_TEMPLATES if t["id"] == template_id and t["firm_id"] == firm_id), None)
-            if not t:
-                return None
-            t.update({**data, "updated_at": self.now_iso()})
-            return t
-        r = _svc().table("email_templates").update({**data, "updated_at": self.now_iso()}).eq("id", template_id).eq("firm_id", firm_id).execute()
-        return r.data[0] if r.data else None
-
     def delete_email_template(self, template_id: str, *, firm_id: str) -> bool:
         if _USE_MOCK:
             before = len(_MOCK_EMAIL_TEMPLATES)

@@ -7,33 +7,26 @@ timeline of ANY client's task were readable and writable by anyone in the firm.
 Guarding the tags on a task while leaving `PATCH` on the same task open would be
 absurd, so both are covered here.
 
-THREE THINGS THAT NEEDED A DIFFERENT ANSWER
+ONE THING THAT NEEDED A DIFFERENT ANSWER
 
-  1. `POST /{task_id}/dependencies` names a SECOND task in the body. The
-     response and the timeline event both echo that task's title, so checking
-     only the task in the path leaks the other client's task by name.
+  `POST /{task_id}/dependencies` names a SECOND task in the body. The
+  response and the timeline event both echo that task's title, so checking
+  only the task in the path leaks the other client's task by name.
 
-  2. `GET /tags/all` is autocomplete, not a record — but a tag is free text
-     somebody typed on a client's task. "acme-gst-migration" names a client as
-     surely as a client_id does.
-
-  3. The three `trigger-*` endpoints are firm-WIDE jobs, not rows. They get a
-     403 rather than the 404 used everywhere else in this sweep: no id is
-     involved and nothing is being hidden, so a "not found" would be a lie.
+The firm's tag vocabulary and the three `trigger-*` jobs this file also covered
+had no screen and were deleted with POST-A-162; the one remaining manual run is
+`POST /api/scheduler/run`.
 """
 import pytest
 from fastapi import HTTPException
 
 import routers.task_extras as te
 import routers.tasks as tr
-from core.authz import firmwide_roles_label
 from repositories.task_extras_repository import TaskExtrasRepository
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
 USER = {"id": "u1", "firm_id": FIRM, "role": "Executive"}
-PARTNER = {"id": "p1", "firm_id": FIRM, "role": "Partner"}
-
 TASKS = {
     "T-MINE": {"id": "T-MINE", "firm_id": FIRM, "client_id": MINE,
                "title": "File GSTR-1", "status": "todo"},
@@ -75,7 +68,7 @@ def reached(monkeypatch):
     hit = []
     for name in ("get_tags", "add_tag", "remove_tag", "get_dependencies",
                  "add_dependency", "remove_dependency", "get_timeline",
-                 "log_event", "get_firm_tags"):
+                 "log_event"):
         monkeypatch.setattr(te.task_extras_repo, name,
                             (lambda n: lambda *a, **k: hit.append(n) or {})(name))
     return hit
@@ -161,28 +154,6 @@ def test_a_dependency_between_two_of_your_own_tasks_is_allowed(deny, reached):
     assert "add_dependency" in reached
 
 
-# ── The firm's tag vocabulary ─────────────────────────────────────────────────
-
-def test_the_tag_vocabulary_is_narrowed_to_your_clients(monkeypatch, reached):
-    captured = {}
-    monkeypatch.setattr(te.task_extras_repo, "get_firm_tags",
-                        lambda firm_id, **kw: captured.update(kw) or [])
-    monkeypatch.setattr(te, "effective_client_ids", lambda _u: {MINE})
-    te.list_firm_tags(current_user=USER)
-    assert captured == {"allowed_client_ids": {MINE}}
-
-
-def test_a_firmwide_role_gets_the_whole_vocabulary(monkeypatch):
-    """effective_client_ids returns None for a Partner, which is the repository's
-    "no narrowing" signal — one query, exactly as before the fix."""
-    captured = {}
-    monkeypatch.setattr(te.task_extras_repo, "get_firm_tags",
-                        lambda firm_id, **kw: captured.update(kw) or [])
-    monkeypatch.setattr(te, "effective_client_ids", lambda _u: None)
-    te.list_firm_tags(current_user=PARTNER)
-    assert captured == {"allowed_client_ids": None}
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # tasks.py — the same prefix, so the same rule
 # ══════════════════════════════════════════════════════════════════════════════
@@ -204,53 +175,6 @@ def test_editing_your_own_task_still_works(deny, monkeypatch):
     out = tr.update_task("T-MINE", tr.TaskUpdate(title="renamed"),
                          current_user=USER)
     assert out["data"]["task"]["title"] == "renamed"
-
-
-# ── The two firm-wide jobs ──────────────────────────────────────────────────
-
-@pytest.fixture
-def jobs(monkeypatch):
-    """The job modules themselves, spied. Each handler imports them INSIDE the
-    function, so patching the source module is what actually intercepts them."""
-    ran = []
-    monkeypatch.setattr("jobs.scheduler.run_daily_jobs",
-                        lambda *a, **k: ran.append("daily") or {"ok": True})
-    monkeypatch.setattr("jobs.recurring_task_job.run_recurring_generation_job",
-                        lambda *a, **k: ran.append("recurring") or
-                        {"success": True, "count": 0, "tasks": []})
-    return ran
-
-
-@pytest.mark.parametrize("fn", [
-    "trigger_scheduler_run", "trigger_recurring_generation",
-])
-@pytest.mark.parametrize("role", ["Executive", "Reviewer", "Manager"])
-def test_a_firmwide_job_is_refused_to_an_assignment_scoped_role(fn, role, jobs):
-    """Manager is in this list deliberately: the M3 decision left only the
-    Partner firm-wide, so a Manager is assignment-scoped like everyone else."""
-    with pytest.raises(HTTPException) as e:
-        getattr(tr, fn)(current_user={"id": "x", "firm_id": FIRM, "role": role})
-    assert e.value.status_code == 403, "403, not 404 — no id, nothing hidden"
-    assert jobs == [], f"{fn} ran the job across the whole firm anyway"
-
-
-def test_the_refusal_names_the_roles_that_actually_qualify():
-    """This message had already drifted once — it told a Manager the endpoint was
-    open to Managers. It is derived from _FIRMWIDE_ROLES now, so it cannot."""
-    with pytest.raises(HTTPException) as e:
-        tr._assert_firmwide_job(USER, "The daily automation batch")
-    assert firmwide_roles_label() in e.value.detail
-    assert "Managers" not in e.value.detail
-
-
-@pytest.mark.parametrize("fn,expected", [
-    ("trigger_scheduler_run", "daily"),
-    ("trigger_recurring_generation", "recurring"),
-])
-def test_a_firmwide_role_still_runs_every_job(fn, expected, jobs):
-    out = getattr(tr, fn)(current_user=PARTNER)
-    assert out["success"] is True
-    assert jobs == [expected]
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -306,46 +230,6 @@ def fake_db(monkeypatch):
                             lambda: db)
         return db
     return _build
-
-
-TAG_ROWS = [
-    {"firm_id": FIRM, "task_id": "T-MINE", "tag": "gst"},
-    {"firm_id": FIRM, "task_id": "T-THEIRS", "tag": "acme-merger"},
-    {"firm_id": "firm-2", "task_id": "T-OTHER-FIRM", "tag": "someone-else"},
-]
-TASK_ROWS = [{"id": t["id"], "firm_id": t["firm_id"], "client_id": t["client_id"]} for t in TASKS.values()]
-
-
-def test_get_firm_tags_hides_tags_typed_on_clients_you_are_not_on(fake_db):
-    fake_db({"task_tags": TAG_ROWS, "tasks": TASK_ROWS})
-    repo = TaskExtrasRepository()
-    assert repo.get_firm_tags(FIRM, allowed_client_ids={MINE}) == ["gst"]
-
-
-def test_a_tag_naming_another_firms_task_does_not_read_that_task(fake_db):
-    """`task_tags.task_id` has no foreign key, so a tag row of this firm can name a task of another firm. The task is read under
-    the firm as well as by id, so that task's client is never consulted and its tag is not offered (POST-A-019, (1))."""
-    rows = TAG_ROWS + [{"firm_id": FIRM, "task_id": "T-ELSEWHERE", "tag": "not-ours"}]
-    tasks = TASK_ROWS + [{"id": "T-ELSEWHERE", "firm_id": "firm-2", "client_id": MINE}]
-    db = fake_db({"task_tags": rows, "tasks": tasks})
-    assert TaskExtrasRepository().get_firm_tags(FIRM, allowed_client_ids={MINE}) == ["gst"]
-    task_reads = [f for name, f in db.log if name == "tasks"]
-    assert task_reads and all(("eq", "firm_id", FIRM) in f for f in task_reads), task_reads
-
-
-def test_get_firm_tags_unnarrowed_keeps_the_single_query_path(fake_db):
-    """None means "every client in the firm". It must not become a second query
-    for the Partners and Managers who legitimately see everyone."""
-    db = fake_db({"task_tags": TAG_ROWS, "tasks": TASK_ROWS})
-    repo = TaskExtrasRepository()
-    assert repo.get_firm_tags(FIRM) == ["acme-merger", "gst"]
-    assert [name for name, _ in db.log] == ["task_tags"]
-
-
-def test_get_firm_tags_with_an_empty_assignment_set_returns_nothing(fake_db):
-    """An empty set is not "no filter" — it is "no clients"."""
-    fake_db({"task_tags": TAG_ROWS, "tasks": TASK_ROWS})
-    assert TaskExtrasRepository().get_firm_tags(FIRM, allowed_client_ids=set()) == []
 
 
 # ── Cycle detection used to read every firm's dependency rows ─────────────────

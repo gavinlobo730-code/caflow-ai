@@ -56,18 +56,17 @@ def _client_for(app: FastAPI, user: dict) -> TestClient:
 
 @pytest.fixture
 def app_db(monkeypatch):
-    import routers.year_end_reviews as rev
     import routers.year_end as ye
+    import routers.year_end_reviews as rev
     import services.year_lock_service as yls
     db = FakeDB()
-    for mod in (rev, ye):
+    for mod in (rev, ye):  # the reviews router asks year_end.py whose engagement it is
         monkeypatch.setattr(mod, "_USE_MOCK", False)
     monkeypatch.setattr(rev, "log_event", lambda *a, **k: None)
     monkeypatch.setattr(yls, "log_event", lambda *a, **k: None)
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
     app = FastAPI()
     app.include_router(rev.router)
-    app.include_router(ye.router)
     return app, db
 
 
@@ -215,63 +214,3 @@ def test_a_reopened_year_can_be_finalised_again(app_db):
 
 
 # ── the generic transition endpoint agrees with the reviews router ───────────
-
-def test_both_endpoints_leave_the_same_record_behind(app_db):
-    """Two endpoints reaching one workflow must write the same columns, or
-    which one the CA used becomes a fact you have to know to read the history."""
-    app, db = app_db
-    _locked_engagement(db)
-
-    _client_for(app, PARTNER).patch(
-        "/year-end/engagements/ENG1/status",
-        json={"status": "approved", "comment": "revised certificate"})
-
-    row = db.rows("year_end_engagements")[0]
-    assert row["reopened_by"] == "u1"
-    assert row["reopen_reason"] == "revised certificate"
-    assert row["reopened_at"] and row["locked_at"] is None
-    assert row["final_approved_by"] == "u1", "the approval still happened"
-
-
-def test_the_generic_status_endpoint_no_longer_calls_locked_terminal(app_db):
-    """Two routers, one workflow. Leaving 'locked' terminal in year_end.py
-    while year_end_reviews.py could reopen is the same two-screens-disagree
-    shape as GST-14, in the same phase."""
-    app, db = app_db
-    _locked_engagement(db)
-
-    r = _client_for(app, PARTNER).patch(
-        "/year-end/engagements/ENG1/status",
-        json={"status": "approved", "comment": "revised certificate"})
-
-    assert r.status_code == 200, r.text
-    assert db.rows("year_end_engagements")[0]["status"] == "approved"
-    from services.year_lock_service import is_client_year_locked
-    assert is_client_year_locked(db, "F1", "C1", "2024-25") is False
-
-
-def test_the_generic_endpoint_still_refuses_every_other_change_to_a_locked_one(app_db):
-    """_check_engagement_locked exempts exactly the reopen and nothing else."""
-    app, db = app_db
-    _locked_engagement(db)
-
-    r = _client_for(app, PARTNER).patch(
-        "/year-end/engagements/ENG1/status",
-        json={"status": "draft", "comment": "nope"})
-
-    assert r.status_code == 403
-    assert db.rows("year_end_engagements")[0]["status"] == "locked"
-
-
-def test_the_generic_endpoint_demands_the_reason_too(app_db):
-    """The mock branch and the real branch ask the same three questions,
-    because they now ask them through one function. They used to be two copies,
-    and a rule added to one would silently not hold in the other."""
-    app, db = app_db
-    _locked_engagement(db)
-
-    r = _client_for(app, PARTNER).patch(
-        "/year-end/engagements/ENG1/status", json={"status": "approved"})
-
-    assert r.status_code == 422
-    assert "reason" in r.json()["detail"].lower()

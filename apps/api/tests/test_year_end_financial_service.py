@@ -159,8 +159,21 @@ def _monthly_balances(journal_lines: list) -> list:
     ]
 
 
+#: The type and subtype of an account that belongs on each line these fixtures use; the service reads the line off the account (POST-A-162).
+_AN_ACCOUNT_ON = {
+    "cash_and_bank": ("Asset", "Bank"), "share_capital": ("Equity", "Share Capital"), "reserves_and_surplus": ("Equity", "Reserves"),
+    "revenue_from_operations": ("Revenue", "Sales"), "other_expenses": ("Expense", "Administrative"),
+    "employee_benefit_expense": ("Expense", "Employee Benefits"), "current_tax": ("Expense", "Current Tax"), "deferred_tax": ("Expense", "Deferred Tax"),
+}
+
+
+def test_each_fixture_account_belongs_on_the_line_it_is_written_for():
+    from domain.reporting.year_end_lines import schedule_line_for_account
+    assert {line: schedule_line_for_account(*account) for line, account in _AN_ACCOUNT_ON.items()} == {line: line for line in _AN_ACCOUNT_ON}
+
+
 class StubSupabase:
-    """journal_lines + account_group_mappings + account_period_balances —
+    """journal_lines + chart_of_accounts + account_period_balances —
     everything this service touches. account_period_balances is DERIVED from
     journal_lines (see _monthly_balances) rather than supplied separately, so
     no existing fixture below needs to change."""
@@ -173,8 +186,9 @@ class StubSupabase:
     def table(self, name):
         if name == "journal_lines":
             return _Query(self._journal_lines)
-        if name == "account_group_mappings":
-            return _Query(self._mappings)
+        if name == "chart_of_accounts":
+            return _Query([{"id": m["account_id"], "firm_id": m["firm_id"], "schedule_iii_mapping": None,
+                            "account_type": _AN_ACCOUNT_ON[m["schedule_line"]][0], "account_subtype": _AN_ACCOUNT_ON[m["schedule_line"]][1]} for m in self._mappings])
         if name == "account_period_balances":
             return _Query(self._balances)
         raise AssertionError(f"unexpected table: {name}")

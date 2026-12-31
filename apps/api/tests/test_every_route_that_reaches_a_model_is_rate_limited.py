@@ -162,11 +162,11 @@ def _ai_routes():
 
 def test_the_scan_finds_the_model_routes_and_is_not_vacuous():
     names = {r.endpoint.__name__ for r, _ in _ai_routes()}
-    for expected in ("assistant", "extract_invoice", "extract_notice", "quick_chat",
+    for expected in ("assistant", "extract_invoice", "extract_notice",
                      "send_message", "executive_dashboard", "get_statement_analysis",
-                     "copilot_chat", "upload_statement", "run_probe"):
+                     "upload_statement", "run_probe"):
         assert expected in names, f"the scan did not find {expected}"
-    assert len(names) >= 12
+    assert len(names) >= 9
 
 
 def test_every_route_that_reaches_a_model_has_a_limiter():
@@ -187,9 +187,7 @@ def test_every_route_that_reaches_a_model_has_a_limiter():
 def test_the_inline_exemptions_are_real():
     """An inline limit is only a limit if the call is really there."""
     import routers.banking as banking
-    import routers.ai_copilot as cp
     assert 'rate_limit.enforce("vision"' in inspect.getsource(banking._read_statement_file)
-    assert "check_rate_limit(" in inspect.getsource(cp.copilot_chat)
 
 
 # ── end to end on the routes the finding names ───────────────────────────────
@@ -223,7 +221,7 @@ def test_the_assistant_answers_429_at_its_limit(monkeypatch):
     assert codes[cap] == 429
 
 
-def test_the_v2_copilot_chat_answers_429_at_its_limit(monkeypatch):
+def test_the_copilot_chat_answers_429_at_its_limit(monkeypatch):
     import routers.ai_copilot_v2 as mod
 
     class _Svc:
@@ -231,14 +229,14 @@ def test_the_v2_copilot_chat_answers_429_at_its_limit(monkeypatch):
             return {"answer": "ok"}
 
     class _Repo:
-        def create_conversation(self, *a, **k):
-            return {"id": "conv1"}
+        def get_conversation(self, *a, **k):
+            return {"id": "conv1", "context_type": "client"}
     monkeypatch.setattr(mod, "_service", lambda: _Svc())
     monkeypatch.setattr(mod, "_repo", lambda: _Repo())
     c = _client(mod.router)
     cap = user_limit(BUCKETS["chat"][0])
     body = {"content": "hello"}
-    codes = [c.post("/api/copilot/chat", json=body).status_code for _ in range(cap + 1)]
+    codes = [c.post("/api/copilot/conversations/conv1/messages", json=body).status_code for _ in range(cap + 1)]
     assert codes[:cap] == [200] * cap and codes[cap] == 429
 
 

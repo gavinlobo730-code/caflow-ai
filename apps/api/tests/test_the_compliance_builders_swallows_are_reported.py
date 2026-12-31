@@ -111,7 +111,7 @@ def test_a_reassignment_whose_audit_and_timeline_fail_is_reported_and_still_answ
     seen = spy(mod)
     monkeypatch.setattr(mod.compliance_records_repo, "find_by_id", lambda _id, firm_id=None: dict(REC))
     monkeypatch.setattr(mod.compliance_records_repo, "update", lambda _id, updates, **_k: {**REC, **updates})
-    out = mod.assign("firm-1", "rec-1", preparer_id="user-9", actor={"email": "a@b.c"})
+    out = mod.assign("firm-1", "rec-1", {"preparer_id": "user-9"}, actor={"email": "a@b.c"})
     assert out["preparer_id"] == "user-9"  # the answer is what it was
     assert [op for op, _ in seen] == ["compliance.reassigned.audit", "compliance.reassigned.timeline"]
     assert all(ctx == {"firm_id": "firm-1", "record_id": "rec-1"} for _, ctx in seen)

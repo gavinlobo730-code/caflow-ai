@@ -41,13 +41,8 @@ def _assert_obligation_scope(current_user: dict, record_id: str) -> dict:
 
     Sweep finding: assign/transition/mark-filed all called the domain
     service (compliance_record_service.get_record / update_record /
-    mark_filed) directly, which only checks firm_id. routers/
-    compliance_records.py resolves the SAME table and additionally calls
-    assert_client_access at its own call sites before ever touching
-    update_record — the identical resource guarded in one caller and not
-    the other. This mirrors that call site rather than pushing the check
-    into the shared domain service, so compliance_records.py's own
-    (independent) checks are untouched."""
+    mark_filed) directly, which only checks firm_id. The client is asked here,
+    at the one router that serves the table."""
     try:
         rec = compliance_record_service.get_record(record_id, firm_id=current_user["firm_id"])
     except NotFoundError as _cause:
@@ -57,6 +52,7 @@ def _assert_obligation_scope(current_user: dict, record_id: str) -> dict:
 
 
 class AssignBody(BaseModel):
+    """Who does an obligation. A person left out stays as they are; one sent as null is taken off."""
     preparer_id: Optional[str] = None
     reviewer_id: Optional[str] = None
     approver_id: Optional[str] = None
@@ -225,8 +221,7 @@ def assign_obligation(record_id: str, body: AssignBody,
     named_row_ownership.member_reaches_client(_db, current_user["firm_id"], body.reviewer_id, client_id)
     named_row_ownership.member_reaches_client(_db, current_user["firm_id"], body.approver_id, client_id)
     return api_response(True, obligations.assign(
-        current_user["firm_id"], record_id, preparer_id=body.preparer_id,
-        reviewer_id=body.reviewer_id, approver_id=body.approver_id, actor=current_user))
+        current_user["firm_id"], record_id, body.model_dump(exclude_unset=True), actor=current_user))
 
 
 class StageListIn(BaseModel):

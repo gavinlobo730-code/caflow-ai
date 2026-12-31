@@ -338,49 +338,6 @@ def test_the_schedule_lists_only_this_client_s_ledgers():
     assert ("eq", "firm_id", "F1") in _DB.filters, _DB.filters
 
 
-def test_a_stored_mapping_row_overrides_the_derived_line():
-    """The mappings table keeps meaning something: where a firm HAS recorded a
-    decision it wins. Otherwise this fix would discard the very data the
-    mappings API exists to hold."""
-    from routers.year_end_statements import _fetch_schedule_from_db
-
-    class _DB:
-        def table(self, name):
-            self._t = name
-            return self
-        def select(self, *a, **k): return self
-        def eq(self, *a, **k): return self
-        def or_(self, *a, **k): return self
-        def in_(self, *a, **k): return self
-        def lte(self, *a, **k): return self
-        def execute(self):
-            if self._t == "chart_of_accounts":
-                return type("R", (), {"data": [
-                    # Its SUBTYPE says cash; the firm has said otherwise.
-                    {"id": "A1", "account_name": "Escrow", "account_code": "1150",
-                     "account_type": "Asset", "account_subtype": "Bank Account",
-                     "schedule_iii_mapping": None}]})()
-            if self._t == "account_group_mappings":
-                return type("R", (), {"data": [
-                    {"account_id": "A1",
-                     "schedule_line": "short_term_loans_and_advances"}]})()
-            if self._t == "account_period_balances":
-                return type("R", (), {"data": [
-                    {"account_id": "A1", "debit_paise": 7_000_00,
-                     "credit_paise": 0}]})()
-            return type("R", (), {"data": []})()
-
-    eng = {"id": "ENG1", "firm_id": "F1", "client_id": "C1",
-           "financial_year": "2026-27", "fy_start": "2026-04-01",
-           "fy_end": "2027-03-31"}
-    cash = _fetch_schedule_from_db(_DB(), eng, "cash_bank")
-    assert cash["line_items"] == [], (
-        "the stored mapping was ignored and the subtype scan put this account "
-        "back on Cash & Bank")
-    recv = _fetch_schedule_from_db(_DB(), eng, "receivables")
-    assert recv["total_paise"] == 7_000_00, recv
-
-
 def test_the_ca_s_schedule_iii_mapping_decides_the_schedule():
     """ACC-10 reaching the year-end tabs. The CA marks an account on
     /accounting/schedule-iii and that decision must move it here too — it is

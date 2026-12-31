@@ -12,10 +12,10 @@ WHY THIS GUARD STATES THE RULE
     merged with no part of the product calling it, and every test in this suite
     passes — because every test in this suite calls it directly.
 
-    So: every endpoint on /api/gst, /api/gst-workspace and /api/gst-portal is
-    called from apps/web, or is registered below with a reason. Two of the
-    registrations are product decisions rather than backlog, and both would be
-    ACTIVELY WRONG to build.
+    So: every endpoint on /api/gst and /api/gst-workspace is called from
+    apps/web, with no list of exceptions since POST-A-162 deleted the last
+    of them (the portal sync that could not reach the portal, and the four
+    builders that took invoice rows in the request).
 """
 from __future__ import annotations
 
@@ -25,49 +25,10 @@ import re
 import pytest
 
 import routers.gst as gst
-import routers.gst_portal as portal
 import routers.gst_workspace as gw
 
 
 WEB = pathlib.Path(__file__).resolve().parents[3] / "apps" / "web"
-
-# THE PORTAL SYNC CANNOT REACH THE PORTAL, so it must not have a screen.
-_PORTAL = (
-    "domain/gst/portal_service.get_provider has exactly ONE provider — manual "
-    "— because reading returns from the GST portal needs an empanelled GSP, "
-    "and there is no direct-to-GSTN route at any turnover. A sync therefore "
-    "returns empty return lists and status 'manual'. A screen for it would "
-    "show a CA 'the portal says this return is not filed' for every return "
-    "they have ever filed, which is the exact failure that function's own "
-    "docstring names. Wire the provider first; the screen is the second half "
-    "of that commit, not this one.")
-
-# THE RAW BUILDERS take invoice ROWS in the request body, and the product's
-# path is books-driven.
-_RAW = (
-    "Takes invoice ROWS in the request body. The product's path is "
-    "books-driven — gstr1/from-books and gstr1/with-amendments read the posted "
-    "ledger — and a screen for this one would ask a CA to key invoices into a "
-    "form to build a return. That is browser-side return assembly, which this "
-    "codebase has deleted twice: generateTds24QData wrote 'PAN NOT AVAILABLE' "
-    "into a 24Q, and the browser-side filing demo bypassed its own kill "
-    "switch. Kept as a library entry point for callers that genuinely hold the "
-    "rows; not offered as a screen.")
-
-# Endpoints with deliberately no way in. An entry here is a claim somebody made
-# on purpose — never a way to quiet the test.
-UNREACHED: dict[tuple[str, str], str] = {
-    ("GET", "/api/gst-portal/snapshots"): _PORTAL,
-    ("POST", "/api/gst-portal/snapshots"): _PORTAL,
-    ("GET", "/api/gst-portal/sync-jobs"): _PORTAL,
-    ("POST", "/api/gst-portal/sync-jobs"): _PORTAL,
-    ("POST", "/api/gst-portal/sync-jobs/{job_id}/run"): _PORTAL,
-    ("POST", "/api/gst/gstr1/build"): _RAW,
-    ("POST", "/api/gst/gstr3b/compute"): _RAW,
-    ("POST", "/api/gst/validate/gstr1"): _RAW,
-    ("POST", "/api/gst/validate/gstr3b"): _RAW,
-}
-
 
 def _sources() -> str:
     """Every .ts/.tsx in the product, minus its own tests — a test that merely
@@ -90,7 +51,7 @@ def _pattern(path: str) -> re.Pattern:
 
 def _routes() -> list[tuple[str, str]]:
     out = set()
-    for module in (gst, gw, portal):
+    for module in (gst, gw):
         for route in module.router.routes:
             for method in getattr(route, "methods", ()) or ():
                 if method not in ("HEAD", "OPTIONS"):
@@ -114,23 +75,11 @@ def test_there_are_enough_routes_to_be_worth_sweeping():
 
 @pytest.mark.parametrize("method,path", ROUTES, ids=lambda v: str(v))
 def test_every_gst_endpoint_is_reachable_from_the_product(method, path):
-    if (method, path) in UNREACHED:
-        pytest.skip(UNREACHED[(method, path)])
     assert _pattern(path).search(BLOB), (
         f"{method} {path} is finished and mounted and NOTHING in apps/web calls "
-        f"it. Give it a screen, or register it in UNREACHED with the reason — "
-        f"an endpoint nobody can reach is work that was done and cannot be used."
+        f"it. Give it a screen or delete it — an endpoint nobody can reach is work "
+        f"that was done and cannot be used."
     )
-
-
-def test_every_registered_exception_is_still_a_real_endpoint():
-    for key in UNREACHED:
-        assert key in ROUTES, f"{key} is registered as unreached but is not a route"
-
-
-def test_a_registered_exception_carries_a_real_reason():
-    for key, reason in UNREACHED.items():
-        assert len(reason) > 120, f"{key} needs a reason, not a note"
 
 
 # ─────────── the ones GST-13 named, pinned individually ───────────

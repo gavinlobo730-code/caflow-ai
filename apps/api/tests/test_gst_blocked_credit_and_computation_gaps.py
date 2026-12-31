@@ -95,7 +95,6 @@ def test_compute_gstr3b_ineligible_excluded_before_rule_36_4_cap():
     assert result.itc_ineligible_sgst == 10_00000
 
 
-
 def _avl(payload, ty):
     """One row of Table 4(A) by its GSTN type code.
 
@@ -355,77 +354,3 @@ def test_upload_gstr2b_converts_the_rate_lines_with_decimal(monkeypatch):
 # =============================================================================
 # 4. domain/gst/portal_service.run_sync_job: partial/total failure surfaced
 # =============================================================================
-
-class _FakeProvider:
-    def __init__(self, fail_types):
-        self.fail_types = set(fail_types)
-
-    def _maybe_fail(self, snap_type, value):
-        if snap_type in self.fail_types:
-            raise RuntimeError(f"portal unreachable for {snap_type}")
-        return value
-
-    def fetch_profile(self, gstin):
-        return self._maybe_fail("profile", {"gstin": gstin})
-
-    def fetch_filing_status(self, gstin, fy):
-        return self._maybe_fail("filing_status", {})
-
-    def fetch_return_history(self, gstin, fy):
-        return self._maybe_fail("return_history", [])
-
-    def fetch_liability_summary(self, gstin, period):
-        return self._maybe_fail("liability_summary", {})
-
-    def fetch_gstr1_status(self, gstin, period):
-        return self._maybe_fail("gstr1_status", {})
-
-    def fetch_gstr3b_status(self, gstin, period):
-        return self._maybe_fail("gstr3b_status", {})
-
-
-def _portal_setup(monkeypatch, fail_types, scope):
-    import domain.gst.portal_service as ps
-    db = FakeDB()
-    monkeypatch.setattr(ps, "_USE_MOCK", False)
-    monkeypatch.setattr(ps, "_supabase", lambda: db)
-    monkeypatch.setattr(ps, "get_provider", lambda name="manual": _FakeProvider(fail_types))
-    job = db.seed("gst_sync_jobs", {
-        "firm_id": FIRM, "client_id": "CLI", "gstin": "27AAAAA0000A1Z2",
-        "sync_type": "manual", "scope": scope, "status": "pending", "snapshots_created": 0,
-    })
-    return ps, db, job
-
-
-def test_run_sync_job_all_succeed_is_completed(monkeypatch):
-    ps, db, job = _portal_setup(monkeypatch, fail_types=[], scope=["profile", "filing_status"])
-    result = ps.run_sync_job(FIRM, job["id"])
-    assert result["status"] == "completed"
-    assert result["snapshots_created"] == 2
-    assert result["failed"] == []
-    row = next(r for r in db.rows("gst_sync_jobs") if r["id"] == job["id"])
-    assert row["status"] == "completed"
-
-
-def test_run_sync_job_partial_failure_not_reported_as_completed(monkeypatch):
-    ps, db, job = _portal_setup(monkeypatch, fail_types=["filing_status"],
-                                 scope=["profile", "filing_status"])
-    result = ps.run_sync_job(FIRM, job["id"])
-    assert result["status"] == "partial_failure"
-    assert result["snapshots_created"] == 1
-    assert len(result["failed"]) == 1
-    assert result["failed"][0]["snap_type"] == "filing_status"
-    row = next(r for r in db.rows("gst_sync_jobs") if r["id"] == job["id"])
-    assert row["status"] == "partial_failure"
-    assert "filing_status" in row["error_message"]
-
-
-def test_run_sync_job_total_failure_is_error_not_completed(monkeypatch):
-    ps, db, job = _portal_setup(monkeypatch, fail_types=["profile", "filing_status"],
-                                 scope=["profile", "filing_status"])
-    result = ps.run_sync_job(FIRM, job["id"])
-    assert result["status"] == "error"
-    assert result["snapshots_created"] == 0
-    assert len(result["failed"]) == 2
-    row = next(r for r in db.rows("gst_sync_jobs") if r["id"] == job["id"])
-    assert row["status"] == "error"

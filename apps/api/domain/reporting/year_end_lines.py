@@ -1,13 +1,10 @@
 """The year-end schedule_line taxonomy, and the one function that decides which
 line an account belongs on.
 
-WHY THIS MODULE EXISTS. Three places needed this answer — the mappings router,
-the financial-statement service and the schedules endpoint — and only the first
-had it. The other two read `account_group_mappings`, a table that CACHES this
-function's answer, and did something catastrophic when it was empty. Measured on
-production: `account_group_mappings` holds ZERO rows while `chart_of_accounts`
-holds 133 accounts, 50 of them carrying a `schedule_iii_mapping` the CA recorded
-by hand. See `schedule_line_for_account` below for what that cost.
+WHY THIS MODULE EXISTS. The financial-statement service, the notes and the
+schedules endpoint all need this answer, and two of them once read it from a
+table that cached it and that nothing filled (POST-A-162 removed the table's
+last reader). See `schedule_line_for_account` below for what that cost.
 
 `domain/reporting/schedule_iii.py` owns the statutory CAPTION vocabulary and is
 the only place allowed to. This module owns the snake_case LINE CODES the
@@ -266,28 +263,15 @@ def schedule_line_for_account(account_type: str, account_subtype: Optional[str],
     `schedule_iii_mapping` outranks the subtype scan (ACC-10), so the year-end
     statements and the live Balance Sheet classify an account the same way.
 
-    THIS IS A PURE FUNCTION OF THE ACCOUNT, which is the point. Its answer used
-    to be computed once, frozen into `account_group_mappings`, and never
-    re-derived — and the row was only ever written by a GET on the mappings
-    router that no screen has ever called. So in production the cache is EMPTY,
-    and both readers of it did something worse than nothing:
-
-      * `services.year_end_financial_service.generate_financial_statements`
-        sent every unmapped account to `other_current_assets`. With no rows at
-        all that is EVERY account, so both sides of the Balance Sheet came to
-        Σ(debit − credit) over the whole ledger — which for a balanced ledger
-        is ZERO. Total assets 0, total equity and liabilities 0, revenue 0,
-        every expense 0, and the `total_assets == total_equity_and_liabilities`
-        assertion PASSING. A Balance Sheet of zeros that certifies it balances.
-      * `routers.year_end_statements` found no account ids and returned an
-        empty schedule for all seven tabs.
-
-    Both now call this function and treat a mapping ROW as an override rather
-    than as the only source, so a firm that has recorded none gets the derived
-    answer instead of a wrong one.
+    THIS IS A PURE FUNCTION OF THE ACCOUNT, which is the point: every reader asks it and nothing stores its answer. A cache of it
+    (`account_group_mappings`) was read by the year-end statements for months while nothing wrote it, and the Balance Sheet of zeros
+    that made certified that it balanced.
     """
     typ = (account_type or "").strip()
     caption, _basis = classify(typ, account_subtype, schedule_iii_mapping)
+    # Schedule III, Division I, Part II shows tax expense as "(1) Current tax" and "(2) Deferred tax". The caption is one and the subtype says which.
+    if caption == "Tax expense" and "deferred" in (account_subtype or "").lower():
+        return "deferred_tax"
     if caption:
         line = CAPTION_TO_SCHEDULE_LINE.get(caption)
         if line is not None:

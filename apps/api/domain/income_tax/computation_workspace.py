@@ -14,6 +14,7 @@ from typing import Optional
 from uuid import uuid4
 from core import db_provider
 from core.db_provider import privileged_for
+from core.ist_clock import fy_bounds
 from domain.day_text import day_text
 
 _logger = logging.getLogger("caflow.tax.workspace")
@@ -316,6 +317,9 @@ def auto_detect_40a3(firm_id: str, client_id: str, financial_year: str, created_
 
         So every row created here is a CANDIDATE for CA review, recorded with
         status pending, never a determination. The CA accepts or rejects it.
+
+    Only the year asked for is read: the database function answers for the whole ledger, so another year's payment used to be recorded as this
+    year's. And a payment already on the year's list is not added again, whatever the CA decided about it (POST-A-162).
     """
     LIMIT_PAISE = 1_000_000  # ₹10,000 = 1,000,000 paise
     if _USE_MOCK:
@@ -328,9 +332,13 @@ def auto_detect_40a3(firm_id: str, client_id: str, financial_year: str, created_
         "p_threshold_paise": LIMIT_PAISE,
     }).execute()
 
+    start, end = fy_bounds(financial_year)
+    held = {(d.get("journal_entry_id"), d.get("description")) for d in list_disallowances(firm_id, client_id, financial_year) if d.get("auto_detected")}
     created = []
     if cash_entries.data:
         for entry in cash_entries.data:
+            if not start <= str(entry.get("entry_date"))[:10] <= end:
+                continue
             count = int(entry.get("entry_count") or 1)
             account = entry.get("counterparty_account") or "Unallocated"
             if count > 1:
@@ -345,6 +353,8 @@ def auto_detect_40a3(firm_id: str, client_id: str, financial_year: str, created_
                 description = (
                     f"Cash payment: {entry.get('narration') or account}"
                 )
+            if (entry.get("journal_entry_id"), description) in held:
+                continue
             d = create_disallowance(
                 firm_id=firm_id,
                 client_id=client_id,

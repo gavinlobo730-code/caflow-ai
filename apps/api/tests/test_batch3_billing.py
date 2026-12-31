@@ -98,15 +98,6 @@ def test_ca_confirm_gate_draft_until_issued():
     assert issued["data"]["status"] == "issued"
 
 
-def test_preview_run_lists_due_then_idempotent():
-    sched = _make_schedule(next_run_date="2026-06-01")
-    due = billing.preview_due("F1", as_of="2026-06-15")
-    assert len(due) == 1
-    assert due[0]["schedule_id"] == sched["id"]
-    assert due[0]["period"] == "2026-06"
-    assert due[0]["already_generated"] is False
-
-
 def test_partner_only_access():
     assert can("Partner", "billing", "write") is True
     assert can("Partner", "billing", "read") is True

@@ -203,19 +203,6 @@ def test_inviting_a_portal_contact_for_an_own_client_is_allowed(deny):
 # portal_access.py — resend/deactivate (row-addressed by contact_id)
 # ══════════════════════════════════════════════════════════════════════════
 
-def test_resending_a_hidden_clients_contact_invite_is_refused(deny):
-    contact = portal_access_svc.invite_contact(FIRM, THEIRS, "a@b.com", None)
-    with pytest.raises(HTTPException) as exc:
-        portal_access_router.resend_portal_invite(contact["id"], current_user=MANAGER_USER)
-    assert exc.value.status_code == 404
-
-
-def test_resending_an_own_clients_contact_invite_is_allowed(deny):
-    contact = portal_access_svc.invite_contact(FIRM, MINE, "a@b.com", None)
-    resp = portal_access_router.resend_portal_invite(contact["id"], current_user=MANAGER_USER)
-    assert resp["success"] is True
-
-
 def test_deactivating_a_hidden_clients_contact_is_refused(deny):
     contact = portal_access_svc.invite_contact(FIRM, THEIRS, "a@b.com", None)
     with pytest.raises(HTTPException) as exc:

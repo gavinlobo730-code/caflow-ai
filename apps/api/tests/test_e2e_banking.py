@@ -16,10 +16,10 @@ debit/credit direction.)
 import pytest
 from fastapi import HTTPException
 
-from models.banking import BankAccountIn, StatementImportIn, StatementImportRow, TransactionAccountIn
+from domain.banking.normalizer import NormalizedTxn
+from models.banking import BankAccountIn, TransactionAccountIn
 from services.phase2_journal_service import phase2_journal_service as js
 from tests.e2e_harness import FakeDB, wire_e2e
-from pydantic import ValidationError
 
 
 FIRM = "FIRM-A"
@@ -43,16 +43,13 @@ def _setup(monkeypatch):
 
 
 def _import_two(bk):
-    return bk.import_statement(StatementImportIn(
-        client_id="CLI", bank_name="HDFC", account_number="0001",
-        bank_account_id="BA-1",
-        rows=[
-            StatementImportRow(transaction_date="2026-04-02", description="Client receipt",
-                               credit_paise=500_000, balance_paise=500_000, reference_no="R1"),
-            StatementImportRow(transaction_date="2026-04-03", description="Rent paid",
-                               debit_paise=200_000, balance_paise=300_000, reference_no="P1"),
-        ],
-    ), CALLER)["data"]
+    """What the upload door stores once the file has been read."""
+    return bk.banking_service.import_normalized(bk._db(), FIRM, "CLI", "HDFC", "0001", [
+        NormalizedTxn(transaction_date="2026-04-02", description="Client receipt", reference_no="R1",
+                      debit_paise=0, credit_paise=500_000, balance_paise=500_000),
+        NormalizedTxn(transaction_date="2026-04-03", description="Rent paid", reference_no="P1",
+                      debit_paise=200_000, credit_paise=0, balance_paise=300_000),
+    ], bank_account_id="BA-1", actor_id="u1")
 
 
 def test_banking_account_and_import_lifecycle(monkeypatch):
@@ -124,13 +121,6 @@ def test_banking_set_account_can_derive_the_category_from_the_ledger(monkeypatch
         txn_id, TransactionAccountIn(account_id="COA-RENT", derive_category=True), CALLER)
     assert resp["data"]["category"] == "Expense"
     assert db.rows("bank_transactions")[0]["category"] == "Expense"
-
-
-def test_banking_empty_import_rejected(monkeypatch):
-    bk, db = _setup(monkeypatch)
-    # The model forbids empty rows (validated before the service).
-    with pytest.raises(ValidationError):
-        StatementImportIn(client_id="CLI", bank_name="HDFC", rows=[])
 
 
 # --------------------------------------------------------------------------- #

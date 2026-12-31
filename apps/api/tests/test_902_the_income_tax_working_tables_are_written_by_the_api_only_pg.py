@@ -124,8 +124,8 @@ def db(pg_template):
             INSERT INTO user_client_assignments (firm_id, user_id, client_id) VALUES ('{FIRM}', '{MANAGER_USER}', '{CLIENT}');
         """)
         assert seed.returncode == 0, seed.stderr
-        # Migration 958 took the read of this table away later, and what this file measures is the write.
-        assert hand_back_reads(dsn, ("tax_notices",)) == ["tax_notices"]
+        # Migrations 958 and 1012 took the read of these away later, and what this file measures is the write.
+        assert hand_back_reads(dsn, ("itr_filing_versions", "tax_notices")) == ["itr_filing_versions", "tax_notices"]
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

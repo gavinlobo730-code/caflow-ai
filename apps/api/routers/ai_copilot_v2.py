@@ -116,19 +116,6 @@ def get_conversation(
     return api_response(True, {**conv, "messages": messages})
 
 
-@router.post("/conversations/{conversation_id}/archive")
-def archive_conversation(
-    conversation_id: str,
-    current_user: dict = Depends(rbac("task", "read")),
-):
-    # M2 audit finding: same shape as get_conversation above.
-    _assert_conversation_scope(current_user, conversation_id)
-    updated = _repo().archive_conversation(current_user["firm_id"], conversation_id, user_id=_caller_id(current_user))
-    if not updated:
-        raise HTTPException(404, "Conversation not found")
-    return api_response(True, updated)
-
-
 @router.patch("/conversations/{conversation_id}")
 def rename_conversation(
     conversation_id: str,
@@ -239,35 +226,6 @@ def rate_message(
 
 # ── Quick chat (no conversation required) ────────────────────────────────────
 
-@router.post("/chat")
-async def quick_chat(
-    payload: MessageIn,
-    current_user: dict = Depends(rbac("task", "read")),
-    _limit: None = Depends(ai_limit("chat")),
-):
-    """Single-turn chat without persisting conversation history."""
-    firm_id = current_user["firm_id"]
-    user_id = current_user.get("auth_user_id", "user-dev")
-    # M2: gate the requested client context before doing any work.
-    assert_client_access(current_user, payload.context_id)
-    # Auto-create a conversation for this quick chat
-    conv = _repo().create_conversation(firm_id, user_id, {
-        "context_type": payload.context_type or "global",
-        "context_id": payload.context_id,
-    })
-    result = await _service().chat(
-        firm_id=firm_id,
-        user_id=current_user.get("id"),      # the INTERNAL id, as above; `user_id` here is the sign-in id the conversation is stored under
-        conversation_id=conv["id"],
-        user_message=payload.content,
-        context_type=payload.context_type or "global",
-        context_id=payload.context_id,
-        allowed_client_ids=effective_client_ids(current_user),
-        **_my_tasks_for_the_chat(current_user, payload.context_type or "global"),
-    )
-    return api_response(True, {**result, "conversation_id": conv["id"]})
-
-
 # ── Suggested questions ────────────────────────────────────────────────────────
 
 @router.get("/suggestions")
@@ -283,67 +241,6 @@ def get_suggestions(
 
 
 # ── Intelligence endpoints ─────────────────────────────────────────────────────
-
-@router.get("/intelligence/client/{client_id}")
-async def client_intelligence(
-    client_id: str,
-    current_user: dict = Depends(rbac("client", "read")),
-    _limit: None = Depends(ai_limit("intelligence")),
-):
-    """Generate AI-powered intelligence report for a specific client."""
-    assert_client_access(current_user, client_id)
-    firm_id = current_user["firm_id"]
-    result = await _service().get_client_intelligence(firm_id, client_id)
-    return api_response(True, result)
-
-
-@router.get("/intelligence/compliance")
-async def compliance_intelligence(
-    current_user: dict = Depends(rbac("compliance", "read")),
-    _limit: None = Depends(ai_limit("intelligence")),
-):
-    """Generate AI-powered compliance intelligence for all clients."""
-    firm_id = current_user["firm_id"]
-    # "All clients" means the CALLER's clients. effective_client_ids returns
-    # None for a Partner and a set for anyone assignment-scoped; this endpoint
-    # answered across the whole firm for every role until 11-09-2026, and
-    # firm:read reaches Manager while _FIRMWIDE_ROLES is Partner only.
-    result = await _service().get_compliance_intelligence(
-        firm_id, allowed_client_ids=effective_client_ids(current_user))
-    return api_response(True, result)
-
-
-@router.get("/intelligence/workflows")
-async def workflow_intelligence(
-    current_user: dict = Depends(rbac("task", "read")),
-    _limit: None = Depends(ai_limit("intelligence")),
-):
-    """Generate AI-powered workflow performance intelligence."""
-    firm_id = current_user["firm_id"]
-    # "All clients" means the CALLER's clients. effective_client_ids returns
-    # None for a Partner and a set for anyone assignment-scoped; this endpoint
-    # answered across the whole firm for every role until 11-09-2026, and
-    # firm:read reaches Manager while _FIRMWIDE_ROLES is Partner only.
-    result = await _service().get_workflow_intelligence(
-        firm_id, allowed_client_ids=effective_client_ids(current_user))
-    return api_response(True, result)
-
-
-@router.get("/intelligence/relationships")
-async def relationship_intelligence(
-    current_user: dict = Depends(rbac("client", "read")),
-    _limit: None = Depends(ai_limit("intelligence")),
-):
-    """Generate AI-powered relationship and ownership risk analysis."""
-    firm_id = current_user["firm_id"]
-    # "All clients" means the CALLER's clients. effective_client_ids returns
-    # None for a Partner and a set for anyone assignment-scoped; this endpoint
-    # answered across the whole firm for every role until 11-09-2026, and
-    # firm:read reaches Manager while _FIRMWIDE_ROLES is Partner only.
-    result = await _service().get_relationship_intelligence(
-        firm_id, allowed_client_ids=effective_client_ids(current_user))
-    return api_response(True, result)
-
 
 # ── Executive Dashboard ────────────────────────────────────────────────────────
 

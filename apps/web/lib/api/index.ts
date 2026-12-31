@@ -3170,6 +3170,16 @@ export type FinalAccounts = {
   notes: string[];
   warnings: string[];
 };
+/** A workflow run as it is opened: what each step did, and what failed. */
+export type WorkflowRun = {
+  id: string; status: string; started_at: string | null; completed_at: string | null; error_message?: string | null;
+  action_logs: { id: string; step_name: string | null; action_type: string; status: string; error_message: string | null; created_at: string }[];
+  failures: { id: string; step_name: string | null; error_message: string; resolved: boolean; created_at: string }[];
+};
+/** A label on a task. */
+export type TaskTag = { id: string; tag: string };
+/** One thing that happened to a task, as its timeline holds it. */
+export type TaskEvent = { id: string; event_type: string; actor_name: string | null; old_value: Record<string, unknown> | null; new_value: Record<string, unknown> | null; created_at: string };
 /** One checklist item of a task, as the server replays it from the task's timeline (POST-A-199). */
 export type TaskChecklistItem = {
   item_id: string; title: string; done: boolean;
@@ -4397,6 +4407,8 @@ export type BillUploadItem = {
 };
 /** How many uploaded bills of a client wait for a person, and for what, counted over every upload and not only the ones listed. */
 export type BillUploadWaiting = { drafts: number; needs_vendor: number; looks_entered: number; failed: number };
+/** One payment reminder emailed for an invoice. */
+export type InvoiceReminder = { id: string; sent_to: string; status: string; error_message: string | null; created_at: string; sent_at: string | null };
 /** A fee proposal as the server stores it (POST-A-201). Only what the screens read is typed. */
 export type Proposal = {
   id: string;
@@ -4509,6 +4521,11 @@ export type BillingGenerateResult = {
   period: string;
   created: boolean;
   idempotent: boolean;
+};
+
+/** What one press of "Prepare every fee that is due" did. */
+export type BillingRun = {
+  generated_count: number; skipped_count: number; needs_code: { schedule_id: string; client_id: string | null; reason: string }[];
 };
 
 // ── Budget versus actuals ────────────────────────────────────────────────────
@@ -5859,8 +5876,13 @@ export interface OrderPosition {
   order: SalesOrder | null;
   lines: OrderOpenLine[];
   status_would_be: string;
+  /** What a person may do with the order as it stands: the server's statuses and the words on their buttons. */
+  moves: OrderMove[];
   gaps: string[];
 }
+
+/** One thing a person may do with a sales or purchase order: the status it moves to, the button's words and what follows. */
+export interface OrderMove { status: string; label: string; says: string }
 
 /** POST-A-104 — the server's answer to "raise an invoice from this order": the lines still unbilled, each naming the order line it
  *  bills, and the sentences the CA should read first (what is not delivered, what is not carried). */
@@ -5947,7 +5969,7 @@ export interface PurchaseOrderOpenLine {
 }
 
 /** Something a person may do with a purchase order as it stands, in the server's words (POST-B-210). */
-export interface PurchaseOrderMove { status: string; label: string; says: string }
+export type PurchaseOrderMove = OrderMove;
 
 /** What a new bill for an order starts with, and what to read first (POST-B-210). */
 export interface OrderBillSeedLine {
@@ -6337,6 +6359,13 @@ export const api = {
     entities: (search?: string, limit: number = 200) =>
       request<ApiResp<unknown>>(
         `/api/relationships/entities?limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ""}`),
+    /** A link between two of the register's people or companies, and one recorded by mistake taken off (POST-A-162). */
+    addOwnership: (body: Body<"POST /api/relationships/entity-to-entity">) =>
+      request<ApiResp<unknown>>("/api/relationships/entity-to-entity", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/relationships/entity-to-entity">) }),
+    addLink: (body: Body<"POST /api/relationships/relationships">) =>
+      request<ApiResp<unknown>>("/api/relationships/relationships", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/relationships/relationships">) }),
+    removeOwnership: (id: string) => request<ApiResp<unknown>>(`/api/relationships/entity-to-entity/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    removeLink: (id: string) => request<ApiResp<unknown>>(`/api/relationships/relationships/${encodeURIComponent(id)}`, { method: "DELETE" }),
     addRole: (entityId: string, body: Body<"POST /api/relationships/entities/{entity_id}/roles">) =>
       request<ApiResp<ClientEntityRole>>(
         `/api/relationships/entities/${encodeURIComponent(entityId)}/roles`,
@@ -6870,14 +6899,6 @@ export const api = {
       request("/api/assistant", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/assistant">) }),
     /** The invoice on a draft card worked out again after a change (POST-B-087): the server's figures, no AI, nothing written. */
     draftFigures: (body: Body<"POST /api/assistant/draft-figures">) => request<ApiResp<unknown>>("/api/assistant/draft-figures", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/assistant/draft-figures">) }),
-  },
-  insights: {
-    list: (params?: { client_id?: string; status?: string }) => {
-      const q = new URLSearchParams(params as Record<string, string>).toString();
-      return request(`/api/insights${q ? `?${q}` : ""}`);
-    },
-    updateStatus: (id: string, status: string) =>
-      request(`/api/insights/${id}/status?new_status=${status}`, { method: "PATCH" }),
   },
   tasks: {
     list: (params?: { client_id?: string; status?: string; assigned_to?: string; kanban?: boolean }) => {
@@ -7731,18 +7752,7 @@ export const api = {
     /** Permanently delete a bank account. Refused (409) unless it has no
      *  statements, no reconciliations, no payroll and no posted journal lines. */
     deleteBankAccount: (id: string) => request(`/api/banking/accounts/${id}`, { method: "DELETE" }),
-    /** Multi-Currency Phase 5 — derived base (+ foreign for FX accounts) balance. */
-    accountBalance: (accountId: string, params: Record<string, string>) => request(`/api/banking/accounts/${accountId}/balance?${new URLSearchParams(params)}`),
     listStatements: (params?: Record<string, string>) => request(`/api/banking/statements${params ? "?" + new URLSearchParams(params) : ""}`),
-    /** Store ALREADY-PARSED statement rows. No screen calls this and none may:
-     *  the browser cannot parse a bank statement — domain/banking/normalizer.py
-     *  holds the column adapters, the CA's saved mapping, the dedup and the
-     *  tie-out against the statement's own printed totals, and a file turned
-     *  into rows here reaches none of them. Use uploadStatement, which sends
-     *  the FILE. Kept for a scripted import, and it requires bank_account_id
-     *  since BANK-22.
-     *  Guarded by scripts/a-statement-is-parsed-on-the-server-and-belongs-to-an-account.test.ts */
-    importStatement: (data: Body<"POST /api/banking/statements/import">) => request("/api/banking/statements/import", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/statements/import">) }),
     /** Remove a statement imported by mistake (BANK-06) — the wrong file, the
      *  wrong client, the wrong month. HARD, and the lines go with it, because
      *  the import dedupes on a unique (client_id, import_hash) and rows left
@@ -7803,7 +7813,6 @@ export const api = {
     ignoreTransaction: (txnId: string) => request(`/api/banking/transactions/${txnId}/ignore`, { method: "POST" }),
     /** Undo an ignore — the transaction returns to the work queue. */
     unignoreTransaction: (txnId: string) => request(`/api/banking/transactions/${txnId}/unignore`, { method: "POST" }),
-    postTransaction: (txnId: string, data: Body<"POST /api/banking/transactions/{txn_id}/post">) => request(`/api/banking/transactions/${txnId}/post`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/post">) }),
     /** The clauses of CGST Act s.17(5) and GSTR-3B Table 3.2's recipients, for a line carrying GST (POST-A-615). */
     gstFacts: () => request<ApiResp<{ blocked_clauses: { key: string; label: string }[];
                                       recipient_classes: { key: string; label: string }[] }>>("/api/banking/gst-facts"),
@@ -7855,14 +7864,12 @@ export const api = {
       resolveTdsDecision: (txnId: string) =>
         request(`/api/banking/transactions/${txnId}/tds-decision/resolve`, { method: "POST" }),
     },
-    suggestions: (txnId: string) => request(`/api/banking/transactions/${txnId}/suggestions`),
     // B.1.6 — "Find other matches". suggestions() ranks the best five WITHIN an
     // amount band; this searches everything the direction permits, so a CA who
     // knows which invoice it is can simply find it. Read only — picking a result
     // still goes through matchEntity.
     candidateSearch: (txnId: string, params?: Record<string, string>) =>
       request(`/api/banking/transactions/${txnId}/candidate-search${params ? "?" + new URLSearchParams(params) : ""}`),
-    categorize: (txnId: string, data: { category: string }) => request(`/api/banking/transactions/${txnId}/categorize`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/categorize">) }),
     matchEntity: (txnId: string, data: { matched_entity_type: string; matched_entity_id: string; category?: string }) => request(`/api/banking/transactions/${txnId}/match`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/match">) }),
     // Multi-invoice bank allocation — match ONE transaction to MULTIPLE sales
     // invoices / purchase bills in a single settlement. Immediately creates the
@@ -7982,7 +7989,6 @@ export const api = {
           method: "PUT", body: JSON.stringify({ splits } satisfies Body<"PUT /api/banking/transactions/{txn_id}/splits">),
         }),
     },
-    postingPreview: (txnId: string, data: { bank_account_id?: string; account_id?: string; to_bank_account_id?: string; gst_rate_bps?: number; is_interstate?: boolean }) => request(`/api/banking/transactions/${txnId}/posting-preview`, { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/banking/transactions/{txn_id}/posting-preview">), asked: "read" }),
     // B.4 — reconciliation engine (sessions, manual reconcile, tie-out, report)
     reconciliations: {
       list: (params?: Record<string, string>) => request(`/api/banking/reconciliations${params ? "?" + new URLSearchParams(params) : ""}`),
@@ -8024,13 +8030,6 @@ export const api = {
       /** Every certification this session has carried, newest first. */
       history: (id: string) => request(`/api/banking/reconciliations/${id}/history`),
     },
-  },
-  complianceRecords: {
-    list: (params?: Record<string, string>) => request(`/api/compliance-records${params ? "?" + new URLSearchParams(params) : ""}`),
-    get: (id: string) => request(`/api/compliance-records/${id}`),
-    create: (data: Body<"POST /api/compliance-records">) => request("/api/compliance-records", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/compliance-records">) }),
-    update: (id: string, data: Body<"PATCH /api/compliance-records/{record_id}">) => request(`/api/compliance-records/${id}`, { method: "PATCH", body: JSON.stringify(data satisfies Body<"PATCH /api/compliance-records/{record_id}">) }),
-    clientHealth: (clientId: string) => request(`/api/compliance-records/client/${clientId}/health`),
   },
   // Phase 4.4 — Compliance & Engagement operations (canonical = compliance_records).
   // Thin wrappers; all due-date/aggregation/workflow logic is server-side.
@@ -8084,8 +8083,9 @@ export const api = {
     },
     generate: (params?: Record<string, string>) =>
       request(`/api/compliance/obligations/generate${params ? "?" + new URLSearchParams(params) : ""}`, { method: "POST" }),
-    assign: (id: string, body: { preparer_id?: string; reviewer_id?: string; approver_id?: string }) =>
-      request(`/api/compliance/obligations/${id}/assign`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/compliance/obligations/{record_id}/assign">) }),
+    /** Who prepares, reviews and approves it. A person left out stays; null takes them off. */
+    assign: (id: string, body: { preparer_id?: string | null; reviewer_id?: string | null; approver_id?: string | null }) =>
+      request<ApiResp<unknown>>(`/api/compliance/obligations/${id}/assign`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/compliance/obligations/{record_id}/assign">) }),
     transition: (id: string, status: string) =>
       request<ApiResp<ObligationFilingResult>>(`/api/compliance/obligations/${id}/transition`, {
         method: "POST", body: JSON.stringify({ status } satisfies Body<"POST /api/compliance/obligations/{record_id}/transition">),
@@ -8165,19 +8165,12 @@ export const api = {
   },
   aiInsights: {
     list: (params?: Record<string, string>) => request(`/api/ai-insights${params ? "?" + new URLSearchParams(params) : ""}`),
-    feed: () => request("/api/ai-insights/feed"),
     generate: (clientId: string) => request(`/api/ai-insights/generate/${clientId}`, { method: "POST" }),
     acknowledge: (id: string) => request(`/api/ai-insights/${id}/acknowledge`, { method: "PATCH" }),
     dismiss: (id: string) => request(`/api/ai-insights/${id}/dismiss`, { method: "PATCH" }),
   },
-  automation: {
-    rules: () => request("/api/automation/rules"),
-    /** Whether it is on is a question in the ADDRESS. It was sent as a body the route does not read, whose own answer when it is not told is "on": switching a rule off would have switched it on. */
-    toggleRule: (id: string, enabled: boolean) => request(`/api/automation/rules/${id}/toggle?enabled=${enabled}`, { method: "PATCH" }),
-  },
   notifications: {
     list: (unreadOnly?: boolean) => request(`/api/notifications${unreadOnly ? "?unread_only=true" : ""}`),
-    count: () => request("/api/notifications/count"),
     markRead: (id: string) => request(`/api/notifications/${id}/read`, { method: "PATCH" }),
     markAllRead: () => request("/api/notifications/read-all", { method: "PATCH" }),
     /** Which of the practice's own mail THIS person gets, event by event, and
@@ -8541,8 +8534,6 @@ export const api = {
       request<ApiResp<LwfFirmAnswer>>("/api/payroll/labour-welfare-fund/amounts", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/labour-welfare-fund/amounts">) }),
     removeLabourWelfareFundAmounts: (state: string, effectiveFrom: string) =>
       request<ApiResp<LwfFirmAnswer>>(`/api/payroll/labour-welfare-fund/amounts?state=${encodeURIComponent(state)}&effective_from=${encodeURIComponent(effectiveFrom)}`, { method: "DELETE" }),
-    updateRunStatus: (runId: string, status: string) =>
-      request(`/api/payroll/runs/${runId}/status`, { method: "PATCH", body: JSON.stringify({ status } satisfies Body<"PATCH /api/payroll/runs/{run_id}/status">) }),
     finalizeRun: (runId: string) =>
       request(`/api/payroll/runs/${runId}/finalize`, { method: "POST" }),
     /** Who has been emailed that their payslip is ready, and the send to whoever was missed (POST-B-158). */
@@ -9095,6 +9086,11 @@ export const api = {
       request<ApiResp<{ id: string; status: string; link: string | null; mailed: boolean; note: string }>>(
         `/api/lifecycle/proposals/${encodeURIComponent(id)}/link`, { method: "POST", body: JSON.stringify({ email_to: emailTo || null } satisfies Body<"POST /api/lifecycle/proposals/{proposal_id}/link">) }),
     /** Draft the engagement letter of an accepted proposal; the one there is comes back if there is one. */
+    /** The client's answer, given another way than the link: accepted (naming the option where there are several) or declined. */
+    recordAnswer: (id: string, body: Body<"PATCH /api/lifecycle/proposals/{proposal_id}/status">) =>
+      request<ApiResp<Proposal>>(`/api/lifecycle/proposals/${encodeURIComponent(id)}/status`, {
+        method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/lifecycle/proposals/{proposal_id}/status">),
+      }),
     writeLetter: (id: string) => request<ApiResp<{ id: string; engagement_number: string }>>(`/api/lifecycle/proposals/${encodeURIComponent(id)}/letter`, { method: "POST" }),
     letterTemplates: () => request<ApiResp<{ templates: { id: string; name: string }[] }>>("/api/engagement-letters/templates"),
   },
@@ -9224,10 +9220,6 @@ export const api = {
      *  that no other screen can say. */
     workloadInsights: () =>
       request<ApiResp<WorkloadInsightsPayload>>("/api/intelligence/workload-insights"),
-    journalSuggestions: (client_id?: string) =>
-      request(`/api/intelligence/journal-suggestions${client_id ? `?client_id=${client_id}` : ""}`),
-    approveJournalSuggestion: (body: Body<"POST /api/intelligence/journal-suggestions/approve">) =>
-      request("/api/intelligence/journal-suggestions/approve", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/intelligence/journal-suggestions/approve">) }),
   },
   taskExtras: {
     dependencies: (taskId: string) => request(`/api/tasks/${taskId}/dependencies`),
@@ -9235,6 +9227,13 @@ export const api = {
       request(`/api/tasks/${taskId}/dependencies`, { method: "POST", body: JSON.stringify({ depends_on_task_id: dependsOnTaskId } satisfies Body<"POST /api/tasks/{task_id}/dependencies">) }),
     removeDependency: (taskId: string, dependencyId: string) =>
       request(`/api/tasks/${taskId}/dependencies/${dependencyId}`, { method: "DELETE" }),
+    /** The labels on a task, and what has happened to it, newest first (POST-A-162). */
+    tags: (taskId: string) => request<ApiResp<{ tags: TaskTag[] }>>(`/api/tasks/${encodeURIComponent(taskId)}/tags`),
+    addTag: (taskId: string, tag: string) =>
+      request<ApiResp<{ tag: TaskTag }>>(`/api/tasks/${encodeURIComponent(taskId)}/tags`, { method: "POST", body: JSON.stringify({ tag } satisfies Body<"POST /api/tasks/{task_id}/tags">) }),
+    removeTag: (taskId: string, tag: string) =>
+      request<ApiResp<{ removed: boolean }>>(`/api/tasks/${encodeURIComponent(taskId)}/tags/${encodeURIComponent(tag)}`, { method: "DELETE" }),
+    timeline: (taskId: string) => request<ApiResp<{ events: TaskEvent[]; total: number }>>(`/api/tasks/${encodeURIComponent(taskId)}/timeline`),
     /** A task's checklist, replayed by the server from its timeline (POST-A-199): the items, and the count done of the total. */
     checklist: (taskId: string) => request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist`),
     addChecklistItem: (taskId: string, title: string) =>
@@ -9273,36 +9272,21 @@ export const api = {
     restoreTemplate: (id: string) => request(`/api/workflows/templates/${id}/restore`, { method: "POST" }),
     listInstances: (params?: Record<string, string>) =>
       request(`/api/workflows/instances${params ? "?" + new URLSearchParams(params) : ""}`),
-    getInstance: (id: string) => request(`/api/workflows/instances/${id}`),
+    /** One run: its steps in order and what failed (POST-A-162). */
+    getInstance: (id: string) => request<ApiResp<WorkflowRun>>(`/api/workflows/instances/${encodeURIComponent(id)}`),
     cancelInstance: (id: string) =>
-      request(`/api/workflows/instances/${id}/cancel`, { method: "POST" }),
+      request<ApiResp<unknown>>(`/api/workflows/instances/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
     listApprovals: (params?: Record<string, string>) =>
       request(`/api/workflows/approvals${params ? "?" + new URLSearchParams(params) : ""}`),
     respondApproval: (id: string, body: Body<"POST /api/workflows/approvals/{approval_id}/respond">) =>
       request(`/api/workflows/approvals/${id}/respond`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/workflows/approvals/{approval_id}/respond">) }),
-    listSchedules: (params?: Record<string, string>) =>
-      request(`/api/workflows/schedules${params ? "?" + new URLSearchParams(params) : ""}`),
-    createSchedule: (body: Body<"POST /api/workflows/schedules">) =>
-      request("/api/workflows/schedules", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/workflows/schedules">) }),
-    toggleSchedule: (id: string) =>
-      request(`/api/workflows/schedules/${id}/toggle`, { method: "PATCH" }),
-    deleteSchedule: (id: string) =>
-      request(`/api/workflows/schedules/${id}`, { method: "DELETE" }),
     analytics: (params?: Record<string, string>) =>
       request(`/api/workflows/analytics${params ? "?" + new URLSearchParams(params) : ""}`),
-    listFailures: (params?: Record<string, string>) =>
-      request(`/api/workflows/failures${params ? "?" + new URLSearchParams(params) : ""}`),
     resolveFailure: (id: string) =>
-      request(`/api/workflows/failures/${id}/resolve`, { method: "POST" }),
-    executions: (params?: Record<string, string>) =>
-      request(`/api/workflows/executions${params ? "?" + new URLSearchParams(params) : ""}`),
+      request<ApiResp<unknown>>(`/api/workflows/failures/${encodeURIComponent(id)}/resolve`, { method: "POST" }),
   },
   // Phase 13 — AI Memory & Intelligence
   memory: {
-    getClientProfile: (clientId: string) =>
-      request(`/api/memory/clients/${clientId}/profile`),
-    computeClientProfile: (clientId: string) =>
-      request(`/api/memory/clients/${clientId}/profile/compute`, { method: "POST" }),
     listProfiles: (params?: Record<string, string>) =>
       request("/api/memory/profiles", { params } as RequestInit),
     listTriggers: (params?: Record<string, string>) =>
@@ -9311,16 +9295,10 @@ export const api = {
       request(`/api/memory/triggers/${id}/acknowledge`, { method: "POST" }),
     dismissTrigger: (id: string) =>
       request(`/api/memory/triggers/${id}/dismiss`, { method: "POST" }),
-    detectClientTriggers: (clientId: string) =>
-      request(`/api/memory/clients/${clientId}/detect`, { method: "POST" }),
     listAnomalies: (params?: Record<string, string>) =>
       request(`/api/memory/anomalies${params ? "?" + new URLSearchParams(params) : ""}`),
     updateAnomalyStatus: (id: string, status: string) =>
       request(`/api/memory/anomalies/${id}/status`, { method: "PATCH", body: JSON.stringify({ status } satisfies Body<"PATCH /api/memory/anomalies/{anomaly_id}/status">) }),
-    listYearEndReports: () =>
-      request("/api/memory/year-end-reports"),
-    getYearEndReport: (clientId: string, fy: string) =>
-      request(`/api/memory/year-end-reports/${clientId}/${fy}`),
     runPipeline: () =>
       request("/api/memory/pipeline/run", { method: "POST" }),
   },
@@ -9331,7 +9309,7 @@ export const api = {
     createDocumentRequest: (data: Body<"POST /api/portal/document-requests">) =>
       request("/api/portal/document-requests", { method: "POST", body: JSON.stringify(data satisfies Body<"POST /api/portal/document-requests">) }),
     completeDocumentRequest: (id: string) =>
-      request(`/api/portal/document-requests/${id}/complete`, { method: "PUT" }),
+      request<ApiResp<unknown>>(`/api/portal/document-requests/${id}/complete`, { method: "PUT" }),
     /** Withdraw a request. `success: false` means no row went (not the caller's, or already gone). */
     deleteDocumentRequest: (id: string) =>
       request<ApiResp<{ deleted: boolean } | null>>(`/api/portal/document-requests/${id}`, { method: "DELETE" }),
@@ -9354,8 +9332,6 @@ export const api = {
     inviteContact: (clientId: string, body: { email: string; name?: string }) =>
       request<ApiResp<{ contact: PortalContact }>>(
         `/api/portal/clients/${clientId}/contacts`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/portal/clients/{client_id}/contacts">) }),
-    resendInvite: (contactId: string) =>
-      request<ApiResp<{ contact: PortalContact }>>(`/api/portal/contacts/${contactId}/resend`, { method: "POST" }),
     deactivateContact: (contactId: string) =>
       request<ApiResp<{ contact: PortalContact }>>(`/api/portal/contacts/${contactId}/deactivate`, { method: "POST" }),
   },
@@ -9529,8 +9505,6 @@ export const api = {
     createConversation: (body: Body<"POST /api/copilot/conversations">) =>
       request("/api/copilot/conversations", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/conversations">) }),
     getConversation: (id: string) => request(`/api/copilot/conversations/${id}`),
-    archiveConversation: (id: string) =>
-      request(`/api/copilot/conversations/${id}/archive`, { method: "POST" }),
     /** Delete the caller's own conversation and its messages (POST-A-645). */
     deleteConversation: (id: string) =>
       request(`/api/copilot/conversations/${id}`, { method: "DELETE" }),
@@ -9543,15 +9517,8 @@ export const api = {
       request(`/api/copilot/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/conversations/{conversation_id}/messages">) }),
     rateMessage: (messageId: string, body: Body<"POST /api/copilot/messages/{message_id}/feedback">) =>
       request(`/api/copilot/messages/${messageId}/feedback`, { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/messages/{message_id}/feedback">) }),
-    quickChat: (body: Body<"POST /api/copilot/chat">) =>
-      request("/api/copilot/chat", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/copilot/chat">) }),
     suggestions: (context_type?: string) =>
       request(`/api/copilot/suggestions${context_type ? `?context_type=${context_type}` : ""}`),
-    clientIntelligence: (clientId: string) =>
-      request(`/api/copilot/intelligence/client/${clientId}`),
-    complianceIntelligence: () => request("/api/copilot/intelligence/compliance"),
-    workflowIntelligence: () => request("/api/copilot/intelligence/workflows"),
-    relationshipIntelligence: () => request("/api/copilot/intelligence/relationships"),
     executiveDashboard: () => request("/api/copilot/executive-dashboard"),
     // `listRecommendations`, `actRecommendation` and `executeAction` were removed
     // with the three routes they called (ai-10): nothing generated a
@@ -9666,12 +9633,11 @@ export const api = {
     /** The service codes (SAC) a Partner chooses a fee's code from, and the sentence a schedule with none shows (POST-A-606). Read it
      *  through `lib/billing/practiceSac.readSacOptions`. */
     sacOptions: () => request<ApiResp<unknown>>("/api/billing/sac-options"),
-    previewRun: (asOf?: string) =>
-      request(`/api/billing/preview-run${asOf ? `?as_of=${asOf}` : ""}`, { method: "POST", asked: "read" }),
     generate: (scheduleId: string) =>
       request<ApiResp<BillingGenerateResult>>(
         `/api/billing/schedules/${scheduleId}/generate`, { method: "POST" }),
-    run: () => request("/api/billing/run", { method: "POST" }),
+    /** Every schedule that is due, one draft each. A schedule with no service code is named and stays due. */
+    prepareDue: () => request<ApiResp<BillingRun>>("/api/billing/run", { method: "POST" }),
     arAging: () => request("/api/billing/ar-aging"),
     dashboard: (params?: Record<string, string>) =>
       request(`/api/billing/collections/dashboard${params ? "?" + new URLSearchParams(params) : ""}`),
@@ -9727,6 +9693,8 @@ export const api = {
       method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/sales-invoices/">), headers: { "Idempotency-Key": saveKey } }),
     /** Email the customer a reminder for one overdue invoice, now. */
     remind: (id: string) => request<ApiResp<{ sent: boolean; to: string }>>(`/api/sales-invoices/${id}/remind`, { method: "POST" }),
+    /** The reminders already emailed for it, newest first. */
+    reminders: (id: string) => request<ApiResp<InvoiceReminder[]>>(`/api/sales-invoices/${encodeURIComponent(id)}/reminders`),
     /** What to look at where the boxes that decide an invoice's GSTR-1 table disagree, or null. `question` is
      *  `lib/invoices/classification.classificationQuestion`'s query string. */
     classificationNotice: (question: string) =>
@@ -9963,12 +9931,8 @@ export const api = {
     setLastDay: (user_id: string, client_id: string, ends_on: string | null) =>
       request<ApiResp<{ user_id: string; client_id: string; ends_on: string | null } & StillHaveIt>>("/api/assignments/last-day",
         { method: "PATCH", body: JSON.stringify({ user_id, client_id, ends_on } satisfies Body<"PATCH /api/assignments/last-day">) }),
-    listForClient: (clientId: string) =>
-      request(`/api/assignments/clients/${clientId}`) as Promise<ApiResp<{ client_id: string; user_ids: string[] }>>,
     create: (user_id: string, client_id: string) =>
       request("/api/assignments", { method: "POST", body: JSON.stringify({ user_id, client_id } satisfies Body<"POST /api/assignments">) }),
-    bulkCreate: (user_id: string, client_ids: string[]) =>
-      request("/api/assignments/bulk", { method: "POST", body: JSON.stringify({ user_id, client_ids } satisfies Body<"POST /api/assignments/bulk">) }),
     remove: (user_id: string, client_id: string) =>
       request<ApiResp<{ removed: boolean } & StillHaveIt>>(`/api/assignments?user_id=${encodeURIComponent(user_id)}&client_id=${encodeURIComponent(client_id)}`,
               { method: "DELETE" }),
@@ -10165,8 +10129,6 @@ export const api = {
     list: () => request("/api/settings/email-templates"),
     upsert: (body: Body<"POST /api/settings/email-templates">) =>
       request("/api/settings/email-templates", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/settings/email-templates">) }),
-    update: (id: string, body: Body<"PATCH /api/settings/email-templates/{template_id}">) =>
-      request(`/api/settings/email-templates/${id}`, { method: "PATCH", body: JSON.stringify(body satisfies Body<"PATCH /api/settings/email-templates/{template_id}">) }),
     delete: (id: string) =>
       request(`/api/settings/email-templates/${id}`, { method: "DELETE" }),
   },
@@ -11127,7 +11089,6 @@ export const api = {
   },
 
   rcmDocuments: {
-    kinds: () => request<ApiResp<RcmDocumentKind[]>>("/api/rcm-documents/kinds"),
     /** The three answers to "is this supplier registered". Served rather than
      *  spelled here: `unrecorded` is a real third state, and a screen that
      *  knows only two turns a named gap into a silent guess. */
@@ -11428,8 +11389,6 @@ export const api = {
     sessionSeen: () => request("/api/identity/session-seen", { method: "POST" }),
     /** The devices the CALLER's login is signed in on now (POST-A-486). Takes no id: the person is the verified token's. */
     myDevices: () => request<ApiResp<DeviceSummary>>("/api/identity/my-devices"),
-    /** One member's devices (Partner or Manager). */
-    memberDevices: (userId: string) => request<ApiResp<DeviceSummary>>(`/api/identity/users/${userId}/devices`),
     /** Who in the firm is signed in on which devices now (Partner or Manager). */
     firmDevices: () =>
       request<ApiResp<{ members: FirmDeviceMember[]; live_window_minutes: number }>>("/api/identity/devices"),

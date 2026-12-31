@@ -121,15 +121,6 @@ def list_notifications(
     })
 
 
-@router.get("/count")
-def unread_count(current_user: dict = Depends(rbac("notification", "read"))):
-    firm_id = current_user.get("firm_id")
-    user_id = current_user.get("id")
-    count = notifications_repo.count_unread(firm_id=firm_id, user_id=user_id,
-                                           client_ids=effective_client_ids(current_user))   # what the list shows (POST-A-451)
-    return api_response(True, {"unread": count})
-
-
 @router.patch("/read-all")
 def read_all(current_user: dict = Depends(rbac("notification", "write"))):
     firm_id = current_user.get("firm_id")
@@ -186,5 +177,3 @@ def create_notification(body: NotificationCreate, current_user: dict = Depends(r
         "is_archived": False,
     })
     return api_response(True, {"notification": notif})
-
-

@@ -190,14 +190,6 @@ def test_a_claim_that_comes_back_empty_refuses_approve_reject_and_cancel(handler
     assert arepo._MOCK_REQUESTS[0]["status"] == "pending"
 
 
-def test_the_chart_of_accounts_request_types_are_retired():
-    for retired in ("coa_create", "coa_update", "coa_delete"):
-        assert retired not in svc.REQUEST_TYPES and retired in svc.RETIRED_TYPES
-        with pytest.raises(HTTPException) as e:
-            svc.create_request(FIRM, retired, {"account_name": "x", "account_type": "asset", "account_id": "a"}, EXEC)
-        assert e.value.status_code == 400
-
-
 def test_a_stored_request_of_a_retired_type_cannot_be_approved_but_can_be_rejected():
     row = arepo.approval_repo.create({
         "firm_id": FIRM, "request_type": "coa_create", "summary": "Create account x", "payload": {},

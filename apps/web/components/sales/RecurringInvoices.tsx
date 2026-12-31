@@ -74,6 +74,10 @@ const FREQ_LABEL: Record<string, string> = {
 const REC_STATUS_BADGE: Record<string, string> = {
   active: "bg-state-ready-surface text-state-ready", paused: "bg-state-attention-surface text-state-attention", archived: "bg-ps-muted text-ps-label",
 };
+/** Where a template is paused, resumed or archived, each address written out so that a search for it finds this screen. */
+function statusAddress(id: string, action: "pause" | "resume" | "archive"): string {
+  return { pause: `/api/recurring-invoices/${id}/pause`, resume: `/api/recurring-invoices/${id}/resume`, archive: `/api/recurring-invoices/${id}/archive` }[action];
+}
 // What the template's lines come to before tax, valued the way the invoice raised from it will value them.
 const recBase = (lines: RecurringLine[]) => templateBasePaise(lines);
 
@@ -127,7 +131,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
   async function changeStatus(t: RecurringTemplate, action: "pause" | "resume" | "archive") {
     try {
       const token = await getAuthToken();
-      const res = await apiCall(`/api/recurring-invoices/${t.id}/${action}`, "POST", undefined, token, { timeoutMs: HELD_DIALOG_MS });
+      const res = await apiCall(statusAddress(t.id, action), "POST", undefined, token, { timeoutMs: HELD_DIALOG_MS });
       if (!res.success) throw new Error(res.error ?? "Update failed");
       showToast(`Template ${action === "resume" ? "resumed" : action + "d"}`, "success");
       load();
@@ -164,7 +168,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
       const failures: string[] = [];
       await Promise.all(eligible.map(async (t) => {
         try {
-          const res = await apiCall(`/api/recurring-invoices/${t.id}/${action}`, "POST", undefined, token);
+          const res = await apiCall(statusAddress(t.id, action), "POST", undefined, token);
           if (!res.success) throw new Error(res.error ?? "failed");
           ok++;
         } catch (e) {

@@ -484,12 +484,6 @@ def _with_browser(event: dict) -> dict:
             "browser": devices.browser_label(event.get("user_agent")) if event.get("user_agent") else None}
 
 
-@router.get("/users/{user_id}/login-history")
-def user_login_history(user_id: str, current_user: dict = Depends(rbac("team", "read"))):
-    _get_member(user_id, current_user["firm_id"])
-    return api_response(True, {"events": [_with_browser(e) for e in login_events_repo.list_for_user(current_user["firm_id"], user_id)]})
-
-
 #: The most login events one read of the firm's history may ask for. Served to the screen as `max_limit`.
 LOGIN_HISTORY_MAX = 1000
 
@@ -793,16 +787,6 @@ def sign_out_other_sessions(current_user: dict = Depends(rbac("identity", "write
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               metadata={"known_sessions_ended": result["ended"]})
     return api_response(True, result)
-
-
-@router.get("/users/{user_id}/devices")
-def member_devices(user_id: str, current_user: dict = Depends(rbac("team", "read"))):
-    """The devices one member's login is signed in on now (a Partner's or Manager's view; the same read as the member's login history)."""
-    _get_member(user_id, current_user["firm_id"])
-    try:
-        return api_response(True, login_devices_service.devices_of(current_user["firm_id"], user_id))
-    except Exception as exc:                                    # noqa: BLE001
-        raise _devices_unreadable(exc) from exc
 
 
 @router.get("/devices")

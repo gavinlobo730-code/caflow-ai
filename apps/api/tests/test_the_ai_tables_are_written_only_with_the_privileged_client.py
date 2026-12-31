@@ -61,24 +61,6 @@ def _chain_root(node: ast.AST) -> str | None:
             return None
 
 
-def _chain_text(node: ast.AST) -> str:
-    return ast.unparse(node)
-
-
-def _calls_in_methods(path: Path = REPO) -> list[ast.Call]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    out: list[ast.Call] = []
-    for cls in [n for n in tree.body if isinstance(n, ast.ClassDef)]:
-        for fn in [n for n in cls.body if isinstance(n, ast.FunctionDef)]:
-            out.extend(n for n in ast.walk(fn) if isinstance(n, ast.Call))
-    return out
-
-
-def _db_chain(call: ast.Call, db_names=("_get_db", "_write_db", "_summary_read_db")) -> bool:
-    """A call chain that starts at a database client: `_get_db()`, `_write_db()`, or a local bound to one of them."""
-    return _chain_root(call) in set(db_names)
-
-
 def _method_bindings(fn: ast.FunctionDef) -> dict[str, str]:
     """Locals bound to a database client inside one method: `db = _get_db()` and `write = _write_db()`."""
     out: dict[str, str] = {}
@@ -244,7 +226,6 @@ def test_each_write_method_reaches_the_write_client_and_none_touches_the_read_on
     conv = r.create_conversation("F1", "U1", {})
     r.add_message("F1", conv["id"], "user", "hello")
     r.add_message("F1", conv["id"], "assistant", "hi")
-    assert r.archive_conversation("F1", conv["id"], user_id="U1") is not None
     r.upsert_summary("F1", "executive", None, {"content": "x"})
     rec = r.create_recommendation("F1", {"title": "t"})
     assert r.update_recommendation_status("F1", rec["id"], "dismissed", "U1") is not None
@@ -272,20 +253,11 @@ def test_another_member_does_not_find_the_conversation(repo):
     assert r.get_conversation("OTHER-FIRM", conv["id"], user_id="OWNER") is None
 
 
-def test_another_member_cannot_archive_it(repo):
-    r, write = repo
-    conv = r.create_conversation("F1", "OWNER", {})
-    assert r.archive_conversation("F1", conv["id"], user_id="SOMEONE-ELSE") is None
-    assert write.store["ai_conversations"][0]["is_archived"] is False
-    assert r.archive_conversation("F1", conv["id"], user_id="OWNER")["is_archived"] is True
-
-
 def test_the_mock_branch_agrees_about_the_owner(monkeypatch):
     monkeypatch.setattr(repo_mod, "_USE_MOCK", True)
     r = AICopilotRepository()
     conv = r.create_conversation("F-MOCK", "OWNER", {})
     assert r.get_conversation("F-MOCK", conv["id"], user_id="SOMEONE-ELSE") is None
-    assert r.archive_conversation("F-MOCK", conv["id"], user_id="SOMEONE-ELSE") is None
     assert r.get_conversation("F-MOCK", conv["id"], user_id="OWNER") is not None
 
 
@@ -326,7 +298,7 @@ def test_the_message_route_resolves_a_conversation_by_its_owner(monkeypatch):
     assert seen["call"] == ("F1", "CONV-1", "U-CALLER")
 
 
-def test_get_archive_and_feedback_resolve_by_the_owner_too(monkeypatch):
+def test_get_and_feedback_resolve_by_the_owner_too(monkeypatch):
     import routers.ai_copilot_v2 as v2
 
     calls = []
@@ -339,44 +311,17 @@ def test_get_archive_and_feedback_resolve_by_the_owner_too(monkeypatch):
         def get_message(self, firm_id, message_id):
             return {"id": message_id, "conversation_id": "CONV-1"}
 
-        def archive_conversation(self, firm_id, conversation_id, user_id=None):
-            calls.append(("archive", firm_id, conversation_id, user_id))
-            return None
-
     monkeypatch.setattr(v2, "_repo", lambda: _Repo())
     from fastapi import HTTPException
     user = {"firm_id": "F1", "auth_user_id": "U-CALLER", "role": "Partner"}
-    for fn, arg in ((v2.get_conversation, "CONV-1"), (v2.archive_conversation, "CONV-1")):
-        with pytest.raises(HTTPException) as err:
-            fn(arg, current_user=user)
-        assert err.value.status_code == 404
+    with pytest.raises(HTTPException) as err:
+        v2.get_conversation("CONV-1", current_user=user)
+    assert err.value.status_code == 404
     with pytest.raises(HTTPException) as err:
         v2.rate_message("MSG-1", v2.FeedbackIn(rating=5), current_user=user)
     assert err.value.status_code == 404
     assert [c for c in calls if c[3] != "U-CALLER"] == [], calls
-    assert {c[0] for c in calls} == {"get"}, "the lookup comes first on every route and refuses before any archive"
-
-
-def test_the_archive_write_itself_is_scoped_to_the_owner_not_only_the_lookup_before_it(monkeypatch):
-    """Defence in depth: the lookup before the write already refuses a stranger, and the UPDATE still names the owner, so a
-    conversation that changed hands between the two is not archived by the wrong person."""
-    import routers.ai_copilot_v2 as v2
-
-    seen = {}
-
-    class _Repo:
-        def get_conversation(self, firm_id, conversation_id, user_id=None):
-            return {"id": conversation_id, "firm_id": firm_id, "user_id": user_id, "context_id": None}
-
-        def archive_conversation(self, firm_id, conversation_id, user_id=None):
-            seen["archive"] = (firm_id, conversation_id, user_id)
-            return {"id": conversation_id}
-
-    monkeypatch.setattr(v2, "_repo", lambda: _Repo())
-    user = {"firm_id": "F1", "auth_user_id": "U-CALLER", "role": "Partner"}
-    out = v2.archive_conversation("CONV-1", current_user=user)
-    assert out["success"] is True
-    assert seen["archive"] == ("F1", "CONV-1", "U-CALLER")
+    assert len(calls) == 2, "both routes look the conversation up under its owner"
 
 
 # ── the insight and memory repositories, behaviourally (POST-A-257) ───────────────────────────────────────────────────

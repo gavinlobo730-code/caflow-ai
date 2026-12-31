@@ -99,7 +99,7 @@ def test_membership_listing_never_auto_binds_a_matching_email(_isolate):
 
 
 def test_invite_email_links_to_activate_not_dashboard(_isolate, monkeypatch):
-    """The invite/resend email must send the client to the password-setting
+    """The invitation, the first or a second one, must send the client to the password-setting
     activation page, not straight to the dashboard (which has no login form —
     see portal_access_service._send_invite_email's own comment)."""
     monkeypatch.delenv("PORTAL_BASE_URL", raising=False)
@@ -110,7 +110,7 @@ def test_invite_email_links_to_activate_not_dashboard(_isolate, monkeypatch):
     assert "/portal/dashboard" not in html
     assert c["invite_token"] in html
 
-    pa.resend_invite(FIRM, c["id"], actor=ACTOR)
+    pa.invite_contact(FIRM, "CL-1", "a@c.test", "Alice", actor=ACTOR)          # inviting the same person again is how it is sent again
     assert len(_isolate["sent_emails"]) == 2
     assert "/portal/activate?invite=" in _isolate["sent_emails"][1]["html"]
 
@@ -229,14 +229,6 @@ def test_reinvite_after_deactivate_reactivates(_isolate):
     assert again["invite_token"] and again["invite_token"] != c.get("invite_token")
     pa.accept_portal_invite(again["invite_token"], "uid-A", "a@c.test")
     assert _ids(pa.list_portal_memberships("uid-A", "a@c.test")) == ["CL-1"]
-
-
-def test_resend_guards(_isolate):
-    c = pa.invite_contact(FIRM, "CL-1", "a@c.test", "Alice", actor=ACTOR)
-    assert pa.resend_invite(FIRM, c["id"], actor=ACTOR)["id"] == c["id"]
-    with pytest.raises(HTTPException) as ei:
-        pa.resend_invite(FIRM, "missing", actor=ACTOR)
-    assert ei.value.status_code == 404
 
 
 def test_mutations_are_audited(_isolate):

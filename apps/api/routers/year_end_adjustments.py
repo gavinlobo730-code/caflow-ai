@@ -12,7 +12,7 @@ import logging
 import os
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, field_validator
@@ -350,8 +350,7 @@ def update_adjustment(
             raise HTTPException(status_code=404, detail="Adjustment not found")
         if adj["status"] != "draft":
             raise HTTPException(status_code=422, detail="Only draft adjustments can be updated")
-        updates = data.model_dump(exclude_none=True)
-        adj.update(updates)
+        adj.update(data.model_dump(exclude_none=True))
         adj["updated_at"] = now
         return api_response(True, adj)
 
@@ -379,7 +378,9 @@ def update_adjustment(
     if existing["status"] != "draft":
         raise HTTPException(status_code=422, detail="Only draft adjustments can be updated")
 
-    updates = data.model_dump(exclude_none=True)
+    updates: dict[str, Any] = data.model_dump(exclude_none=True)
+    if updates.get("reference_no") == "":
+        updates["reference_no"] = None          # a cleared box, not a reference that reads as nothing
     updates["updated_at"] = now
 
     updated = (

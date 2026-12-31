@@ -9,7 +9,6 @@ Stabilization tests — verifies every router fixed in the post-PR-46 sweep:
 """
 import pytest
 from unittest.mock import patch
-from tests._route_answer import answer
 
 FIRM_A = "firm-001"
 FIRM_B = "firm-999"
@@ -103,36 +102,6 @@ class TestTeamRouter:
 
 # ─── 3. Legacy insights router ───────────────────────────────────────────────
 
-class TestLegacyInsightsRouter:
-    def test_list_insights_delegates_to_ai_insights_repo(self):
-        from routers.insights import list_insights
-        with patch("routers.insights.ai_insights_repo") as mock_repo:
-            mock_repo.find_all.return_value = []
-            result = list_insights(current_user=USER_A)
-        assert result["success"] is True
-        mock_repo.find_all.assert_called_once_with(firm_id=FIRM_A, client_id=None, status=None)
-
-    def test_update_status_persists_via_repo(self):
-        from routers.insights import update_insight_status
-        with patch("routers.insights.ai_insights_repo") as mock_repo:
-            mock_repo.update_status.return_value = {"id": "ins-1", "status": "acknowledged"}
-            result = update_insight_status(insight_id="ins-1", new_status="acknowledged", current_user=USER_A)
-        assert result["success"] is True
-        mock_repo.update_status.assert_called_once_with("ins-1", "acknowledged", firm_id=FIRM_A)
-
-    def test_invalid_status_rejected(self):
-        from routers.insights import update_insight_status
-        result = answer(update_insight_status, insight_id="ins-1", new_status="deleted", current_user=USER_A)
-        assert result["success"] is False and result["status_code"] == 422
-
-    def test_insight_not_found_returns_failure(self):
-        from routers.insights import update_insight_status
-        with patch("routers.insights.ai_insights_repo") as mock_repo:
-            mock_repo.update_status.return_value = None
-            result = answer(update_insight_status, insight_id="bad-id", new_status="acknowledged", current_user=USER_A)
-        assert result["success"] is False and result["status_code"] == 404
-
-
 # ─── 5. Client workspace ─────────────────────────────────────────────────────
 
 class TestClientWorkspace:
@@ -184,32 +153,3 @@ class TestClientWorkspace:
 
 
 # ─── 6. Dashboard summary ────────────────────────────────────────────────────
-
-class TestDashboardSummary:
-    def test_summary_uses_client_repo_not_mock(self):
-        from domain.task_service import task_domain_service
-        with patch("domain.task_service.client_repo") as mock_clients, \
-             patch("domain.task_service.task_repo") as mock_tasks, \
-             patch("domain.compliance_record_service.compliance_record_service") as mock_records:
-            mock_clients.find_all.return_value = [
-                {"id": "c-1", "status": "active"}, {"id": "c-2", "status": "archived"}
-            ]
-            mock_tasks.find_all.return_value = []
-            mock_tasks.find_overdue.return_value = []
-            mock_records.list_records.return_value = []
-            mock_records.score_from_records.return_value = (80, [])
-            result = task_domain_service.get_dashboard_summary(firm_id=FIRM_A)
-        assert result["active_clients"] == 1
-        mock_clients.find_all.assert_called_with(firm_id=FIRM_A)
-
-    def test_summary_firm_scoped(self):
-        from domain.task_service import task_domain_service
-        with patch("domain.task_service.client_repo") as mock_clients, \
-             patch("domain.task_service.task_repo") as mock_tasks, \
-             patch("domain.compliance_record_service.compliance_record_service") as mock_records:
-            mock_clients.find_all.return_value = []
-            mock_tasks.find_all.return_value = []
-            mock_tasks.find_overdue.return_value = []
-            mock_records.list_records.return_value = []
-            task_domain_service.get_dashboard_summary(firm_id=FIRM_B)
-        mock_clients.find_all.assert_called_with(firm_id=FIRM_B)

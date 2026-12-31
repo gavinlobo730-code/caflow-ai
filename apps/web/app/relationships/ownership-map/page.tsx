@@ -10,6 +10,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { windowDescription } from "@/lib/lists/window";
+import { linkWords, type Link as EntityLink } from "@/lib/relationships/links";
 import { useEntityRegister } from "@/lib/relationships/useEntityRegister";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
@@ -41,7 +42,7 @@ interface Entity {
   entity_type: string;
   pan: string | null;
   roles?: { role_type: string; client_id: string; client_name: string | null }[];
-  relationships?: OwnershipLink[];
+  ownership?: EntityLink[];
 }
 
 interface ApiResponse<T> {
@@ -57,33 +58,6 @@ const ENTITY_TYPE_CHIP = "bg-ps-muted text-ps-body";
 /** The first window of the register the map lists; "Show more" widens it by a hundred at a time. It used to take the server's
  *  default of fifty and say nothing when the firm had more. */
 const MAP_FIRST_WINDOW = 500;
-
-/** One link of this person's, as the server describes it from their side: who is at the other end, and which way it is written. */
-interface OwnershipLink {
-  relationship_type: string;
-  from_entity_id: string;
-  related_entity_id: string;
-  related_entity_name: string | null;
-}
-
-function OwnershipLinks({ title, links }: { title: string; links: OwnershipLink[] }) {
-  if (links.length === 0) return null;
-  return (
-    <div>
-      <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">{title}</h3>
-      <div className="space-y-2">
-        {links.map((link, i) => (
-          <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-ps-muted border border-ps-border">
-            <Link href={`/relationships/${link.related_entity_id}`} className="text-sm text-brand hover:text-brand/70">
-              {link.related_entity_name ?? "Their name could not be read"}
-            </Link>
-            <Badge className="bg-brand/10 text-brand text-xs">{link.relationship_type}</Badge>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function OwnershipMapPage() {
   const register = useEntityRegister<Entity>(MAP_FIRST_WINDOW);
@@ -122,11 +96,7 @@ export default function OwnershipMapPage() {
     e.full_name.toLowerCase().includes(search.toLowerCase())
   );
 
-  // Entities that appear as owners (have outgoing Director/Partner/Trustee relationships)
-  const OWNERSHIP_TYPES = ["Director", "Partner", "Trustee", "Proprietor", "Karta", "Member", "Shareholder"];
-  const ownership = (detail?.relationships ?? []).filter((link) => OWNERSHIP_TYPES.includes(link.relationship_type));
-  const outgoing = ownership.filter((link) => link.from_entity_id === detail?.id);
-  const incoming = ownership.filter((link) => link.from_entity_id !== detail?.id);
+  const ownership = detail?.ownership ?? [];
 
   return (
     <div className="p-4 sm:p-6 space-y-6 bg-ps-bg min-h-full">
@@ -271,12 +241,25 @@ export default function OwnershipMapPage() {
                       </div>
                     )}
 
-                    <OwnershipLinks title="Owns / Directs" links={outgoing} />
-                    <OwnershipLinks title="Owned By / Controlled By" links={incoming} />
+                    {ownership.length > 0 && (
+                      <div>
+                        <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">Owners and companies owned</h3>
+                        <ul className="space-y-2">
+                          {ownership.map((link) => (
+                            <li key={link.id} className="flex items-center justify-between p-2 rounded-lg bg-ps-muted border border-ps-border text-sm">
+                              <span>{linkWords(link, detail.id)}{" "}
+                                <Link href={`/relationships/${link.related_entity_id}`} className="text-brand hover:text-brand/70">{link.related_entity_name ?? "one whose name could not be read"}</Link>
+                              </span>
+                              {link.ownership_percent != null && <span className="text-xs text-ps-label">{link.ownership_percent}% held</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
-                    {(detail.roles ?? []).length === 0 && outgoing.length === 0 && incoming.length === 0 && (
+                    {(detail.roles ?? []).length === 0 && ownership.length === 0 && (
                       <p className="text-sm text-ps-hint text-center py-4">
-                        No ownership relationships recorded for this entity.
+                        No ownership is recorded for this entity. <Link href={`/relationships/${detail.id}`} className="underline">Record it on its Connections tab</Link>.
                       </p>
                     )}
                   </>

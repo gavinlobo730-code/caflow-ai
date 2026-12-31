@@ -422,7 +422,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A PAYROLL REPORT IS SUMMED BY THE DATABASE AND RETURNED AS ONE DOCUMENT
 - A COMPANY'S PROFIT AND LOSS HAS EXCEPTIONAL ITEMS ON THEIR OWN LINE AND EARNINGS PER SHARE
 
-### `docs/design-record/screens-and-site.md` (37 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
+### `docs/design-record/screens-and-site.md` (38 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
 
 - AN ABSENT VALUE IS UNKNOWN, AND A GENUINE ZERO IS A READING
 - A RETURN FOR ONE OF SEVERAL REGISTRATIONS SAYS ITS DOCUMENTS ARE NOT SPLIT
@@ -459,6 +459,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A SENTENCE THAT SAYS WHO MAY NAMES THE PERMISSION THE CODE ASKS, AND NOBODY IS LEFT WITH A ROLE NAMED UNREAD
 - THE COMING-SOON REGISTER IS ONE FILE AND IS HELD TO THE CODE
 - AN ACCEPTED PROPOSAL DRAFTS ITS LETTER, THE SIGNED LETTER STARTS THE ENGAGEMENT AND ITS BILLING, AND THE BILLING TERMS ARE A PARTNER'S
+- A SCREEN IS GIVEN TO EVERY ROUTE OR THE ROUTE IS DELETED, AND A ROUTE NOBODY OPENS HAS NOT BEEN CHECKED BY ANYBODY
 
 ### `docs/design-record/tax-gst.md` (60 entries): GST: returns, e-invoice and e-way, ITC and the 2B reconciliation, late fees, HSN and UQC, registrations
 
@@ -811,8 +812,8 @@ guard that states the rule rather than a spelling of it:
 - **A tax identifier never leaves for an AI provider.** `domain/ai/redaction.py`
   replaces anything shaped like a PAN or a GSTIN (shape, not checksum — the GSTIN a CA
   pastes is the transposed one) with `[PAN]` / `[GSTIN]` at the ONE place a chat request
-  is built (`groq_text.chat`, and the two modules that build their own:
-  `routers/ai_copilot.py`, `financial_analysis_service.py`). The builders no longer ask
+  is built (`groq_text.chat`, and the one module that builds its own,
+  `financial_analysis_service.py`). The builders no longer ask
   for a name, PAN or GSTIN in the first place; the redactor is what stops the next
   builder that forgets. **It does NOT pseudonymise NAMES**; the one
   name layer is the general AI's, below. **Document extraction is exempt by name**,
@@ -1626,29 +1627,14 @@ statement went back to guessing from the subtype.
   `domain/reporting/year_end_lines.py` holds the codes, the
   caption→code table, and `schedule_line_for_account` — the one function that
   says which line an account belongs on, deriving it from the account's type,
-  subtype and the CA's own `schedule_iii_mapping` through `classify`. It lived
-  in a ROUTER until 11-09-2026 while the two modules that needed it most read a
-  CACHE of its answer, `account_group_mappings`, instead.
-- **A row in `account_group_mappings` is an OVERRIDE, not the source**, and the
-  correction is worth the space because of what the old shape did. That table
-  is written only by `POST/PUT` on `routers/year_end_mappings.py` and, until
-  11-09-2026, by its own `GET /mappings/defaults`. No screen has ever called
-  any of them, so it holds **zero rows in production** — against 133 accounts,
-  50 carrying a `schedule_iii_mapping` the CA recorded by hand. And
-  `generate_financial_statements` sent every account it could not find there to
-  `other_current_assets`, a debit-normal balance-sheet line. With no rows that
-  is EVERY account, so the asset side came to Σ(debit − credit) over the whole
-  ledger — **nil** — and so did equity and liabilities, and revenue, and every
-  expense. The function's own `total_assets == total_equity_and_liabilities`
-  guard passed on `0 == 0`: **a Balance Sheet of zeros certifying that it
-  balanced.** Both readers now derive and treat a stored row as an override.
-- **The auto-initialisation was removed rather than fixed.** That `GET` used to
-  classify the firm's whole chart of accounts and INSERT the answers — a write
-  behind a `read` action, and worse, it FROZE a derived answer. These rows are
-  never re-derived and outrank the derivation, so the first CA to open the
-  screen would have permanently detached the year-end statements from their own
-  `/accounting/schedule-iii` decisions — for the accounts existing at that
-  moment and no others, so half the chart would obey the CA and half would not.
+  subtype and the CA's own `schedule_iii_mapping` through `classify`.
+- **NOTHING IS STORED BESIDE THAT ANSWER** (POST-A-162, 31-12-2026). A table of
+  stored answers, `account_group_mappings`, was read first and derived from only
+  where it held no row. No screen ever wrote it, it held no row in production, and
+  while it was the only source every account fell to `other_current_assets`: a
+  Balance Sheet of zeros certifying that it balanced (0 == 0). Its routes and both
+  reads are gone. Do not bring back a cache of a derived line: it freezes the
+  answer and outranks the CA's own later decision.
 - **There is deliberately NO second mapping screen.** `/accounting/schedule-iii`
   is already where a CA records this decision. A year-end mapping screen in the
   line-code vocabulary would be a second place to say the same thing, which is

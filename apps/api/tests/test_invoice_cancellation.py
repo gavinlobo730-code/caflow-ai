@@ -84,7 +84,6 @@ def test_cancel_issued_invoice_posts_reversal_and_nets_gl_to_zero(monkeypatch):
     assert len(reversals) == 1 and reversals[0].get("is_posted", True) is True
 
     assert _ar(db) == 0                                       # GL AR control nets to zero
-    assert si.get_outstanding("CLI", CALLER)["data"]["outstanding_paise"] == 0  # excluded
     tb = trial_balance(db, FIRM, "CLI")
     assert tb["total_debit_paise"] == tb["total_credit_paise"]  # ledger still balanced
 

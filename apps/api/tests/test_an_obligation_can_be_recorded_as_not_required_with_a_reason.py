@@ -214,7 +214,7 @@ def test_it_is_taken_back_with_a_reason_to_not_started(world):
     assert _post(client, _obl(), door="required-again").status_code == 422   # nothing to take back
 
 
-def test_no_ordinary_move_reaches_or_leaves_it_and_it_cannot_be_filed_or_born():
+def test_no_ordinary_move_reaches_or_leaves_it_and_it_cannot_be_filed():
     assert crs.VALID_TRANSITIONS["Not Required"] == []
     assert all("Not Required" not in targets for targets in crs.VALID_TRANSITIONS.values())
     MOCK_COMPLIANCE_RECORDS.clear()
@@ -223,10 +223,6 @@ def test_no_ordinary_move_reaches_or_leaves_it_and_it_cannot_be_filed_or_born():
         crs.compliance_record_service.update_record(rec["id"], {"status": "In Progress"}, firm_id="F1")
     with pytest.raises(ValidationError, match="not required"):
         crs.compliance_record_service.mark_filed(rec["id"], firm_id="F1", filed_date="2026-06-10")
-    with pytest.raises(ValidationError):
-        crs.compliance_record_service.create_record(
-            {"client_id": "C1", "compliance_type": "Income Tax", "period_start": "2026-06-15", "period_end": "2026-06-15",
-             "due_date": "2026-06-15", "status": "Not Required"}, firm_id="F1")
     MOCK_COMPLIANCE_RECORDS.clear()
 
 

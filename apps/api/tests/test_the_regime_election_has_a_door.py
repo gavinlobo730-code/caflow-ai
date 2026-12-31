@@ -190,7 +190,7 @@ def test_the_due_date_is_not_restated_in_this_module():
     past either."""
     src = (API / "routers" / "income_tax.py").read_text()
     start = src.index("def regime_election(")
-    end = src.index("@router.post(\"/hra/compute\")", start)
+    end = src.index("\n@router.", start)
     block = src[start:end]
     for spelled in ("31 July", "31-07", "07-31", "October 31"):
         assert spelled not in block, f"the router spells a due date ({spelled})"

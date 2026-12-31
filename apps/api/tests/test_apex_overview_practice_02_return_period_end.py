@@ -149,17 +149,6 @@ def test_mark_filed_still_works_for_a_return_whose_period_has_ended():
 
 # ── Router entry points ──────────────────────────────────────────────────────
 
-def test_compliance_records_router_surfaces_the_refusal_as_422():
-    import routers.compliance_records as cr
-
-    future_end = (ist_today() + timedelta(days=5)).isoformat()
-    rec = _make("GSTR3B", future_end)
-    with pytest.raises(HTTPException) as ei:
-        cr.update_compliance_record(
-            rec["id"], cr.ComplianceRecordUpdateIn(status="Filed"), ACTOR)
-    assert ei.value.status_code == 422
-
-
 def test_compliance_ops_transition_router_surfaces_the_refusal_as_422():
     import routers.compliance_ops as co
 

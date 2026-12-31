@@ -39,7 +39,6 @@ _get_db = db_provider.request_db
 #: client). One name for the service that writes and reads each and for the Health screen's calculation, which expires both
 #: (`routers/health`) without importing anything that reaches a model: each states the client's health score.
 EXECUTIVE_SUMMARY = "executive"
-CLIENT_SUMMARY = "client"
 
 
 def _write_db():
@@ -178,31 +177,6 @@ class AICopilotRepository(BaseRepository):
 
         result = _write_db().table("ai_conversations").insert(record).execute()
         return result.data[0]
-
-    def archive_conversation(
-        self, firm_id: str, conversation_id: str, user_id: Optional[str] = None
-    ) -> Optional[dict]:
-        """Archive a conversation. `user_id`, when given, is its owner: another member's conversation is not found."""
-        if _USE_MOCK:
-            for c in MOCK_CONVERSATIONS:
-                if (c["id"] == conversation_id and c["firm_id"] == firm_id
-                        and (user_id is None or c["user_id"] == user_id)):
-                    c["is_archived"] = True
-                    c["updated_at"] = _now()
-                    return c
-            return None
-
-        query = (
-            _write_db()
-            .table("ai_conversations")
-            .update({"is_archived": True, "updated_at": _now()})
-            .eq("id", conversation_id)
-            .eq("firm_id", firm_id)
-        )
-        if user_id is not None:
-            query = query.eq("user_id", user_id)
-        result = query.execute()
-        return result.data[0] if result.data else None
 
     def delete_conversation(self, firm_id: str, conversation_id: str, user_id: str) -> Optional[dict]:
         """Delete a conversation of `user_id`'s and every message in it, or None where it is not theirs (POST-A-645).
@@ -469,21 +443,15 @@ class AICopilotRepository(BaseRepository):
         result = _write_db().table("ai_summaries").insert(record).execute()
         return result.data[0]
 
-    def expire_summaries(self, firm_id: str, summary_type: str, entity_id: Optional[str] = None) -> None:
-        """Mark this firm's cached summaries of this kind stale, whatever scope they were cached under, so the next read recomputes.
-
-        `entity_id` narrows it to the summaries of one entity (one client's report); without it every entity of the kind goes."""
+    def expire_summaries(self, firm_id: str, summary_type: str) -> None:
+        """Mark this firm's cached summaries of this kind stale, whatever scope they were cached under, so the next read recomputes."""
         if _USE_MOCK:
             for s in MOCK_SUMMARIES:
-                if (s["firm_id"] == firm_id and s["summary_type"] == summary_type
-                        and (entity_id is None or s.get("entity_id") == entity_id)):
+                if s["firm_id"] == firm_id and s["summary_type"] == summary_type:
                     s["is_stale"] = True
             return
-        query = (_write_db().table("ai_summaries").update({"is_stale": True})
-                 .eq("firm_id", firm_id).eq("summary_type", summary_type).eq("is_stale", False))
-        if entity_id is not None:
-            query = query.eq("entity_id", entity_id)
-        query.execute()
+        (_write_db().table("ai_summaries").update({"is_stale": True})
+         .eq("firm_id", firm_id).eq("summary_type", summary_type).eq("is_stale", False).execute())
 
     # ── Recommendations ───────────────────────────────────────────────────────
 

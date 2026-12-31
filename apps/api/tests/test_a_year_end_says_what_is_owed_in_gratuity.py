@@ -19,6 +19,7 @@ from pydantic import ValidationError
 from domain.payroll import gratuity_provision as G
 from routers import payroll as P
 from routers import year_end as ye
+from routers import year_end_reviews as reviews
 from routers import year_end_gratuity as doors
 from services import book_to_tax_service as b2t
 from services import gratuity_provision_service as service
@@ -99,9 +100,10 @@ def test_a_client_with_nobody_is_asked_nothing():
 def world(monkeypatch):
     from tests.e2e_harness import FakeDB, wire_e2e
     db = FakeDB()
-    wire_e2e(monkeypatch, db, [P, doors, ye])
+    wire_e2e(monkeypatch, db, [P, doors, ye, reviews])
     monkeypatch.setenv("SUPABASE_URL", "test://db")
     monkeypatch.setattr(ye, "_USE_MOCK", False)
+    monkeypatch.setattr(reviews, "_USE_MOCK", False)
     for module in (P, doors):
         monkeypatch.setattr(module, "_db", lambda: db)
         monkeypatch.setattr(module, "assert_practice_payroll_is_the_partners", lambda *a, **k: None)
@@ -190,7 +192,7 @@ def test_an_entry_a_reviewer_has_is_theirs_and_one_that_ended_is_followed_by_ano
 
 
 def _finalise():
-    return ye.update_engagement_status(ENG, ye.EngagementStatusIn(status="locked"), current_user=USER)
+    return reviews.final_approve(ENG, current_user=USER)
 
 
 def test_a_year_that_is_silent_is_not_finalised_and_one_that_has_answered_is(world, monkeypatch):

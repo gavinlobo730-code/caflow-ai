@@ -144,41 +144,12 @@ def test_every_endpoint_returns_the_standard_envelope(monkeypatch):
         assert set(out) == {"success", "data", "error"}, path
         assert out["success"] is True, path
         checked += 1
-    assert checked >= 13, f"expected every memory endpoint, exercised {checked}"
+    assert checked >= 7, f"expected every memory endpoint, exercised {checked}"
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Client-addressed endpoints
 # ══════════════════════════════════════════════════════════════════════════════
-
-def test_another_clients_ai_profile_is_refused(deny):
-    """The firm's accumulated knowledge about how a client behaves."""
-    with pytest.raises(HTTPException) as e:
-        mem.get_client_profile(THEIRS, current_user=USER)
-    assert e.value.status_code == 404
-    assert deny == [THEIRS]
-
-
-def test_your_own_clients_profile_is_returned(deny):
-    mem.get_client_profile(MINE, current_user=USER)
-    assert deny == [MINE]
-
-
-def test_running_detection_on_another_clients_data_is_refused(deny, monkeypatch):
-    """`/detect` reads the client's issues, deadlines and cash flow and writes
-    triggers against them. The refusal has to come first."""
-    monkeypatch.setattr(mem, "_get_pipeline",
-                        lambda: pytest.fail("the pipeline ran despite the refusal"))
-    with pytest.raises(HTTPException) as e:
-        mem.detect_client_triggers(THEIRS, current_user=USER)
-    assert e.value.status_code == 404
-
-
-def test_another_clients_year_end_report_is_refused(deny):
-    with pytest.raises(HTTPException) as e:
-        mem.get_year_end_report(THEIRS, "2025-26", current_user=USER)
-    assert e.value.status_code == 404
-
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Triggers and anomalies — nullable client_id
@@ -223,13 +194,6 @@ def test_the_profile_list_is_narrowed(monkeypatch, deny):
                         lambda _u, rows: [r for r in rows if r.get("client_id") == MINE])
     out = mem.list_profiles(limit=50, current_user=USER)
     assert out["data"]["profiles"] == [{"client_id": MINE}]
-
-
-def test_the_year_end_report_list_is_narrowed(monkeypatch, deny):
-    monkeypatch.setattr(mem, "filter_by_client",
-                        lambda _u, rows: [r for r in rows if r.get("client_id") == MINE])
-    out = mem.list_year_end_reports(limit=20, current_user=USER)
-    assert out["data"]["reports"] == [{"client_id": MINE}]
 
 
 def test_a_firm_level_trigger_survives_the_list_narrowing(monkeypatch, deny):
@@ -283,7 +247,7 @@ def test_403_not_404_because_nothing_is_being_hidden(monkeypatch):
     would be the misleading answer."""
     monkeypatch.setattr(mem, "is_firmwide", lambda _u: False)
     with pytest.raises(HTTPException) as e:
-        mem.compute_firm_profile(current_user=USER)
+        mem.run_pipeline(current_user=USER)
     assert e.value.status_code == 403
 
 

@@ -126,9 +126,8 @@ def test_a_workbook_date_on_the_first_of_a_month_is_that_month_and_amounts_are_e
     assert body["first_month_here"] == "2026-10" and body["gross_paise"] == 114_530
 
 
-def test_the_template_is_a_header_and_every_column_fills_a_field_of_the_form_s_model():
+def test_every_column_fills_a_field_of_the_form_s_model():
     from models.payroll import OpeningPositionIn
-    assert reader.template_csv().count("\n") == 1
     assert {f for _c, f, _r in reader.COLUMNS} == set(OpeningPositionIn.model_fields)
 
 

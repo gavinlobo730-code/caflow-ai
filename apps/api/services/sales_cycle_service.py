@@ -331,6 +331,7 @@ def order_open_position(db, firm_id: str, order_id: str, *, with_drafts: bool = 
         "lines": [ln.as_dict() for ln in open_lines],
         "status_would_be": oc.order_status_for(open_lines,
                                                str(order.get("status") or "")),
+        "moves": oc.order_moves(open_lines, str(order.get("status") or "")),
         "gaps": [INVOICED_QUANTITY_IS_NOT_LINKED],
     }
 

@@ -14,7 +14,7 @@ from fastapi import HTTPException
 
 import core.authz as authz
 import routers.banking as banking_router
-from models.banking import BankAccountIn, StatementImportIn, StatementImportRow, MatchingRuleIn, ReconciliationCreateIn
+from models.banking import BankAccountIn, MatchingRuleIn, ReconciliationCreateIn
 
 PARTNER_F1 = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p1", "id": "u1", "email": "p1@f1.test"}
 
@@ -60,17 +60,6 @@ def test_create_bank_account_accepts_own_firms_client(enforced):
     body = BankAccountIn(client_id="C1", bank_name="Legit Bank", account_no="0001")
     result = banking_router.create_bank_account(body, current_user=PARTNER_F1)
     assert result["success"] is True
-
-
-def test_import_statement_rejects_another_firms_client(enforced):
-    body = StatementImportIn(
-        client_id="C-OTHER", bank_name="Bank", bank_account_id="ba-1",
-        rows=[StatementImportRow(transaction_date="2026-04-01", description="x",
-                                  debit_paise=0, credit_paise=100, balance_paise=100)],
-    )
-    with pytest.raises(HTTPException) as ei:
-        banking_router.import_statement(body, current_user=PARTNER_F1)
-    assert ei.value.status_code == 404
 
 
 def test_create_reconciliation_rejects_another_firms_client(enforced):

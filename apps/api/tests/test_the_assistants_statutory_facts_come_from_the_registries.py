@@ -201,13 +201,6 @@ def test_the_copilot_prompts_name_both_acts_too(monkeypatch):
     assert "31 MAY" in p and "30 April" in p
 
 
-def test_the_firm_copilot_route_appends_the_same_brief():
-    import inspect
-    from routers import ai_copilot
-    src = inspect.getsource(ai_copilot.copilot_chat)
-    assert "act_transition_block()" in src and "rates_status_line()" in src
-
-
 # ── a question that names a date ─────────────────────────────────────────────
 
 def test_a_payment_dated_15_may_2026_gets_both_numberings():

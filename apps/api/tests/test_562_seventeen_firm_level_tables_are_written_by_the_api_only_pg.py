@@ -137,8 +137,10 @@ def db(pg_template):
             INSERT INTO user_client_assignments (firm_id, user_id, client_id) VALUES ('{FIRM}', '{MANAGER_USER}', '{CLIENT}');
         """)
         assert seed.returncode == 0, seed.stderr
-        # 1011 took the read of this one away when the code that used it was deleted (POST-A-023); what is measured here is the write.
-        assert hand_back_reads(dsn, ("task_escalations",)) == ["task_escalations"]
+        # 1011 and 1012 took the read of these away when the code that showed them was deleted (POST-A-023, POST-A-162); what is measured here is the
+        # write.
+        unread = ["account_group_mappings", "assignment_rules", "automation_executions", "automation_rules", "reminder_settings", "task_escalations"]
+        assert hand_back_reads(dsn, unread) == unread
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

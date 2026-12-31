@@ -25,7 +25,6 @@ import routers.accounting as acc
 import routers.banking as bank
 import routers.bills_of_entry as boe_router
 import routers.scheduler_status as sched
-import routers.tasks as tasks
 from models.banking import BankAccountUpdateIn
 from services import bill_of_entry_service as svc
 from tests.e2e_harness import FakeDB, wire_e2e
@@ -166,11 +165,3 @@ def test_the_manual_scheduler_run_is_refused_to_a_caller_who_is_not_firm_wide(mo
     assert ran == []
     out = sched.trigger_run(force=False, current_user=USER)
     assert out["success"] is True and len(ran) == 1
-
-
-def test_the_two_manual_batch_routes_share_one_guard_and_one_wording():
-    with pytest.raises(HTTPException) as a:
-        tasks._assert_firmwide_job({**USER, "role": "Executive"}, "The daily automation batch")
-    with pytest.raises(HTTPException) as b:
-        sched.assert_firmwide_job({**USER, "role": "Executive"}, "The daily automation batch")
-    assert (a.value.status_code, a.value.detail) == (b.value.status_code, b.value.detail)

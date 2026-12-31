@@ -142,7 +142,6 @@ def _config(**over):
 def run(monkeypatch):
     """`run(config, today, users)` -> (db, the tasks made)."""
     monkeypatch.setattr("repositories.task_extras_repository.task_extras_repo.log_event", lambda **_k: {})
-    monkeypatch.setattr("repositories.assignment_rule_repository.assignment_rule_repo.evaluate_rules", lambda **_k: None)
     monkeypatch.setattr("repositories.user_repository.user_repo.find_by_id", lambda *_a, **_k: None)
 
     def _go(config, today, users=({"id": "u1", "role": "Partner", "is_active": True},), db=None):

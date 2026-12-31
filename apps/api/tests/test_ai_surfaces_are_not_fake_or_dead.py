@@ -55,8 +55,7 @@ WEB = API.parents[1] / "apps" / "web"
 
 #: Every router whose prefix is an AI surface. DERIVED from the route table — a
 #: new router under one of these prefixes is covered the day it is mounted.
-AI_PREFIXES = ("/api/copilot", "/api/ai-copilot", "/api/ai-insights", "/api/memory",
-               "/api/assistant")
+AI_PREFIXES = ("/api/copilot", "/api/ai-insights", "/api/memory", "/api/assistant")
 
 #: A status literal that is a claim about something that happened.
 EARNED_ONLY_STATUSES = {"executed", "completed", "sent", "filed", "submitted"}
@@ -174,7 +173,7 @@ def test_the_walk_finds_the_ai_routes():
     """Non-vacuity: a guard that scans nothing asserts nothing."""
     prefixes = {p for _, path, _ in AI_ROUTES for p in AI_PREFIXES if path.startswith(p)}
     assert prefixes == set(AI_PREFIXES), f"found only {sorted(prefixes)}"
-    assert len(AI_ROUTES) > 30
+    assert len(AI_ROUTES) >= 20
 
 
 @pytest.mark.parametrize("method,path,endpoint",
@@ -217,7 +216,7 @@ SERVED = _served_functions()
 
 def test_the_served_function_walk_is_not_empty():
     assert len(SERVED) > 30
-    assert "routers.ai_insights.insight_feed" in SERVED
+    assert "routers.ai_insights.list_insights" in SERVED
 
 
 @pytest.mark.parametrize("name", sorted(SERVED))

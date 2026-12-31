@@ -275,17 +275,6 @@ class _FakeDb:
         return _FakeQ(name, rows, self.log)
 
 
-def test_outstanding_by_id_refuses_another_clients_vendor(deny, monkeypatch):
-    db = _FakeDb({"id": "V-THEIRS", "firm_id": FIRM, "client_id": THEIRS,
-                  "opening_balance_paise": 0})
-    monkeypatch.setattr(ve, "_USE_MOCK", False)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    with pytest.raises(HTTPException):
-        ve.get_vendor_outstanding("V-THEIRS", current_user=USER)
-    assert db.log == ["vendors"], \
-        "the bill ledger was read despite the refusal"
-
-
 # ── delete_vendor: soft delete and permanent, both branches ──────────────────
 
 def test_soft_deleting_another_clients_vendor_is_refused(deny, vendors):

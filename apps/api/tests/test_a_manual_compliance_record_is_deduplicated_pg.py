@@ -2,7 +2,8 @@
 R3.13b — compliance data-model consolidation, gap-close #2 (manual-create
 dedup). Migration 108's uq_compliance_records_obligation only protects
 auto-generated rows (WHERE obligation_type IS NOT NULL). The manual
-POST /api/compliance-records path never sets obligation_type, so it was
+POST /api/compliance-records path (deleted with POST-A-162: no screen had
+it) never set obligation_type, so it was
 fully unprotected against a duplicate (firm, client, compliance_type,
 period_start) row — unlike the compliance_calendar table it replaces, which
 had a plain UNIQUE(client_id, compliance_type, period_start). Migration 168
@@ -10,9 +11,7 @@ adds the mirror-image partial index for that path.
 
 Proves against real Postgres 16 with every migration applied: a second
 manual-shaped insert (obligation_type NULL) for the same
-(firm, client, compliance_type, period_start) is rejected at the DB layer —
-the backstop behind the application-level check in
-compliance_record_service.create_record(). Also proves the original
+(firm, client, compliance_type, period_start) is rejected at the DB layer. Also proves the original
 migration-108 auto-generated index still independently rejects its own
 duplicate shape, and that the two partial indexes don't interfere with each
 other (an auto-generated row and a manual row can coexist for the same

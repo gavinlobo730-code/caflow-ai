@@ -240,21 +240,6 @@ def list_purchase_payments(
 # Get single
 # ---------------------------------------------------------------------------
 
-@router.get("/{payment_id}", responses=answers(PurchasePaymentRow))
-def get_purchase_payment(
-    payment_id: str,
-    current_user: dict = Depends(rbac("accounting", "read")),
-):
-    try:
-        payment = _assert_payment_scope(current_user, payment_id)
-        return api_response(True, _stamp_posting_account(payment))
-    except HTTPException:
-        raise
-    except Exception as e:
-        log_door_failure(_logger, e, "get_purchase_payment error")
-        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
-
-
 # ---------------------------------------------------------------------------
 # Create
 # ---------------------------------------------------------------------------

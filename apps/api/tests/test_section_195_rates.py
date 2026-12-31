@@ -599,16 +599,6 @@ def test_a_resident_section_deduction_does_not_report_it():
     assert GAP_195_RATES_UNVERIFIED not in out.get("statutory_gaps", [])
 
 
-def test_the_coverage_endpoint_reports_both_registries():
-    """So a firm can see it without reading a Python docstring."""
-    from routers.tds import tds_rate_coverage
-    data = tds_rate_coverage(user={"firm_id": "f1"})["data"]
-    assert data["section_195"]["any_verified"] is True
-    assert {y["fy"]: y["verified"] for y in data["section_195"]["years"]} == {fy: True for fy in RATES_BY_FY}
-    assert data["section_195"]["years"]
-    assert data["resident_sections"]["years"]
-
-
 # ── The nil, and Rule 37BB, become auditable ────────────────────────────────
 
 class _RegDB:

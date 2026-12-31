@@ -20,9 +20,6 @@ os.environ.pop("SUPABASE_URL", None)  # keep relationships.py on its mock-store 
 
 FIRM_A, FIRM_B = "firm-A", "firm-B"
 USER_A = {"id": "u1", "firm_id": FIRM_A, "role": "Partner", "auth_user_id": "auth-1", "email": "a@a.test"}
-USER_B = {"id": "u2", "firm_id": FIRM_B, "role": "Partner", "auth_user_id": "auth-2", "email": "b@b.test"}
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Area 1 — relationships.py mock-store branches
 # ─────────────────────────────────────────────────────────────────────────────
@@ -86,16 +83,6 @@ def test_remove_entity_role_404s_on_another_firms_role():
     assert len(rel._MOCK_ENTITY_ROLES) == 1  # not deleted
 
 
-def test_list_relationships_excludes_another_firms_relationship_for_the_same_entity_id():
-    # Same entity_id string reused across two firms — a plausible id collision
-    # or a guessed id; each firm must only ever see its own relationship rows.
-    rel._MOCK_RELATIONSHIPS.append({"id": "rel-a", "firm_id": FIRM_A, "from_entity_id": "shared-id", "to_entity_id": "x", "description": "Firm A's link"})
-    rel._MOCK_RELATIONSHIPS.append({"id": "rel-b", "firm_id": FIRM_B, "from_entity_id": "shared-id", "to_entity_id": "y", "description": "Firm B's link"})
-
-    resp = rel.list_relationships(entity_id="shared-id", current_user=USER_A)
-    assert [r["id"] for r in resp["data"]] == ["rel-a"]
-
-
 def test_list_cross_client_matches_excludes_another_firm():
     rel._MOCK_CROSS_MATCHES.append({"id": "m-a", "firm_id": FIRM_A, "reviewed": False})
     rel._MOCK_CROSS_MATCHES.append({"id": "m-b", "firm_id": FIRM_B, "reviewed": False})
@@ -111,14 +98,6 @@ def test_review_cross_client_match_404s_on_another_firms_match():
         rel.review_cross_client_match("m-b", rel.CrossMatchReviewIn(is_confirmed=True), current_user=USER_A)
     assert ei.value.status_code == 404
     assert rel._MOCK_CROSS_MATCHES[0]["reviewed"] is False  # not mutated
-
-
-def test_list_entity_to_entity_relationships_excludes_another_firm():
-    rel._MOCK_ENTITY_TO_ENTITY_RELS.append({"id": "e2e-a", "firm_id": FIRM_A, "from_entity_id": "shared", "to_entity_id": "x"})
-    rel._MOCK_ENTITY_TO_ENTITY_RELS.append({"id": "e2e-b", "firm_id": FIRM_B, "from_entity_id": "shared", "to_entity_id": "y"})
-
-    resp = rel.list_entity_to_entity_relationships(entity_id="shared", current_user=USER_A)
-    assert [r["id"] for r in resp["data"]] == ["e2e-a"]
 
 
 def test_list_loans_excludes_another_firm():
@@ -160,7 +139,7 @@ def test_related_party_report_excludes_another_firms_data_for_the_same_client_id
 
 def test_create_relationship_rejects_entity_owned_by_another_firm():
     rel._MOCK_ENTITIES.append({"id": "e-b", "firm_id": FIRM_B, "full_name": "Firm B Entity"})
-    body = rel.RelationshipIn(from_entity_id="e-b", to_entity_id="e-b", relationship_type="Associated Company")
+    body = rel.RelationshipIn(from_entity_id="e-b", to_entity_id="e-b", relationship_type="Business partner")
 
     with pytest.raises(HTTPException) as ei:
         rel.create_relationship(body, current_user=USER_A)

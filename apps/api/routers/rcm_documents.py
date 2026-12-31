@@ -63,24 +63,6 @@ def _mock_enabled() -> bool:
     return not os.environ.get("SUPABASE_URL")
 
 
-@router.get("/kinds")
-def list_kinds(current_user: dict = Depends(rbac("accounting", "read"))):
-    """The two kinds, their sections and their rules — so a screen holds labels
-    and not statute."""
-    return api_response(True, [
-        {
-            "kind": k,
-            "section": rd.SECTION_FOR_KIND[k],
-            "rule": rd.RULE_FOR_KIND[k],
-            "hangs_off": ("purchase_bill" if k == rd.KIND_SELF_INVOICE
-                          else "purchase_payment"),
-            # The one difference a screen must not get wrong.
-            "only_when_supplier_unregistered": k == rd.KIND_SELF_INVOICE,
-        }
-        for k in rd.KINDS
-    ])
-
-
 @router.get("/registration-states")
 def list_registration_states(current_user: dict = Depends(rbac("accounting", "read"))):
     """The three answers to "is this supplier registered", served rather than

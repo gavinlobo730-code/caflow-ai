@@ -354,50 +354,6 @@ def _resolve_creator_name(db, invoice_id: str, created_by: Optional[str]) -> Opt
 # Endpoints
 # ---------------------------------------------------------------------------
 
-@router.get("/outstanding")
-def get_outstanding(
-    client_id: str = Query(...),
-    current_user: dict = Depends(rbac("accounting", "read")),
-):
-    """Sum of outstanding (unpaid) invoices for a client, in integer paise."""
-    assert_client_access(current_user, client_id)
-    try:
-        if _USE_MOCK:
-            total = sum(
-                (inv.get("total_paise", 0) + (inv.get("debit_note_paise", 0) or 0)
-                 - inv.get("paid_paise", 0) - (inv.get("credited_paise", 0) or 0))
-                for inv in MOCK_SALES_INVOICES
-                if inv["client_id"] == client_id and inv.get("status") not in ("paid", "cancelled", "draft")
-            )
-            return api_response(True, {"client_id": client_id, "outstanding_paise": total})
-
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        resp = (
-            db.table("client_sales_invoices")
-            .select("total_paise,paid_paise,credited_paise,debit_note_paise")
-            .eq("client_id", client_id)
-            .eq("firm_id", current_user.get("firm_id"))
-            .not_.in_("status", ["paid", "cancelled", "draft"])
-            .execute()
-        )
-        # Net receivable = (total + debit notes) − cash paid − credit notes applied
-        # (CGST Act §34, integer paise). A draft invoice was never issued (no journal
-        # posted) so it isn't a receivable yet — matches customer_statement_service.py's
-        # _DEAD_INVOICE exclusion set.
-        outstanding = sum(
-            (r.get("total_paise", 0) + (r.get("debit_note_paise", 0) or 0)
-             - r.get("paid_paise", 0) - (r.get("credited_paise", 0) or 0))
-            for r in (resp.data or [])
-        )
-        return api_response(True, {"client_id": client_id, "outstanding_paise": outstanding})
-    except HTTPException:
-        raise
-    except Exception as e:
-        _logger.error("get_outstanding: %s", e)
-        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
-
-
 @router.get("/credit-position")
 def credit_position(
     client_id: str = Query(...),
@@ -495,68 +451,6 @@ def next_invoice_number(
             db, firm_id, client_id, typed, invoice_date=invoice_date, existing=existing)
         if typed and not answer["format_problem"] else None)
     return api_response(True, answer)
-
-
-@router.get("/hsn-suggestions")
-def hsn_suggestions(
-    client_id: str = Query(...),
-    query: str = Query("", description="Partial line description typed by the user"),
-    limit: int = Query(5, ge=1, le=20),
-    current_user: dict = Depends(rbac("accounting", "read")),
-):
-    """Suggest HSN/SAC codes for a line description from the firm's own invoice
-    history (migration 101). Ranked by most-recent then most-used, so a code the
-    CA picked last time (an override) is prioritised on the next invoice.
-
-    CGST Rule 46(g): HSN/SAC is a mandatory tax-invoice field. This endpoint only
-    reduces manual entry — it is never used in any GST or journal computation.
-    """
-    assert_client_access(current_user, client_id)
-    try:
-        firm_id = current_user.get("firm_id", "")
-        key = _normalize_desc(query)
-        if _USE_MOCK or not key:
-            return api_response(True, [])
-
-        from core.supabase_client import get_supabase
-        db = get_supabase()
-        rows = (
-            db.table("hsn_sac_preferences")
-            .select("hsn_sac,sample_description,gst_rate_bps,use_count,last_used_at")
-            .eq("firm_id", firm_id)
-            .eq("client_id", client_id)
-            .ilike("description_key", f"%{key}%")
-            .order("last_used_at", desc=True)
-            .order("use_count", desc=True)
-            .limit(limit * 4)
-            .execute()
-        ).data or []
-
-        # De-dupe by HSN/SAC (rows already ranked; first occurrence wins).
-        seen: set[str] = set()
-        out: list[dict] = []
-        for r in rows:
-            h = (r.get("hsn_sac") or "").strip()
-            if not h or h in seen:
-                continue
-            seen.add(h)
-            n = r.get("use_count") or 1
-            sample = r.get("sample_description") or query
-            out.append({
-                "hsn_sac":            h,
-                "gst_rate_bps":       r.get("gst_rate_bps"),
-                "use_count":          n,
-                "sample_description": sample,
-                "reason":             f"Used in {n} previous {sample} invoice" + ("s" if n != 1 else ""),
-            })
-            if len(out) >= limit:
-                break
-        return api_response(True, out)
-    except HTTPException:
-        raise
-    except Exception as e:
-        _logger.error("hsn_suggestions: %s", e)
-        raise HTTPException(status_code=500, detail="Unable to fetch HSN suggestions. Please try again.") from e
 
 
 @router.get("/", responses=answers(list[SalesInvoiceWithLines]))

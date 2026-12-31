@@ -5,7 +5,7 @@ from models.common import api_response
 from core.permissions import rbac
 from services.named_row_ownership import NOT_ASSIGNED_TO_THE_CLIENT
 from core.authz import (
-    filter_by_client, assert_client_access, assert_firmwide_job, member_reaches_client,
+    filter_by_client, assert_client_access, member_reaches_client,
 )
 from repositories.task_repository import task_repo
 from repositories.client_repository import client_repo
@@ -488,33 +488,3 @@ def delete_task(task_id: str, current_user: dict = Depends(rbac("task", "delete"
     return api_response(True, {"deleted": True, "id": task_id})
 
 
-def _assert_firmwide_job(current_user: dict, what: str) -> None:
-    """Refuse a firm-WIDE job to a caller who is not firm-wide (`core.authz.assert_firmwide_job`, the one guard)."""
-    assert_firmwide_job(current_user, what)
-
-
-@router.post("/trigger-scheduler-run")
-def trigger_scheduler_run(force: bool = False, current_user: dict = Depends(rbac("task", "write"))):
-    """
-    Run all daily automation jobs for this firm now: recurring generation,
-    the overdue-task mails and the rest of the nightly sweep. Idempotent per day unless
-    force=true. Intended for external cron services and manual catch-up.
-
-    Answers at once with whether the run started: the sweep is minutes, so it runs on a thread and `GET /api/scheduler/status`
-    shows the outcome.
-    """
-    _assert_firmwide_job(current_user, "The daily automation batch")
-    from jobs.scheduler import start_daily_jobs
-    firm_id = current_user.get("firm_id")
-    return api_response(True, start_daily_jobs(firm_id, force))
-
-
-@router.post("/trigger-recurring-generation")
-def trigger_recurring_generation(current_user: dict = Depends(rbac("task", "write"))):
-    _assert_firmwide_job(current_user, "Recurring task generation")
-    from jobs.recurring_task_job import run_recurring_generation_job
-    firm_id = current_user.get("firm_id")
-    result = run_recurring_generation_job(firm_id=firm_id)
-    if not result.get("success"):
-        raise HTTPException(status_code=500, detail=result.get("error", "Unknown error"))
-    return api_response(True, {"generated": result.get("count"), "tasks": result.get("tasks")})

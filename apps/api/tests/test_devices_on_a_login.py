@@ -350,17 +350,12 @@ def test_a_partner_reads_a_members_devices_and_the_whole_firms_and_not_another_f
     _sign_in(_principal(session="s-office"))
     _sign_in(_principal(session="s-phone"), ua=SAFARI_IPHONE)
     partner = _principal(uid="p1", role="Partner", session="s-p")
-    one = _client(partner).get("/api/identity/users/m1/devices")
-    assert one.status_code == 200 and one.json()["data"]["count"] == 2
-    assert all(d["is_current"] is None for d in one.json()["data"]["devices"])
     firm = _client(partner).get("/api/identity/devices").json()["data"]
-    assert [(m["user_id"], m["count"]) for m in firm["members"]] == [("m1", 2)]
-    assert _client(partner).get("/api/identity/users/x1/devices").status_code == 404, "a member of another firm is not found"
+    assert [(m["user_id"], m["count"]) for m in firm["members"]] == [("m1", 2)], "a member of another firm is not listed"
 
 
 def test_an_executive_cannot_read_a_members_devices_but_reads_their_own(world):
     ex = _principal(uid="e1", role="Executive", session="s-e")
-    assert _client(ex).get("/api/identity/users/m1/devices").status_code == 403
     assert _client(ex).get("/api/identity/devices").status_code == 403
     assert _client(ex).get("/api/identity/my-devices").status_code == 200
 

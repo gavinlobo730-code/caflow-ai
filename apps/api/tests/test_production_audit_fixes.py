@@ -1,15 +1,15 @@
 """
 Production-readiness audit fixes — regression guards.
 
-The Phase 14 routers (itr/xbrl/form-26as/einvoice/eway-bill/tally-migration/
-gst-portal) existed but were never mounted in main.py, so their frontend pages
+The Phase 14 routers (itr/xbrl/form-26as/einvoice/eway-bill/tally-migration)
+existed but were never mounted in main.py, so their frontend pages
 were dead 404s. This test fails if any of them is unmounted again.
 """
 from main import app
 
 _PREFIXES = [
     "/api/itr", "/api/xbrl", "/api/form-26as", "/api/einvoice",
-    "/api/eway-bill", "/api/tally-migration", "/api/gst-portal",
+    "/api/eway-bill", "/api/tally-migration",
 ]
 
 

@@ -162,14 +162,6 @@ def test_an_adt1_closes_an_adt1_obligation_when_the_calendar_has_one_and_says_so
     assert _answer(second)["state"] == "closed" and _now(obligation)["status"] == "Filed"
 
 
-def test_the_complete_route_closes_it_too(world):
-    obligation = _obligation()
-    f = _filing(world)
-    out = answer(mw.complete_filing, f["id"], mw.UpdateFilingStatusRequest(
-        status="filed", ca_approved=True, srn=SRN, filing_date=STATED), current_user=USER)
-    assert _answer(out)["closed"] is True and _now(obligation)["filed_date"] == STATED
-
-
 # ── what does not close it ──────────────────────────────────────────────────
 
 @pytest.mark.parametrize("form", ["DIR-12", "INC-22", "SH-7", "CHG-1", "CHG-4"])
@@ -692,18 +684,6 @@ def test_a_direct_caller_handing_in_something_that_is_not_a_canonical_year_close
         srn=SRN, actor=USER, may_write_compliance=True, companies=[], filed_company_ids=[])
     assert answer["state"] == "not_closed" and "financial year" in answer["message"]
     assert _now(obligation)["status"] == OPEN
-
-
-def test_the_complete_route_stamps_today_on_the_filing_itself_so_the_calendar_carries_the_same_date(world, monkeypatch):
-    """The one route that supplies a date when none is typed. It writes it on the FILING too, so the two cannot disagree."""
-    from datetime import date
-    monkeypatch.setattr(mw, "ist_today", lambda: date(2026, 6, 18))
-    obligation = _obligation()
-    f = _filing(world)
-    out = answer(mw.complete_filing, f["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn=SRN),
-                             current_user=USER)
-    assert out["data"]["filed_date"] == "2026-06-18"
-    assert _answer(out)["closed"] is True and _now(obligation)["filed_date"] == "2026-06-18"
 
 
 # ── a failure never fails the recording ─────────────────────────────────────

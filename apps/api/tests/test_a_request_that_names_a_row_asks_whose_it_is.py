@@ -1146,26 +1146,6 @@ def test_a_lead_names_an_assignee_of_its_own_firm_only_by_the_auth_id_its_column
     assert client.post("/api/lifecycle/leads", json={"company_name": "No owner"}).status_code == 200, "no assignee is still allowed"
 
 
-def test_an_assignment_rule_target_is_asked_about_when_the_rule_is_already_fixed_user(staff, monkeypatch):
-    """A PATCH that changes only `target_value` of a rule that is already `fixed_user` names a person without saying `rule_type`; the check ran
-    only when the request itself carried the type, so any value was stored (it did nothing when the rule was evaluated, but it was kept)."""
-    monkeypatch.setattr(task_recurring_router, "_get_db", lambda: staff)
-    monkeypatch.setattr(task_recurring_router, "_assert_config_scope", lambda *a, **k: None)
-    staff.seed("assignment_rules", {"id": "rule-user", "firm_id": FIRM, "recurring_config_id": "cfg-1", "rule_type": "fixed_user", "target_value": "member-own"})
-    staff.seed("assignment_rules", {"id": "rule-role", "firm_id": FIRM, "recurring_config_id": "cfg-1", "rule_type": "by_role", "target_value": "Manager"})
-    client = _client(task_recurring_router)
-    url = "/api/task-recurring/cfg-1/rules/{}"
-    for named in ("member-other-firm", "no-such-member"):
-        refused = client.patch(url.format("rule-user"), json={"target_value": named})
-        assert refused.status_code == 400 and "Invalid user_id for fixed_user rule" in refused.text, refused.text
-    assert staff.rows("assignment_rules")[0]["target_value"] == "member-own"
-    assert client.patch(url.format("rule-user"), json={"target_value": "member-own"}).status_code == 200
-    # A rule that is not fixed_user takes a role or a team as its target, which is not a person.
-    assert client.patch(url.format("rule-role"), json={"target_value": "Executive"}).status_code == 200
-    # Changing the type to fixed_user in the same request is still asked, as before.
-    assert client.patch(url.format("rule-role"), json={"rule_type": "fixed_user", "target_value": "no-such-member"}).status_code == 400
-
-
 def test_an_obligation_names_its_preparer_reviewer_and_approver_from_its_own_firm_only(staff, monkeypatch):
     saved = []
     monkeypatch.setattr(compliance_ops_router, "_assert_obligation_scope", lambda *a, **k: None)

@@ -86,7 +86,6 @@ def test_full_credit_note_reconciles_subledger_gl_and_statement(monkeypatch):
     assert inv["credited_paise"] == cn_total and inv["status"] == "paid"     # sub-ledger
     assert (inv["total_paise"] - inv["paid_paise"] - inv["credited_paise"]) == 0  # net outstanding
     assert _ar(db) == 0                                                       # GL AR control
-    assert si.get_outstanding("CLI", CALLER)["data"]["outstanding_paise"] == 0
     assert _statement_closing(db) == 0                                        # statement
     tb = trial_balance(db, FIRM, "CLI")
     assert tb["total_debit_paise"] == tb["total_credit_paise"]
@@ -105,7 +104,6 @@ def test_partial_credit_note_reconciles(monkeypatch):
     net = inv["total_paise"] - inv["paid_paise"] - inv["credited_paise"]
     assert inv["status"] == "partially_paid" and net == total - cn_total      # 70800
     assert _ar(db) == total - cn_total
-    assert si.get_outstanding("CLI", CALLER)["data"]["outstanding_paise"] == total - cn_total
     assert _statement_closing(db) == total - cn_total
 
 

@@ -57,7 +57,6 @@ PATTERNS: dict[str, tuple[str, ...]] = {
     "firm":                          ("A,B", "A,B", "A,B", "A,B", "A,B", "-",   "-",   "X",   "-",   "x"),
     "firm, not a Reviewer":          ("A,B", "A,B", "A,B", "A,B", "-",   "-",   "-",   "X",   "-",   "x"),
     "firm, a Manager up":            ("A,B", "A,B", "-",   "-",   "-",   "-",   "-",   "X",   "-",   "x"),
-    "firm, one row, not a Reviewer": ("A",   "A",   "A",   "A",   "-",   "-",   "-",   "X",   "-",   "x"),
     "a Partner":                     ("A,B", "-",   "-",   "-",   "-",   "-",   "-",   "X",   "-",   "x"),
     "a Partner, one row":            ("A",   "-",   "-",   "-",   "-",   "-",   "-",   "X",   "-",   "x"),
     "its own person":                ("-",   "-",   "-",   "-",   "-",   "-",   "-",   "-",   "-",   "x"),
@@ -67,7 +66,8 @@ PATTERNS: dict[str, tuple[str, ...]] = {
 ROLE_OF = {"partner": "Partner", "manager": "Manager", "exec_assigned": "Executive", "exec_unassigned": "Executive", "reviewer": "Reviewer"}
 
 #: A table the BROWSER reads on the caller's sign-in and no route of that role does: the screen's own permission.
-SCREENS = {"form_26as_reconciliations": {"income_tax:read"}}      # the income-tax tab lists the saved comparisons (components/tax/Form26ASRecon.tsx)
+SCREENS = {"form_26as_reconciliations": {"income_tax:read"},      # the income-tax tab lists the saved comparisons (components/tax/Form26ASRecon.tsx)
+           "health_score_history": {"client:read"}}               # a client's health screens draw the scores of the last months (app/health, app/clients/[id]/health)
 
 #: A read the server makes on its OWN client, which no row policy judges, so no policy has to name the pair. The assistant's look-ups in a client's books
 #: (`services/ai_book_lookups.run`, POST-B-082) build a GSTR-3B from the books on the server's client, after asking the pair of the screen that shows it; the other
@@ -96,8 +96,10 @@ ALWAYS_ON_THE_SERVERS_CLIENT = {"credit_note_allocations", "debit_note_allocatio
 
 #: 958 (2): no route and no screen reads these for anybody, so the signed-in role holds no SELECT on them.
 CLOSED_BY_958 = ("client_health_overrides", "customer_payment_events", "health_dimension_scores", "hsn_master", "retainer_clients", "tax_notices")
-#: And the ones a later change left with no reader: 1011 (the escalation engine is deleted, POST-A-023).
-READ_BY_NOBODY = (*CLOSED_BY_958, "escalation_rules", "task_escalations")
+#: And the ones a later change left with no reader: 1011 (the escalation engine is deleted, POST-A-023) and 1012 (the routes no screen asked are, POST-A-162).
+CLOSED_BY_1012 = ("account_group_mappings", "assignment_rules", "automation_executions", "automation_rules", "gst_portal_snapshots", "gst_sync_jobs",
+                  "itr_filing_versions", "reminder_settings")
+READ_BY_NOBODY = (*CLOSED_BY_958, "escalation_rules", "task_escalations", *CLOSED_BY_1012)
 
 
 def outside() -> list[str]:

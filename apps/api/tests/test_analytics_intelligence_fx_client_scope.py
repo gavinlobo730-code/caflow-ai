@@ -144,31 +144,6 @@ def test_journal_suggestions_narrows_when_no_client_id_given(monkeypatch):
 # intelligence router — the explicit checks
 # ══════════════════════════════════════════════════════════════════════════════
 
-def test_journal_suggestions_endpoint_denies_unassigned_client_id(monkeypatch, only_mine):
-    import core.authz as authz
-    monkeypatch.setattr(authz, "can_access_client",
-                        lambda user, cid: (not cid) or cid == MINE)
-    with pytest.raises(HTTPException) as exc:
-        intel.journal_suggestions(client_id=THEIRS, current_user=USER)
-    assert exc.value.status_code == 404
-
-
-def test_approve_journal_suggestion_denies_unassigned_client(monkeypatch, only_mine):
-    import core.authz as authz
-    monkeypatch.setattr(authz, "can_access_client",
-                        lambda user, cid: (not cid) or cid == MINE)
-    monkeypatch.setattr(
-        isvc, "approve_journal_suggestion",
-        lambda **kw: (_ for _ in ()).throw(AssertionError("draft entry created despite denial")),
-    )
-
-    body = intel.JournalSuggestionApproval(
-        client_id=THEIRS, narration="Rent", lines=[{"account_id": "a1"}])
-    with pytest.raises(HTTPException) as exc:
-        intel.approve_journal_suggestion_endpoint(body, USER)
-    assert exc.value.status_code == 404
-
-
 # ══════════════════════════════════════════════════════════════════════════════
 # analytics — profitability and revenue-vs-effort
 # ══════════════════════════════════════════════════════════════════════════════

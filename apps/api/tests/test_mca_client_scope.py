@@ -150,8 +150,7 @@ def rows(monkeypatch):
                              "financial_year": "2025-26"})
 
 
-READS = [("get_company", "CO", "Company not found"),
-         ("get_filing", "FIL", "Filing not found")]
+READS = [("get_company", "CO", "Company not found")]
 
 
 @pytest.mark.parametrize("fn,pfx,msg", READS, ids=[r[0] for r in READS])
@@ -234,18 +233,6 @@ def test_a_missing_filing_looks_the_same_as_a_forbidden_one(rows, deny, monkeypa
     forbidden = answer(mw.update_filing_status, "FIL-THEIRS", _filed(), current_user=USER)
     absent = answer(mw.update_filing_status, "FIL-NOPE", _filed(), current_user=USER)
     assert forbidden == absent
-
-
-def test_the_complete_shortcut_inherits_the_guard(rows, deny, monkeypatch):
-    """`PUT /filings/{id}/complete` is a one-line delegation to
-    update_filing_status. That is why the sweep FOLLOWs this module — but a
-    delegation that stopped delegating would be a hole, so it is checked
-    directly rather than trusted."""
-    monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = answer(mw.complete_filing, "FIL-THEIRS", _filed(), current_user=USER)
-    assert out["success"] is False
-    assert out["error"] == "Filing not found"
-    assert mw._MOCK_FILINGS["FIL-THEIRS"]["status"] == "not_started"
 
 
 # ── The live query path, where the firm filter actually exists ───────────────

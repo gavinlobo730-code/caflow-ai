@@ -129,6 +129,3 @@ def read(rows: list[dict], *, employee_by_code: dict[str, Optional[str]]) -> Ope
     return out
 
 
-def template_csv() -> str:
-    """The header row, and nothing else (a template with an example row gets uploaded with the example in it)."""
-    return ",".join(c for c, _f, _r in COLUMNS) + "\n"

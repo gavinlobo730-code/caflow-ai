@@ -997,42 +997,6 @@ def update_filing_status(
         return _could_not(e, "record the filing's status")
 
 
-@router.get("/filings/{filing_id}")
-def get_filing(filing_id: str, current_user: dict = Depends(rbac("mca", "read"))):
-    """Get MCA filing details."""
-    try:
-        rec = _load_or_none(current_user, "mca_filings", _MOCK_FILINGS, filing_id)
-        if not rec:
-            raise HTTPException(status_code=404, detail="Filing not found")
-        return api_response(True, rec)
-    except HTTPException:
-        raise
-    except Exception as e:
-        return _could_not(e, "read the filing")
-
-
-@router.put("/filings/{filing_id}/complete")
-def complete_filing(
-    filing_id: str,
-    body: UpdateFilingStatusRequest,
-    current_user: dict = Depends(rbac("mca", "write")),
-):
-    """
-    Mark a filing as complete with SRN and acknowledgement.
-    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to MCA21 or any government portal.
-    Companies Act §92/137/139/165: CA must explicitly confirm before marking filed.
-    """
-    # # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
-    body_with_filed = UpdateFilingStatusRequest(
-        status="filed",
-        ca_approved=body.ca_approved,
-        srn=body.srn,
-        filing_date=body.filing_date or ist_today().isoformat(),
-        acknowledgement_url=body.acknowledgement_url,
-    )
-    return update_filing_status(filing_id, body_with_filed, current_user)
-
-
 @router.get("/calendar/firm")
 def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
     """Every MCA annual deadline across the caller's clients, from the REAL AGM.

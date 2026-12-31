@@ -34,7 +34,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-import routers.ai_copilot as cp
 import routers.assistant as asst
 import routers.document_intelligence_v1 as v1
 import routers.document_intelligence_v2 as v2
@@ -155,8 +154,6 @@ def test_the_gemini_reader_says_the_pages_are_data_and_sends_the_instructions_as
 def test_any_role_but_user_and_assistant_is_refused_by_the_models(role):
     with pytest.raises(ValidationError):
         asst.AssistantRequest(question="q", conversation_history=[{"role": role, "content": "x"}])
-    with pytest.raises(ValidationError):
-        cp.CopilotRequest(message="q", conversation_history=[{"role": role, "content": "x"}])
 
 
 def _client(router):
@@ -227,18 +224,8 @@ def test_nothing_a_browser_sends_becomes_a_second_system_message(monkeypatch):
         "user", "assistant", "user"]
 
 
-def test_the_firm_copilot_door_has_the_same_rules(monkeypatch):
-    big = ai_chat.MAX_QUESTION_CHARS + 1
-    with pytest.raises(ValidationError):
-        cp.CopilotRequest(message="x" * big)
-    kept = cp.CopilotRequest(message="q", conversation_history=[
-        {"role": "user", "content": str(i)} for i in range(ai_chat.MAX_HISTORY_MESSAGES + 5)])
-    assert len(kept.conversation_history) == ai_chat.MAX_HISTORY_MESSAGES
-    assert kept.conversation_history[0].content == "5"
-
-
-def test_both_chat_doors_share_one_turn_model_so_they_cannot_disagree_again():
-    assert asst.Message is ai_chat.ChatTurn and cp.ChatMessage is ai_chat.ChatTurn
+def test_the_assistant_takes_the_shared_turn_model():
+    assert asst.Message is ai_chat.ChatTurn
 
 
 def test_the_copilot_services_own_whitelist_is_still_in_force():

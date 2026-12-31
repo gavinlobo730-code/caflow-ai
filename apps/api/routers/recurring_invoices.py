@@ -7,7 +7,7 @@ auto-issue, auto-post, or auto-email (locked decisions 1 & 6). RBAC mirrors the
 sales-invoice engine (accounting read/write); responses follow the standard
 {success, data, error} envelope. Kept separate from /api/billing (practice fees).
 """
-from typing import Any, Optional
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, field_validator
 
@@ -15,7 +15,7 @@ from models.common import api_response
 from models.cost_centre import NamesACostCentre
 from models.iso_date import a_real_date
 from core.query_day import query_day
-from core.authz import assert_client_access, effective_client_ids, filter_by_client
+from core.authz import assert_client_access, filter_by_client
 from core.permissions import rbac
 from services import recurring_invoice_service as recurring
 
@@ -254,39 +254,3 @@ def run_one_recurring(template_id: str, as_of: Optional[str] = Query(None),
     on_day = _as_of(as_of)
     return api_response(True, recurring.run_for_template(
         current_user["firm_id"], template_id, as_of=on_day, actor=current_user))
-
-
-@router.post("/run")
-def run_due_recurring(client_id: Optional[str] = Query(None), as_of: Optional[str] = Query(None),
-                      current_user: dict = Depends(rbac("accounting", "write"))):
-    """Manually run recurring generation for the firm (optionally one client).
-    Same job the daily scheduler runs — works whether the scheduler is on or off.
-
-    This one is a WRITE across every client, not a list, so narrowing the output
-    would be the wrong shape: the drafts would already exist. Instead the run
-    itself is confined to the caller's book — a Partner or Manager is firm-wide
-    and the loop is a single firm-wide call as before, while an Executive
-    generates only for the clients they are assigned to. Without this, anyone in
-    the firm could create draft invoices in every client's books.
-
-    Results are merged rather than returned per client, so the response shape is
-    unchanged for every caller."""
-    if client_id:
-        assert_client_access(current_user, client_id)
-        targets = [client_id]
-    else:
-        eff = effective_client_ids(current_user)
-        # None means firm-wide (Partner/Manager, or mock mode with no
-        # assignments table) — one call with client_id=None, exactly as before.
-        targets = [None] if eff is None else sorted(eff)
-    # Access is judged first (see `run_one_recurring`); then the day the run is for.
-    on_day = _as_of(as_of)
-
-    merged: dict[str, Any] = {"generated": [], "skipped": [], "failed": []}
-    for target in targets:
-        res = recurring.generate_due_recurring_invoices(
-            current_user["firm_id"], client_id=target, as_of=on_day, actor=current_user)
-        for key in merged:
-            merged[key].extend(res.get(key) or [])
-    merged.update({f"{k}_count": len(v) for k, v in list(merged.items())})
-    return api_response(True, merged)

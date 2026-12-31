@@ -242,10 +242,11 @@ def test_every_literal_a_write_puts_in_a_vocabulary_column_is_admitted_wherever_
     # Anchors: the two shapes this exists for are both in the tree, so a reader that stopped seeing them cannot pass.
     seen = {(w.table, w.column, w.via) for w in reader.writes if (w.table, w.column) in vocabularies}
     assert ("tasks", "status", "repositories.task_repository:TaskRepository.create") in seen
-    held = {v for w in reader.writes if (w.table, w.column) == ("gst_sync_jobs", "status")
+    held = {v for w in reader.writes if (w.table, w.column) == ("tally_migration_jobs", "status")
             and not isinstance(w.value, ast.Constant) for v in literal_strings(w.value, w.scope)}
-    assert "partial_failure" in held, (
-        "the reader no longer reads the portal sync's status out of the name that holds it, the write migration 318 was for")
+    assert {"completed", "error"} <= held, (
+        "the reader no longer reads a Tally job's status out of the name that holds it (the shape migration 318 was for: the portal "
+        "sync's own status, whose writer was deleted with POST-A-162)")
 
 
 _SYNTHETIC = {

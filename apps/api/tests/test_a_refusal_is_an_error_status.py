@@ -156,18 +156,3 @@ def test_a_notification_that_is_not_there_is_a_not_found(monkeypatch, action):
     monkeypatch.setattr(mod.notifications_repo, "archive", lambda *_a, **_k: None)
     r = _client(mod.router).patch(f"/api/notifications/no-such-id/{action}")
     assert r.status_code == 404 and r.json()["detail"] == "Notification not found"
-
-
-def test_a_registration_number_no_return_can_be_built_for_is_said_in_words():
-    import routers.gst as mod
-    r = _client(mod.router).post("/api/gst/gstr3b/compute", json={"gstin": "27AAAAA0000A1Z9", "period": "062025", "sales": [], "purchases": []})
-    detail = r.json()["detail"]
-    assert r.status_code == 422 and [e["field"] for e in detail["validation_errors"]] == ["gstin"]
-    assert detail["message"].startswith("Invalid GSTIN 27AAAAA0000A1Z9: ") and detail["message"].endswith(".")
-
-
-def test_an_automation_rule_that_is_not_there_is_a_not_found(monkeypatch):
-    import routers.automation as mod
-    monkeypatch.setattr(mod.automation_repo, "toggle_rule", lambda *_a, **_k: None)
-    r = _client(mod.router).patch("/api/automation/rules/no-such-rule/toggle?enabled=false")
-    assert r.status_code == 404 and r.json()["detail"] == "Rule not found"

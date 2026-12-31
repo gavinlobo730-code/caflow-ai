@@ -238,6 +238,26 @@ def order_status_for(lines: Iterable[OpenLine], current: str) -> str:
     return "confirmed"
 
 
+def order_moves(lines: Iterable[OpenLine], current: str) -> list[dict]:
+    """What a person may do with an order in this state, for the screen to offer: a status and the words on its button (the purchase
+    order's rule, `domain/purchases/order_cycle.order_moves`, for the other side of the trade).
+
+    CONFIRMING IS WHAT MAKES AN ORDER USABLE. An order is entered as a draft and only a confirmed one is offered to a delivery challan,
+    and until POST-A-162 no screen could confirm one. A delivery moves a confirmed order by itself, so "delivered" is never offered.
+    """
+    rows = list(lines)
+    untouched = not any(ln.delivered_qty > 0 or ln.invoiced_qty > 0 for ln in rows)
+    cancel = [{"status": "cancelled", "label": "Cancel the order", "says": "Nothing can be delivered or invoiced against it after this."}] if untouched else []
+    if current == "draft":
+        return [{"status": "confirmed", "label": "Confirm", "says": "A delivery challan can then be made against it."}, *cancel]
+    if current in ORDER_OPEN_STATUSES:
+        return [{"status": "closed", "label": "Nothing more will be delivered",
+                 "says": "It stops being waited for. What has been delivered stays, and can still be invoiced."}, *cancel]
+    if current == "closed":
+        return [{"status": order_status_for(rows, "confirmed"), "label": "Open it again", "says": "It is waited for again."}]
+    return []
+
+
 # ── Over-delivery and over-billing ───────────────────────────────────────────
 #
 # REFUSED, not clamped. Delivering more than was ordered is either a keying

@@ -93,11 +93,6 @@ def test_listing_your_own_customers_still_works(deny, monkeypatch):
     assert deny == [MINE]
 
 
-def test_outstanding_summary_refuses_another_client(deny):
-    with pytest.raises(HTTPException):
-        cu.get_outstanding_summary(client_id=THEIRS, current_user=USER)
-
-
 def test_ar_aging_refuses_another_client(deny):
     with pytest.raises(HTTPException):
         cu.ar_aging(client_id=THEIRS, as_of=None, current_user=USER)
@@ -202,42 +197,6 @@ def test_dependencies_refuses_another_clients_customer(deny, customers):
 def test_dependencies_still_works_for_your_own_customer(deny, customers):
     out = cu.get_customer_dependencies("C-MINE", current_user=USER)
     assert out["data"]["can_delete"] is False  # opening balance present
-
-
-class _FakeQ:
-    """Just enough of the Supabase query builder for get_customer_outstanding:
-    records which TABLE each call touched, then returns canned rows."""
-    def __init__(self, name, rows, log):
-        self.name, self.rows, self.log = name, rows, log
-    def select(self, *_a, **_k): return self
-    def eq(self, *_a, **_k): return self
-    def not_(self): return self
-    def in_(self, *_a, **_k): return self
-    def limit(self, *_a, **_k): return self
-    def execute(self):
-        self.log.append(self.name)
-        class _R: pass
-        r = _R(); r.data = self.rows
-        return r
-
-
-class _FakeDb:
-    def __init__(self, customer_row):
-        self.customer_row, self.log = customer_row, []
-    def table(self, name):
-        rows = [self.customer_row] if name == "customers" else []
-        return _FakeQ(name, rows, self.log)
-
-
-def test_outstanding_by_id_refuses_another_clients_customer(deny, monkeypatch):
-    db = _FakeDb({"id": "C-THEIRS", "firm_id": FIRM, "client_id": THEIRS,
-                  "opening_balance_paise": 0})
-    monkeypatch.setattr(cu, "_USE_MOCK", False)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    with pytest.raises(HTTPException):
-        cu.get_customer_outstanding("C-THEIRS", current_user=USER)
-    assert db.log == ["customers"], \
-        "the invoice ledger was read despite the refusal"
 
 
 # ── delete_customer: soft delete and permanent, both branches ────────────────

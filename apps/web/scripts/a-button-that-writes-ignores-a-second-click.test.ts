@@ -205,11 +205,11 @@ test("the analysis exposes the node a fix has to rewrite", () => {
 test("a client method that sends a POST is a write whatever it is called, at any depth, on any client", () => {
   // The frozen table below was a number the analysis could not make true: the first version asked
   // whether a method's NAME began with a verb from a list, on a chain of exactly `api.<ns>.<verb>`.
-  // `billing.run`, `yearEndApi.notes.generateAll` (Generate All Notes)
+  // `billing.prepareDue`, `yearEndApi.notes.generateAll` (Generate All Notes)
   // and `api.banking.entries.pass` (Pass, which books a bank line) matched neither limb, so the
   // screens that held them read as having no write and a money screen carried raw buttons while
   // its own guard said it carried none.
-  assert.equal(raw(`function F(){ async function s(){ await api.billing.run(1); }
+  assert.equal(raw(`function F(){ async function s(){ await api.billing.prepareDue(); }
     return <button onClick={s}>x</button>; }`).length, 1, "a verb nobody listed");
   assert.equal(raw(`function F(){ async function s(){ await yearEndApi.notes.generateAll(1); }
     return <button onClick={s}>x</button>; }`).length, 1, "a second client");
@@ -236,7 +236,7 @@ test("the writing methods are read from the client files, and each client is reg
   const writers = writingClientMethods();
   assert.ok(writers.size >= 330, `only ${writers.size} writing client methods found — the derivation has probably gone blind`);
   for (const must of [
-    "api.billing.run", "api.banking.entries.pass", "api.accounting.fxRevaluation.run",
+    "api.billing.prepareDue", "api.banking.entries.pass", "api.accounting.fxRevaluation.run",
     "api.clients.permanentDelete", "yearEndApi.notes.generateAll", "gstTdsApi.fromBill",
   ]) assert.ok(writers.has(must), `${must} sends a mutating HTTP method and is not in the derived set`);
   for (const mustNot of ["api.invoices.downloadPdf", "api.accounting.fxRevaluation.preview"]) {

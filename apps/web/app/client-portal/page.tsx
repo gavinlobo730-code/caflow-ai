@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { failureSentence } from "@/lib/api/failureSentence";
 import {
   ExternalLink, Copy, CheckCircle, FileText, MessageSquare, Receipt,
   Plus, Trash2, Download, Upload, FolderOpen, AlertTriangle, BarChart3, ListChecks,
@@ -479,6 +480,21 @@ export default function ClientPortalPage() {
     }
   }
 
+  /** The client sent the paper another way (by mail, in person): the request is met, and stops being asked for. */
+  async function handleReceivedElsewhere(req: DocumentRequest) {
+    if (!(await confirmDialog({
+      title: "Mark this as received?", message: `"${req.title}" stops being asked for. The client is not told.`, confirmLabel: "Mark as received",
+    }))) return;
+    try {
+      const res = await api.portal.completeDocumentRequest(req.id);
+      const met = res.success ? objectOrNull<DocumentRequest>(res.data) : null;
+      if (!met) throw new Error(res.error ?? "The request was not marked as received.");
+      setDocRequests((prev) => prev.map((r) => (r.id === req.id ? { ...r, status: met.status, fulfilled_at: met.fulfilled_at } : r)));
+    } catch (e) {
+      toast({ title: failureSentence(e, "The request was not marked as received.", "write"), variant: "destructive" });
+    }
+  }
+
   async function handleDeleteRequest(id: string) {
     if (!(await confirmDialog({ message: "Delete this document request?", danger: true, confirmLabel: "Delete" }))) return;
     // The line leaves the page only when the server says a row went: the route refuses a request
@@ -799,6 +815,9 @@ export default function ClientPortalPage() {
                               >
                                 {req.status === "fulfilled" ? "Fulfilled" : "Pending"}
                               </Badge>
+                              {mayWritePortal && req.status !== "fulfilled" && (
+                                <Button size="sm" variant="outline" disabled={actionInFlight} onClick={() => handleReceivedElsewhere(req)}>Received another way</Button>
+                              )}
                               {mayWritePortal && (
                               <Button variant="plain" size="none" spinner={false}
                                 onClick={() => handleDeleteRequest(req.id)}

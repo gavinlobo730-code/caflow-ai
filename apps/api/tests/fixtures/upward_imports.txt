@@ -67,7 +67,6 @@ domain must not import services | domain.inventory_service | services.phase2_jou
 domain must not import services | domain.inventory_service | services.write_off_credit_service | 1
 domain must not import services | domain.reporting.fixed_asset_movement | services.phase2_journal_service | 1
 domain must not import services | domain.reporting.service | services.ledger_span_service | 1
-domain must not import services | domain.task_service | services.task_service | 1
 services must not import routers | services.bill_upload_service | routers.document_intelligence_v1 | 2
 services must not import routers | services.bill_upload_service | routers.purchase_bills | 1
 services must not import routers | services.billing_service | routers.sales_invoices | 2

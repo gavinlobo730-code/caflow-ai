@@ -67,26 +67,15 @@ def _who_takes_it(config: dict, users: list[dict], assignee_id: Optional[str]) -
 
 
 def _assignee(config: dict) -> Optional[str]:
-    """The person an assignment rule names, else the one the config names, when that person can take the task."""
-    from repositories.assignment_rule_repository import assignment_rule_repo
+    """The person the config names, when that person can take the task."""
     from repositories.user_repository import user_repo
 
-    assignee_id = config.get("assignee_id")
     available_users: list[dict] = []
     try:
         available_users = user_repo.find_all(firm_id=config["firm_id"]) or []
-        if available_users:
-            evaluated_assignee = assignment_rule_repo.evaluate_rules(
-                firm_id=config["firm_id"],
-                recurring_config_id=config["id"],
-                available_users=available_users
-            )
-            if evaluated_assignee:
-                assignee_id = evaluated_assignee
-    except Exception as e:
-        # The config's own assignee is the fallback.
-        logger.warning(f"Failed to evaluate rules for config {config['id']}: {str(e)}")
-    return _who_takes_it(config, available_users, assignee_id)
+    except Exception as e:                                                  # noqa: BLE001
+        logger.warning("The firm's members could not be read for recurring config %s: %s", config.get("id"), e)
+    return _who_takes_it(config, available_users, config.get("assignee_id"))
 
 
 def _what_the_task_says(db, config: dict) -> tuple:
