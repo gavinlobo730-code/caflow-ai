@@ -1929,7 +1929,7 @@ HARNESS_PG="host=127.0.0.1 port=5432 user=postgres password=postgres" \
   pytest tests/test_migrations_apply.py tests/test_*_pg.py -v
 ```
 
-Two of them put the server's own client to a real PostgREST and need its program: `export HARNESS_POSTGREST="$(python3 scripts/ci/postgrest.py)"`
+Two of them put the server's own client to a real PostgREST and need its program: `export HARNESS_POSTGREST="$(python3 scripts/ci/fetch_postgrest.py)"`
 fetches it, `none` leaves them out. A test that needs a database in memory takes `tests/e2e_harness.FakeDB`, never a query class of its own.
 
 Frontend, from `apps/web`: `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm test`,

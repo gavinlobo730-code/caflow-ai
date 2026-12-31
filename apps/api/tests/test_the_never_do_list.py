@@ -219,7 +219,7 @@ OUTBOUND_MODULES: dict[str, str] = {
         "Groq (api.groq.com chat completions) — the ONE door for every text model "
         "call: the assistant, both copilots, the practice digest, the statement "
         "narrator and the invoice and notice readers",
-    "scripts/ci/postgrest.py":
+    "scripts/ci/fetch_postgrest.py":
         "github.com, one release file of the PostgREST project by its version, checked against a checksum: a tool of the test run, never part of the server",
     "domain/ai/gemini_vision.py":
         "Gemini via google.genai — the ONE door for every picture a model reads: "

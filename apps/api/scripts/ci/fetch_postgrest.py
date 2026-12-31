@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fetch the PostgREST the real-database tests run against, prove it is the one named here, and print its path (POST-A-040; `tests/_real_rest.py`).
 
-    export HARNESS_POSTGREST="$(python3 scripts/ci/postgrest.py)"          # on a computer
-    python3 scripts/ci/postgrest.py --to-github-env                        # in CI: the steps after it have it
+    export HARNESS_POSTGREST="$(python3 scripts/ci/fetch_postgrest.py)"          # on a computer
+    python3 scripts/ci/fetch_postgrest.py --to-github-env                        # in CI: the steps after it have it
 
 It is one file with everything inside, from the project's own release page. The archive is kept in the cache folder and its checksum asked every time, so a second
 run fetches nothing and a changed file is refused. To take a newer one, change the two values below together; the checksum is of the archive.

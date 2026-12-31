@@ -16,6 +16,7 @@ THE RULES THESE TESTS HOLD
 """
 from __future__ import annotations
 
+import importlib.machinery
 import re
 import subprocess
 import sys
@@ -46,6 +47,16 @@ def test_the_suites_are_the_files_pytest_and_the_job_always_ran():
     assert {"tests/test_migrations_apply.py", "tests/test_atomic_journal_posting.py"} <= set(pg)
     assert all(f.endswith("_pg.py") for f in pg if f not in tp.PG_NAMED) and len(pg) > 300
     assert set(pg) <= set(mock), "the mock suite collects every file, the real-Postgres ones included (they skip there)"
+
+
+def test_a_script_of_this_folder_does_not_have_the_name_of_a_package():
+    """Five test files, this one among them, put `scripts/ci` at the front of the import path, for the rest of the run. A script there called `postgrest.py`
+    was then what `import postgrest` found, so any of the five collected before the database client was first imported stopped the run (31-12-2026)."""
+    folder = API / "scripts" / "ci"
+    elsewhere = [p for p in sys.path if p and Path(p).resolve() != folder]
+    names = sorted(p.stem for p in folder.glob("*.py"))
+    assert "suite_parts" in names and importlib.machinery.PathFinder.find_spec("pytest", elsewhere)
+    assert [n for n in names if n in sys.stdlib_module_names or importlib.machinery.PathFinder.find_spec(n, elsewhere)] == []
 
 
 def test_a_weight_moves_the_balance_and_never_whether_a_file_runs():
