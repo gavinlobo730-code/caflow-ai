@@ -1,4 +1,4 @@
-"""The sixteen tables migration 538 closes to the signed-in role have no signed-in writer: ten were used by nothing (one of them, which
+"""The tables migration 538 closes to the signed-in role have no signed-in writer: ten were used by nothing (one of them, which
 only production had, was dropped by migration 933), one is used only through the privileged client, four are written only through it, and one had write methods nobody called (POST-A-305's dead-table half).
 
 THE DEFECT
@@ -16,8 +16,7 @@ WHAT IS HELD (no database)
     * `recurring_journal_template_lines` is named by one module only, and no caller hands that module's functions a client of its
       own, so every read and write of it is on `_db`, which is `db_provider.service_db`; the branding repository writes through
       `_svc`, the same function (always privileged, with no fallback to the request's client);
-    * `escalation_rules` is read by the whole-firm export and by nothing else, and written by nothing: the engine that read it went on 31-12-2026, because no rule could ever be made (POST-A-023);
-    * the browser (`apps/web`) names none of the sixteen tables anywhere in a line, an embed inside a select string included, so no
+    * the browser (`apps/web`) names none of the fifteen tables anywhere in a line, an embed inside a select string included, so no
       screen needs a signed-in write or read on any of them;
     * the scanner is shown each spelling a write can take and fires on each (a negative control for the guard itself).
 """
@@ -45,9 +44,8 @@ EXPECTED_WRITERS = {
     "invoice_templates": {BRANDING: {"create_invoice_template", "update_invoice_template", "delete_invoice_template",
                                      "set_default_template", "clear_default_templates"}},
     "recurring_journal_template_lines": {RECURRING: {"_insert_lines", "update_template"}},
-    "escalation_rules": {},
 }
-ALL_SIXTEEN = NOTHING_USES + list(EXPECTED_WRITERS)
+ALL_FIFTEEN = NOTHING_USES + list(EXPECTED_WRITERS)
 
 
 def test_nothing_in_the_api_names_a_table_nothing_uses():
@@ -77,7 +75,7 @@ def test_only_the_named_functions_write_each_of_the_others_and_no_spelling_hides
 
 
 def test_the_guard_sees_every_shape_a_write_can_take():
-    for table in ALL_SIXTEEN:
+    for table in ALL_FIFTEEN:
         shapes = {
             "a query kept in a variable": f'def f(db):\n    q = db.table("{table}")\n    q.update({{}}).execute()\n',
             "the name held in a constant": f'T = "{table}"\n\ndef f(db):\n    db.table(T).delete().execute()\n',
@@ -184,7 +182,7 @@ def test_the_recurring_journal_lines_are_used_by_one_module_on_the_privileged_cl
     assert not handed, f"a caller hands the recurring-journal service a client of its own: {handed}"
 
 
-def test_the_browser_reaches_none_of_the_sixteen_tables():
+def test_the_browser_reaches_none_of_the_tables():
     """A response KEY of the same name is not a table (the invoice settings screen reads `data.invoice_settings` from the API), so
     the two ways the browser could reach a table are matched: `.from("<table>")`, and an embed of the table inside a select string
     (`"*, firm_branding(*)"`), which needs the name followed by an opening parenthesis on a line that selects."""
@@ -194,7 +192,7 @@ def test_the_browser_reaches_none_of_the_sixteen_tables():
         if path.suffix not in {".ts", ".tsx"} or any(part in {"node_modules", ".next", "out"} for part in path.parts):
             continue
         for lineno, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-            for table in ALL_SIXTEEN:
+            for table in ALL_FIFTEEN:
                 if table not in line:
                     continue
                 if _BROWSER_FROM.search(line.replace(table, "@T@")) or ("select" in line and re.search(rf"(?:^|[\s,\"'`:(]){table}\s*\(", line)):

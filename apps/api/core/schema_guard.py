@@ -192,10 +192,6 @@ SUPERSEDED_COLUMNS: dict[str, str] = {
         "`firm_isolation` is EXISTS(clients c WHERE c.id = filings.client_id AND "
         "c.firm_id = get_my_firm_id()), alongside `filings_assignment_scope` on "
         "can_access_client(client_id). No code reads filings.firm_id.",
-    "automation_executions.firm_id":
-        "Live policy `firm_isolation` is EXISTS(automation_rules ar WHERE "
-        "ar.id = automation_executions.rule_id AND ar.firm_id = get_my_firm_id()), "
-        "with a matching WITH CHECK. No code reads or writes the table since POST-A-162.",
     "permission_grants.firm_id":
         "Isolated per USER, which is narrower than per firm: live policy "
         "`user_isolation` is (user_id = auth.uid() OR granted_by = auth.uid()), "

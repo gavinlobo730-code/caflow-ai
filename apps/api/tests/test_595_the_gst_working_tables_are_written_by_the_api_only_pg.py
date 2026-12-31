@@ -32,6 +32,7 @@ from pathlib import Path
 import pytest
 
 from tests._signed_in_writes_handed_back import hand_back_reads
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -112,6 +113,7 @@ def db(pg_template):
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={name}"
     try:
+        put_the_nine_empty_tables_back(dsn)   # 1013 dropped them; what is measured here is what a signed-in session could do to them
         seed = _psql(dsn, f"""
             INSERT INTO auth.users (id, email) VALUES ('{MANAGER_AUTH}', 'manager@m595.test');
             INSERT INTO firms (id, name, email) VALUES ('{FIRM}', 'M595 Firm', 'm595@test.in');
@@ -143,7 +145,9 @@ def test_the_migration_names_the_seven_tables_and_the_rollback_gives_back_what_p
 def test_the_tables_are_on_the_closed_list_the_writer_rule_holds_every_writer_to():
     listed = {ln.strip() for ln in (API_ROOT / "tests" / "fixtures" / "tables_the_signed_in_role_cannot_write.txt")
               .read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")}
-    assert set(TABLES) <= listed, f"not on the closed list: {sorted(set(TABLES) - listed)}"
+    gone = {"gst_portal_snapshots", "gst_sync_jobs"}            # dropped by migration 1013
+    assert gone < set(TABLES) and not gone & listed
+    assert set(TABLES) - gone <= listed, f"not on the closed list: {sorted(set(TABLES) - gone - listed)}"
 
 
 # ── the privileges ────────────────────────────────────────────────────────────────────────────────────────────────

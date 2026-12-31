@@ -52,8 +52,8 @@ NEVER_EXISTED_074 = {"compliance_tasks"}
 # `it_notices` went with migration 923 (POST-A-917), its rows moved into `government_notices`, which has 074's policy.
 DROPPED_SINCE_074 = {"document_extractions", "documents", "it_notices", "ledger_balances", "sales_invoices"}
 CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE = {"bank_accounts", "salary_structures"}
-# 154: dropped by a later migration (818, POST-B-315).
-DROPPED_SINCE_154 = {"year_end_checklists", "notes_to_accounts", "year_end_reviews"}
+# 154: dropped by a later migration (818, POST-B-315; 1013, POST-A-978).
+DROPPED_SINCE_154 = {"year_end_checklists", "notes_to_accounts", "year_end_reviews", "account_group_mappings"}
 
 
 def _list_in(migration: str, opener: str) -> list[str]:

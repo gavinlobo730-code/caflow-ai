@@ -537,11 +537,10 @@ SEED_VALUES: dict[tuple[str, str], dict] = {
 SPECIAL_LABELS = {
     "firms": ["F1", "F2"],
     "users": [s[0] for s in STAFF],
-    # one row for a firm, keyed by the firm: not tables of the matrix, seeded by the read half (test_a_role_reads_only_what_a_route_of_theirs_reads_pg)
+    # one row for a firm, keyed by the firm: not a table of the matrix, seeded by the read half (test_a_role_reads_only_what_a_route_of_theirs_reads_pg)
     "ai_firm_budgets": ["A", "X"],
-    "reminder_settings": ["A", "X"],
 }
-KEYED_BY_THE_FIRM = ("ai_firm_budgets", "reminder_settings")
+KEYED_BY_THE_FIRM = ("ai_firm_budgets",)
 FOREIGN_LABELS = {"firms": {"F2"}, "users": {"other"}}
 
 

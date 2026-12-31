@@ -6,18 +6,12 @@
 #
 # reason is one of: history (the rows an earlier version of the product wrote, kept to be read), seeded (a reference table a migration fills), export-only (an empty table the export of a firm's
 # records still copies, so that a row in it could not be left behind), never-deleted (a filter on `deleted_at` where nothing deletes the row: it is cancelled, reversed or switched off instead).
-account_group_mappings | * | export-only | A year-end mapping of accounts no screen ever wrote; the Schedule III screen's own answer is on the account (POST-A-162).
-assignment_rules | * | export-only | Rules that would have given a task to a member; no screen ever made one (POST-A-162).
-automation_rules | * | export-only | The rules of an engine no screen ever fed; a workflow is what a firm saves (POST-A-162).
 bank_reconciliation_matches | * | export-only | The matches of the first bank reconciliation; a bank line has carried its own match since POST-A-007.
 currencies | * | seeded | The world's currencies with their symbols and decimals, filled by migration 122.
 engagement_letters | * | export-only | The first letters table; a letter is a row of `engagements`.
-escalation_rules | * | export-only | The rules of an engine that is gone: no door ever made one (POST-A-023).
 fee_invoices | * | history | The practice's fee invoices before its bills moved to the sales engine (POST-B-193).
 fee_receipts | * | history | Receipts against those fee invoices (POST-B-193).
 gst_challans | * | export-only | An early table of GST challans; a payment is a journal, and the challan is on the portal.
-gst_portal_snapshots | * | export-only | What a pull from the GST portal would have kept; the product has no such pull (POST-A-162).
-gst_sync_jobs | * | export-only | The runs of that pull (POST-A-162).
 it_deductions | * | export-only | An early table of Chapter VI-A deductions; they are kept with the computation.
 itr_filing_versions | * | export-only | A copy of a return each time it changed, kept by a door no screen called; a revised return is a filing of its own (POST-A-162).
 capital_work_in_progress | deleted_at | never-deleted | A project is capitalised or stays open.

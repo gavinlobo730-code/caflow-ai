@@ -33,6 +33,7 @@ from pathlib import Path
 import pytest
 
 from tests._signed_in_writes_handed_back import hand_back_reads
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -91,6 +92,7 @@ def dsn(pg_template):
         pytest.skip("could not create throwaway db")
     d = f"{admin} dbname={name}"
     try:
+        put_the_nine_empty_tables_back(d)   # 1013 dropped them; what is measured here is what a signed-in session could do to them
         auth = ", ".join(f"('{a}', '{n}@t.in')" for n, (_i, a, _r) in PEOPLE.items())
         members = ", ".join(f"('{i}', '{FIRM}', '{a}', '{n}@t.in', '{n}', '{r}', true)" for n, (i, a, r) in PEOPLE.items())
         seed = _psql(d, f"""

@@ -83,7 +83,7 @@ HELPERS = {
     # which ran against the firm-wide chart keys 819 dropped (POST-B-337).
     "_chart_keys_before_819.py",
     # Puts back, empty, the eight retired tables migration 879 dropped, for a test that replays an older migration naming one,
-    # and the two tables of party credit migration 1008 dropped.
+    # the two tables of party credit migration 1008 dropped, and the nine empty ones migration 1013 dropped.
     "_tables_before_879.py",
     # The voucher number migration 863's trigger gives each entry of a seeded list, put on the Python side by the two real-Postgres parity
     # tests of the ledger page and the Day Book (POST-B-178). Shared by both, so neither counts its own way.

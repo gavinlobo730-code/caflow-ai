@@ -46,7 +46,6 @@
 # 905 closes customer_payment_events, customer_payment_links, customer_payments, customer_statement_deliveries and invoice_deliveries (POST-A-008, the payment and delivery records): written by the API's privileged client only, the portal's pay link included.
 # 957 closes the last twenty tables a signed-in session could write that the role-by-table matrix does not observe (POST-A-008).
 account_budgets
-account_group_mappings
 account_period_balances
 activity_logs
 advance_tax_payments
@@ -71,12 +70,9 @@ ais_reconciliations
 ais_records
 ais_uploads
 approval_requests
-assignment_rules
 attendance
 audit_log
 auto_journal_suggestions
-automation_executions
-automation_rules
 bank_accounts
 bank_matching_rules
 bank_reconciliation_matches
@@ -147,7 +143,6 @@ entity_documents
 entity_relationships
 entity_to_entity_relationships
 epfo_ecr_filings
-escalation_rules
 eway_bill_records
 fee_receipts
 filings
@@ -170,8 +165,6 @@ goods_receipt_lines
 goods_receipt_notes
 gst_challans
 gst_credit_ledger_openings
-gst_portal_snapshots
-gst_sync_jobs
 gstr1_returns
 gstr2b_bulk_drop_files
 gstr2b_bulk_drops
@@ -253,7 +246,6 @@ recurring_journal_template_lines
 recurring_journal_templates
 recurring_purchase_bill_templates
 regime_elections
-reminder_settings
 retainer_clients
 retainer_logs
 salary_structures
@@ -277,7 +269,6 @@ stock_effect_settlements
 stock_transfer_supplies
 supplier_return_checks
 task_dependencies
-task_escalations
 task_tags
 task_templates
 task_timeline_events

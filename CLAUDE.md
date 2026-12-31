@@ -123,7 +123,7 @@ The long per-area design write-ups were moved out of this file on 10 October 202
 They are verbatim in `docs/design-record/`. **Before changing an area, open its record file** and read the entries
 listed for it below; each headline is the rule in one line. Entries that stayed in this file are not listed.
 
-### `docs/design-record/ai.md` (20 entries): AI providers, the model gateway, redaction, budgets and what a model may and may not do
+### `docs/design-record/ai.md` (19 entries): AI providers, the model gateway, redaction, budgets and what a model may and may not do
 
 - A MODEL MAY WORD A COMPUTED FACT AND MAY NOT ADD TO IT, AND A SCREEN THAT CANNOT COMPUTE A FIGURE SAYS SO
 - EVERY MODEL CALL GOES THROUGH ONE DOOR PER PROVIDER, AND A READING IS A PROPOSAL, NOT A WRITE
@@ -221,7 +221,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A CREDIT NOTE, A DEBIT NOTE AND A DELIVERY CHALLAN PRINT WITH THE PARTICULARS THEIR RULE LISTS, AND A DRAFT DOES NOT
 - A SUPPLIER'S BILL IS RECORDED WITH THE TAX AND THE TOTAL ON ITS OWN PAPER, AND A RUPEE APART IS NOT ROUNDING
 
-### `docs/design-record/engineering-and-ci.md` (29 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
+### `docs/design-record/engineering-and-ci.md` (30 entries): Tests, lint and coverage ratchets, CI, dependency lock, migrations and the schema-drift check
 
 - THE BACKEND HAS A LINT RATCHET, A PROPERTY SUITE, ONE PAGER, ONE DOOR TO THE DATABASE CLIENT AND A COVERAGE FLOOR, AND EACH IS A R
 - THE SMOKE WALK RUNS BY ITSELF, NIGHTLY AND ON DEMAND, AND IS NOT A CHECK ANYTHING WAITS ON
@@ -252,6 +252,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - THE TESTS' DATABASE DOUBLE IS HELD TO A REAL POSTGREST QUESTION BY QUESTION, AND THE SERVER'S OWN CODE RUNS AGAINST ONE
 - THE TWO SITES RUN ON NEXT 16, AND WHAT THE NEW BUILDER DOES DIFFERENTLY IS HELD IN FOUR PLACES
 - THE CRASH REPORTER NAMES WHAT IT MAY COLLECT, BECAUSE VERSION 11 COLLECTS EVERYTHING IT IS NOT TOLD NOT TO
+- NINE EMPTY TABLES NOTHING READ ARE DROPPED, AND A TEST THAT RUNS AN OLDER ROLLBACK PUTS THEM BACK FIRST
 
 ### `docs/design-record/filing-and-compliance.md` (17 entries): Filing to government portals, trackers and the period lock
 - A TIED CHALLAN IS CHECKED AGAINST THE ACCOUNT IT CLEARS, AND THE CHALLANS NOBODY HAS TIED ARE A WORKLIST THAT FLAGS A MONTH'S WAIT
@@ -273,7 +274,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A MONTH'S PF PAYMENT IS A RECORD OF ITS OWN BESIDE THE RETURN, AND IT IS WHAT CLOSES THE EPF DEPOSIT
 - AN LLP'S FORM 8 IS THE YEAR-END STATEMENTS IN THE FORM'S LINES, AND FORM 11 IS THE PARTNERS' RECORD
 
-### `docs/design-record/fixed-assets-and-inventory.md` (26 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
+### `docs/design-record/fixed-assets-and-inventory.md` (27 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
 
 - AN ASSET UNDER CONSTRUCTION IS NOT IN THE REGISTER, AND THAT IS THE FIX
 - AN ASSET CATEGORY IS BOOKED TO A LEDGER BY ONE TABLE, AND THE CHART A FIRM GETS MUST HOLD EVERY LEDGER IT NAMES
@@ -424,7 +425,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A PAYROLL REPORT IS SUMMED BY THE DATABASE AND RETURNED AS ONE DOCUMENT
 - A COMPANY'S PROFIT AND LOSS HAS EXCEPTIONAL ITEMS ON THEIR OWN LINE AND EARNINGS PER SHARE
 
-### `docs/design-record/screens-and-site.md` (38 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
+### `docs/design-record/screens-and-site.md` (36 entries): Screens that state what they read, double-click and keyboard rules, the public site's claims, dates and empty states
 
 - AN ABSENT VALUE IS UNKNOWN, AND A GENUINE ZERO IS A READING
 - A RETURN FOR ONE OF SEVERAL REGISTRATIONS SAYS ITS DOCUMENTS ARE NOT SPLIT

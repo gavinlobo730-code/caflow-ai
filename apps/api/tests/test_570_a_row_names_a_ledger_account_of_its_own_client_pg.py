@@ -40,6 +40,7 @@ from pathlib import Path
 import pytest
 
 from tests._signed_in_writes_handed_back import hand_back
+from tests._tables_before_879 import put_the_nine_empty_tables_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
@@ -121,6 +122,7 @@ def db(pg_template):
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={name}"
     try:
+        put_the_nine_empty_tables_back(dsn)   # 1013 dropped them; 570 guards a year-end mapping too, and is run again here
         assert MIGRATION.name not in pg_template.failed, "migration 570 did not apply, so everything below would pass vacuously"
         # Migration 904 (POST-A-008) took the signed-in role's writes on the budgets one test here writes as a signed-in Partner. The
         # trigger it measures is the lock BEHIND that privilege, so the copy is handed the writes back; test_904_..._pg.py keeps them away.

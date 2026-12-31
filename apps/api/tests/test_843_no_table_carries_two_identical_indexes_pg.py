@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._tables_before_879 import put_the_nine_empty_tables_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 _STEM = "843_no_table_carries_two_identical_indexes"
 MIGRATION = API_ROOT / "migrations" / f"{_STEM}.sql"
@@ -66,6 +68,7 @@ def dsn(pg_template):
         pytest.skip("could not create throwaway db")
     try:
         assert f"{_STEM}.sql" not in pg_template.failed, "migration 843 did not apply, so everything below would pass vacuously"
+        put_the_nine_empty_tables_back(f"{admin} dbname={name}")          # two of the indexes it kept are on tables 1013 dropped since
         yield f"{admin} dbname={name}"
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
