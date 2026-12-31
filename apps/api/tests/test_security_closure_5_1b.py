@@ -13,68 +13,14 @@ Exercises the real (non-mock) code paths via an in-memory Supabase double.
 """
 import pytest
 from fastapi import HTTPException
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 # ── In-memory Supabase double ─────────────────────────────────────────────────
 
-class _Result:
-    def __init__(self, data, count=None):
-        self.data = data; self.count = count
-
-
-class _Q:
-    def __init__(self, db, table):
-        self.db, self.t = db, table
-        self.f = []; self.neqs = []; self.iss = []
-        self.op = "select"; self.payload = None; self.single = False; self._limit = None
-
-    def select(self, *a, **k): self.op = "select"; return self
-    def insert(self, p): self.op = "insert"; self.payload = p; return self
-    def update(self, p): self.op = "update"; self.payload = p; return self
-    def delete(self): self.op = "delete"; return self
-    def eq(self, c, v): self.f.append((c, v)); return self
-    def neq(self, c, v): self.neqs.append((c, v)); return self
-    def is_(self, c, v): self.iss.append((c, v)); return self
-    def limit(self, n): self._limit = n; return self
-    def order(self, *a, **k): return self
-    def maybe_single(self): self.single = True; return self
-    def single(self): self.single = True; return self
-
-    def _match(self, row):
-        if any(row.get(c) != v for c, v in self.f): return False
-        if any(row.get(c) == v for c, v in self.neqs): return False
-        for c, v in self.iss:
-            if v == "null" and row.get(c) is not None: return False
-        return True
-
-    def execute(self):
-        rows = self.db.data.setdefault(self.t, [])
-        if self.op == "select":
-            out = [dict(r) for r in rows if self._match(r)]
-            if self._limit is not None: out = out[:self._limit]
-            return _Result(out[0] if out else None) if self.single else _Result(out)
-        if self.op == "insert":
-            payload = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in payload:
-                r = dict(p); r.setdefault("id", f"{self.t[:3]}-{len(rows) + 1}")
-                rows.append(r); ins.append(dict(r))
-            return _Result(ins)
-        if self.op == "update":
-            up = []
-            for r in rows:
-                if self._match(r): r.update(self.payload); up.append(dict(r))
-            return _Result(up)
-        if self.op == "delete":
-            keep = [r for r in rows if not self._match(r)]
-            self.db.data[self.t] = keep
-            return _Result([])
-        return _Result([])
-
-
 class FakeDB:
     def __init__(self): self.data = {}
-    def table(self, n): return _Q(self, n)
+    def table(self, n): return SharedDB.over(self.data).table(n)
     def seed(self, t, row): self.data.setdefault(t, []).append(dict(row)); return row
 
 

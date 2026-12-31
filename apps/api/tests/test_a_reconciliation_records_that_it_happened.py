@@ -17,6 +17,7 @@ from __future__ import annotations
 from domain.gst.gstr2b import parse_gstr2b
 from domain.gst.gstr3b_computer import _apply_rule_36_4_cap
 from services import gst_2b_reconciliation_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 GSTIN_A = "27AAAAA0000A1Z2"
 FIRM, CLIENT, PERIOD = "firm-1", "client-1", "082026"
@@ -28,33 +29,9 @@ FIRM, CLIENT, PERIOD = "firm-1", "client-1", "082026"
 # merge). These tests are about the SERVICE's logic, so they use a store that
 # records calls rather than one that models Postgres.
 
-class _Q:
-    def __init__(self, store, table): self.store, self.table = store, table; self.f = {}
-    def select(self, *a, **k): return self
-    def insert(self, rows):
-        self.store.setdefault(self.table, []).extend(
-            rows if isinstance(rows, list) else [rows]); return self
-    def delete(self): self._del = True; return self
-    def eq(self, k, v): self.f[k] = v; return self
-    def in_(self, k, v): return self
-    def is_(self, k, v): return self
-    def gte(self, k, v): return self
-    def lte(self, k, v): return self
-    def limit(self, n): return self
-    def execute(self):
-        if getattr(self, "_del", False):
-            self.store[self.table] = [
-                r for r in self.store.get(self.table, [])
-                if not all(r.get(k) == v for k, v in self.f.items())]
-            return type("R", (), {"data": []})()
-        rows = [r for r in self.store.get(self.table, [])
-                if all(r.get(k) == v for k, v in self.f.items())]
-        return type("R", (), {"data": rows})()
-
-
 class _DB:
     def __init__(self, store): self.store = store
-    def table(self, name): return _Q(self.store, name)
+    def table(self, name): return SharedDB.over(self.store).table(name)
 
 
 def _file(*notes):

@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from domain.banking import reconciliation as recon
 import services.bank_reconciliation_service as brs
 from services.bank_reconciliation_service import bank_reconciliation_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 # ── Pure tie-out math ─────────────────────────────────────────────────────────
@@ -44,81 +45,9 @@ def test_split_amounts_integer_paise():
 
 # ── Fake Supabase (same shape as the B.3 suite) ───────────────────────────────
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op = "select"; self.payload = None; self.f = []
-        self.single_ = False; self.order_ = None; self.desc = False
-
-    def insert(self, p): self.op, self.payload = "insert", p; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def select(self, *a, **k): self.op = "select"; return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def in_(self, k, vals): self.f.append((k, ("__in__", list(vals)))); return self
-    def is_(self, k, v): self.f.append((k, ("__is__", v))); return self
-    # BANK-07 narrowed the reconciliation fetch to the session's own period, so
-    # this stub needs the two comparisons that expresses. Kept to exactly that
-    # — the shared `tests/e2e_harness.FakeDB` is the full stand-in, and a
-    # second PostgREST implementation growing here is the thing not to do.
-    def gte(self, k, v): self.f.append((k, ("__gte__", v))); return self
-    def lte(self, k, v): self.f.append((k, ("__lte__", v))); return self
-    def limit(self, _n): return self
-    def order(self, c, desc=False): self.order_, self.desc = c, desc; return self
-    def single(self): self.single_ = True; return self
-    def maybe_single(self): self.single_ = True; return self
-
-    def _match(self):
-        out = []
-        for r in self.s.setdefault(self.t, []):
-            ok = True
-            for k, v in self.f:
-                if isinstance(v, tuple) and v and v[0] == "__in__":
-                    if r.get(k) not in v[1]: ok = False; break
-                elif isinstance(v, tuple) and v and v[0] == "__gte__":
-                    if not (r.get(k) is not None and str(r[k]) >= str(v[1])): ok = False; break
-                elif isinstance(v, tuple) and v and v[0] == "__lte__":
-                    if not (r.get(k) is not None and str(r[k]) <= str(v[1])): ok = False; break
-                elif isinstance(v, tuple) and v and v[0] == "__is__":
-                    want = v[1]
-                    rv = r.get(k)
-                    if want in (None, "null"):
-                        if rv is not None: ok = False; break
-                    elif want is True:
-                        if rv is not True: ok = False; break
-                    elif want is False:
-                        if rv is not False: ok = False; break
-                    elif rv != want: ok = False; break
-                elif r.get(k) != v: ok = False; break
-            if ok: out.append(r)
-        return out
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if self.op == "insert":
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in items:
-                rec = dict(p); rec.setdefault("id", f"{self.t}-{len(rows)+1}")
-                rows.append(rec); ins.append(rec)
-            return _Resp(ins)
-        m = self._match()
-        if self.op == "update":
-            for r in m: r.update(self.payload)
-            return _Resp(m)
-        if self.order_:
-            m = sorted(m, key=lambda r: str(r.get(self.order_)), reverse=self.desc)
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m)
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 FIRM, CLIENT, BA = "firm-1", "client-1", "ba-1"

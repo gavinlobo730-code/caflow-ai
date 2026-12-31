@@ -54,11 +54,12 @@ def test_a_statement_of_more_than_a_thousand_lines_shows_every_one(capped):
 
 def test_the_statements_and_the_reconciliations_come_back_whole_newest_first(capped, monkeypatch):
     db = harness.FakeDB()
-    _fill(db, "bank_statements", [{"id": f"s{i:05d}", "firm_id": FIRM, "client_id": CLIENT, "created_at": f"2026-{1 + i % 12:02d}-01T00:00:00+00:00"} for i in range(1_201)])
+    _fill(db, "bank_statements", [{"id": f"s{i:05d}", "firm_id": FIRM, "client_id": CLIENT, "bank_name": "HDFC", "statement_from": "2026-01-01",
+                                "statement_to": "2026-01-31", "created_at": f"2026-{1 + i % 12:02d}-01T00:00:00+00:00"} for i in range(1_201)])
     got = banking_service.list_statements(db, FIRM, None)
     assert len({s["id"] for s in got}) == 1_201 and got[0]["created_at"].startswith("2026-12") and got[-1]["created_at"].startswith("2026-01")
 
-    _fill(db, "bank_reconciliations", [{"id": f"r{i:05d}", "firm_id": FIRM, "client_id": CLIENT, "period_end": f"2026-{1 + i % 12:02d}-28"} for i in range(1_201)])
+    _fill(db, "bank_reconciliations", [{"id": f"r{i:05d}", "firm_id": FIRM, "client_id": CLIENT, "period_start": "2026-01-01", "period_end": f"2026-{1 + i % 12:02d}-28"} for i in range(1_201)])
     monkeypatch.setattr(bank_reconciliation_service, "_session_view", lambda row: row)      # a session's view needs a dozen more columns
     sessions = bank_reconciliation_service.list_sessions(db, FIRM, None, None)
     assert len({r["id"] for r in sessions}) == 1_201 and sessions[0]["period_end"] == "2026-12-28"

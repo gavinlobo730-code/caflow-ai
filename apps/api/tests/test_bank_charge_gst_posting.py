@@ -28,6 +28,7 @@ import services.bank_posting_service as bps
 from services.bank_posting_service import bank_posting_service
 from services.bank_matching_service import bank_matching_service
 import services.bank_matching_service as bms
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 FIRM, CLIENT = "firm-1", "client-1"
@@ -125,123 +126,15 @@ def _or_match(row, expr):
     return any(_or_term(row, t) for t in _split_top(expr))
 
 
-class _Resp:
-    def __init__(self, data, count=None): self.data, self.count = data, count
-
-
 def _like_to_re(pattern: str) -> re.Pattern:
     """PostgREST ILIKE → a case-insensitive regex. % is the wildcard."""
     return re.compile("^" + ".*".join(re.escape(p) for p in pattern.split("%")) + "$",
                       re.IGNORECASE)
 
 
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op, self.payload = "select", None
-        self.eqs, self.likes, self.ors = [], [], []
-        self.preds = []
-        self.single_ = False
-        self.orders = []
-        self.range_ = None
-        self.count_ = None
-        self.negate = False
-
-    def insert(self, p): self.op, self.payload = "insert", p; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def select(self, *_a, count=None, **_k): self.op = "select"; self.count_ = count; return self
-    def eq(self, k, v): return self._add(lambda r: r.get(k) == v)
-
-    # `.not_` negates the NEXT predicate only, as PostgREST does — the queue's
-    # view filter is SQL now and leans on it.
-    @property
-    def not_(self): self.negate = True; return self
-
-    def _add(self, pred):
-        neg, self.negate = self.negate, False
-        self.preds.append((lambda r: not pred(r)) if neg else pred)
-        return self
-
-    def neq(self, k, v): return self._add(lambda r: r.get(k) != v)
-    def range(self, a, b): self.range_ = (a, b); return self
-    def ilike(self, col, pattern): self.likes.append((col, _like_to_re(pattern))); return self
-    def limit(self, _n): return self
-    def order(self, c, desc=False): self.orders.append((c, desc)); return self
-    def single(self): self.single_ = True; return self
-    def maybe_single(self): self.single_ = True; return self
-    def is_(self, k, _v): return self._add(lambda r: r.get(k) is None)
-    def in_(self, k, vals): vals = list(vals); return self._add(lambda r: r.get(k) in vals)
-
-    def or_(self, expr):
-        """Two shapes now, and it still refuses anything else rather than
-        silently passing everything:
-
-          "client_id.eq.<id>,client_id.is.null"   — own rows OR firm-wide
-          "and(col.gte.LO,col.lte.HI),and(…)"     — the banded candidate fetch
-
-        The second arrived when the per-row candidate queries were collapsed
-        into one banded query for the whole page."""
-        if "and(" in expr or "or(" in expr:
-            return self._add(lambda r, e=expr: _or_match(r, e))
-        parts = [p.strip() for p in expr.split(",")]
-        col = parts[0].split(".")[0]
-        allowed = set()
-        for p in parts:
-            c, opn, *rest = p.split(".")
-            if c != col or opn not in ("eq", "is"):
-                raise NotImplementedError(f"fake or_ does not understand {p!r}")
-            allowed.add(None if opn == "is" else rest[0])
-        self.ors.append(("__or__", col, allowed))
-        return self
-
-    def _match(self):
-        out = []
-        for r in self.s.setdefault(self.t, []):
-            if any(r.get(k) != v for k, v in self.eqs):
-                continue
-            if any(not p(r) for p in self.preds):
-                continue
-            if any(not rx.match(str(r.get(c) or "")) for c, rx in self.likes):
-                continue
-            ok = True
-            for kind, col, vals in self.ors:
-                if kind == "__or__" and r.get(col) not in vals:
-                    ok = False; break
-                if kind == "__in__" and r.get(col) not in vals:
-                    ok = False; break
-            if ok:
-                out.append(r)
-        return out
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if self.op == "insert":
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in items:
-                rec = dict(p)
-                rec.setdefault("id", f"{self.t}-{len(rows) + 1}")
-                rows.append(rec)
-                ins.append(rec)
-            return _Resp(ins)
-        m = self._match()
-        if self.op == "update":
-            for r in m:
-                r.update(self.payload)
-            return _Resp(m)
-        for c, desc in reversed(self.orders):   # accumulates, as PostgREST does
-            m = sorted(m, key=lambda r, c=c: str(r.get(c)), reverse=desc)
-        total = len(m)
-        if self.range_ is not None:
-            m = m[self.range_[0]: self.range_[1] + 1]
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m, count=(total if self.count_ else None))
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 # The names are the real seeded ones (migration 011), and all three carry

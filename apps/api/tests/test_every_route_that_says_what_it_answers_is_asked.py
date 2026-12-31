@@ -155,7 +155,9 @@ def books(monkeypatch) -> dict:
                                                 allocations=[ReceiptAllocationIn(sales_invoice_id=invoice, allocated_paise=500000)]), rec.CALLER)["data"]["id"]
     payment = purchase_payments.create_purchase_payment(PurchasePaymentIn(client_id="CLI", vendor_id="VEND1", payment_date="2026-09-25", amount_paise=200000,
                                                                          purchase_bill_id=bill), rec.CALLER)["data"]["id"]
-    db.rows("receipt_allocations")[0].update(applied_on="2026-09-20", advance_paise=500000)        # as money put against the invoice after it came in stands: that is what can be taken back
+    # As money in dollars put against the invoice after it came in stands: that is what can be taken back here (a rupee receipt is allocated again from its own row).
+    db.rows("receipts")[0].update(txn_currency="USD")
+    db.rows("receipt_allocations")[0].update(applied_on="2026-09-20", advance_paise=500000, allocated_txn=6000)
     entry = db.rows("journal_entries")[0]
     ledgers = {a["id"]: {"account_name": a["account_name"], "account_code": a.get("account_code")} for a in db.rows("chart_of_accounts")}
     # PostgREST hands an entry's lines over inside the entry; the double keeps the two tables apart.

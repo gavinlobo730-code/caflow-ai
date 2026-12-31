@@ -68,6 +68,8 @@ HELPERS = {
     "_answers_checked.py",
     # A whole GSTR-1 and GSTR-3B answer for the tests that stand one in for the build (POST-A-033).
     "_gst_answers.py",
+    # A real PostgREST over a real schema, for the tests that run the server's own client against it (POST-A-040).
+    "_real_rest.py",
     # How a real-Postgres race knows that the other session has reached its pause (29-12-2026).
     "pg_race.py",
     # The files a screen that was split is made of, for the tests that read a screen's source (POST-A-133).

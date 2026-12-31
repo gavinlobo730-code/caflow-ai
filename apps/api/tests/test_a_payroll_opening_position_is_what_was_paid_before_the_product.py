@@ -15,6 +15,7 @@ import pytest
 
 from domain.payroll import opening_position as O
 from routers import payroll as P
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT, EMP = "f1", "c1", "e1"
 
@@ -80,31 +81,12 @@ def test_a_yes_to_esi_earlier_in_the_period_is_refused_where_the_first_month_ope
 
 # ── the engine reads it ─────────────────────────────────────────────────────────
 
-class _Q:
-    def __init__(self, rows):
-        self.rows, self.preds = rows, []
-
-    def select(self, *_):
-        return self
-
-    def eq(self, c, v):
-        self.preds.append(lambda r: r.get(c) == v)
-        return self
-
-    def in_(self, c, vs):
-        self.preds.append(lambda r: r.get(c) in list(vs))
-        return self
-
-    def execute(self):
-        return type("R", (), {"data": [r for r in self.rows if all(p(r) for p in self.preds)]})()
-
-
 class _DB:
     def __init__(self, **tables):
         self.t = tables
 
     def table(self, n):
-        return _Q(self.t.get(n, []))
+        return SharedDB.over(self.t).table(n)
 
 
 def position(**over):

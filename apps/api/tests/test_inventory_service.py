@@ -4,7 +4,6 @@ read-modify-write cycle. Every arithmetic path here is a financial
 calculation (CLAUDE.md: every one needs a unit test), including the rounding
 edge cases moving-average costing is prone to.
 """
-import uuid
 from decimal import Decimal
 
 import pytest
@@ -32,6 +31,7 @@ from domain.inventory_service import (
     apply_nrv_writedown,
     _movement_journal_ref,
 )
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 # ── Pure-math tests (no DB) ──────────────────────────────────────────────────
@@ -165,136 +165,12 @@ def test_compute_stock_out_rejects_nonpositive_quantity():
 
 # ── DB-touching tests (fake Supabase client double) ─────────────────────────
 
-class _Res:
-    def __init__(self, data):
-        self.data = data
-
-
-class _FakeQuery:
-    def __init__(self, store, table):
-        self.store, self.t = store, table
-        self.f = []
-        self._order = []
-        self._limit = None
-        self._insert_rows = None
-        self._update_patch = None
-        self._upsert_rows = None
-        self._upsert_key = None
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, k, v):
-        self.f.append(("eq", k, v))
-        return self
-
-    def gte(self, k, v):
-        self.f.append(("gte", k, v))
-        return self
-
-    def lte(self, k, v):
-        self.f.append(("lte", k, v))
-        return self
-
-    def in_(self, k, vals):
-        self.f.append(("in", k, set(vals)))
-        return self
-
-    def is_(self, k, v):
-        self.f.append(("is", k, v))
-        return self
-
-    def order(self, key, desc=False):
-        self._order.append((key, desc))
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def insert(self, rows):
-        self._insert_rows = rows if isinstance(rows, list) else [rows]
-        return self
-
-    def update(self, patch):
-        self._update_patch = patch
-        return self
-
-    def upsert(self, rows, on_conflict=None):
-        self._upsert_rows = rows if isinstance(rows, list) else [rows]
-        self._upsert_key = (on_conflict or "id").split(",")
-        return self
-
-    def _match(self, r):
-        for op, k, v in self.f:
-            if op == "eq" and r.get(k) != v:
-                return False
-            if op == "gte" and str(r.get(k)) < str(v):
-                return False
-            if op == "lte" and str(r.get(k)) > str(v):
-                return False
-            if op == "in" and r.get(k) not in v:
-                return False
-            if op == "is":
-                is_null = v in (None, "null")
-                if is_null and r.get(k) is not None:
-                    return False
-                if not is_null and r.get(k) is not v:
-                    return False
-        return True
-
-    def execute(self):
-        rows_table = self.store.setdefault(self.t, [])
-        if self._insert_rows is not None:
-            out = []
-            for r in self._insert_rows:
-                # A real (uuid4-like) id — not a "{table}-{index}" placeholder —
-                # matters for task #232's reference_no tests: a long table name
-                # (e.g. "inventory_stock_ledger") made every row's id share the
-                # SAME first 8 characters regardless of index, which is exactly
-                # the kind of accidental collision the fix under test guards
-                # against; a real id must actually vary there.
-                row = {"id": str(uuid.uuid4()), **r}
-                rows_table.append(row)
-                out.append(row)
-            return _Res(out)
-        if self._upsert_rows is not None:
-            # Merge-duplicates semantics (matches PostgREST/Supabase upsert):
-            # only the columns present in each payload row are written; a
-            # match on the conflict key updates in place, otherwise inserts.
-            out = []
-            for r in self._upsert_rows:
-                key_vals = {k: r.get(k) for k in self._upsert_key}
-                existing = next((row for row in rows_table if all(row.get(k) == v for k, v in key_vals.items())), None)
-                if existing is not None:
-                    existing.update(r)
-                    out.append(existing)
-                else:
-                    row = dict(r)
-                    rows_table.append(row)
-                    out.append(row)
-            return _Res(out)
-        if self._update_patch is not None:
-            updated = []
-            for r in rows_table:
-                if self._match(r):
-                    r.update(self._update_patch)
-                    updated.append(r)
-            return _Res(updated)
-        rows = [dict(r) for r in rows_table if self._match(r)]
-        for key, desc in reversed(self._order):
-            rows.sort(key=lambda r: str(r.get(key)), reverse=desc)
-        if self._limit is not None:
-            rows = rows[: self._limit]
-        return _Res(rows)
-
-
 class _FakeDB:
     def __init__(self):
         self.store = {}
 
     def table(self, name):
-        return _FakeQuery(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _seed_catalogue_item(db, item_id="item-1", **over):

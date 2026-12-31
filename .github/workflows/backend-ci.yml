@@ -527,6 +527,12 @@ jobs:
           SELECT pg_reload_conf();
           SQL
 
+      # What the server really speaks to: PostgREST in front of this Postgres (tests/_real_rest.py). The version and the checksum are in the
+      # script, and a test that finds a Postgres and no PostgREST FAILS rather than skipping, so this step cannot be lost without a red check.
+      - name: Fetch PostgREST for the tests that use the real client
+        working-directory: apps/api
+        run: python3 scripts/ci/postgrest.py --to-github-env
+
       # This part's files, four workers by file, as the whole suite used to run (the reasons are in the gate job's notes below).
       - name: Run real-Postgres regression suite (migration ratchet + atomic RPCs + RLS)
         working-directory: apps/api
@@ -655,6 +661,13 @@ jobs:
           ALTER SYSTEM SET log_min_error_statement = fatal;
           SELECT pg_reload_conf();
           SQL
+
+      # What the server really speaks to: PostgREST in front of this Postgres (tests/_real_rest.py). The version and the checksum are in the
+      # script, and a test that finds a Postgres and no PostgREST FAILS rather than skipping, so this step cannot be lost without a red check.
+      - name: Fetch PostgREST for the tests that use the real client
+        if: needs.scope.outputs.api == 'true'
+        working-directory: apps/api
+        run: python3 scripts/ci/postgrest.py --to-github-env
 
       # Applies the full migration set (with the Supabase-compat bootstrap) to a
       # throwaway database and asserts the set of migrations that fail to apply

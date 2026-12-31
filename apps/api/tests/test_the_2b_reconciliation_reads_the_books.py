@@ -38,6 +38,7 @@ from domain.gst.gstr2b import parse_gstr2b, paise
 from domain.gst.itc_matching import (
     BookBill, PortalDocument, defaulters, normalise_document_number, reconcile,
 )
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -315,63 +316,12 @@ def test_no_bills_and_no_documents_is_not_a_match():
 # refresh. Both halves are the test below: the books come from the database,
 # and gstr2a_records holds the result.
 
-class _Q:
-    def __init__(self, store, table):
-        self.store, self.table = store, table
-        self.rows = list(store.get(table, []))
-        self._delete = False
-
-    def select(self, *_a, **_k):
-        return self
-
-    def limit(self, n):
-        # read_reconciliation and was_reconciled ask for one header row.
-        return self
-
-    def eq(self, k, v):
-        self.rows = [r for r in self.rows if str(r.get(k)) == str(v)]
-        return self
-
-    def in_(self, k, vals):
-        vals = {str(v) for v in vals}
-        self.rows = [r for r in self.rows if str(r.get(k)) in vals]
-        return self
-
-    def is_(self, k, _v):
-        self.rows = [r for r in self.rows if r.get(k) is None]
-        return self
-
-    def gte(self, k, v):
-        self.rows = [r for r in self.rows if str(r.get(k) or "") >= v]
-        return self
-
-    def lte(self, k, v):
-        self.rows = [r for r in self.rows if str(r.get(k) or "") <= v]
-        return self
-
-    def delete(self):
-        self._delete = True
-        return self
-
-    def insert(self, rows):
-        self.store.setdefault(self.table, []).extend(
-            rows if isinstance(rows, list) else [rows])
-        self.rows = []
-        return self
-
-    def execute(self):
-        if self._delete:
-            keep = [r for r in self.store.get(self.table, []) if r not in self.rows]
-            self.store[self.table] = keep
-        return type("R", (), {"data": self.rows})()
-
-
 class _DB:
     def __init__(self, store):
         self.store = store
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 FIRM, CLIENT = "firm-1", "client-1"

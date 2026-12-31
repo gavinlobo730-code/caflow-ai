@@ -22,12 +22,13 @@ Integer paise only; the double never coerces to float.
 from __future__ import annotations
 
 import contextlib
+import functools
 import json
 import re
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from services.numbering import NUMBER_SERIES as _NUMBER_SERIES
 
@@ -68,6 +69,9 @@ _GENERATED = {
     # What no document has taken of a note that lowers one (migration 1006).
     **{t: {"left_paise": lambda r: int((r["party_paise"] if r.get("party_paise") is not None else r.get("total_paise")) or 0) - int(r.get("applied_paise") or 0)}
        for t in ("credit_notes", "debit_notes")},
+    "clients": {"phone": lambda r: r.get("mobile")},                                                              # migration 014
+    "time_entries": {"is_billed": lambda r: r.get("billed_invoice_id") is not None},
+    "itc_reversal_register": {"reclaimable": lambda r: r.get("reason_code") in ("rule_37", "rule_37a", "section_16_2b", "section_16_2c", "other")},
 }
 
 
@@ -208,11 +212,78 @@ def production_types_unenforced():
         _ENFORCE_PRODUCTION_TYPES = previous
 
 
+def _as_inserted(table: str, row: dict, sent: frozenset) -> dict:
+    """The row with the columns the insert left out, and Postgres's refusal of a null where there may be none (tests/production_types.py)."""
+    if not _ENFORCE_PRODUCTION_TYPES:
+        return row
+    from tests.production_types import as_inserted
+    return as_inserted(table, row, sent=sent)
+
+
 def _check_write(table: str, payload) -> None:
     if not _ENFORCE_PRODUCTION_TYPES:
         return
     from tests.production_types import assert_write_fits_production_types
     assert_write_fits_production_types(table, payload)
+
+
+#: The rows one answer may hold, whatever it was asked for: Supabase's setting for this project, and what `core/db_paging` pages against.
+MAX_ROWS = 1000
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}($|[T ])")
+_STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
+
+
+def _instant(text: str) -> datetime:
+    """A stored stamp or a day as an instant; with no offset it is UTC, which is what the database session is in."""
+    at = datetime.fromisoformat(text.replace("Z", "+00:00").replace(" ", "T", 1))
+    return at if at.tzinfo is not None else at.replace(tzinfo=timezone.utc)
+
+
+def _any(said: list[Optional[bool]]) -> Optional[bool]:
+    return True if True in said else (None if None in said else False)
+
+
+def _all(said: list[Optional[bool]]) -> Optional[bool]:
+    return False if False in said else (None if None in said else True)
+
+
+#: How two tables one read joins are tied: {(this table, the one embedded): (this one's column, the other's, whether there are many)}. Every pair the server's code
+#: embeds is here, and tests/test_the_test_double_answers_as_postgrest_does_pg.py holds each to the key the database has.
+_TIED_BY = {
+    ("ai_insights", "clients"): "client_id", ("compliance_records", "clients"): "client_id", ("client_sales_invoices", "customers"): "customer_id",
+    ("purchase_payments", "vendors"): "vendor_id", ("purchase_bills", "vendors"): "vendor_id", ("payroll_slips", "payroll_employees"): "employee_id", ("payroll_slips", "payroll_runs"): "run_id",
+    ("journal_lines", "journal_entries"): "journal_entry_id", ("journal_lines", "chart_of_accounts"): "account_id", ("purchase_bill_lines", "purchase_bills"): "bill_id",
+    ("bill_upload_items", "purchase_bills"): "bill_id", ("credit_notes", "client_sales_invoices"): "sales_invoice_id",
+    ("sales_debit_notes", "client_sales_invoices"): "sales_invoice_id", ("carried_over_voucher_parties", "carried_over_vouchers"): "voucher_id",
+    ("onboarding_tasks", "onboarding_workflows"): "workflow_id",
+}
+RELATIONS: dict[tuple[str, str], tuple[str, str, bool]] = {
+    **{(one, other): (column, "id", False) for (one, other), column in _TIED_BY.items()},
+    **{(other, one): ("id", column, True) for (one, other), column in _TIED_BY.items()},
+}
+
+
+class _Embed(NamedTuple):
+    alias: str
+    relation: str
+    inner: bool
+    cols: str
+
+
+@functools.lru_cache(maxsize=2048)
+def _parsed_select(cols: str) -> tuple[frozenset[str], list[_Embed]]:
+    """The plain columns of a select, and what it embeds."""
+    plain: set[str] = set()
+    embeds: list[_Embed] = []
+    for part in _Query._split_top(cols):
+        head, bracket, inside = part.partition("(")
+        if not bracket:
+            plain.add(part)
+            continue
+        alias, _colon, name = head.rpartition(":")
+        relation, *hints = name.strip().split("!")
+        embeds.append(_Embed(alias.strip(), relation, "inner" in hints, inside.rstrip()[:-1]))
+    return frozenset(plain), embeds
 
 
 class _Query:
@@ -258,7 +329,8 @@ class _Query:
         # through. In Postgres the UNIQUE index behind on_conflict makes that
         # impossible; the double has to behave the same way or it hides exactly
         # the bugs it exists to catch.
-        self._on_conflict = [c.strip() for c in str(kw.get("on_conflict") or "").split(",")
+        # Named by nobody, it is the primary key, which PostgREST looks up.
+        self._on_conflict = [c.strip() for c in str(kw.get("on_conflict") or "id").split(",")
                              if c.strip()]
         return self
 
@@ -312,46 +384,77 @@ class _Query:
     def maybe_single(self): self._maybe_single = True; return self
 
     # -- matching ------------------------------------------------------------
+    #
+    # A COMPARISON ANSWERS TRUE, FALSE OR UNKNOWN, AND A ROW COMES BACK ONLY WHERE THE WHOLE FILTER IS TRUE (POST-A-040). An empty column makes every
+    # comparison with it unknown, `neq` and `not in` among them, and NOT of unknown is unknown. This double answered `neq` with the empty rows as well,
+    # so a read that production leaves rows out of passed here. Held to a real PostgREST by
+    # tests/test_the_test_double_answers_as_postgrest_does_pg.py, filter by filter.
     @staticmethod
-    def _ilike(value: Any, pattern: str) -> bool:
-        if value is None:
-            return False
-        # PostgREST takes `*` for `%`, which is how a pattern is written inside `.or_(…)`.
-        rx = "^" + re.escape(str(pattern).replace("*", "%")).replace("%", ".*").replace("_", ".") + "$"
-        return re.match(rx, str(value), re.IGNORECASE) is not None
+    def _pattern(value: Any, pattern: str, flags: int = 0) -> bool:
+        """LIKE: `%` is anything, `_` one character, a backslash makes the next one itself, and PostgREST takes `*` for `%`."""
+        rx, i, pattern = "", 0, str(pattern).replace("*", "%")
+        while i < len(pattern):
+            ch = pattern[i]
+            if ch == "\\" and i + 1 < len(pattern):
+                i += 1
+                rx += re.escape(pattern[i])
+            else:
+                rx += {"%": ".*", "_": "."}.get(ch, re.escape(ch))
+            i += 1
+        return re.fullmatch(rx, str(value), flags | re.DOTALL) is not None
+
+    @staticmethod
+    def _as_held(held: Any, asked: Any) -> tuple[Any, Any]:
+        """What is asked for, read as the column's own type, which is what Postgres does with the text it is sent."""
+        if isinstance(held, bool):
+            return held, {"true": True, "false": False}.get(str(asked).lower(), asked)
+        if isinstance(held, (int, float, Decimal)) and isinstance(asked, str):
+            try:
+                return held, Decimal(asked)
+            except Exception:  # noqa: BLE001 - not a number: it equals none
+                return held, asked
+        if isinstance(held, str) and isinstance(asked, (int, float, Decimal)) and not isinstance(asked, bool):
+            try:
+                return Decimal(held), asked                      # a NUMERIC that travelled as text
+            except Exception:  # noqa: BLE001
+                return held, str(asked)
+        if isinstance(held, str) and _DAY.match(held):
+            said = asked.isoformat() if hasattr(asked, "isoformat") else str(asked)
+            if len(held) == 10:
+                return held, said[:10]                           # a DATE
+            if _STAMP.match(held) and _DAY.match(said):          # a TIMESTAMPTZ: an instant, whatever offset each is written in
+                return _instant(held), _instant(said)
+            return held, said
+        return held, asked
 
     @classmethod
-    def _term(cls, row: dict, kind: str, col: Optional[str], val: Any) -> bool:
+    def _term(cls, row: dict, kind: str, col: Optional[str], val: Any) -> Optional[bool]:
+        if kind.startswith("not_"):
+            said = cls._term(row, kind[4:], col, val)
+            return None if said is None else not said
+        if kind == "or":
+            return cls._or_expr(row, val)
         rv = row.get(col) if col is not None else None
-        if kind == "eq":   return rv == val
-        if kind == "neq":  return rv != val
-        if kind == "gt":   return rv is not None and rv > val
-        if kind == "gte":  return rv is not None and rv >= val
-        if kind == "lt":   return rv is not None and rv < val
-        if kind == "lte":  return rv is not None and rv <= val
-        if kind == "in":   return rv in val
-        if kind == "not_in": return rv not in val
-        if kind == "is":   # is null / is true / is false
-            if val in (None, "null"): return rv is None
-            if val in (True, "true"): return rv is True
-            if val in (False, "false"): return rv is False
-            return rv == val
-        if kind == "not_is":
-            # `.not_.is_(col, "null")` — how the real code asks for "this
-            # column is filled in" (ageing_schedule_service,
-            # bank_matching_service, msme_43bh_service, and the bank-GST fetch
-            # in gst_return_service). Unimplemented, it raised — but the
-            # DANGEROUS shape is the opposite one: a fake that answered a
-            # negated filter as a passthrough would return every row and the
-            # test would pass on data the database never would have sent.
-            return not cls._term(row, "is", col, val)
-        if kind == "like":  return cls._ilike(rv, val)  # case-sensitive in PG; ok for tests
-        if kind == "ilike": return cls._ilike(rv, val)
-        if kind == "not_eq": return rv != val
-        if kind == "or":    return cls._or_expr(row, val)
-        if kind == "contains": return isinstance(rv, (list, tuple)) and all(v in rv for v in val)
-        if kind == "overlaps": return isinstance(rv, (list, tuple)) and any(v in rv for v in val)
-        raise NotImplementedError(f"FakeDB filter not implemented: {kind}")
+        if kind == "is":   # null / true / false: the one comparison an empty column answers
+            if val in (None, "null"):
+                return rv is None
+            if val in (True, "true", False, "false"):
+                return rv is (str(val).lower() == "true")
+            raise NotImplementedError(f"FakeDB is.{val!r}: PostgREST takes null, true, false or unknown")
+        if kind not in ("eq", "neq", "gt", "gte", "lt", "lte", "in", "like", "ilike", "contains", "overlaps"):
+            raise NotImplementedError(f"FakeDB filter not implemented: {kind}")
+        if rv is None or val is None:
+            return None
+        if kind == "in":
+            return any(a == b for a, b in (cls._as_held(rv, v) for v in val if v is not None))
+        if kind in ("like", "ilike"):
+            return cls._pattern(rv, val, re.IGNORECASE if kind == "ilike" else 0)
+        if kind == "contains":
+            return isinstance(rv, (list, tuple)) and all(v in rv for v in val)
+        if kind == "overlaps":
+            return isinstance(rv, (list, tuple)) and any(v in rv for v in val)
+        a, b = cls._as_held(rv, val)
+        return {"eq": lambda: a == b, "neq": lambda: a != b, "gt": lambda: a > b, "gte": lambda: a >= b, "lt": lambda: a < b, "lte": lambda: a <= b}[kind]()
 
     _OR_OPS = {"eq", "neq", "gt", "gte", "lt", "lte", "is", "ilike", "like"}
 
@@ -378,66 +481,73 @@ class _Query:
             out.append("".join(cur))
         return [t.strip() for t in out if t.strip()]
 
-    @classmethod
-    def _coerce(cls, v: str) -> Any:
-        if v == "null":
-            return None
-        if v.lstrip("-").isdigit():
-            return int(v)
-        return v
+    @staticmethod
+    def _unquoted(v: str) -> str:
+        return v[1:-1].replace('\\"', '"') if len(v) >= 2 and v[0] == v[-1] == '"' else v
 
     @classmethod
-    def _or_term(cls, row: dict, term: str) -> bool:
-        """One disjunct: a `col.op.val`, or a nested and(…)/or(…) group."""
+    def _or_term(cls, row: dict, term: str) -> Optional[bool]:
+        """One disjunct: a `col.op.val`, a `col.not.op.val`, or a nested and(…)/or(…) group."""
         if term.startswith("and(") and term.endswith(")"):
-            inner = cls._split_top(term[4:-1])
-            return all(cls._or_term(row, t) for t in inner)
+            return _all([cls._or_term(row, t) for t in cls._split_top(term[4:-1])])
         if term.startswith("or(") and term.endswith(")"):
-            inner = cls._split_top(term[3:-1])
-            return any(cls._or_term(row, t) for t in inner)
+            return _any([cls._or_term(row, t) for t in cls._split_top(term[3:-1])])
         parts = term.split(".", 2)
         if len(parts) != 3:
             # Not a comparison and not a group we know — refuse rather than
             # silently drop it, which is how a wrong filter passes as a pass.
             raise NotImplementedError(f"FakeDB or() term not understood: {term!r}")
         c, op, v = parts
+        if op == "not":
+            said = cls._or_term(row, f"{c}.{v}")
+            return None if said is None else not said
         if op == "in":
             # `col.in.("a","b")` — PostgREST's in-list inside an or(). The
             # commas sit inside the parens, so _split_top has already kept the
             # whole thing as ONE term. Each element may be quoted (which is how
-            # a value containing a comma is escaped) and is coerced the same
-            # way a scalar is, so `id.in.(1,2)` compares as ints.
+            # a value containing a comma is escaped) and is read as the
+            # column's own type, the way a scalar is.
             if not (v.startswith("(") and v.endswith(")")):
                 raise NotImplementedError(f"FakeDB or() in-list not understood: {v!r}")
-            vals = [cls._coerce(e.strip().strip('"')) for e in v[1:-1].split(",") if e.strip()]
-            return row.get(c) in vals
+            return cls._term(row, "in", c, [cls._unquoted(e.strip()) for e in v[1:-1].split(",") if e.strip()])
         if op not in cls._OR_OPS:
             raise NotImplementedError(f"FakeDB or() operator not implemented: {op!r}")
-        return cls._term(row, op, c, cls._coerce(v))
+        return cls._term(row, op, c, cls._unquoted(v))
 
     @classmethod
-    def _or_expr(cls, row: dict, expr: str) -> bool:
+    def _or_expr(cls, row: dict, expr: str) -> Optional[bool]:
         """A PostgREST or() expression: comma-separated disjuncts, each either
         `col.op.val` or a nested and(…)/or(…) group."""
-        return any(cls._or_term(row, t) for t in cls._split_top(expr))
+        return _any([cls._or_term(row, t) for t in cls._split_top(expr)])
 
-    #: A filter on an embedded parent (`.eq("journal_entries.client_id", x)` over the lines): the parent, and the column that names it. PostgREST answers it
-    #: from the parent's row; read off the line itself it was always missing, so such a read answered nothing here whatever the tables held.
-    _PARENTS = {("journal_lines", "journal_entries"): "journal_entry_id"}
+    # -- one table embedded in another -----------------------------------------
+    #
+    # `journal_entries!inner(client_id)` over the lines, `lines:journal_lines(*)` over the entries. PostgREST joins them by the key between the two; a filter
+    # on `journal_entries.client_id` is asked of the entry, and chooses the LINES only where the embedding says `!inner`.
+    def _embedded(self) -> list["_Embed"]:
+        return _parsed_select(self._cols)[1]
 
     def _match(self, row: dict) -> bool:
+        embeds = self._embedded()
         for kind, col, val in self._filters:
-            held, name = self._where(row, col) if col and "." in col else (row, col)
-            if not self._term(held, kind, name, val):
+            if col and "." in col:
+                name = col.partition(".")[0]
+                if (self.table, name) not in RELATIONS and not any(name in (e.relation, e.alias) for e in embeds):
+                    raise NotImplementedError(f"FakeDB: {self.table} is asked for {col!r}, and how the two tables join is not in RELATIONS")
+                continue
+            if self._term(row, kind, col, val) is not True:
                 return False
-        return True
+        return all(self._joined(row, e) for e in embeds if e.inner)
 
-    def _where(self, row: dict, col: str) -> tuple[dict, str]:
-        parent, _dot, name = col.partition(".")
-        link = self._PARENTS.get((self.table, parent))
-        if link is None:
-            return row, col
-        return next((p for p in self.db._tables.get(parent, []) if p.get("id") == row.get(link)), {}), name
+    def _joined(self, row: dict, e: "_Embed") -> list[dict]:
+        """The rows of the embedded table that go with this one and pass the filters asked of it."""
+        link = RELATIONS.get((self.table, e.relation))
+        found = [] if link is None else [r for r in self.db._tables.get(e.relation, []) if row.get(link[0]) is not None and r.get(link[1]) == row.get(link[0])]
+        if not found:                                            # a test that wrote the joined row into the row itself
+            written = row.get(e.alias or e.relation)
+            found = written if isinstance(written, list) else [written] if isinstance(written, dict) else []
+        asked = [(k, c.partition(".")[2], v) for k, c, v in self._filters if c and "." in c and c.partition(".")[0] in (e.relation, e.alias)]
+        return [r for r in found if all(self._term(r, k, c, v) is True for k, c, v in asked)]
 
     def _apply_order(self, rows: list) -> list:
         if not self._order:
@@ -451,26 +561,25 @@ class _Query:
 
     # -- execution -----------------------------------------------------------
     def _project(self, row: dict) -> dict:
-        """Return only the columns the caller actually selected.
+        """Only the columns the caller asked for, and what they embed, as PostgREST answers.
 
-        PostgREST does this; FakeDB did not, and the difference hides a real
-        class of bug: a guard that reads `row["client_id"]` keeps working in
-        tests after somebody narrows the SELECT to `"id"`, and only fails
-        against a live database. Embeds (`a(b,c)`), `*` and aggregate selects
-        are passed through untouched — this only narrows a plain column list.
+        A guard that reads `row["client_id"]` keeps working in a test after somebody narrows the SELECT to `"id"`, and fails only against a live database, if
+        the double hands back more than was asked.
         """
-        cols = self._cols
-        if cols == "*" or "(" in cols or ":" in cols:
-            # An entry embedded in its line (`journal_entries!inner(…)`) comes with it, as PostgREST sends it, where the row was not seeded with one.
-            return {**{parent: next((dict(p) for p in self.db._tables.get(parent, []) if p.get("id") == row.get(link)), None)
-                       for (table, parent), link in self._PARENTS.items() if table == self.table and f"{parent}!inner(" in cols}, **row}
-        wanted = {c.strip() for c in cols.split(",") if c.strip()}
-        if not wanted or "*" in wanted:
-            return dict(row)
-        return {k: v for k, v in row.items() if k in wanted}
+        plain, embeds = _parsed_select(self._cols)
+        out = dict(row) if not plain or "*" in plain else {k: v for k, v in row.items() if k in plain}
+        for e in embeds:
+            inside = _Query(self.db, e.relation).select(e.cols)
+            rows = [inside._project(r) for r in self._joined(row, e)]
+            many = RELATIONS.get((self.table, e.relation), ("", "", isinstance(row.get(e.alias or e.relation), list)))[2]
+            out[e.alias or e.relation] = rows if many else rows[0] if rows else None
+        return out
 
     def execute(self) -> _Result:
-        rows = self.db._tables.setdefault(self.table, [])
+        if self._op != "select":
+            self.db.sent.append((self._op, self.table, self._payload))
+        # A read leaves no trace of itself: a test that compares the whole store before and after sees only what was written.
+        rows = self.db._tables.setdefault(self.table, []) if self._op != "select" else self.db._tables.get(self.table, [])
         # Before anything reads or filters: rows seeded straight into
         # _tables never went through insert(), and a stored generated column
         # is not optional in Postgres.
@@ -481,6 +590,7 @@ class _Query:
             conflict = getattr(self, "_on_conflict", []) if self._op == "upsert" else []
             inserted = []
             appended_before = len(rows)
+            sent = frozenset(k for p in payload for k in p) if len(payload) > 1 else frozenset()
             for p in payload:
                 r = dict(p)
                 if conflict and all(c in r for c in conflict):
@@ -497,6 +607,7 @@ class _Query:
                 r.setdefault("id", str(uuid.uuid4()))
                 _apply_defaults(self.table, r)
                 try:
+                    r = _as_inserted(self.table, r, sent)
                     _enforce_unique(self.table, rows, r)
                 except Exception:
                     # ONE INSERT STATEMENT IS ALL-OR-NOTHING IN POSTGRES: a
@@ -530,6 +641,7 @@ class _Query:
             out = out[self._range[0]: self._range[1] + 1]
         if self._limit is not None:
             out = out[: self._limit]
+        out = out[:MAX_ROWS]
         # Projection LAST: PostgREST orders, ranges and limits server-side, so
         # an ORDER BY column does not have to appear in the SELECT list.
         # Projecting first made `.order("created_at")` a no-op whenever
@@ -538,9 +650,11 @@ class _Query:
         if self._single:
             if len(out) != 1:
                 raise Exception("PGRST116: single row not found")  # mimic supabase
-            return _Result(out[0], count=total)
+            return _Result(out[0], count=total if self._count_mode else None)
         if self._maybe_single:
-            return _Result(out[0] if out else None, count=total)
+            if len(out) > 1:
+                raise Exception(f"PGRST116: the result contains {len(out)} rows")
+            return _Result(out[0] if out else None, count=total if self._count_mode and out else None)
         return _Result(out, count=(total if self._count_mode else None))
 
 
@@ -552,6 +666,15 @@ class FakeDB:
 
     def __init__(self):
         self._tables: dict[str, list[dict]] = {}
+        #: Every write as it was asked for: (insert/update/upsert/delete, table, payload). A stored row has every column of the table, so what the code NAMED is here.
+        self.sent: list[tuple[str, str, Any]] = []
+
+    @classmethod
+    def over(cls, tables: dict[str, list[dict]]) -> "FakeDB":
+        """The same double over a test's own `{table: rows}`, which it reads and writes in place."""
+        db = cls()
+        db._tables = tables
+        return db
 
     def table(self, name: str) -> _Query:
         return _Query(self, name)
@@ -560,10 +683,15 @@ class FakeDB:
         return _Rpc(self, fn, params or {})
 
     # convenience for tests/harness
+    def inserted(self, table: str) -> list[dict]:
+        """The rows the code asked to insert, with only the columns it named: a stored row has them all."""
+        return [row for op, name, payload in self.sent if (op, name) == ("insert", table) for row in (payload if isinstance(payload, list) else [payload])]
+
     def seed(self, table: str, row: dict) -> dict:
         r = dict(row)
         r.setdefault("id", str(uuid.uuid4()))
         self._tables.setdefault(table, []).append(r)
+        _apply_generated(table, [r])
         return r
 
     def rows(self, table: str) -> list[dict]:

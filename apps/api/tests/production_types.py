@@ -33,9 +33,11 @@ WHAT IS CHECKED, AND WHAT IS NOT
 """
 from __future__ import annotations
 
+import itertools
 import json
 import re
-from datetime import date, datetime
+import uuid
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -106,6 +108,13 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     **{(table, column): _PAID_BACK for table in ("receipt_allocations", "purchase_payment_allocations", "credit_note_allocations", "debit_note_allocations")
        for column in ("taken_back_on", "take_back_entry_id")},
 }
+
+
+#: Columns the snapshot says may not be empty and a later migration lets be. Removable the way the list above is.
+_MAY_BE_EMPTY_SINCE = {("payroll_employee_pay_heads", "amount_paise"): "migration 994: an amount worked out by a formula is not typed"}
+for (_table, _column), _why in _MAY_BE_EMPTY_SINCE.items():
+    if _column in _SCHEMA.get(_table, {}):
+        _SCHEMA[_table][_column] = {**_SCHEMA[_table][_column], "nullable": "YES"}
 
 
 def known_table(table: str) -> bool:
@@ -186,3 +195,67 @@ def assert_write_fits_production_types(table: str, payload) -> None:
                 assert ok, (
                     f"{table}.{key} is numeric and this write gives it {value!r}, "
                     f"which Postgres cannot parse as a number.")
+
+
+# ── What an insert comes back with ─────────────────────────────────────────
+#
+# Postgres answers a row with EVERY column of the table: the ones the insert left out hold their default, or null. A double that hands back only what it was
+# given makes `row["status"]` a KeyError that production never raises, and `row.get("status")` a None that production never answers.
+
+_SEQUENCE = itertools.count(1)
+_LITERAL_RE = re.compile(r"^'(?P<text>(?:[^']|'')*)'::(?P<kind>[\w ]+)(?P<array>\[\])?$")
+
+
+def _default(spec: dict, now: datetime) -> object:
+    """The value Postgres gives a column the insert left out, or None where it has no default or one that is not known here."""
+    said, kind = str(spec.get("default") or ""), str(spec.get("type") or "")
+    if not said:
+        return None
+    if said in ("true", "false"):
+        return said == "true"
+    if "gen_random_uuid" in said or "uuid_generate" in said:
+        return str(uuid.uuid4())
+    if said.startswith("nextval("):
+        return next(_SEQUENCE)
+    if said == "now()":
+        return now.date().isoformat() if kind == "date" else now.isoformat()
+    if _NUMERIC_RE.match(said):
+        return int(said) if kind in ("bigint", "integer", "smallint") else float(said)
+    literal = _LITERAL_RE.match(said)
+    if literal is None:
+        return None
+    text = literal["text"].replace("''", "'")
+    if literal["array"] or kind == "ARRAY":
+        return [v for v in text.strip("{}").split(",") if v]
+    if literal["kind"].startswith("json"):
+        return json.loads(text)
+    return text
+
+
+def as_inserted(table: str, row: dict, *, sent: frozenset[str] = frozenset()) -> dict:
+    """`row` with the columns it left out, as Postgres stores it.
+
+    `sent` is the columns the whole statement names. One statement gives every row the same columns, so a row of several that leaves out one that another has is
+    sent a NULL for it and NOT the default: PostgREST's rule, and a refusal where the column cannot be null."""
+    columns = _SCHEMA.get(table)
+    if columns is None:
+        return dict(row)
+    now, out = datetime.now(timezone.utc), dict(row)
+    for name in IDENTITY.get(table, ()):
+        out.setdefault(name, next(_SEQUENCE))
+    for name, spec in columns.items():
+        if name not in out:
+            out[name] = None if name in sent else _default(spec, now)
+        if out[name] is None and spec.get("nullable") == "NO" and (name in sent or name in row or not spec.get("default")):
+            raise NotNullViolation(f'null value in column "{name}" of relation "{table}" violates not-null constraint')
+    return out
+
+
+#: Columns the database numbers itself (`GENERATED ... AS IDENTITY`), which the snapshot shows as required and with no default.
+#: tests/test_the_test_double_answers_as_postgrest_does_pg.py holds this to the schema.
+IDENTITY: dict[str, tuple[str, ...]] = {"gstr2b_bulk_drop_files": ("seq",)}
+
+
+class NotNullViolation(Exception):
+    """Stands in for Postgres's 23502."""
+    code = "23502"

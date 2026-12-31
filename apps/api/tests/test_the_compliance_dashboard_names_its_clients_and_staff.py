@@ -16,56 +16,9 @@ import pytest
 import core.supabase_client as sc
 import repositories.user_repository as ur
 import services.compliance_obligation_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "firm-1"
-
-
-class _Query:
-    def __init__(self, rows):
-        self.rows = rows
-        self.eqs, self.ins, self.gts = [], [], []
-        self._limit = None
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, c, v):
-        self.eqs.append((c, v))
-        return self
-
-    def is_(self, c, v):
-        self.eqs.append((c, None))
-        return self
-
-    def in_(self, c, vs):
-        self.ins.append((c, {str(v) for v in vs}))
-        return self
-
-    def gt(self, c, v):
-        self.gts.append((c, v))
-        return self
-
-    def order(self, *_a, **_k):
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def execute(self):
-        out = [r for r in self.rows
-               if all(r.get(c) == v for c, v in self.eqs)
-               and all(str(r.get(c)) in vs for c, vs in self.ins)
-               and all(str(r.get(c)) > str(v) for c, v in self.gts)]
-        out.sort(key=lambda r: str(r.get("id")))
-        if self._limit:
-            out = out[: self._limit]
-
-        class R:
-            pass
-        r = R()
-        r.data = out
-        return r
 
 
 class _Db:
@@ -75,7 +28,7 @@ class _Db:
 
     def table(self, name):
         self.asked.append(name)
-        return _Query(self.tables[name])
+        return SharedDB.over(self.tables).table(name)
 
 
 CLIENTS = [

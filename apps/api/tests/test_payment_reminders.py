@@ -15,12 +15,12 @@ large overdue backlog it looped every open invoice with no bound, could never
 finish a pass, and silently starved every job scheduled after it in the
 nightly sweep for that firm, every day, indefinitely.
 """
-from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
 
 import services.collections_service as coll
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "F1"
 OTHER_FIRM = "F2"
@@ -28,107 +28,12 @@ OTHER_FIRM = "F2"
 
 # ── Minimal in-memory Supabase double (only the chains these functions use) ──
 
-class _Result:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Query:
-    def __init__(self, db, table):
-        self._db, self._table = db, table
-        self._filters: list[tuple] = []
-        self._in = None
-        self._op = "select"
-        self._payload = None
-        self._on_conflict = None
-        self._limit = None
-        self._order = None
-
-    def select(self, *a, **k):
-        self._op = "select"
-        return self
-
-    def insert(self, payload):
-        self._op, self._payload = "insert", payload
-        return self
-
-    def update(self, payload):
-        self._op, self._payload = "update", payload
-        return self
-
-    def upsert(self, payload, on_conflict=None):
-        self._op, self._payload, self._on_conflict = "upsert", payload, on_conflict
-        return self
-
-    def eq(self, col, val):
-        self._filters.append((col, val))
-        return self
-
-    def in_(self, col, vals):
-        self._in = (col, list(vals))
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def order(self, col, desc=False):
-        self._order = (col, desc)
-        return self
-
-    def _match(self, row) -> bool:
-        if any(row.get(c) != v for c, v in self._filters):
-            return False
-        if self._in and row.get(self._in[0]) not in self._in[1]:
-            return False
-        return True
-
-    def execute(self):
-        rows = self._db.data.setdefault(self._table, [])
-        if self._op == "select":
-            out = [dict(r) for r in rows if self._match(r)]
-            if self._order:
-                col, desc = self._order
-                out.sort(key=lambda r: r.get(col) or "", reverse=desc)
-            if self._limit is not None:
-                out = out[: self._limit]
-            return _Result(out)
-        if self._op == "insert":
-            payload = self._payload if isinstance(self._payload, list) else [self._payload]
-            inserted = []
-            for p in payload:
-                r = dict(p)
-                r.setdefault("id", f"{self._table[:3]}-{uuid4().hex[:8]}")
-                r.setdefault("created_at", datetime.now(timezone.utc).isoformat())
-                rows.append(r)
-                inserted.append(dict(r))
-            return _Result(inserted)
-        if self._op == "update":
-            updated = []
-            for r in rows:
-                if self._match(r):
-                    r.update(self._payload)
-                    updated.append(dict(r))
-            return _Result(updated)
-        if self._op == "upsert":
-            key = self._on_conflict
-            if key:
-                for r in rows:
-                    if r.get(key) == self._payload.get(key):
-                        r.update(self._payload)
-                        return _Result([dict(r)])
-            r = dict(self._payload)
-            rows.append(r)
-            return _Result([dict(r)])
-        return _Result([])
-
-
 class FakeDB:
     def __init__(self):
         self.data: dict[str, list] = {}
 
     def table(self, name):
-        return _Query(self, name)
+        return SharedDB.over(self.data).table(name)
 
     # convenience seeding
     def seed(self, table, row):

@@ -20,6 +20,7 @@ import pytest
 
 from domain.gst import gstr9_builder as g9
 from services.gst_return_service import gstr9_fy_periods
+from tests.e2e_harness import FakeDB as SharedDB
 
 API = pathlib.Path(__file__).resolve().parent.parent
 PERIODS = gstr9_fy_periods("2025-26")
@@ -532,57 +533,9 @@ def test_nothing_here_files_or_posts():
 # monthly GSTR-1.
 
 
-class _Q:
-    def __init__(self, store, table):
-        self._rows = list(store.get(table, []))
-
-    def select(self, *a, **k): return self
-
-    def eq(self, col, val):
-        self._rows = [r for r in self._rows if r.get(col) == val]
-        return self
-
-    def gt(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col)) > str(val)]
-        return self
-
-    def gte(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col) or "") >= str(val)]
-        return self
-
-    def lte(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col) or "") <= str(val)]
-        return self
-
-    def lt(self, col, val):
-        outer, _, inner = col.partition(".")
-        self._rows = [r for r in self._rows if str(((r.get(outer) or {}).get(inner) if inner else r.get(col)) or "") < str(val)]
-        return self
-
-    def in_(self, col, vals):
-        wanted = {str(v) for v in vals}
-        self._rows = [r for r in self._rows if str(r.get(col) or "") in wanted]
-        return self
-
-    def is_(self, col, _null):
-        self._rows = [r for r in self._rows if r.get(col) is None]
-        return self
-
-    def order(self, col, **k):
-        self._rows.sort(key=lambda r: str(r.get(col)))
-        return self
-
-    def limit(self, n):
-        self._rows = self._rows[:n]
-        return self
-
-    def execute(self):
-        return type("R", (), {"data": self._rows})()
-
-
 class _FakeDB:
     def __init__(self, **tables): self.store = tables
-    def table(self, name): return _Q(self.store, name)
+    def table(self, name): return SharedDB.over(self.store).table(name)
     def rpc(self, _name, _params): return types.SimpleNamespace(execute=lambda: types.SimpleNamespace(data=self.store.get("rpc") or []))
 
 

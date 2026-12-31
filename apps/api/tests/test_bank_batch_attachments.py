@@ -18,6 +18,7 @@ from domain.banking.attachments import (
 )
 from models.banking import BankBatchIn
 from services.bank_batch_service import bank_batch_service, MAX_BATCH
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -179,41 +180,9 @@ def test_removing_something_absent_is_not_an_error():
 FIRM, CLIENT = "firm-1", "client-1"
 
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op, self.payload = "select", None
-        self.eqs, self.ins = [], []
-        self.limit_ = None
-
-    def select(self, *_a, **_k): self.op = "select"; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def eq(self, k, v): self.eqs.append((k, v)); return self
-    def in_(self, k, vals): self.ins.append((k, set(vals))); return self
-    def or_(self, *_a, **_k): return self
-    def is_(self, k, _v): self.eqs.append((k, None)); return self
-    def limit(self, n): self.limit_ = n; return self
-    def order(self, *_a, **_k): return self
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        m = [r for r in rows
-             if not any(r.get(k) != v for k, v in self.eqs)
-             and not any(r.get(k) not in vals for k, vals in self.ins)]
-        if self.op == "update":
-            for r in m:
-                r.update(self.payload)
-            return _Resp(m)
-        return _Resp(m[:self.limit_] if self.limit_ else m)
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 def _db():

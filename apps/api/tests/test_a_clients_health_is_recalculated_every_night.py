@@ -138,7 +138,7 @@ def test_two_runs_on_the_very_first_day_have_nothing_earlier_to_compare_with(mon
     monkeypatch.setattr(hl, "_calculate_scores_db", lambda _db, cid, fid: {"overall_score": 64, "health_grade": "Needs Attention"})
     job.run_health_scores_for_firm(FIRM)
     assert db._tables["health_scores"][0]["overall_score"] == 64
-    assert db._tables["health_scores"][0].get("trend", "+0") == "+0", "a change within the first day is not a trend"
+    assert (db._tables["health_scores"][0]["trend"] or "+0") == "+0", "a change within the first day is not a trend"
 
 
 def test_what_was_cached_from_the_old_scores_is_marked_stale_once_per_run(monkeypatch):

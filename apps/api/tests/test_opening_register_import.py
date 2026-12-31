@@ -627,7 +627,8 @@ def test_the_insert_writes_exactly_the_columns_the_plan_defines(monkeypatch):
     stored = next(a for a in db.rows("fixed_assets") if a["id"] == out["rows"][0]["id"])
     planned = one(R(1, it_block_key="Plant & Machinery 15%", location="Bay 2", notes="n",
                     put_to_use_date="01-07-2021")).planned.as_row()
-    written = set(stored) - {"id", "is_disposed", "corrections_count"}
+    [sent] = [payload for op, table, payload in db.sent if (op, table) == ("insert", "fixed_assets")]
+    written = set(sent[0] if isinstance(sent, list) else sent) - {"id", "is_disposed", "corrections_count"}
     assert written == set(planned) | {"firm_id", "client_id"}, (
         written ^ (set(planned) | {"firm_id", "client_id"}))
     for k, v in planned.items():

@@ -13,6 +13,7 @@ from domain.reporting import (
     Account, JournalEntry, JournalLine, InMemoryLedgerSource, ReportingService,
     SupabaseLedgerSource,
 )
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
 START, END = "2025-04-01", "2026-03-31"
@@ -135,32 +136,6 @@ def test_practice_vs_normal_client_ledger_parity():
 
 # ── Supabase source: posted-only + firm/client scoping (filter-honoring fake) ─
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, rows): self.rows = rows; self.f = []
-    def select(self, *_a, **_k): return self
-    def eq(self, k, v):
-        if "." not in k:            # ignore embedded-resource filters (journal_lines.account_id)
-            self.f.append((k, v))
-        return self
-    def or_(self, *_a, **_k): return self
-    def in_(self, *_a, **_k): self.f.append(("__none__", object())); return self
-    def is_(self, k, _v): self.f.append((k, None)); return self   # deleted_at IS NULL
-    def gt(self, *_a, **_k): return self
-    def order(self, *_a, **_k): return self
-    def range(self, *_a, **_k): return self
-    def limit(self, *_a, **_k): return self
-    def execute(self):
-        out = []
-        for r in self.rows:
-            if all((r.get(k) is None) if v is None else (r.get(k) == v) for k, v in self.f):
-                out.append(r)
-        return _Resp(out)
-
-
 class _FakeDB:
     def __init__(self, entries_rows):
         self.tables = {
@@ -171,7 +146,7 @@ class _FakeDB:
             "client_sales_invoices": [], "receipts": [], "receipt_allocations": [],
             "credit_notes": [], "purchase_bills": [], "purchase_payments": [],
         }
-    def table(self, name): return _Q(self.tables.get(name, []))
+    def table(self, name): return SharedDB.over(self.tables).table(name)
 
 
 def _entry_row(jid, date, lines, *, is_posted=True, deleted_at=None, client_id=CLIENT, firm_id=FIRM):

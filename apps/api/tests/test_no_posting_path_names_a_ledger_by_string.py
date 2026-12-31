@@ -24,6 +24,7 @@ import ast
 import pathlib
 
 import pytest
+from tests.e2e_harness import FakeDB as SharedDB
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
@@ -116,20 +117,9 @@ def test_the_resolver_is_the_only_module_that_may_name_it():
 
 # ── the behaviour, not just the shape ───────────────────────────────────────
 
-class _Q:
-    def __init__(self, store, table): self.store, self.table, self.f = store, table, {}
-    def select(self, *a, **k): return self
-    def eq(self, k, v): self.f[k] = v; return self
-    def limit(self, n): return self
-    def execute(self):
-        rows = [r for r in self.store.get(self.table, [])
-                if all(r.get(k) == v for k, v in self.f.items())]
-        return type("R", (), {"data": rows})()
-
-
 class _DB:
     def __init__(self, store): self.store = store
-    def table(self, name): return _Q(self.store, name)
+    def table(self, name): return SharedDB.over(self.store).table(name)
 
 
 CHART = {"%Bank%": "generic-bank", "%Cash in Hand%": "cash-in-hand"}

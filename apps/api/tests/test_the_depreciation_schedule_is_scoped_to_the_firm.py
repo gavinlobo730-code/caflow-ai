@@ -11,6 +11,7 @@ user in ANY firm could read another firm's full fixed-asset register
 """
 import routers.fixed_assets as fa_router
 from routers.fixed_assets import depreciation_schedule
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM_A, CLIENT_A = "firm-A", "client-A"
 FIRM_B, CLIENT_B = "firm-B", "client-B"
@@ -19,78 +20,12 @@ USER_A = {"id": "u1", "firm_id": FIRM_A, "role": "Partner", "auth_user_id": "aut
 USER_B = {"id": "u2", "firm_id": FIRM_B, "role": "Partner", "auth_user_id": "auth-2", "email": "b@b.test"}
 
 
-class _Resp:
-    def __init__(self, data, count=None):
-        self.data = data
-        self.count = count
-
-
-class _Q:
-    """A query builder faithful enough to page over.
-
-    `gt`, `order` and a limit that actually CAPS were added when the router
-    moved off its private paginator onto `core.db_paging.fetch_all` (FA-12).
-    They are modelled rather than stubbed as no-ops for the same reason `is_`
-    is: `fetch_all` keysets forward on `id` and stops on a short page, so a
-    double whose `limit` returns everything and whose `gt` filters nothing
-    would loop until the 1000-page cap and then report a truncated read — the
-    exact failure the paging exists to prevent, passing as a green test.
-    """
-
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.f = []
-        self._gt = None
-        self._order = None
-        self._desc = False
-        self._limit = None
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, k, v):
-        self.f.append((k, v))
-        return self
-
-    # migration 351 gave fixed_assets a deleted_at, so every read now excludes a
-    # soft-deleted asset. Modelled faithfully rather than as a no-op: a fake
-    # that ignored the filter would pass while a deleted asset still counted in
-    # the register.
-    def is_(self, col, _null="null"):
-        self.f.append((col, None))
-        return self
-
-    def gt(self, col, value):
-        self._gt = (col, value)
-        return self
-
-    def order(self, col, desc=False):
-        self._order, self._desc = col, desc
-        return self
-
-    def limit(self, n):
-        self._limit = n
-        return self
-
-    def execute(self):
-        rows = [r for r in self.s.setdefault(self.t, [])
-                if all(r.get(k) == v for k, v in self.f)]
-        if self._gt is not None:
-            col, value = self._gt
-            rows = [r for r in rows if str(r.get(col)) > str(value)]
-        if self._order is not None:
-            rows.sort(key=lambda r: str(r.get(self._order) or ""), reverse=self._desc)
-        if self._limit is not None:
-            rows = rows[:self._limit]
-        return _Resp(rows)
-
-
 class FakeDB:
     def __init__(self):
         self.store = {}
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _seed_asset(db, firm_id, client_id, asset_id, **overrides):

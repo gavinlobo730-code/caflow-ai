@@ -20,65 +20,11 @@ import pytest
 from fastapi import HTTPException
 
 from services import ageing_schedule_service
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "firm-1"
 CLIENT = "client-1"
 OTHER_CLIENT = "client-2"
-
-
-class _Resp:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Q:
-    """Enough PostgREST to run _write()'s "account" branch for real: eq, or_,
-    update, execute. `or_` handles only the one expression this path builds
-    and raises on anything else — a double that quietly matched nothing would
-    make a lost write indistinguishable from a correct one."""
-
-    def __init__(self, store, table):
-        self.store, self.table = store, table
-        self._pred, self._payload, self._reads = [], None, False
-
-    def update(self, payload):
-        self._payload = payload
-        return self
-
-    def select(self, _columns):
-        # The read of what a row held BEFORE it was marked (POST-A-430): it must be scoped by the same predicates the write is, or a firm-level account
-        # could be read and then written through a different door.
-        self._reads = True
-        return self
-
-    def limit(self, _n):
-        return self
-
-    def eq(self, k, v):
-        self._pred.append(lambda r, k=k, v=v: r.get(k) == v)
-        return self
-
-    def is_(self, k, v):
-        # `client_id IS NULL`: PostgREST spells the null as the string "null".
-        assert v == "null", f"the fake models only IS NULL, got {v!r}"
-        self._pred.append(lambda r, k=k: r.get(k) is None)
-        return self
-
-    def or_(self, expr):
-        expect = f"client_id.eq.{CLIENT},client_id.is.null"
-        if expr != expect:
-            raise AssertionError(f"the fake does not model or_({expr!r})")
-        self._pred.append(lambda r: r.get("client_id") in (None, CLIENT))
-        return self
-
-    def execute(self):
-        rows = [r for r in self.store.setdefault(self.table, [])
-                if all(p(r) for p in self._pred)]
-        if self._reads:
-            return _Resp([dict(r) for r in rows])
-        for r in rows:
-            r.update(self._payload)
-        return _Resp(rows)
 
 
 class FakeDB:
@@ -86,7 +32,7 @@ class FakeDB:
         self.store = {}
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 def _account(db, id, *, client_id):

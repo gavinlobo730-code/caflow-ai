@@ -341,10 +341,11 @@ def test_a_payment_whose_lease_was_taken_over_while_the_other_request_is_still_p
     run_id = _a_finalized_run(db)
     from services.phase2_journal_service import Phase2JournalService
     real = Phase2JournalService.journal_for_payroll_disbursement
+    theirs = (datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat()
 
     def post_and_lose_the_lease(self, run, bank_account, firm_id, client_id, payment_date, created_by=None):
         journal_id = real(self, run, bank_account, firm_id, client_id, payment_date, created_by=created_by)
-        _row(db, run_id)["disbursement_claimed_at"] = datetime.now(timezone.utc).isoformat() + "-other"
+        _row(db, run_id)["disbursement_claimed_at"] = theirs
         return journal_id
 
     monkeypatch.setattr(Phase2JournalService, "journal_for_payroll_disbursement", post_and_lose_the_lease)
@@ -353,7 +354,7 @@ def test_a_payment_whose_lease_was_taken_over_while_the_other_request_is_still_p
     assert refused.value.status_code == 409
     assert not _disbursement_entries(db)[0].get("is_reversed")
     assert _row(db, run_id)["status"] == "finalized"
-    assert _row(db, run_id)["disbursement_claimed_at"].endswith("-other"), "the new holder's claim must be left as it is"
+    assert _row(db, run_id)["disbursement_claimed_at"] == theirs, "the new holder's claim must be left as it is"
 
 
 def test_a_reopened_runs_posted_entry_is_really_reversed_by_the_undo(db, monkeypatch):

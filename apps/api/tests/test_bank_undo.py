@@ -31,6 +31,7 @@ from fastapi import HTTPException
 import services.bank_posting_service as bps
 from services.bank_posting_service import bank_posting_service as svc
 import services.journal_posting_service as jpsmod
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
 
@@ -43,67 +44,9 @@ ACCOUNTS = [
 ]
 
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t = store, table
-        self.op, self.payload, self.f = "select", None, []
-        self.single_ = False
-
-    def insert(self, p): self.op, self.payload = "insert", p; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def select(self, *_a, **_k): self.op = "select"; return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def is_(self, k, _v): self.f.append((k, ("__null__",))); return self
-    def in_(self, k, vals): self.f.append((k, ("__in__", list(vals)))); return self
-    def ilike(self, *_a, **_k): return self
-    def or_(self, *_a, **_k): return self
-    def limit(self, _n): return self
-    def order(self, *_a, **_k): return self
-    def single(self): self.single_ = True; return self
-    def maybe_single(self): self.single_ = True; return self
-
-    def _match(self):
-        out = []
-        for r in self.s.setdefault(self.t, []):
-            ok = True
-            for k, v in self.f:
-                if isinstance(v, tuple) and v and v[0] == "__null__":
-                    if r.get(k) is not None: ok = False; break
-                elif isinstance(v, tuple) and v and v[0] == "__in__":
-                    if r.get(k) not in v[1]: ok = False; break
-                elif r.get(k) != v: ok = False; break
-            if ok: out.append(r)
-        return out
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if self.op == "insert":
-            items = self.payload if isinstance(self.payload, list) else [self.payload]
-            ins = []
-            for p in items:
-                rec = dict(p); rec.setdefault("id", f"{self.t}-{len(rows)+1}")
-                rows.append(rec); ins.append(rec)
-            return _Resp(ins)
-        m = self._match()
-        if self.op == "update":
-            for r in m: r.update(self.payload)
-            return _Resp(m)
-        if self.t == "journal_entries":
-            for r in m:
-                r["journal_lines"] = [dict(l) for l in self.s.get("journal_lines", [])
-                                      if l.get("journal_entry_id") == r["id"]]
-        if self.single_:
-            return _Resp(m[0] if m else None)
-        return _Resp(m)
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 def _db():

@@ -198,8 +198,9 @@ def test_an_employee_of_the_firms_own_payroll_can_be_created_linked(db):
 
 
 def test_an_employee_created_without_a_member_never_names_the_column(db):
-    made = pr.create_employee(_new(PRACTICE), current_user=PARTNER)["data"]
-    assert "staff_user_id" not in _employee(db, made["id"]), "an ordinary create names the link column, which a server ahead of migration 776 cannot write"
+    pr.create_employee(_new(PRACTICE), current_user=PARTNER)
+    [named] = [payload for op, table, payload in db.sent if (op, table) == ("insert", "payroll_employees")]
+    assert "staff_user_id" not in named, "an ordinary create names the link column, which a server ahead of migration 776 cannot write"
 
 
 @pytest.mark.parametrize("client, member, status", [

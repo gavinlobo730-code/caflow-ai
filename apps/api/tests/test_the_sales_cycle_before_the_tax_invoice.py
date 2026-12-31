@@ -34,6 +34,7 @@ import pytest
 from domain.gst import delivery_challan as dc
 from domain.sales import order_cycle as oc
 from domain.sales.line_tax import compute_line_gst
+from tests.e2e_harness import FakeDB as SharedDB
 
 API = pathlib.Path(__file__).resolve().parent.parent
 
@@ -422,78 +423,6 @@ def test_a_conversion_does_not_carry_the_earlier_documents_DATE():
 # 3. The service
 # ══════════════════════════════════════════════════════════════════════════
 
-class _Q:
-    def __init__(self, store, table):
-        self.store = store
-        self.table_name = table
-        self._rows = list(store.get(table, []))
-
-    def select(self, *a, **k):
-        return self
-
-    def eq(self, col, val):
-        self._rows = [r for r in self._rows if r.get(col) == val]
-        return self
-
-    def is_(self, col, val):
-        self._rows = [r for r in self._rows if (r.get(col) is None) == (val == "null")]
-        return self
-
-    def in_(self, col, vals):
-        wanted = {str(v) for v in vals}
-        self._rows = [r for r in self._rows if str(r.get(col) or "") in wanted]
-        return self
-
-    def gt(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col)) > str(val)]
-        return self
-
-    def order(self, col, **k):
-        self._rows.sort(key=lambda r: str(r.get(col)))
-        return self
-
-    def limit(self, n):
-        self._rows = self._rows[:n]
-        return self
-
-    def insert(self, payload):
-        rows = payload if isinstance(payload, list) else [payload]
-        from tests import production_types as pt
-        pt.assert_write_fits_production_types(self.table_name, rows)
-        out = []
-        for row in rows:
-            new = {"id": f"{self.table_name}-{len(self.store.setdefault(self.table_name, []))}",
-                   **row}
-            self.store[self.table_name].append(new)
-            out.append(new)
-        self._rows = out
-        return self
-
-    def update(self, patch):
-        self._patch = patch
-        return self
-
-    def delete(self):
-        self._delete = True
-        return self
-
-    def execute(self):
-        if getattr(self, "_delete", False):
-            doomed = {id(r) for r in self._rows}
-            self.store[self.table_name] = [
-                r for r in self.store.get(self.table_name, [])
-                if id(r) not in doomed]
-        patch = getattr(self, "_patch", None)
-        if patch is not None:
-            for row in self._rows:
-                row.update(patch)
-        # COPIES, because PostgREST returns freshly decoded JSON. A fake that
-        # handed back the stored dicts would let a caller mutate the "database"
-        # by decorating a row it read — and then a test asserting that a
-        # derived field is never STORED would pass for the wrong reason.
-        return type("R", (), {"data": [dict(r) for r in self._rows]})()
-
-
 class _FakeDB:
     def __init__(self, **tables):
         # The customer every document here names is this client's (POST-A-338): the create doors ask for it.
@@ -501,7 +430,7 @@ class _FakeDB:
         self.store.update({k: list(v) for k, v in tables.items()})
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
     def rpc(self, fn, params=None):
         """The three challan functions of migration 585, through the shared double (`tests/challan_functions_double`): ids are made as this double's own insert makes them."""

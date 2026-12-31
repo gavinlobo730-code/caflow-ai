@@ -12,6 +12,7 @@ from fastapi import HTTPException
 import services.portal_access_service as pa
 from core.portal_auth import get_current_portal_client
 from mock_data import CLIENT_INDEX
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM = "F-DEL"
 ACTOR = {"firm_id": FIRM, "auth_user_id": "staff-1", "email": "ca@firm.test"}
@@ -58,45 +59,12 @@ def test_a_contact_whose_only_client_was_deleted_is_not_a_portal_user():
     assert e.value.status_code == 403
 
 
-class _Q:
-    """A recording stand-in for one PostgREST query: what was asked, and the rows the stand-in database holds."""
-    def __init__(self, db, table):
-        self.db, self.table, self.filters = db, table, []
-
-    def select(self, *_a):
-        return self
-
-    def eq(self, k, v):
-        self.filters.append(("eq", k, v)); return self
-
-    def in_(self, k, v):
-        self.filters.append(("in", k, tuple(v))); return self
-
-    def is_(self, k, v):
-        self.filters.append(("is", k, v)); return self
-
-    def limit(self, *_a):
-        return self
-
-    def execute(self):
-        self.db.asked.append((self.table, self.filters))
-        rows = self.db.rows[self.table]
-        for op, k, v in self.filters:
-            if op == "eq":
-                rows = [r for r in rows if r.get(k) == v]
-            elif op == "in":
-                rows = [r for r in rows if r.get(k) in v]
-            elif op == "is" and v == "null":
-                rows = [r for r in rows if r.get(k) is None]
-        return type("R", (), {"data": rows})()
-
-
 class _DB:
     def __init__(self, rows):
         self.rows, self.asked = rows, []
 
     def table(self, name):
-        return _Q(self, name)
+        return SharedDB.over(self.rows).table(name)
 
 
 def test_the_real_path_reads_the_clients_row_by_firm_and_client_and_drops_a_deleted_one(monkeypatch):

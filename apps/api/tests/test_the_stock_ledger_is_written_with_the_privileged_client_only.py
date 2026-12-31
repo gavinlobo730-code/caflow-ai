@@ -392,7 +392,9 @@ def test_the_refusing_double_refuses_every_write_verb_on_a_protected_table_and_o
     request.table("service_catalogue").insert({"id": "x", "firm_id": FIRM})       # not protected: allowed
     assert len(request.refused) == before
     privileged = _Recording(inner, STOCK, False)
-    privileged.table("inventory_stock_ledger").insert({"id": "y", "firm_id": FIRM}).execute()
+    privileged.table("inventory_stock_ledger").insert({
+        "id": "y", "firm_id": FIRM, "client_id": CLIENT, "service_catalogue_id": "i1", "movement_date": "2026-01-01", "movement_type": "purchase", "quantity_delta": 1,
+        "unit_cost_paise": 1, "value_delta_paise": 1, "running_qty_units": 1, "running_avg_cost_paise": 1, "running_value_paise": 1}).execute()
     assert privileged.refused == [] and [e["verb"] for e in privileged.log] == ["insert"]
 
 

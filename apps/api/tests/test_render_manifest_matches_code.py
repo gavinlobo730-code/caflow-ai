@@ -50,6 +50,8 @@ EXEMPT: dict[str, str] = {
     "REPO":
         "CI-only (scripts/old_branches.py, run by hand by .github/workflows/delete-old-branches.yml, POST-A-563). The "
         "repository the old-branch clean-up reads and deletes in; the deployed service never reads it.",
+    "GITHUB_ENV":
+        "CI-only (scripts/ci/postgrest.py). The file GitHub gives a step to hand a variable to the steps after it; there is none on the server.",
     "SMOKE_BASE_URL":
         "CI-only (scripts/smoke_api.py, run by .github/workflows/smoke.yml). The "
         "deployed service never reads it; it names the deployment being tested.",

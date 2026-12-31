@@ -44,30 +44,7 @@ The finding stays `partial` for that half.
 import pytest
 
 from services.bank_posting_service import BankPostingService
-
-
-class _Q:
-    """The two-hop read `bank_account_id_for` performs, and nothing else."""
-
-    def __init__(self, store, table):
-        self._store, self._table, self._eq = store, table, {}
-
-    def select(self, *_a, **_k):
-        return self
-
-    def eq(self, col, val):
-        self._eq[col] = val
-        return self
-
-    def single(self):
-        return self
-
-    def execute(self):
-        rows = [r for r in self._store.get(self._table, [])
-                if all(r.get(k) == v for k, v in self._eq.items())]
-        if not rows:
-            raise RuntimeError("no rows")          # PostgREST .single() behaviour
-        return type("R", (), {"data": rows[0]})()
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 class _DB:
@@ -75,7 +52,7 @@ class _DB:
         self._store = store
 
     def table(self, name):
-        return _Q(self._store, name)
+        return SharedDB.over(self._store).table(name)
 
 
 FIRM, CLIENT = "F", "C"

@@ -15,124 +15,17 @@ from domain.banking import (
 import services.banking_service as bsvc
 from services.banking_service import banking_service
 from fastapi import HTTPException
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 # ── In-memory fake Supabase (only what the import core / reads use) ───────────
-
-class _Resp:
-    def __init__(self, data):
-        self.data = data
-
-
-class _Query:
-    def __init__(self, store, table):
-        self._store = store
-        self._table = table
-        self._eq = []
-        self._in = None
-        self._gte = []
-        self._lte = []
-        self._payload = None
-        self._op = None
-        self._on_conflict = None
-        self._ignore_dupes = False
-        self._single = False
-
-    def insert(self, payload):
-        self._op, self._payload = "insert", payload
-        return self
-
-    def update(self, payload):
-        self._op, self._payload = "update", payload
-        return self
-
-    def upsert(self, payload, *, on_conflict=None, ignore_duplicates=False, **_k):
-        # Models the real client's upsert: with ignore_duplicates, rows whose
-        # on_conflict key already exists are skipped (ON CONFLICT DO NOTHING) —
-        # the DB-level dedup backstop (migration 224's unique index).
-        self._op, self._payload = "upsert", payload
-        self._on_conflict, self._ignore_dupes = on_conflict, ignore_duplicates
-        return self
-
-    def select(self, *_a, **_k):
-        self._op = "select"
-        return self
-
-    def eq(self, k, v):
-        self._eq.append((k, v))
-        return self
-
-    def in_(self, k, vals):
-        self._in = (k, list(vals))
-        return self
-
-    def gte(self, k, v):
-        self._gte.append((k, v))
-        return self
-
-    def lte(self, k, v):
-        self._lte.append((k, v))
-        return self
-
-    def order(self, *_a, **_k):
-        return self
-
-    def limit(self, _n):
-        return self
-
-    def single(self):
-        self._single = True
-        return self
-
-    def maybe_single(self):
-        return self.single()
-
-    def execute(self):
-        rows = self._store.setdefault(self._table, [])
-        if self._op in ("insert", "upsert"):
-            payload = self._payload if isinstance(self._payload, list) else [self._payload]
-            keys = [k.strip() for k in self._on_conflict.split(",")] if self._on_conflict else []
-            seen = {tuple(r.get(k) for k in keys) for r in rows} if keys else set()
-            inserted = []
-            for p in payload:
-                if self._op == "upsert" and self._ignore_dupes and keys:
-                    key = tuple(p.get(k) for k in keys)
-                    if key in seen:
-                        continue  # ON CONFLICT DO NOTHING
-                    seen.add(key)
-                rec = dict(p)
-                rec.setdefault("id", f"{self._table}-{len(rows) + 1}")
-                rows.append(rec)
-                inserted.append(rec)
-            return _Resp(inserted)
-        # filter (shared by select and update)
-        out = rows
-        for k, v in self._eq:
-            out = [r for r in out if r.get(k) == v]
-        if self._in:
-            k, vals = self._in
-            vs = set(vals)
-            out = [r for r in out if r.get(k) in vs]
-        for k, v in self._gte:
-            out = [r for r in out if str(r.get(k)) >= str(v)]
-        for k, v in self._lte:
-            out = [r for r in out if str(r.get(k)) <= str(v)]
-        if self._op == "update":
-            for r in out:
-                r.update(self._payload)
-            return _Resp(list(out))
-        # select
-        if self._single:
-            return _Resp(dict(out[0]) if out else None)
-        return _Resp(list(out))
-
 
 class FakeDB:
     def __init__(self):
         self.store = {}
 
     def table(self, name):
-        return _Query(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
 
 @pytest.fixture(autouse=True)

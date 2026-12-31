@@ -24,6 +24,7 @@ import re
 import pytest
 
 from domain.accounting import opening_documents as od
+from tests.e2e_harness import FakeDB as SharedDB
 
 API = pathlib.Path(__file__).resolve().parent.parent
 MIGRATION = API / "migrations" / "391_an_opening_balance_is_made_of_documents.sql"
@@ -379,75 +380,12 @@ def test_the_rollback_REFUSES_while_an_opening_document_exists():
 
 # ── The service, run rather than read ───────────────────────────────────────
 
-class _Q:
-    def __init__(self, store, table):
-        self._store = store
-        self._table = table
-        self._rows = list(store.get(table, []))
-
-    def select(self, *a, **k): return self
-    def insert(self, payload):
-        rows = payload if isinstance(payload, list) else [payload]
-        for r in rows:
-            r.setdefault("id", f"{self._table}-{len(self._store.setdefault(self._table, [] )) + 1}")
-            r.setdefault("paid_paise", 0)
-            # Migration 278's generated column, transcribed: the invoice's is
-            # from total_paise and the bill's from net_payable_paise.
-            base = (int(r.get("net_payable_paise") or 0)
-                    if self._table == "purchase_bills"
-                    else int(r.get("total_paise") or 0))
-            r["outstanding_paise"] = base - int(r.get("paid_paise") or 0)
-            self._store.setdefault(self._table, []).append(r)
-        self._rows = rows
-        return self
-
-    def update(self, patch):
-        for r in self._rows:
-            r.update(patch)
-        return self
-
-    def eq(self, col, val):
-        self._rows = [r for r in self._rows if r.get(col) == val]
-        return self
-
-    def is_(self, col, _null):
-        self._rows = [r for r in self._rows if r.get(col) is None]
-        return self
-
-    def gt(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col)) > str(val)]
-        return self
-
-    def in_(self, col, vals):
-        self._rows = [r for r in self._rows if r.get(col) in list(vals)]
-        return self
-
-    def gte(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col) or "") >= str(val)]
-        return self
-
-    def lte(self, col, val):
-        self._rows = [r for r in self._rows if str(r.get(col) or "") <= str(val)]
-        return self
-
-    def order(self, col, **k):
-        self._rows.sort(key=lambda r: str(r.get(col)))
-        return self
-
-    def limit(self, n):
-        self._rows = self._rows[:n]
-        return self
-
-    def execute(self):
-        return type("R", (), {"data": self._rows})()
-
-
 class _FakeDB:
     def __init__(self, **tables):
         self.store = tables
 
     def table(self, name):
-        return _Q(self.store, name)
+        return SharedDB.over(self.store).table(name)
 
     def rpc(self, _function, _params):
         """No old vouchers came over for any client here, so what they moved is nothing (POST-A-946)."""

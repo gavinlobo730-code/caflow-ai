@@ -43,6 +43,7 @@ import pytest
 
 import services.bank_posting_service as bps
 from services.bank_posting_service import bank_posting_service as svc
+from tests.e2e_harness import FakeDB as SharedDB
 
 _HARNESS_PG = os.environ.get("HARNESS_PG")
 pytestmark = pytest.mark.skipif(
@@ -72,31 +73,9 @@ def _allowed_statuses(dsn: str, table: str) -> set[str]:
 
 # ── a fake that is ONLY a recorder; the schema is the authority here ─────────
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t, self.op, self.payload, self.f = store, table, "select", None, []
-
-    def select(self, *_a, **_k): self.op = "select"; return self
-    def update(self, p): self.op, self.payload = "update", p; return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def limit(self, _n): return self
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        m = [r for r in rows if all(r.get(k) == v for k, v in self.f)]
-        if self.op == "update":
-            for r in m:
-                r.update(self.payload)
-        return _Resp(m)
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 def _invoice(db, *, total, paid, status="paid"):

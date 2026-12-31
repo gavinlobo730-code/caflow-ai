@@ -29,70 +29,15 @@ import pytest
 
 import services.itc_register_service as reg
 from services.itc_register_service import ITCRegisterError
+from tests.e2e_harness import FakeDB as SharedDB
 
 FIRM, CLIENT = "firm-1", "client-1"
 JUNE, JULY = "062026", "072026"
 
 
-class _Resp:
-    def __init__(self, data): self.data = data
-
-
-class _Q:
-    def __init__(self, store, table):
-        self.s, self.t, self.op, self.payload = store, table, "select", None
-        self.f, self.ors = [], None
-
-    def select(self, *_a, **_k): self.op = "select"; return self
-    def insert(self, p): self.op, self.payload = "insert", p; return self
-    def eq(self, k, v): self.f.append((k, v)); return self
-    def gt(self, k, v): self.f.append(("__gt__" + k, v)); return self
-    # `.in_` because a QRMP quarter names its three months one by one (GST-11)
-    # — MMYYYY is TEXT and sorts wrong, so the engine never ranges over it.
-    def in_(self, k, vals): self.f.append(("__in__" + k, list(vals))); return self
-    def order(self, *_a, **_k): return self
-    def limit(self, _n): return self
-
-    def or_(self, expr):
-        preds = []
-        for clause in expr.split(","):
-            col, op, val = clause.split(".", 2)
-            if op == "eq":
-                preds.append(lambda r, c=col, v=val: r.get(c) == v)
-            elif op == "is" and val == "null":
-                preds.append(lambda r, c=col: r.get(c) is None)
-        self.ors = preds
-        return self
-
-    def execute(self):
-        rows = self.s.setdefault(self.t, [])
-        if self.op == "insert":
-            row = dict(self.payload)
-            row.setdefault("id", f"{self.t}-{len(rows) + 1}")
-            rows.append(row)
-            return _Resp([row])
-        m = []
-        for r in rows:
-            ok = True
-            for k, v in self.f:
-                if k.startswith("__gt__"):
-                    if not (str(r.get(k[6:]) or "") > str(v)):
-                        ok = False
-                elif k.startswith("__in__"):
-                    if r.get(k[6:]) not in v:
-                        ok = False
-                elif r.get(k) != v:
-                    ok = False
-            if ok and self.ors and not any(p(r) for p in self.ors):
-                ok = False
-            if ok:
-                m.append(r)
-        return _Resp(m)
-
-
 class FakeDB:
     def __init__(self): self.store = {}
-    def table(self, n): return _Q(self.store, n)
+    def table(self, n): return SharedDB.over(self.store).table(n)
 
 
 GST_INPUT = "acc-gst-input"

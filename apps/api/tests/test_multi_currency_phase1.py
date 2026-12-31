@@ -14,7 +14,6 @@ continuing to pass unchanged.
 from dataclasses import FrozenInstanceError
 from datetime import date
 from decimal import Decimal
-from types import SimpleNamespace
 
 import pytest
 
@@ -32,6 +31,7 @@ from domain.currency import (
     resolve_currency_policy,
 )
 from domain.currency import currency_service
+from tests.e2e_harness import FakeDB as SharedDB
 
 
 ENV = "MULTI_CURRENCY_ENABLED"
@@ -192,30 +192,9 @@ def test_service_unknown_source_raises_ratenotfound():
         svc.get_quote("USD", "INR", date(2026, 7, 1), source="rbi")
 
 
-# ── Provider adapters ─────────────────────────────────────────────────────────
-class _FakeQuery:
-    """Minimal PostgREST-shaped fake that honours .eq() filtering and .limit()."""
-    def __init__(self, rows):
-        self._rows = list(rows)
-        self._filters = []
-        self._limit = None
-
-    def select(self, *a, **k): return self
-    def eq(self, col, val): self._filters.append((col, val)); return self
-    def lte(self, *a, **k): return self
-    def order(self, *a, **k): return self
-    def limit(self, n): self._limit = n; return self
-
-    def execute(self):
-        rows = [r for r in self._rows if all(r.get(c) == v for c, v in self._filters)]
-        if self._limit is not None:
-            rows = rows[: self._limit]
-        return SimpleNamespace(data=rows)
-
-
 class _FakeDB:
     def __init__(self, tables): self._tables = tables
-    def table(self, name): return _FakeQuery(self._tables.get(name, []))
+    def table(self, name): return SharedDB.over(self._tables).table(name)
 
 
 def test_manual_provider_reads_stored_rate():
