@@ -53,7 +53,9 @@ export interface GSTSummary {
   gstr3b: {
     output_cgst: number; output_sgst: number; output_igst: number;
     itc_cgst: number; itc_sgst: number; itc_igst: number;
-    net_cgst: number; net_sgst: number; net_igst: number;
+    net_cgst: number | null; net_sgst: number | null; net_igst: number | null;
+    /** Why there is no figure after credit, in the server's words; null where there is one. */
+    set_off_gap?: string | null;
     /** Reverse-charge tax under CGST s.9(3)/(4). The three net_* figures cannot
      *  include it: s.49(4) lets the electronic credit ledger pay only "output
      *  tax", and s.2(82) defines that as EXCLUDING "tax payable by him on
@@ -62,8 +64,8 @@ export interface GSTSummary {
     /** Tax paid as an e-commerce operator (Table 3.1.1(i)): cash too. */
     operator_cash?: number;
     /** What the client actually pays: the set-off result plus rcm_cash and operator_cash. */
-    cash_payable: number;
-    itc_carried_forward: number;
+    cash_payable: number | null;
+    itc_carried_forward: number | null;
   };
   tds_deducted: number;
   ca_review_required: true;

@@ -15,9 +15,9 @@ from domain.gst.gstr3b_computer import (
     SalesTransaction,
     PurchaseTransaction,
     GSTR2ARecord,
-    compute_gstr3b,
     _apply_rule_36_4_cap,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 from domain.gst.gstr1_builder import (
     InvoiceForGSTR1,
     build_gstr1,

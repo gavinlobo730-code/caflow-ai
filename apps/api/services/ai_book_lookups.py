@@ -30,6 +30,7 @@ from typing import Callable, Optional
 
 from domain.ai.which_month import month_named
 from domain.day_text import day_text
+from domain.gst.credit_ledger import why_there_is_no_set_off
 from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.ai.book_lookups")
@@ -157,6 +158,9 @@ def gst_for_month(firm_id: str, client_id: str, db, month: tuple[int, int]) -> F
             continue
         books = gst_return_service.gstr3b_from_books(db, firm_id, client_id, window.key, r.gstin, frequency=r.filing_frequency, state_code=r.state_code)
         fact.lines += _gst_lines(f"{window.label}{where}, from the books as they stand now (no return built yet)", books, None)
+        gap = why_there_is_no_set_off(books)
+        if gap:
+            fact.lines.append(_line(f"{window.label}{where}: net tax and cash payable are not worked out", note=gap))
     return fact
 
 

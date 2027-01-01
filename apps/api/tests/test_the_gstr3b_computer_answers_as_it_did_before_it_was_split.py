@@ -106,7 +106,7 @@ def build_case(seed: int) -> dict:
             return {"taxable_paise": _amount(rng), "igst_paise": _amount(rng, 90_000),
                     "cgst_paise": _amount(rng, 45_000), "sgst_paise": _amount(rng, 45_000)}
         advances = G.AdvanceTaxOnReceipts(received=bucket(), adjusted=rng.choice(({}, bucket())))
-    opening = None
+    opening = CreditBalance()     # an empty ledger, as an answer: with no answer no set-off is worked out (POST-A-998)
     if rng.random() < 0.4:
         opening = CreditBalance(igst_paise=_amount(rng, 400_000), cgst_paise=_amount(rng, 200_000),
                                 sgst_paise=_amount(rng, 200_000), cess_paise=rng.choice((0, 3_000)))
@@ -144,7 +144,8 @@ def _plain(value):
 #: writes Table 3.1.1(ii) as GSTN's utility does, its value and no tax key, where four nil heads stood; the pins were taken again on 27-12-2026,
 #: after checking that all 300 cases, with that block put back, gave their earlier pin.
 #: `isd_*` (POST-B-102): tests/test_credit_a_distributor_sends_is_in_the_return_of_the_registration_that_receives_it.py. No case here has a distributor, so each is nil and every pin stands.
-ADDED_SINCE = ("credit_applied", "rcm_taxable_value", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess",
+#: `set_off_is_known`, `net_tax_paise` (POST-A-998): tests/test_a_gstr3b_has_no_cash_figure_until_the_credit_ledger_is_recorded.py. Every pin stands.
+ADDED_SINCE = ("set_off_is_known", "net_tax_paise", "credit_applied", "rcm_taxable_value", "rcm_by_supplier", "inward_untaxed", "itc_barred_igst", "itc_barred_cgst", "itc_barred_sgst", "itc_barred_cess",
                "impg_ineligible_igst", "impg_ineligible_cess",
                "operator_value", "operator_igst", "operator_cgst", "operator_sgst", "operator_cess", "through_operator_value",
                "operator_cash_igst", "operator_cash_cgst", "operator_cash_sgst", "operator_cash_cess", "operator_cash_paise",

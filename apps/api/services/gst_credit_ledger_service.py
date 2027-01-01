@@ -49,12 +49,14 @@ def previous_closing(db, firm_id: str, client_id: str, gstin: str,
                      window_start: str) -> Optional[ledger.PreviousClosing]:
     """The credit the return ending the day before `window_start` left behind.
 
-    None where no such return exists or it predates closing balances being
-    recorded — which the caller reads as "no chain", not as nil.
+    None where no such return exists, it predates closing balances being
+    recorded, or it was itself worked out on an opening nobody had given (its
+    closing is then no more known than its opening was, POST-A-998) — which the
+    caller reads as "no chain", not as nil.
     """
     as_of = _day_before(window_start)
     rows = (db.table("gstr3b_returns")
-            .select("id, period, status, updated_at, credit_closing_as_of, "
+            .select("id, period, status, updated_at, credit_closing_as_of, credit_opening_source, "
                     "credit_closing_igst_paise, credit_closing_cgst_paise, "
                     "credit_closing_sgst_paise, credit_closing_cess_paise")
             .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -63,7 +65,7 @@ def previous_closing(db, firm_id: str, client_id: str, gstin: str,
     usable = []
     for r in rows:
         bal = CreditBalance.from_columns(r, "credit_closing")
-        if bal is not None:
+        if bal is not None and r.get("credit_opening_source") not in (ledger.SOURCE_NOT_RECORDED, ledger.SOURCE_UNREADABLE):
             usable.append((r, bal))
     if not usable:
         return None

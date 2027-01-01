@@ -140,8 +140,9 @@ def test_every_class_the_client_can_be_in_is_asked():
 def _result(**k):
     """A built return with the set-off already run: the tax payable, the credit against it and what is left to pay in cash."""
     from domain.gst.gstr3b_computer import GSTR3BResult, _set_off
+    from tests._an_empty_credit_ledger import EMPTY
     r = GSTR3BResult(**k)
-    _set_off(r, None)
+    _set_off(r, EMPTY)
     return r
 
 
@@ -198,12 +199,13 @@ def test_the_drives_answers_are_the_servers(name, period, filed_on, cash):
     from domain.gst.gstr3b_computer import GSTR3BResult, _set_off
     from domain.money_text import rupees_paise
     from services.gst_return_service import late_filing_block
+    from tests._an_empty_credit_ledger import EMPTY
 
     drive = Path(__file__).resolve().parents[3] / "apps" / "web" / "scripts" / "drive" / "scenarios" / "lateGstr3b.mjs"
     held = re.search(rf"^const {name} = (\{{.*\}});$", drive.read_text(encoding="utf-8"), re.M)
     assert held, f"{name} is no longer a one-line constant in {drive.name}"
     r = GSTR3BResult(outward_taxable_cgst=1_00_000_00, outward_taxable_sgst=1_00_000_00)
-    _set_off(r, None)
+    _set_off(r, EMPTY)
     block = late_filing_block(r, period, filed_on, frequency="monthly", state_code="27", aggregate_turnover_paise=3_00_00_000_00, cash_in_ledger=cash)
     assert json.loads(held.group(1)) == json.loads(json.dumps(block))
     shown = json.loads(re.search(r"^const TOTAL_SHOWN = (\{.*\});$", drive.read_text(encoding="utf-8"), re.M).group(1))

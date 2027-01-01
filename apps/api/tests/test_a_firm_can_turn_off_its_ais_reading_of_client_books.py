@@ -104,7 +104,7 @@ def test_a_month_somebody_built_a_return_for_is_that_return_and_another_is_worke
     _held({"gstin": "G1"}, monkeypatch=monkeypatch)
     asked = []
     monkeypatch.setattr(gst_return_service, "gstr3b_from_books", lambda db, firm, client, period, gstin, **k: asked.append((period, gstin, k)) or {
-        "tax_liability_paise": 7, "itc_claimed_paise": 5, "net_tax_paise": 2, "cash_payable_paise": 2})
+        "tax_liability_paise": 7, "itc_claimed_paise": 5, "net_tax_paise": 2, "cash_payable_paise": 2, "credit_ledger": {"opening": {"known": True}}})
     (built,) = lookups.run(["gst"], FIRM, CLIENT, held, TODAY, question="What was the ITC for September?")
     assert [line["amount_paise"] for line in built.lines] == [100, 40, 60, 60] and asked == []
     assert built.lines[1]["label"] == "Return for September 2026 (submitted): input tax credit claimed" and built.lines[1]["record"] == {"kind": "gstr3b", "id": "r9"}
@@ -119,8 +119,8 @@ def test_a_quarterly_registration_answers_for_its_quarter_and_a_composition_one_
     from services import gst_return_service
     _held({"gstin": "G1", "filing_frequency": "quarterly", "state_code": "27"}, {"gstin": "G2", "files_gstr1_and_3b": False, "state_code": "29"}, monkeypatch=monkeypatch)
     asked = []
-    monkeypatch.setattr(gst_return_service, "gstr3b_from_books", lambda db, firm, client, period, gstin, **k: asked.append(period) or dict.fromkeys(
-        ("tax_liability_paise", "itc_claimed_paise", "net_tax_paise", "cash_payable_paise"), 0))
+    monkeypatch.setattr(gst_return_service, "gstr3b_from_books", lambda db, firm, client, period, gstin, **k: asked.append(period) or {
+        "tax_liability_paise": 0, "itc_claimed_paise": 0, "net_tax_paise": 0, "cash_payable_paise": 0, "credit_ledger": {"opening": {"known": True}}})
     (fact,) = lookups.run(["gst"], FIRM, CLIENT, FakeDB(), TODAY, question="GST for November")
     assert asked == ["102026"] and "(quarter) of the registration in state 27" in fact.lines[0]["label"]
     assert fact.lines[-1]["label"] == "The registration of the registration in state 29 files another return and no GSTR-3B." or "state 29" in fact.lines[-1]["label"]

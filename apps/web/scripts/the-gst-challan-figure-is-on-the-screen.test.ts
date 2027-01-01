@@ -56,8 +56,9 @@ test("the GST summary report adds reverse charge on top of the set-off", () => {
   const src = code(REPORTS);
   assert.match(src, /rcm_cash/,
     "the report's Total column is the same set-off result and had the same gap");
-  assert.match(src, /totalNetLiability\)\s*\+\s*rcmCash/,
-    "the cash total must be the set-off plus the reverse charge");
+  // The server adds them up (services/report_transactions_service.gst_summary), and answers nothing where nothing was set off (POST-A-998).
+  assert.match(src, /afterCredit\(data\.gstr3b\.cash_payable\)/,
+    "the cash total must be the server's: the set-off plus the reverse charge");
 });
 
 test("a zero-rated supply prints the IGST it actually carries", () => {

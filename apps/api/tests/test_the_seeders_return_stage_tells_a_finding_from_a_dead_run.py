@@ -66,6 +66,16 @@ class FakeApi:
 
     def __init__(self, on=None, computed=_computed):
         self.on, self.computed, self.calls = on or {}, computed, []
+        self.openings: list[dict] = []      # what was recorded of the credit ledger; the only GET and PUT this stage makes
+
+    def get(self, path):
+        assert path.startswith("/api/gst-workspace/credit-ledger/opening?"), path
+        return {"success": True, "data": {"opening": {"known": bool(self.openings)}}}
+
+    def put(self, path, body):
+        assert path == "/api/gst-workspace/credit-ledger/opening", path
+        self.openings.append(body)
+        return {"success": True, "data": {"opening": {"known": True}}}
 
     def _do(self, method, path, body):
         self.calls.append((method, path, body))
@@ -256,6 +266,15 @@ def test_an_obligation_the_server_left_open_is_reported_with_its_reason():
     w = _run(LeavesOneOpen())
     assert w["obligations_closed"] == 11 and len(w["obligations_left_open"]) == 11
     assert "No GSTR-3B obligation" in w["obligations_left_open"][0] and "GSTR-3B" in w["obligations_left_open"][0]
+
+
+def test_the_credit_ledger_is_said_to_be_empty_once_and_before_the_first_gstr3b():
+    """A GSTR-3B has no cash figure, and is not kept, until what the ledger opened with is recorded (POST-A-998); each later return opens with what the last one left."""
+    api = FakeApi()
+    _run(api)
+    (said,) = api.openings
+    first = next(body for method, path, body in api.calls if path == "/api/gst/gstr3b/from-books")
+    assert said["period"] == first["period"] and {said[f"{h}_paise"] for h in ("igst", "cgst", "sgst", "cess")} == {0}
 
 
 def test_an_answer_that_says_nothing_about_the_obligation_is_not_taken_for_closed():

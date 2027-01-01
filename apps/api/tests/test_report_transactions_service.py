@@ -300,6 +300,7 @@ def test_a_party_from_another_firm_does_not_resolve_to_a_name():
 import tests.test_gstr3b_itc_reversal_from_books as E   # noqa: E402
 from _pytest.monkeypatch import MonkeyPatch              # noqa: E402
 from tests.e2e_harness import FakeDB as SharedDB
+from tests._an_empty_credit_ledger import record_an_empty_ledger   # noqa: E402
 
 
 @pytest.fixture()
@@ -307,6 +308,7 @@ def books():
     mp = MonkeyPatch()
     try:
         db = E._setup(mp)
+        record_an_empty_ledger(db, firm_id=E.FIRM, client_id="CLI", gstin=E.GSTIN, window_start="2025-07-01")
         E._receive_bill(db, "B-1", 5_00000, "2025-07-04")
         yield db
     finally:

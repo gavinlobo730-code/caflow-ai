@@ -171,6 +171,8 @@ interface Staleness {
   stale: boolean;
   differences: Record<string, {
     saved_paise: number; books_paise: number; difference_paise: number }>;
+  /** Why the tax after credit was compared with nothing, in the server's words; null where every figure was compared. */
+  not_comparable?: string | null;
 }
 
 // ── Dashboard ──────────────────────────────────────────────────────────────
@@ -1110,13 +1112,14 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           summary_json: d.working,
           tax_liability_paise: d.tax_liability_paise,
           itc_claimed_paise: d.itc_claimed_paise,
-          net_tax_paise: d.net_tax_paise,
+          // Saved only with a set-off behind it: `saveComputed` is not offered without one, and the server refuses it.
+          net_tax_paise: d.net_tax_paise ?? undefined,
           // The CHALLAN, beside the set-off residual. §49(4) with §2(82) bars the
           // credit ledger from paying reverse-charge tax, so 3.1(d) is always
           // cash and always on top of net_tax_paise. filings.tax_payable_paise is
           // written from cash_payable_paise — it is what was actually paid.
           rcm_cash_paise: d.rcm_cash_paise,
-          cash_payable_paise: d.cash_payable_paise,
+          cash_payable_paise: d.cash_payable_paise ?? undefined,
           // The carry-forward total rides in summary_json (`working`), which
           // carries working.itc_utilisation. The credit ledger's opening and
           // closing BY HEAD are sent as the block the server served, because the
@@ -1258,8 +1261,23 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           {computeResult && (() => {
             const { output_gst: output, itc, reconciled } = computeResult.reconciliation;
             const cf = computeResult.itc_carried_forward_paise;
+            // Nothing after the credit is worked out while what the ledger opened with is not recorded (POST-A-998): asked for first, and
+            // the return is not saved until it is.
+            const asksForTheLedger = !computeResult.credit_ledger.opening.known;
+            const afterCredit = (paise: number | null) => (paise === null ? "Not worked out" : rupees(paise));
+            const creditLedger = (
+              <Gstr3bCreditLedger
+                key={`${computeResult.period}|${computeResult.gstin}`}
+                clientId={clientId}
+                period={computeResult.period}
+                gstin={computeResult.gstin}
+                ledger={computeResult.credit_ledger}
+                onChanged={computeFromBooks}
+              />
+            );
             return (
               <div className="border-t pt-3 space-y-2">
+                {asksForTheLedger && creditLedger}
                 <div className={`text-sm px-3 py-2 rounded ${reconciled ? "bg-state-ready-surface text-state-ready" : "bg-state-attention-surface text-state-attention"}`}>
                   {reconciled ? "✓ Reconciled to the General Ledger" : "⚠ Does not reconcile to the General Ledger — review before saving"}
                   {!reconciled && (
@@ -1281,7 +1299,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                       charge, so a bare "Net Tax" left this panel showing a
                       liability with 3.1(d) in it and a net without, and nothing
                       bridging the two. */}
-                  <div><p className="text-xs text-ps-label">After set-off</p><p className="font-medium">{rupees(computeResult.net_tax_paise)}</p></div>
+                  <div><p className="text-xs text-ps-label">After set-off</p><p className="font-medium">{afterCredit(computeResult.net_tax_paise)}</p></div>
                   {/* Net Tax of zero is true both when liability and credit cancel
                       out and when credit exceeds liability by lakhs. Apex's April
                       2026 showed zero over Rs 36,54,961.65 of unused credit, with
@@ -1290,7 +1308,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                       that produced Net Tax, so the two cannot disagree. */}
                   <div>
                     <p className="text-xs text-ps-label">Credit Carried Forward</p>
-                    <p className={cf > 0 ? "font-medium text-state-ready" : "font-medium"}>{rupees(cf)}</p>
+                    <p className={(cf ?? 0) > 0 ? "font-medium text-state-ready" : "font-medium"}>{afterCredit(cf)}</p>
                   </div>
                 </div>
                 {/* THE CHALLAN. §49(4) allows the electronic credit ledger to
@@ -1302,7 +1320,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                 <div className="rounded-lg border border-ps-border bg-ps-bg p-3 text-sm space-y-1">
                   <div className="flex justify-between">
                     <span className="text-ps-label">Table 6 — payable after set-off</span>
-                    <span className="font-mono">{rupees(computeResult.net_tax_paise)}</span>
+                    <span className="font-mono">{afterCredit(computeResult.net_tax_paise)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-ps-label">
@@ -1313,7 +1331,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   <OperatorCashLine paise={computeResult.operator_cash_paise} />
                   <div className="flex justify-between border-t border-ps-border pt-1 font-semibold text-ps-ink">
                     <span>Cash payable — the challan</span>
-                    <span className="font-mono">{rupees(computeResult.cash_payable_paise)}</span>
+                    <span className="font-mono">{afterCredit(computeResult.cash_payable_paise)}</span>
                   </div>
                   {computeResult.rcm_cash_paise > 0 && (
                     <p className="text-2xs text-ps-label pt-0.5">
@@ -1322,23 +1340,16 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                     </p>
                   )}
                 </div>
-                {cf > 0 && (
+                {cf !== null && cf > 0 && (
                   <p className="text-xs text-ps-label">
                     The credit held in the ledger exceeded this period&apos;s liability, so
                     there is no tax to pay from it and {rupees(cf)} carries into the next return.
                   </p>
                 )}
                 {/* The electronic credit ledger this return opened with and
-                    leaves (gst-06). The opening is spent FIRST (CGST Act
-                    s.49(4)); where nobody has recorded one the server says the
-                    set-off assumed nil, and the CA can key what the portal shows. */}
-                <Gstr3bCreditLedger
-                  clientId={clientId}
-                  period={computeResult.period}
-                  gstin={computeResult.gstin}
-                  ledger={computeResult.credit_ledger}
-                  onChanged={computeFromBooks}
-                />
+                    leaves (gst-06). The opening is spent FIRST (CGST Act s.49(4));
+                    where nobody has recorded one it is asked for at the top. */}
+                {!asksForTheLedger && creditLedger}
                 <Gstr3bPortalStatements
                   clientId={clientId}
                   period={computeResult.period}
@@ -1442,8 +1453,8 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                                  reversed.reclaimable_paise.igst_paise, reversed.reclaimable_paise.cgst_paise, reversed.reclaimable_paise.sgst_paise, "4B2")}
                             {row("4(C) Net ITC available",
                                  itcW.net_igst_paise, itcW.net_cgst_paise, itcW.net_sgst_paise)}
-                            {row("6 Tax payable after set-off",
-                                 np.igst_paise, np.cgst_paise, np.sgst_paise)}
+                            {np.total_paise !== null && row("6 Tax payable after set-off",
+                                 np.igst_paise ?? undefined, np.cgst_paise ?? undefined, np.sgst_paise ?? undefined)}
                           </tbody>
                         </table>
                         <p className="text-3xs text-ps-hint mt-2">
@@ -1462,10 +1473,14 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                   })()}
                 </details>
                 {saveComputedError && <p role="alert" className="text-xs text-state-problem">{saveComputedError}</p>}
-                <Button variant="plain" size="none" onClick={saveComputed} disabled={actionInFlight}
-                  className="px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded text-sm disabled:opacity-50">
-                  {savingComputed ? "Saving…" : "Save as Draft"}
-                </Button>
+                {asksForTheLedger ? (
+                  <p className="text-xs text-state-attention">This return can be saved once the opening balance of the credit ledger, at the top, is recorded.</p>
+                ) : (
+                  <Button variant="plain" size="none" onClick={saveComputed} disabled={actionInFlight}
+                    className="px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded text-sm disabled:opacity-50">
+                    {savingComputed ? "Saving…" : "Save as Draft"}
+                  </Button>
+                )}
               </div>
             );
           })()}
@@ -1591,37 +1606,42 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
               freshness[r.id as string] ? (
                 <tr key={`${r.id}-fresh`}>
                   <td colSpan={8} className="px-3 pb-3">
-                    {freshness[r.id as string].stale ? (
-                      <div className="text-xs bg-state-attention-surface text-state-attention border border-state-attention-border rounded px-3 py-2 space-y-1">
-                        <p className="font-semibold">
-                          The books have changed since this return was computed.
-                        </p>
-                        {Object.entries(freshness[r.id as string].differences).map(([k, v]) => (
-                          <p key={k}>
-                            {LABEL_OF[k] ?? k}: saved {rupees(v.saved_paise)} · books now{" "}
-                            {rupees(v.books_paise)}{" "}
-                            <span className="font-mono">
-                              ({v.difference_paise > 0 ? "+" : ""}{rupees(v.difference_paise)})
-                            </span>
+                    <div>
+                      {freshness[r.id as string].stale ? (
+                        <div className="text-xs bg-state-attention-surface text-state-attention border border-state-attention-border rounded px-3 py-2 space-y-1">
+                          <p className="font-semibold">
+                            The books have changed since this return was computed.
                           </p>
-                        ))}
-                        <div className="pt-1">
-                          <Button variant="plain" size="none" onClick={() => recompute(r.id as string)}
-                            disabled={busyRow === r.id}
-                            className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover disabled:opacity-40">
-                            {busyRow === r.id ? "Recomputing…" : "Recompute from books"}
-                          </Button>
-                          <span className="ml-2 text-2xs">
-                            Recomputing replaces the saved figures and returns this to draft,
-                            because an approval of the old ones no longer applies.
-                          </span>
+                          {Object.entries(freshness[r.id as string].differences).map(([k, v]) => (
+                            <p key={k}>
+                              {LABEL_OF[k] ?? k}: saved {rupees(v.saved_paise)} · books now{" "}
+                              {rupees(v.books_paise)}{" "}
+                              <span className="font-mono">
+                                ({v.difference_paise > 0 ? "+" : ""}{rupees(v.difference_paise)})
+                              </span>
+                            </p>
+                          ))}
+                          <div className="pt-1">
+                            <Button variant="plain" size="none" onClick={() => recompute(r.id as string)}
+                              disabled={busyRow === r.id}
+                              className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover disabled:opacity-40">
+                              {busyRow === r.id ? "Recomputing…" : "Recompute from books"}
+                            </Button>
+                            <span className="ml-2 text-2xs">
+                              Recomputing replaces the saved figures and returns this to draft,
+                              because an approval of the old ones no longer applies.
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-state-ready bg-state-ready-surface border border-state-ready-border rounded px-3 py-2">
-                        Still matches the books.
-                      </p>
-                    )}
+                      ) : (
+                        <p className="text-xs text-state-ready bg-state-ready-surface border border-state-ready-border rounded px-3 py-2">
+                          {freshness[r.id as string].not_comparable ? "The tax and the credit still match the books." : "Still matches the books."}
+                        </p>
+                      )}
+                      {freshness[r.id as string].not_comparable && (
+                        <p className="mt-1 text-xs text-state-attention">The tax after credit was not compared. {freshness[r.id as string].not_comparable}</p>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ) : null,

@@ -25,8 +25,8 @@ from domain.gst.gstr3b_computer import (
     GSTR2ARecord,
     PurchaseTransaction,
     SalesTransaction,
-    compute_gstr3b,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 # ₹ helpers → paise
 L10 = 10_00_000_00      # ₹10,00,000

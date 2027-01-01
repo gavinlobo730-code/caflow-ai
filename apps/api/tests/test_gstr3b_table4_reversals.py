@@ -42,8 +42,8 @@ from domain.gst.gstr3b_computer import (
     ITCReversal,
     PurchaseTransaction,
     SalesTransaction,
-    compute_gstr3b,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 GSTIN = "27AABCU9603R1ZM"
 PERIOD = "042026"

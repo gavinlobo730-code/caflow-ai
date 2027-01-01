@@ -150,6 +150,13 @@ class Gst:
         body = {"client_id": self.client, "period": key}
         if kind == "gstr3b":
             body["filed_on"] = filed_on.isoformat()
+            # A GSTR-3B has no cash figure until what the portal's credit ledger held is recorded (POST-A-998). The robot's company is made up and
+            # so is its portal: a CA would read the figure there, and the robot says it was empty where no earlier return carries one forward.
+            opening = self.api.get("/api/gst-workspace/credit-ledger/opening", {"client_id": self.client, "period": key}) or {}
+            if not (opening.get("opening") or {}).get("known"):
+                self.api.put("/api/gst-workspace/credit-ledger/opening", {
+                    "client_id": self.client, "period": key, "igst_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "cess_paise": 0,
+                    "note": "Robot company: nothing in the ledger"})
         comp = self.api.post(compute, body) or {}
         if comp.get("validation_errors"):
             raise SystemExit(f"robot: the {label} built from the books is invalid, and a CA would stop here: "

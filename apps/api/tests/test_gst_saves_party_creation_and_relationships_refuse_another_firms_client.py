@@ -26,6 +26,7 @@ from routers.customers import CustomerBulkIn
 from models.parties import CustomerIn, VendorIn
 from routers.vendors import VendorBulkIn
 from routers.relationships import EntityRoleIn, EntityToEntityRelIn, LoanIn, PropertyIn
+from tests._an_empty_credit_ledger import the_statement
 from tests.e2e_harness import FakeDB
 from tests import stores
 
@@ -86,7 +87,7 @@ def test_save_gstr3b_rejects_another_firms_client(enforced):
 
 def test_save_gstr3b_accepts_own_firms_client(enforced):
     stores.held("clients", "C1")["gstin"] = "27AAAAA0000A1Z2"
-    body = SaveGSTR3BRequest(client_id="C1", period="042026", gstin="27AAAAA0000A1Z2")
+    body = SaveGSTR3BRequest(client_id="C1", period="042026", gstin="27AAAAA0000A1Z2", credit_ledger=the_statement("2026-04-30"))
     result = gst_router.save_gstr3b(body, PARTNER_F1)
     assert result["success"] is True
 

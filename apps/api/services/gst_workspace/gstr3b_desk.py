@@ -26,6 +26,10 @@ from services.gst_workspace import return_desk, return_state
 _logger = logging.getLogger("caflow.gst_workspace")
 
 
+_NO_STATEMENT = ("This return does not say what the electronic credit ledger held when its period opened, so the cash figure on it cannot be "
+                 "relied on. Compute the return from the books again and save that.")
+
+
 def _cash_payable(cash_paise, net_tax_paise) -> int:
     """The challan figure, falling back to the set-off residual.
 
@@ -100,25 +104,28 @@ def save_gstr3b(*, body: SaveGSTR3BRequest, current_user: dict):
         # window this return covers — the chain looks the previous return up by
         # that exact date, so a wrong one would orphan or mis-chain every return
         # after it.
-        if body.credit_ledger is not None:
-            try:
-                record.update(credit_ledger.statement_columns(body.credit_ledger))
-            except credit_ledger.CreditLedgerError as e:
-                raise HTTPException(status_code=422, detail=str(e)) from e
-            from core.supabase_client import get_supabase
-            from services import client_gst_registration_service as _regs
-            _reg = _regs.resolve(get_supabase(), firm_id, body.client_id, gstin)
-            try:
-                _window = return_period.resolve(body.period, _reg.filing_frequency)
-            except ValueError as e:
-                raise HTTPException(status_code=422, detail=str(e)) from e
-            if record["credit_closing_as_of"] != _window.end:
-                raise HTTPException(
-                    status_code=422,
-                    detail=f"The credit-ledger statement is dated "
-                           f"{day_text(record['credit_closing_as_of'])}, but the return for "
-                           f"{_window.key} ends on {day_text(_window.end)}. Compute the return "
-                           "again and save that.")
+        #
+        # And refused where the opening balance was not known (POST-A-998), or the
+        # statement is not there at all: the cash figure beside it would then rest
+        # on a balance nobody gave.
+        if body.credit_ledger is None:
+            raise HTTPException(status_code=422, detail=_NO_STATEMENT)
+        try:
+            record.update(credit_ledger.statement_columns(body.credit_ledger))
+        except credit_ledger.CreditLedgerError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        _reg = regs.resolve(get_supabase(), firm_id, body.client_id, gstin)
+        try:
+            _window = return_period.resolve(body.period, _reg.filing_frequency)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        if record["credit_closing_as_of"] != _window.end:
+            raise HTTPException(
+                status_code=422,
+                detail=f"The credit-ledger statement is dated "
+                       f"{day_text(record['credit_closing_as_of'])}, but the return for "
+                       f"{_window.key} ends on {day_text(_window.end)}. Compute the return "
+                       "again and save that.")
 
         # One return per (client, period) — the table says so (UNIQUE, migration
         # 036), and so does the law: there is one GSTR-3B for a month. So a second
@@ -165,11 +172,17 @@ def build_and_keep_gstr3b(*, req: FromBooksRequest, current_user: dict):
     The figures are the server's own build (`/api/gst/gstr3b/from-books`, called here, not repeated); nothing the
     browser sends becomes a figure. The answer is that build, plus `saved` naming the row it is kept in.
 
+    A RETURN WITH NO SET-OFF IS SHOWN AND NOT KEPT (POST-A-998): while the credit ledger's opening balance is not
+    recorded there is no cash figure to keep, `saved` is None and `not_kept` says what to record.
+
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     """
     # Asked here as well as inside the build, so this door states its own client scope (the build asks it again).
     assert_client_access(current_user, req.client_id)
     data = books_returns.gstr3b_from_books_endpoint(req=req, current_user=current_user)
+    not_kept = credit_ledger.why_there_is_no_set_off(data)
+    if not_kept:
+        return {**data, "saved": None, "not_kept": not_kept}
     net = (data.get("working") or {}).get("net_payable") or {}
     now = datetime.utcnow().isoformat()
     record = {
@@ -206,7 +219,7 @@ def build_and_keep_gstr3b(*, req: FromBooksRequest, current_user: dict):
         _logger.warning("GSTR-3B %s for client %s kept without its credit-ledger columns: %s", record["period"],
                         req.client_id, e)
     saved = return_desk._keep_built_return(current_user, "gstr3b_returns", "GSTR-3B", req.client_id, record)
-    return {**data, "saved": saved}
+    return {**data, "saved": saved, "not_kept": None}
 
 
 def get_gstr3b(*, return_id: str, current_user: dict):
@@ -409,6 +422,9 @@ def recompute_gstr3b(*, return_id: str, dry_run: bool, current_user: dict):
         raise HTTPException(status_code=409, detail="This return is submitted. A filed return's figures are fixed — a "
             "correction is declared in a later period's return "
             "(CGST §39(9)), not by rewriting what was filed.")
+    # Nothing is written over the kept figures while the books cannot give the cash one (POST-A-998).
+    if state["not_comparable"]:
+        raise HTTPException(status_code=409, detail=state["not_comparable"])
     # Written as a literal rather than built into a variable and passed in.
     # tests/_backend_query_parser reads the keys of an inline dict and checks
     # every one against the real schema; `.update(patch)` with a Name hides all

@@ -32,6 +32,7 @@ from __future__ import annotations
 import pytest
 from _pytest.monkeypatch import MonkeyPatch
 
+from tests._an_empty_credit_ledger import record_an_empty_ledger
 import tests.test_gstr3b_itc_reversal_from_books as E
 
 
@@ -40,6 +41,7 @@ def july():
     mp = MonkeyPatch()
     try:
         db = E._setup(mp)
+        record_an_empty_ledger(db, firm_id=E.FIRM, client_id="CLI", gstin=E.GSTIN, window_start="2025-07-01")
         E._receive_bill(db, "B-1", 2_00000, "2025-07-04")
         yield E._3b(db, E.JULY)
     finally:

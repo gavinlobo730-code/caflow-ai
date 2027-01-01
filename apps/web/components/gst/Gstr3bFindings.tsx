@@ -124,10 +124,14 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
         Table 5.1 — {lf.days_late} day{lf.days_late === 1 ? "" : "s"} after the
         due date of {formatDate(lf.due_date)}
       </p>
-      <div className="flex justify-between text-state-attention">
-        <span>§50(1) interest {split ? "at the rate of each day" : "at 18%"} on the cash payable</span>
-        <span className="font-mono">{rupees(lf.interest_total_paise ?? 0)}</span>
-      </div>
+      {lf.interest_gap ? (
+        <p className="text-2xs text-state-attention">{lf.interest_gap}</p>
+      ) : (
+        <div className="flex justify-between text-state-attention">
+          <span>§50(1) interest {split ? "at the rate of each day" : "at 18%"} on the cash payable</span>
+          <span className="font-mono">{rupees(lf.interest_total_paise ?? 0)}</span>
+        </div>
+      )}
       {heads.length > 0 && (
         <div className="ps-table-scroll">
           <table className="w-full text-2xs text-state-attention">

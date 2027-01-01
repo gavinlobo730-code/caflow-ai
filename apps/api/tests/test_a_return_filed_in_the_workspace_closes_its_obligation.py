@@ -38,6 +38,7 @@ from domain.gst import gstin as gstin_rules
 from repositories.compliance_records_repository import compliance_records_repo
 from services import gst_return_closes_obligation as closes
 from services import obligation_closure
+from tests._an_empty_credit_ledger import the_statement
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests import stores
 
@@ -87,7 +88,7 @@ def _save(kind, period=JUNE, gstin=GSTIN):
             total_taxable_paise=10_000_00), current_user=USER)["data"]
     return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
         client_id=CLIENT, period=period, gstin=gstin, payload_json={}, summary_json={}, tax_liability_paise=10_000_00,
-        itc_claimed_paise=2_000_00, net_tax_paise=8_000_00), current_user=USER)["data"]
+        itc_claimed_paise=2_000_00, net_tax_paise=8_000_00, credit_ledger=the_statement("2026-06-30")), current_user=USER)["data"]
 
 
 FNS = {"gstr1": gw.update_gstr1_status, "gstr3b": gw.update_gstr3b_status}

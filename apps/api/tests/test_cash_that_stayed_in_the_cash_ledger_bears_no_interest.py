@@ -11,6 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from domain.gst import late_filing
+from tests._an_empty_credit_ledger import EMPTY
 from domain.gst.gstr3b_computer import GSTR3BResult, _set_off
 from domain.gst.late_filing import interest_on_late_return
 from models.gst_from_books import FromBooksRequest
@@ -50,7 +51,7 @@ def test_a_return_filed_before_the_proviso_began_is_charged_on_all_of_it():
 
 def _block(cash=None, filed=FILED):
     r = GSTR3BResult(outward_taxable_cgst=LAKH, outward_taxable_sgst=LAKH)
-    _set_off(r, None)
+    _set_off(r, EMPTY)
     return late_filing_block(r, "062025", filed, frequency="monthly", state_code="27", aggregate_turnover_paise=None, cash_in_ledger=cash)
 
 

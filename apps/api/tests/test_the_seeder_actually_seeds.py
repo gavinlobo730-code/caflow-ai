@@ -102,6 +102,7 @@ def seeded():
         mp.setenv("APP_ENV", "development")
         mp.delenv("SUPABASE_URL", raising=False)
         stores.serve(db, mp)
+        mp.setattr("routers.gst_credit_ledger._db", lambda: db)   # this door answers 503 with no database configured, and none is here
         seed_firm_coa(FIRM)
         written = seed(_TestClientApi(TestClient(app), sent), firm, add_to_existing=True)
     return SimpleNamespace(db=db, firm=firm, written=written, sent=sent)

@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 from typing import Optional
 from fastapi import HTTPException
+from domain.gst import credit_ledger
 from models.common import api_response
 from services.audit_service import log_event
 from services.gst_workspace import return_desk
@@ -143,9 +144,15 @@ def _staleness(rec: dict, fresh: dict) -> dict:
     Compares the three figures the screen shows and the row stores. A return
     whose books have not moved is not stale; one whose books have is, and by
     how much — "changed" alone tells a CA nothing about whether it matters.
+
+    A figure the books cannot give (the tax after credit, while the credit
+    ledger's opening balance is not recorded) is compared with nothing and
+    `not_comparable` says why; it is not a nil the saved figure differs from.
     """
     diffs = {}
     for k in _COMPARED:
+        if k in fresh and fresh[k] is None:
+            continue
         saved, now = int(rec.get(k) or 0), int(fresh.get(k) or 0)
         if saved != now:
             diffs[k] = {"saved_paise": saved, "books_paise": now,
@@ -153,9 +160,11 @@ def _staleness(rec: dict, fresh: dict) -> dict:
     return {
         "stale": bool(diffs),
         "differences": diffs,
+        "not_comparable": credit_ledger.why_there_is_no_set_off(fresh),
         "saved": {k: int(rec.get(k) or 0) for k in _COMPARED},
-        "books": {k: int(fresh.get(k) or 0) for k in _COMPARED},
+        "books": {k: None if k in fresh and fresh[k] is None else int(fresh.get(k) or 0) for k in _COMPARED},
     }
+
 
 
 def delete_gstr3b(*, return_id: str, current_user: dict):

@@ -25,6 +25,7 @@ from domain.gst.amendment_proposal import propose
 from domain.gst.gstin import checksum_char
 from models.invoices import EcommerceSupply, InvoiceLineIn, SalesInvoiceIn, SalesInvoiceUpdateIn
 from services import invoice_pdf_service, operator_supply_service
+from tests._an_empty_credit_ledger import compute_gstr3b, record_an_empty_ledger
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 from tests import seams
 
@@ -70,6 +71,7 @@ def db(monkeypatch):
     d.seed("customers", {"id": "OFFICE", "firm_id": FIRM, "client_id": CLIENT, "name": "Office", "gstin": BUYER, "state_code": "27", "is_active": True})
     seed_standard_coa(d, FIRM, CLIENT)
     d.seed("service_catalogue", {"id": "SVC-1", "firm_id": FIRM, "client_id": CLIENT, "name": "Meals", "kind": "service"})
+    record_an_empty_ledger(d, firm_id=FIRM, client_id=CLIENT, gstin=GSTIN, window_start=f"{PERIOD[2:]}-{PERIOD[:2]}-01")
     return d
 
 
@@ -173,7 +175,7 @@ def test_no_credit_pays_the_operators_tax():
     sale = lambda taxable, half, kind=None: grs.SalesTransaction(   # noqa: E731
         transaction_type="sales_invoice", supply_type="taxable", taxable_amount_paise=taxable, cgst_paise=half, sgst_paise=half, igst_paise=0,
         cess_paise=0, is_reverse_charge=False, ecommerce_supply=kind)
-    out = grs.compute_gstr3b([sale(10_000_00, 250_00, eco.CLIENT_IS_OPERATOR), sale(2_000_00, 50_00)], [], [],
+    out = compute_gstr3b([sale(10_000_00, 250_00, eco.CLIENT_IS_OPERATOR), sale(2_000_00, 50_00)], [], [],
                              opening_credit=grs.credit_ledger.CreditBalance(0, 1_000_00, 1_000_00, 0))
     assert (out.net_cgst, out.operator_cash_cgst, out.cash_payable_cgst, out.cash_payable_paise) == (0, 250_00, 250_00, 500_00)
     assert out.itc_carried_forward_paise == 2_000_00 - 100_00 and out.itc_consumed_paise == 100_00
@@ -181,7 +183,7 @@ def test_no_credit_pays_the_operators_tax():
 
 def test_a_month_whose_notes_exceed_the_sales_pays_nothing_and_shows_the_minus():
     """GSTN's GSTR-3B FAQs take a negative in 3.1.1 from September 2024."""
-    out = grs.compute_gstr3b([grs.SalesTransaction(
+    out = compute_gstr3b([grs.SalesTransaction(
         transaction_type="credit_note", supply_type="taxable", taxable_amount_paise=1_000_00, cgst_paise=25_00, sgst_paise=25_00, igst_paise=0,
         cess_paise=0, is_reverse_charge=False, ecommerce_supply=eco.CLIENT_IS_OPERATOR)], [], [])
     assert (out.operator_value, out.operator_cgst, out.operator_cash_paise, out.cash_payable_paise) == (-1_000_00, -25_00, 0, 0)

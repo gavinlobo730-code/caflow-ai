@@ -72,6 +72,7 @@ from typing import Any, Optional
 import logging
 
 from core.db_paging import fetch_all, fetch_all_in
+from domain.gst.credit_ledger import why_there_is_no_set_off
 from domain.reporting import party_totals as party_totals_rule
 
 _logger = logging.getLogger("caflow.reports.party_totals")
@@ -441,12 +442,17 @@ def gst_summary(db, firm_id: str, client_id: str, month: str) -> dict[str, Any]:
             # used against IGST first and then cross-utilised, so a raw
             # difference can show tax payable on a head whose liability the
             # return actually discharges from another head's credit.
-            "net_cgst": int(net.get("cgst_paise") or 0),
-            "net_sgst": int(net.get("sgst_paise") or 0),
-            "net_igst": int(net.get("igst_paise") or 0),
+            #
+            # None where the credit ledger's opening balance is not recorded: the
+            # set-off is then not worked out, and `set_off_gap` says why
+            # (POST-A-998). The same of the carry-forward and the cash below.
+            "net_cgst": net["cgst_paise"],
+            "net_sgst": net["sgst_paise"],
+            "net_igst": net["igst_paise"],
+            "set_off_gap": why_there_is_no_set_off(r),
             # Nil tax payable is true both when liability and credit cancel out
             # and when credit exceeds liability by lakhs. This says which.
-            "itc_carried_forward": int(r.get("itc_carried_forward_paise") or 0),
+            "itc_carried_forward": r["itc_carried_forward_paise"],
             # Reverse-charge tax under §9(3)/(4), which the three net_* figures
             # above cannot include: §49(4) allows the electronic credit ledger
             # to pay only "output tax", and §2(82) defines that as EXCLUDING
@@ -457,7 +463,7 @@ def gst_summary(db, firm_id: str, client_id: str, month: str) -> dict[str, Any]:
             "rcm_cash": int(r.get("rcm_cash_paise") or 0),
             # What the client pays AS an e-commerce operator (Table 3.1.1(i)), in cash too: Circular 167/23/2021-GST, Q.7.
             "operator_cash": int(r.get("operator_cash_paise") or 0),
-            "cash_payable": int(r.get("cash_payable_paise") or 0),
+            "cash_payable": r["cash_payable_paise"],
         },
         # Proof the figures above tie to the ledger, which the old arithmetic
         # could not offer at all.

@@ -4,6 +4,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from tests._route_answer import from_response
 from tests import stores
+from tests._an_empty_credit_ledger import the_statement
 
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
@@ -87,6 +88,7 @@ def test_gstr3b_save_and_retrieve(client):
         "tax_liability_paise": 18000,
         "itc_claimed_paise": 5000,
         "net_tax_paise": 13000,
+        "credit_ledger": the_statement("2025-04-30"),
     }, headers=_HEADERS)
     assert resp.status_code == 200
     data = resp.json()["data"]
@@ -169,7 +171,7 @@ def test_gstr3b_approval_requires_manager_role(client):
     manager_headers = {"X-User-Email": "mgr@test.com", "X-User-Role": "manager", "X-Firm-ID": "firm-1"}
 
     resp = client.post("/api/gst-workspace/gstr3b", json={
-        "client_id": _CLIENT_ID, "period": "042025", "gstin": "27AABCU9603R1ZN",
+        "client_id": _CLIENT_ID, "period": "042025", "gstin": "27AABCU9603R1ZN", "credit_ledger": the_statement("2025-04-30"),
     }, headers=exec_headers)
     return_id = resp.json()["data"]["id"]
 

@@ -10,6 +10,7 @@ import pytest
 
 from domain.gst import gstr3b_computer as G
 from domain.gst import gstr9_builder as g9
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 PERIODS = [f"{m:02d}2025" for m in range(4, 13)] + [f"{m:02d}2026" for m in range(1, 4)]
 NONE = {"igst": 0, "cgst": 0, "sgst": 0, "cess": 0}
@@ -102,7 +103,7 @@ def _bill(**over) -> G.PurchaseTransaction:
 
 
 def test_the_months_split_is_every_reverse_charge_bill_and_leaves_out_an_import_of_services():
-    result = G.compute_gstr3b(sales=[], purchases=[
+    result = compute_gstr3b(sales=[], purchases=[
         _bill(supplier_registration="unregistered"), _bill(supplier_registration="registered"), _bill(),
         _bill(supplier_registration="unregistered", cgst_paise=-40_00, sgst_paise=-40_00),       # a purchase return against the first
         _bill(supplier_registration="unregistered", is_import_of_services=True, cgst_paise=0, sgst_paise=0, igst_paise=180_00),

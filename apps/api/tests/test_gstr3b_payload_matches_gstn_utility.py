@@ -38,8 +38,9 @@ WHAT WAS WRONG — three faults, none of which any amount of reasoning found
 import pytest
 
 from domain.gst.gstr3b_computer import (
-    ITCReversal, PurchaseTransaction, SalesTransaction, compute_gstr3b,
+    ITCReversal, PurchaseTransaction, SalesTransaction,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 GSTIN = "27AAAAA0000A1Z2"
 PERIOD = "042026"
