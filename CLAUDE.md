@@ -68,6 +68,7 @@ asked for again. Where one of them differs from a default, this section wins.
   plans and subscriptions) and does whatever only the owner can do (dashboards, KYC, quotes,
   who attends the demo, pilot firms). Claude does not decide those: it collects them in one
   short list, each with a recommendation, and brings it to the owner.
+- **NEVER ASSUME ANYTHING, IN THE PRODUCT OR IN A REPLY (the owner, 1-1-2027).** Take the time to find out. What is not known is asked for or refused, never filled in with a note beside it.
 - **Statutory and legal points are never assumed.** If a decision or a build depends on a rate,
   threshold, due date, section, form, notification, wage ceiling, interest period or filing
   rule, or on a legal reading (privacy law, consent, erasure, breach reporting, retention, a
@@ -101,9 +102,7 @@ asked for again. Where one of them differs from a default, this section wins.
   narrow, independent, read-only research, or an independent review of one specific diff: at
   most three at a time, each briefed with the goal, the files and what is already ruled out.
   There is no Workflow run and no fan-out over the whole ledger unless the owner asks for one by
-  name, and never a draft, review and finalise pipeline per chunk of the ledger: a 160-agent run
-  launched on 10 October 2026 was stopped within minutes because every agent re-reads code and
-  this container ran two at a time, and it would have cost far more than the owner expected. If
+  name, and never a draft, review and finalise pipeline per chunk of the ledger. If
   a task would need more than five agents, tell the owner the rough cost first and wait. Say
   plainly when credits look low. Emergency mode: docs/operations/emergency-mode.md.
 - **Telling the owner.** Plain English, with no file paths or function names: the owner has

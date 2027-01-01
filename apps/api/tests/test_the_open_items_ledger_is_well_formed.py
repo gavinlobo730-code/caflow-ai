@@ -80,9 +80,9 @@ THEMES = {
     "demo-and-onboarding", "dependencies", "other",
 }
 ITEM = re.compile(
-    r"^- \*\*(?P<id>(?P<prefix>(?:PRE|POST)-[ABC])-\d{3})\*\* · `(?P<theme>[a-z\-]+)` · (?P<prio>high|normal|low)\b"
+    r"^- \*\*(?P<id>(?P<prefix>(?:PRE|POST)-[ABC])-\d{3,4})\*\* · `(?P<theme>[a-z\-]+)` · (?P<prio>high|normal|low)\b"
 )
-ANY_ID = re.compile(r"\b((?:PRE|POST)-[ABC]-\d{3})\b")
+ANY_ID = re.compile(r"\b((?:PRE|POST)-[ABC]-\d{3,4})\b")
 SECRETISH = re.compile(
     r"eyJ[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|whsec_[A-Za-z0-9]{10,}"
     r"|\b(?:password|passwd|secret|token)\s*[:=]\s*[\"']?[A-Za-z0-9/+_-]{12,}",
