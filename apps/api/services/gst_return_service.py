@@ -3507,9 +3507,8 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
                 client_gst_turnover_service.turnover_governing_period(
                     db, firm_id, client_id, start))
         except Exception:  # noqa: BLE001 — a missing table or a failed read
-            # must not take the whole return down: the requirement then falls
-            # back to the strictest reading and is reported as unrecorded,
-            # which is exactly the state this resolves.
+            # must not take the whole return down: the requirement is then
+            # reported as not known, which is exactly the state this resolves.
             aggregate_turnover_paise = None
 
     # TABLE 13's CANCELLED DOCUMENTS (GST-18). Fetched here rather than derived

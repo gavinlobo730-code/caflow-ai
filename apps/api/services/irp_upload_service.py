@@ -210,13 +210,16 @@ def _self_invoices(db, firm_id: str, client_id: str, ids: list[str], client: _Cl
     out = {}
     for r in rows:
         bill, vendor = bills.get(str(r.get("purchase_bill_id")), {}), vendors.get(str(r.get("vendor_id")), {})
+        supply_type, unsaid = irn_scope.self_invoice_irp_type(vendor.get("residential_status"))
         read = _Read(rule.SELF_INVOICE, str(r["id"]), r.get("document_no"), str(r.get("document_date") or "")[:10], vendor.get("name"))
         ours, _sez = client.under(bill.get("registration_gstin"))
         if bill.get("status") not in _BILL_POSTED:
             read.problem = "The bill it was made from is not on the books, so what it charges cannot be read."
+        elif supply_type is None:
+            read.problem = unsaid
         else:
             read.document = rule.Document(
-                kind=rule.SELF_INVOICE, number=read.number, date=read.date or "", supply_type=irn_scope.self_invoice_irp_type(vendor.get("residential_status"))[0],
+                kind=rule.SELF_INVOICE, number=read.number, date=read.date or "", supply_type=supply_type,
                 client=ours, party=_party(vendor), place_of_supply=ours.state_code,
                 items=[_item(ln, foreign=is_foreign(bill)) for ln in in_rupees(bill, lines.get(str(bill["id"]), []))],
                 total_paise=sum(int(r.get(k) or 0) for k in ("taxable_paise", "igst_paise", "cgst_paise", "sgst_paise", "cess_paise")),

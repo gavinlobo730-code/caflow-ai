@@ -83,8 +83,8 @@ const draftNote = {
 
 const row = (over) => ({
   invoice_id: null, client_id: CLIENT_ID, client_name: "Acme Traders", invoice_no: "X", invoice_date: "2026-09-20", customer_name: "Beta Stores",
-  total_paise: 1_18_000_00, treatment: "regular", irn_state: "none", why_in_scope: "", turnover_unknown: false,
-  window: { status: "within_window", days: 30, deadline: "2026-10-19", days_left: 11, assumed: false, applies: true }, ...over,
+  total_paise: 1_18_000_00, treatment: "regular", irn_state: "none", why_in_scope: "", turnover_unknown: false, owes_an_irn: true,
+  window: { status: "within_window", days: 30, deadline: "2026-10-19", days_left: 11, applies: true }, ...over,
 });
 
 const listed = {
@@ -105,6 +105,23 @@ const listed = {
     const deadline = page.getByText("11 days left, until 19 Oct 2026");
     const box = await deadline.boundingBox();
     assert.ok(box && box.x + box.width <= page.viewportSize().width, "the deadline runs off the screen");
+  },
+};
+
+const unknown = {
+  id: "the-missing-irn-list-says-when-it-is-not-known-whether-one-is-needed",
+  title: "E-invoice page: where the customer's GSTIN cannot be read, the invoice is listed as a question with what to record, no deadline and no claim that an IRN is owed",
+  async run(env) {
+    const { page, stub } = env;
+    const ask = "The customer's GSTIN is recorded but is not a well-formed GSTIN. Correct the customer's GSTIN.";
+    stub.route({ method: "GET", re: /einvoice\/missing-irn/, reply: () => ok({
+      scope: "firm", as_of: "2026-10-08", listed_since: "2026-04-01", counts: { not_known: 1 }, caveats: [], clients_not_assessed: [],
+      invoices: [row({ invoice_no: "S/8", invoice_id: "inv-8", owes_an_irn: null, why_in_scope: ask, window: { status: "not_known", days: 30, deadline: null, days_left: null, applies: null } })] }) });
+    await page.goto(`${env.base}/einvoice/`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Invoices and notes with no IRN: it is not known whether they need one" }).waitFor();
+    await page.getByText("Not known whether the IRP limit applies").waitFor();
+    await page.getByText(ask).waitFor();
+    assert.equal(await page.getByText(/days left|need an IRN and have none/).count(), 0);
   },
 };
 
@@ -212,4 +229,4 @@ const imported = {
   },
 };
 
-export const scenarios = [noteRecord, noteCancel, draftNote, listed, challan, imported];
+export const scenarios = [noteRecord, noteCancel, draftNote, listed, unknown, challan, imported];

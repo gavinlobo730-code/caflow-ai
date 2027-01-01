@@ -41,7 +41,7 @@ function atThePanel(env, doc) {
   stub.route({ method: "POST", re: PREPARE, reply: () => {
     state.records = [{ id: "ei-9", client_id: CLIENT_ID, invoice_number: doc.document_no, invoice_date: doc.document_date,
       rcm_document_id: doc.id, irp_supply_type: "RCMDOM", status: "draft", irn: null, ack_number: null, ack_date: null }];
-    return ok({ ...state.records[0], ca_review_required: true, irp_type_gap: null });
+    return ok({ ...state.records[0], ca_review_required: true });
   } });
   stub.route({ method: "POST", re: RECORD_IRN, reply: (_req, raw) => {
     const sent = JSON.parse(raw);

@@ -107,11 +107,14 @@ VERIFIED = True
 class DigitRequirement:
     """How many digits this supply owes, and where that comes from."""
 
-    digits: int                  #: 0 means HSN is optional for this supply
+    #: What is owed whatever else is recorded. 0 means HSN is optional for this supply.
+    digits: int
     citation: str
-    #: True when the answer rests on an aggregate turnover nobody recorded, in
-    #: which case `digits` is the SAFE reading and the caller must say so.
+    #: True when more may be owed and the aggregate turnover that decides it is not
+    #: recorded: `digits` is then what a client of ANY turnover owes, and `digits_at_most`
+    #: what the largest owes (POST-A-998; until then the largest was shown as the client's own).
     turnover_unknown: bool = False
+    digits_at_most: int = 0
 
 
 def _pre_2021(aato_paise: int) -> int:
@@ -139,17 +142,17 @@ def required_digits(aato_paise: Optional[int], *, is_b2b: bool,
     a belated 2019 GSTR-1 filed today still takes the earlier table.
 
     `aato_paise` of None means nobody has recorded the client's preceding-year
-    aggregate turnover. The answer is then the STRICTEST of the band, because
-    under-reporting a requirement is what files a rejected return — and it is
-    flagged, so the caller reports it as a gap rather than presenting it as
-    settled.
+    aggregate turnover. The answer is then what every client owes at any
+    turnover, with the most that could be owed beside it, so that a caller says a
+    code is short only where it is short whatever the turnover was, and asks for
+    the turnover where it decides.
     """
     from_2021 = period_start >= COMMENCEMENT
     if aato_paise is None:
-        # Strictest reading: 6 digits from 2021, 4 before it. Flagged, never
-        # silently presented as the client's own requirement.
+        smallest, largest = 0, AATO_5CR_PAISE + 1
         return DigitRequirement(
-            digits=6 if from_2021 else 4,
+            digits=_from_2021(smallest, is_b2b=is_b2b) if from_2021 else _pre_2021(smallest),
+            digits_at_most=_from_2021(largest, is_b2b=is_b2b) if from_2021 else _pre_2021(largest),
             citation=("Notification 78/2020-Central Tax" if from_2021
                       else "Notification 12/2017-Central Tax (pre-01-04-2021)"),
             turnover_unknown=True,
@@ -237,16 +240,24 @@ def problem_with(code: Optional[str], requirement: DigitRequirement) -> Optional
                 f"anything else as error 2176)")
     if requirement.digits == 0:
         return None
+    owed = f"{'at least ' if requirement.turnover_unknown else ''}{requirement.digits}"
     if not clean:
         return ("no HSN or SAC code — "
-                f"{requirement.digits} digits are required ({requirement.citation})")
+                f"{owed} digits are required ({requirement.citation})")
     # `clean` is all digits by the branch above, so its LENGTH is its digit
     # count. That equivalence is what the numeric test buys, and it is why
     # nothing here counts digits a second way.
     if len(clean) < requirement.digits:
         return (f"HSN '{clean}' has {len(clean)} digits; "
-                f"{requirement.digits} are required ({requirement.citation})")
+                f"{owed} are required ({requirement.citation})")
     return None
+
+
+def turns_on_the_turnover(code: Optional[str], requirement: DigitRequirement) -> bool:
+    """Is this code enough for a small client and short for a large one, with the turnover not recorded?"""
+    clean = (code or "").strip()
+    return (requirement.turnover_unknown and problem_with(code, requirement) is None
+            and len(clean) < requirement.digits_at_most)
 
 
 #: The one sentence to show when the requirement rests on a turnover nobody
@@ -254,7 +265,7 @@ def problem_with(code: Optional[str], requirement: DigitRequirement) -> Optional
 #: that render it cannot say different things.
 TURNOVER_NOT_RECORDED = (
     "The client's aggregate turnover for the preceding financial year is not "
-    "recorded, so the strictest HSN requirement is shown. CGST §2(6) aggregate "
+    "recorded, so how many digits of HSN are needed is not known. CGST §2(6) aggregate "
     "turnover is all-India on the PAN and includes exempt supplies and exports, "
     "so it cannot be derived from one client's books — record it on the client's "
     "GST settings."

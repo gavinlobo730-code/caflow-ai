@@ -96,6 +96,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
   if (rows.length === 0 && notAssessed.length === 0) return null;
   const counts = list.counts ?? {};
   const firm = list.scope === "firm";
+  const noneIsOwed = rows.length > 0 && rows.every((r) => r.owes_an_irn === null);
   const documents = clientId ? rows.map(uploadDocument).filter((d): d is IrpUploadDocument => d !== null) : [];
   const ticked = documents.filter((d) => ticks.has(tickKey(d)));
   const tick = (keys: string[], on: boolean) =>
@@ -107,13 +108,14 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
         <FileWarning size={14} className="text-ps-label" />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-ps-ink text-sm">
-            Invoices and notes that need an IRN and have none
+            {noneIsOwed ? "Invoices and notes with no IRN: it is not known whether they need one" : "Invoices and notes that need an IRN and have none"}
           </h3>
           <p className="text-xs text-ps-label">
             {(counts.past_window ?? 0) > 0 && <>{counts.past_window} past the IRP limit · </>}
             {(counts.last_day ?? 0) > 0 && <>{counts.last_day} on the last day · </>}
             {(counts.within_window ?? 0) > 0 && <>{counts.within_window} within the window · </>}
             {(counts.no_reporting_limit ?? 0) > 0 && <>{counts.no_reporting_limit} with no IRP limit · </>}
+            {(counts.not_known ?? 0) > 0 && <>{counts.not_known} where it is not known whether an IRN is needed · </>}
             dated since {formatDate(list.listed_since)} · as at {formatDate(list.as_of)}
           </p>
         </div>
@@ -193,11 +195,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
                         ? <AlertTriangle size={11} /> : <Clock size={11} />}
                       {windowText(r.window)}
                     </span>
-                    {r.turnover_unknown && (
-                      <p className="text-xs text-ps-hint mt-0.5">
-                        No aggregate turnover is recorded for this client.
-                      </p>
-                    )}
+                    {r.owes_an_irn === null && <p className="max-w-xs text-xs text-state-attention mt-0.5">{r.why_in_scope}</p>}
                   </td>
                 </tr>
               );

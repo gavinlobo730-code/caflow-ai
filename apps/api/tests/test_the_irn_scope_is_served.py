@@ -119,12 +119,12 @@ def test_the_served_shape_is_the_whole_assessment():
 def test_the_turnover_is_read_from_the_register_not_defaulted_to_zero():
     """0 is a real turnover meaning "below every threshold". Defaulting to it
     is exactly the bug GST-17 closed on the HSN side, where every client was
-    silently told HSN was optional. No row means None, and None takes the
-    strict reading and NAMES it."""
+    silently told HSN was optional. No row means None, and None means it is not
+    known whether an IRN is owed."""
     got = _detail(turnover_rows=[])["irn_assessment"]
     assert got["turnover_paise"] is None
     assert got["turnover_unknown"] is True
-    assert got["verdict"] == "required"
+    assert got["verdict"] == "not_known"
     assert any("aggregate turnover" in g for g in got["gaps"])
 
 

@@ -206,8 +206,8 @@ def build_gstr1(
         aggregate_turnover_paise: the client's CGST §2(6) aggregate turnover
             for the PRECEDING financial year, which is what Notification
             78/2020-Central Tax reads on for the Table 12 HSN digit
-            requirement. **None means nobody recorded it** — the strictest
-            requirement is reported and the return SAYS the figure is missing.
+            requirement. **None means nobody recorded it**: what
+            every client owes is reported and the rest is asked as one question.
             The default used to be `0`, which is a real turnover meaning
             "below every threshold", so an unrecorded client was silently told
             HSN was optional (GST-17). Zero still means zero.
@@ -965,8 +965,9 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
 
     `turnover_paise` is the client's CGST §2(6) aggregate turnover for the
     PRECEDING financial year, and `None` means nobody recorded it —
-    `hsn_digits` answers with the strictest reading and says so, rather than
-    reading an absence as zero and calling HSN optional.
+    a code short at any turnover is then reported, and the rest become one
+    question for the return, rather than reading an absence as zero and calling
+    HSN optional.
     """
 
     # A ROW IS KEYED BY WHAT THE PERIOD'S TABLE 12 SEPARATES (POST-A-602): (tab, HSN, UQC, rate). Before the May 2021
@@ -986,10 +987,10 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
     rate_gaps: list[dict] = []
     uqc_gaps: list[dict] = []
     # One entry per line whose HSN is shorter than the notification requires,
-    # and one flag for the whole return when the turnover behind that
-    # requirement was never recorded.
+    # and one question for the whole return when the turnover behind that
+    # requirement was never recorded: how many lines it decides, and the digits.
     digit_gaps: list[dict] = []
-    turnover_unknown = False
+    lines_the_turnover_decides, digits_at_most = 0, 0
     for inv in invoices:
         # Notes NET against the summary rather than being skipped (task #166).
         #
@@ -1013,7 +1014,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
             is_b2b=inv.gst_invoice_category in _B2B_FOR_HSN_DIGITS,
             period_start=period_start,
         )
-        turnover_unknown = turnover_unknown or requirement.turnover_unknown
+        digits_at_most = max(digits_at_most, requirement.digits_at_most)
         tab = _table_12_tab(inv, split)
         if inv.lines:
             for line in inv.lines:
@@ -1022,6 +1023,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                 # below drops — so testing after the `continue` would report
                 # every shortfall except the complete absence.
                 problem = hsn_digits.problem_with(line.hsn_sac_code, requirement)
+                lines_the_turnover_decides += hsn_digits.turns_on_the_turnover(line.hsn_sac_code, requirement)
                 if problem is not None:
                     raw_hsn = (line.hsn_sac_code or "").strip()
                     digit_gaps.append({
@@ -1083,6 +1085,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
             # reported against this invoice rather than silently satisfied by
             # the placeholder.
             problem = hsn_digits.problem_with(None, requirement)
+            lines_the_turnover_decides += hsn_digits.turns_on_the_turnover(None, requirement)
             if problem is not None:
                 digit_gaps.append({
                     "kind": GAP_HSN_DIGITS,
@@ -1146,16 +1149,18 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
 
     rows = [_table_12_row(code, tab, rate, data, rate_wise=rate_wise, split=split)
             for (tab, code, _unit, rate), data in by_hsn.items()]
-    if turnover_unknown and digit_gaps:
-        # ONE flag for the return, and only where a shortfall was actually
-        # reported: without it the sentence would appear for every client who
+    if lines_the_turnover_decides:
+        # ONE question for the return, and only where the answer would change
+        # something: without that the sentence would appear for every client who
         # has not recorded a turnover, including the ones whose codes are all
         # six digits and who owe nothing.
         digit_gaps.append({
             "kind": GAP_HSN_TURNOVER_NOT_RECORDED,
             "reference_no": "",
             "hsn_sc": "",
-            "reason": hsn_digits.TURNOVER_NOT_RECORDED,
+            "reason": (
+                f"{lines_the_turnover_decides} {'line has' if lines_the_turnover_decides == 1 else 'lines have'} no HSN code, or one of fewer "
+                f"than {digits_at_most} digits, and whether that is enough depends on the client's turnover. {hsn_digits.TURNOVER_NOT_RECORDED}"),
         })
     return rows, uqc_gaps + rate_gaps + digit_gaps + _table_12_desc_notice(rows, split)
 

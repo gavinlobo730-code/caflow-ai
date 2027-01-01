@@ -40,13 +40,13 @@ THE REPORTING WINDOW IS NOT RULE 48(4) AND IS KEPT APART FROM IT
         last_day             today is the last day
         past_window          the IRP will refuse it; what a CA does next is theirs
         no_reporting_limit   below the ₹10 crore floor; owed, but no clock
-        window_unknown       the turnover is unrecorded; the clock is SHOWN as if it
-                             applied (the strict reading) and the answer says it
-                             is assumed
+        not_known            the turnover (or the date) is unrecorded, so whether
+                             the clock runs is not known and none is shown
 
     An unrecorded turnover is never read as "below the floor": that would hide a
-    clock from exactly the client nobody has looked at. `irn_scope.assess` takes
-    the same strict reading for the same reason, and it costs a glance.
+    clock from exactly the client nobody has looked at. Nor is it read as above it
+    (POST-A-998; until then the clock was shown and marked assumed): the document
+    stays on the list as a question, and says what to record.
 
 DAYS, COUNTED AS GSTN'S OWN EXAMPLE COUNTS THEM
 
@@ -67,8 +67,8 @@ GRADING. The thirty days, the ₹10 crore floor ("AATO of 10 crores and above")
     pins each so a later change (the advisory says "as of now" of the floor)
     is deliberate. The turnover that decides
     whether the floor is met is the HIGHEST recorded across `irn_scope`'s own
-    qualifying years — the same figure the Rule 48(4) limb uses, which is an
-    assumption about which AATO the portal reads and is named as one.
+    qualifying years — the same figure the Rule 48(4) limb uses. Which AATO the
+    portal reads is not in the advisory, and every answer says so.
 
 WHAT IT DOES NOT COVER, said on every answer
     * Credit and debit notes ARE covered since migration 860 let a record name one
@@ -110,6 +110,7 @@ LAST_DAY = "last_day"
 PAST_WINDOW = "past_window"
 NO_REPORTING_LIMIT = "no_reporting_limit"
 NOT_IN_FORCE = "not_in_force"
+NOT_KNOWN = "not_known"
 
 IRN_NONE = "none"
 IRN_RECORD_PREPARED = "record_prepared_not_generated"
@@ -144,8 +145,8 @@ PAST_WINDOW_IS_NOT_OURS_TO_DECIDE = (
 )
 UNKNOWN_TURNOVER_WINDOW = (
     "No aggregate turnover is recorded for this client, so whether the IRP's "
-    "thirty-day limit binds is not known. The clock is shown as if it did — the "
-    "strict reading — and is marked assumed."
+    "thirty-day limit binds is not known and no clock is shown. Record it on the "
+    "client's GST settings."
 )
 
 
@@ -164,28 +165,27 @@ def reporting_window(invoice_date: str, highest_aato_paise: Optional[int],
 
     `highest_aato_paise` is None where nobody has recorded one, which is a
     THIRD state and never 0: 0 is a client who turned over nothing and is below
-    the floor; None is nobody having said, and is shown strictly.
+    the floor; None is nobody having said, and has no clock until somebody does.
     """
     issued = _iso(invoice_date)
     base = {
         "days": REPORTING_WINDOW_DAYS,
         "floor_paise": WINDOW_TURNOVER_FLOOR_PAISE,
         "in_force_from": WINDOW_IN_FORCE_FROM,
-        "deadline": None, "days_left": None, "assumed": False,
+        "deadline": None, "days_left": None,
         "applies": None, "status": NO_REPORTING_LIMIT,
     }
-    if highest_aato_paise is not None:
-        applies = int(highest_aato_paise) >= WINDOW_TURNOVER_FLOOR_PAISE
-        base["applies"] = applies
-        if not applies:
-            return base                       # owed, with no clock
-    else:
-        base["assumed"] = True                # strict, and said so
+    if highest_aato_paise is None:
+        base["status"] = NOT_KNOWN
+        return base
+    applies = int(highest_aato_paise) >= WINDOW_TURNOVER_FLOOR_PAISE
+    base["applies"] = applies
+    if not applies:
+        return base                       # owed, with no clock
     if issued is None:
         # An invoice with no usable date cannot be run against a clock, and
         # inventing one would be the failure this module exists to stop.
-        base["status"] = WITHIN_WINDOW
-        base["assumed"] = True
+        base["status"] = NOT_KNOWN
         return base
 
     in_force = _iso(WINDOW_IN_FORCE_FROM)
@@ -244,7 +244,7 @@ def assess_invoice(inv: dict, records: Iterable[dict],
         invoice_date=str(inv.get("invoice_date") or ""),
         highest_aato_paise=highest_aato_paise,
     )
-    if scope.verdict != "required":
+    if scope.verdict == "not_required":
         return None
     state = irn_state(records)
     if state is None:
@@ -261,6 +261,7 @@ def assess_invoice(inv: dict, records: Iterable[dict],
         "treatment": kind,
         "irn_state": state,
         "why_in_scope": scope.supply_reason,
+        "owes_an_irn": True if scope.verdict == "required" else None,
         "turnover_unknown": bool(scope.turnover_unknown),
         "window": window,
         # `irn_scope`'s own gap sentences. Carried so the caller can say each
@@ -283,7 +284,7 @@ def assess_self_invoice(doc: dict, records: Iterable[dict], highest_aato_paise: 
     irp_type, type_gap = irn_scope.self_invoice_irp_type(vendor.get("residential_status"))
     day = str(doc.get("document_date") or "")[:10]
     scope = irn_scope.assess_self_invoice(document_date=day, irp_type=irp_type, highest_aato_paise=highest_aato_paise)
-    if scope.verdict != "required":
+    if scope.verdict == "not_required":
         return None
     state = irn_state(records)
     if state is None:
@@ -303,6 +304,7 @@ def assess_self_invoice(doc: dict, records: Iterable[dict], highest_aato_paise: 
         "treatment": None,
         "irn_state": state,
         "why_in_scope": scope.supply_reason,
+        "owes_an_irn": True if scope.verdict == "required" else None,
         "turnover_unknown": bool(scope.turnover_unknown),
         "window": reporting_window(day, highest_aato_paise, as_at),
         "scope_gaps": list(scope.gaps) + ([type_gap] if type_gap else []),
@@ -327,7 +329,7 @@ def assess_note(note: dict, records: Iterable[dict], highest_aato_paise: Optiona
     day = str(note.get("day") or "")[:10]
     scope = irn_scope.assess(treatment=treatment, recipient_gstin=(note.get("customers") or {}).get("gstin"),
                              invoice_date=day, highest_aato_paise=highest_aato_paise)
-    if scope.verdict != "required":
+    if scope.verdict == "not_required":
         return None
     state = irn_state(records)
     if state is None:
@@ -346,6 +348,7 @@ def assess_note(note: dict, records: Iterable[dict], highest_aato_paise: Optiona
         "treatment": treatment,
         "irn_state": state,
         "why_in_scope": scope.supply_reason,
+        "owes_an_irn": True if scope.verdict == "required" else None,
         "turnover_unknown": bool(scope.turnover_unknown),
         "window": reporting_window(day, highest_aato_paise, as_at),
         "note": NOTE_WITHOUT_TAX if no_tax else None,
@@ -366,10 +369,7 @@ def sort_oldest_first(rows: list[dict]) -> list[dict]:
 
 def counts(rows: list[dict]) -> dict:
     out = {WITHIN_WINDOW: 0, LAST_DAY: 0, PAST_WINDOW: 0, NO_REPORTING_LIMIT: 0,
-           NOT_IN_FORCE: 0, "window_assumed": 0, "total": len(rows)}
+           NOT_IN_FORCE: 0, NOT_KNOWN: 0, "total": len(rows)}
     for r in rows:
-        w = r["window"]
-        out[w["status"]] = out.get(w["status"], 0) + 1
-        if w.get("assumed"):
-            out["window_assumed"] += 1
+        out[r["window"]["status"]] += 1
     return out

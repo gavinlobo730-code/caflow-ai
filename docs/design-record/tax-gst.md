@@ -280,9 +280,18 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   in the repository — the same defect SALES-17 was, a statutory rule with no
   Python twin and no parity vector, which is exactly how the e-way threshold
   came to be measured on the pre-GST taxable value and stay that way. The
-  e-way half was closed by MOVING the rule and keeping the browser copy as a
-  pinned mirror; this is the IRN half in the same shape, pinned by
-  `shared/irn-parity-vectors.json`.
+  rule moved here, and the browser kept a pinned copy until POST-A-998 (2-1-2027):
+  that copy knew no turnover, so it told every client an IRN was required. Now the
+  browser holds none and says the answer is unread where none came; the recorded
+  cases are `apps/api/tests/fixtures/irn-vectors.json`.
+  **"NOT KNOWN" IS ITS OWN ANSWER** (POST-A-998). An unrecorded turnover, a
+  document with no date, a customer's GSTIN that is not well formed and, for a
+  self-invoice, a supplier whose residence is not recorded (RCMDOM or RCMIMP) each
+  used to take the strict reading, "required", with a note. Each is now "not_known"
+  and says what to record, and nothing is asked where the answer cannot change it
+  (a mistyped GSTIN of a client below the threshold). It warns and never blocks
+  preparing a record; only the self-invoice's type refuses, because the record
+  carries it.
   **THE PERSON LIMB AND THE SUPPLY LIMB ARE FACTS ABOUT DIFFERENT THINGS** —
   aggregate turnover above the notified threshold, and a supply to a
   REGISTERED person or an export or an SEZ — so they are computed separately
@@ -346,8 +355,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   limb is deliberately not a gate, because a client about to cross it wants
   the series fixed before they do. Served as `irn_assessment.irp_findings` and
   rendered by `CompliancePanel`, with **no browser mirror**: whether a portal
-  accepts a value is a fact about the portal, so `assessIrnScope`'s fallback
-  answers an empty list rather than inventing one.
+  accepts a value is a fact about the portal.
   **GST-32 REFUSED THE PAYLOAD UNTIL THE PORTAL'S OWN TOOLS WERE READ** — a
   wrong field NAME fails visibly at the portal while a misremembered field
   MEANING generates a real document with wrong figures. Since POST-B-115 the
@@ -1211,11 +1219,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `aggregate_turnover_paise: 0`, which is a REAL turnover meaning "below every
   threshold" — so every client was silently told HSN was optional and no gap
   was ever reported. It sends nothing now and the service resolves it; `None`
-  takes the STRICTEST reading and says so, because under-reporting the
-  requirement files a return the portal rejects while over-reporting costs a
-  glance. The unrecorded sentence is emitted ONCE and only where a shortfall
-  was actually found — a client whose codes are all six digits owes nothing
-  whatever their turnover was. ⚠️ Both tables are `[S]`-graded (egress is
+  reports only a code that is short at ANY turnover ("at least 4 are required"),
+  and asks for the turnover ONCE, saying how many lines it decides
+  (`turns_on_the_turnover`, POST-A-998; the largest client's requirement was shown
+  as this one's until then) — a client whose codes are all six digits owes nothing
+  whatever their turnover was, and is asked nothing. ⚠️ Both tables are `[S]`-graded (egress is
   refused here) and every threshold and digit count is pinned exactly by
   `tests/test_how_many_hsn_digits_a_return_must_carry.py`.
 
@@ -1796,7 +1804,7 @@ document with wrong figures. The portal's own tools have since been read (POST-B
 
 - **A FILED GSTR-1 CARRYING MORE TAX THAN THE GSTR-3B NAMES RULE 88C, IN THAT DIRECTION ONLY** (POST-A-765, 22-12-2026; no migration). Rule 88C (Notification 26/2022-CT) has the portal ask a person whose GSTR-1 tax exceeds the GSTR-3B's to pay or explain within seven days. The amount and percentage that trigger it are the Council's and are not held, so the tie-out says the rule exists and that the limits are not known here, and never that they are reached.
 
-- **INVOICES THAT OWE AN IRN AND HAVE NONE ARE LISTED, AND THE TWO LIMBS ARE NOT ONE** (GST-20). `GET /api/einvoice/missing-irn` applies `irn_scope.assess` to issued, live, non-opening invoices and drops those with a live IRN. Rule 48(5) makes an invoice that needed an IRN and has none not an invoice, so the recipient's credit goes with it. **Rule 48(4)'s Rs 5 crore decides whether an IRN is OWED; the IRP's Rs 10 crore decides whether there is a CLOCK**, so a client between them has invoices listed as `no_reporting_limit` with no deadline, never dropped and never given a clock nobody imposes. Five window states, none standing in for another; the thirty days, the floor and the 01-04-2025 start are read from GSTN's advisory of 05-11-2024, which counts D + 29 as the last day. **An unrecorded turnover is a third state and never 'below the floor'**: for one client the invoices are listed with the clock marked assumed, firm-wide the client is NAMED and not assessed. The e-invoicing ratchet (any preceding year from 2017-18) reaches the clock. `MissingIrnPanel` says in words when it could not check, because an empty panel means 'none do'. Prepare-only. Credit and debit notes are listed too (POST-A-067). **From 1 January 2027 an s.31(3)(f) self-invoice owes an IRN too** (Notification 04/2026-CT; INV-01 types RCMDOM and RCMIMP, 05/2026-CT item 67; POST-A-711): `irn_scope.assess_self_invoice` decides it by the document's own date (the IRP takes one from 15 December 2026, voluntarily), the list carries it, and its record names it by `einvoice_records.rcm_document_id` (migration 844), prepared and recorded on the self-invoice's own panel.
+- **INVOICES THAT OWE AN IRN AND HAVE NONE ARE LISTED, AND THE TWO LIMBS ARE NOT ONE** (GST-20). `GET /api/einvoice/missing-irn` applies `irn_scope.assess` to issued, live, non-opening invoices and drops those with a live IRN. Rule 48(5) makes an invoice that needed an IRN and has none not an invoice, so the recipient's credit goes with it. **Rule 48(4)'s Rs 5 crore decides whether an IRN is OWED; the IRP's Rs 10 crore decides whether there is a CLOCK**, so a client between them has invoices listed as `no_reporting_limit` with no deadline, never dropped and never given a clock nobody imposes. Six window states, none standing in for another; the thirty days, the floor and the 01-04-2025 start are read from GSTN's advisory of 05-11-2024, which counts D + 29 as the last day. **An unrecorded turnover is a third state and never 'below the floor'**: for one client the invoices are listed as a question with no clock (`owes_an_irn` null, window `not_known`; a clock marked "assumed" was shown until POST-A-998), firm-wide the client is NAMED and not assessed. The e-invoicing ratchet (any preceding year from 2017-18) reaches the clock. `MissingIrnPanel` says in words when it could not check, because an empty panel means 'none do'. Prepare-only. Credit and debit notes are listed too (POST-A-067). **From 1 January 2027 an s.31(3)(f) self-invoice owes an IRN too** (Notification 04/2026-CT; INV-01 types RCMDOM and RCMIMP, 05/2026-CT item 67; POST-A-711): `irn_scope.assess_self_invoice` decides it by the document's own date (the IRP takes one from 15 December 2026, voluntarily), the list carries it, and its record names it by `einvoice_records.rcm_document_id` (migration 844), prepared and recorded on the self-invoice's own panel.
 
 - **A GST SCREEN CHOOSES A REGISTRATION FROM THE SERVER'S LIST AND THE PICKER DOES NOT PRETEND TO FILTER** (GST-17). `components/gst/RegistrationPicker` offers only registrations that file GSTR-1 and GSTR-3B, primary first, and `lib/gst/registrationChoice` holds the three rules (the list's order is kept; a GSTIN the client does not hold is REFUSED, never defaulted to the primary; a registration that files another return is not offered). Every registration in the server's listing carries `documents_not_split_caveat`, and the picker shows it beside the choice **because no invoice, bill or note records its registration (attributing each document to a registration is open work)**: choosing changes the GSTIN a return is filed under and not the documents in it. approve, mark-filed and the download act on the GSTIN the SERVER built the return for; the firm-level reads were keyed on (client, period) only. GSTR-2B has deliberately no picker (the upload names its own recipient GSTIN).
 

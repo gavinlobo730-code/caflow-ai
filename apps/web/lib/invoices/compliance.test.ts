@@ -2,10 +2,12 @@
 //   node --experimental-strip-types --test lib/invoices/compliance.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   gstTreatment, treatmentLabel, validatePlaceOfSupply, validateMandatoryGstFields,
   irnEligibility, ewayEligibility, irnStatus, ewayStatus, complianceTimelineItems,
-  EWAY_THRESHOLD_PAISE, type ComplianceInvoice, type EInvoiceRecord, type EWayRecord,
+  EWAY_THRESHOLD_PAISE, IRN_ANSWER_NOT_READ, type ComplianceInvoice, type ServedIrnScope, type EInvoiceRecord, type EWayRecord,
 } from "./compliance.ts";
 
 const B2B_GSTIN = "27ABCDE1234F1Z5"; // Maharashtra (27)
@@ -14,14 +16,18 @@ const inv = (over: Partial<ComplianceInvoice> = {}): ComplianceInvoice => ({
   status: "issued", is_interstate: false, supply_state_code: "27",
   recipient_gstin: B2B_GSTIN, is_reverse_charge: false, gst_treatment: null,
   taxable_amount_paise: 6_000_000, line_hsn_codes: ["998221"],
-  // CGST Rule 48(4)'s threshold has been notified downward six times and it is
-  // the DATE OF THE DOCUMENT that decides which governs (SALES-18), so a
-  // realistic fixture carries one. `client_sales_invoices.invoice_date` is NOT
-  // NULL, and an invoice with no date is pinned separately in
-  // shared/irn-parity-vectors.json.
-  invoice_date: "2026-06-01",
+  irn_assessment: served(),
   ...over,
 });
+
+/** What the server answers for a B2B invoice of a client over the threshold. */
+function served(over: Partial<ServedIrnScope> = {}): ServedIrnScope {
+  return {
+    verdict: "required", supply_in_scope: true, supply_reason: "a supply to a registered person",
+    threshold_paise: 5_00_00_000_00, threshold_citation: "Notification 10/2023-Central Tax", turnover_paise: 10_00_00_000_00,
+    turnover_exceeds: true, turnover_unknown: false, reason: "above the threshold", gaps: [], ...over,
+  };
+}
 
 test("gstTreatment: B2B/B2C + interstate, explicit export wins", () => {
   assert.equal(gstTreatment(inv()).registered, true);
@@ -47,15 +53,34 @@ test("validateMandatoryGstFields flags bad GSTIN and missing HSN", () => {
   assert.equal(validateMandatoryGstFields(inv({ line_hsn_codes: ["998221", ""] })).some((i) => i.field === "hsn"), true);
 });
 
-test("irnEligibility: draft blocks, B2C blocks, already-generated blocks, B2B ok", () => {
+test("irnEligibility: a draft blocks, a record already there blocks, a supply the server puts outside the rule blocks", () => {
   assert.equal(irnEligibility(inv({ status: "draft" }), false).eligible, false);
-  assert.equal(irnEligibility(inv({ recipient_gstin: null }), false).eligible, false); // B2C
-  assert.equal(irnEligibility(inv(), true).eligible, false);                            // already generated
+  assert.equal(irnEligibility(inv(), true).eligible, false);
+  const b2c = irnEligibility(inv({ irn_assessment: served({ verdict: "not_required", supply_in_scope: false, supply_reason: "a supply to a person who is not registered" }) }), false);
+  assert.deepEqual(b2c.blockers, ["a supply to a person who is not registered"]);
   const ok = irnEligibility(inv(), false);
   assert.equal(ok.eligible, true);
-  assert.equal(ok.warnings.some((w) => /threshold/.test(w)), true);
-  // Export invoice with no recipient GSTIN is still eligible (not B2C).
-  assert.equal(irnEligibility(inv({ recipient_gstin: null, gst_treatment: "export_with_payment" }), false).eligible, true);
+  assert.deepEqual(ok.warnings, ["above the threshold"]);
+});
+
+test("irnEligibility: what is not known is said to be not known, and a client below the threshold is only warned", () => {
+  const ask = "No aggregate turnover is recorded for this client. Record it.";
+  const unknown = irnEligibility(inv({ irn_assessment: served({ verdict: "not_known", turnover_unknown: true, turnover_exceeds: null, reason: ask, gaps: [ask] }) }), false);
+  assert.equal(unknown.eligible, true);
+  assert.deepEqual(unknown.warnings, [`Whether this invoice needs an IRN is not known. ${ask}`], "said once, not twice");
+  const mistyped = irnEligibility(inv({ irn_assessment: served({ verdict: "not_known", supply_in_scope: null, reason: "correct the GSTIN", gaps: ["correct the GSTIN"] }) }), false);
+  assert.equal(mistyped.eligible, true, "a mistyped GSTIN is a question, not a B2C sale");
+  assert.equal(irnEligibility(inv({ irn_assessment: served({ verdict: "not_required", turnover_exceeds: false }) }), false).eligible, true);
+});
+
+test("irnEligibility: an answer that did not come is unread, and nothing here works one out (POST-A-998)", () => {
+  for (const gone of [null, undefined]) {
+    const out = irnEligibility(inv({ irn_assessment: gone }), false);
+    assert.deepEqual(out.blockers, [IRN_ANSWER_NOT_READ]);
+    assert.deepEqual(out.warnings, []);
+  }
+  const src = fs.readFileSync(path.join(import.meta.dirname, "compliance.ts"), "utf8");
+  assert.doesNotMatch(src, /assessIrnScope|IRN_THRESHOLDS|48_?000_?000|5_00_00_000_00/, "the browser is deciding Rule 48(4) again");
 });
 
 test("ewayEligibility: the threshold is the CONSIGNMENT value, and it is advisory", () => {

@@ -67,8 +67,8 @@ class IrpFinding(Part):
 
 class IrnAssessment(Part):
     """Whether the invoice must carry an IRN: CGST Rule 48(4) (`domain/gst/irn_scope`)."""
-    verdict: Literal["required", "not_required"]
-    supply_in_scope: bool
+    verdict: Literal["required", "not_required", "not_known"]
+    supply_in_scope: Optional[bool]
     supply_reason: str
     threshold_paise: Optional[int]
     threshold_citation: str

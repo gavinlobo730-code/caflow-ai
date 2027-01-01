@@ -11,11 +11,9 @@ WHAT WAS WRONG (SALES-18)
     value — sit unnoticed: a wrong number in a TypeScript file has no Python
     twin to disagree with it and no parity vector to fail.
 
-    The e-way half of the same finding was closed by MOVING the rule here and
-    keeping the browser copy as a pinned mirror (`domain/gst/eway.py` with
-    `shared/eway-parity-vectors.json`). This is the IRN half, in the same shape
-    and for the same reason: the Compliance panel recomputes on every keystroke
-    and a round trip per keystroke is not a panel.
+    The rule moved here, and the browser kept a pinned copy of it until POST-A-998:
+    that copy knew no turnover, so it told every client an IRN was required. The
+    browser holds none now.
 
     It also said, on every invoice and to every CA:
 
@@ -50,7 +48,8 @@ THE RULE HAS TWO INDEPENDENT LIMBS AND BOTH MUST HOLD
     said sub-rule, shall not be treated as an invoice". Not a penalty — the
     document is not an invoice, so the RECIPIENT's input tax credit goes with
     it. Under-reporting the requirement is therefore the expensive direction,
-    and every unknown below is resolved the strict way and FLAGGED.
+    so an unknown is never read as "no IRN": it is its own answer, and the
+    worklist shows it as the question it is (POST-A-998).
 
 THE PERSON LIMB IS A RATCHET, NOT THE PRECEDING YEAR
 
@@ -223,11 +222,10 @@ RCMDOM = "RCMDOM"
 RCMIMP = "RCMIMP"
 SELF_INVOICE_SUPPLY_TYPES = (RCMDOM, RCMIMP)
 
-#: Said where the supplier's residence is not recorded: the type then defaults to RCMDOM, the commoner case, and the CA is told.
+#: Said where the supplier's residence is not recorded: neither type is given (POST-A-998; RCMDOM, the commoner case, was until then).
 SELF_INVOICE_RESIDENCY_UNRECORDED = (
-    "Whether this supplier is resident in India is not recorded, so the self-invoice is read as a domestic supply from an "
-    "unregistered person (supply type RCMDOM). If the supplier is outside India this is an import of services and the type is "
-    "RCMIMP: record the supplier's residential status on the vendor."
+    "Whether this supplier is resident in India is not recorded, so the self-invoice's supply type is not known: RCMDOM for a supply from an "
+    "unregistered person in India, RCMIMP for an import of services. Record the supplier's residential status on the vendor."
 )
 
 
@@ -237,8 +235,8 @@ SELF_INVOICE_RESIDENCY_UNRECORDED = (
 #: TURNOVER_NOT_RECORDED, which this deliberately echoes because it is the same
 #: missing figure and the CA fixes it in the same place.
 TURNOVER_NOT_RECORDED = (
-    "No aggregate turnover is recorded for this client, so the strictest "
-    "reading of Rule 48(4) is shown. CGST §2(6) aggregate turnover is "
+    "No aggregate turnover is recorded for this client, so whether Rule 48(4) "
+    "reaches it is not known. CGST §2(6) aggregate turnover is "
     "all-India on the PAN and includes exempt supplies, exports and "
     "inter-State supplies between distinct persons, so it cannot be derived "
     "from one client's books — record it on the client's GST settings."
@@ -248,19 +246,17 @@ TURNOVER_NOT_RECORDED = (
 #: `registration_state`.
 GSTIN_MALFORMED = (
     "The customer's GSTIN is recorded but is not a well-formed GSTIN, so "
-    "whether this is a B2B supply cannot be read off the invoice. It is "
-    "treated as B2B, which is the direction that cannot omit a required IRN — "
-    "correct the customer's GSTIN."
+    "whether this supply is to a registered person, and so whether it needs an "
+    "IRN, is not known. Correct the customer's GSTIN, or clear it if the "
+    "customer is not registered."
 )
 
 
 #: What to say where the invoice carries no date at all. See `threshold_for`.
 INVOICE_DATE_NOT_RECORDED = (
     "This invoice carries no date, so which of Rule 48(4)'s six notified "
-    "thresholds governs it cannot be resolved. The STRICTEST (most recent) is "
-    "shown, because an absent date is not a pre-2020 date and reading it as "
-    "one would report that no IRN is owed — the direction Rule 48(5) makes "
-    "expensive."
+    "thresholds governs it, and so whether it needs an IRN, is not known. "
+    "Put the date on the invoice."
 )
 
 
@@ -271,8 +267,8 @@ class Threshold:
     #: None before `COMMENCEMENT`, when no class had been notified at all.
     paise: Optional[int]
     citation: str
-    #: True where there was no date to resolve against, in which case `paise`
-    #: is the STRICTEST threshold rather than the one in force on any date.
+    #: True where there was no date to resolve against, in which case `paise` is
+    #: None for THAT reason and not because no class was notified yet.
     date_missing: bool = False
 
 
@@ -280,16 +276,16 @@ class Threshold:
 class IrnScope:
     """Whether Rule 48(4) reaches this supply, limb by limb."""
 
-    #: "required" | "not_required". There is deliberately no third value: every
-    #: unknown here resolves to the strict reading and is FLAGGED instead (see
-    #: `turnover_unknown`), because Rule 48(5) makes the cost of the two errors
-    #: wildly unequal. `eway.assess` does carry an "undetermined", and that is
-    #: not an inconsistency — there the unknown is Rule 138(14), which can flip
-    #: the answer either way, so neither reading is the safe one.
+    #: "required" | "not_required" | "not_known". An answer that turns on a fact
+    #: nobody recorded is not an answer (POST-A-998): until then every unknown
+    #: resolved to "required" and was flagged, because Rule 48(5) makes an omitted
+    #: IRN the dearer mistake. It is still on the worklist and still said, as the
+    #: question it is, and nothing tells a client to obtain an IRN it may not owe.
     verdict: str = "not_required"
 
-    #: The SUPPLY limb — a fact about this document.
-    supply_in_scope: bool = False
+    #: The SUPPLY limb — a fact about this document. None where the customer's
+    #: GSTIN cannot be read, so whether they are registered is not known.
+    supply_in_scope: Optional[bool] = False
     supply_reason: str = ""
 
     #: The PERSON limb — a fact about the client for the year.
@@ -334,9 +330,8 @@ def threshold_for(invoice_date: str) -> Threshold:
     the same class of error this whole module exists to stop. `no date` and
     `before 01-10-2020` would both answer "no threshold", so an invoice whose
     date nobody recorded would be reported as owing no IRN — and Rule 48(5)
-    makes that the expensive direction. So a missing date takes the STRICTEST
-    (most recent, lowest) threshold and flags itself; only a real date before
-    commencement answers `None`.
+    makes that the expensive direction. So a missing date flags itself and has no
+    threshold; a real date before commencement has none either, and says so.
 
     `client_sales_invoices.invoice_date` is NOT NULL, so this is defence
     rather than a live state — but the safe reading costs nothing and the
@@ -344,8 +339,7 @@ def threshold_for(invoice_date: str) -> Threshold:
     """
     day = (invoice_date or "").strip()[:10]
     if not day:
-        latest = THRESHOLDS[-1]
-        return Threshold(paise=latest[1], citation=latest[2], date_missing=True)
+        return Threshold(paise=None, citation="Rule 48(4)", date_missing=True)
     if day < COMMENCEMENT:
         return Threshold(
             paise=None,
@@ -393,9 +387,8 @@ def registration_state(recipient_gstin: Optional[str]) -> str:
     `domain/gst/rcm_documents` takes for the same question, and for the same
     reason. Reading a malformed GSTIN as "unregistered" takes the invoice out
     of the supply limb altogether, and Rule 48(5) then makes a document that
-    needed an IRN not an invoice at all. Fifteen mistyped characters are far
-    more likely a real registered customer than a walk-in, so the third state
-    is treated as B2B by `supply_scope` and reported.
+    needed an IRN not an invoice at all. Reading it as "registered" asks for an
+    IRN nobody may owe. So the third state is its own answer: not known.
 
     SHAPE ONLY, DELIBERATELY. This decides B2B-vs-B2C; it is not a human typing
     a GSTIN into a form, which is where `gstin.problem_with`'s check digit is
@@ -412,7 +405,7 @@ def registration_state(recipient_gstin: Optional[str]) -> str:
 
 
 def supply_scope(*, treatment: Optional[str],
-                 recipient_gstin: Optional[str]) -> tuple[bool, str, list]:
+                 recipient_gstin: Optional[str]) -> tuple[Optional[bool], str, list]:
     """The SUPPLY limb: does Rule 48(4) reach this document? -> (in, why, gaps).
 
     "in respect of supply of goods or services or both to a registered person,
@@ -455,10 +448,7 @@ def supply_scope(*, treatment: Optional[str],
         ), gaps
     if state == "malformed":
         gaps.append(GSTIN_MALFORMED)
-        return True, (
-            "The customer's GSTIN is not well-formed, so this is read as a "
-            "B2B supply — the direction that cannot omit a required IRN."
-        ), gaps
+        return None, GSTIN_MALFORMED, gaps
     return False, (
         "Notification 13/2020-Central Tax, made under Rule 48(4), reaches a "
         "supply to a registered person or for exports. This is an ordinary domestic supply to an "
@@ -479,10 +469,10 @@ def assess(*, treatment: Optional[str], recipient_gstin: Optional[str],
     closed on the HSN side, where every client was silently told HSN was
     optional.
 
-    Where it is None and the supply is in scope, the answer is REQUIRED and
-    `turnover_unknown` is set: Rule 48(5) makes an omitted IRN cost the
-    recipient their input tax credit, while a requirement reported to a client
-    who does not owe it costs a glance.
+    Where it is None and the supply is in scope, the answer is NOT KNOWN and
+    `turnover_unknown` is set; the same where the customer's GSTIN cannot be read
+    and the client is above the threshold. It is never "required", which tells a
+    client to do something nobody has shown it owes (POST-A-998).
     """
     out = IrnScope()
 
@@ -497,7 +487,7 @@ def assess(*, treatment: Optional[str], recipient_gstin: Optional[str],
     # reporting "your client is above ₹5 crore" beside it would be true and
     # irrelevant, and naming the exempted classes there would invite a CA to go
     # and check a proviso that cannot change the answer.
-    if not in_scope:
+    if in_scope is False:
         threshold = threshold_for(invoice_date)
         out.threshold_paise = threshold.paise
         out.threshold_citation = threshold.citation
@@ -505,7 +495,14 @@ def assess(*, treatment: Optional[str], recipient_gstin: Optional[str],
         out.verdict = "not_required"
         out.reason = why
         return out
-    return _person_limb(out, why, invoice_date, highest_aato_paise)
+    out = _person_limb(out, why, invoice_date, highest_aato_paise)
+    if in_scope is None and out.verdict == "required":
+        # Above the threshold, and whether this customer is registered is not known.
+        out.verdict, out.reason = "not_known", why
+        out.gaps = [g for g in out.gaps if g == why]
+    elif in_scope is None and out.verdict == "not_required":
+        out.gaps = [g for g in out.gaps if g != why]  # below the threshold the customer changes nothing, so nothing is asked
+    return out
 
 
 def _person_limb(out: IrnScope, why: str, invoice_date: str, highest_aato_paise: Optional[int]) -> IrnScope:
@@ -522,6 +519,8 @@ def _person_limb(out: IrnScope, why: str, invoice_date: str, highest_aato_paise:
     # the missing date decides nothing either.
     if threshold.date_missing:
         out.gaps.append(INVOICE_DATE_NOT_RECORDED)
+        out.verdict, out.reason = "not_known", INVOICE_DATE_NOT_RECORDED
+        return out
 
     if threshold.paise is None:
         out.verdict = "not_required"
@@ -534,14 +533,12 @@ def _person_limb(out: IrnScope, why: str, invoice_date: str, highest_aato_paise:
     if highest_aato_paise is None:
         out.turnover_unknown = True
         out.turnover_exceeds = None
-        out.verdict = "required"
+        out.verdict = "not_known"
         out.reason = (
-            f"{why} The threshold on this invoice's date is "
-            f"{_rupees(threshold.paise)} ({threshold.citation}), and no "
-            "aggregate turnover is recorded for this client — the strictest "
-            "reading is shown.")
+            f"{why} An IRN is needed where the client's aggregate turnover was over "
+            f"{_rupees(threshold.paise)} ({threshold.citation}) in any year from "
+            f"{FIRST_QUALIFYING_FY}, and no turnover is recorded for this client.")
         out.gaps.append(TURNOVER_NOT_RECORDED)
-        out.gaps.append(_exempted_classes_sentence())
         return out
 
     # "EXCEEDS" — a strict inequality, as in Rule 138(1)'s ₹50,000 and for the
@@ -570,34 +567,34 @@ def _person_limb(out: IrnScope, why: str, invoice_date: str, highest_aato_paise:
     return out
 
 
-def self_invoice_irp_type(vendor_residential_status: Optional[str]) -> tuple[str, Optional[str]]:
-    """The INV-01 supply type of a self-invoice, and a gap where it rests on an unrecorded fact. -> (type, gap or None).
+def self_invoice_irp_type(vendor_residential_status: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    """The INV-01 supply type of a self-invoice, or None with what to record. -> (type, gap or None).
 
     RCMIMP is "Import of services", which is a supply from outside India, so it follows the supplier's recorded residence
     (`vendors.residential_status`, the field GSTR-3B's Table 4(A)(2) already reads through `residency.is_non_resident`). An
-    unrecorded residence reads as domestic, the commoner case and the one GSTR-3B takes, and the gap says so; it never moves the
-    scope, since both types are inside it from the same day."""
+    unrecorded residence gives no type (POST-A-998); it never moves the scope, since both types are inside it from the same day."""
     from domain.tds.residency import is_classified, is_non_resident
     if is_non_resident(vendor_residential_status):
         return RCMIMP, None
     if not is_classified(vendor_residential_status):
-        return RCMDOM, SELF_INVOICE_RESIDENCY_UNRECORDED
+        return None, SELF_INVOICE_RESIDENCY_UNRECORDED
     return RCMDOM, None
 
 
-def assess_self_invoice(*, document_date: str, irp_type: str, highest_aato_paise: Optional[int]) -> IrnScope:
+def assess_self_invoice(*, document_date: str, irp_type: Optional[str], highest_aato_paise: Optional[int]) -> IrnScope:
     """Does this self-invoice have to carry an IRN? CGST Rule 48(4) with Notification 13/2020 as amended by 04/2026 (POST-A-711).
 
     The supply limb is the DATE: a self-invoice is inside it from 1 January 2027 and outside it before, whatever the turnover.
     Between 15 and 31 December 2026 the IRP takes one voluntarily (GSTN advisory 688), which is said, never called "required".
     From 1 January the person limb is the same one an outward invoice is asked (`_person_limb`): one notified class, one
     threshold on the document's own date, one ratchet over the preceding years."""
-    if irp_type not in SELF_INVOICE_SUPPLY_TYPES:
+    if irp_type is not None and irp_type not in SELF_INVOICE_SUPPLY_TYPES:
         raise ValueError(f"irp_type must be one of {SELF_INVOICE_SUPPLY_TYPES}, not {irp_type!r}")
     out = IrnScope()
     day = (document_date or "").strip()[:10]
-    what = ("an import of services" if irp_type == RCMIMP else
-            "a supply received from an unregistered person on which the recipient pays the tax on reverse charge")
+    here = "a supply received from an unregistered person on which the recipient pays the tax on reverse charge"
+    what = {RCMIMP: "an import of services", RCMDOM: here}.get(irp_type or "", f"{here}, and for an import of services")
+    type_said = irp_type or f"{RCMDOM} or {RCMIMP}"
     if day and day < SELF_INVOICE_SCOPE_FROM:
         out.verdict = "not_required"
         out.supply_in_scope = False
@@ -606,12 +603,12 @@ def assess_self_invoice(*, document_date: str, irp_type: str, highest_aato_paise
             f"one is dated {day_text(day)}.")
         out.reason = out.supply_reason + (
             " The IRP accepts one dated 15 December 2026 or later voluntarily until then (GSTN advisory 688), under supply "
-            f"type {irp_type}." if day >= SELF_INVOICE_IRP_ACCEPTS_FROM else "")
+            f"type {type_said}." if day >= SELF_INVOICE_IRP_ACCEPTS_FROM else "")
         return out
     out.supply_in_scope = True
     out.supply_reason = (
         f"From 1 January 2027 Rule 48(4) reaches the self-invoice for {what} (Notification 04/2026-Central Tax, amending "
-        f"Notification 13/2020-Central Tax); FORM GST INV-01 names it supply type {irp_type} (Notification 05/2026-Central "
+        f"Notification 13/2020-Central Tax); FORM GST INV-01 names it supply type {type_said} (Notification 05/2026-Central "
         "Tax, item 67).")
     return _person_limb(out, out.supply_reason, document_date, highest_aato_paise)
 

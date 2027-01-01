@@ -3585,8 +3585,8 @@ export type InwardUntaxed = {
   unsaid_documents: string[];
 };
 export type IrnAssessment = {
-  verdict: "required" | "not_required";
-  supply_in_scope: boolean;
+  verdict: "required" | "not_required" | "not_known";
+  supply_in_scope: boolean | null;
   supply_reason: string;
   threshold_paise: number | null;
   threshold_citation: string;

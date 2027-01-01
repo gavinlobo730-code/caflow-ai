@@ -4,7 +4,8 @@ SALES-18. `apps/web/lib/invoices/compliance.irnEligibility` was the only
 implementation of this rule in the repository; `domain/gst/irn_scope.py` is the
 authority now and the browser copy is a pinned mirror.
 
-WHAT THIS MODULE IS FOR, beyond the parity vectors in `test_irn_parity.py`:
+WHAT THIS MODULE IS FOR, beyond the recorded cases in
+`test_the_irn_rule_answers_the_recorded_cases.py`:
 
   * ⚠️ EVERY THRESHOLD AND EVERY EFFECTIVE DATE IS [S]-GRADED. Direct egress is
     refused at this environment's proxy — `.gov.in` included — so all twelve
@@ -119,21 +120,21 @@ def test_an_absent_date_is_not_a_pre_commencement_date():
     """The two would share a branch if nobody thought about it, and both would
     answer "no threshold" — so an invoice whose date nobody recorded would be
     reported as owing no IRN, which Rule 48(5) makes the expensive direction.
-    An absent date takes the STRICTEST (most recent, lowest) threshold instead
-    and flags itself."""
+    An absent date has no threshold and flags itself; the strictest one was taken
+    until POST-A-998."""
     missing = irn_scope.threshold_for("")
     assert missing.date_missing is True
-    assert missing.paise == irn_scope.THRESHOLDS[-1][1]
+    assert missing.paise is None
 
     before = irn_scope.threshold_for("2020-09-30")
     assert before.date_missing is False
     assert before.paise is None
 
-    # And the whole answer goes the safe way, with the gap naming it.
+    # And the whole answer is that it is not known, with the gap naming why.
     out = irn_scope.assess(treatment="regular", recipient_gstin="27AAAAA0000A1Z5",
                            invoice_date="", highest_aato_paise=10_00_00_000_00)
-    assert out.verdict == "required"
-    assert irn_scope.INVOICE_DATE_NOT_RECORDED in out.gaps
+    assert out.verdict == "not_known"
+    assert out.gaps == [irn_scope.INVOICE_DATE_NOT_RECORDED]
 
 
 def test_an_undated_b2c_invoice_still_reports_nothing():
@@ -171,7 +172,7 @@ def test_an_unrecorded_turnover_is_not_zero_and_the_two_answer_differently():
     nil = irn_scope.assess(treatment="regular",
                            recipient_gstin="27AAAAA0000A1Z5",
                            invoice_date="2026-06-01", highest_aato_paise=0)
-    assert unknown.verdict == "required" and unknown.turnover_unknown is True
+    assert unknown.verdict == "not_known" and unknown.turnover_unknown is True
     assert unknown.turnover_exceeds is None
     assert nil.verdict == "not_required" and nil.turnover_unknown is False
     assert nil.turnover_exceeds is False
@@ -324,22 +325,21 @@ def test_registration_state_has_exactly_three_answers(gstin, state):
     assert irn_scope.registration_state(gstin) == state
 
 
-def test_a_malformed_gstin_is_read_as_b2b_and_reported():
+def test_a_malformed_gstin_is_its_own_answer():
     """Reading a mistyped GSTIN as "unregistered" takes the invoice out of the
-    supply limb, and Rule 48(5) then voids a document that needed an IRN.
-    Fifteen wrong characters are far likelier a real registered customer than a
-    walk-in, so it goes the safe way AND says so."""
+    supply limb, and Rule 48(5) then voids a document that needed an IRN. Reading
+    it as "registered", as this did until POST-A-998, asks for an IRN nobody may
+    owe. So whether the supply is in scope is not known."""
     in_scope, _, gaps = irn_scope.supply_scope(
         treatment="regular", recipient_gstin="27AAAAA")
-    assert in_scope is True
+    assert in_scope is None
     assert gaps == [irn_scope.GSTIN_MALFORMED]
 
 
-def test_the_gstin_test_is_shape_only_so_the_browser_mirror_can_agree():
+def test_the_gstin_test_is_shape_only_because_it_asks_who_and_not_whether_it_is_right():
     """This decides B2B-vs-B2C; it is not a human typing a GSTIN into a form,
-    which is where the CHECK DIGIT is enforced. A checksum here would put the
-    Python and browser copies in disagreement on a transposed digit, which says
-    nothing about who the customer is."""
+    which is where the CHECK DIGIT is enforced. A transposed digit says nothing
+    about who the customer is."""
     from domain.gst.gstin import GSTIN_SHAPE, problem_with
 
     # Well-shaped, wrong check digit: `problem_with` refuses it and the scope
@@ -410,21 +410,20 @@ def test_a_b2c_supply_never_reports_on_a_turnover_it_did_not_reach():
 
 # ── Shape ────────────────────────────────────────────────────────────────────
 
-def test_the_verdict_vocabulary_has_exactly_two_values_and_both_are_reachable():
-    """There is deliberately no "undetermined" here, unlike `eway.assess`:
-    every unknown resolves to the strict reading and is flagged instead,
-    because Rule 48(5) makes the two errors wildly unequal. A declared value
-    nothing can produce invites a caller to handle a case that cannot occur."""
+def test_the_verdict_vocabulary_has_exactly_three_values_and_all_are_reachable():
+    """"not_known" is the third since POST-A-998: until then every unknown resolved
+    to "required". A declared value nothing can produce invites a caller to handle a
+    case that cannot occur."""
     seen = set()
     for aato in (None, 0, 10_00_00_000_00):
         for gstin in (None, "27AAAAA0000A1Z5"):
             seen.add(irn_scope.assess(treatment="regular", recipient_gstin=gstin,
                                       invoice_date="2026-06-01",
                                       highest_aato_paise=aato).verdict)
-    assert seen == {"required", "not_required"}
+    assert seen == {"required", "not_required", "not_known"}
 
 
-def test_as_dict_carries_every_field_the_browser_mirror_reads():
+def test_as_dict_carries_every_field_the_screen_reads():
     out = irn_scope.assess(treatment="regular", recipient_gstin="27AAAAA0000A1Z5",
                            invoice_date="2026-06-01",
                            highest_aato_paise=10_00_00_000_00).as_dict()
