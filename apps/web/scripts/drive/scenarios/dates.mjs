@@ -1226,7 +1226,7 @@ async function openClientTdsChallan(env) {
   await page.getByRole("button", { name: "+ New Challan" }).click();
   await page.getByLabel("Challan No.", { exact: true }).fill("00123");
   await page.getByLabel("BSR Code (7 digits)", { exact: true }).fill("0510308");
-  await page.getByLabel("TDS Section (e.g. 194C)", { exact: true }).fill("194C");
+  await page.getByLabel("Section (e.g. 194C, or 206C for TCS)", { exact: true }).fill("194C");
   await page.getByLabel("Amount (₹)", { exact: true }).fill("12345");
   await page.getByLabel("FY (e.g. 2025-26)", { exact: true }).fill("2026-27");
 }
@@ -1237,13 +1237,13 @@ export async function openStatutoryValues(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { payroll: ["read", "write"], settings: ["read", "write"] } }) });
   stub.route({ method: "GET", re: /api\/payroll\/statutory-values$/, reply: () => ok({
-    pt_slabs: [], pt_levying_states: { GJ: "Gujarat", KL: "Kerala" }, pt_modelled_states: [], pt_recorded_states: [], pt_conflicts: [] }) });
+    pt_slabs: [], states: { GJ: "Gujarat", KL: "Kerala", RJ: "Rajasthan" }, pt_levying_states: { GJ: "Gujarat", KL: "Kerala" }, pt_modelled_states: [], pt_recorded_states: [], pt_conflicts: [] }) });
   stub.route({ method: "GET", re: /labour-welfare-fund\/amounts$/, reply: () => ok(LWF_FIRM_ANSWER) });
   stub.route({ method: "PUT", re: /labour-welfare-fund\/amounts$/, reply: () => ok(LWF_FIRM_ANSWER) });
   stub.route({ method: "PUT", re: /api\/payroll\/statutory-values\/pt$/, reply: (_req, raw) => { const b = JSON.parse(raw); return ok({ state: b.state, effective_from: b.effective_from, bands: b.bands.length }); } });
   await page.goto(`${env.base}/settings/statutory-values/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Record a notification" }).click();
-  await page.getByLabel("State code", { exact: true }).fill("GJ");
+  await page.getByLabel("State", { exact: true }).selectOption("GJ");
   await page.getByLabel("Notification reference", { exact: true }).fill("PFT/2026/12");
   await page.getByLabel("Band 1: tax (₹)", { exact: true }).fill("200");
 }
@@ -1620,7 +1620,7 @@ const CLIENT_NOT_FOUND_SENTENCE = "Not found";
 /** What the statutory-values door says for a slab set with a hole in it (services/payroll/pt_schedule.py `put_pt_slabs`): an HTTP 422 whose detail is this sentence. */
 const PT_UNCOVERED_SENTENCE = "These slabs do not cover every wage. They must start at 0, each band's upper bound must be the next band's lower bound, and the highest band must be left open ('and above'). A wage falling in a hole would come out as nil, which is indistinguishable from a state saying nothing is due.";
 /** What the statutory-values screen says itself, before anything is sent. */
-const PT_STATE_CODE_SENTENCE = 'State must be the two-letter code, e.g. "GJ".';
+const PT_STATE_SENTENCE = "Choose the State these slabs are for.";
 const PT_BAND_COMMA_SENTENCE = "Band 1: the amounts must be plain figures in rupees (commas only where an amount is usually grouped, as in 1,25,000).";
 /** What the MCA door says for the one refusal a CA meets in the ordinary course, adding a director twice (routers/mca_workspace.py `create_director`, migration 038's UNIQUE (client_id, din)): an HTTP 200 with success:false. */
 const MCA_DUPLICATE_DIN_SENTENCE = "This DIN is already recorded for this client.";
@@ -5767,7 +5767,7 @@ export const scenarios = [
   ...[
     { label: "Challan No.", value: "00123", sentence: "Challan number: enter the serial number printed on the challan." },
     { label: "BSR Code (7 digits)", value: "0510308", sentence: "BSR code: enter the code of the bank branch printed on the challan." },
-    { label: "TDS Section (e.g. 194C)", value: "194C", sentence: "TDS section: enter the section this challan pays, for example 194C." },
+    { label: "Section (e.g. 194C, or 206C for TCS)", value: "194C", sentence: "TDS section: enter the section this challan pays, for example 194C." },
     { label: "FY (e.g. 2025-26)", value: "2026-27", sentence: "Financial year: enter it as 2026-27." },
   ].map((box) => ({
     id: `client-tds-challan-without-${box.label.split(" ")[0].toLowerCase().replace(/[^a-z]/g, "")}-is-asked-for-and-nothing-is-sent`,
@@ -5831,7 +5831,7 @@ export const scenarios = [
   // said inside.
   {
     id: "statutory-values-every-refusal-is-said-inside-the-dialog",
-    title: "Settings > Statutory values > Record a notification: a state code that is not two letters, a band amount with a comma and the server's refusal are each said inside the dialog",
+    title: "Settings > Statutory values > Record a notification: a State nobody chose, a band amount with a comma and the server's refusal are each said inside the dialog",
     contexts: TZ_MATRIX,
     async run(env) {
       const { page, stub } = env;
@@ -5839,10 +5839,10 @@ export const scenarios = [
       await typeAndLeave(page.locator("#sv-effective-from"), "01/04/2026");
       await typeAndLeave(page.locator("#sv-notified-on"), "10/03/2026");
       const record = page.getByRole("button", { name: "Record", exact: true });
-      await page.getByLabel("State code", { exact: true }).fill("G");
+      await page.getByLabel("State", { exact: true }).selectOption("");
       await record.click();
-      await shownInTheDialog(page, PT_STATE_CODE_SENTENCE, "a state code that is not two letters was not refused inside the dialog");
-      await page.getByLabel("State code", { exact: true }).fill("GJ");
+      await shownInTheDialog(page, PT_STATE_SENTENCE, "a State nobody chose was not refused inside the dialog");
+      await page.getByLabel("State", { exact: true }).selectOption("GJ");
       await page.getByLabel("Band 1: tax (₹)", { exact: true }).fill("2,00");
       await record.click();
       await shownInTheDialog(page, PT_BAND_COMMA_SENTENCE, "a band amount with a comma in a place nobody writes one was not refused inside the dialog");
@@ -5856,7 +5856,7 @@ export const scenarios = [
       await shownInTheDialog(page, PT_UNCOVERED_SENTENCE, "the server's refusal was not said inside the dialog");
       await stub.quiet();
       assert.equal(stub.writesTo(/statutory-values\/pt$/).length, 1, "expected the one refused request");
-      assert.equal(await page.getByLabel("State code", { exact: true }).inputValue(), "GJ", "the dialog lost what was typed over the server's refusal");
+      assert.equal(await page.getByLabel("State", { exact: true }).inputValue(), "GJ", "the dialog lost what was typed over the server's refusal");
       assert.equal(await page.locator("#sv-effective-from").inputValue(), "01/04/2026", "the dialog lost the effective-from date over the server's refusal");
     },
   },
@@ -5977,16 +5977,16 @@ export const scenarios = [
       const { page } = env;
       await openStatutoryValues(env);
       const dialog = statutoryDialog(page);
-      await page.getByLabel("State code", { exact: true }).fill("G");
+      await page.getByLabel("State", { exact: true }).selectOption("");
       await dialog.getByRole("button", { name: "Record", exact: true }).click();
-      await shownInTheDialog(page, PT_STATE_CODE_SENTENCE, "a state code that is not two letters was not refused inside the dialog");
+      await shownInTheDialog(page, PT_STATE_SENTENCE, "a State nobody chose was not refused inside the dialog");
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
       await dialog.waitFor({ state: "detached", timeout: 4000 }).catch(() => { throw new Error("Cancel did not close the dialog"); });
       await page.getByRole("button", { name: "Record a notification" }).click();
       await statutoryDialog(page).waitFor();
-      assert.equal(await page.getByLabel("State code", { exact: true }).inputValue(), "", "the dialog was opened with the last record's state code");
+      assert.equal(await page.getByLabel("State", { exact: true }).inputValue(), "", "the dialog was opened with the last record's State");
       assert.equal(await page.getByLabel("Notification reference", { exact: true }).inputValue(), "", "the dialog was opened with the last record's reference");
-      assert.equal(await page.getByText(PT_STATE_CODE_SENTENCE).count(), 0, "the dialog was opened again with the last refusal still on it");
+      assert.equal(await page.getByText(PT_STATE_SENTENCE).count(), 0, "the dialog was opened again with the last refusal still on it");
     },
   },
   // The overlay keeps a pointer off the button behind it and not the keyboard: Enter on it ran the opener, which empties the form, in the middle of whatever was typed or sent.
@@ -5999,7 +5999,7 @@ export const scenarios = [
       await page.getByRole("button", { name: "Record a notification" }).focus();
       await page.keyboard.press("Enter");
       await page.waitForTimeout(300);
-      assert.equal(await page.getByLabel("State code", { exact: true }).inputValue(), "GJ", "Enter on the open button behind the dialog emptied the state code");
+      assert.equal(await page.getByLabel("State", { exact: true }).inputValue(), "GJ", "Enter on the open button behind the dialog emptied the State");
       assert.equal(await page.getByLabel("Notification reference", { exact: true }).inputValue(), "PFT/2026/12", "Enter on the open button behind the dialog emptied the reference");
     },
   },

@@ -101,7 +101,7 @@ export const scenarios = [
       await until(async () => !(await opener.isDisabled()), "Add block to be offered once the client is chosen");
       await opener.focus();
       await opener.click();
-      const dialog = page.getByRole("dialog", { name: /^Add a §32 block — FY \d{4}-\d{2}$/ });
+      const dialog = page.getByRole("dialog", { name: /^Add a §33 \(was §32\) block — FY \d{4}-\d{2}$/ });
       await dialog.waitFor();
       assert.equal(await dialog.getAttribute("aria-modal"), "true", "Add a §32 block does not say it is modal");
       assert.match(await dialog.innerText(), /A block is a group of assets of the same nature/, "the dialog lost its line of explanation");
