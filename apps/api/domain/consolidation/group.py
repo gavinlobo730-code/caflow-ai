@@ -1,4 +1,4 @@
-"""A parent and its subsidiaries as one enterprise: AS 21 (revised 2016), paragraphs 13 to 27.
+"""A parent, its subsidiaries, associates and jointly controlled companies as one enterprise: AS 21 (revised 2016), paragraphs 13 to 27, AS 23 and AS 27.
 
 THE STEPS OF PARAGRAPH 13, IN ITS ORDER
     The statements are added line by line. (a) What the investment stands at in the parent's books goes out against the parent's share of the
@@ -20,6 +20,13 @@ THE REST
     * Goodwill or a capital reserve on a non-integral foreign operation is at the closing rate (AS 11, paragraph 27), the difference going to the
       translation reserve, and the outside owners carry their share of that reserve (paragraph 26).
 
+AN ASSOCIATE (AS 23) is one line: what the investment cost, moved by the group's share of what the company's net assets have moved by since, goodwill or capital
+    reserve left inside it and shown apart (paragraphs 6, 11 and 12), and never below nil (paragraph 18), what is lost beyond that being kept count of and made
+    good before a later profit is taken. Its share of the year's profit is a line of its own after tax (paragraph 23).
+
+A JOINTLY CONTROLLED COMPANY (AS 27) is the client's share of every line (paragraph 30), with goodwill and capital reserve as for a subsidiary (paragraph 36) and no
+    outside owners: the other venturers' part was never added. Its reserves since are shown apart (paragraph 32, the explanation).
+
     A branch of the parent abroad has no outside owners and no goodwill: what the parent's books show as due from it is what the branch's books show as the
     head office's, and that is what goes out.
 
@@ -35,21 +42,26 @@ from typing import Mapping, Optional
 from domain.consolidation.figures import (
     EQUITY_CAPTIONS, OUTSIDE_LIABILITIES, RESERVES, SHARE_CAPITAL, Figures, equity, net_assets, profit, total_assets,
 )
+from domain.consolidation.holding import WHOLE, Held, part
 from domain.consolidation.translation import INTEGRAL, NON_INTEGRAL, InRupees
 from domain.reporting.schedule_iii import ASSET_CAPTIONS, CAPTIONS, PL_INCOME_CAPTIONS, PROFIT_LOSS_CAPTIONS
 
-SUBSIDIARY, BRANCH = "subsidiary", "branch"
-WHOLE = 10_000                                         # a holding of the whole, in hundredths of a per cent.
+SUBSIDIARY, BRANCH, ASSOCIATE, JOINT_VENTURE = "subsidiary", "branch", "associate", "joint_venture"
 
 GOODWILL = "Goodwill on consolidation"
 CAPITAL_RESERVE = "Capital reserve on consolidation"
 TRANSLATION_RESERVE = "Foreign currency translation reserve"
 MINORITY = "Minority interest"
+#: AS 23, paragraph 23: each is disclosed separately, one on the balance sheet and one in the profit and loss.
+EQUITY_METHOD = "Investments in associates, by the equity method"
+ASSOCIATES_PROFIT = "Share of the profit of associates"
 #: The parts Reserves and surplus of the group is made of, in the order they are shown.
 THE_PARENTS_OWN = "The parent's own"
 SHARE_SINCE_CONTROL = "The group's share of what its members earned since control"
+JOINT_SINCE_CONTROL = "The client's share of what jointly controlled companies earned since joint control began"
+ASSOCIATES_SINCE = "The group's share of what its associates earned since they became so"
 ADJUSTED = "Adjustments"
-RESERVE_PARTS = (THE_PARENTS_OWN, SHARE_SINCE_CONTROL, CAPITAL_RESERVE, TRANSLATION_RESERVE, ADJUSTED)
+RESERVE_PARTS = (THE_PARENTS_OWN, SHARE_SINCE_CONTROL, JOINT_SINCE_CONTROL, ASSOCIATES_SINCE, CAPITAL_RESERVE, TRANSLATION_RESERVE, ADJUSTED)
 #: Schedule III, Part II, General Instructions, 4 (c): a net gain or loss on the sale of investments is other income.
 ON_DISPOSAL = "Other income"
 
@@ -58,8 +70,8 @@ ON_DISPOSAL = "Other income"
 class Member:
     key: str
     name: str
-    kind: str                                          # SUBSIDIARY or BRANCH
-    holding_bps: int                                   # the parent's portion, held directly or through its subsidiaries
+    kind: str
+    holding_bps: int                                   # the parent's portion at the year end, held directly or through its subsidiaries
     rupees: InRupees
     #: What the investment stands at in the parent's books (paragraph 13: the carrying amount where it is not the cost), and the line it is on.
     investment_paise: int = 0
@@ -69,7 +81,7 @@ class Member:
     closing_rate: Optional[Decimal] = None
     #: Paragraph 26: whether the outside owners are bound, and able, to make good a loss beyond their share.
     minority_bears_losses: bool = False
-    #: The loss of the outside owners the majority had taken by the end of the year before.
+    #: The loss of the outside owners the majority had taken by the end of the year before. Of an associate, the loss not taken by then (AS 23, paragraph 18).
     absorbed_before_paise: int = 0
     #: Paragraph 27: what of the net assets belongs to preference shareholders outside the group (their capital with any dividend in arrear), what of the
     #: equity on the day control began did, and their dividend for the year, declared or not.
@@ -78,10 +90,17 @@ class Member:
     preference_dividend_paise: int = 0
     #: Control ended in the year: the profit to that day is in, the balance sheet (as on that day) is not.
     ended: bool = False
+    #: Where the holding was built up or sold down in steps. None is one holding, all of it there on the day control began.
+    steps: Optional[Held] = None
 
     @property
     def ordinary_at_control(self) -> int:
         return self.rupees.equity_at_control_paise - self.preference_at_control_paise
+
+    @property
+    def held(self) -> Held:
+        return self.steps or Held(self.holding_bps, part(self.ordinary_at_control, self.holding_bps),
+                                  ((self.rupees.profit_paise - self.preference_dividend_paise, self.holding_bps),))
 
 
 @dataclass(frozen=True)
@@ -106,9 +125,10 @@ class MemberResult:
     absorbed_paise: int = 0
     translation_reserve_paise: int = 0                 # the parent's part, goodwill's difference with it
     earned_since_control_paise: int = 0                # the parent's part
-    net_assets_paise: int = 0                          # the whole, in rupees
-    profit_paise: int = 0
+    net_assets_paise: int = 0                          # what of it is in the group's: the whole, a venturer's share, or what an associate stands at
+    profit_paise: int = 0                              # the same of the year's profit
     ended: bool = False
+    unrecognised_paise: int = 0                        # an associate's losses beyond what the investment stood at (AS 23, paragraph 18)
 
 
 @dataclass(frozen=True)
@@ -123,30 +143,35 @@ class Consolidated:
     profit_paise: int
     minority_profit_paise: int
     out_of_balance_paise: int
+    #: The group's share of the year's profit of its associates, {column: amount}: in `profit_paise`, and on no line of the profit and loss above it.
+    associates: Mapping[str, int] = field(default_factory=dict)
 
     @property
     def owners_profit_paise(self) -> int:
         return self.profit_paise - self.minority_profit_paise
 
+    @property
+    def associates_profit_paise(self) -> int:
+        return sum(self.associates.values())
+
     def total(self, line: str) -> int:
         return sum((self.balance_sheet.get(line) or self.profit_and_loss.get(line) or {}).values())
 
 
-def part(amount: int, bps: int) -> int:
-    """A holding's part of an amount, to the nearest paisa."""
-    return int((Decimal(amount) * bps / WHOLE).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-
-
 def _on_the_statement(caption: str) -> dict[str, int]:
     """How one rupee debited to a caption moves its figure: {"sheet": +1 or -1} or {"profit": ...}."""
-    if caption in PROFIT_LOSS_CAPTIONS:
-        return {"profit": -1 if caption in PL_INCOME_CAPTIONS else 1}
-    return {"sheet": 1 if caption in ASSET_CAPTIONS or caption == GOODWILL else -1}
+    if caption in PROFIT_LOSS_CAPTIONS or caption == ASSOCIATES_PROFIT:
+        return {"profit": -1 if _is_income(caption) else 1}
+    return {"sheet": 1 if caption in ASSET_CAPTIONS or caption in (GOODWILL, EQUITY_METHOD) else -1}
+
+
+def _is_income(caption: str) -> bool:
+    return caption in PL_INCOME_CAPTIONS or caption == ASSOCIATES_PROFIT
 
 
 def bad_adjustment(a: Adjustment) -> Optional[str]:
     """Why an adjustment cannot be made, in words, or None."""
-    allowed = CAPTIONS | {GOODWILL}
+    allowed = CAPTIONS | {GOODWILL, EQUITY_METHOD, ASSOCIATES_PROFIT}
     for side, caption in (("debit", a.debit), ("credit", a.credit)):
         if caption not in allowed:
             return f"The {side} side names \"{caption}\", which is not a line of the statements."
@@ -162,7 +187,7 @@ def _goodwill(m: Member) -> tuple[int, int]:
     capital reserve."""
     if m.kind == BRANCH:
         return 0, 0
-    then = m.investment_paise - part(m.ordinary_at_control, m.holding_bps)
+    then = m.investment_paise - m.held.share_at_purchase_paise
     if m.operation != NON_INTEGRAL or not then or m.rate_at_control is None or m.closing_rate is None:
         return then, then
     now = (Decimal(then) * m.closing_rate / m.rate_at_control).quantize(Decimal(1), rounding=ROUND_HALF_UP)
@@ -175,8 +200,14 @@ class _Books:
     sheet: dict = field(default_factory=lambda: defaultdict(lambda: defaultdict(int)))
     earned: dict = field(default_factory=lambda: defaultdict(lambda: defaultdict(int)))
     reserves: dict = field(default_factory=lambda: dict.fromkeys(RESERVE_PARTS, 0))
+    associates: dict = field(default_factory=lambda: defaultdict(int))
     minority: int = 0
     minority_profit: int = 0
+
+    def add_goodwill(self, now: int) -> None:
+        if now > 0:
+            self.sheet[GOODWILL]["adjustments"] += now
+        self.reserves[CAPITAL_RESERVE] += max(-now, 0)
 
 
 def _add_member(books: _Books, m: Member) -> MemberResult:
@@ -186,13 +217,14 @@ def _add_member(books: _Books, m: Member) -> MemberResult:
     whole = net_assets(r.figures.balance_sheet)
     theirs = m.preference_paise + part(whole - m.preference_paise, outside)     # (e): of the equity then and of every movement since
     absorbed = -theirs if theirs < 0 and not m.minority_bears_losses else 0      # paragraph 26
-    their_profit = m.preference_dividend_paise + part(r.profit_paise - m.preference_dividend_paise, outside) + absorbed - m.absorbed_before_paise
+    their_profit = (m.preference_dividend_paise + sum(part(earned, WHOLE - bps) for earned, bps in m.held.periods) + absorbed - m.absorbed_before_paise)
     books.minority_profit += their_profit
     ours_of_reserve = r.translation_reserve_paise - part(r.translation_reserve_paise, outside)
     if m.kind == BRANCH:
         ours = whole - ours_of_reserve - m.investment_paise
     else:
-        ours = whole - theirs - absorbed - ours_of_reserve - part(m.ordinary_at_control, m.holding_bps)
+        ours = whole - theirs - absorbed - ours_of_reserve - m.held.share_at_purchase_paise
+    _sold_in_part(books, m)
     if m.ended:
         # The parent's own books show what it got less what the investment cost. The group had already counted its share of what the company earned
         # after control, this year's part included, so that much comes off; the parent's reserves at the year end need nothing.
@@ -206,10 +238,8 @@ def _add_member(books: _Books, m: Member) -> MemberResult:
             books.sheet[caption]["adjustments"] -= v
     books.sheet[m.investment_caption]["adjustments"] -= m.investment_paise
     then, now = _goodwill(m)
-    if now > 0:
-        books.sheet[GOODWILL]["adjustments"] += now
+    books.add_goodwill(now)
     reserve = ours_of_reserve + now - then
-    books.reserves[CAPITAL_RESERVE] += max(-now, 0)
     books.reserves[TRANSLATION_RESERVE] += reserve
     books.reserves[SHARE_SINCE_CONTROL] += ours
     books.minority += theirs + absorbed
@@ -218,14 +248,96 @@ def _add_member(books: _Books, m: Member) -> MemberResult:
                         earned_since_control_paise=ours, net_assets_paise=whole, profit_paise=r.profit_paise)
 
 
+def _sold_in_part(books: _Books, m: Member) -> None:
+    """What the group had counted on the shares sold in the year comes off the profit the client's own books show on them (`holding`)."""
+    if m.held.sold_share_paise:
+        books.earned[ON_DISPOSAL]["adjustments"] -= m.held.sold_share_paise
+
+
+def _stands_at(m: Member) -> int:
+    """What an associate would stand at were it let below nil."""
+    return part(net_assets(m.rupees.figures.balance_sheet) - m.preference_paise, m.held.bps) + _goodwill(m)[1]
+
+
+def loss_not_taken(m: Member) -> int:
+    """AS 23, paragraph 18: what the client's share of an associate's losses comes to beyond what the investment stood at."""
+    return max(-_stands_at(m), 0)
+
+
+def _add_associate(books: _Books, m: Member) -> MemberResult:
+    """AS 23, paragraphs 6, 11, 12, 17 and 18: one line of the balance sheet and one of the profit."""
+    r, at = m.rupees, m.held
+    then, now = _goodwill(m)
+    lost = loss_not_taken(m)
+    stands = _stands_at(m) + lost
+    reserve = part(r.translation_reserve_paise, at.bps) + now - then
+    ours = stands - m.investment_paise - reserve
+    share = sum(part(earned, bps) for earned, bps in at.periods) + lost - m.absorbed_before_paise
+    books.associates[m.key] += share
+    _sold_in_part(books, m)
+    if m.ended:                                                                    # as of a subsidiary: the client's own books show what it got less what it cost
+        books.earned[ON_DISPOSAL]["adjustments"] -= ours
+        return MemberResult(m.key, m.name, earned_since_control_paise=ours, profit_paise=share, ended=True, unrecognised_paise=lost)
+    books.sheet[EQUITY_METHOD][m.key] += stands
+    books.sheet[m.investment_caption]["adjustments"] -= m.investment_paise
+    books.reserves[TRANSLATION_RESERVE] += reserve
+    books.reserves[ASSOCIATES_SINCE] += ours
+    return MemberResult(m.key, m.name, goodwill_paise=max(now, 0), capital_reserve_paise=max(-now, 0), translation_reserve_paise=reserve,
+                        earned_since_control_paise=ours, net_assets_paise=stands, profit_paise=share, unrecognised_paise=lost)
+
+
+def _add_joint_venture(books: _Books, m: Member) -> MemberResult:
+    """AS 27, paragraphs 30, 32 and 36: the client's share of every line, to the nearest paisa of each."""
+    r, bps = m.rupees, m.holding_bps
+    sheet = {c: part(v, bps) for c, v in r.figures.balance_sheet.items() if c not in EQUITY_CAPTIONS}
+    earned = {c: part(v, bps) for c, v in r.figures.profit_and_loss.items()}
+    for caption, v in earned.items():
+        books.earned[caption][m.key] += v
+    whole, its_profit = net_assets(sheet), profit(earned)
+    in_reserve = part(r.translation_reserve_paise, bps)
+    ours = whole - in_reserve - m.held.share_at_purchase_paise
+    if m.ended:
+        books.earned[ON_DISPOSAL]["adjustments"] -= ours
+        return MemberResult(m.key, m.name, earned_since_control_paise=ours, net_assets_paise=whole, profit_paise=its_profit, ended=True)
+    capital = part(r.figures.balance_sheet.get(SHARE_CAPITAL, 0), bps)
+    for caption, v in (*sheet.items(), (SHARE_CAPITAL, capital), (RESERVES, whole - capital)):
+        books.sheet[caption][m.key] += v
+        if caption in EQUITY_CAPTIONS:
+            books.sheet[caption]["adjustments"] -= v
+    books.sheet[m.investment_caption]["adjustments"] -= m.investment_paise
+    then, now = _goodwill(m)
+    books.add_goodwill(now)
+    books.reserves[TRANSLATION_RESERVE] += in_reserve + now - then
+    books.reserves[JOINT_SINCE_CONTROL] += ours
+    return MemberResult(m.key, m.name, goodwill_paise=max(now, 0), capital_reserve_paise=max(-now, 0), translation_reserve_paise=in_reserve + now - then,
+                        earned_since_control_paise=ours, net_assets_paise=whole, profit_paise=its_profit)
+
+
+_ADDED_BY = {SUBSIDIARY: _add_member, BRANCH: _add_member, ASSOCIATE: _add_associate, JOINT_VENTURE: _add_joint_venture}
+
+
+def adjusted_profit(a: Adjustment) -> int:
+    """What an adjustment does to the profit of the group before its share of associates, above nil where it raises it."""
+    effect = 0
+    for caption, sign in ((a.debit, 1), (a.credit, -1)):
+        if caption == ASSOCIATES_PROFIT:
+            continue
+        moved = _on_the_statement(caption).get("profit", 0) * sign * a.amount_paise
+        effect += moved if _is_income(caption) else -moved
+    return effect
+
+
 def _adjust(books: _Books, a: Adjustment, outside_of: Mapping[str, int]) -> None:
     effect = 0                                                                   # on the profit
     for caption, sign in ((a.debit, 1), (a.credit, -1)):
         on = _on_the_statement(caption)
         if "profit" in on:
             moved = on["profit"] * sign * a.amount_paise
-            books.earned[caption]["adjustments"] += moved
-            effect += moved if caption in PL_INCOME_CAPTIONS else -moved
+            if caption == ASSOCIATES_PROFIT:
+                books.associates["adjustments"] += moved
+            else:
+                books.earned[caption]["adjustments"] += moved
+            effect += moved if _is_income(caption) else -moved
         elif caption == RESERVES:
             books.reserves[ADJUSTED] += on["sheet"] * sign * a.amount_paise
         else:
@@ -254,24 +366,24 @@ def consolidate(parent: Figures, members: list[Member], adjustments: list[Adjust
     for caption, v in parent.profit_and_loss.items():
         books.earned[caption]["parent"] += v
     books.reserves[THE_PARENTS_OWN] = parent.balance_sheet.get(RESERVES, 0)
-    results = tuple(_add_member(books, m) for m in members)
-    outside_of = {m.key: WHOLE - m.holding_bps for m in members}
+    results = tuple(_ADDED_BY[m.kind](books, m) for m in members)
+    outside_of = {m.key: WHOLE - m.holding_bps for m in members if m.kind == SUBSIDIARY}
     for a in adjustments:
         _adjust(books, a, outside_of)
 
     own = books.reserves[THE_PARENTS_OWN]
     books.sheet[RESERVES]["parent"] = own
     books.sheet[RESERVES]["adjustments"] += sum(books.reserves.values()) - own
-    if books.minority or any(not m.ended and (m.holding_bps < WHOLE or m.preference_paise) for m in members):
+    if books.minority or any(m.kind == SUBSIDIARY and not m.ended and (m.holding_bps < WHOLE or m.preference_paise) for m in members):
         books.sheet[MINORITY]["adjustments"] = books.minority
     totals = {c: sum(v.values()) for c, v in books.sheet.items()}
     owed = sum(totals.get(c, 0) for c in OUTSIDE_LIABILITIES)
     return Consolidated(
         balance_sheet={c: dict(v) for c, v in books.sheet.items()}, profit_and_loss={c: dict(v) for c, v in books.earned.items()}, members=results,
         reserves=dict(books.reserves), minority_paise=books.minority, minority_profit_paise=books.minority_profit,
-        profit_paise=profit({c: sum(v.values()) for c, v in books.earned.items()}),
-        out_of_balance_paise=total_assets(totals) + totals.get(GOODWILL, 0) - equity(totals) - totals.get(MINORITY, 0) - owed)
+        profit_paise=profit({c: sum(v.values()) for c, v in books.earned.items()}) + sum(books.associates.values()), associates=dict(books.associates),
+        out_of_balance_paise=total_assets(totals) + totals.get(GOODWILL, 0) + totals.get(EQUITY_METHOD, 0) - equity(totals) - totals.get(MINORITY, 0) - owed)
 
 
-__all__ = ["Adjustment", "BRANCH", "CAPITAL_RESERVE", "Consolidated", "GOODWILL", "INTEGRAL", "MINORITY", "Member", "MemberResult", "NON_INTEGRAL",
-           "SHARE_CAPITAL", "SUBSIDIARY", "TRANSLATION_RESERVE", "bad_adjustment", "consolidate", "part"]
+__all__ = ["ASSOCIATE", "ASSOCIATES_PROFIT", "Adjustment", "BRANCH", "CAPITAL_RESERVE", "Consolidated", "EQUITY_METHOD", "GOODWILL", "INTEGRAL", "JOINT_VENTURE", "MINORITY", "Member", "MemberResult", "NON_INTEGRAL",
+           "SHARE_CAPITAL", "SUBSIDIARY", "TRANSLATION_RESERVE", "adjusted_profit", "bad_adjustment", "consolidate", "loss_not_taken", "part"]

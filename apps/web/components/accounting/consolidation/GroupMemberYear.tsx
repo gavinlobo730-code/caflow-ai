@@ -2,9 +2,10 @@
 
 /**
  * What is stated for one company of the group for one year (POST-B-191): its own balance sheet and income where its books are not kept here, the rates where they are in
- * another currency, and the few facts no statement carries. A box left empty is not stated, and the server says what it needs.
+ * another currency, its cash flows, and the few facts no statement carries. A box left empty is not stated, and the server says what it needs.
  */
 import { useState } from "react";
+import { GroupMemberCash } from "@/components/accounting/consolidation/GroupMemberCash";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
@@ -19,12 +20,13 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 const ROW = "grid grid-cols-3 gap-3 max-sm:grid-cols-1";
 const PARTS: [StatementLine["side"], string][] = [["equity_and_liabilities", "Equity and liabilities"], ["assets", "Assets"], ["income", "Income"], ["expenses", "Expenses and tax"]];
 
-export function GroupMemberYear({ clientId, financialYear, group, member, yearEnd, onSaved, onCancel }: {
-  clientId: string; financialYear: string; group: GroupOf; member: GroupMember; yearEnd: string; onSaved: () => Promise<void>; onCancel: () => void;
+export function GroupMemberYear({ clientId, financialYear, group, member, yearEnd, price, onSaved, onCancel }: {
+  clientId: string; financialYear: string; group: GroupOf; member: GroupMember; yearEnd: string; price: "paid" | "got" | null; onSaved: () => Promise<void>; onCancel: () => void;
 }) {
   const foreign = member.currency !== "INR";
-  const about = { unit: group.currencies.find((c) => c.code === member.currency)?.minor_unit ?? 2, foreign, statesItsOwn: !member.member_client_id, integral: member.operation === "integral" };
-  const [f, setF] = useState<YearForm>(() => yearForm(group.years.find((y) => y.member_id === member.id && y.financial_year === financialYear) ?? null, about.unit));
+  const about = { unit: group.currencies.find((c) => c.code === member.currency)?.minor_unit ?? 2, foreign, statesItsOwn: !member.member_client_id, integral: member.operation === "integral",
+    statesItsCash: !member.member_client_id && member.kind !== "associate", hasAPrice: price !== null };
+  const [f, setF] = useState<YearForm>(() => yearForm(group.years.find((y) => y.member_id === member.id && y.financial_year === financialYear) ?? null, about.unit, group.lines));
   const [problem, setProblem] = useState<string | null>(null);
   const { flight } = useSingleFlight();
   const dates = useDateProblems();
@@ -48,7 +50,7 @@ export function GroupMemberYear({ clientId, financialYear, group, member, yearEn
   const amount = (label: string, key: "broughtForward" | "otherMovement" | "preference" | "preferenceDividend" | "absorbedBefore", hint?: string) => (
     <Field label={label} hint={hint}><Input value={f[key]} className="text-right" onChange={(e) => set({ [key]: e.target.value })} /></Field>
   );
-  const outsideOwners = member.kind === "subsidiary";
+  const others = member.kind === "subsidiary" || member.kind === "associate";
   return (
     <fieldset className="rounded-xl border border-ps-border p-4 space-y-4">
       <legend className="px-1 text-xs font-semibold text-ps-ink">{member.name}, year to {formatDate(yearEnd)}</legend>
@@ -90,13 +92,14 @@ export function GroupMemberYear({ clientId, financialYear, group, member, yearEn
           {amount("What else moved its reserves or capital, in rupees", "otherMovement", "At the rate of its day. A dividend it paid has a minus sign.")}
         </div>
       )}
-      {outsideOwners && (
+      {others && (
         <div className={ROW}>
           {amount(`Preference shares held by others${foreign ? `, in ${member.currency}` : ""}`, "preference", "What they are owed of its net assets.")}
           {amount(`The dividend on them${foreign ? `, in ${member.currency}` : ""}`, "preferenceDividend", "For the year, declared or not where it is cumulative (AS 21, paragraph 27).")}
-          {amount("The outside owners' losses taken before this year, in rupees", "absorbedBefore", "Leave it empty where the year before is worked out here.")}
+          {amount(member.kind === "associate" ? "The group's share of its losses not taken before this year, in rupees" : "The outside owners' losses taken before this year, in rupees", "absorbedBefore", "Leave it empty where the year before is worked out here.")}
         </div>
       )}
+      <GroupMemberCash f={f} set={set} lines={group.lines} currency={member.currency} statesItsCash={about.statesItsCash} price={price} />
       <Field label="What is not on the group's own accounting policies" hint="What it reaches, to be said with the statements (AS 21, paragraph 20)."><Textarea rows={2} maxLength={2000} value={f.policyNote} onChange={(e) => set({ policyNote: e.target.value })} /></Field>
       <div className="flex items-center gap-3">
         <Button size="sm" flight={flight} onClick={() => save()}>Save</Button>

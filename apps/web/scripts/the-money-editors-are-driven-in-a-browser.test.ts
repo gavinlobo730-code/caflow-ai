@@ -467,6 +467,8 @@ const DRIVEN_ELSEWHERE: Record<string, { scenario: string; names: string }> = {
   "components/portal/MyQuestionsTab.tsx": { scenario: "clientQuestions.mjs", names: "[data-question=on] input" },
   // The days control of a company of the group began and ended, and the day its own balance sheet is drawn up to (POST-B-191).
   "components/accounting/consolidation/GroupMemberForm.tsx": { scenario: "consolidatedAccounts.mjs", names: 'name: "Until"' },
+  // A day shares of it were bought or sold (POST-A-982).
+  "components/accounting/consolidation/GroupSteps.tsx": { scenario: "consolidatedAccounts.mjs", names: "Day of step 1" },
   "components/accounting/consolidation/GroupMemberYear.tsx": { scenario: "consolidatedAccounts.mjs", names: "Date of its balance sheet" },
   "components/banking/ChequeReturnedModal.tsx": { scenario: "bankingRecords.mjs", names: "#cheque-returned-on" },
   "components/banking/ForeignEntryModal.tsx": { scenario: "bankingRecords.mjs", names: "#foreign-entry-date" },

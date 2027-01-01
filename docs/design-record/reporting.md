@@ -299,8 +299,17 @@ over 68 files is the shape that gets raised until it means nothing.
   **An integral operation abroad asks a rupee figure for what it bought** (paragraph 22): the rate of the day each thing was bought is in no statement, so the line is asked for and never worked at the closing rate.
   **The engine is held to the Institute's own worked examples** (seven illustrations of AS 21, two of an integral foreign branch; `docs/compliance/published-examples.md`). A non-integral operation's
   translation reserve has no published example and rests on the standard's words.
-  What is not in the statements is said under them each time: associates and joint ventures, the cash flow statement, more shares bought or some sold while control goes on, the note on what buying or
-  selling a company did. Books kept HERE in another currency are still refused (`domain/currency/policy.py`).
+  Books kept HERE in another currency are still refused (`domain/currency/policy.py`).
+  **Associates, joint ventures, steps and the cash flow statement** came in with POST-A-982 (migration 1019, 1-1-2027).
+  *An associate is one line* (AS 23): what it cost, and the group's share of what it earned since, goodwill inside it and named. It never stands below nil; the losses not taken are made good before a later
+  profit counts, and the year before is worked to find them. *A jointly controlled company is the client's share of every line* (AS 27), and each line says what part of it that is (paragraph 32).
+  *A holding built up or sold down in steps* is priced step by step at what the company was worth each day (AS 21, paragraph 15), read from its books where they are kept here. AS 21 has no words for
+  a sale that leaves control, so the part sold is treated as paragraph 22 treats the whole, and the reader is told so. Steps are worked for a subsidiary or an associate in rupees only.
+  *The cash flow statement* (AS 3; AS 21, paragraph 6) adds each company's own, puts the price of a company bought or sold apart less the cash it had (paragraphs 37 to 39), and ties to the cash on the
+  group's balance sheet. What only it needs is asked apart: the other two statements do not wait for it. An associate has no cash in it. The Institute's chapters work no consolidated one, so its tests
+  rest on the standard's words.
+  What is not in the statements is said under them each time: the note on what buying or selling a company did, shares kept after control ended, an associate that became a subsidiary, what is
+  unrealised with an associate or a joint venture, contingent liabilities.
 
 - **AN AGEING FOR AN EARLIER DAY IS WHAT WAS OPEN THAT DAY, WORKED BACK IN THE DATABASE
   FROM TODAY'S BALANCE** (POST-A-983, migration 1017, 31-12-2026). **WHAT WAS WRONG.** An invoice's `outstanding_paise` is what it owes now.

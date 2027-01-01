@@ -146,7 +146,61 @@
       "side": "assets"
      }
     ],
-    "goodwill": "Goodwill on consolidation",
+    "cash": [
+     {
+      "line": "Operating activities",
+      "section": "operating"
+     },
+     {
+      "line": "Fixed assets and intangible assets",
+      "section": "investing"
+     },
+     {
+      "line": "Investments",
+      "section": "investing"
+     },
+     {
+      "line": "Loans and other long-term assets",
+      "section": "investing"
+     },
+     {
+      "line": "Interest and dividends received",
+      "section": "investing"
+     },
+     {
+      "line": "Share capital and money received for shares",
+      "section": "financing"
+     },
+     {
+      "line": "Borrowings and other long-term liabilities",
+      "section": "financing"
+     },
+     {
+      "line": "Interest paid",
+      "section": "financing"
+     },
+     {
+      "line": "Dividends and other sums paid to owners",
+      "section": "financing"
+     }
+    ],
+    "own": [
+     {
+      "at_the_day_bought": false,
+      "line": "Goodwill on consolidation",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Investments in associates, by the equity method",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Share of the profit of associates",
+      "side": "income"
+     }
+    ],
     "profit_and_loss": [
      {
       "at_the_day_bought": false,
@@ -217,6 +271,7 @@
      "currency": "USD",
      "firm_id": "F1",
      "holding_bps": 10000,
+     "holding_changes": [],
      "id": "known-1",
      "investment_account_id": null,
      "investment_paise": 8000000,
@@ -245,6 +300,7 @@
      "currency": "INR",
      "firm_id": "F1",
      "holding_bps": 8000,
+     "holding_changes": [],
      "id": "known-0",
      "investment_account_id": "shares",
      "investment_paise": null,
@@ -261,18 +317,82 @@
      "updated_at": "2026-04-01T00:00:00+00:00",
      "updated_by": "u1",
      "voting_bps": null
+    },
+    {
+     "capital_at_control": 10000000,
+     "client_id": "C1",
+     "control_from": "2025-10-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "created_at": "2026-04-01T00:00:00+00:00",
+     "currency": "INR",
+     "firm_id": "F1",
+     "holding_bps": 3000,
+     "holding_changes": [],
+     "id": "known-2",
+     "investment_account_id": null,
+     "investment_paise": 5000000,
+     "kind": "associate",
+     "left_out": null,
+     "left_out_reason": null,
+     "member_client_id": null,
+     "minority_bears_losses": false,
+     "name": "Pune Castings",
+     "operation": null,
+     "preference_at_control": 0,
+     "rate_at_control": null,
+     "reserves_at_control": 0,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1",
+     "voting_bps": null
     }
    ],
    "years": [
     {
      "absorbed_before_paise": null,
-     "average_rate": "84",
+     "average_rate": null,
      "brought_forward_paise": null,
+     "cash_flow": null,
      "client_id": "C1",
-     "closing_rate": "85",
+     "closing_rate": null,
+     "consideration_cash_paise": 30000000,
+     "consideration_paise": 30000000,
      "financial_year": "2025-26",
      "firm_id": "F1",
-     "id": "known-3",
+     "id": "known-4",
+     "member_id": "known-0",
+     "other_movement_paise": null,
+     "policy_note": null,
+     "preference_amount": 0,
+     "preference_dividend": 0,
+     "rate_source": null,
+     "stated_figures": {},
+     "statement": null,
+     "statement_to": null,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1"
+    },
+    {
+     "absorbed_before_paise": null,
+     "average_rate": "84",
+     "brought_forward_paise": null,
+     "cash_flow": {
+      "closing": 120000,
+      "financing": {},
+      "income_tax": 0,
+      "investing": {},
+      "opening": 100000,
+      "operating": 20000,
+      "working_capital": 0
+     },
+     "client_id": "C1",
+     "closing_rate": "85",
+     "consideration_cash_paise": 0,
+     "consideration_paise": 8000000,
+     "financial_year": "2025-26",
+     "firm_id": "F1",
+     "id": "known-5",
      "member_id": "known-1",
      "other_movement_paise": null,
      "policy_note": null,
@@ -294,6 +414,39 @@
      "statement_to": null,
      "updated_at": "2026-04-01T00:00:00+00:00",
      "updated_by": "u1"
+    },
+    {
+     "absorbed_before_paise": null,
+     "average_rate": null,
+     "brought_forward_paise": null,
+     "cash_flow": null,
+     "client_id": "C1",
+     "closing_rate": null,
+     "consideration_cash_paise": null,
+     "consideration_paise": null,
+     "financial_year": "2025-26",
+     "firm_id": "F1",
+     "id": "known-6",
+     "member_id": "known-2",
+     "other_movement_paise": null,
+     "policy_note": null,
+     "preference_amount": 0,
+     "preference_dividend": 0,
+     "rate_source": null,
+     "stated_figures": {},
+     "statement": {
+      "balance_sheet": {
+       "Cash and cash equivalents": 12000000,
+       "Reserves and surplus": 2000000,
+       "Share capital": 10000000
+      },
+      "profit_and_loss": {
+       "Revenue from operations": 2000000
+      }
+     },
+     "statement_to": null,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1"
     }
    ]
   },
@@ -307,7 +460,7 @@
      "debit": "Revenue from operations",
      "financial_year": "2025-26",
      "firm_id": "F1",
-     "id": "known-2",
+     "id": "known-3",
      "kind": "transaction",
      "shared_by": null,
      "updated_at": "2026-04-01T00:00:00+00:00",
@@ -315,283 +468,8 @@
      "words": "Rent Sharda paid Mehta"
     }
    ],
-   "financial_year": "2025-26",
-   "from": "2025-04-01",
-   "left_out": [],
-   "members": [
-    {
-     "capital_reserve_paise": 0,
-     "control_from": "2025-04-01",
-     "control_nature": null,
-     "control_to": null,
-     "country": "United States",
-     "currency": "USD",
-     "earned_since_control_paise": 1680000,
-     "goodwill_paise": 0,
-     "holding_bps": 10000,
-     "id": "known-1",
-     "kind": "subsidiary",
-     "left_out": false,
-     "minority_paise": 0,
-     "minority_profit_paise": 0,
-     "name": "Mehta Austin",
-     "operation": "non_integral",
-     "translation_reserve_paise": 520000,
-     "voting_bps": null
-    },
-    {
-     "capital_reserve_paise": 0,
-     "control_from": "2025-04-01",
-     "control_nature": null,
-     "control_to": null,
-     "country": "India",
-     "currency": "INR",
-     "earned_since_control_paise": 4800000,
-     "goodwill_paise": 7600000,
-     "holding_bps": 8000,
-     "id": "known-0",
-     "kind": "subsidiary",
-     "left_out": false,
-     "minority_paise": 6800000,
-     "minority_profit_paise": 1200000,
-     "name": "Sharda Tools",
-     "operation": null,
-     "translation_reserve_paise": 0,
-     "voting_bps": null
-    }
-   ],
-   "no_members": false,
-   "no_year_before": "The group began this year, so there is no year before to show (AS 21, paragraph 30).",
-   "not_in_it": [
-    "Associates and joint ventures are not added here (AS 23 and AS 27). A company that has one needs them for its consolidated statements to be complete.",
-    "The consolidated cash flow statement is not prepared here.",
-    "What buying or selling a company did to the year's figures (AS 21, paragraph 29 (b)(ii)) is not worked out, and is for the notes.",
-    "One day of control and one holding are kept for each company. Where more shares were bought or some were sold and control went on, the difference that makes is an adjustment to state."
-   ],
-   "notes": [],
-   "parent": {
-    "client_id": "C1",
-    "name": "Mehta Industries"
-   },
-   "problems": [],
-   "ready": true,
-   "statements": {
-    "balance_sheet": {
-     "assets": [
-      {
-       "rows": [
-        {
-         "amounts": {
-          "adjustments": 7600000,
-          "known-0": 0,
-          "known-1": 0,
-          "parent": 0,
-          "total": 7600000
-         },
-         "before_paise": null,
-         "label": "Goodwill on consolidation"
-        },
-        {
-         "amounts": {
-          "adjustments": -38000000,
-          "known-0": 0,
-          "known-1": 0,
-          "parent": 30000000,
-          "total": -8000000
-         },
-         "before_paise": null,
-         "label": "Non-current investments"
-        }
-       ],
-       "title": "Non-Current Assets",
-       "total": {
-        "amounts": {
-         "adjustments": -30400000,
-         "known-0": 0,
-         "known-1": 0,
-         "parent": 30000000,
-         "total": -400000
-        },
-        "before_paise": null,
-        "label": "Total Non-Current Assets"
-       }
-      },
-      {
-       "rows": [
-        {
-         "amounts": {
-          "adjustments": 0,
-          "known-0": 34000000,
-          "known-1": 10200000,
-          "parent": 85000000,
-          "total": 129200000
-         },
-         "before_paise": null,
-         "label": "Cash and cash equivalents"
-        }
-       ],
-       "title": "Current Assets",
-       "total": {
-        "amounts": {
-         "adjustments": 0,
-         "known-0": 34000000,
-         "known-1": 10200000,
-         "parent": 85000000,
-         "total": 129200000
-        },
-        "before_paise": null,
-        "label": "Total Current Assets"
-       }
-      }
-     ],
-     "equity_and_liabilities": [
-      {
-       "rows": [
-        {
-         "amounts": {
-          "adjustments": -28000000,
-          "known-0": 20000000,
-          "known-1": 8000000,
-          "parent": 100000000,
-          "total": 100000000
-         },
-         "before_paise": null,
-         "label": "Share capital"
-        },
-        {
-         "amounts": {
-          "adjustments": -9200000,
-          "known-0": 14000000,
-          "known-1": 2200000,
-          "parent": 15000000,
-          "total": 22000000
-         },
-         "before_paise": null,
-         "label": "Reserves and surplus",
-         "parts": [
-          {
-           "amount_paise": 15000000,
-           "before_paise": null,
-           "label": "The parent's own"
-          },
-          {
-           "amount_paise": 6480000,
-           "before_paise": null,
-           "label": "The group's share of what its members earned since control"
-          },
-          {
-           "amount_paise": 520000,
-           "before_paise": null,
-           "label": "Foreign currency translation reserve"
-          }
-         ]
-        }
-       ],
-       "title": "Shareholders' Funds",
-       "total": {
-        "amounts": {
-         "adjustments": -37200000,
-         "known-0": 34000000,
-         "known-1": 10200000,
-         "parent": 115000000,
-         "total": 122000000
-        },
-        "before_paise": null,
-        "label": "Total Shareholders' Funds"
-       }
-      },
-      {
-       "rows": [
-        {
-         "amounts": {
-          "adjustments": 6800000,
-          "known-0": 0,
-          "known-1": 0,
-          "parent": 0,
-          "total": 6800000
-         },
-         "before_paise": null,
-         "label": "Minority interest"
-        }
-       ],
-       "title": "Minority interest",
-       "total": null
-      }
-     ],
-     "out_of_balance_paise": 0,
-     "total_assets": {
-      "amounts": {
-       "adjustments": -30400000,
-       "known-0": 34000000,
-       "known-1": 10200000,
-       "parent": 115000000,
-       "total": 128800000
-      },
-      "before_paise": null,
-      "label": "Total assets"
-     },
-     "total_equity_and_liabilities": {
-      "amounts": {
-       "adjustments": -30400000,
-       "known-0": 34000000,
-       "known-1": 10200000,
-       "parent": 115000000,
-       "total": 128800000
-      },
-      "before_paise": null,
-      "label": "Total equity and liabilities"
-     }
-    },
-    "by_enterprise": [
-     {
-      "kind": "parent",
-      "name": "Mehta Industries",
-      "net_assets_bps": 8929,
-      "net_assets_paise": 115000000,
-      "profit_bps": 6614,
-      "profit_paise": 15000000
-     },
-     {
-      "kind": "subsidiary",
-      "name": "Mehta Austin",
-      "net_assets_bps": 792,
-      "net_assets_paise": 10200000,
-      "profit_bps": 741,
-      "profit_paise": 1680000
-     },
-     {
-      "kind": "subsidiary",
-      "name": "Sharda Tools",
-      "net_assets_bps": 2112,
-      "net_assets_paise": 27200000,
-      "profit_bps": 2116,
-      "profit_paise": 4800000
-     },
-     {
-      "kind": "minority",
-      "name": "Minority interest in all subsidiaries",
-      "net_assets_bps": 528,
-      "net_assets_paise": 6800000,
-      "profit_bps": 529,
-      "profit_paise": 1200000
-     },
-     {
-      "kind": "adjustments",
-      "name": "Taken out or added on consolidation",
-      "net_assets_bps": -2360,
-      "net_assets_paise": -30400000,
-      "profit_bps": 0,
-      "profit_paise": 0
-     },
-     {
-      "kind": "total",
-      "name": "The group",
-      "net_assets_bps": 10000,
-      "net_assets_paise": 128800000,
-      "profit_bps": 10000,
-      "profit_paise": 22680000
-     }
-    ],
+   "cash_flow": {
+    "closing_paise": 129200000,
     "columns": [
      {
       "key": "parent",
@@ -614,6 +492,519 @@
       "name": "Group"
      }
     ],
+    "income_tax_paid": null,
+    "on_the_balance_sheet_paise": 129200000,
+    "out_by_paise": 0,
+    "results": [
+     {
+      "amounts": {
+       "adjustments": 36000000,
+       "known-0": 6000000,
+       "known-1": 1680000,
+       "parent": -15000000,
+       "total": 28680000
+      },
+      "before_paise": null,
+      "label": "Change in cash and cash equivalents"
+     },
+     {
+      "amounts": {
+       "adjustments": 0,
+       "known-0": 0,
+       "known-1": 520000,
+       "parent": 0,
+       "total": 520000
+      },
+      "before_paise": null,
+      "label": "Effect of exchange rates on cash held"
+     },
+     {
+      "amounts": {
+       "adjustments": -36000000,
+       "known-0": 28000000,
+       "known-1": 8000000,
+       "parent": 100000000,
+       "total": 100000000
+      },
+      "before_paise": null,
+      "label": "Cash and cash equivalents at the beginning"
+     },
+     {
+      "amounts": {
+       "adjustments": 0,
+       "known-0": 34000000,
+       "known-1": 10200000,
+       "parent": 85000000,
+       "total": 129200000
+      },
+      "before_paise": null,
+      "label": "Cash and cash equivalents at the end"
+     }
+    ],
+    "sections": [
+     {
+      "rows": [
+       {
+        "amounts": {
+         "adjustments": 0,
+         "known-0": 6000000,
+         "known-1": 1680000,
+         "parent": 15000000,
+         "total": 22680000
+        },
+        "before_paise": null,
+        "label": "Profit for the year, before the share of associates"
+       }
+      ],
+      "title": "Operating activities",
+      "total": {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 6000000,
+        "known-1": 1680000,
+        "parent": 15000000,
+        "total": 22680000
+       },
+       "before_paise": null,
+       "label": "Cash from operating activities"
+      }
+     },
+     {
+      "rows": [
+       {
+        "amounts": {
+         "adjustments": 30000000,
+         "known-0": 0,
+         "known-1": 0,
+         "parent": -30000000,
+         "total": 0
+        },
+        "before_paise": null,
+        "label": "Investments"
+       },
+       {
+        "amounts": {
+         "adjustments": 6000000,
+         "known-0": 0,
+         "known-1": 0,
+         "parent": 0,
+         "total": 6000000
+        },
+        "before_paise": null,
+        "label": "Companies bought in the year, less the cash they had"
+       }
+      ],
+      "title": "Investing activities",
+      "total": {
+       "amounts": {
+        "adjustments": 36000000,
+        "known-0": 0,
+        "known-1": 0,
+        "parent": -30000000,
+        "total": 6000000
+       },
+       "before_paise": null,
+       "label": "Cash from investing activities"
+      }
+     },
+     {
+      "rows": [],
+      "title": "Financing activities",
+      "total": {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 0,
+        "known-1": 0,
+        "parent": 0,
+        "total": 0
+       },
+       "before_paise": null,
+       "label": "Cash from financing activities"
+      }
+     }
+    ]
+   },
+   "cash_flow_notes": [
+    "Mehta Austin was bought for ₹80,000.00, ₹0.00 of it in cash (AS 3, paragraph 38).",
+    "Sharda Tools was bought for ₹3,00,000.00, ₹3,00,000.00 of it in cash (AS 3, paragraph 38)."
+   ],
+   "cash_flow_problems": [],
+   "financial_year": "2025-26",
+   "from": "2025-04-01",
+   "left_out": [],
+   "members": [
+    {
+     "capital_reserve_paise": 0,
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "United States",
+     "currency": "USD",
+     "earned_since_control_paise": 1680000,
+     "goodwill_paise": 0,
+     "holding_bps": 10000,
+     "id": "known-1",
+     "kind": "subsidiary",
+     "left_out": false,
+     "minority_paise": 0,
+     "minority_profit_paise": 0,
+     "name": "Mehta Austin",
+     "operation": "non_integral",
+     "price": "paid",
+     "profit_share_paise": null,
+     "stands_at_paise": null,
+     "translation_reserve_paise": 520000,
+     "voting_bps": null
+    },
+    {
+     "capital_reserve_paise": 0,
+     "control_from": "2025-04-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "currency": "INR",
+     "earned_since_control_paise": 4800000,
+     "goodwill_paise": 7600000,
+     "holding_bps": 8000,
+     "id": "known-0",
+     "kind": "subsidiary",
+     "left_out": false,
+     "minority_paise": 6800000,
+     "minority_profit_paise": 1200000,
+     "name": "Sharda Tools",
+     "operation": null,
+     "price": "paid",
+     "profit_share_paise": null,
+     "stands_at_paise": null,
+     "translation_reserve_paise": 0,
+     "voting_bps": null
+    },
+    {
+     "capital_reserve_paise": 0,
+     "control_from": "2025-10-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "currency": "INR",
+     "earned_since_control_paise": 600000,
+     "goodwill_paise": 2000000,
+     "holding_bps": 3000,
+     "id": "known-2",
+     "kind": "associate",
+     "left_out": false,
+     "minority_paise": 0,
+     "minority_profit_paise": 0,
+     "name": "Pune Castings",
+     "operation": null,
+     "price": null,
+     "profit_share_paise": 600000,
+     "stands_at_paise": 5600000,
+     "translation_reserve_paise": 0,
+     "voting_bps": null
+    }
+   ],
+   "no_members": false,
+   "no_year_before": "The group began this year, so there is no year before to show (AS 21, paragraph 30).",
+   "not_in_it": [
+    "What buying or selling a company did to the year's figures (AS 21, paragraph 29 (b)(ii)) is not worked out, and is for the notes.",
+    "Shares bought or sold while a company stays in the group are worked out for a subsidiary or an associate whose books are in rupees. For any other, the difference they make is an adjustment to state.",
+    "A company that left the group is taken to have been sold whole. Where shares were kept, what they are carried at from that day (AS 21, paragraph 24; AS 23, paragraph 9; AS 27, paragraph 39) is an adjustment to state, and so is the change where an associate became a subsidiary.",
+    "What is between the client and an associate or a jointly controlled company is not taken out by itself. Of an unrealised profit, the group's share comes out (AS 23, paragraph 13; AS 27, paragraphs 40 to 44), and is an adjustment to state.",
+    "Contingent liabilities and capital commitments (AS 23, paragraph 21; AS 27, paragraphs 50 and 51) are for the notes."
+   ],
+   "notes": [],
+   "parent": {
+    "client_id": "C1",
+    "name": "Mehta Industries"
+   },
+   "problems": [],
+   "ready": true,
+   "statements": {
+    "balance_sheet": {
+     "assets": [
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": 7600000,
+          "known-0": 0,
+          "known-1": 0,
+          "known-2": 0,
+          "parent": 0,
+          "total": 7600000
+         },
+         "before_paise": null,
+         "label": "Goodwill on consolidation"
+        },
+        {
+         "amounts": {
+          "adjustments": -43000000,
+          "known-0": 0,
+          "known-1": 0,
+          "known-2": 0,
+          "parent": 30000000,
+          "total": -13000000
+         },
+         "before_paise": null,
+         "label": "Non-current investments"
+        },
+        {
+         "amounts": {
+          "adjustments": 0,
+          "known-0": 0,
+          "known-1": 0,
+          "known-2": 5600000,
+          "parent": 0,
+          "total": 5600000
+         },
+         "before_paise": null,
+         "label": "Investments in associates, by the equity method",
+         "parts": [
+          {
+           "amount_paise": 2000000,
+           "before_paise": null,
+           "label": "Goodwill in it"
+          }
+         ]
+        }
+       ],
+       "title": "Non-Current Assets",
+       "total": {
+        "amounts": {
+         "adjustments": -35400000,
+         "known-0": 0,
+         "known-1": 0,
+         "known-2": 5600000,
+         "parent": 30000000,
+         "total": 200000
+        },
+        "before_paise": null,
+        "label": "Total Non-Current Assets"
+       }
+      },
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": 0,
+          "known-0": 34000000,
+          "known-1": 10200000,
+          "known-2": 0,
+          "parent": 85000000,
+          "total": 129200000
+         },
+         "before_paise": null,
+         "label": "Cash and cash equivalents"
+        }
+       ],
+       "title": "Current Assets",
+       "total": {
+        "amounts": {
+         "adjustments": 0,
+         "known-0": 34000000,
+         "known-1": 10200000,
+         "known-2": 0,
+         "parent": 85000000,
+         "total": 129200000
+        },
+        "before_paise": null,
+        "label": "Total Current Assets"
+       }
+      }
+     ],
+     "equity_and_liabilities": [
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": -28000000,
+          "known-0": 20000000,
+          "known-1": 8000000,
+          "known-2": 0,
+          "parent": 100000000,
+          "total": 100000000
+         },
+         "before_paise": null,
+         "label": "Share capital"
+        },
+        {
+         "amounts": {
+          "adjustments": -8600000,
+          "known-0": 14000000,
+          "known-1": 2200000,
+          "known-2": 0,
+          "parent": 15000000,
+          "total": 22600000
+         },
+         "before_paise": null,
+         "label": "Reserves and surplus",
+         "parts": [
+          {
+           "amount_paise": 15000000,
+           "before_paise": null,
+           "label": "The parent's own"
+          },
+          {
+           "amount_paise": 6480000,
+           "before_paise": null,
+           "label": "The group's share of what its members earned since control"
+          },
+          {
+           "amount_paise": 600000,
+           "before_paise": null,
+           "label": "The group's share of what its associates earned since they became so"
+          },
+          {
+           "amount_paise": 520000,
+           "before_paise": null,
+           "label": "Foreign currency translation reserve"
+          }
+         ]
+        }
+       ],
+       "title": "Shareholders' Funds",
+       "total": {
+        "amounts": {
+         "adjustments": -36600000,
+         "known-0": 34000000,
+         "known-1": 10200000,
+         "known-2": 0,
+         "parent": 115000000,
+         "total": 122600000
+        },
+        "before_paise": null,
+        "label": "Total Shareholders' Funds"
+       }
+      },
+      {
+       "rows": [
+        {
+         "amounts": {
+          "adjustments": 6800000,
+          "known-0": 0,
+          "known-1": 0,
+          "known-2": 0,
+          "parent": 0,
+          "total": 6800000
+         },
+         "before_paise": null,
+         "label": "Minority interest"
+        }
+       ],
+       "title": "Minority interest",
+       "total": null
+      }
+     ],
+     "out_of_balance_paise": 0,
+     "total_assets": {
+      "amounts": {
+       "adjustments": -35400000,
+       "known-0": 34000000,
+       "known-1": 10200000,
+       "known-2": 5600000,
+       "parent": 115000000,
+       "total": 129400000
+      },
+      "before_paise": null,
+      "label": "Total assets"
+     },
+     "total_equity_and_liabilities": {
+      "amounts": {
+       "adjustments": -29800000,
+       "known-0": 34000000,
+       "known-1": 10200000,
+       "known-2": 0,
+       "parent": 115000000,
+       "total": 129400000
+      },
+      "before_paise": null,
+      "label": "Total equity and liabilities"
+     }
+    },
+    "by_enterprise": [
+     {
+      "kind": "parent",
+      "name": "Mehta Industries",
+      "net_assets_bps": 8887,
+      "net_assets_paise": 115000000,
+      "profit_bps": 6443,
+      "profit_paise": 15000000
+     },
+     {
+      "kind": "subsidiary",
+      "name": "Mehta Austin",
+      "net_assets_bps": 788,
+      "net_assets_paise": 10200000,
+      "profit_bps": 722,
+      "profit_paise": 1680000
+     },
+     {
+      "kind": "subsidiary",
+      "name": "Sharda Tools",
+      "net_assets_bps": 2102,
+      "net_assets_paise": 27200000,
+      "profit_bps": 2062,
+      "profit_paise": 4800000
+     },
+     {
+      "kind": "minority",
+      "name": "Minority interest in all subsidiaries",
+      "net_assets_bps": 526,
+      "net_assets_paise": 6800000,
+      "profit_bps": 515,
+      "profit_paise": 1200000
+     },
+     {
+      "kind": "associate",
+      "name": "Pune Castings",
+      "net_assets_bps": 433,
+      "net_assets_paise": 5600000,
+      "profit_bps": 258,
+      "profit_paise": 600000
+     },
+     {
+      "kind": "adjustments",
+      "name": "Taken out or added on consolidation",
+      "net_assets_bps": -2736,
+      "net_assets_paise": -35400000,
+      "profit_bps": 0,
+      "profit_paise": 0
+     },
+     {
+      "kind": "total",
+      "name": "The group",
+      "net_assets_bps": 10000,
+      "net_assets_paise": 129400000,
+      "profit_bps": 10000,
+      "profit_paise": 23280000
+     }
+    ],
+    "columns": [
+     {
+      "key": "parent",
+      "name": "Mehta Industries"
+     },
+     {
+      "key": "known-1",
+      "name": "Mehta Austin"
+     },
+     {
+      "key": "known-0",
+      "name": "Sharda Tools"
+     },
+     {
+      "key": "known-2",
+      "name": "Pune Castings"
+     },
+     {
+      "key": "adjustments",
+      "name": "Consolidation"
+     },
+     {
+      "key": "total",
+      "name": "Group"
+     }
+    ],
     "profit_and_loss": {
      "results": [
       {
@@ -621,6 +1012,7 @@
         "adjustments": 0,
         "known-0": 6000000,
         "known-1": 1680000,
+        "known-2": 0,
         "parent": 15000000,
         "total": 22680000
        },
@@ -632,6 +1024,7 @@
         "adjustments": 0,
         "known-0": 6000000,
         "known-1": 1680000,
+        "known-2": 0,
         "parent": 15000000,
         "total": 22680000
        },
@@ -643,8 +1036,33 @@
         "adjustments": 0,
         "known-0": 6000000,
         "known-1": 1680000,
+        "known-2": 0,
         "parent": 15000000,
         "total": 22680000
+       },
+       "before_paise": null,
+       "label": "Profit after tax, before the share of associates"
+      },
+      {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 0,
+        "known-1": 0,
+        "known-2": 600000,
+        "parent": 0,
+        "total": 600000
+       },
+       "before_paise": null,
+       "label": "Share of the profit of associates"
+      },
+      {
+       "amounts": {
+        "adjustments": 0,
+        "known-0": 6000000,
+        "known-1": 1680000,
+        "known-2": 600000,
+        "parent": 15000000,
+        "total": 23280000
        },
        "before_paise": null,
        "label": "Profit for the year"
@@ -654,6 +1072,7 @@
         "adjustments": 0,
         "known-0": 0,
         "known-1": 0,
+        "known-2": 0,
         "parent": 0,
         "total": 1200000
        },
@@ -665,8 +1084,9 @@
         "adjustments": 0,
         "known-0": 0,
         "known-1": 0,
+        "known-2": 0,
         "parent": 0,
-        "total": 21480000
+        "total": 22080000
        },
        "before_paise": null,
        "label": "Of it, the owners of the parent's"
@@ -680,6 +1100,7 @@
           "adjustments": -2500000,
           "known-0": 10000000,
           "known-1": 4200000,
+          "known-2": 0,
           "parent": 50000000,
           "total": 61700000
          },
@@ -693,6 +1114,7 @@
          "adjustments": -2500000,
          "known-0": 10000000,
          "known-1": 4200000,
+         "known-2": 0,
          "parent": 50000000,
          "total": 61700000
         },
@@ -707,6 +1129,7 @@
           "adjustments": -2500000,
           "known-0": 4000000,
           "known-1": 2520000,
+          "known-2": 0,
           "parent": 35000000,
           "total": 39020000
          },
@@ -720,6 +1143,7 @@
          "adjustments": -2500000,
          "known-0": 4000000,
          "known-1": 2520000,
+         "known-2": 0,
          "parent": 35000000,
          "total": 39020000
         },
@@ -885,7 +1309,61 @@
       "side": "assets"
      }
     ],
-    "goodwill": "Goodwill on consolidation",
+    "cash": [
+     {
+      "line": "Operating activities",
+      "section": "operating"
+     },
+     {
+      "line": "Fixed assets and intangible assets",
+      "section": "investing"
+     },
+     {
+      "line": "Investments",
+      "section": "investing"
+     },
+     {
+      "line": "Loans and other long-term assets",
+      "section": "investing"
+     },
+     {
+      "line": "Interest and dividends received",
+      "section": "investing"
+     },
+     {
+      "line": "Share capital and money received for shares",
+      "section": "financing"
+     },
+     {
+      "line": "Borrowings and other long-term liabilities",
+      "section": "financing"
+     },
+     {
+      "line": "Interest paid",
+      "section": "financing"
+     },
+     {
+      "line": "Dividends and other sums paid to owners",
+      "section": "financing"
+     }
+    ],
+    "own": [
+     {
+      "at_the_day_bought": false,
+      "line": "Goodwill on consolidation",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Investments in associates, by the equity method",
+      "side": "assets"
+     },
+     {
+      "at_the_day_bought": false,
+      "line": "Share of the profit of associates",
+      "side": "income"
+     }
+    ],
     "profit_and_loss": [
      {
       "at_the_day_bought": false,
@@ -956,6 +1434,7 @@
      "currency": "USD",
      "firm_id": "F1",
      "holding_bps": 10000,
+     "holding_changes": [],
      "id": "known-1",
      "investment_account_id": null,
      "investment_paise": 8000000,
@@ -984,6 +1463,7 @@
      "currency": "INR",
      "firm_id": "F1",
      "holding_bps": 8000,
+     "holding_changes": [],
      "id": "known-0",
      "investment_account_id": "shares",
      "investment_paise": null,
@@ -1000,12 +1480,44 @@
      "updated_at": "2026-04-01T00:00:00+00:00",
      "updated_by": "u1",
      "voting_bps": null
+    },
+    {
+     "capital_at_control": 10000000,
+     "client_id": "C1",
+     "control_from": "2025-10-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "created_at": "2026-04-01T00:00:00+00:00",
+     "currency": "INR",
+     "firm_id": "F1",
+     "holding_bps": 3000,
+     "holding_changes": [],
+     "id": "known-2",
+     "investment_account_id": null,
+     "investment_paise": 5000000,
+     "kind": "associate",
+     "left_out": null,
+     "left_out_reason": null,
+     "member_client_id": null,
+     "minority_bears_losses": false,
+     "name": "Pune Castings",
+     "operation": null,
+     "preference_at_control": 0,
+     "rate_at_control": null,
+     "reserves_at_control": 0,
+     "updated_at": "2026-04-01T00:00:00+00:00",
+     "updated_by": "u1",
+     "voting_bps": null
     }
    ],
    "years": []
   },
   "year": {
    "adjustments": [],
+   "cash_flow": null,
+   "cash_flow_notes": [],
+   "cash_flow_problems": [],
    "financial_year": "2025-26",
    "from": "2025-04-01",
    "left_out": [],
@@ -1027,6 +1539,9 @@
      "minority_profit_paise": null,
      "name": "Mehta Austin",
      "operation": "non_integral",
+     "price": "paid",
+     "profit_share_paise": null,
+     "stands_at_paise": null,
      "translation_reserve_paise": null,
      "voting_bps": null
     },
@@ -1047,6 +1562,32 @@
      "minority_profit_paise": null,
      "name": "Sharda Tools",
      "operation": null,
+     "price": "paid",
+     "profit_share_paise": null,
+     "stands_at_paise": null,
+     "translation_reserve_paise": null,
+     "voting_bps": null
+    },
+    {
+     "capital_reserve_paise": null,
+     "control_from": "2025-10-01",
+     "control_nature": null,
+     "control_to": null,
+     "country": "India",
+     "currency": "INR",
+     "earned_since_control_paise": null,
+     "goodwill_paise": null,
+     "holding_bps": 3000,
+     "id": "known-2",
+     "kind": "associate",
+     "left_out": false,
+     "minority_paise": null,
+     "minority_profit_paise": null,
+     "name": "Pune Castings",
+     "operation": null,
+     "price": null,
+     "profit_share_paise": null,
+     "stands_at_paise": null,
      "translation_reserve_paise": null,
      "voting_bps": null
     }
@@ -1054,10 +1595,11 @@
    "no_members": false,
    "no_year_before": null,
    "not_in_it": [
-    "Associates and joint ventures are not added here (AS 23 and AS 27). A company that has one needs them for its consolidated statements to be complete.",
-    "The consolidated cash flow statement is not prepared here.",
     "What buying or selling a company did to the year's figures (AS 21, paragraph 29 (b)(ii)) is not worked out, and is for the notes.",
-    "One day of control and one holding are kept for each company. Where more shares were bought or some were sold and control went on, the difference that makes is an adjustment to state."
+    "Shares bought or sold while a company stays in the group are worked out for a subsidiary or an associate whose books are in rupees. For any other, the difference they make is an adjustment to state.",
+    "A company that left the group is taken to have been sold whole. Where shares were kept, what they are carried at from that day (AS 21, paragraph 24; AS 23, paragraph 9; AS 27, paragraph 39) is an adjustment to state, and so is the change where an associate became a subsidiary.",
+    "What is between the client and an associate or a jointly controlled company is not taken out by itself. Of an unrealised profit, the group's share comes out (AS 23, paragraph 13; AS 27, paragraphs 40 to 44), and is an adjustment to state.",
+    "Contingent liabilities and capital commitments (AS 23, paragraph 21; AS 27, paragraphs 50 and 51) are for the notes."
    ],
    "notes": [],
    "parent": {
@@ -1069,6 +1611,11 @@
      "member_id": "known-1",
      "name": "Mehta Austin",
      "words": "State its balance sheet as on 31 Mar 2026 and its income and expenses from 01 Apr 2025."
+    },
+    {
+     "member_id": "known-2",
+     "name": "Pune Castings",
+     "words": "State its balance sheet as on 31 Mar 2026 and its income and expenses from 01 Oct 2025."
     }
    ],
    "ready": false,

@@ -17,6 +17,8 @@ notification may be reproduced (Copyright Act 1957, s. 52(1)(q)) and those are s
 | Peer Review Guidelines 2022 (Peer Review Board) | November 2022 | https://resource.cdn.icai.org/72010prb57960-peer-review-guidelines-2022.pdf | `37914da405a0ed408e8c12ac9c54789a6ca8d3424a3694bdaae273e01844a9a6` | 3560591 bytes | 112 |
 | Study material, Advanced Accounting (Intermediate), chapter 10 unit 1: AS 21, Consolidated Financial Statements | as published, read 31-12-2026 | https://resource.cdn.icai.org/87719bos-aps2158-ch10u1.pdf | `54a4deaf2c946da62744494f0154131ceb3e04b98cbd890e3b4f129ee0ce73a6` | 2049837 bytes | 109 |
 | Study material, Advanced Accounting (Intermediate), chapter 15: Accounting for branches including foreign branches | as published, read 31-12-2026 | https://resource.cdn.icai.org/87728bos-aps2158-ch15.pdf | `fc2447912f2ec40e3b5f09c371cb74b3858b464ec909fb38bfcbed45fb9489d0` | 2077355 bytes | 121 |
+| Study material, Advanced Accounting (Intermediate), chapter 10 unit 2: AS 23, Accounting for Investments in Associates | as published, read 1-1-2027 | https://resource.cdn.icai.org/87720bos-aps2158-ch10u2.pdf | `274a7b1d2101f34a710d74842c31fbed05be427a3e73cfb97500b95a094013e1` | 1062615 bytes | 24 |
+| Study material, Advanced Accounting (Intermediate), chapter 10 unit 3: AS 27, Financial Reporting of Interests in Joint Ventures | as published, read 1-1-2027 | https://resource.cdn.icai.org/87721bos-aps2158-ch10u3.pdf | `d2b720e9b2b77170ab03b5ce9550394f783d37f44442c5cc80224ec370a7c15b` | 1399672 bytes | 50 |
 
 ## What was read, and for which item
 
@@ -60,5 +62,6 @@ For a company the Accounting Standards in force are the ones notified in the **C
 (G.S.R. 432(E) of 23-06-2021), a government text that may be stored; AS 1 and AS 2 from it are in `../accounting-standards/`. A
 build that rests on AS 10, AS 11 or AS 21 for a company cites the Rules' text where it differs from the Compendium's; the Gazette
 copy of the Rules has to be fetched again by the owner, since India Code refuses this environment.
-- **The two study-material chapters**: the figures of seven worked illustrations of AS 21 and two of an integral foreign branch, which hold POST-B-191's engine
-  (`apps/api/tests/test_a_group_is_added_up_as_the_institutes_examples_are.py`). Neither works a non-integral operation's translation reserve.
+- **The study-material chapters on group accounts and branches**: the figures of seven worked illustrations of AS 21 and two of an integral foreign branch, which hold POST-B-191's engine
+  (`apps/api/tests/test_a_group_is_added_up_as_the_institutes_examples_are.py`). Neither works a non-integral operation's translation reserve. Units 2 and 3 of chapter 10
+  (AS 23 and AS 27) hold POST-A-982's in the same file: two illustrations and a case of an associate, and one of a joint venture. Neither works a consolidated cash flow statement.

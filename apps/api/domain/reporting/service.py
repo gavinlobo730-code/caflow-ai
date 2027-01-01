@@ -25,7 +25,7 @@ from core.ist_clock import fy_bounds, ist_fy_label, ist_today
 from . import balance_cache
 from . import builders
 from . import schedule_iii as schedule_iii_builder
-from .model import ProjectedLine
+from .model import Account, ProjectedLine
 from .projector import CashBasisProjector
 from .resolver import AccountResolver
 from .sources import LedgerSource, SupabaseLedgerSource
@@ -194,6 +194,10 @@ class ReportingService:
         through exactly the same arithmetic."""
         edge = self._ledger().fetch_edge_month_entries(firm_id, client_id, start, end)
         return balance_cache.project_lines(buckets, start, end, edge)
+
+    def accounts(self, firm_id: str, client_id: str) -> dict[str, Account]:
+        """A client's chart of accounts by id, for a caller that has to say what a ledger named on a report is."""
+        return self._ledger()._accounts(firm_id, client_id)
 
     def _passbook_accrual_lines(self, firm_id, client_id, start, end):
         """Accrual accounts + ProjectedLines for [start, end] read from the

@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * A CLIENT'S CONSOLIDATED ACCOUNTS (POST-B-191): the companies of its group, what is stated for each for the year, what is taken out between them, and the statements.
+ * A CLIENT'S CONSOLIDATED ACCOUNTS (POST-B-191, POST-A-982): the companies of its group, what is stated for each for the year, what is taken out between them, and the statements.
  *
  * Nothing here posts to a ledger. While anything is missing there are no statements, and what is missing is listed by company: a group with a company left out by
- * accident is not the group. The same component is the report in Reports, where the forms are not offered.
+ * accident is not the group. What only the cash flow statement needs is listed apart and holds back that statement alone. The same component is the report in Reports, where the forms are not offered.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
@@ -37,7 +37,7 @@ export function ConsolidatedAccounts({ clientId, financialYear, onFinancialYearC
       if (!who.success || !who.data) throw new Error(who.error ?? "The group could not be read.");
       if (!what.success || !what.data) throw new Error(what.error ?? "The group could not be worked out.");
       setGroup(objectWithLists<GroupOf>(who.data, "members", "years", "currencies"));
-      setYear(objectWithLists<GroupYear>(what.data, "problems", "notes", "members", "left_out", "adjustments", "not_in_it"));
+      setYear(objectWithLists<GroupYear>(what.data, "problems", "notes", "members", "left_out", "adjustments", "not_in_it", "cash_flow_problems", "cash_flow_notes"));
     } catch (e) {
       if (mine !== asked.current) return;
       setYear(null);
@@ -53,8 +53,8 @@ export function ConsolidatedAccounts({ clientId, financialYear, onFinancialYearC
         <div className="max-w-2xl">
           <h2 className="text-sm font-semibold text-ps-ink">Consolidated accounts</h2>
           <p className="text-2xs text-ps-label mt-0.5">
-            One balance sheet and statement of profit and loss for the client and the companies it controls, under section 129(3) of the Companies Act, AS 21 and, for a company whose books are in
-            another currency, AS 11. The client&apos;s own books and statements are not changed.
+            One balance sheet, statement of profit and loss and cash flow statement for the client, the companies it controls (AS 21), its associates (AS 23) and the companies it controls with
+            others (AS 27), under section 129(3) of the Companies Act. The client&apos;s own books and statements are not changed.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -72,12 +72,17 @@ export function ConsolidatedAccounts({ clientId, financialYear, onFinancialYearC
               <ul className="space-y-1">{current.problems.map((p) => <li key={`${p.member_id}-${p.words}`}><span className="font-medium">{p.name}:</span> {p.words}</li>)}</ul>
             </Callout>
           )}
+          {current.statements && current.cash_flow_problems.length > 0 && (
+            <Callout tone="withheld" title="What is needed before there can be a cash flow statement">
+              <ul className="space-y-1">{current.cash_flow_problems.map((p) => <li key={`${p.member_id}-${p.words}`}><span className="font-medium">{p.name}:</span> {p.words}</li>)}</ul>
+            </Callout>
+          )}
           {!current.no_members && <GroupAdjustments clientId={clientId} financialYear={financialYear} group={group} adjustments={current.adjustments} mayWrite={mayWrite} onChanged={load} />}
           {current.statements && (
             <section className="bg-white rounded-xl border border-ps-border p-4 space-y-4 shadow-sm" aria-label="Consolidated statements">
               <GroupStatements year={{ ...current, statements: current.statements }} />
               <Said title="Read with the statements" lines={[
-                ...current.notes, ...current.left_out.map((x) => `${x.name} is not consolidated. ${x.ground} ${x.reason}`), ...(current.no_year_before ? [current.no_year_before] : []),
+                ...current.notes, ...current.cash_flow_notes, ...current.left_out.map((x) => `${x.name} is not consolidated. ${x.ground} ${x.reason}`), ...(current.no_year_before ? [current.no_year_before] : []),
               ]} />
               <Said title="What is not in them" lines={current.not_in_it} />
             </section>

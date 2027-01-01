@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 from core.db_paging import fetch_all, fetch_all_in
 
-from .cash_flow import NO_FACTS, CapitalPayment, CashFlowFacts, _classify_activity, _funds_kind
+from .cash_flow import NO_FACTS, CapitalPayment, CashFlowFacts, _classify_activity, funds_kind
 from .model import (
     Account, Bill, CreditNote, Invoice, JournalEntry, JournalLine,
     LedgerSnapshot, Payment, Receipt, ReceiptAllocation,
@@ -519,7 +519,7 @@ class SupabaseLedgerSource(LedgerSource):
     def _capital_cost(self, firm_id, client_id, accounts, bank_ids) -> dict[str, dict[str, int]]:
         """By bill, then by the asset's ledger: how much of the bill became a fixed asset, read from the ledger."""
         asset_ledgers = [aid for aid, a in accounts.items()
-                         if aid not in bank_ids and _classify_activity(a) == "investing" and _funds_kind(a) is None]
+                         if aid not in bank_ids and _classify_activity(a) == "investing" and funds_kind(a) is None]
         # The ledgers are this firm's own, and only this client's bills are looked up below, so a line of another client on a shared ledger
         # is read and belongs to no bill here.
         lines = fetch_all_in(

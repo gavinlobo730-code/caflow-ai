@@ -113,7 +113,7 @@ export type AdjustmentCreateIn = {
 export type AdjustmentIn = {
   client_id: string;
   financial_year: string;
-  kind: "balance" | "transaction" | "unrealised_profit" | "dividend" | "policy" | "other";
+  kind: "balance" | "transaction" | "unrealised_profit" | "dividend" | "policy" | "other" | "cash";
   debit: string;
   credit: string;
   amount_paise: number;
@@ -841,6 +841,15 @@ export type CashFlow = {
   how_sorted: string[];
   basis?: "cash";
 };
+export type CashFlowIn = {
+  operating?: number;
+  working_capital?: number;
+  income_tax?: number;
+  investing?: Record<string, number>;
+  financing?: Record<string, number>;
+  opening?: number;
+  closing?: number;
+};
 export type CashFlowLine = {
   account_id: string;
   account_code: string;
@@ -859,6 +868,10 @@ export type CashInLedger = {
   cgst?: number;
   sgst?: number;
   cess?: number;
+};
+export type CashLine = {
+  line: string;
+  section: "operating" | "investing" | "financing";
 };
 export type CauseBuildersDisagree = {
   kind: "the_two_builders_disagree";
@@ -2843,7 +2856,7 @@ export type GroupAdjustment = {
   firm_id: string;
   client_id: string;
   financial_year: string;
-  kind: "balance" | "transaction" | "unrealised_profit" | "dividend" | "policy" | "other";
+  kind: "balance" | "transaction" | "unrealised_profit" | "dividend" | "policy" | "other" | "cash";
   debit: string;
   credit: string;
   amount_paise: number;
@@ -2860,22 +2873,33 @@ export type GroupBalanceSheet = {
   total_assets: StatementRow;
   out_of_balance_paise: number;
 };
+export type GroupCashFlow = {
+  columns: StatementColumn[];
+  sections: StatementSection[];
+  income_tax_paid: StatementRow | null;
+  results: StatementRow[];
+  on_the_balance_sheet_paise: number;
+  closing_paise: number;
+  out_by_paise: number;
+};
 export type GroupLines = {
   balance_sheet: StatementLine[];
   profit_and_loss: StatementLine[];
-  goodwill: string;
+  own: StatementLine[];
+  cash: CashLine[];
 };
 export type GroupMember = {
   id: string;
   firm_id: string;
   client_id: string;
   name: string;
-  kind: "subsidiary" | "branch";
+  kind: "subsidiary" | "branch" | "associate" | "joint_venture";
   member_client_id: string | null;
   country: string;
   currency: string;
   operation: "integral" | "non_integral" | null;
   holding_bps: number;
+  holding_changes: HoldingChange[];
   voting_bps: number | null;
   control_nature: string | null;
   control_from: string;
@@ -2924,6 +2948,9 @@ export type GroupYear = {
   no_members: boolean;
   problems: WhatIsMissing[];
   statements: GroupStatement | null;
+  cash_flow: GroupCashFlow | null;
+  cash_flow_problems: WhatIsMissing[];
+  cash_flow_notes: string[];
   no_year_before: string | null;
   notes: string[];
   members: MemberInTheYear[];
@@ -3313,6 +3340,18 @@ export type HRAInput = {
 };
 export type HeadingsIn = {
   client_id: string;
+};
+export type HoldingChange = {
+  changed_on: string;
+  bps: number;
+  equity: number | null;
+  profit_before: number | null;
+};
+export type HoldingChangeIn = {
+  changed_on: string;
+  bps: number;
+  equity?: number | null;
+  profit_before?: number | null;
 };
 export type HolidayIn = {
   on_date: string;
@@ -4089,12 +4128,13 @@ export type McaReferencesIn = {
 export type MemberIn = {
   client_id: string;
   name: string;
-  kind: "subsidiary" | "branch";
+  kind: "subsidiary" | "branch" | "associate" | "joint_venture";
   member_client_id?: string | null;
   country?: string;
   currency?: string;
   operation?: "integral" | "non_integral" | null;
   holding_bps?: number;
+  holding_changes?: HoldingChangeIn[];
   voting_bps?: number | null;
   control_nature?: string | null;
   control_from: string;
@@ -4122,10 +4162,13 @@ export type MemberInTheYear = {
   control_from: string;
   control_to: string | null;
   left_out: boolean;
+  price: "paid" | "got" | null;
   goodwill_paise: number | null;
   capital_reserve_paise: number | null;
   minority_paise: number | null;
   minority_profit_paise: number | null;
+  stands_at_paise: number | null;
+  profit_share_paise: number | null;
   earned_since_control_paise: number | null;
   translation_reserve_paise: number | null;
 };
@@ -4153,6 +4196,9 @@ export type MemberYear = {
   preference_dividend: number;
   absorbed_before_paise: number | null;
   policy_note: string | null;
+  cash_flow: StatedCash | null;
+  consideration_paise: number | null;
+  consideration_cash_paise: number | null;
   updated_by: string | null;
   updated_at: string;
 };
@@ -4171,6 +4217,9 @@ export type MemberYearIn = {
   preference_dividend?: number;
   absorbed_before_paise?: number | null;
   policy_note?: string | null;
+  cash_flow?: CashFlowIn | null;
+  consideration_paise?: number | null;
+  consideration_cash_paise?: number | null;
 };
 export type MessageIn = {
   content: string;
@@ -4549,6 +4598,9 @@ export type PairBetween = {
   bought_paise: number;
   owed_to_the_seller_paise: number;
   owed_by_the_buyer_paise: number;
+  sold_in_the_group_paise: number;
+  owed_in_the_group_paise: number;
+  jointly_controlled: string[];
 };
 export type PapersBehindCredit = {
   to_issue: SelfInvoiceToIssue[];
@@ -6976,6 +7028,15 @@ export type StartTimerBody = {
   engagement_id?: string | null;
   description?: string | null;
   is_billable?: boolean;
+};
+export type StatedCash = {
+  operating: number;
+  working_capital: number;
+  income_tax: number;
+  investing: Record<string, number>;
+  financing: Record<string, number>;
+  opening: number;
+  closing: number;
 };
 export type StatedFigure = {
   current?: number | null;
