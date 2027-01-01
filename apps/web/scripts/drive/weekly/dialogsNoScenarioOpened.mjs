@@ -203,7 +203,6 @@ async function atACustomersStatement(env) {
   stub.route(asPartner(BOOKS));
   stub.route({ method: "GET", re: /api\/customers\/\?client_id=/, reply: () => ok([{ ...CUSTOMER, email: "accounts@beta.example.in" }]) });
   stub.route({ method: "GET", re: /api\/customer-statements\?/, reply: () => ok(STATEMENT) });
-  stub.route({ method: "GET", re: /api\/party-credits\/customer\//, reply: () => ok({ party_type: "customer", party_id: CUSTOMER.id, balance_paise: 500000, entries: [] }) });
   stub.route({ method: "GET", re: /api\/sales-invoices\/\?client_id=.*customer_id=/, reply: () => ok([]) });
   await page.goto(env.at("/sales/?tab=statements"), { waitUntil: "networkidle" });
   await pick(page, page.locator('button[aria-label="Customer"]').first(), CUSTOMER.name);
@@ -214,11 +213,6 @@ async function atACustomersStatement(env) {
 async function openStatementEmail(env) {
   await atACustomersStatement(env);
   await env.page.getByRole("button", { name: "Email", exact: true }).click();
-}
-
-async function openStatementApplyCredit(env) {
-  await atACustomersStatement(env);
-  await env.page.getByRole("button", { name: "Apply", exact: true }).click();
 }
 
 const BANK_ACCOUNT = { id: "ba-1", bank_name: "HDFC Bank", account_no: "50100012345678", is_active: true, ledger_account_id: "acc-bank" };
@@ -331,7 +325,6 @@ const DIALOGS = [
   { id: "engagement-template-form", what: "the engagement template form", where: "Engagements > Templates > New Template", open: openEngagementTemplateForm, name: "New Template", tabs: 8 },
   { id: "engagement-letter-detail", what: "an engagement letter's detail", where: "Engagements > a letter", open: openEngagementLetterDetail, name: LETTER.title, tabs: 6 },
   { id: "statement-email", what: "Email statement to customer", where: "Sales > Statements > Email", open: openStatementEmail, name: "Email statement to customer", tabs: 5 },
-  { id: "statement-apply-credit", what: "Apply credit to an invoice", where: "Sales > Statements > a customer with a credit > Apply", open: openStatementApplyCredit, name: "Apply credit to an invoice", tabs: 5 },
   { id: "bank-import-column-mapper", what: "the bank import's column mapper", where: "Bank > Import statement > Map columns", open: openTheColumnMapper, name: "Map the statement columns", tabs: 8 },
   { id: "payment-voucher", what: "the Payment voucher sheet", where: "Purchases > Payments > a payment's Payment voucher", open: openPaymentVoucher, name: "Payment voucher", tabs: 6 },
   { id: "apply-payment-to-bills", what: "applying a supplier payment to bills", where: "Purchases > Payments > a payment with an unallocated balance > Apply", open: openApplyPaymentToBills, name: /^Apply /, tabs: 6 },

@@ -40,7 +40,7 @@ const MEMBERS = [
   { id: "u-1", full_name: "Asha Rao", email: "asha@firm.example", role: "Partner", is_active: true, member_state: "active", created_at: "2026-04-01T00:00:00Z", auth_user_id: "a-1", firm_id: "f-1" },
   { id: "u-2", full_name: "Dev Mehta", email: "dev@firm.example", role: "Executive", is_active: true, member_state: "active", created_at: "2026-05-01T00:00:00Z", auth_user_id: "a-2", firm_id: "f-1" },
 ];
-const PEOPLE = ["Team", "Assignments", "Approvals", "Login History", "Workload"];
+const PEOPLE = ["Team", "Assignments", "Teams", "Approvals", "Login History", "Workload"];
 const bar = (page) => page.locator('header nav[aria-label="Firm areas"]');
 /** The areas on the bar, in order, "More" last where there is one. */
 const barNames = async (page) => (await bar(page).locator(":scope > [data-area], :scope > div > button[data-area]").allInnerTexts()).map((t) => t.trim());
