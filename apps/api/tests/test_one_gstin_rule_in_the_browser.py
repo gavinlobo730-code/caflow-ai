@@ -26,12 +26,10 @@ the key `domain/gst/itc_matching` reconciles a GSTR-2B on; and the CSV import
 mapper.
 
 **THE EXCEPTION IS `lib/invoices/compliance.ts` AND IT IS NOT AN OVERSIGHT.**
-Its `GSTIN_RE` answers Rule 48(4)'s supply limb and Rule 138's — *is the
-recipient a registered person at all* — and `domain/gst/irn_scope.py` answers
-that on the SHAPE for a recorded reason: a checksum would put the two
-implementations in disagreement on a transposition, which says nothing about
-who the customer is, and `shared/irn-parity-vectors.json` pins that agreement.
-Tightening it would break the parity fixture. The exemption is named here with
+Its `GSTIN_RE` answers *is the recipient a registered person at all*, for the
+B2B or B2C word on the compliance panel, and `domain/gst/irn_scope.py` asks the
+same question on the SHAPE: a transposition says nothing about who the customer
+is. The exemption is named here with
 that reason and the file must still carry it, so deleting the regex without
 deleting the exemption fails.
 
@@ -69,9 +67,8 @@ _GSTIN_SHAPE_REGEX = re.compile(r"\[0-9\]\{2\}\s*\[A-Z\]\{5\}")
 _SHAPE_ONLY_BY_DESIGN = {
     "lib/gst/gstin.ts": "the authority itself — it tests the check digit after the shape",
     "lib/invoices/compliance.ts": (
-        "Rule 48(4)'s supply limb asks whether the recipient is registered at all, "
-        "and irn_scope.py answers it on the shape; shared/irn-parity-vectors.json "
-        "pins the two, so a checksum here breaks the fixture"
+        "the panel's B2B or B2C word asks whether the recipient is registered at all, "
+        "which the shape answers, as irn_scope.py does"
     ),
 }
 

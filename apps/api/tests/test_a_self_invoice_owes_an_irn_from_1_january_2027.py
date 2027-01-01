@@ -77,7 +77,7 @@ def test_from_1_january_2027_it_is_owed_above_the_limit():
 def test_the_person_limb_is_the_same_one_an_invoice_is_asked():
     assert _assess("2027-01-05", aato=4 * CRORE).verdict == "not_required"
     unknown = _assess("2027-01-05", aato=None)
-    assert unknown.verdict == "required" and unknown.turnover_unknown
+    assert unknown.verdict == "not_known" and unknown.turnover_unknown
     assert irn_scope.TURNOVER_NOT_RECORDED in unknown.gaps
 
 
@@ -92,7 +92,7 @@ def test_an_unknown_type_is_refused():
 
 
 @pytest.mark.parametrize("status,expected,gap", [
-    ("non_resident", "RCMIMP", False), ("resident", "RCMDOM", False), (None, "RCMDOM", True), ("", "RCMDOM", True)])
+    ("non_resident", "RCMIMP", False), ("resident", "RCMDOM", False), (None, None, True), ("", None, True)])
 def test_the_type_follows_the_suppliers_recorded_residence(status, expected, gap):
     kind, why = irn_scope.self_invoice_irp_type(status)
     assert kind == expected and bool(why) is gap
@@ -219,6 +219,16 @@ def test_a_record_for_a_self_invoice_carries_its_type(route):
     router._create_self_invoice_record(_Req(), USER)
     assert made[1]["irp_supply_type"] == "RCMIMP"
     assert out is not None
+
+
+def test_no_record_is_prepared_for_a_supplier_whose_residence_nobody_recorded(route):
+    """The type is RCMDOM or RCMIMP by where the supplier is; RCMDOM was taken, with a note, until POST-A-998."""
+    state, made = route
+    state["doc"] = _doc(residence=None)
+    code, said = _status(lambda: router._create_self_invoice_record(_Req(), USER))
+    assert code == 422 and "Record the supplier's residential status" in said and made == []
+    a = irn_scope.assess_self_invoice(document_date="2027-01-05", irp_type=None, highest_aato_paise=20 * CRORE)
+    assert a.verdict == "required" and "RCMDOM or RCMIMP" in a.supply_reason, "an IRN is owed whichever it is"
 
 
 def test_the_refusals(route):

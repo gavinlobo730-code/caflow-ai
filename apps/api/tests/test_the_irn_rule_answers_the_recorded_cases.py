@@ -1,17 +1,7 @@
-"""The Rule 48(4) scope test, against the shared vectors — CGST Rule 48(4).
+"""The Rule 48(4) scope test, against the recorded cases — CGST Rule 48(4).
 
-SALES-18: `apps/web/lib/invoices/compliance.irnEligibility` was the ONLY
-implementation of this rule in the repository. A statutory rule living solely
-in the browser bundle breaks the house rule that computation, validation and
-statutory rules live in `apps/api`, and it is what let SALES-17 — the e-way
-threshold measured on the pre-GST taxable value — sit unnoticed for as long as
-it did: a wrong number in a TypeScript file has no Python twin to disagree with
-it and no parity vector to fail.
-
-The vectors are shared with apps/web/scripts/irn-parity.test.ts because the rule
-exists twice — the Compliance panel recomputes on every keystroke, and a round
-trip per keystroke is not a panel. This file is one half of what stops them
-drifting; change one implementation and both suites fail, which is the point.
+Until SALES-18 the browser held the only implementation of this rule, and until POST-A-998 it kept a second copy that took the strictest reading of
+what it did not know. The server's is the only one; these are the cases it is held to, each with why it is in the file.
 """
 from __future__ import annotations
 
@@ -23,12 +13,12 @@ import pytest
 from domain.gst.irn_scope import assess
 
 VECTORS = json.loads(
-    (Path(__file__).resolve().parents[3] / "shared" / "irn-parity-vectors.json").read_text()
+    (Path(__file__).resolve().parent / "fixtures" / "irn-vectors.json").read_text(encoding="utf-8")
 )["vectors"]
 
 
 @pytest.mark.parametrize("vec", VECTORS, ids=[v["label"] for v in VECTORS])
-def test_the_shared_vectors(vec):
+def test_the_recorded_cases(vec):
     got = assess(**vec["input"]).as_dict()
     want = vec["expected"]
     for key in ("verdict", "supply_in_scope", "threshold_paise",
@@ -40,8 +30,8 @@ def test_the_shared_vectors(vec):
 
 
 def test_the_vector_file_did_not_shrink():
-    """A parity fixture whose vectors are deleted passes silently."""
-    assert len(VECTORS) >= 23, f"the vector file shrank to {len(VECTORS)}"
+    """A fixture whose vectors are deleted passes silently."""
+    assert len(VECTORS) >= 24, f"the vector file shrank to {len(VECTORS)}"
 
 
 def test_every_vector_input_is_a_real_keyword_of_assess():

@@ -47,14 +47,6 @@ test("no expression from the portal is mirrored in the browser", () => {
   }
 });
 
-test("the fallback assessor claims NOTHING about the portal", () => {
-  // `assessIrnScope` runs when the frontend is ahead of the backend. It must
-  // answer an empty list rather than inventing findings, and an absent key
-  // must read as empty rather than as a gap.
-  assert.match(COMPLIANCE, /irpFindings: \[\],/);
-  assert.match(COMPLIANCE, /irpFindings: served\.irp_findings \?\? \[\],/);
-});
-
 test("it WARNS and never blocks", () => {
   // The invoice is lawful whatever the portal thinks of its number, so the
   // Prepare button must not be gated on this.

@@ -63,12 +63,9 @@ def _irn_assessment(inv: dict, treatment: str, db=None,
 
     THE AUTHORITY IS HERE, not in the browser (SALES-18).
     `apps/web/lib/invoices/compliance.irnEligibility` was the only
-    implementation of the Rule 48(4) scope test in the repository, which is the
-    same defect SALES-17 was — a statutory rule with no Python twin and no
-    parity vector. `domain/gst/irn_scope.assess` decides it now and
-    `assessIrnScope` in the browser survives as a FALLBACK for the window where
-    the frontend has redeployed ahead of the backend, pinned to this module by
-    shared/irn-parity-vectors.json.
+    implementation of the Rule 48(4) scope test in the repository.
+    `domain/gst/irn_scope.assess` decides it, and since POST-A-998 the browser
+    holds no copy: it says the answer is unread where none came.
 
     THE TURNOVER LIMB IS THE HALF THE BROWSER CANNOT ANSWER AT ALL, which is
     why this is served rather than left mirrored. CGST §2(6) aggregate turnover

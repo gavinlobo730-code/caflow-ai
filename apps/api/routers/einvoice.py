@@ -349,7 +349,9 @@ def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict
     existing = live_einvoice_for_self_invoice(current_user["firm_id"], str(req.rcm_document_id))
     if existing:
         raise HTTPException(409, detail=_already_has_a_record(existing).replace("This invoice", "This self-invoice"))
-    irp_type, _gap = irn_scope.self_invoice_irp_type((doc.get("vendor") or {}).get("residential_status"))
+    irp_type, unsaid = irn_scope.self_invoice_irp_type((doc.get("vendor") or {}).get("residential_status"))
+    if irp_type is None:
+        raise HTTPException(422, detail=unsaid)
     try:
         rec = create_einvoice_record(
             firm_id=current_user["firm_id"], client_id=req.client_id, invoice_number=str(doc.get("document_no")),
@@ -360,7 +362,7 @@ def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict
             raise HTTPException(409, detail=(
                 "This self-invoice already has an e-invoice record that is not cancelled, made a moment ago.")) from e
         raise HTTPException(500, detail=str(e)) from e
-    return api_response(True, {**rec, "ca_review_required": True, "irp_type_gap": _gap})
+    return api_response(True, {**rec, "ca_review_required": True})
 
 
 class ImportedIrn(BaseModel):

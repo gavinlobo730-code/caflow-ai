@@ -112,16 +112,20 @@ def test_an_unrecorded_turnover_is_not_zero():
     # None is nobody having said, which must not.
     unknown = h.required_digits(None, is_b2b=False, period_start=POST)
     zero = h.required_digits(0, is_b2b=False, period_start=POST)
-    assert unknown.digits == 6 and unknown.turnover_unknown is True
+    assert unknown.digits == 0 and unknown.digits_at_most == 6 and unknown.turnover_unknown is True
+    assert h.turns_on_the_turnover(None, unknown) and h.turns_on_the_turnover("8471", unknown)
+    assert not h.turns_on_the_turnover("847130", unknown) and not h.turns_on_the_turnover(None, zero)
     assert zero.digits == 0 and zero.turnover_unknown is False
 
 
-def test_an_unrecorded_turnover_takes_the_STRICTEST_reading():
-    # Under-reporting the requirement files a return the portal rejects;
-    # over-reporting costs the CA a glance. Only one of those is recoverable
-    # inside the s.37(3) window.
-    assert h.required_digits(None, is_b2b=True, period_start=POST).digits == 6
-    assert h.required_digits(None, is_b2b=True, period_start=PRE).digits == 4
+def test_an_unrecorded_turnover_gives_what_everybody_owes_and_the_most_anybody_does():
+    # Until POST-A-998 the largest client's requirement was shown as this one's.
+    b2b = h.required_digits(None, is_b2b=True, period_start=POST)
+    assert (b2b.digits, b2b.digits_at_most) == (4, 6)
+    before = h.required_digits(None, is_b2b=True, period_start=PRE)
+    assert (before.digits, before.digits_at_most) == (0, 4)
+    assert "at least 4 are required" in h.problem_with("99", b2b), "short whatever the turnover was"
+    assert h.problem_with("8471", b2b) is None and h.turns_on_the_turnover("8471", b2b)
 
 
 # ── problem_with: the one shape ──────────────────────────────────────────────
@@ -233,12 +237,20 @@ def test_the_split_is_per_SUPPLY_not_per_return():
     assert refs == {"B2B/1"}
 
 
-def test_an_unrecorded_turnover_says_so_ONCE_beside_the_shortfall():
-    out = _build([_invoice("INV/1", [_line(hsn="99")]),
-                  _invoice("INV/2", [_line(hsn="99")])], aato=None)
+def test_an_unrecorded_turnover_is_asked_ONCE_and_says_how_many_lines_it_decides():
+    out = _build([_invoice("INV/1", [_line(hsn="8471")]),
+                  _invoice("INV/2", [_line(hsn="8471"), _line(hsn="847130")])], aato=None)
     flags = [g for g in out.gaps if g["kind"] == GAP_HSN_TURNOVER_NOT_RECORDED]
     assert len(flags) == 1
+    assert flags[0]["reason"].startswith("2 lines have no HSN code, or one of fewer than 6 digits")
     assert "aggregate turnover" in flags[0]["reason"]
+    assert GAP_HSN_DIGITS not in _kinds(out), "neither line is called short until the turnover says so"
+
+
+def test_a_code_short_at_any_turnover_is_reported_without_it():
+    out = _build([_invoice("INV/1", [_line(hsn="99")])], aato=None)
+    assert GAP_HSN_DIGITS in _kinds(out)
+    assert GAP_HSN_TURNOVER_NOT_RECORDED not in _kinds(out)
 
 
 def test_an_unrecorded_turnover_is_SILENT_when_nothing_falls_short():

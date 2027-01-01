@@ -51,8 +51,7 @@ _ISSUED = gst_return_service._SALES_POSTED
 
 CLIENT_TURNOVER_NOT_RECORDED = (
     "No aggregate turnover is recorded for this client, so whether CGST Rule "
-    "48(4) reaches any of its invoices cannot be told — and a guess either way "
-    "is expensive. Record it on the client's GST settings (Registrations tab)."
+    "48(4) reaches any of its invoices is not known. Record it on the client's GST settings (Registrations tab)."
 )
 
 
@@ -199,7 +198,7 @@ def _note_rows(db, firm_id: str, candidates: list, floor: str, names: dict, turn
 def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
              scope: Optional[set] = None, since: Optional[str] = None,
              as_at: Optional[date] = None) -> dict:
-    """In-scope invoices with no live IRN, oldest first, with the clock."""
+    """The invoices, notes and self-invoices that owe an IRN and have none, and those where whether they owe one is not known, oldest first."""
     as_at = as_at or ist_today()
     floor = _since(as_at, since)
     names = _clients(db, firm_id, client_id, scope)
@@ -325,7 +324,7 @@ def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
         for g in r.pop("scope_gaps", []):
             if g not in caveats:
                 caveats.append(g)
-    if any(r["window"].get("assumed") for r in rows):
+    if any(r["turnover_unknown"] for r in rows):
         caveats.append(wl.UNKNOWN_TURNOVER_WINDOW)
     if any(r["window"]["status"] == wl.PAST_WINDOW for r in rows):
         caveats.append(wl.PAST_WINDOW_IS_NOT_OURS_TO_DECIDE)

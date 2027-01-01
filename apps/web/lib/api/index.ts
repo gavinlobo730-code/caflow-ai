@@ -2727,16 +2727,15 @@ export type StockSettlement = {
 export type StockRetryAnswer = { recorded: boolean | null; message: string; stock_effect: Record<string, unknown> | null };
 
 export type IrnWorklistWindow = {
-  /** Five states and none stands in for another: an invoice of a client below
-   *  the IRP's turnover floor OWES an IRN and has NO clock. */
-  status: "within_window" | "last_day" | "past_window" | "no_reporting_limit" | "not_in_force";
+  /** Six states and none stands in for another: an invoice of a client below
+   *  the IRP's turnover floor OWES an IRN and has NO clock, and "not_known" has
+   *  none because a fact is not recorded. */
+  status: "within_window" | "last_day" | "past_window" | "no_reporting_limit" | "not_in_force" | "not_known";
   days: number;
   deadline: string | null;
   days_left: number | null;
-  /** True where the turnover is unrecorded and the clock is shown as if it
-   *  applied — the strict reading, which the screen must say. */
-  assumed: boolean;
-  /** null is a THIRD state (turnover unrecorded), never "does not apply". */
+  /** null is a THIRD state (the turnover, or whether an IRN is owed at all, is not
+   *  known), never "does not apply"; no deadline is shown then. */
   applies: boolean | null;
 };
 
@@ -2763,6 +2762,8 @@ export type IrnWorklistRow = {
   irn_state: "none" | "record_prepared_not_generated" | "irn_cancelled";
   why_in_scope: string;
   turnover_unknown: boolean;
+  /** null: whether an IRN is owed is not known, and `why_in_scope` says what to record. */
+  owes_an_irn: true | null;
   window: IrnWorklistWindow;
 };
 
@@ -7440,7 +7441,7 @@ export const api = {
      *  date, refuses one dated before the IRP takes it (15 December 2026), and derives the supply type (RCMDOM or RCMIMP)
      *  from the supplier. Nothing is generated or sent: the IRN is obtained on the IRP and recorded with `recordIrn`. */
     prepareForSelfInvoice: (clientId: string, doc: { id: string; document_no: string; document_date: string }) =>
-      request<ApiResp<EInvoiceRecord & { irp_type_gap?: string | null }>>("/api/einvoice/records", {
+      request<ApiResp<EInvoiceRecord>>("/api/einvoice/records", {
         method: "POST",
         body: JSON.stringify({ client_id: clientId, rcm_document_id: doc.id, invoice_number: doc.document_no,
                                invoice_date: String(doc.document_date).slice(0, 10) } satisfies Body<"POST /api/einvoice/records">),

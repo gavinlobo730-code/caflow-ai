@@ -101,7 +101,6 @@ export function CompliancePanel({
     // Rule 48(4)'s threshold has been notified downward six times and it is
     // the DATE OF THE DOCUMENT that decides which governs, so the browser
     // fallback needs it — a 2021 invoice keeps 2021's threshold for ever.
-    invoice_date: invoice.invoice_date,
   }), [invoice, irn.record]);
 
   const treatment = gstTreatment(compInv);

@@ -11,9 +11,9 @@ import { CLIENT_ID } from "../fixtures.mjs";
 
 export const group = "einvoice-upload";
 
-const WINDOW = { status: "within_window", days: 30, deadline: "2027-02-04", days_left: 15, assumed: false, applies: true };
+const WINDOW = { status: "within_window", days: 30, deadline: "2027-02-04", days_left: 15, applies: true };
 const row = (over) => ({ invoice_id: null, client_id: CLIENT_ID, client_name: "Acme Traders", invoice_no: "INV-1", invoice_date: "2027-01-05", customer_name: "Sample Buyer",
-  total_paise: 118000, treatment: "taxable", irn_state: "none", why_in_scope: "", turnover_unknown: false, window: WINDOW, ...over });
+  total_paise: 118000, treatment: "taxable", irn_state: "none", why_in_scope: "", turnover_unknown: false, owes_an_irn: true, window: WINDOW, ...over });
 const ROWS = [
   row({ invoice_id: "inv-1" }),
   row({ document_kind: "credit_note", note_id: "cn-1", invoice_no: "CN-1", against_invoice_no: "INV-1" }),

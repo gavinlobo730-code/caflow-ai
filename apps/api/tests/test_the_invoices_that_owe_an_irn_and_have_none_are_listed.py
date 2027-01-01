@@ -164,15 +164,15 @@ def test_only_issued_live_non_opening_invoices_are_listed(db, extra):
     assert _list(db)["invoices"] == []
 
 
-def test_a_malformed_customer_gstin_is_read_as_registered_and_is_still_listed(db):
+def test_a_malformed_customer_gstin_is_listed_as_not_known(db):
     db.seed("customers", {"id": "CUST-BAD", "firm_id": FIRM, "client_id": CLIENT,
                           "name": "Typo Ltd", "gstin": "27BBBBB1111B1Z"})
     _invoice(db, "INV-BAD", 5, customer="CUST-BAD")
     out = _list(db)
     assert "INV-BAD" in _by_no(out), (
         "reading a mistyped GSTIN as unregistered would take a required IRN off the list")
-    assert any("not a well-formed GSTIN" in c or "not well-formed" in c
-               for c in out["caveats"])
+    assert _by_no(out)["INV-BAD"]["owes_an_irn"] is None, "listed as a question, and not as an IRN that is owed"
+    assert any("not a well-formed GSTIN" in c for c in out["caveats"])
 
 
 # ── what "no IRN" means ──────────────────────────────────────────────────────
@@ -217,7 +217,7 @@ def test_a_seven_crore_client_owes_an_irn_but_has_no_reporting_clock(db):
     row = _by_no(_list(db))["INV-SEVEN"]
     assert row["window"]["status"] == "no_reporting_limit"
     assert row["window"]["deadline"] is None and row["window"]["days_left"] is None
-    assert row["window"]["applies"] is False and row["window"]["assumed"] is False
+    assert row["window"]["applies"] is False and row["owes_an_irn"] is True
 
 
 def test_a_client_that_never_exceeded_the_lowest_threshold_is_never_read(db, monkeypatch):
@@ -266,15 +266,16 @@ def test_an_unrecorded_turnover_is_never_read_as_below_the_floor(db):
     assert [c["client_id"] for c in firm["clients_not_assessed"]] == [CLIENT]
     assert "Record it" in firm["clients_not_assessed"][0]["reason"]
 
-    # ONE CLIENT: the CA is looking at it, so the invoices are listed, flagged,
-    # and the clock is shown as ASSUMED.
+    # ONE CLIENT: the CA is looking at it, so the invoices are listed as the
+    # question they are, and no clock is shown (one marked "assumed" was until POST-A-998).
     one = _list(db, client_id=CLIENT)
     row = _by_no(one)["INV-UNKNOWN"]
     assert one["client_status"] == "turnover_not_recorded"
-    assert row["turnover_unknown"] is True
-    assert row["window"]["assumed"] is True and row["window"]["applies"] is None
-    assert row["window"]["status"] == "past_window"
-    assert any("marked assumed" in c for c in one["caveats"])
+    assert row["turnover_unknown"] is True and row["owes_an_irn"] is None
+    assert row["window"]["applies"] is None and row["window"]["status"] == "not_known"
+    assert row["window"]["deadline"] is None and row["window"]["days_left"] is None
+    assert one["counts"]["not_known"] == 1 and one["counts"]["past_window"] == 0
+    assert any("no clock is shown" in c for c in one["caveats"])
 
 
 # ── bounded, tenanted, scoped ────────────────────────────────────────────────

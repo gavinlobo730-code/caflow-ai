@@ -129,7 +129,6 @@ const FROZEN_BARE: Record<string, Frozen> = {
   "components/banking/AccountsPanel.tsx": ntd(1, "the transactions of one imported statement; the statement is the record"),
   "components/gst/Gstr4AnnualPanel.tsx": ntd(1, "rows derived from the books"),
   "components/gst/Gstr8Panel.tsx": ntd(1, "rows derived from the books"),
-  "components/gst/MissingIrnPanel.tsx": ntd(1, "a note on one invoice row that no aggregate turnover is recorded, so the IRN clock is assumed; a caveat on a row, not an empty list"),
   "components/inventory/LocationsAndBatches.tsx": ntd(1, "a stock movement history, written by documents"),
   "components/inventory/ReorderPanel.tsx": ntd(1, "a cell label: no reorder level is recorded for an item"),
   "components/notifications/EmailPreferencesPanel.tsx": ntd(1, "an unavailable-settings notice, not an empty list"),

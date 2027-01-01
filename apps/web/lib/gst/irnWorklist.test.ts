@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --test lib/gst/irnWorklist.test.ts
 //
 // The server decides everything about a row; what is asserted here is that the
-// FIVE window states are worded as five different things. In particular that an
+// SIX window states are worded as six different things. In particular that an
 // invoice with no IRP limit never reads as fine and never gets a deadline.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ import { irnStateText, isActionable, windowText, windowTone } from "./irnWorklis
 type W = Parameters<typeof windowText>[0];
 const w = (over: Partial<W>): W => ({
   status: "within_window", days: 30, deadline: "2026-10-02", days_left: 1,
-  assumed: false, applies: true, ...over,
+  applies: true, ...over,
 });
 
 test("a window with days left says how many, to what date", () => {
@@ -41,9 +41,11 @@ test("no reporting limit is NOT fine and carries NO deadline", () => {
   assert.doesNotMatch(text, /\d/, "a client with no IRP limit must not be shown a date or a count");
 });
 
-test("an assumed window says so", () => {
-  assert.match(windowText(w({ assumed: true, applies: null })), /\(assumed\)$/);
-  assert.match(windowText(w({ status: "past_window", days_left: -3, assumed: true })), /\(assumed\)$/);
+test("a window nobody can know has no date and no count", () => {
+  const text = windowText(w({ status: "not_known", deadline: null, days_left: null, applies: null }));
+  assert.match(text, /Not known/);
+  assert.doesNotMatch(text, /\d/);
+  assert.equal(isActionable(w({ status: "not_known" })), false);
 });
 
 test("only a lapsed window is a problem, and only today's last day is attention", () => {

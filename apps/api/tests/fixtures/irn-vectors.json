@@ -2,21 +2,15 @@
   "_comment": [
     "CGST Rule 48(4) — must this supply be prepared by obtaining an IRN?",
     "",
-    "Read by apps/api/tests/test_irn_parity.py and",
-    "apps/web/scripts/irn-parity.test.ts. Two implementations of one statutory",
-    "rule exist because the Compliance panel recomputes on every keystroke and",
-    "a round trip per keystroke is not a panel; this file is what stops them",
-    "drifting, the same arrangement as shared/eway-parity-vectors.json and",
-    "shared/gst-parity-vectors.json.",
-    "",
-    "apps/api/domain/gst/irn_scope.py is the AUTHORITY. The browser copy is a",
-    "fallback for the window where the frontend has redeployed ahead of the",
-    "backend, and the panel prefers the served answer.",
+    "Read by apps/api/tests/test_the_irn_rule_answers_the_recorded_cases.py. Until",
+    "POST-A-998 apps/web held a second copy of the rule and read this file too; the",
+    "server's answer is the only one now.",
     "",
     "THE RULE HAS TWO LIMBS AND BOTH MUST HOLD: the PERSON limb (aggregate",
     "turnover above the notified threshold) and the SUPPLY limb (B2B, export or",
     "SEZ; B2C is outside). The vectors below exercise them separately and",
-    "together, because they are facts about different things.",
+    "together, because they are facts about different things. Where a fact either",
+    "limb turns on is not recorded the answer is \"not_known\" and says which.",
     "",
     "Every amount is integer paise. Rs 5 crore is 5,00,00,000 rupees, which is",
     "500,00,00,000 paise = 5000000000.",
@@ -25,12 +19,7 @@
     "qualifying financial year, not the preceding year's: Rule 48(4) reads on",
     "'any preceding financial year from 2017-18 onwards', so e-invoicing",
     "latches and a client who shrinks does not fall out of it. null means",
-    "nobody has recorded one, which is NOT zero.",
-    "",
-    "WARNING: every threshold and every effective date here is [S]-graded —",
-    "written from knowledge because direct egress to .gov.in is refused at this",
-    "environment's proxy. apps/api/tests/test_which_supplies_must_carry_an_irn.py",
-    "pins each one exactly and says so."
+    "nobody has recorded one, which is NOT zero."
   ],
   "vectors": [
     {
@@ -196,8 +185,8 @@
       }
     },
     {
-      "label": "no recorded turnover on a B2B supply — REQUIRED, flagged, and two gaps",
-      "why": "None is a third state and is never 0. Rule 48(5) makes the omitted-IRN direction cost the recipient their input tax credit, while reporting a requirement to a client who does not owe it costs a glance — so the strict reading is taken and turnover_unknown says it was. The two gaps are the unrecorded turnover and the exempted classes.",
+      "label": "no recorded turnover on a B2B supply — not known, and the turnover is asked for",
+      "why": "None is a third state and is never 0, and it is not 'above the threshold' either. Until POST-A-998 the strict reading was taken and told a client nobody had measured that an IRN was required. The gap asks for the turnover; the exempted classes are named only where an IRN is required.",
       "input": {
         "treatment": "regular",
         "recipient_gstin": "27AAAAA0000A1Z5",
@@ -205,12 +194,12 @@
         "highest_aato_paise": null
       },
       "expected": {
-        "verdict": "required",
+        "verdict": "not_known",
         "supply_in_scope": true,
         "threshold_paise": 5000000000,
         "turnover_exceeds": null,
         "turnover_unknown": true,
-        "gaps": 2
+        "gaps": 1
       }
     },
     {
@@ -232,8 +221,8 @@
       }
     },
     {
-      "label": "a malformed recipient GSTIN — read as B2B, and SAID so",
-      "why": "Three states, and the third is named rather than guessed. Reading a mistyped GSTIN as 'unregistered' takes the invoice out of the supply limb entirely and Rule 48(5) then voids a document that needed an IRN. Fifteen wrong characters are far likelier a real registered customer than a walk-in, so it is treated as B2B and the gap names it.",
+      "label": "a malformed recipient GSTIN above the threshold — not known, and the GSTIN is asked for",
+      "why": "Three states, and the third is its own answer. Reading a mistyped GSTIN as 'unregistered' takes the invoice out of the supply limb and Rule 48(5) then voids a document that needed an IRN; reading it as 'registered' asks for an IRN nobody may owe. Until POST-A-998 it was treated as B2B.",
       "input": {
         "treatment": "regular",
         "recipient_gstin": "27AAAAA",
@@ -241,12 +230,12 @@
         "highest_aato_paise": 10000000000
       },
       "expected": {
-        "verdict": "required",
-        "supply_in_scope": true,
+        "verdict": "not_known",
+        "supply_in_scope": null,
         "threshold_paise": 5000000000,
         "turnover_exceeds": true,
         "turnover_unknown": false,
-        "gaps": 2
+        "gaps": 1
       }
     },
     {
@@ -394,8 +383,8 @@
       }
     },
     {
-      "label": "an invoice with NO DATE takes the strictest threshold, not 'no threshold'",
-      "why": "An absent date is not a pre-2020 date. Both would answer 'no threshold' if they shared a branch, so an invoice whose date nobody recorded would be reported as owing no IRN — the direction Rule 48(5) makes expensive. The strictest (most recent, lowest) threshold is shown and the gap says the date is missing. Note the threshold is Rs 5 crore, not null.",
+      "label": "an invoice with NO DATE has no threshold and is not known, which is not 'before commencement'",
+      "why": "An absent date is not a pre-2020 date. Both would answer 'no IRN' if they shared a branch, and the direction Rule 48(5) makes expensive is a missed one. Until POST-A-998 the strictest threshold was shown.",
       "input": {
         "treatment": "regular",
         "recipient_gstin": "27AAAAA0000A1Z5",
@@ -403,12 +392,12 @@
         "highest_aato_paise": 10000000000
       },
       "expected": {
-        "verdict": "required",
+        "verdict": "not_known",
         "supply_in_scope": true,
-        "threshold_paise": 5000000000,
-        "turnover_exceeds": true,
+        "threshold_paise": null,
+        "turnover_exceeds": null,
         "turnover_unknown": false,
-        "gaps": 2
+        "gaps": 1
       }
     },
     {
@@ -423,7 +412,7 @@
       "expected": {
         "verdict": "not_required",
         "supply_in_scope": false,
-        "threshold_paise": 5000000000,
+        "threshold_paise": null,
         "turnover_exceeds": null,
         "turnover_unknown": false,
         "gaps": 0
@@ -441,6 +430,24 @@
       "expected": {
         "verdict": "not_required",
         "supply_in_scope": true,
+        "threshold_paise": 5000000000,
+        "turnover_exceeds": false,
+        "turnover_unknown": false,
+        "gaps": 0
+      }
+    },
+    {
+      "label": "a malformed recipient GSTIN below the threshold — no IRN, whoever the customer is",
+      "why": "The customer changes nothing where the client is below the threshold, so nothing is asked.",
+      "input": {
+        "treatment": "regular",
+        "recipient_gstin": "27AAAAA",
+        "invoice_date": "2026-06-01",
+        "highest_aato_paise": 100000000
+      },
+      "expected": {
+        "verdict": "not_required",
+        "supply_in_scope": null,
         "threshold_paise": 5000000000,
         "turnover_exceeds": false,
         "turnover_unknown": false,

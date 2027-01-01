@@ -32,7 +32,7 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
   documentId: string;
   /** Which of the client's records are this document's. */
   filter: "rcmDocumentId" | "salesCreditNoteId" | "salesDebitNoteId";
-  prepare: () => Promise<ApiResp<EInvoiceRecord & { irp_type_gap?: string | null }>>;
+  prepare: () => Promise<ApiResp<EInvoiceRecord>>;
   /** What a sentence calls the document: "self-invoice", "credit note", "debit note". */
   what: string;
   children: ReactNode;
@@ -44,7 +44,6 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
   const [beforeYouCancel, setBeforeYouCancel] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [typeGap, setTypeGap] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [irn, setIrn] = useState("");
   const [ack, setAck] = useState("");
@@ -93,11 +92,7 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
     }
   }
 
-  const prepareOne = () => write(async () => {
-    const res = await prepare();
-    setTypeGap(res.data?.irp_type_gap ?? null);
-    return res;
-  }, "Couldn't prepare the e-invoice record.");
+  const prepareOne = () => write(prepare, "Couldn't prepare the e-invoice record.");
 
   function recordTheIrn() {
     if (!record || !irn.trim() || !ack.trim()) return;
@@ -113,7 +108,6 @@ export function IrnRecordSection({ clientId, documentId, filter, prepare, what, 
       <h4 className="text-xs font-semibold text-ps-ink">E-invoice (IRN)</h4>
       <p className="text-2xs text-ps-label">{children}</p>
       {error && <Callout tone="problem">{error}</Callout>}
-      {typeGap && <Callout tone="attention">{typeGap}</Callout>}
       {loaded && !record && cancelled && (
         <p className="text-xs text-ps-label">
           An earlier IRN is recorded as cancelled{cancelled.cancellation_reason ? `: ${cancelled.cancellation_reason}` : "."}
