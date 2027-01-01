@@ -49,7 +49,8 @@ import pytest
 
 import services.gst_return_service as grs
 import services.gst_advance_service as adv
-from domain.gst.gstr3b_computer import AdvanceTaxOnReceipts, compute_gstr3b
+from domain.gst.gstr3b_computer import AdvanceTaxOnReceipts
+from tests._an_empty_credit_ledger import compute_gstr3b, record_an_empty_ledger
 import tests.test_gstr3b_itc_reversal_from_books as E
 
 FIRM, CLIENT, GSTIN = E.FIRM, "CLI", E.GSTIN
@@ -65,6 +66,7 @@ def db(monkeypatch):
     d.seed("customers", {"id": "CUST", "firm_id": FIRM, "client_id": CLIENT,
                          "name": "Acme", "gstin": "27BBBBB1111B1ZN",
                          "state_code": "27", "is_active": True})
+    record_an_empty_ledger(d, firm_id=FIRM, client_id=CLIENT, gstin=GSTIN, window_start=f"{JUNE[2:]}-{JUNE[:2]}-01")
     return d
 
 

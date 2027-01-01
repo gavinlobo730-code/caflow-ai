@@ -40,8 +40,8 @@ import tests.test_gstr3b_itc_reversal_from_books as E
 from domain.gst.gstr3b_computer import (
     PurchaseTransaction,
     SalesTransaction,
-    compute_gstr3b,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b, record_an_empty_ledger
 
 
 def sale(taxable, igst=0, cgst=0, sgst=0, cess=0):
@@ -204,6 +204,7 @@ def from_books():
     mp = MonkeyPatch()
     try:
         db = E._setup(mp)
+        record_an_empty_ledger(db, firm_id=E.FIRM, client_id="CLI", gstin=E.GSTIN, window_start="2025-07-01")
         E._receive_bill(db, "B-1", 5_00000, "2025-07-04")
         yield E._3b(db, E.JULY)
     finally:

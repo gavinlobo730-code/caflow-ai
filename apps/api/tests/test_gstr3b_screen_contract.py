@@ -43,6 +43,7 @@ from pathlib import Path
 import pytest
 from _pytest.monkeypatch import MonkeyPatch
 
+from tests._an_empty_credit_ledger import record_an_empty_ledger
 import tests.test_gstr3b_itc_reversal_from_books as E
 
 WEB = Path(__file__).resolve().parents[2] / "web"
@@ -81,6 +82,7 @@ def working():
     mp = MonkeyPatch()
     try:
         db = E._setup(mp)
+        record_an_empty_ledger(db, firm_id=E.FIRM, client_id="CLI", gstin=E.GSTIN, window_start="2025-07-01")
         bill = E._receive_bill(db, "B-1", 5_00000, "2025-06-12")
         E._cancel_on(mp, bill, "2025-07-15")
         E._receive_bill(db, "B-2", 2_00000, "2025-07-04")

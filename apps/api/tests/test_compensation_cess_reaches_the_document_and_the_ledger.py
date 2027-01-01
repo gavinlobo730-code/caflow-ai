@@ -703,8 +703,9 @@ def test_a_reverse_charge_bill_self_assesses_the_cess_liability(monkeypatch):
 # ── GSTR-3B ─────────────────────────────────────────────────────────────────
 
 from domain.gst.gstr3b_computer import (                          # noqa: E402
-    PurchaseTransaction, SalesTransaction, compute_gstr3b,
+    PurchaseTransaction, SalesTransaction,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 
 def _outward_cess_supply(cess):

@@ -15,8 +15,8 @@ GSTR-2B Recon tab by hand.
 import pytest
 
 from domain.gst import rule_36_4 as r36
-from domain.gst.gstr3b_computer import (GSTR2ARecord, PurchaseTransaction,
-                                        compute_gstr3b)
+from domain.gst.gstr3b_computer import (GSTR2ARecord, PurchaseTransaction)
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 
 def _book(doc_id, label, cgst=0, sgst=0, igst=0, cess=0, rcm=False,

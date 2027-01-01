@@ -1407,6 +1407,11 @@ def _late_fee_turnover(db, firm_id: str, client_id: str,
         return None
 
 
+INTEREST_NEEDS_THE_CASH_FIGURE = (
+    "Interest is charged on the tax paid in cash (CGST Act s.50(1), Rule 88B(1)), and that is not worked out until the opening balance of the "
+    "electronic credit ledger is recorded.")
+
+
 def late_filing_block(result, period: str, filed_on,
                        frequency: Optional[str] = None,
                        state_code: Optional[str] = None,
@@ -1462,6 +1467,9 @@ def late_filing_block(result, period: str, filed_on,
     charges = []
     total = 0
     caveats: list[str] = []
+    # Section 50(1) charges the tax paid in cash, so with no set-off there is nothing to charge it on and no figure is given (POST-A-998).
+    # The late fee does not depend on it and is worked out all the same.
+    cash_is_known = all(cash is not None for _, cash in heads)
     if freq == QUARTERLY and gst_state_category(state_code) is None:
         caveats.append(
             "This is a QRMP quarter and the registration's state is not "
@@ -1476,7 +1484,7 @@ def late_filing_block(result, period: str, filed_on,
     period_start = date(int(period[2:]), int(period[:2]), 1)
     # The notifications that lowered the fee or the rate name a quarterly return by its quarter, so they are asked for its first month.
     first_month = dates_in_force.gst_period_start(py, pm, freq)
-    for head, cash in heads:
+    for head, cash in heads if cash_is_known else []:
         c = _lf.interest_on_late_return(
             due_date=interest_from, filed_on=filed_on, cash_payable_paise=cash,
             period_start=first_month, quarterly=freq == QUARTERLY,
@@ -1514,7 +1522,8 @@ def late_filing_block(result, period: str, filed_on,
         "filed_on": filed_on.isoformat(),
         "days_late": _lf.days_late(due, filed_on),
         "interest_by_head": charges,
-        "interest_total_paise": total,
+        "interest_total_paise": total if cash_is_known else None,
+        "interest_gap": None if cash_is_known else INTEREST_NEEDS_THE_CASH_FIGURE,
         # A computed fee for any year `LATE_FEE_RATES` holds (FY 2017-18 to
         # 2026-27 for GSTR-3B); a dict with `refused` for a year it does not,
         # whose sentence names the range that IS held.
@@ -2731,7 +2740,7 @@ def _3b_working(*, result: GSTR3BResult, reversals: list[ITCReversal], two_a_row
             "igst_paise": result.net_igst,
             "cgst_paise": result.net_cgst,
             "sgst_paise": result.net_sgst,
-            "total_paise": result.net_igst + result.net_cgst + result.net_sgst,
+            "total_paise": result.net_tax_paise,
             # The reverse-charge tax, which the set-off above cannot touch
             # (§49(4) with §2(82)) and which is therefore payable in cash on
             # top. `challan_total_paise` is the figure a CA carries to the
@@ -2750,6 +2759,12 @@ def _3b_working(*, result: GSTR3BResult, reversals: list[ITCReversal], two_a_row
             "carried_forward_paise": result.itc_carried_forward_paise,
         },
     }
+
+
+def _closing_credit(result: Any) -> Optional[credit_ledger.CreditBalance]:
+    """What the set-off left in the credit ledger, per head; None where no set-off was run."""
+    left = [p for p in (result.closing_igst, result.closing_cgst, result.closing_sgst, result.closing_cess) if p is not None]
+    return credit_ledger.CreditBalance(*left) if len(left) == len(credit_ledger.HEADS) else None
 
 
 def _3b_reconciliation(
@@ -2894,8 +2909,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # when this window opened is spent with this return's own credit — CGST Act
     # s.49(4) — so the set-off runs against it, and the credit it leaves is the
     # next return's opening. Read per REGISTRATION (the ledger is per GSTIN) and
-    # never raises: a balance that could not be read is reported as such and the
-    # arithmetic assumes nil, the one direction that cannot leave tax unpaid.
+    # never raises: a balance nobody gave, or that could not be read, is reported
+    # as such and no set-off is worked out on it (POST-A-998).
     opening_credit = gst_credit_ledger_service.opening_for(
         db, firm_id, client_id, gstin, start)
 
@@ -2988,7 +3003,9 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         "itc_claimed_paise": result.itc_net_igst + result.itc_net_cgst + result.itc_net_sgst,
         # Table 6 after set-off. This is the credit-settled part ONLY, and it
         # is deliberately not the challan figure — see cash_payable_paise below.
-        "net_tax_paise": result.net_igst + result.net_cgst + result.net_sgst,
+        # None, with the three figures below it, where the ledger's opening
+        # balance is not known: `credit_ledger.opening` says so and what to do.
+        "net_tax_paise": result.net_tax_paise,
         # WHAT THE CA ACTUALLY PAYS. Reverse-charge tax under §9(3)/(4) cannot
         # be discharged out of credit: §49(4) allows the credit ledger to pay
         # only "output tax", and §2(82) defines output tax as EXCLUDING "tax
@@ -3014,10 +3031,7 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
         # two screens already read it.
         "credit_ledger": credit_ledger.ledger_block(
             opening_credit,
-            closing=credit_ledger.CreditBalance(
-                result.closing_igst, result.closing_cgst,
-                result.closing_sgst, result.closing_cess),
-            window_end=end),
+            closing=_closing_credit(result), window_end=end),
         # The portal's two running statements: what each holds as this period opens, what this return adds and uses, and whether that is known.
         "portal_statements": portal_statements,
         "payload": payload,

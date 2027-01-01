@@ -383,9 +383,8 @@ def _payment_rows(*, itc: Any | dict, net_payable: Any | dict, outward: Any | di
         # period with (gst-06). The saved return records the opening it was set
         # off against, so a head the ledger paid from its brought-forward balance
         # does not render as "paid through ITC" more than the credit shown.
-        # Nil where the return was saved before that was recorded, or where
-        # nobody had stated an opening (the set-off then assumed nil, which is
-        # exactly what the column holds).
+        # Nil where the return was saved before that was recorded: from
+        # 1-1-2027 none is saved until its opening is stated (POST-A-998).
         credit_available = (_p(itc, f"net_{head}_paise")
                             + _p(rec, f"credit_opening_{head}_paise"))
         cash = _p(net_payable, f"{head}_paise")

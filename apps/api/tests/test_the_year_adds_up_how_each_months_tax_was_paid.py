@@ -93,9 +93,12 @@ def test_a_month_with_no_return_kept_at_all_is_not_called_one_kept_without_it():
 
 def test_the_build_from_the_books_keeps_the_table_with_the_return(monkeypatch):
     import services.gst_return_service as grs
+    from tests._an_empty_credit_ledger import record_an_empty_ledger
     from tests.e2e_harness import FakeDB
 
-    working = grs.gstr3b_from_books(FakeDB(), "F", "C", "062026", "27AAPFU0939F1ZV")["working"]
+    db = FakeDB()
+    record_an_empty_ledger(db, firm_id="F", client_id="C", gstin="27AAPFU0939F1ZV", window_start="2026-06-01")
+    working = grs.gstr3b_from_books(db, "F", "C", "062026", "27AAPFU0939F1ZV")["working"]
     table = working["payment_by_head"]
     assert set(table) == {"payable", "through_credit", "cash"} and set(table["payable"]) == set(HEADS)
     assert set(table["through_credit"]) == set(HEADS)

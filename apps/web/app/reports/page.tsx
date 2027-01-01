@@ -59,9 +59,11 @@ interface GSTSummaryData {
     itc_cgst: number;
     itc_sgst: number;
     itc_igst: number;
-    net_cgst: number;
-    net_sgst: number;
-    net_igst: number;
+    /** Null, with the cash payable, while what the credit ledger opened with is not recorded: `set_off_gap` is the server's sentence. */
+    net_cgst: number | null;
+    net_sgst: number | null;
+    net_igst: number | null;
+    set_off_gap?: string | null;
     /** Reverse-charge tax under CGST s.9(3)/(4). The three net_* figures above
      *  cannot include it: s.49(4) lets the electronic credit ledger pay only
      *  "output tax" and s.2(82) defines that as EXCLUDING "tax payable by him
@@ -70,7 +72,7 @@ interface GSTSummaryData {
     /** Tax the client pays as an e-commerce operator (Table 3.1.1(i)), in cash like the reverse charge. Absent from an older server. */
     operator_cash?: number;
     /** What the client actually pays — the set-off result plus rcm_cash. */
-    cash_payable: number;
+    cash_payable: number | null;
   };
   tds_deducted: number;
 }
@@ -162,8 +164,10 @@ function currentFYStart(): string {
 
 function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
   const totalITC = data.gstr3b.itc_cgst + data.gstr3b.itc_sgst + data.gstr3b.itc_igst;
-  // The SET-OFF result. Not what is paid — see rcmCash below.
-  const totalNetLiability = data.gstr3b.net_cgst + data.gstr3b.net_sgst + data.gstr3b.net_igst;
+  // The SET-OFF result. Not what is paid — see rcmCash below. Null where nothing was set off, and then the server says why.
+  const { net_cgst, net_sgst, net_igst } = data.gstr3b;
+  const totalNetLiability = net_cgst === null || net_sgst === null || net_igst === null ? null : net_cgst + net_sgst + net_igst;
+  const afterCredit = (paise: number | null) => (paise === null ? "Not worked out" : formatPaise(paise));
   const rcmCash = data.gstr3b.rcm_cash ?? 0;
   const operatorCash = data.gstr3b.operator_cash ?? 0;
 
@@ -240,7 +244,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                 <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_cgst)}</td>
                 <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(data.gstr3b.itc_cgst)}</td>
                 <td className="px-4 py-2.5 text-right font-medium">
-                  {formatPaise(Math.max(0, data.gstr3b.net_cgst))}
+                  {afterCredit(net_cgst)}
                 </td>
               </tr>
               <tr className="bg-ps-bg">
@@ -248,7 +252,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                 <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_sgst)}</td>
                 <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(data.gstr3b.itc_sgst)}</td>
                 <td className="px-4 py-2.5 text-right font-medium">
-                  {formatPaise(Math.max(0, data.gstr3b.net_sgst))}
+                  {afterCredit(net_sgst)}
                 </td>
               </tr>
               <tr>
@@ -256,7 +260,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                 <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_igst)}</td>
                 <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(data.gstr3b.itc_igst)}</td>
                 <td className="px-4 py-2.5 text-right font-medium">
-                  {formatPaise(Math.max(0, data.gstr3b.net_igst))}
+                  {afterCredit(net_igst)}
                 </td>
               </tr>
             </tbody>
@@ -267,7 +271,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                   {formatPaise(data.gstr3b.output_cgst + data.gstr3b.output_sgst + data.gstr3b.output_igst)}
                 </td>
                 <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(totalITC)}</td>
-                <td className="px-4 py-2.5 text-right">{formatPaise(Math.max(0, totalNetLiability))}</td>
+                <td className="px-4 py-2.5 text-right">{afterCredit(totalNetLiability)}</td>
               </tr>
               {/* Reverse charge is cash on top of the set-off — CGST s.49(4) with
                   s.2(82). Shown only when there is any, because a nil row on
@@ -288,7 +292,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                   <tr className="bg-state-problem-surface font-semibold text-state-problem">
                     <td className="px-4 py-2.5" colSpan={3}>Total payable in cash</td>
                     <td className="px-4 py-2.5 text-right">
-                      {formatPaise(Math.max(0, totalNetLiability) + rcmCash + operatorCash)}
+                      {afterCredit(data.gstr3b.cash_payable)}
                     </td>
                   </tr>
                 </>
@@ -296,6 +300,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
             </tfoot>
           </table>
         </div>
+        {data.gstr3b.set_off_gap && <p className="mt-2 text-xs text-state-attention">{data.gstr3b.set_off_gap}</p>}
       </section>
 
       {/* TDS */}

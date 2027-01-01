@@ -41,8 +41,10 @@ import services.gst_return_service as grs
 from domain.gst import credit_ledger as cl
 from domain.gst.credit_ledger import CreditBalance, CreditLedgerError
 from domain.gst.gstr3b_computer import (
-    PurchaseTransaction, SalesTransaction, compute_gstr3b,
+    PurchaseTransaction, SalesTransaction,
 )
+from domain.gst import gstr3b_computer
+from tests._an_empty_credit_ledger import compute_gstr3b, record_an_empty_ledger
 from tests.test_gst_return_reconciliation import (
     CALLER, FIRM, GSTIN, _issue_invoice, _receive_bill, _setup,
 )
@@ -187,7 +189,7 @@ def test_the_opening_balance_never_appears_in_table_4():
     assert pa["sup_details"] == pb_["sup_details"]
 
 
-# ── Nil opening is exactly what every caller computed before ────────────────
+# ── An empty ledger is an answer, and no answer is no set-off ───────────────
 
 MATRIX = [
     ([], []),
@@ -201,17 +203,21 @@ MATRIX = [
 
 
 @pytest.mark.parametrize("sales,purchases", MATRIX)
-def test_a_nil_or_absent_opening_is_what_every_caller_computed_before(sales, purchases):
-    absent = compute_gstr3b(sales, purchases, [])
-    none = compute_gstr3b(sales, purchases, [], opening_credit=None)
-    nil = compute_gstr3b(sales, purchases, [], opening_credit=CreditBalance())
-    for other in (none, nil):
-        for f in ("net_igst", "net_cgst", "net_sgst", "net_cess", "closing_igst",
-                  "closing_cgst", "closing_sgst", "closing_cess"):
-            assert getattr(other, f) == getattr(absent, f), f
-        assert other.cash_payable_paise == absent.cash_payable_paise
-        assert other.itc_available_paise == absent.itc_available_paise
-    assert absent.opening_credit_paise == 0
+def test_with_no_opening_given_nothing_that_rests_on_it_has_a_figure(sales, purchases):
+    """POST-A-998: it used to be taken as nil, and a cash figure shown on it. Everything the ledger has no part in is as it is with an answer."""
+    unknown = gstr3b_computer.compute_gstr3b(sales, purchases, [])
+    empty = compute_gstr3b(sales, purchases, [], opening_credit=CreditBalance())
+    assert not unknown.set_off_is_known and empty.set_off_is_known
+    rests_on_it = [n for n in dir(unknown) if not n.startswith("_") and not callable(getattr(unknown, n)) and getattr(unknown, n) is None]
+    assert set(rests_on_it) == {
+        *(f"{what}_{head}" for what in ("net", "opening", "closing", "cash_payable") for head in ("igst", "cgst", "sgst", "cess")),
+        "net_tax_paise", "cash_payable_paise", "opening_credit_paise", "closing_credit_paise", "credit_applied",
+        "itc_available_paise", "itc_consumed_paise", "itc_carried_forward_paise"}
+    for name in dir(unknown):
+        if name.startswith("_") or name in rests_on_it or name == "set_off_is_known" or callable(getattr(unknown, name)):
+            continue
+        assert getattr(unknown, name) == getattr(empty, name), name
+    assert unknown.as_gstn_payload(GSTIN, "042026") == empty.as_gstn_payload(GSTIN, "042026"), "the file carries no set-off"
 
 
 # ── The invariants ──────────────────────────────────────────────────────────
@@ -313,14 +319,14 @@ def test_an_unfiled_previous_return_makes_the_chained_opening_provisional_in_wor
     assert len(o.sentences) == 1 and "not marked as filed" in o.sentences[0]
 
 
-def test_no_opening_anywhere_is_NOT_KNOWN_and_says_so_rather_than_reading_as_nil():
+def test_no_opening_anywhere_is_NOT_KNOWN_and_has_no_balance_at_all():
     o = cl.resolve_opening(window_start="2026-05-01", previous=None, recorded=None)
     assert o.source == cl.SOURCE_NOT_RECORDED
     assert o.known is False
-    assert o.balance.is_nil, "the arithmetic assumes nil"
+    assert o.balance is None, "a nil here would be a figure nobody gave"
     assert o.sentences == (cl.NOT_RECORDED_SENTENCE,)
-    assert "NOTHING" in cl.NOT_RECORDED_SENTENCE and "cannot be lower" in cl.NOT_RECORDED_SENTENCE
-    assert o.as_dict()["known"] is False
+    assert "not worked out" in cl.NOT_RECORDED_SENTENCE and "If the ledger was empty, record that" in cl.NOT_RECORDED_SENTENCE
+    assert o.as_dict()["known"] is False and o.as_dict()["balance"] is None
 
 
 def test_unreadable_is_a_different_state_from_not_recorded():
@@ -362,6 +368,8 @@ def test_a_statement_becomes_ten_columns_and_round_trips_through_the_chain_reade
     lambda b: {**b, "opening": None},
     lambda b: {**b, "closing": {"igst_paise": 1}},                       # three heads missing
     lambda b: {**b, "opening": {**b["opening"], "source": "invented"}},
+    lambda b: {**b, "opening": {**b["opening"], "source": "not_recorded"}},
+    lambda b: {**b, "opening": {**b["opening"], "source": "unreadable"}},
     lambda b: {**b, "closing_as_of": "30/04/2026"},
     lambda b: {**b, "closing": {**b["closing"], "cess_paise": -1}},
 ])
@@ -383,12 +391,18 @@ def _save(db, out, *, status="draft", gstin=GSTIN, period=None):
     return row
 
 
+def _opened_empty(db, window_start="2025-06-01", gstin=GSTIN):
+    """A CA recorded that the portal showed nothing when this window opened."""
+    record_an_empty_ledger(db, firm_id=FIRM, client_id=CLI, gstin=gstin, window_start=window_start)
+
+
 def test_month_two_opens_with_month_ones_closing(monkeypatch):
     db = _setup(monkeypatch)
+    _opened_empty(db)
     _receive_bill(db, "B-JUN", rate=5_00000, date="2025-06-12")        # credit 45,000 + 45,000
 
     june = grs.gstr3b_from_books(db, FIRM, CLI, "062025", GSTIN)
-    assert june["credit_ledger"]["opening"]["source"] == "not_recorded"
+    assert june["credit_ledger"]["opening"]["source"] == "recorded"
     assert june["credit_ledger"]["closing"]["cgst_paise"] == 45000
     assert june["credit_ledger"]["closing"]["sgst_paise"] == 45000
     assert june["credit_ledger"]["closing_as_of"] == "2025-06-30"
@@ -409,17 +423,18 @@ def test_month_two_opens_with_month_ones_closing(monkeypatch):
     assert july["itc_carried_forward_paise"] == 0
 
 
-def test_the_same_month_without_a_saved_predecessor_pays_the_whole_amount(monkeypatch):
-    """The premise of the chain test above: with no saved June, July is cash."""
+def test_the_same_month_with_an_empty_ledger_pays_the_whole_amount(monkeypatch):
+    """The premise of the chain test above: with nothing in the ledger, July is cash."""
     db = _setup(monkeypatch)
+    _opened_empty(db, "2025-07-01")
     _issue_invoice(db, "INV-JUL", taxable=10_00000, cgst=90000, sgst=90000, date="2025-07-10")
     july = grs.gstr3b_from_books(db, FIRM, CLI, "072025", GSTIN)
-    assert july["credit_ledger"]["opening"]["known"] is False
     assert july["cash_payable_paise"] == 180000
 
 
 def test_a_balance_keyed_from_the_portal_beats_the_chain(monkeypatch):
     db = _setup(monkeypatch)
+    _opened_empty(db)
     _receive_bill(db, "B-JUN", rate=5_00000, date="2025-06-12")
     _save(db, grs.gstr3b_from_books(db, FIRM, CLI, "062025", GSTIN))
     _issue_invoice(db, "INV-JUL", taxable=10_00000, cgst=90000, sgst=90000, date="2025-07-10")
@@ -450,17 +465,19 @@ def test_a_gap_in_the_chain_is_not_chained_across(monkeypatch):
     """The lookup is the EXACT day before the window. A saved June does not open
     August: July's return is missing and nobody can say what it did to the ledger."""
     db = _setup(monkeypatch)
+    _opened_empty(db)
     _receive_bill(db, "B-JUN", rate=5_00000, date="2025-06-12")
     _save(db, grs.gstr3b_from_books(db, FIRM, CLI, "062025", GSTIN))
     _issue_invoice(db, "INV-AUG", taxable=10_00000, cgst=90000, sgst=90000, date="2025-08-10")
     aug = grs.gstr3b_from_books(db, FIRM, CLI, "082025", GSTIN)
     assert aug["credit_ledger"]["opening"]["source"] == "not_recorded"
-    assert aug["cash_payable_paise"] == 180000
+    assert aug["cash_payable_paise"] is None
 
 
 def test_another_registrations_return_is_not_chained(monkeypatch):
     """The ledger is per GSTIN (CGST s.49(1))."""
     db = _setup(monkeypatch)
+    _opened_empty(db)
     _receive_bill(db, "B-JUN", rate=5_00000, date="2025-06-12")
     june = grs.gstr3b_from_books(db, FIRM, CLI, "062025", GSTIN)
     _save(db, june, gstin="29AAAAA0000A1Z0")             # somebody else's registration
@@ -482,6 +499,7 @@ def test_a_return_saved_before_closings_were_recorded_is_not_chained(monkeypatch
 
 def test_a_draft_predecessor_chains_but_says_it_is_provisional(monkeypatch):
     db = _setup(monkeypatch)
+    _opened_empty(db)
     _receive_bill(db, "B-JUN", rate=5_00000, date="2025-06-12")
     _save(db, grs.gstr3b_from_books(db, FIRM, CLI, "062025", GSTIN), status="draft")
     _issue_invoice(db, "INV-JUL", taxable=10_00000, cgst=90000, sgst=90000, date="2025-07-10")
@@ -503,7 +521,7 @@ def test_a_failed_read_is_unreadable_not_a_clean_nil(monkeypatch):
     op = july["credit_ledger"]["opening"]
     assert op["source"] == "unreadable" and op["known"] is False
     assert cl.UNREADABLE_SENTENCE in op["sentences"]
-    assert july["cash_payable_paise"] == 180000, "assumed nil: the safe direction"
+    assert july["cash_payable_paise"] is None, "a balance that could not be read is not a balance of nothing"
 
 
 def test_a_quarterly_registration_chains_by_window_end_not_by_month(monkeypatch):

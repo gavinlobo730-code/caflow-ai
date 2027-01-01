@@ -17,8 +17,9 @@ import pytest
 
 from domain.gst import bill_of_entry as boe
 from domain.gst.gstr3b_computer import (
-    compute_gstr3b, ImportOfGoods, PurchaseTransaction, GSTR2ARecord,
+    ImportOfGoods, PurchaseTransaction, GSTR2ARecord,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 from core.migration_files import in_order
 
 API = pathlib.Path(__file__).resolve().parent.parent

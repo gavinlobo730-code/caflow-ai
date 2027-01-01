@@ -19,6 +19,7 @@ from fastapi import HTTPException
 
 import routers.gst_workspace as gw
 from models import gst_workspace_requests
+from tests._an_empty_credit_ledger import the_statement
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 
@@ -60,7 +61,7 @@ def _save(db, gstin, **over):
         "client_id": CLIENT, "period": PERIOD, "gstin": gstin,
         "payload_json": {}, "summary_json": {},
         "tax_liability_paise": 10_000_00, "itc_claimed_paise": 2_000_00,
-        "net_tax_paise": 8_000_00,
+        "net_tax_paise": 8_000_00, "credit_ledger": the_statement("2026-06-30"),
     }
     body.update(over)
     return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(**body), current_user=USER)

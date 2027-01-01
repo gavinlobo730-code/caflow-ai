@@ -192,13 +192,15 @@ export interface GSTR3BWorking {
     reclaimable_paise: HeadAmounts;
     reasons: ITCReversalReason[];
   };
+  /** Every figure here but the two cash lines is null while what the credit ledger opened with is not recorded (`credit_ledger.opening`):
+   *  nothing is set off against a balance nobody gave (POST-A-998). */
   net_payable: {
-    igst_paise: number;
-    cgst_paise: number;
-    sgst_paise: number;
+    igst_paise: number | null;
+    cgst_paise: number | null;
+    sgst_paise: number | null;
     /** The set-off result: what the three heads come to after the s.49(5)
      *  cross-utilisation. NOT the challan amount — see challan_total_paise. */
-    total_paise: number;
+    total_paise: number | null;
     /** Reverse-charge tax under s.9(3)/(4). It cannot be discharged out of
      *  credit: s.49(4) lets the electronic credit ledger pay only "output
      *  tax", and s.2(82) defines that as EXCLUDING "tax payable by him on
@@ -210,7 +212,7 @@ export interface GSTR3BWorking {
     /** What the CA actually pays — total_paise + the two cash lines above. This is the
      *  figure to carry to the payment screen; `total_paise` alone was being
      *  read as the amount due and was short by the whole of Table 3.1(d). */
-    challan_total_paise: number;
+    challan_total_paise: number | null;
   };
   /** CGST Rule 36(4) — the working behind the credit, which the return itself
    *  never shows. The rule caps eligible ITC at the credit suppliers have
@@ -279,9 +281,9 @@ export interface GSTR3BWorking {
    *  residual of the same set-off that produced net_payable, so the pair
    *  cannot drift. */
   itc_utilisation: {
-    available_paise: number;
-    consumed_paise: number;
-    carried_forward_paise: number;
+    available_paise: number | null;
+    consumed_paise: number | null;
+    carried_forward_paise: number | null;
   };
 }
 
@@ -355,6 +357,8 @@ export interface GSTR3BComputeResult {
    *  nothing rather than as a ledger nobody consulted. Stored on the saved row
    *  so the NEXT return's opening can be this one's closing. */
   credit_ledger?: CreditLedgerBlock;
+  /** What to record before this return can be kept, in the server's words; null where it was kept as the period's draft. */
+  not_kept?: string | null;
   /** The portal's reclaim and reverse-charge statements this return is checked against (POST-C-031). */
   portal_statements?: PortalStatementBlock[];
 }
@@ -543,7 +547,9 @@ export interface LateFilingBlock {
   reason?: string;
   due_date?: string;
   days_late?: number;
-  interest_total_paise?: number;
+  /** Null, with `interest_gap` saying why, while the tax paid in cash is not worked out. */
+  interest_total_paise?: number | null;
+  interest_gap?: string | null;
   interest_by_head?: {
     head: string; base_paise: number; days: number; interest_paise: number;
     /** The days split by the rate each was charged at, where a notification charged less for part of the delay; empty where 18% ran
@@ -699,6 +705,7 @@ export interface FromBooksGSTR3B {
   period_window?: ReturnPeriodWindow;
   months_without_gstr2b?: string[];
   credit_ledger?: CreditLedgerBlock;
+  not_kept?: string | null;
   portal_statements?: PortalStatementBlock[];
 }
 
@@ -1173,6 +1180,7 @@ export async function computeGSTR3B(
     period_window: result.period_window,
     months_without_gstr2b: result.months_without_gstr2b,
     credit_ledger: result.credit_ledger,
+    not_kept: result.not_kept ?? null,
     portal_statements: result.portal_statements,
   };
 

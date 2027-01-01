@@ -4,8 +4,9 @@ Production Readiness Phase 2 — GSTR-3B correctness (audit C4, C5, H7).
 Pure-domain tests on compute_gstr3b / as_gstn_payload. Integer paise throughout.
 """
 from domain.gst.gstr3b_computer import (
-    SalesTransaction, PurchaseTransaction, compute_gstr3b,
+    SalesTransaction, PurchaseTransaction,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 # ₹ helpers → paise
 L = 1_00_000_00        # ₹1,00,000

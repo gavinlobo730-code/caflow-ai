@@ -4628,16 +4628,18 @@ export type ReportGSTSummary = {
            total: number; lines: ReportTransaction[] };
   gstr3b: { output_cgst: number; output_sgst: number; output_igst: number;
             itc_cgst: number; itc_sgst: number; itc_igst: number;
-            // The s.49(5) set-off result, per head.
-            net_cgst: number; net_sgst: number; net_igst: number;
+            // The s.49(5) set-off result, per head: null, with the cash payable and the carry-forward, while what the credit
+            // ledger opened with is not recorded, and `set_off_gap` says so.
+            net_cgst: number | null; net_sgst: number | null; net_igst: number | null;
+            set_off_gap?: string | null;
             // Reverse-charge tax under s.9(3)/(4), which the set-off cannot
             // touch: s.49(4) lets the credit ledger pay only "output tax", and
             // s.2(82) excludes "tax payable by him on reverse charge basis".
             // cash_payable is the challan figure — the set-off plus this.
-            rcm_cash: number; operator_cash?: number; cash_payable: number;
+            rcm_cash: number; operator_cash?: number; cash_payable: number | null;
             // Nil tax payable is true both when liability and credit cancel out
             // and when credit exceeds liability by lakhs. This says which.
-            itc_carried_forward: number };
+            itc_carried_forward: number | null };
   tds_deducted: number;
   ca_review_required: true;
 };
@@ -6109,8 +6111,8 @@ export interface StaffBillableRate {
 
 /** gst-06 — the electronic credit ledger's opening balance for one GSTR-3B window.
  *  Every figure and every sentence is the server's (`domain/gst/credit_ledger.py`):
- *  which source won, whether the balance was KNOWN, and what it says when it was not.
- *  `known: false` is an ASSUMED nil, never a reading of one. */
+ *  which source won, whether the balance was KNOWN, and what to do when it was not.
+ *  `known: false` has no balance at all, and the return then has no cash figure (POST-A-998). */
 export interface CreditBalanceFigures {
   igst_paise: number; cgst_paise: number; sgst_paise: number; cess_paise: number;
   total_paise: number;
@@ -6123,7 +6125,7 @@ export interface CreditOpening {
   label: string;
   known: boolean;
   window_start: string;
-  balance: CreditBalanceFigures;
+  balance: CreditBalanceFigures | null;
   chain: { balance: CreditBalanceFigures; period: string; status: string;
            as_of: string; is_filed: boolean } | null;
   recorded: { balance: CreditBalanceFigures; note: string | null;
@@ -6134,7 +6136,7 @@ export interface CreditOpening {
 /** The block `POST /api/gst/gstr3b/from-books` carries as `credit_ledger`. */
 export interface CreditLedgerBlock {
   opening: CreditOpening;
-  closing: CreditBalanceFigures;
+  closing: CreditBalanceFigures | null;
   closing_as_of: string;
   note: string;
 }

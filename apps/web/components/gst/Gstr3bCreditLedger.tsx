@@ -17,10 +17,10 @@
  * served. The only thing computed in this file is a typed rupee amount read into
  * paise by `paiseFromRupeeInput`, the one parser.
  *
- * AN ASSUMED NIL IS SAID TO BE ONE. `known: false` means nobody has stated the
- * opening balance and the arithmetic assumed an empty ledger — a different thing
- * from a ledger that was empty — and it is rendered in the attention palette
- * rather than as an ordinary zero.
+ * NOT KNOWN IS NOT NIL (POST-A-998). `known: false` means nobody has given the
+ * opening balance. There is then no balance to show, no set-off and no cash
+ * figure, and the form is open, asking. An empty ledger is an answer, given with
+ * one button. A box left blank is not one.
  *
  * NOTHING IS FILED OR POSTED. A keyed balance is an input to a figure the CA
  * reviews; the portal is not contacted.
@@ -44,7 +44,10 @@ const HEADS = [
 
 type Draft = Record<(typeof HEADS)[number]["key"], string>;
 
-function draftFrom(b: CreditBalanceFigures): Draft {
+const BLANK: Draft = { igst_paise: "", cgst_paise: "", sgst_paise: "", cess_paise: "" };
+
+function draftFrom(b: CreditBalanceFigures | null): Draft {
+  if (!b) return BLANK;
   return {
     igst_paise: rupeeInputFromPaise(b.igst_paise),
     cgst_paise: rupeeInputFromPaise(b.cgst_paise),
@@ -53,14 +56,14 @@ function draftFrom(b: CreditBalanceFigures): Draft {
   };
 }
 
-function Row({ label, figures }: { label: string; figures: CreditBalanceFigures }) {
+function Row({ label, figures }: { label: string; figures: CreditBalanceFigures | null }) {
   return (
     <tr className="border-t border-ps-border">
       <th scope="row" className="px-3 py-1.5 text-left font-normal text-ps-label">{label}</th>
       {HEADS.map((h) => (
-        <td key={h.key} className="px-3 py-1.5 text-right font-mono">{formatPaise(figures[h.key])}</td>
+        <td key={h.key} className="px-3 py-1.5 text-right font-mono">{figures ? formatPaise(figures[h.key]) : "—"}</td>
       ))}
-      <td className="px-3 py-1.5 text-right font-mono font-medium">{formatPaise(figures.total_paise)}</td>
+      <td className="px-3 py-1.5 text-right font-mono font-medium">{figures ? formatPaise(figures.total_paise) : "—"}</td>
     </tr>
   );
 }
@@ -78,8 +81,10 @@ export function Gstr3bCreditLedger({
   /** Called after a balance is saved or removed — the caller computes again. */
   onChanged: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // Open from the start where the balance is asked for; otherwise opened by the link.
+  const asked = ledger?.opening?.source === "not_recorded";
+  const [editing, setEditing] = useState(asked);
+  const [draft, setDraft] = useState<Draft | null>(asked ? BLANK : null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,11 +103,12 @@ export function Gstr3bCreditLedger({
     setEditing(true);
   }
 
-  async function save() {
-    if (!draft) return;
+  async function save(typed: Draft | null) {
+    if (!typed) return;
     const parsed: Record<string, number> = {};
     for (const h of HEADS) {
-      const p = paiseFromRupeeInput(draft[h.key]);
+      if (typed[h.key].trim() === "") { setError(`Type the ${h.label} balance, or 0 where the portal shows none.`); return; }
+      const p = paiseFromRupeeInput(typed[h.key]);
       if (p === null) { setError(`${h.label} is not an amount.`); return; }
       parsed[h.key] = p;
     }
@@ -162,7 +168,7 @@ export function Gstr3bCreditLedger({
         )}
       </div>
 
-      <div className="overflow-x-auto">
+      {opening.known && <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr className="text-ps-label bg-ps-bg">
@@ -174,11 +180,11 @@ export function Gstr3bCreditLedger({
             </tr>
           </thead>
           <tbody>
-            <Row label={opening.known ? "Opening" : "Opening (assumed nil)"} figures={opening.balance} />
+            <Row label="Opening" figures={opening.balance} />
             <Row label="Left after this return" figures={closing} />
           </tbody>
         </table>
-      </div>
+      </div>}
 
       {sentences.length > 0 && (
         <Callout tone={opening.known ? "note" : "attention"}>
@@ -220,14 +226,24 @@ export function Gstr3bCreditLedger({
           {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="plain" size="none" spinner={false} flight={flight}
-                    type="button" onClick={() => save()} disabled={busy}
+                    type="button" onClick={() => save(draft)} disabled={busy}
                     className="rounded bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50">
               {busy ? "Saving…" : "Save and compute again"}
             </Button>
-            <button type="button" onClick={() => setEditing(false)} disabled={busy}
-                    className="text-xs text-ps-body hover:underline">
-              Cancel
-            </button>
+            {asked && (
+              <Button variant="plain" size="none" spinner={false} flight={flight}
+                      type="button" disabled={busy}
+                      onClick={() => save({ igst_paise: "0", cgst_paise: "0", sgst_paise: "0", cess_paise: "0" })}
+                      className="rounded border border-ps-border-strong bg-white px-3 py-1.5 text-xs font-medium text-ps-body hover:bg-ps-bg disabled:opacity-50">
+                The ledger was empty
+              </Button>
+            )}
+            {!asked && (
+              <button type="button" onClick={() => setEditing(false)} disabled={busy}
+                      className="text-xs text-ps-body hover:underline">
+                Cancel
+              </button>
+            )}
             {opening.source === "recorded" && (
               <Button variant="plain" size="none" spinner={false} flight={flight}
                       type="button" onClick={() => remove()} disabled={busy}

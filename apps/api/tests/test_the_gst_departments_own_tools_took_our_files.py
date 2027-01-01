@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from domain.gst.gstr3b_computer import ITCReversal, PurchaseTransaction, SalesTransaction, Table5, compute_gstr3b
+from domain.gst.gstr3b_computer import ITCReversal, PurchaseTransaction, SalesTransaction, Table5
+from tests._an_empty_credit_ledger import compute_gstr3b
 from tests import test_the_gstr1_file_is_one_the_offline_tool_would_write as gstr1
 
 WROTE = Path(__file__).parent / "fixtures" / "gstn_tools"

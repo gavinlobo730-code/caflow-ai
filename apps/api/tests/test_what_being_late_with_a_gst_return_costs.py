@@ -570,8 +570,9 @@ def _result():
     the test, not the code.
     """
     from domain.gst.gstr3b_computer import (
-        compute_gstr3b, PurchaseTransaction, SalesTransaction,
+        PurchaseTransaction, SalesTransaction,
     )
+    from tests._an_empty_credit_ledger import compute_gstr3b
     sale = SalesTransaction(transaction_type="sales_invoice",
                             taxable_amount_paise=20_00_000_00,
                             cgst_paise=1_80_000_00, sgst_paise=1_80_000_00,

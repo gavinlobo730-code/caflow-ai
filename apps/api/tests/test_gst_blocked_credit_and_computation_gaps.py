@@ -58,7 +58,8 @@ def test_purchase_bill_line_accepts_ineligible_with_reason():
 # =============================================================================
 
 def test_compute_gstr3b_excludes_ineligible_itc_from_claim():
-    from domain.gst.gstr3b_computer import PurchaseTransaction, compute_gstr3b
+    from domain.gst.gstr3b_computer import PurchaseTransaction
+    from tests._an_empty_credit_ledger import compute_gstr3b
 
     purchases = [
         # Eligible: ₹1,00,000 @18% = 9,000/9,000 CGST/SGST.
@@ -81,7 +82,8 @@ def test_compute_gstr3b_ineligible_excluded_before_rule_36_4_cap():
     """CGST Act §17(5) ineligibility is a hard bar — it must not be
     'restored' by the Rule 36(4) 2A/2B cap, which only compares eligible
     book ITC against eligible supplier-filed credit."""
-    from domain.gst.gstr3b_computer import PurchaseTransaction, GSTR2ARecord, compute_gstr3b
+    from domain.gst.gstr3b_computer import PurchaseTransaction, GSTR2ARecord
+    from tests._an_empty_credit_ledger import compute_gstr3b
 
     purchases = [
         PurchaseTransaction(taxable_amount_paise=100_00000, cgst_paise=10_00000, sgst_paise=10_00000,
@@ -108,7 +110,8 @@ def _avl(payload, ty):
 
 
 def test_gstr3b_payload_populates_itc_inelg():
-    from domain.gst.gstr3b_computer import PurchaseTransaction, compute_gstr3b
+    from domain.gst.gstr3b_computer import PurchaseTransaction
+    from tests._an_empty_credit_ledger import compute_gstr3b
 
     purchases = [
         PurchaseTransaction(taxable_amount_paise=50_00000, cgst_paise=4_50000, sgst_paise=4_50000,
@@ -142,7 +145,8 @@ def test_compute_gstr3b_all_eligible_unaffected_by_ineligible_fields():
     """Sanity: purchases with no §17(5) lines (the default, pre-existing
     behavior) still claim 100% ITC — this fix must not regress the common
     case."""
-    from domain.gst.gstr3b_computer import PurchaseTransaction, compute_gstr3b
+    from domain.gst.gstr3b_computer import PurchaseTransaction
+    from tests._an_empty_credit_ledger import compute_gstr3b
 
     purchases = [
         PurchaseTransaction(taxable_amount_paise=100_00000, cgst_paise=9_00000, sgst_paise=9_00000,

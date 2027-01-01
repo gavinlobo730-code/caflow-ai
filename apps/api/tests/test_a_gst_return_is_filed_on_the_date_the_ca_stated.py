@@ -53,6 +53,7 @@ from services.gst_filing_record_service import (
     FILING_TYPE_FOR_RETURN, FILING_TYPE_GSTR1, FILING_TYPE_GSTR3B,
     FiledDateRefused, record_filing,
 )
+from tests._an_empty_credit_ledger import the_statement
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 from tests import stores
@@ -224,7 +225,7 @@ def _save(kind):
     return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
         client_id=CLIENT, period=JUNE, gstin=GSTIN, payload_json={},
         summary_json={}, tax_liability_paise=10_000_00,
-        itc_claimed_paise=2_000_00, net_tax_paise=8_000_00),
+        itc_claimed_paise=2_000_00, net_tax_paise=8_000_00, credit_ledger=the_statement("2026-06-30")),
         current_user=USER)["data"]
 
 

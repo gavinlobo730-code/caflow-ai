@@ -18,8 +18,9 @@ from __future__ import annotations
 
 from domain.gst.tax_control_accounts import InputLedgers
 from domain.gst.gstr3b_computer import (
-    compute_gstr3b, PurchaseTransaction, GSTR2ARecord, SalesTransaction,
+    PurchaseTransaction, GSTR2ARecord, SalesTransaction,
 )
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 P = 1  # paise are the unit; the figures below are written in paise
 

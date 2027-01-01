@@ -732,18 +732,30 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   estimate of it** (a refund, an ITC-02 transfer or a return filed elsewhere
   all move the real ledger and none reaches a return saved here); where they
   differ the difference is REPORTED per head, never absorbed.
-  **NOT KNOWN IS TREATED AS NIL FOR THE ARITHMETIC AND SAYS SO, IN ITS OWN
-  WORDS.** Assuming an empty ledger can only OVER-state the cash a client pays
-  (the credit they hold is simply unused and carries), while assuming credit
-  that is not there would leave tax unpaid with interest running — so the
-  balance is zero, `known` is false, and a sentence travels with it, rendered
-  in the attention palette and not as an ordinary zero. `unreadable` (the read
-  failed) is a FOURTH state from `not_recorded` (nobody has said) because one
-  sends a CA to key a balance and the other to compute again; `opening_for`
-  never raises, so a failed read cannot stop a return being prepared and
-  cannot read as a clean nil. **A chained opening from a return that is saved
-  but not marked filed is provisional and says so**, because the portal's
-  ledger moves only when a return is FILED.
+  **NOT KNOWN GIVES NO SET-OFF, NO CASH FIGURE AND NO KEPT RETURN** (POST-A-998,
+  1-1-2027; until then the arithmetic took nil and said so). The owner's rule is
+  that nothing is assumed, and a cash figure worked out on a nil nobody stated is
+  an assumption however it is labelled: the CA read "pay Rs 1,00,000" above a
+  sentence saying it might be less. Now `OpeningCredit.balance` is None when the
+  opening is not known, `_set_off` returns before it touches a figure, and
+  everything after the credit is None: `net_*`, `closing_*`, the challan total and
+  Rule 88B's interest (`interest_gap` says why; the late FEE does not turn on it
+  and is still worked out). What does not depend on the opening is shown as
+  before: 3.1, Table 4, the reverse-charge cash, every check. The return is not
+  saved (`not_kept` on the build, a 422 on a save, a 409 on a recompute), because
+  its closing would open the next one. **AN EMPTY LEDGER IS AN ANSWER**, given with
+  one button; a box left blank is not one and is refused by name. Every reader asks
+  `credit_ledger.why_there_is_no_set_off(built)`: the practice's GST report, the
+  assistant's own lookup and the "do the books still match" check included, which
+  compares what it can and says what it did not. A row kept earlier with a source
+  of `not_recorded` closes on a figure nobody stated and is never chained from.
+  `unreadable` (the read failed) stays apart from `not_recorded` (nobody has
+  said): one sends a CA to compute again, and its form is not opened over a
+  balance that may be there; `opening_for` never raises. **A chained opening from
+  a return that is saved but not marked filed is provisional and says so**,
+  because the portal's ledger moves only when a return is FILED. Live on the day
+  it was built: 14 GSTR-3Bs of one client, every one opening with the one before
+  it, so none changed.
   **THE POOL, NOT TABLE 4**: each head's pool is 4(C) plus the opening, and the
   §49(5) order runs over it unchanged (IGST credit first under Rule 88A,
   whichever return it came from). 4(C), the payload's `itc_net` and every
@@ -751,7 +763,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   form would declare credit twice. Cess credit pays cess only, and
   reverse-charge tax is still cash whatever the opening. `itc_available_paise`
   is now opening plus 4(C) and `itc_carried_forward_paise` equals the sum of the
-  per-head `closing_*`, asserted for every opening in a matrix; with no opening
+  per-head `closing_*`, asserted for every opening in a matrix; with an empty one
   every figure is what it was before. Rule 88B interest is charged on the cash
   figure and that is the one that fell, so a late return the opening covered in
   full owes none.
@@ -778,7 +790,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   cash ledger and its balance are not modelled; the opening is not split by
   registration documents (the not-split caveat still applies to which documents
   a return holds); and no existing return is back-filled, so a client's first
-  return after this lands opens with a keyed balance or says it assumed nil.
+  return after this lands opens with a keyed balance, or asks for one.
 
 - **A RULE 37 REVERSAL CARRIES §50(1) INTEREST, AND THE CLOCK IS NO LONGER IN
   THE RULE** (GST-28). Rule 37(1) with the second proviso to §16(2) requires

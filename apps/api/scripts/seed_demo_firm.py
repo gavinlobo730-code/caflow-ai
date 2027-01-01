@@ -1020,6 +1020,18 @@ def _stops_the_run(status: int) -> bool:
     return status in (401, 403, 429) or status >= 500
 
 
+def _credit_ledger_opening(api: Api, client_id: str, period: str, kind: str) -> None:
+    """What the portal's credit ledger held when this return's period opened, recorded where no earlier return carries it forward.
+
+    A GSTR-3B has no cash figure, and is not kept, until it is (POST-A-998). A demo company is made up and so is its portal: it began with nothing there.
+    """
+    where = f"/api/gst-workspace/credit-ledger/opening?client_id={client_id}&period={period}"
+    if kind == "gstr3b" and not ((api.get(where).get("data") or {}).get("opening") or {}).get("known"):
+        api.put("/api/gst-workspace/credit-ledger/opening", {
+            "client_id": client_id, "period": period, "igst_paise": 0, "cgst_paise": 0, "sgst_paise": 0, "cess_paise": 0,
+            "note": "Demo company: nothing in the ledger when its first return here opened"})
+
+
 def _gst_returns(api: Api, c, client_id: str, financial_year: str,
                  last_month: str, written: dict) -> None:
     """GSTR-1 and GSTR-3B for every month (or quarter) the practice has filed:
@@ -1075,6 +1087,7 @@ def _gst_returns(api: Api, c, client_id: str, financial_year: str,
                     # monthly return filed on its due date comes out as zeros; a QRMP quarter filed on ITS due date
                     # would be saved claiming months of interest, so a quarter is built without the date.
                     body["filed_on"] = filed_on
+                _credit_ledger_opening(api, client_id, key, kind)
                 comp = api.post(compute, body).get("data") or {}
                 if comp.get("validation_errors"):
                     raise _NotFiled(f"the engine reports validation errors: "

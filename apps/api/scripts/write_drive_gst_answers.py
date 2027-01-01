@@ -38,11 +38,15 @@ def real_answers(monkeypatch) -> dict:
     import services.gst_return_service as grs
     from services import gst_iff_service, gst_return_closes_obligation as closes
     from tests import test_gst_return_reconciliation as rec
+    from tests._an_empty_credit_ledger import record_an_empty_ledger
 
     monkeypatch.setattr(rec, "GSTIN", GSTIN)
     db = rec._setup(monkeypatch)
     rec._issue_invoice(db, "INV-0001", 1000000, 90000, 90000, date="2026-09-10")
     rec._receive_bill(db, "GS/2026/114", 500000, date="2026-09-12")
+    # Asked twice: before anybody has said what the credit ledger held, when the return gives no cash figure, and after (POST-A-998).
+    unasked = grs.gstr3b_from_books(db, FIRM, CLIENT, PERIOD, GSTIN)
+    record_an_empty_ledger(db, firm_id=FIRM, client_id=CLIENT, gstin=GSTIN, window_start=f"{PERIOD[2:]}-{PERIOD[:2]}-01")
     g3 = grs.gstr3b_from_books(db, FIRM, CLIENT, PERIOD, GSTIN)
     g1 = grs.gstr1_from_books(db, FIRM, CLIENT, PERIOD, GSTIN)
     payload, block = books_returns._with_outstanding_amendments(db, FIRM, CLIENT, PERIOD, g1)
@@ -54,7 +58,7 @@ def real_answers(monkeypatch) -> dict:
             filed_date="2026-10-07", arn=None, actor=None, may_write_compliance=True) for month in ("082026", PERIOD)}
         for kind in ("GSTR1", "GSTR3B")
     }
-    return {"gstr1_from_books": g1, "gstr3b_from_books": g3,
+    return {"gstr1_from_books": g1, "gstr3b_from_books": g3, "gstr3b_before_the_ledger_is_recorded": unasked,
             "gstr1_submitted_obligation": obligation["GSTR1"], "gstr3b_submitted_obligation": obligation["GSTR3B"]}
 
 

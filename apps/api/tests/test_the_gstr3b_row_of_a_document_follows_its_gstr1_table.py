@@ -29,7 +29,7 @@ from domain.gst.classifier import (
     ZERO_RATED_CATEGORIES,
     classify_transaction,
 )
-from domain.gst.gstr3b_computer import compute_gstr3b
+from tests._an_empty_credit_ledger import compute_gstr3b
 
 _SOURCES = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
 

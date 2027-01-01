@@ -824,6 +824,12 @@ export type CapitaliseIn = {
 export type CarryIn = {
   financial_year: string;
 };
+export type CashByHead = {
+  igst: number | null;
+  cgst: number | null;
+  sgst: number | null;
+  cess: number | null;
+};
 export type CashFlow = {
   start_date: string;
   end_date: string;
@@ -1599,7 +1605,7 @@ export type CreditLedgerOpening = {
   label: string;
   known: boolean;
   window_start: string;
-  balance: TaxHeadPaiseTotal;
+  balance: TaxHeadPaiseTotal | null;
   chain: CreditCarriedIn | null;
   recorded: CreditRecorded | null;
   recorded_minus_chain: TaxHeadPaise | null;
@@ -1607,7 +1613,7 @@ export type CreditLedgerOpening = {
 };
 export type CreditLedgerStatement = {
   opening: CreditLedgerOpening;
-  closing: TaxHeadPaiseTotal;
+  closing: TaxHeadPaiseTotal | null;
   closing_as_of: string;
   note: string;
 };
@@ -1679,9 +1685,9 @@ export type CreditSpent = {
   cess: TaxByHead;
 };
 export type CreditUse = {
-  available_paise: number;
-  consumed_paise: number;
-  carried_forward_paise: number;
+  available_paise: number | null;
+  consumed_paise: number | null;
+  carried_forward_paise: number | null;
 };
 export type CreditsHeld = {
   credits: CreditHeld[];
@@ -3074,11 +3080,11 @@ export type Gstr3bFromBooks = {
   validation_warnings: ReturnProblem[];
   tax_liability_paise: number;
   itc_claimed_paise: number;
-  net_tax_paise: number;
+  net_tax_paise: number | null;
   rcm_cash_paise: number;
   operator_cash_paise: number;
-  cash_payable_paise: number;
-  itc_carried_forward_paise: number;
+  cash_payable_paise: number | null;
+  itc_carried_forward_paise: number | null;
   credit_ledger: CreditLedgerStatement;
   portal_statements: PortalStatement[];
   payload: Record<string, unknown>;
@@ -3110,11 +3116,11 @@ export type Gstr3bKept = {
   validation_warnings: ReturnProblem[];
   tax_liability_paise: number;
   itc_claimed_paise: number;
-  net_tax_paise: number;
+  net_tax_paise: number | null;
   rcm_cash_paise: number;
   operator_cash_paise: number;
-  cash_payable_paise: number;
-  itc_carried_forward_paise: number;
+  cash_payable_paise: number | null;
+  itc_carried_forward_paise: number | null;
   credit_ledger: CreditLedgerStatement;
   portal_statements: PortalStatement[];
   payload: Record<string, unknown>;
@@ -3135,16 +3141,17 @@ export type Gstr3bKept = {
   working: Gstr3bWorking;
   reconciliation: Gstr3bReconciliation;
   ca_review_required: true;
-  saved: SavedReturn;
+  saved: SavedReturn | null;
+  not_kept: string | null;
 };
 export type Gstr3bNetPayable = {
-  igst_paise: number;
-  cgst_paise: number;
-  sgst_paise: number;
-  total_paise: number;
+  igst_paise: number | null;
+  cgst_paise: number | null;
+  sgst_paise: number | null;
+  total_paise: number | null;
   rcm_cash_paise: number;
   operator_cash_paise: number;
-  challan_total_paise: number;
+  challan_total_paise: number | null;
 };
 export type Gstr3bOutward = {
   taxable_value_paise: number;
@@ -3774,7 +3781,8 @@ export type LateFilingWorked = {
   filed_on: string;
   days_late: number;
   interest_by_head: LateInterest[];
-  interest_total_paise: number;
+  interest_total_paise: number | null;
+  interest_gap: string | null;
   late_fee: LateFeeWorked | LateFeeRefused;
   caveats: string[];
 };
@@ -4677,8 +4685,8 @@ export type PayloadGap = {
 };
 export type PaymentByHead = {
   payable: TaxByHead;
-  through_credit: CreditSpent;
-  cash: TaxByHead;
+  through_credit: CreditSpent | null;
+  cash: CashByHead;
 };
 export type PayrollDisburseIn = {
   bank_account_id: string;

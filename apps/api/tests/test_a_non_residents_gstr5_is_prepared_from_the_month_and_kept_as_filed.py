@@ -12,7 +12,8 @@ from fastapi import HTTPException
 import services.gstr5_service as service
 from domain import compliance_engine as ce
 from domain.gst import gstr5 as form, late_filing, registrations as reg
-from domain.gst.gstr3b_computer import ImportOfGoods, SalesTransaction, compute_gstr3b
+from domain.gst.gstr3b_computer import ImportOfGoods, SalesTransaction
+from tests._an_empty_credit_ledger import compute_gstr3b
 from services import period_lock_service
 from tests import _gstr5_books as b
 from tests._gstr5_books import CLIENT, FIRM, LAKH, NOVEMBER, OCTOBER, SEPTEMBER

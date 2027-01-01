@@ -15,6 +15,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from models.invoices import PurchasePaymentIn, ReceiptAllocationIn, ReceiptIn
+from tests._an_empty_credit_ledger import record_an_empty_ledger
 from tests import _answers_checked as checked, _gstr5_books as gstr5_books, _tcs_books as collects, test_a_groups_statements_come_from_the_books as group, test_gst_return_reconciliation as rec
 
 #: The two companies of the group (`OF_A_GROUP`), which the fixture's database has to know as clients.
@@ -240,6 +241,7 @@ def books(monkeypatch) -> dict:
     monkeypatch.setattr(rec, "GSTIN", MONTH["gstin"])
     db = rec._setup(monkeypatch)
     rec.wire_e2e(monkeypatch, db, [receipts, purchase_payments, gst_workspace, accounting, banking, credits_held, inventory])
+    record_an_empty_ledger(db, firm_id=rec.FIRM, client_id="CLI", gstin=MONTH["gstin"], window_start="2026-09-01")
     invoice = rec._issue_invoice(db, "INV-0001", 1000000, 90000, 90000, date="2026-09-10")
     bill = rec._receive_bill(db, "GS/2026/114", 500000, date="2026-09-12")["id"]
     receipt = receipts.create_receipt(ReceiptIn(client_id="CLI", customer_id="CUST1", receipt_date="2026-09-20", amount_paise=500000,

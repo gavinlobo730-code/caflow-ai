@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import pytest
 
-from domain.gst.gstr3b_computer import SalesTransaction, compute_gstr3b
+from domain.gst.gstr3b_computer import SalesTransaction
+from tests._an_empty_credit_ledger import compute_gstr3b
 from domain.gst.gstr3b_utility_rules import findings
 
 GSTIN = "27AAAAA0000A1Z2"

@@ -240,7 +240,8 @@ export default function GSTR3BPage() {
       // By the GSTIN the SERVER built it for: with two registrations there are
       // two saved returns for one period (GST-17).
       const saved = await getGSTR3BReturn(clientId, period, res.gstin);
-      setFilingStatus((saved?.status as GSTReturnStatus) ?? "draft");
+      // A return shown and not kept has nothing here to approve or file, and a draft kept earlier is not the one on the screen.
+      setFilingStatus(res.not_kept ? null : (saved?.status as GSTReturnStatus) ?? "draft");
       // Asked as at the PERIOD END, not today: a bill that crosses 180 days
       // next week belongs in next month's return, not this one. Failing this
       // must not fail the return — the figures above stand on their own.
@@ -322,6 +323,19 @@ export default function GSTR3BPage() {
   }
 
   const w = result?.working;
+  // Nothing after the credit is worked out while what the ledger opened with is not recorded: the server's fields are then null (POST-A-998).
+  const afterCredit = (paise: number | null) => (paise === null ? "Not worked out" : r(paise));
+  const asksForTheLedger = result?.credit_ledger?.opening?.known === false;
+  const creditLedger = result && (
+    <Gstr3bCreditLedger
+      key={`${result.period}|${result.gstin}`}
+      clientId={clientId}
+      period={result.period}
+      gstin={result.gstin}
+      ledger={result.credit_ledger}
+      onChanged={handleCompute}
+    />
+  );
   // Is there a Table 11 part in 3.1(a) at all? Every head, because a period can
   // legitimately carry tax with a nil net value (11A at one rate adjusted by
   // 11B at another) and the note is worth showing whenever any of it is there.
@@ -416,6 +430,7 @@ export default function GSTR3BPage() {
 
       {result && w && (
         <>
+          {asksForTheLedger && creditLedger}
           {/* Status row */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -986,7 +1001,7 @@ export default function GSTR3BPage() {
               ].map(item => (
                 <div key={item.label} className="px-4 py-5">
                   <p className="text-xs text-ps-label font-medium mb-1">{item.label}</p>
-                  <p className={`text-lg font-semibold font-mono ${item.color}`}>{r(item.value)}</p>
+                  <p className={`text-lg font-semibold font-mono ${item.color}`}>{afterCredit(item.value)}</p>
                 </div>
               ))}
             </div>
@@ -1018,7 +1033,7 @@ export default function GSTR3BPage() {
                       : "This is the challan figure — the set-off result plus the reverse-charge tax."}
                   </p>
                 </div>
-                <p className="text-xl font-bold font-mono text-brand">{r(w.net_payable.challan_total_paise)}</p>
+                <p className="text-xl font-bold font-mono text-brand">{afterCredit(w.net_payable.challan_total_paise)}</p>
               </div>
             </div>
             {/* A total of zero says nothing about whether credit was exhausted
@@ -1029,15 +1044,15 @@ export default function GSTR3BPage() {
                 { label: "Credit available (opening + 4C)", value: w.itc_utilisation.available_paise },
                 { label: "Set off against tax", value: w.itc_utilisation.consumed_paise },
                 { label: "Carried forward", value: w.itc_utilisation.carried_forward_paise,
-                  accent: w.itc_utilisation.carried_forward_paise > 0 ? "text-brand" : "" },
+                  accent: (w.itc_utilisation.carried_forward_paise ?? 0) > 0 ? "text-brand" : "" },
               ].map(item => (
                 <div key={item.label}>
                   <p className="text-2xs text-ps-hint">{item.label}</p>
-                  <p className={`text-sm font-semibold font-mono ${item.accent ?? ""}`}>{r(item.value)}</p>
+                  <p className={`text-sm font-semibold font-mono ${item.accent ?? ""}`}>{afterCredit(item.value)}</p>
                 </div>
               ))}
             </div>
-            {w.itc_utilisation.carried_forward_paise > 0 && (
+            {(w.itc_utilisation.carried_forward_paise ?? 0) > 0 && (
               <p className="px-5 pb-3 text-xs text-ps-label">
                 The credit held in the ledger exceeded this period&apos;s liability, so
                 nothing is payable and the balance carries into the next return. It is
@@ -1424,13 +1439,7 @@ export default function GSTR3BPage() {
           <div className="space-y-3">
             {/* The electronic credit ledger this return opened with and leaves
                 (gst-06). Every figure and sentence is the server's. */}
-            <Gstr3bCreditLedger
-              clientId={clientId}
-              period={result.period}
-              gstin={result.gstin}
-              ledger={result.credit_ledger}
-              onChanged={handleCompute}
-            />
+            {!asksForTheLedger && creditLedger}
             <Gstr3bFindings
               periodWindow={result.period_window}
               monthsWithout2b={result.months_without_gstr2b}

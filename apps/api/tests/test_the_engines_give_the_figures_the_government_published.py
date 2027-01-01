@@ -19,7 +19,8 @@ from pathlib import Path
 import pytest
 
 from domain.compliance_engine import PT_MONTHLY, professional_tax_date_for_month, tds_deposit_due_date
-from domain.gst.gstr3b_computer import CreditFromDistributors, ITCReversal, ImportOfGoods, PurchaseTransaction, SalesTransaction, compute_gstr3b
+from domain.gst.gstr3b_computer import CreditFromDistributors, ITCReversal, ImportOfGoods, PurchaseTransaction, SalesTransaction
+from tests._an_empty_credit_ledger import compute_gstr3b
 from domain.gst.section_18_6 import _remaining_life_months
 from domain.income_tax.itr_engine import Deductions80C, HRADetails, ITRComputeRequest, ITREngine
 from domain.payroll import perquisites

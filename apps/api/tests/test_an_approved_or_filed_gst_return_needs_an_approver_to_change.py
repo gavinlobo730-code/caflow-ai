@@ -29,6 +29,7 @@ from fastapi import HTTPException
 import routers.gst_workspace as gw
 from models import gst_workspace_requests
 from services.gst_workspace import gstr3b_desk, return_state
+from tests._an_empty_credit_ledger import the_statement
 from tests.e2e_harness import FakeDB, wire_e2e
 from tests._route_answer import answer
 
@@ -64,7 +65,7 @@ def world(monkeypatch):
     # a recompute asks the books; this module is about WHO MAY, not what the books say
     monkeypatch.setattr(return_state, "_books_now", lambda cu, rec: {
         "tax_liability_paise": 10_000_00, "itc_claimed_paise": 2_000_00, "net_tax_paise": 8_000_00,
-        "payload": {}, "working": {}, "credit_ledger": None})
+        "payload": {}, "working": {}, "credit_ledger": {"opening": {"known": True}}})
     # ...nor what the credit ledger says: the recompute writes its ten columns, and only their NAMES matter here
     monkeypatch.setattr(gstr3b_desk.credit_ledger, "statement_columns", lambda block: {
         **{f"credit_{side}_{head}_paise": 0 for side in ("opening", "closing")
@@ -80,8 +81,8 @@ def _save(kind, user):
             total_taxable_paise=10_000_00), current_user=user)["data"]
     return gw.save_gstr3b(gst_workspace_requests.SaveGSTR3BRequest(
         client_id=CLIENT, period=JUNE, gstin=GSTIN, payload_json={}, summary_json={},
-        tax_liability_paise=10_000_00, itc_claimed_paise=2_000_00, net_tax_paise=8_000_00),
-        current_user=user)["data"]
+        tax_liability_paise=10_000_00, itc_claimed_paise=2_000_00, net_tax_paise=8_000_00,
+        credit_ledger=the_statement("2026-06-30")), current_user=user)["data"]
 
 
 ROUTES = [

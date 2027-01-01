@@ -299,7 +299,7 @@ def _interest_5_1(result: "GSTR3BResult", period: str, filed_on: "date | None",
         return {key: paise_to_rupees_whole(int(interest_by_head.get(head) or 0))
                 for key, head in (("iamt", "igst"), ("camt", "cgst"), ("samt", "sgst"), ("csamt", "cess"))}
     zeros = {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-    if filed_on is None or len(period) != 6 or not period.isdigit():
+    if filed_on is None or len(period) != 6 or not period.isdigit() or not result.set_off_is_known:
         return zeros
     from domain.compliance import dates_in_force
     from domain.compliance.due_date_extensions import CLOCK_INTEREST
@@ -314,10 +314,17 @@ def _interest_5_1(result: "GSTR3BResult", period: str, filed_on: "date | None",
     }
     out = {}
     for key, cash in per_head.items():
+        assert cash is not None  # the set-off was run, asked above
         charge = interest_on_late_return(
             due_date=due, filed_on=filed_on, cash_payable_paise=cash, period_start=date(int(period[2:]), int(period[:2]), 1))
         out[key] = paise_to_rupees_whole(charge.interest_paise)
     return out
+
+
+def _added(*paise: Optional[int]) -> Optional[int]:
+    """The sum, or None where any part of it is not known."""
+    known = [p for p in paise if p is not None]
+    return sum(known) if len(known) == len(paise) else None
 
 
 @dataclass
@@ -682,41 +689,50 @@ class GSTR3BResult:
     # Table 6: tax on OUTWARD supplies still payable after the §49 set-off.
     # This is not the whole of what the return pays — see the reverse-charge
     # block below, which never touches these figures.
-    net_igst: int = 0
-    net_cgst: int = 0
-    net_sgst: int = 0
-    net_cess: int = 0
+    # None until the set-off is run, and it is run only against an opening balance somebody gave (POST-A-998).
+    net_igst: Optional[int] = None
+    net_cgst: Optional[int] = None
+    net_sgst: Optional[int] = None
+    net_cess: Optional[int] = None
 
     # ── The credit ledger's own balance, either side of this return (gst-06) ─
     # Table 6 is set off against what the electronic credit ledger HOLDS, which
     # is this return's 4(C) PLUS whatever the ledger opened with — a running
     # balance, per head. `opening_*` is that balance as the caller resolved it
-    # (domain/gst/credit_ledger: recorded, carried from the previous return, or
-    # an assumed nil that says so) and `closing_*` is what the set-off below
-    # LEFT in each head, which is the next return's opening. Both default to
-    # nil, so a caller that knows nothing of the ledger computes exactly what
-    # it always did.
-    opening_igst: int = 0
-    opening_cgst: int = 0
-    opening_sgst: int = 0
-    opening_cess: int = 0
-    closing_igst: int = 0
-    closing_cgst: int = 0
-    closing_sgst: int = 0
-    closing_cess: int = 0
+    # (domain/gst/credit_ledger: recorded, or carried from the previous return)
+    # and `closing_*` is what the set-off below LEFT in each head, which is the
+    # next return's opening. Where the opening is not known all eight are None,
+    # and so is every figure that depends on them: an opening nobody gave used
+    # to be taken as nil and a cash figure shown on it.
+    opening_igst: Optional[int] = None
+    opening_cgst: Optional[int] = None
+    opening_sgst: Optional[int] = None
+    opening_cess: Optional[int] = None
+    closing_igst: Optional[int] = None
+    closing_cgst: Optional[int] = None
+    closing_sgst: Optional[int] = None
+    closing_cess: Optional[int] = None
     #: Which credit paid which head: {credit head: {liability head: paise}}, as `_set_off` applied it. The portal's payment table by head,
     #: which the annual return's Table 9 adds up over the year (POST-A-630).
-    credit_applied: dict = field(default_factory=dict)
+    credit_applied: Optional[dict] = None
 
     @property
-    def opening_credit_paise(self) -> int:
-        return (self.opening_igst + self.opening_cgst
-                + self.opening_sgst + self.opening_cess)
+    def set_off_is_known(self) -> bool:
+        """Was Table 6 worked out? Only where the ledger's opening balance was given."""
+        return self.net_igst is not None
 
     @property
-    def closing_credit_paise(self) -> int:
-        return (self.closing_igst + self.closing_cgst
-                + self.closing_sgst + self.closing_cess)
+    def opening_credit_paise(self) -> Optional[int]:
+        return _added(self.opening_igst, self.opening_cgst, self.opening_sgst, self.opening_cess)
+
+    @property
+    def closing_credit_paise(self) -> Optional[int]:
+        return _added(self.closing_igst, self.closing_cgst, self.closing_sgst, self.closing_cess)
+
+    @property
+    def net_tax_paise(self) -> Optional[int]:
+        """What the three heads come to after the set-off: NOT the challan, which is `cash_payable_paise`."""
+        return _added(self.net_igst, self.net_cgst, self.net_sgst)
 
     # ── The liability the set-off is run against ─────────────────────────────
     # Derived, so Table 6 and the credit-utilisation figures below can never be
@@ -798,33 +814,32 @@ class GSTR3BResult:
         return self.operator_cash_igst + self.operator_cash_cgst + self.operator_cash_sgst + self.operator_cash_cess
 
     @property
-    def cash_payable_igst(self) -> int:
+    def cash_payable_igst(self) -> Optional[int]:
         """Everything this return pays in cash under the integrated head: what
         the set-off could not cover, plus the reverse-charge tax and the
         operator's tax it could never have covered."""
-        return self.net_igst + self.rcm_igst + self.operator_cash_igst
+        return _added(self.net_igst, self.rcm_igst, self.operator_cash_igst)
 
     @property
-    def cash_payable_cgst(self) -> int:
-        return self.net_cgst + self.rcm_cgst + self.operator_cash_cgst
+    def cash_payable_cgst(self) -> Optional[int]:
+        return _added(self.net_cgst, self.rcm_cgst, self.operator_cash_cgst)
 
     @property
-    def cash_payable_sgst(self) -> int:
-        return self.net_sgst + self.rcm_sgst + self.operator_cash_sgst
+    def cash_payable_sgst(self) -> Optional[int]:
+        return _added(self.net_sgst, self.rcm_sgst, self.operator_cash_sgst)
 
     @property
-    def cash_payable_cess(self) -> int:
+    def cash_payable_cess(self) -> Optional[int]:
         """Set-off residue plus the reverse-charge cess, which s.49(4) with
         s.2(82) never lets credit discharge — same reasoning as the three
         heads above, and the cess head has the extra bar of the s.11(2)
         proviso on top of it."""
-        return self.net_cess + self.rcm_cess + self.operator_cash_cess
+        return _added(self.net_cess, self.rcm_cess, self.operator_cash_cess)
 
     @property
-    def cash_payable_paise(self) -> int:
-        """Total cash outgo for the period across every head."""
-        return (self.cash_payable_igst + self.cash_payable_cgst
-                + self.cash_payable_sgst + self.cash_payable_cess)
+    def cash_payable_paise(self) -> Optional[int]:
+        """Total cash outgo for the period across every head, or None where the set-off it rests on was not run."""
+        return _added(self.cash_payable_igst, self.cash_payable_cgst, self.cash_payable_sgst, self.cash_payable_cess)
 
     # ── What is LEFT of the credit once Table 6 has set off what it can ──────
     #
@@ -863,7 +878,7 @@ class GSTR3BResult:
     # but it is the balance this return computes the set-off from and hands on.
 
     @property
-    def itc_consumed_paise(self) -> int:
+    def itc_consumed_paise(self) -> Optional[int]:
         """Credit actually used to discharge this period's liability.
 
         The reverse-charge tax is deliberately NOT in `owed`: §49(4) with
@@ -871,29 +886,26 @@ class GSTR3BResult:
         consumed by it and none of it may be netted here."""
         owed = (self.liability_igst + self.liability_cgst
                 + self.liability_sgst + self.liability_cess)
-        still_payable = self.net_igst + self.net_cgst + self.net_sgst + self.net_cess
-        return max(owed - still_payable, 0)
+        still_payable = _added(self.net_igst, self.net_cgst, self.net_sgst, self.net_cess)
+        return None if still_payable is None else max(owed - still_payable, 0)
 
     @property
-    def itc_available_paise(self) -> int:
+    def itc_available_paise(self) -> Optional[int]:
         """Credit this return may actually spend: Table 4(C) across all heads
         PLUS whatever the electronic credit ledger opened with (gst-06).
 
-        With no opening balance — which is every caller that predates the
-        ledger, and every client whose opening is not recorded — this is
-        exactly 4(C), as it always was. The opening is added because CGST Act
-        s.49(4) lets the whole of the ledger pay output tax, not only the
+        None where the opening is not known. The opening is added because CGST
+        Act s.49(4) lets the whole of the ledger pay output tax, not only the
         credit this return availed."""
-        return (self.itc_net_igst + self.itc_net_cgst
-                + self.itc_net_sgst + self.itc_net_cess
-                + self.opening_credit_paise)
+        return _added(self.itc_net_igst, self.itc_net_cgst, self.itc_net_sgst, self.itc_net_cess, self.opening_credit_paise)
 
     @property
-    def itc_carried_forward_paise(self) -> int:
+    def itc_carried_forward_paise(self) -> Optional[int]:
         """4(C) less what Table 6 spent. Floors at zero: the set-off can never
         spend credit that is not there, and a negative here would be a bug
         reported as a refund."""
-        return max(self.itc_available_paise - self.itc_consumed_paise, 0)
+        available, consumed = self.itc_available_paise, self.itc_consumed_paise
+        return None if available is None or consumed is None else max(available - consumed, 0)
 
     def as_gstn_payload(self, gstin: str, period: str,
                         filed_on: "date | None" = None, interest_by_head: "dict[str, int] | None" = None) -> dict:
@@ -1595,7 +1607,13 @@ def _set_off(result: GSTR3BResult, opening_credit: "Optional[CreditBalance]") ->
     # itself is NOT touched: Table 4 declares what THIS return availed, and
     # adding an opening balance to it would put last month's credit on this
     # month's form.
-    opening = opening_credit or CreditBalance()
+    #
+    # NO OPENING BALANCE, NO SET-OFF (POST-A-998). What the ledger held when the
+    # period opened is a fact about the portal: where nobody has given it, every
+    # figure of Table 6 is left None. It used to be taken as nil.
+    if opening_credit is None:
+        return
+    opening = opening_credit
     result.opening_igst = opening.igst_paise
     result.opening_cgst = opening.cgst_paise
     result.opening_sgst = opening.sgst_paise
@@ -1720,9 +1738,9 @@ def compute_gstr3b(
             them (Notification 66/2017-CT). See AdvanceTaxOnReceipts.
         opening_credit: What the electronic credit ledger held per head when this
             return's window opened (gst-06) — spent FIRST, with this return's own
-            4(C), under the s.49(5) order. None, the default, is a nil opening,
-            which is what every caller predating the ledger meant. The caller
-            owns saying whether nil was KNOWN (domain/gst/credit_ledger).
+            4(C), under the s.49(5) order. None, the default, is NOT KNOWN, and
+            then Table 6 is not worked out at all. An empty ledger is an answer
+            like any other: `CreditBalance()` (domain/gst/credit_ledger).
         inward_untaxed: Table 5's purchases that bear no GST (POST-A-059).
         from_distributors: Table 4(A)(4), the credit Input Service Distributors sent this registration less what they took back (POST-B-102).
         itc_barred: the credit GSTR-2B marks as not available, per head (`igst`, `cgst`, `sgst`, `cess`), for Table 4(D)(2). Neither of the

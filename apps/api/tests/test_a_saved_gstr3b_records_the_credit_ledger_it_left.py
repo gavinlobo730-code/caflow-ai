@@ -102,13 +102,24 @@ def test_what_a_save_records_is_what_the_next_return_chains_from(db):
     assert prior.balance.igst_paise == 365396165 and prior.period == "062026"
 
 
-def test_a_save_that_states_no_ledger_leaves_what_the_row_already_records(db):
+def test_a_save_that_states_no_ledger_is_refused_and_leaves_what_the_row_records(db):
+    """POST-A-998. It used to be taken, and the cash figure beside it then rested on a balance nobody had given."""
     _save(credit_ledger=_block())
-    _save()                                           # a re-save with no statement
+    with pytest.raises(HTTPException) as e:
+        _save(tax_liability_paise=5)
+    assert e.value.status_code == 422 and "does not say what the electronic credit ledger held" in e.value.detail
     row = db.rows("gstr3b_returns")[0]
-    assert row["credit_closing_igst_paise"] == 365396165, (
-        "None is 'not stated'; it must never be written as a nil ledger")
+    assert row["credit_closing_igst_paise"] == 365396165 and row["tax_liability_paise"] == 100000
     assert len(db.rows("gstr3b_returns")) == 1
+
+
+@pytest.mark.parametrize("source", [cl.SOURCE_NOT_RECORDED, cl.SOURCE_UNREADABLE])
+def test_a_return_worked_out_on_an_opening_nobody_gave_is_not_kept(db, source):
+    block = cl.ledger_block(cl.OpeningCredit(balance=None, source=source, window_start="2026-06-01"), closing=None, window_end="2026-06-30")
+    with pytest.raises(HTTPException) as e:
+        _save(credit_ledger=block)
+    assert e.value.status_code == 422 and "not worked out" in e.value.detail
+    assert not db.rows("gstr3b_returns")
 
 
 def test_a_re_save_replaces_the_statement_with_the_new_one(db):

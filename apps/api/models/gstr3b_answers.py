@@ -60,12 +60,12 @@ class CreditRecorded(Part):
 
 
 class CreditLedgerOpening(Part):
-    """The credit the return opened with and where it was taken from. `known` false is a balance assumed nil."""
+    """The credit the return opened with and where it was taken from. `known` false has no balance: nobody gave it, or it could not be read."""
     source: Literal["recorded", "previous_return", "not_recorded", "unreadable"]
     label: str
     known: bool
     window_start: str
-    balance: TaxHeadPaiseTotal
+    balance: Optional[TaxHeadPaiseTotal]
     chain: Optional[CreditCarriedIn]
     recorded: Optional[CreditRecorded]
     recorded_minus_chain: Optional[TaxHeadPaise]
@@ -73,9 +73,9 @@ class CreditLedgerOpening(Part):
 
 
 class CreditLedgerStatement(Part):
-    """The electronic credit ledger as the return opened it and left it."""
+    """The electronic credit ledger as the return opened it and left it. Nothing is left where nothing was set off."""
     opening: CreditLedgerOpening
-    closing: TaxHeadPaiseTotal
+    closing: Optional[TaxHeadPaiseTotal]
     closing_as_of: str
     note: str
 
@@ -162,7 +162,9 @@ class LateFilingWorked(Part):
     filed_on: str
     days_late: int
     interest_by_head: list[LateInterest]
-    interest_total_paise: int
+    #: None, with the sentence after it, while the tax paid in cash is not worked out.
+    interest_total_paise: Optional[int]
+    interest_gap: Optional[str]
     late_fee: LateFeeWorked | LateFeeRefused
     caveats: list[str]
 
@@ -620,25 +622,36 @@ class CreditSpent(Part):
     cess: TaxByHead
 
 
+class CashByHead(Part):
+    igst: Optional[int]
+    cgst: Optional[int]
+    sgst: Optional[int]
+    cess: Optional[int]
+
+
 class PaymentByHead(Part):
-    """Table 6.1: what is payable, what credit pays and what is paid in cash."""
+    """Table 6.1: what is payable, what credit pays and what is paid in cash. The last two are empty while nothing is set off."""
     payable: TaxByHead
-    through_credit: CreditSpent
-    cash: TaxByHead
+    through_credit: Optional[CreditSpent]
+    cash: CashByHead
 
 
-class Gstr3bNetPayable(ThreeHeadsPaise):
-    """What is left after credit. The challan is `total_paise` and the two cash lines."""
-    total_paise: int
+class Gstr3bNetPayable(Part):
+    """What is left after credit. The challan is `total_paise` and the two cash lines. All but those two lines are None while the opening
+    balance of the credit ledger is not known (`credit_ledger.opening`), because nothing is then set off."""
+    igst_paise: Optional[int]
+    cgst_paise: Optional[int]
+    sgst_paise: Optional[int]
+    total_paise: Optional[int]
     rcm_cash_paise: int
     operator_cash_paise: int
-    challan_total_paise: int
+    challan_total_paise: Optional[int]
 
 
 class CreditUse(Part):
-    available_paise: int
-    consumed_paise: int
-    carried_forward_paise: int
+    available_paise: Optional[int]
+    consumed_paise: Optional[int]
+    carried_forward_paise: Optional[int]
 
 
 class Gstr3bWorking(Part):
@@ -702,11 +715,12 @@ class Gstr3bFromBooks(Part):
     validation_warnings: list[ReturnProblem]
     tax_liability_paise: int
     itc_claimed_paise: int
-    net_tax_paise: int
+    #: This, the cash payable and the credit carried forward are None while the credit ledger's opening balance is not known.
+    net_tax_paise: Optional[int]
     rcm_cash_paise: int
     operator_cash_paise: int
-    cash_payable_paise: int
-    itc_carried_forward_paise: int
+    cash_payable_paise: Optional[int]
+    itc_carried_forward_paise: Optional[int]
     credit_ledger: CreditLedgerStatement
     portal_statements: list[PortalStatement]
     payload: dict[str, Any]
@@ -730,5 +744,6 @@ class Gstr3bFromBooks(Part):
 
 
 class Gstr3bKept(Gstr3bFromBooks):
-    """A GSTR-3B built from the books and kept as the period's draft."""
-    saved: SavedReturn
+    """A GSTR-3B built from the books and kept as the period's draft, or shown and not kept, with what to record first."""
+    saved: Optional[SavedReturn]
+    not_kept: Optional[str]

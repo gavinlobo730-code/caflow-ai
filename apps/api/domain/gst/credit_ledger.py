@@ -31,12 +31,13 @@ WHAT THIS MODULE DECIDES
       3. NOT RECORDED   neither exists. The balance is NOT KNOWN, which is a
                         different thing from nil.
 
-    **NOT KNOWN IS TREATED AS NIL FOR THE ARITHMETIC AND SAYS SO.** The
-    direction decides it: assuming nothing is in the ledger can only OVER-state
-    the cash a client pays (the credit they hold is simply unused, and carries),
-    while assuming credit that is not there would leave tax unpaid and the
-    interest running. So the balance is zero, `known` is False and a sentence
-    travels with it — the same discipline `table_4a_gaps` applies to a nil row.
+    **NOT KNOWN GIVES NO SET-OFF AND NO CASH FIGURE** (POST-A-998, the owner's
+    rule of 1 January 2027: nothing is assumed). It used to be taken as nil with
+    a sentence beside it, on the argument that the cash could only come out too
+    high. Too high is still wrong: it is money the client pays out of the bank
+    that the law does not ask for. So `balance` is None, `known` is False, the
+    sentence says what to record, and the return is not kept until it is. An
+    empty ledger is an answer a CA gives, not the absence of one.
     `unreadable` is a FOURTH state, distinct from not recorded, because "nobody
     has said" sends a CA to key a balance and "we could not look" sends them to
     compute again.
@@ -81,6 +82,9 @@ SOURCE_UNREADABLE = "unreadable"
 SOURCES = (SOURCE_RECORDED, SOURCE_PREVIOUS_RETURN, SOURCE_NOT_RECORDED,
            SOURCE_UNREADABLE)
 
+#: The two that are an answer. A return is set off, and kept, only on one of these.
+KNOWN_SOURCES = (SOURCE_RECORDED, SOURCE_PREVIOUS_RETURN)
+
 # CGST s.49(4): the credit ledger moves when a return is FILED. Any other
 # status is a working paper that has not yet changed the portal's balance.
 _FILED = "submitted"
@@ -88,6 +92,10 @@ _FILED = "submitted"
 
 class CreditLedgerError(ValueError):
     """A balance that cannot be a balance: negative, or not a whole paise."""
+
+
+class OpeningNotKnown(CreditLedgerError):
+    """The return was worked out with no opening balance given, so it has no set-off to keep."""
 
 
 @dataclass(frozen=True)
@@ -176,7 +184,7 @@ class RecordedOpening:
 class OpeningCredit:
     """The opening balance the set-off runs with, and where it came from."""
 
-    balance: CreditBalance
+    balance: Optional[CreditBalance]
     source: str
     window_start: str
     chain: Optional[PreviousClosing] = None
@@ -188,9 +196,8 @@ class OpeningCredit:
 
     @property
     def known(self) -> bool:
-        """False for not-recorded and unreadable: the balance in `balance` is
-        then an ASSUMPTION of nil, not a reading."""
-        return self.source in (SOURCE_RECORDED, SOURCE_PREVIOUS_RETURN)
+        """False for not-recorded and unreadable: `balance` is then None."""
+        return self.source in KNOWN_SOURCES
 
     @property
     def label(self) -> str:
@@ -200,8 +207,8 @@ class OpeningCredit:
         if self.source == SOURCE_PREVIOUS_RETURN and self.chain is not None:
             return f"Carried from the {_period_label(self.chain.period)} return"
         if self.source == SOURCE_UNREADABLE:
-            return "Could not be read — assumed nil"
-        return "Not recorded — assumed nil"
+            return "Could not be read"
+        return "Not recorded"
 
     def as_dict(self) -> dict:
         return {
@@ -209,7 +216,7 @@ class OpeningCredit:
             "label": self.label,
             "known": self.known,
             "window_start": self.window_start,
-            "balance": self.balance.as_dict(),
+            "balance": None if self.balance is None else self.balance.as_dict(),
             "chain": None if self.chain is None else {
                 "balance": self.chain.balance.as_dict(),
                 "period": self.chain.period,
@@ -280,43 +287,42 @@ def resolve_opening(*, window_start: "date | str",
                              sentences=tuple(sentences))
 
     return OpeningCredit(
-        balance=CreditBalance(), source=SOURCE_NOT_RECORDED, window_start=ws,
+        balance=None, source=SOURCE_NOT_RECORDED, window_start=ws,
         sentences=(NOT_RECORDED_SENTENCE,))
 
 
 NOT_RECORDED_SENTENCE = (
-    "No opening balance of the electronic credit ledger is recorded for this "
-    "return, and no earlier return saved here carries one forward. The set-off "
-    "below assumes the ledger held NOTHING at the start of the period. If the "
-    "portal shows credit brought forward, record it and compute again: credit "
-    "in the ledger pays output tax before any cash is due (CGST Act s.49(4)), "
-    "so this cash figure may be higher than what is actually payable. It cannot "
-    "be lower.")
+    "What the portal's Electronic Credit Ledger held when this period opened is "
+    "not recorded, and no earlier return kept here carries it forward. Credit in "
+    "that ledger pays output tax before any cash is due (CGST Act s.49(4)), so "
+    "the tax left after credit and the cash payable are not worked out until it "
+    "is. Record what the portal shows. If the ledger was empty, record that.")
 
 UNREADABLE_SENTENCE = (
     "The opening balance of the electronic credit ledger could not be read just "
-    "now, so the set-off below assumes the ledger held NOTHING. Compute again "
-    "before relying on the cash figure — it may be higher than what is payable.")
+    "now, so the tax left after credit and the cash payable are not worked out. "
+    "Compute the return again.")
 
 
 def unreadable(window_start: "date | str") -> OpeningCredit:
     ws = window_start.isoformat() if isinstance(window_start, date) else str(window_start)
-    return OpeningCredit(balance=CreditBalance(), source=SOURCE_UNREADABLE,
+    return OpeningCredit(balance=None, source=SOURCE_UNREADABLE,
                          window_start=ws, sentences=(UNREADABLE_SENTENCE,))
 
 
-def ledger_block(opening: OpeningCredit, *, closing: CreditBalance,
+def ledger_block(opening: OpeningCredit, *, closing: Optional[CreditBalance],
                  window_end: str) -> dict:
     """The one block a return carries about the credit ledger.
 
     `closing` is what the set-off LEFT, computed by `compute_gstr3b` — this
     function only presents it beside the opening, so the two cannot be
-    assembled differently by two callers. `window_end` becomes
+    assembled differently by two callers. None where the opening is not known:
+    no set-off was run and nothing was left by one. `window_end` becomes
     `closing_as_of`, the exact key the next return's chain looks up.
     """
     return {
         "opening": opening.as_dict(),
-        "closing": closing.as_dict(),
+        "closing": None if closing is None else closing.as_dict(),
         "closing_as_of": window_end,
         # Spent = opening + this return's own credit - closing is derivable by a
         # reader from the return's other figures; it is deliberately not a
@@ -328,6 +334,12 @@ def ledger_block(opening: OpeningCredit, *, closing: CreditBalance,
     }
 
 
+def why_there_is_no_set_off(built: dict) -> Optional[str]:
+    """Why a return just built from the books has no tax-after-credit and no cash figure, in this module's own words; None where it has both."""
+    opening = (built.get("credit_ledger") or {}).get("opening") or {}
+    return None if opening.get("known") else " ".join(opening.get("sentences") or (UNREADABLE_SENTENCE,))
+
+
 def statement_columns(block: object) -> dict:
     """The ten `gstr3b_returns.credit_*` columns a saved return records, read off
     the `credit_ledger` block `gstr3b_from_books` served.
@@ -336,7 +348,8 @@ def statement_columns(block: object) -> dict:
     it into columns, so the API's save and anything else that stores a return
     cannot read the block two ways. It REFUSES a block that is not whole — a
     missing head read as nil would record a closing balance nobody computed, and
-    the next return would open with it.
+    the next return would open with it. And it refuses one whose opening is NOT
+    KNOWN (POST-A-998): a return is kept once its cash figure rests on an answer.
 
     `closing_as_of` is checked for being a date only; that it is the END OF THE
     WINDOW THE RETURN COVERS is the caller's check, because only the caller
@@ -347,12 +360,14 @@ def statement_columns(block: object) -> dict:
     opening = block.get("opening")
     closing = block.get("closing")
     as_of = block.get("closing_as_of")
+    source = opening.get("source") if isinstance(opening, dict) else None
+    if source in (SOURCE_NOT_RECORDED, SOURCE_UNREADABLE):
+        raise OpeningNotKnown(NOT_RECORDED_SENTENCE if source == SOURCE_NOT_RECORDED else UNREADABLE_SENTENCE)
     if not isinstance(opening, dict) or not isinstance(closing, dict):
         raise CreditLedgerError("The credit-ledger statement must carry an opening and a closing balance.")
-    source = opening.get("source")
-    if source not in SOURCES:
+    if source not in KNOWN_SOURCES:
         raise CreditLedgerError(
-            f"The opening balance's source must be one of {', '.join(SOURCES)}, not {source!r}.")
+            f"The opening balance's source must be one of {', '.join(KNOWN_SOURCES)}, not {source!r}.")
     open_bal = opening.get("balance")
     if not isinstance(open_bal, dict) or not isinstance(closing, dict):
         raise CreditLedgerError("The opening balance is missing.")

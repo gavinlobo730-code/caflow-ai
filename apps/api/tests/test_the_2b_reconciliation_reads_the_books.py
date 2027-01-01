@@ -585,8 +585,9 @@ def test_an_uploaded_2B_with_no_eligible_credit_caps_at_nil():
 
 def test_the_computer_passes_whether_a_2B_is_on_file():
     from domain.gst.gstr3b_computer import (
-        GSTR2ARecord, PurchaseTransaction, compute_gstr3b,
+        GSTR2ARecord, PurchaseTransaction,
     )
+    from tests._an_empty_credit_ledger import compute_gstr3b
 
     purchases = [PurchaseTransaction(taxable_amount_paise=1_00_000,
                                      cgst_paise=9_000, sgst_paise=9_000,
