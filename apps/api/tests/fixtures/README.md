@@ -822,15 +822,30 @@ The proof, by the queries and the search path of the refresh above, both equal a
 | guards | 5,090 (389 rls, 2,017 policies, 2,684 constraints) | `5578df3e77bf274fb005df5a8bbe5f62` |
 | schema | 6,278 columns in 393 tables | `1d401ba403b4838bf5f85d0aac1bcf3a` |
 
-# production_privileges.json (24 December 2026, 00:46 IST, through migration 875)
+## Both refreshed 1 January 2027 (13:38 IST), after migration 1017
 
-Who may read, insert, update and delete each table, and run each function, in production: 2,025 table privileges and 294 function privileges of the
+`ADDED_AFTER_THE_SNAPSHOT` named twelve migrations, its most, and the next one adds columns to tables that exist. Migration 999 has run in production since the refresh
+before this one, and it was written so that a database built from the files and production would be the same. They are: the files are a build of every migration to 1017,
+taken whole, with nothing kept from the capture before and nothing corrected by hand, and production's own md5 equals it, by the queries and the search path of the
+refreshes above.
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 5,950 (429 rls, 2,285 policies, 3,236 constraints) | `7beeec5c01f3933b8e85760f13ee4768` |
+| schema | 6,976 columns in 434 tables | `a3f25f4bc928fe46f3ec26339305ff6e` |
+
+`ADDED_AFTER_THE_SNAPSHOT` and `_MAY_BE_EMPTY_SINCE` in `tests/production_types.py` are empty. `production_privileges.json` and `production_shape.json` were taken the same way
+and proved the same way, in the same minute.
+
+# production_privileges.json (1 January 2027, 13:38 IST, through migration 1017)
+
+Who may read, insert, update and delete each table, and run each function, in production: 2,047 table privileges and 244 function privileges of the
 three API roles, each side proved equal by production's own md5. `test_the_grants_match_production_pg.py` reads it; `docs/schema-drift.md` says how to
 refresh it.
 
-# production_shape.json (29 December 2026, 14:22 IST, through migration 975)
+# production_shape.json (1 January 2027, 13:38 IST, through migration 1017)
 
-Production's answer to the one query of `scripts/db/shape_snapshot.py`: 390 tables and 222 functions, each as a line of short fingerprints, with the
+Production's answer to the one query of `scripts/db/shape_snapshot.py`: 434 tables and 266 functions, each as a line of short fingerprints, with the
 enums, the sequences, the rights a new object starts with, the storage buckets, the rules on stored files and the tables that are broadcast.
 `test_a_database_built_from_nothing_is_the_same_database_pg.py` holds a database built from the migrations to it, and
 `python scripts/db/shape_snapshot.py --dsn "$NEW" --against-production` compares any other one.
@@ -842,6 +857,7 @@ enums, the sequences, the rights a new object starts with, the storage buckets, 
 2. save the answer (the object, or the row that holds it under `shape`) to a file;
 3. `python scripts/db/shape_snapshot.py --keep that-file.json`, and change the date and the migration in the heading above.
 
-**Take it again after migration 999 has run in production**, and in the same commit delete the lines of `what_migration_999_gives_production.txt` and take `without_truncate` out of
-`scripts/db/shape_snapshot.py`: a test fails until that is done. After that it is taken when the other three are, or whenever somebody has changed
+**Without carrying the whole answer out of the console:** ask production for the md5 of its `tables` and of its `functions` (`md5(value::text)` over `jsonb_each` of the
+answer) and for the rest in full, and compare them with a build's. On 1 January 2027 everything was equal but for the one function Supabase makes for itself. It is taken when
+the other three are, or whenever somebody has changed
 production by hand. Nothing expires in it: a migration later than its `applied_through` explains only the tables and functions that it names.

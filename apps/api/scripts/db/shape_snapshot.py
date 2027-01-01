@@ -18,7 +18,6 @@ columns (a table made by hand has another); the owner's own rights; and MAINTAIN
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import re
 import subprocess
@@ -64,7 +63,7 @@ tables AS (
     CASE WHEN rel.relkind IN ('v', 'm') THEN left(md5(pg_get_viewdef(rel.oid) || COALESCE(rel.reloptions::text, '')), 8)
          ELSE COALESCE((SELECT left(md5(string_agg(c.conname || ' ' || pg_get_constraintdef(c.oid), E'\\n' ORDER BY c.conname)), 8)
                           FROM pg_constraint c WHERE c.conrelid = rel.oid AND c.contype NOT IN ('t', 'n')), '-') END,
-    COALESCE((SELECT left(md5(string_agg(pg_get_indexdef(i.indexrelid), E'\\n' ORDER BY i.indexrelid::regclass::text)), 8) FROM pg_index i WHERE i.indrelid = rel.oid), '-'),
+    COALESCE((SELECT left(md5(string_agg(pg_get_indexdef(i.indexrelid), E'\\n' ORDER BY i.indexrelid::regclass::text COLLATE "C")), 8) FROM pg_index i WHERE i.indrelid = rel.oid), '-'),
     COALESCE((SELECT left(md5(string_agg(pg_get_triggerdef(t.oid) || t.tgenabled::text, E'\\n' ORDER BY t.tgname)), 8) FROM pg_trigger t WHERE t.tgrelid = rel.oid AND NOT t.tgisinternal), '-'),
     COALESCE((SELECT left(md5(string_agg(y.policyname || y.permissive || y.cmd || y.roles::text || COALESCE(y.qual, '') || '/' || COALESCE(y.with_check, ''), E'\\n' ORDER BY y.policyname)), 8)
                 FROM pg_policies y WHERE y.schemaname = 'public' AND y.tablename = rel.name), '-'),
@@ -135,40 +134,19 @@ def differences(one: dict, other: dict) -> list[tuple[str, str, str]]:
 #: The dashboard's own switch, "turn row security on for every new table", as a function and an event trigger. No file of ours makes it.
 SUPABASES_OWN = {("functions", "rls_auto_enable()")}
 
-#: What migration 999 changes in production, a line each: `kind | name | part`. When the answer is taken again after 999 has run there: empty the file's lines, and
-#: take `without_truncate` out. A file and not a list here, because a table named in the code is read as one the code uses.
-GIVEN_BY_999: set[tuple[str, str, str]] = {
-    tuple(part.strip() for part in line.split("|"))                       # type: ignore[misc]
-    for line in (FIXTURE.parent / "what_migration_999_gives_production.txt").read_text(encoding="utf-8").splitlines() if line.strip() and not line.startswith("#")}
-
-
-def without_truncate(answer: dict) -> dict:
-    """The answer as it reads once TRUNCATE, REFERENCES and TRIGGER are taken from the API roles, which 999 does for every table at once."""
-    out = copy.deepcopy(answer)
-    at = TABLE_PARTS.index("rights")
-    for name, line in out["tables"].items():
-        parts = line.split("|")
-        held = [(who, re.sub("[TRG]", "", may)) for who, may in (h.split(":") for h in parts[at].split() if ":" in h)]
-        parts[at] = " ".join(f"{who}:{may}" for who, may in held if may) or "-"
-        out["tables"][name] = "|".join(parts)
-    starts = out["a new object starts with"]
-    starts["tables"] = " ".join(p for p in starts.get("tables", "").split() if p.split(":")[1] not in {"TRUNCATE", "REFERENCES", "TRIGGER"})
-    return out
-
-
 def named_later(through: int, folder: Path = am.MIGRATIONS_DIR) -> set[str]:
-    """Every word of every migration production had not run when it was asked, less 999, whose own part is written out above."""
+    """Every word of every migration production had not run when it was asked."""
     words: set[str] = set()
     for m in am.discover_migrations(folder):
-        if m.number > through and m.number != 999:
+        if m.number > through:
             words |= set(re.findall(r"[a-z_][a-z0-9_]*", re.sub(r"--[^\n]*", "", m.path.read_text(encoding="utf-8")).lower()))
     return words
 
 
 def unexplained(production: dict, built: dict, later: set[str]) -> list[tuple[str, str, str]]:
-    """What differs, less what Supabase makes for itself, what 999 gives production and what is on something a later migration names."""
-    return [d for d in differences(without_truncate(production), built)
-            if d[:2] not in SUPABASES_OWN and d not in GIVEN_BY_999 and d[1].split("(")[0] not in later]
+    """What differs, less what Supabase makes for itself and what is on something a later migration names."""
+    return [d for d in differences(production, built)
+            if d[:2] not in SUPABASES_OWN and d[1].split("(")[0] not in later]
 
 
 def against_production(built: dict) -> int:

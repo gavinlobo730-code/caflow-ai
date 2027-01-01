@@ -165,8 +165,12 @@ def _view_names(template_name: str) -> set:
 
 
 @pytest.fixture(scope="module")
-def report(pg_template):
-    declared = _declared_snapshot(pg_template.name)
+def declared(pg_template):
+    return _declared_snapshot(pg_template.name)
+
+
+@pytest.fixture(scope="module")
+def report(declared):
     live = json.loads(_FIXTURE.read_text(encoding="utf-8"))
     return schema_drift.diff(declared, live)
 
@@ -292,12 +296,13 @@ def test_no_column_has_one_default_value_in_the_migrations_and_another_in_produc
 # ── Guard the guard ───────────────────────────────────────────────────────────
 
 @_NEEDS_PG
-def test_the_comparison_actually_ran(report):
-    """A fixture that failed to load, or a template that came back empty, would
-    make the assertion above pass by comparing nothing to nothing."""
-    assert sum(len(v) for v in report.values()) > 0, (
-        "The comparison found NO differences at all, which is not plausible — "
-        "the first real run found 191. Something compared nothing.")
+def test_the_comparison_sees_a_change_made_to_productions_side(declared, report):
+    """A fixture that failed to load, or a template that came back empty, would make the assertions above pass by comparing nothing to nothing. Until 1-1-2027 this
+    asked only that something differ (the first run found 191). Nothing does any more, so one difference is made here and has to be found."""
+    assert len(declared) > 400 and declared["clients"]["pan"]["nullable"] == "YES" and "clients.pan" not in report["live_requires_but_migrations_do_not"]
+    live = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+    live["clients"]["pan"]["nullable"] = "NO"
+    assert "clients.pan" in schema_drift.diff(declared, live)["live_requires_but_migrations_do_not"]
 
 
 @_NEEDS_PG

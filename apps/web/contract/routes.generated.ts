@@ -4989,7 +4989,9 @@ export type PurchaseBillDetail = {
   created_at: string;
   credit_days: number | null;
   credit_note_paise: number;
+  credit_note_txn: number;
   debited_paise: number;
+  debited_txn: number;
   deleted_at: string | null;
   disallowed_43b_h_paise: number | null;
   document_url: string | null;
@@ -5061,8 +5063,6 @@ export type PurchaseBillDetail = {
   txn_total_gst: number | null;
   updated_at: string;
   vendor_id: string;
-  debited_txn: unknown;
-  credit_note_txn: unknown;
   status: "draft" | "received" | "partially_paid" | "paid" | "cancelled";
   lines: PurchaseBillLineRow[];
   cess_notice: string | null;
@@ -5152,7 +5152,9 @@ export type PurchaseBillRow = {
   created_at: string;
   credit_days: number | null;
   credit_note_paise: number;
+  credit_note_txn: number;
   debited_paise: number;
+  debited_txn: number;
   deleted_at: string | null;
   disallowed_43b_h_paise: number | null;
   document_url: string | null;
@@ -5224,8 +5226,6 @@ export type PurchaseBillRow = {
   txn_total_gst: number | null;
   updated_at: string;
   vendor_id: string;
-  debited_txn: unknown;
-  credit_note_txn: unknown;
   status: "draft" | "received" | "partially_paid" | "paid" | "cancelled";
 };
 export type PurchaseBillUpdateIn = {
@@ -5370,6 +5370,8 @@ export type PurchasePaymentRow = {
   rate_source: string | null;
   rate_type: string;
   reference_no: string | null;
+  refunded_paise: number;
+  refunded_txn: number;
   tds_base_paise: number;
   tds_base_txn: number | null;
   tds_basis: string | null;
@@ -5387,8 +5389,6 @@ export type PurchasePaymentRow = {
   unallocated_paise: number;
   updated_at: string;
   vendor_id: string;
-  refunded_paise: unknown;
-  refunded_txn: unknown;
   attachments: KeptPaper[];
   vendors?: SupplierName | null;
   posting_account_notice: string | null;
@@ -5554,6 +5554,8 @@ export type ReceiptRow = {
   receipt_date: string;
   receipt_no: string;
   reference_no: string | null;
+  refunded_paise: number;
+  refunded_txn: number;
   registration_gstin: string | null;
   tds_paise: number;
   txn_amount: number | null;
@@ -5562,8 +5564,6 @@ export type ReceiptRow = {
   updated_at: string;
   writeoff_kind: string | null;
   writeoff_paise: number;
-  refunded_paise: unknown;
-  refunded_txn: unknown;
   attachments: KeptPaper[];
   posting_account_notice: string | null;
 };
@@ -6325,10 +6325,13 @@ export type SalesInvoiceDetail = {
   created_at: string;
   created_by: string | null;
   credit_days: number | null;
+  credit_risk: string | null;
   credited_paise: number;
+  credited_txn: number;
   customer_id: string;
   days_overdue: number;
   debit_note_paise: number;
+  debit_note_txn: number;
   deleted_at: string | null;
   delivery_address: string | null;
   destination_country: string | null;
@@ -6390,9 +6393,6 @@ export type SalesInvoiceDetail = {
   txn_total: number | null;
   txn_total_gst: number | null;
   updated_at: string;
-  credit_risk: unknown;
-  credited_txn: unknown;
-  debit_note_txn: unknown;
   status: "draft" | "issued" | "partially_paid" | "paid" | "cancelled";
   attachments: KeptPaper[];
   lines: SalesInvoiceLineRow[];
@@ -6524,10 +6524,13 @@ export type SalesInvoiceWithLines = {
   created_at: string;
   created_by: string | null;
   credit_days: number | null;
+  credit_risk: string | null;
   credited_paise: number;
+  credited_txn: number;
   customer_id: string;
   days_overdue: number;
   debit_note_paise: number;
+  debit_note_txn: number;
   deleted_at: string | null;
   delivery_address: string | null;
   destination_country: string | null;
@@ -6589,9 +6592,6 @@ export type SalesInvoiceWithLines = {
   txn_total: number | null;
   txn_total_gst: number | null;
   updated_at: string;
-  credit_risk: unknown;
-  credited_txn: unknown;
-  debit_note_txn: unknown;
   status: "draft" | "issued" | "partially_paid" | "paid" | "cancelled";
   attachments: KeptPaper[];
   lines: SalesInvoiceLineRow[];

@@ -187,8 +187,12 @@ def _not_in_flight(items: list, in_flight: set) -> list:
 
 
 @pytest.fixture(scope="module")
-def report(pg_template):
-    declared = _declared_snapshot(pg_template.name)
+def declared(pg_template):
+    return _declared_snapshot(pg_template.name)
+
+
+@pytest.fixture(scope="module")
+def report(declared):
     live = json.loads(_FIXTURE.read_text(encoding="utf-8"))
     return guard_drift.diff_guards(declared, live)
 
@@ -263,12 +267,13 @@ def test_no_check_constraint_admits_different_values_in_production(report, in_fl
 # ── Guard the guard ───────────────────────────────────────────────────────────
 
 @_NEEDS_PG
-def test_the_comparison_actually_ran(report):
-    """A fixture that failed to load, or an empty template, would pass every
-    assertion above by comparing nothing to nothing."""
-    assert sum(len(v) for v in report.values()) > 0, (
-        "The comparison found NO differences at all, which is not plausible — "
-        "the first real run found 276. Something compared nothing.")
+def test_the_comparison_sees_a_change_made_to_productions_side(declared, report):
+    """A fixture that failed to load, or an empty template, would pass every assertion above by comparing nothing to nothing. Until 1-1-2027 this asked only
+    that something differ (the first run found 276). Nothing does any more, so one difference is made here and has to be found."""
+    assert "clients" not in report["rls_off_in_live"] and len(declared["policy"]) > 1_000 and len(declared["constraint"]) > 2_000
+    live = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+    live["rls"]["clients"]["detail"] = "OFF"
+    assert "clients" in guard_drift.diff_guards(declared, live)["rls_off_in_live"]
 
 
 @_NEEDS_PG

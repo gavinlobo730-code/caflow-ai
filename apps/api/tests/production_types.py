@@ -71,47 +71,13 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 #
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
-_EMPLOYER_NPS = "migration 978 (POST-B-155): the employer's NPS contribution on the payslip and in the run's totals"
-_DOUBT = "migration 982 (POST-B-185): which of Schedule III Division II's two kinds a doubtful receivable is"
-_WHOSE = "migration 983 (POST-B-180, POST-B-186): whom a manual journal's line is for and what it settles"
-_LEAVE = "migration 981 (POST-B-154): leave as kinds, balances, requests and holidays, and half days on the sheet"
-_BY_THE_HOUR = "migration 980 (POST-B-148): overtime and shifts as a number at a rate, and the payslip's one-time payments by name"
-_A_NOTE_ABROAD = "migration 1006 (POST-A-585): a note in the currency of the document it corrects, and what is left of one"
-_PAID_BACK = "migration 1007 (POST-A-969): what was paid back of a receipt or a payment, and the day an application was taken back"
-_A_LAST_DAY = "migration 1000 (POST-B-043): the last day an assignment gives a member the client"
-ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    ("user_client_assignments", "ends_on"): _A_LAST_DAY,
-    ("user_client_assignments", "given_by"): "migration 1001 (POST-B-043): the member who gave the client, which is what a Manager who leads a team is held to",
-    ("client_sales_invoices", "credit_risk"): _DOUBT,
-    ("client_gst_registrations", "deducts_on"): "migration 1004 (POST-B-102): what a registration to deduct GST deducts from",
-    **{("fixed_assets", column): "migration 1002 (POST-B-222): what a revaluation or an impairment did to the asset" for column in (
-        "revaluation_paise", "impairment_paise", "revaluation_surplus_paise", "revaluation_loss_paise", "revalued_on")},
-    **{("journal_lines", column): _WHOSE for column in ("customer_id", "vendor_id", "settles_invoice_id", "settles_bill_id")},
-    ("attendance", "other_leaves"): _LEAVE, ("payroll_employees", "reports_to_employee_id"): _LEAVE,
-    **{("payroll_one_time_earnings", column): _BY_THE_HOUR for column in ("quantity", "rate_paise")}, ("payroll_slips", "one_time_lines"): _BY_THE_HOUR,
-    ("payroll_slips", "nps_employer_paise"): _EMPLOYER_NPS, ("payroll_runs", "total_nps_paise"): _EMPLOYER_NPS,
-    # The schema fixture was refreshed to migration 977 on 29 December 2026 (16:39 IST), assembled over the capture before it and proved by md5
-    # (tests/fixtures/README.md). Above: what a migration after that mark adds.
-    **{(table, "cost_centre_id"): "migration 1005 (POST-A-965): the cost centre a line, a bank entry or an employee names" for table in (
-        "client_sales_invoice_lines", "credit_note_lines", "sales_debit_note_lines", "purchase_bill_lines", "debit_note_lines", "purchase_credit_note_lines",
-        "purchase_bill_landed_costs", "recurring_invoice_template_lines", "recurring_purchase_bill_template_lines", "bank_transactions", "bank_transaction_splits", "payroll_employees",
-        "payroll_slips")},
-    **{(table, column): _A_NOTE_ABROAD for table in ("credit_notes", "debit_notes", "sales_debit_notes", "purchase_credit_notes") for column in (
-        "txn_currency", "exchange_rate", "txn_taxable", "txn_total_gst", "txn_total", "rate_basis", "books_rate", "books_rate_source", "party_paise", "applied_txn")},
-    **{(table, "left_paise"): _A_NOTE_ABROAD for table in ("credit_notes", "debit_notes")},
-    **{(table, column): _A_NOTE_ABROAD for table in ("credit_note_allocations", "debit_note_allocations") for column in (
-        "allocated_txn", "applied_on", "advance_paise", "fx_entry_id")},
-    **{(table, "allocated_txn"): _A_NOTE_ABROAD for table in ("sales_debit_note_allocations", "purchase_credit_note_allocations")},
-    **{("client_sales_invoices", column): _A_NOTE_ABROAD for column in ("credited_txn", "debit_note_txn")},
-    **{("purchase_bills", column): _A_NOTE_ABROAD for column in ("debited_txn", "credit_note_txn")},
-    **{(table, column): _PAID_BACK for table in ("receipts", "purchase_payments") for column in ("refunded_paise", "refunded_txn")},
-    **{(table, column): _PAID_BACK for table in ("receipt_allocations", "purchase_payment_allocations", "credit_note_allocations", "debit_note_allocations")
-       for column in ("taken_back_on", "take_back_entry_id")},
-}
+# The schema fixture was refreshed to migration 1017 on 1 January 2027 (13:38 IST): a build of every migration to it, which production's own md5 equals
+# (tests/fixtures/README.md). Here: what a migration after that mark adds.
+ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {}
 
 
 #: Columns the snapshot says may not be empty and a later migration lets be. Removable the way the list above is.
-_MAY_BE_EMPTY_SINCE = {("payroll_employee_pay_heads", "amount_paise"): "migration 994: an amount worked out by a formula is not typed"}
+_MAY_BE_EMPTY_SINCE: dict[tuple[str, str], str] = {}
 for (_table, _column), _why in _MAY_BE_EMPTY_SINCE.items():
     if _column in _SCHEMA.get(_table, {}):
         _SCHEMA[_table][_column] = {**_SCHEMA[_table][_column], "nullable": "YES"}

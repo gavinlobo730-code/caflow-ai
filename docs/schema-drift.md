@@ -145,8 +145,8 @@ python3 scripts/db/shape_snapshot.py --dsn "$SCRATCH_DSN" --against-production  
 ```
 
 `tests/test_a_database_built_from_nothing_is_the_same_database_pg.py` runs it on every change against
-`tests/fixtures/production_shape.json`. A difference is allowed on something a migration later than the kept answer names, for what Supabase makes
-for itself, and for what migration 999 gives production until the answer is taken again after it has run there.
+`tests/fixtures/production_shape.json`. A difference is allowed on something a migration later than the kept answer names, and for what Supabase makes
+for itself.
 
 **What it does not see:** the order of a table's columns, comments, what an extension owns, and anything changed by hand in production after the
 answer was taken. `apps/api/tests/fixtures/README.md` says how to take it again. `docs/deploy-migrations.md` says how a new database is built.
