@@ -211,7 +211,7 @@ def test_a_company_left_out_is_named_with_the_reason_and_adds_nothing():
     _add(_austin(name="Another", currency="INR", operation=None, rate_at_control=None, investment_paise=0, capital_at_control=0, country="India", holding_bps=6_000))
     assert _group()["ready"] is False
     out = _group()
-    assert out["left_out"] == [{"id": out["left_out"][0]["id"], "name": "Sharda Tools", "ground": "Control is meant to be temporary: it is held only to be sold in the near future.",
+    assert out["left_out"] == [{"id": out["left_out"][0]["id"], "name": "Sharda Tools", "ground": "It is held only to be sold in the near future (AS 21, paragraph 11).",
                                 "reason": "Bought to be sold on by June."}]
 
 
@@ -223,7 +223,7 @@ def test_a_client_with_nobody_in_its_group_has_no_group_statements():
 def test_what_is_not_covered_is_said_every_time():
     _add(_sharda())
     said = " ".join(_group()["not_in_it"])
-    assert "Associates and joint ventures" in said and "cash flow" in said
+    assert "is taken to have been sold whole" in said and "Contingent liabilities" in said
 
 
 # ── the doors ──────────────────────────────────────────────────────────────
@@ -289,8 +289,7 @@ def test_statements_are_not_stated_for_books_kept_here_and_a_line_is_one_of_the_
 
 # ── what the two companies did with each other ─────────────────────────────
 
-def test_what_one_sold_the_other_is_shown_from_both_books():
-    _add(_sharda())
+def _sold_by_mehta_to_sharda() -> None:
     db = stores.CURRENT
     db.seed("customers", {"id": "cu", "firm_id": FIRM, "client_id": PARENT, "name": "Sharda", "gstin": "27AABCU9603R1ZN", "pan": None, "opening_balance_paise": 0})
     db.seed("vendors", {"id": "ve", "firm_id": FIRM, "client_id": SUB, "name": "Mehta", "pan": "AAPFU0939F", "gstin": None, "opening_balance_paise": 0})
@@ -298,9 +297,15 @@ def test_what_one_sold_the_other_is_shown_from_both_books():
                                       "taxable_amount_paise": 50_000 * R, "total_paise": 59_000 * R, "is_opening": False})
     db.seed("purchase_bills", {"id": "bi", "firm_id": FIRM, "client_id": SUB, "vendor_id": "ve", "bill_no": "M/1", "bill_date": "2025-08-02", "status": "posted",
                                "taxable_amount_paise": 50_000 * R, "total_paise": 59_000 * R, "net_payable_paise": 58_000 * R, "tds_paise": 1_000 * R, "is_opening": False})
+
+
+def test_what_one_sold_the_other_is_shown_from_both_books():
+    _add(_sharda())
+    _sold_by_mehta_to_sharda()
     out = doors.what_is_between_the_companies(client_id=PARENT, financial_year=YEAR, current_user=PARTNER)["data"]
     assert out["pairs"] == [{"seller": "Mehta Industries", "buyer": "Sharda Tools", "seller_has_it": True, "buyer_has_it": True, "sold_paise": 50_000 * R,
-                             "bought_paise": 50_000 * R, "owed_to_the_seller_paise": 59_000 * R, "owed_by_the_buyer_paise": 58_000 * R}]
+                             "bought_paise": 50_000 * R, "owed_to_the_seller_paise": 59_000 * R, "owed_by_the_buyer_paise": 58_000 * R,
+                             "sold_in_the_group_paise": 50_000 * R, "owed_in_the_group_paise": 59_000 * R, "jointly_controlled": []}]
     assert out["notes"] == []
 
 
@@ -348,15 +353,21 @@ def test_the_drive_is_answered_with_what_the_server_says():
     """`scripts/drive/scenarios/consolidatedAccounts.mjs` stands in for the server with these, so they are the server's own: run this with WRITE_DRIVE_ANSWERS=1 after a change."""
     sharda = _add(_sharda())
     austin = _add(_austin())
+    pune = _add(MemberIn(client_id=PARENT, name="Pune Castings", kind="associate", holding_bps=3_000, control_from="2025-10-01", investment_paise=50_000 * R, capital_at_control=1_00_000 * R))
     waiting = {"group": doors.list_group_members(client_id=PARENT, current_user=PARTNER)["data"], "year": _group()}
     _state(austin, closing_rate="85", average_rate="84", rate_source="FBIL", statement={"balance_sheet": {"Share capital": 1_000 * R, "Reserves and surplus": 200 * R,
-           "Cash and cash equivalents": 1_200 * R}, "profit_and_loss": {"Revenue from operations": 500 * R, "Other expenses": 300 * R}})
+           "Cash and cash equivalents": 1_200 * R}, "profit_and_loss": {"Revenue from operations": 500 * R, "Other expenses": 300 * R}},
+           cash_flow={"operating": 200 * R, "opening": 1_000 * R, "closing": 1_200 * R}, consideration_paise=80_000 * R, consideration_cash_paise=0)
+    _state(pune, statement={"balance_sheet": {"Share capital": 1_00_000 * R, "Reserves and surplus": 20_000 * R, "Cash and cash equivalents": 1_20_000 * R},
+                            "profit_and_loss": {"Revenue from operations": 20_000 * R}})
+    _state(sharda, consideration_paise=3_00_000 * R, consideration_cash_paise=3_00_000 * R)
     doors.add_group_adjustment(AdjustmentIn(client_id=PARENT, financial_year=YEAR, kind="transaction", debit="Revenue from operations", credit="Other expenses", amount_paise=25_000 * R,
                                             words="Rent Sharda paid Mehta"), current_user=PARTNER)
     ready = {"group": doors.list_group_members(client_id=PARENT, current_user=PARTNER)["data"], "year": _group()}
-    assert not waiting["year"]["ready"] and ready["year"]["ready"]
+    ready["group"]["years"].sort(key=lambda y: (sharda, austin, pune).index(y["member_id"]))      # read in the order of their ids, which are not the same twice
+    assert not waiting["year"]["ready"] and ready["year"]["ready"] and ready["year"]["cash_flow"]
     text = json.dumps({"waiting": waiting, "ready": ready}, indent=1, sort_keys=True, default=str, ensure_ascii=False)
-    for n, own in enumerate((sharda, austin, *(str(a["id"]) for a in ready["year"]["adjustments"]), *(str(y["id"]) for y in ready["group"]["years"] if y.get("id")))):
+    for n, own in enumerate((sharda, austin, pune, *(str(a["id"]) for a in ready["year"]["adjustments"]), *(str(y["id"]) for y in ready["group"]["years"] if y.get("id")))):
         text = text.replace(own, f"known-{n}")
     text = re.sub(r'"(created_at|updated_at)": "[^"]*"', r'"\1": "2026-04-01T00:00:00+00:00"', text)
     text = json.dumps(json.loads(text), indent=1, sort_keys=True, ensure_ascii=False) + "\n"   # sorted again: the ids it was sorted by are not the ones it holds now

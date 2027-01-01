@@ -1,7 +1,7 @@
-"""The group accounts and a foreign branch, held to the worked examples of the Institute of Chartered Accountants of India (POST-B-191).
+"""The group accounts and a foreign branch, held to the worked examples of the Institute of Chartered Accountants of India (POST-B-191; AS 23 and AS 27, POST-A-982).
 
-AS 21 and AS 11 as notified carry no worked example, so the engine and its own tests could hold one misreading together. The Institute, which writes the standards,
-works both through in its study material on Advanced Accounting, at the web pages `docs/compliance/sources/icai/README.md` lists. Its text is not stored: only the
+AS 21, AS 23, AS 27 and AS 11 as notified carry no worked example, so the engine and its own tests could hold one misreading together. The Institute, which writes the standards,
+works them through in its study material on Advanced Accounting, at the web pages `docs/compliance/sources/icai/README.md` lists. Its text is not stored: only the
 figures of a case are here, in rupees as it prints them.
 
 What each case leaves out is said on it. Two of them restate the subsidiary's own statements first (assets revalued at the day of purchase); that restating is the
@@ -15,12 +15,14 @@ import pytest
 
 from domain.consolidation import group as g
 from domain.consolidation.figures import Figures
+from domain.consolidation.holding import Change, held
 from domain.consolidation.translation import INTEGRAL, InOwnCurrency, in_rupees
 
 PPE, CASH, STOCK, INVESTMENTS = "Property, Plant and Equipment", "Cash and cash equivalents", "Inventories", "Non-current investments"
 CAPITAL, RESERVES, OWED, DEBTORS = "Share capital", "Reserves and surplus", "Trade payables", "Trade receivables"
 SALES, OTHER, STAFF, MATERIALS = "Revenue from operations", "Other expenses", "Employee benefits expense", "Cost of materials consumed"
 STOCK_MOVED = "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade"
+LOANS = "Long-term borrowings"
 BOUGHT, INTEREST, WEAR = "Purchases of Stock-in-Trade", "Finance costs", "Depreciation and amortisation expense"
 
 
@@ -145,3 +147,54 @@ def test_an_integral_branch_of_a_foreign_office():
     assert r.problems == ()
     assert {c: r.figures.balance_sheet[c] for c in (PPE, STOCK, DEBTORS, CASH, OWED)} == {PPE: 1_750, STOCK: 12_500, DEBTORS: 19_000, CASH: 11_150, OWED: 13_500}
     assert (r.exchange_difference_paise, r.profit_paise, r.equity_at_control_paise) == (-2_000, 17_500, 13_400)
+
+
+# ── AS 23: chapter 10, unit 2 ─────────────────────────────────────────────
+
+def _associate(reserves: int, *, percent: int, cost: int, capital_then: int, reserves_then: int, profit: int, **more) -> g.Consolidated:
+    figures = Figures({CASH: capital_then + reserves, CAPITAL: capital_then, RESERVES: reserves}, {SALES: profit} if profit >= 0 else {OTHER: -profit})
+    member = g.Member("b", "B Ltd.", g.ASSOCIATE, percent * 100, in_rupees(InOwnCurrency(figures, capital_at_control=capital_then, reserves_at_control=reserves_then)),
+                      investment_paise=cost, **more)
+    return _with(member)
+
+
+def test_what_an_associate_stands_at_after_a_profit_and_a_dividend():
+    """AS 23 unit, Illustration 1: 45 per cent. for Rs 15,00,000 of a company worth Rs 16,00,000; a profit of Rs 3,00,000 and a dividend of Rs 1,00,000."""
+    out = _associate(8_00_000, percent=45, cost=15_00_000, capital_then=10_00_000, reserves_then=6_00_000, profit=3_00_000)
+    assert out.members[0].goodwill_paise == 7_80_000 and out.total(g.EQUITY_METHOD) == 15_90_000 and out.associates_profit_paise == 1_35_000
+
+
+def test_an_associate_that_loses_more_than_was_put_into_it():
+    """Illustration 2: 40 per cent. for Rs 10,00,000; losses of Rs 10,00,000, Rs 12,50,000 and Rs 5,00,000 in three years."""
+    stands, taken, reserves, left = [], [], 2_00_000, 0
+    for loss in (10_00_000, 12_50_000, 5_00_000):
+        reserves -= loss
+        out = _associate(reserves, percent=40, cost=10_00_000, capital_then=10_00_000, reserves_then=2_00_000, profit=-loss, absorbed_before_paise=left)
+        left = out.members[0].unrecognised_paise
+        stands.append(out.total(g.EQUITY_METHOD))
+        taken.append(out.associates_profit_paise)
+    assert stands == [6_00_000, 1_00_000, 0] and taken == [-4_00_000, -5_00_000, -1_00_000] and left == 1_00_000
+
+
+def test_more_shares_of_an_associate_bought_in_the_year():
+    """The unit's case 3: 25 per cent. for Rs 1,50,000 on 1 April when it was worth Rs 5,00,000, 5 per cent. more for Rs 20,000 on 1 October; Rs 60,000 of the year's
+    Rs 90,000 was earned by then. It works the shares of net assets to Rs 1,77,000, goodwill of Rs 25,000 and a capital reserve of Rs 8,000."""
+    steps = held(at_control_bps=2_500, ordinary_at_control=5_00_000, control_from="2025-04-01", changes=[Change("2025-10-01", 500, 5_60_000, 60_000)],
+                 first="2025-04-01", last="2026-03-31", profit=90_000)
+    out = _associate(4_90_000, percent=30, cost=1_70_000, capital_then=1_00_000, reserves_then=4_00_000, profit=90_000, steps=steps)
+    assert out.members[0].goodwill_paise == 25_000 - 8_000 and out.total(g.EQUITY_METHOD) == 1_77_000 + 25_000 - 8_000 and out.associates_profit_paise == 24_000
+
+
+# ── AS 27: chapter 10, unit 3 ─────────────────────────────────────────────
+
+@pytest.mark.parametrize("capital, reserves, loans, creditors, fixed, current, whole", [
+    (10_00_000, 18_00_000, 3_00_000, 4_00_000, 30_50_000, 2_00_000, (10_00_000, 24_00_000, 4_00_000, 4_50_000, 40_25_000, 2_25_000)),
+    (7_50_000, 16_00_000, 4_00_000, 2_50_000, 26_25_000, 1_25_000, (7_50_000, 22_00_000, 5_00_000, 3_00_000, 36_00_000, 1_50_000))])
+def test_a_venturers_balance_sheet_with_half_of_a_jointly_controlled_company(capital, reserves, loans, creditors, fixed, current, whole):
+    """AS 27 unit, Illustration 4: C Ltd. held half and half by A Ltd. and B Ltd., each for Rs 2,50,000, and the balance sheet of each."""
+    its_own = Figures({CAPITAL: 5_00_000, RESERVES: 12_00_000, LOANS: 2_00_000, OWED: 1_00_000, PPE: 19_50_000, CASH: 50_000}, {})
+    c = g.Member("c", "C Ltd.", g.JOINT_VENTURE, 5_000, in_rupees(InOwnCurrency(its_own, capital_at_control=5_00_000)), investment_paise=2_50_000)
+    out = g.consolidate(Figures({CAPITAL: capital, RESERVES: reserves, LOANS: loans, OWED: creditors, PPE: fixed, INVESTMENTS: 2_50_000, CASH: current}), [c], [])
+    assert out.out_of_balance_paise == 0
+    assert tuple(out.total(line) for line in (CAPITAL, RESERVES, LOANS, OWED, PPE, CASH)) == whole
+    assert out.total(INVESTMENTS) == 0 and out.reserves[g.JOINT_SINCE_CONTROL] == 6_00_000 and g.GOODWILL not in out.balance_sheet

@@ -19,7 +19,7 @@ WHAT IT DOES NOT SAY. The Standard is silent on the GST paid with a fixed asset.
 through the GST return, and the screen says so.
 
 Account classification uses the chart's structured fields, account_type, account_subtype and system_account_key, and never the free-text
-name, with one exception that has no field: interest, dividends and income tax are told by the word (`_funds_kind`, `_is_income_tax`).
+name, with one exception that has no field: interest, dividends and income tax are told by the word (`funds_kind`, `_is_income_tax`).
 Integer paise throughout.
 """
 from __future__ import annotations
@@ -138,7 +138,7 @@ def _label(a: Account) -> str:
     return f"{a.name or ''} {a.subtype or ''}".lower()
 
 
-def _funds_kind(a: Account) -> Optional[str]:
+def funds_kind(a: Account) -> Optional[str]:
     """'financing' for a ledger of interest paid or owed, 'investing' for one of interest or dividends received or due, else None.
     AS 3 paragraph 30."""
     if a.type == "Equity" or a.system_key or _NOT_FUNDS.search(_label(a)):
@@ -187,7 +187,7 @@ def _sum_legs(e: JournalEntry, accounts: Mapping[str, Account], bank_ids: frozen
             t.cash += ln.debit_paise - ln.credit_paise
             continue
         a, amount = _acc(accounts, ln.account_id), ln.credit_paise - ln.debit_paise
-        kind, activity = _funds_kind(a), _classify_activity(a)
+        kind, activity = funds_kind(a), _classify_activity(a)
         t.has_equity = t.has_equity or a.type == "Equity"
         t.has_funds = t.has_funds or kind is not None
         t.has_investing = t.has_investing or (kind is None and activity == "investing")
@@ -293,9 +293,9 @@ class _Statement:
                 s.operating += paise
         self.total["operating"] += s.operating
         kinds = (
-            (t.main, s.main, lambda a: _funds_kind(a) is None and _classify_activity(a) == t.main),
-            ("financing", s.paid, lambda a: _funds_kind(a) == "financing"),
-            ("investing", s.received, lambda a: _funds_kind(a) == "investing"),
+            (t.main, s.main, lambda a: funds_kind(a) is None and _classify_activity(a) == t.main),
+            ("financing", s.paid, lambda a: funds_kind(a) == "financing"),
+            ("investing", s.received, lambda a: funds_kind(a) == "investing"),
         )
         for activity, cash, belongs in kinds:
             if activity is not None and cash:

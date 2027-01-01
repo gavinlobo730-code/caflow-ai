@@ -22,10 +22,17 @@ class StatementLine(Part):
     at_the_day_bought: bool
 
 
+class CashLine(Part):
+    line: str
+    section: Literal["operating", "investing", "financing"]
+
+
 class GroupLines(Part):
+    """`own` are the group's own lines, which an adjustment may name and a company's statement may not; `cash` are those a company's cash is stated by."""
     balance_sheet: list[StatementLine]
     profit_and_loss: list[StatementLine]
-    goodwill: str
+    own: list[StatementLine]
+    cash: list[CashLine]
 
 
 class KnownCurrency(Part):
@@ -34,18 +41,29 @@ class KnownCurrency(Part):
     minor_unit: int
 
 
+Kind = Literal["subsidiary", "branch", "associate", "joint_venture"]
+
+
+class HoldingChange(Part):
+    changed_on: str
+    bps: int
+    equity: Optional[int]
+    profit_before: Optional[int]
+
+
 class GroupMember(Part):
     """A member as it is stored. An amount "at control" is in the member's own currency and its smallest unit."""
     id: str
     firm_id: str
     client_id: str
     name: str
-    kind: Literal["subsidiary", "branch"]
+    kind: Kind
     member_client_id: Optional[str]
     country: str
     currency: str
     operation: Optional[Literal["integral", "non_integral"]]
     holding_bps: int
+    holding_changes: list[HoldingChange]
     voting_bps: Optional[int]
     control_nature: Optional[str]
     control_from: str
@@ -70,6 +88,17 @@ class StatedStatement(Part):
     profit_and_loss: dict[str, int]
 
 
+class StatedCash(Part):
+    """What came in above nil and what went out below, in its own currency's smallest unit."""
+    operating: int
+    working_capital: int
+    income_tax: int
+    investing: dict[str, int]
+    financing: dict[str, int]
+    opening: int
+    closing: int
+
+
 class MemberYear(Part):
     id: str
     firm_id: str
@@ -88,6 +117,9 @@ class MemberYear(Part):
     preference_dividend: int
     absorbed_before_paise: Optional[int]
     policy_note: Optional[str]
+    cash_flow: Optional[StatedCash]
+    consideration_paise: Optional[int]
+    consideration_cash_paise: Optional[int]
     updated_by: Optional[str]
     updated_at: str
 
@@ -108,6 +140,7 @@ class InterestAtControl(Part):
 
 
 class PairBetween(Part):
+    """What the two books say, whole; and how much of it is in the group's figures, which is less where one of them is jointly controlled."""
     seller: str
     buyer: str
     seller_has_it: bool
@@ -116,6 +149,9 @@ class PairBetween(Part):
     bought_paise: int
     owed_to_the_seller_paise: int
     owed_by_the_buyer_paise: int
+    sold_in_the_group_paise: int
+    owed_in_the_group_paise: int
+    jointly_controlled: list[str]
 
 
 class Between(Part):
@@ -129,7 +165,7 @@ class GroupAdjustment(Part):
     firm_id: str
     client_id: str
     financial_year: str
-    kind: Literal["balance", "transaction", "unrealised_profit", "dividend", "policy", "other"]
+    kind: Literal["balance", "transaction", "unrealised_profit", "dividend", "policy", "other", "cash"]
     debit: str
     credit: str
     amount_paise: int
@@ -178,6 +214,17 @@ class GroupProfitAndLoss(Part):
     results: list[StatementRow]
 
 
+class GroupCashFlow(Part):
+    """AS 3: the sections, the change and what it is reconciled with. `closing_paise` is the cash at the end, and `out_by_paise` what the statement does not add up by."""
+    columns: list[StatementColumn]
+    sections: list[StatementSection]
+    income_tax_paid: Optional[StatementRow]
+    results: list[StatementRow]
+    on_the_balance_sheet_paise: int
+    closing_paise: int
+    out_by_paise: int
+
+
 class TranslationReserve(Part):
     opening_paise: Optional[int]
     movement_paise: Optional[int]
@@ -203,7 +250,8 @@ class GroupStatement(Part):
 
 
 class MemberInTheYear(Part):
-    """A member in one year. What it came to is null while the statements cannot be worked out, and of a member that is left out."""
+    """A member in one year. What it came to is null while the statements cannot be worked out, and of a member that is left out. What it stands at and the share of its
+    profit are an associate's alone. `price` is set where the company came into the group or left it in the year, and the cash flow statement asks what was paid or got."""
     id: str
     name: str
     kind: str
@@ -216,10 +264,13 @@ class MemberInTheYear(Part):
     control_from: str
     control_to: Optional[str]
     left_out: bool
+    price: Optional[Literal["paid", "got"]]
     goodwill_paise: Optional[int]
     capital_reserve_paise: Optional[int]
     minority_paise: Optional[int]
     minority_profit_paise: Optional[int]
+    stands_at_paise: Optional[int]
+    profit_share_paise: Optional[int]
     earned_since_control_paise: Optional[int]
     translation_reserve_paise: Optional[int]
 
@@ -252,6 +303,9 @@ class GroupYear(Part):
     no_members: bool
     problems: list[WhatIsMissing]
     statements: Optional[GroupStatement]
+    cash_flow: Optional[GroupCashFlow]
+    cash_flow_problems: list[WhatIsMissing]
+    cash_flow_notes: list[str]
     no_year_before: Optional[str]
     notes: list[str]
     members: list[MemberInTheYear]

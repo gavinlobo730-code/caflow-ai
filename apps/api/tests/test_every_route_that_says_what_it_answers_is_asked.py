@@ -128,8 +128,14 @@ _OURS = {"client_id": group.PARENT}
 _THAT_YEAR = {**_OURS, "financial_year": group.YEAR}
 
 
+def _in_two_steps(holding_bps: int = 8_000) -> dict:
+    """The subsidiary with a second lot of shares, so an answer's list of them has one in it to hold to what the route says."""
+    more = [{"changed_on": "2025-10-01", "bps": 500, "equity": 3_00_000_00, "profit_before": 20_000_00}]
+    return group._sharda(holding_bps=holding_bps, holding_changes=more).model_dump(mode="json")
+
+
 def _member(c: TestClient) -> object:
-    return c.post("/api/consolidation/members", json=group._sharda().model_dump(mode="json"))
+    return c.post("/api/consolidation/members", json=_in_two_steps())
 
 
 def _their_id(c: TestClient) -> str:
@@ -150,7 +156,7 @@ def _asked_of_the_group(c: TestClient, door: str, **more) -> object:
 OF_A_GROUP: dict[str, Callable[[TestClient], object]] = {
     "routers.consolidation.list_group_members": lambda c: _asked_of_the_group(c, "members"),
     "routers.consolidation.add_group_member": _member,
-    "routers.consolidation.change_group_member": lambda c: c.put(f"/api/consolidation/members/{_their_id(c)}", json=group._sharda(holding_bps=7_500).model_dump(mode="json")),
+    "routers.consolidation.change_group_member": lambda c: c.put(f"/api/consolidation/members/{_their_id(c)}", json=_in_two_steps(7_500)),
     "routers.consolidation.remove_group_member": lambda c: c.delete(f"/api/consolidation/members/{_their_id(c)}", params=_OURS),
     "routers.consolidation.state_a_members_year": lambda c: c.put(f"/api/consolidation/members/{_their_id(c)}/year", json={**_THAT_YEAR, "policy_note": "Stock at FIFO"}),
     "routers.consolidation.interest_at_control": lambda c: c.get("/api/consolidation/interest-at-control",

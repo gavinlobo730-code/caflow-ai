@@ -19,6 +19,8 @@ database, and the figure is right for every year since.
 | Useful life left in capital goods (rule 44(1)(b)) | the rule's own illustration, `gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt` | a part month is ignored in what is left | `test_four_years_six_months_and_fifteen_days_leave_five_months` |
 | Cash flow statement (AS 3) | Illustration I, `accounting-standards/as-3-15-18-23-from-the-2021-rules.txt` | operating 1,870, investing 30, financing (1,150), tax paid 860, the exchange difference apart, from the ledger entries of that year | `test_the_cash_flow_statement_is_the_standards_own` |
 | Group accounts (AS 21): goodwill or capital reserve, the minority interest, a loss beyond it, preference shares held outside, a whole balance sheet, a profit still in stock, the statement of profit and loss | The Institute's study material, Advanced Accounting, chapter 10 unit 1, Illustrations 1, 2, 4, 8, 13, 14 and 15 (cited, not stored: `icai/README.md`) | seven illustrations, all as the Institute works them; the revaluation of Illustration 13 is made in the subsidiary's own statement first | in `test_a_group_is_added_up_as_the_institutes_examples_are.py` |
+| An associate by the equity method (AS 23): goodwill, a dividend, losses beyond what it cost, more shares bought in the year | The same study material, chapter 10 unit 2, Illustrations 1 and 2 and its case of 25 and then 5 per cent. (cited, not stored) | three, all as the Institute works them | in the same file |
+| A jointly controlled company at the client's share of every line (AS 27) | The same study material, chapter 10 unit 3, Illustration 4 (cited, not stored) | both venturers' balance sheets | in the same file |
 | An integral foreign operation (AS 11, paragraphs 21 to 23) | The same, chapter 15, question 17 and Illustration 15 | a branch in Washington: a loss of Rs 47,000 on exchange and a profit of Rs 4,90,240; a branch of a New York office: a loss of $2,000 and a profit of $17,500 | in `test_a_group_is_added_up_as_the_institutes_examples_are.py` |
 | Earnings per share after a bonus issue (AS 20) | Illustration III, `accounting-standards/as-20-from-the-2021-rules.txt` | Re 1.00, and Re 0.30 for the year before restated | `test_a_bonus_issue_restates_the_year_before_as_illustration_iii_does` |
 | Earnings per share after a rights issue (AS 20) | Illustration IV | Rs 2.20, 2.10 and 2.55 | `test_a_rights_issue_is_illustration_ivs_three_figures` |
@@ -76,6 +78,8 @@ the reading of the rule's words, which the `no-assumption-sweep/` pages record.
 | Composition tax and Form GSTR-4 | the rules and the portal's manuals |
 | How long an e-way bill is valid | rule 138(10) |
 | Stock valued at cost (AS 2), foreign exchange (AS 11) on a document and at a year end | the standards |
+| A group's cash flow statement (AS 3, paragraphs 20, 25 to 27 and 36 to 42; AS 21, paragraph 6) | the standards; the Institute's chapters on AS 21, AS 23 and AS 27, which work none |
+| Some of a subsidiary's shares sold while control goes on | AS 21 has no words for it; the part sold is treated as paragraph 22 treats the whole, and the statements say so |
 | A non-integral foreign operation: the translation reserve and goodwill at the closing rate (AS 11, paragraphs 24 to 32) | the standard; the Institute's chapters on AS 11, AS 21 and foreign branches, which state the rule and work no case of it |
 | Ageing of receivables and payables (Schedule III) | the Schedule |
 | Depreciation under Schedule II of the Companies Act | the Schedule |
