@@ -54,7 +54,7 @@ OTHERS = [
     ("coming-soon.md", "the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id"),
 ]
 
-ITEM = re.compile(r"^- \*\*(?P<id>(?:PRE|POST)-[ABC]-\d{3})\*\* · `(?P<theme>[a-z\-]+)` · (?P<prio>high|normal|low)\b")
+ITEM = re.compile(r"^- \*\*(?P<id>(?:PRE|POST)-[ABC]-\d{3,4})\*\* · `(?P<theme>[a-z\-]+)` · (?P<prio>high|normal|low)\b")
 
 
 def read_items(path: Path):

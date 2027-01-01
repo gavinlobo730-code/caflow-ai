@@ -96,7 +96,7 @@ DECIDED_SUBJECTS = (
 )
 SWITCH_HEADER = ["What is off", "What it means on the day", "Held by"]
 
-LEDGER_ID = re.compile(r"\b(?:PRE|POST)-[ABC]-\d{3}\b")
+LEDGER_ID = re.compile(r"\b(?:PRE|POST)-[ABC]-\d{3,4}\b")
 COMING_ID = re.compile(r"\bCOMING-\d{3}\b")
 DECISION_ID = re.compile(r"\bD\d{1,2}\b")
 

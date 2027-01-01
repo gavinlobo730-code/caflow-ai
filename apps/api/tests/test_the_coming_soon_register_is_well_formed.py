@@ -96,7 +96,7 @@ HEAD = re.compile(
 FIELD_SPLIT = re.compile(r" — (?=_(?:" + "|".join(FIELD_ORDER) + r"):_ )")
 FIELD = re.compile(r"^_(?P<name>[A-Za-z]+):_ (?P<value>.+)$", re.S)
 HIGH_WATER = re.compile(r"\*\*Highest id issued: COMING-(\d{3})\*\*")
-LEDGER_ID = r"(?:PRE|POST)-[ABC]-\d{3}"
+LEDGER_ID = r"(?:PRE|POST)-[ABC]-\d{3,4}"
 ENV_NAME = r"[A-Z][A-Z0-9_]*"
 
 Problem = tuple[str, str]  # (category, message)
