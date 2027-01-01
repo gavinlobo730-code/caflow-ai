@@ -285,7 +285,7 @@ def _what_being_late_costs(person: reg.Registration, month: Month, table_11: Seq
         return None
     start = date.fromisoformat(month.start)
     interest = [{"head": r["head"], "name": r["name"], "paise": late_filing.interest_on_late_return(
-        due_date=month.due, filed_on=on, cash_payable_paise=r["cash_paise"], period_start=start, state_code=person.state_code).interest_paise} for r in table_11]
+        due_date=month.due, filed_on=on, cash_payable_paise=r["cash_paise"]).interest_paise} for r in table_11]
     central = next(r["payable_paise"] for r in table_11 if r["head"] == "cgst_paise")
     fee = late_filing.late_fee(return_type="gstr5", financial_year=ist_fy_label(month.start), due_date=month.due, filed_on=on, is_nil_return=central == 0, tax_period_start=start,
                                state_code=person.state_code)

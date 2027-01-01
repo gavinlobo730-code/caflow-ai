@@ -299,7 +299,7 @@ class LatePart:
 def what_being_late_costs(*, due: date, on: date, parts: Sequence[LatePart], central_paise: int, month_start: date, state_code: str) -> dict[str, Any]:
     """Section 51(6) with 50(1): 18 per cent. a year on what was deducted, for the days it was late ("if tax liability is increased, then interest will only be levied on the increased tax
     amount", GSTN's GSTR-7 manual); and the late fee of section 47 as Notification 23/2024 leaves it, which is nothing for a month in which no central tax was deducted."""
-    interest = sum(late_filing.interest_on_undeclared_tax(due_date=p.due, paid_on=on, tax_paise=p.tax_paise).interest_paise for p in parts if on > p.due and p.tax_paise > 0)
+    interest = sum(late_filing.interest_on_undeclared_tax(due_date=p.due, paid_on=on, tax_paise=p.tax_paise).interest_paise or 0 for p in parts if on > p.due and p.tax_paise > 0)
     days = max((on - due).days, 0)
     if not days:
         return {"days": 0, "interest_paise": interest, "fee_paise": 0, "said": []}

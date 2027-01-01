@@ -28,7 +28,8 @@ NOTIFICATION = REPO / "docs/compliance/sources/gst-notifications/13-2025-central
 
 
 def _fee(**kw):
-    base = dict(return_type="gstr9", financial_year="2024-25", due_date=date(2025, 12, 31), filed_on=date(2026, 1, 10))
+    base = dict(return_type="gstr9", financial_year="2024-25", due_date=date(2025, 12, 31), filed_on=date(2026, 1, 10), gstr9c_required=False,
+                aggregate_turnover_paise=4 * 10**9, state_turnover_paise=4 * 10**9)
     base.update(kw)
     return late_filing.late_fee(**base)
 
@@ -43,7 +44,7 @@ def test_the_form_the_table_follows_is_the_stored_notification():
 
 def test_the_payable_fee_is_half_under_each_act_and_row_a_is_left_for_the_ca():
     fee = _fee()
-    assert fee.days == 10 and fee.fee_paise == 50_000           # ₹50 a day combined (lowest band, stated), uncapped
+    assert fee.days == 10 and fee.fee_paise == 50_000           # ₹50 a day combined up to ₹5 crore, under the State's limit
     t = g9c.table17(fee=fee, paid_igst_paise=None, paid_cgst_paise=20_000, paid_sgst_paise=None)
     a, b, c = t.rows
     assert (a.code, b.code, c.code) == ("A", "B", "C")
@@ -52,7 +53,13 @@ def test_the_payable_fee_is_half_under_each_act_and_row_a_is_left_for_the_ca():
     assert b.payable_paise + c.payable_paise == fee.fee_paise
     assert (a.paid_paise, b.paid_paise, c.paid_paise) == (None, 20_000, None)
     assert t.days_late == 10
-    assert any("lowest band" in n for n in t.notes), "the assumed band must reach the CA"
+
+
+def test_a_fee_that_waits_for_a_turnover_shows_no_figure_and_asks_for_it():
+    for missing in ("aggregate_turnover_paise", "state_turnover_paise"):
+        fee = _fee(**{missing: None})
+        t = g9c.table17(fee=fee, paid_igst_paise=None, paid_cgst_paise=None, paid_sgst_paise=None)
+        assert all(r.payable_paise is None for r in t.rows) and t.days_late == 10 and fee["reason"] in t.gaps
 
 
 def test_an_odd_combined_fee_still_adds_up():
@@ -92,7 +99,7 @@ def test_a_return_furnished_on_time_owes_a_genuine_nil():
 
 
 @pytest.mark.parametrize("this_fy,preceding,expected", [
-    (None, None, None),                          # nothing recorded: the fee's own sentence says so
+    (None, None, None),                          # nothing recorded: the fee's own sentence asks for it
     (6 * 10**9, 8 * 10**9, 6 * 10**9),
     (4 * 10**9, 6 * 10**9, 4 * 10**9),           # the preceding year is in a higher band and does not enter it
     (6 * 10**9, 4 * 10**9, 6 * 10**9),           # a client that grew past ₹5 crore: this used to take the lowest band
@@ -128,7 +135,7 @@ def test_the_service_reads_the_registrations_own_gstr9_and_the_years_turnover(mo
     monkeypatch.setattr(turnover, "turnover_for_fy",
                         lambda db, f, c, fy: {"2024-25": 6 * 10**9, "2023-24": 7 * 10**9}.get(fy))
     t, filed = svc.table17_for(None, "f", "c", "27AABCU9603R1ZM", "2024-25",
-                               {"gstr9c_required": False, "late_fee_paid_cgst_paise": 1000})
+                               {"gstr9c_required": False, "turnover_in_state_paise": 6 * 10**9, "late_fee_paid_cgst_paise": 1000})
     assert seen == {"gstin": "27AABCU9603R1ZM", "fy": "2024-25"} and filed == date(2026, 1, 10)
     # ₹6 cr in the return's own year is the second band: ₹100 a day combined for 10 days.
     assert t.rows[1].payable_paise == 50_000 and t.rows[2].payable_paise == 50_000

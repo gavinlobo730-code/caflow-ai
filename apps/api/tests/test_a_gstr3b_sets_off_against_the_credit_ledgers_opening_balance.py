@@ -91,6 +91,13 @@ def test_without_the_opening_the_same_month_pays_cash():
     assert r.closing_igst == 0
 
 
+def _interest(r, filed):
+    """Each head's interest on April 2026's return, due 20-05-2026 for a monthly filer, as the caller works it."""
+    from domain.gst.late_filing import interest_on_late_return
+    return {h: interest_on_late_return(due_date=date(2026, 5, 20), filed_on=filed, cash_payable_paise=getattr(r, f"cash_payable_{h}")).interest_paise
+            for h in ("igst", "cgst", "sgst", "cess")}
+
+
 def test_cash_interest_is_charged_only_on_what_the_credit_did_not_cover():
     """Rule 88B(1): interest runs only on tax paid by debiting the CASH ledger.
     A late return whose liability the opening credit discharged owes none."""
@@ -99,9 +106,9 @@ def test_cash_interest_is_charged_only_on_what_the_credit_did_not_cover():
         [sale(igst=100000)], [], [],
         opening_credit=CreditBalance(igst_paise=APEX_OPENING))
     without = compute_gstr3b([sale(igst=100000)], [], [])
-    assert with_opening.as_gstn_payload(GSTIN, "042026", filed_on=late)[
+    assert with_opening.as_gstn_payload(GSTIN, "042026", interest_by_head=_interest(with_opening, late))[
         "intr_ltfee"]["intr_details"] == {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-    assert without.as_gstn_payload(GSTIN, "042026", filed_on=late)[
+    assert without.as_gstn_payload(GSTIN, "042026", interest_by_head=_interest(without, late))[
         "intr_ltfee"]["intr_details"]["iamt"] > 0, (
         "premise: with no opening the same late return DOES carry interest")
 
@@ -113,8 +120,8 @@ def test_a_partial_opening_leaves_only_the_shortfall_for_cash_and_interest():
     assert r.cash_payable_igst == 40000
     assert r.closing_igst == 0
     full = compute_gstr3b([sale(igst=100000)], [], [])
-    part = r.as_gstn_payload(GSTIN, "042026", filed_on=late)["intr_ltfee"]["intr_details"]["iamt"]
-    whole = full.as_gstn_payload(GSTIN, "042026", filed_on=late)["intr_ltfee"]["intr_details"]["iamt"]
+    part = r.as_gstn_payload(GSTIN, "042026", interest_by_head=_interest(r, late))["intr_ltfee"]["intr_details"]["iamt"]
+    whole = full.as_gstn_payload(GSTIN, "042026", interest_by_head=_interest(full, late))["intr_ltfee"]["intr_details"]["iamt"]
     assert 0 < part < whole
 
 

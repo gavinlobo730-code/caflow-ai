@@ -152,6 +152,15 @@ ADDED_SINCE = ("set_off_is_known", "net_tax_paise", "credit_applied", "rcm_taxab
                "isd_igst", "isd_cgst", "isd_sgst", "isd_cess", "isd_owed_igst", "isd_owed_cgst", "isd_owed_sgst", "isd_owed_cess")
 
 
+def _interest(result) -> dict:
+    """What the caller hands the file for a return filed on 7-10-2026: the computer worked it itself when these answers were pinned (POST-A-998)."""
+    from domain.compliance import dates_in_force
+    from domain.gst.late_filing import interest_on_late_return
+    due = dates_in_force.gstr3b(int(PERIOD[2:]), int(PERIOD[:2]))
+    return {h: interest_on_late_return(due_date=due, filed_on=date(2026, 10, 7), cash_payable_paise=getattr(result, f"cash_payable_{h}") or 0).interest_paise
+            for h in ("igst", "cgst", "sgst", "cess")}
+
+
 def answer(case: dict) -> dict:
     """Everything a caller can read off one computation."""
     result = G.compute_gstr3b(**case)
@@ -165,7 +174,7 @@ def answer(case: dict) -> dict:
     return {
         "figures": figures,
         "payload_on_time": _plain(result.as_gstn_payload(GSTIN, PERIOD)),
-        "payload_late": _plain(result.as_gstn_payload(GSTIN, PERIOD, filed_on=date(2026, 10, 7))),
+        "payload_late": _plain(result.as_gstn_payload(GSTIN, PERIOD, interest_by_head=_interest(result))),
     }
 
 

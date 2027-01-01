@@ -11,7 +11,6 @@ All amounts are integer paise. Never float.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
 from typing import Optional, Sequence
 
 from domain.gst import ecommerce_operator, rule_36_4
@@ -272,53 +271,15 @@ class AdvanceTaxOnReceipts:
                        ("taxable_paise", "igst_paise", "cgst_paise", "sgst_paise"))
 
 
-def _interest_5_1(result: "GSTR3BResult", period: str, filed_on: "date | None",
-                  interest_by_head: "dict[str, int] | None" = None) -> dict:
-    """Table 5.1's four interest cells, in whole rupees.
+def _interest_5_1(interest_by_head: "dict[str, int] | None") -> dict:
+    """Table 5.1's four interest cells, in whole rupees, from the working made for the screen ({"igst": paise, ...}).
 
-    `interest_by_head` ({"igst": paise, ...}) is the working the caller already did for the screen. `gst_return_service` hands it over,
-    because it knows what this computer does not: whether the filer is quarterly, the State and the preceding year's turnover. Worked
-    here instead, the file declared interest from the MONTHLY due date at a flat 18% while the screen beside it showed another figure
-    for the same return (POST-A-763). What follows is for a caller with no such working.
-
-    Zeros where no filing date is given — a return being PREPARED has none, and
-    putting today's on the form would give it a figure that changes every day
-    it is not filed.
-
-    The due date is derived from the period rather than passed in, so one
-    answer cannot disagree with the compliance calendar's; `compliance_engine`
-    is the single source for every statutory date (CLAUDE.md). The MONTHLY due
-    date is used: a QRMP taxpayer's 3B is quarterly and this computer is handed
-    a monthly period string, so the two cannot be told apart here — and the
-    monthly date is the EARLIER of the two, which over-states the delay rather
-    than hiding it. A recorded extension for every state moves it where its notification says it moves the interest too
-    (POST-A-624); one confined to some states does not, because no state reaches this computer, which again over-states the delay
-    rather than hiding it.
-    """
-    if interest_by_head is not None:
-        return {key: paise_to_rupees_whole(int(interest_by_head.get(head) or 0))
-                for key, head in (("iamt", "igst"), ("camt", "cgst"), ("samt", "sgst"), ("csamt", "cess"))}
-    zeros = {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-    if filed_on is None or len(period) != 6 or not period.isdigit() or not result.set_off_is_known:
-        return zeros
-    from domain.compliance import dates_in_force
-    from domain.compliance.due_date_extensions import CLOCK_INTEREST
-    from domain.gst.late_filing import interest_on_late_return
-
-    due = dates_in_force.gstr3b(int(period[2:]), int(period[:2]), clock=CLOCK_INTEREST)
-    per_head = {
-        "iamt": result.cash_payable_igst,
-        "camt": result.cash_payable_cgst,
-        "samt": result.cash_payable_sgst,
-        "csamt": result.cash_payable_cess,
-    }
-    out = {}
-    for key, cash in per_head.items():
-        assert cash is not None  # the set-off was run, asked above
-        charge = interest_on_late_return(
-            due_date=due, filed_on=filed_on, cash_payable_paise=cash, period_start=date(int(period[2:]), int(period[:2]), 1))
-        out[key] = paise_to_rupees_whole(charge.interest_paise)
-    return out
+    `gst_return_service` hands it over, because it knows what this computer does not: the day the return was filed, whether the filer is
+    quarterly, the State and the preceding year's turnover (POST-A-763). Zeros where none is given: a return being PREPARED has no filing
+    date, and one whose interest is not known is said to have none in the file by the caller. Until POST-A-998 this worked its own from the
+    MONTHLY due date where nobody had, which is a guess about how the client files."""
+    return {key: paise_to_rupees_whole(int((interest_by_head or {}).get(head) or 0))
+            for key, head in (("iamt", "igst"), ("camt", "cgst"), ("samt", "sgst"), ("csamt", "cess"))}
 
 
 def _added(*paise: Optional[int]) -> Optional[int]:
@@ -908,7 +869,7 @@ class GSTR3BResult:
         return None if available is None or consumed is None else max(available - consumed, 0)
 
     def as_gstn_payload(self, gstin: str, period: str,
-                        filed_on: "date | None" = None, interest_by_head: "dict[str, int] | None" = None) -> dict:
+                        interest_by_head: "dict[str, int] | None" = None) -> dict:
         """Return GSTN-compatible GSTR-3B JSON.
 
         Format follows GSTN API specification v1.3. Every monetary field is in
@@ -917,10 +878,10 @@ class GSTR3BResult:
         F16: the earlier version emitted raw paise, making every amount 100x too
         large.
 
-        `filed_on` fills TABLE 5.1's interest (GST-21). Omit it and 5.1 stays
-        zeros, exactly as before — a return being prepared has no filing date,
-        and inventing today's would put a figure on the form that changes every
-        day it is not filed. The LATE FEE stays nil whatever is passed: the
+        `interest_by_head` fills TABLE 5.1's interest (GST-21). Omit it and 5.1
+        stays zeros — a return being prepared has no filing date, and inventing
+        today's would put a figure on the form that changes every day it is not
+        filed. The LATE FEE stays nil whatever is passed: the
         portal works it out itself from the filing date and the due date
         (GSTR-3B manual, 5.1), and the screen shows what `late_filing` says of it.
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
@@ -1112,7 +1073,7 @@ class GSTR3BResult:
             # (GSTR-3B manual, 5.1), and domain/gst/late_filing works it out
             # for the screen.
             "intr_ltfee": {
-                "intr_details": _interest_5_1(self, period, filed_on, interest_by_head),
+                "intr_details": _interest_5_1(interest_by_head),
                 # `ltfee_details`, with the two heads s.47 charges: the utility's own block. It was written as `fee_details` with four heads,
                 # a name the utility does not have (POST-A-803).
                 "ltfee_details": {"camt": 0, "samt": 0},

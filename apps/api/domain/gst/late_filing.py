@@ -89,6 +89,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Optional
 
+from domain.compliance_engine import gst_state_category
 from domain.day_text import day_text
 from domain.gst import late_relief
 from domain.money_sentence import rupee_whole_text
@@ -191,12 +192,14 @@ class InterestCharge:
     base_paise: int
     rate_bps: int
     days: int
-    interest_paise: int
+    #: None where it is one of several figures by a fact nobody recorded; `gap` then says which fact (POST-A-998).
+    interest_paise: Optional[int]
     basis: str
     caveats: list[str] = field(default_factory=list)
     #: The days split by the rate each was charged at, where a notification charged less for part of the delay (POST-A-763);
     #: empty where one rate ran throughout. `rate_bps` stays the ordinary rate.
     steps: tuple[dict, ...] = ()
+    gap: Optional[str] = None
 
     def as_dict(self) -> dict:
         return {
@@ -208,6 +211,7 @@ class InterestCharge:
             "basis": self.basis,
             "caveats": self.caveats,
             "steps": list(self.steps),
+            "gap": self.gap,
         }
 
 
@@ -223,6 +227,20 @@ def _charge(*, section: str, base_paise: int, rate_bps: int, days: int,
 #: Rule 88B(1)'s proviso was inserted by Notification 12/2024-Central Tax, rule 15, in force from its publication on 10-07-2024. The rule
 #: turns on what happens "while filing the said return", so it is asked of the filing date.
 CASH_LEDGER_PROVISO_FROM = date(2024, 7, 10)
+
+
+def _facts_it_turns_on(figures: "dict[tuple, int]", turnover_paise: Optional[int], state_code: Optional[str]) -> str:
+    """The unrecorded facts that change the answer, in words. `figures` is keyed (turnover class, State category): a fact is named only
+    where the figure moves with it, so a CA is not sent to record something the answer does not turn on."""
+    sizes, states = {k[0] for k in figures}, {k[1] for k in figures}
+    by_size = turnover_paise is None and any(len({figures[z, c] for z in sizes}) > 1 for c in states)
+    by_state = gst_state_category(state_code) is None and any(len({figures[z, c] for c in states}) > 1 for z in sizes)
+    return " and ".join(w for w, turns in ((PRECEDING_TURNOVER, by_size), (THE_STATE, by_state)) if turns)
+
+
+INTEREST_NOTIFICATION = late_relief.INTEREST
+PRECEDING_TURNOVER = "the client's aggregate turnover of the year before, which is not recorded on its GST settings"
+THE_STATE = "the registration's State, which is not recorded"
 
 
 def _stepped(base_paise: int, due: date, paid: date, steps: "list[late_relief.RateStep]") -> tuple[int, tuple[dict, ...]]:
@@ -284,19 +302,21 @@ def interest_on_late_return(
         basis += (f" {rupee_whole_text(left_out)} is left out: it was in the electronic cash ledger from the due date until the return was "
                   "filed (the proviso to Rule 88B(1), Notification 12/2024-Central Tax).")
     if days and period_start is not None:
-        worked = []
+        worked = {}
         for payer in late_relief.possible_classes(preceding_turnover_paise, state_code):
             steps, source = late_relief.interest_steps(period_start=period_start, quarterly=quarterly, due_date=due_date, payer=payer)
-            worked.append((*_stepped(base, due_date, filed_on, steps), source))
-        if any(source for *_x, source in worked):
-            interest, split, source = max(worked, key=lambda w: w[0])
+            worked[payer.small, payer.category] = (*_stepped(base, due_date, filed_on, steps), source)
+        figures = {k: w[0] for k, w in worked.items()}
+        if len(set(figures.values())) > 1:
+            # One of several figures is not a figure (POST-A-998). The largest was shown until then.
+            return InterestCharge(
+                section="50(1)", base_paise=base, rate_bps=SECTION_50_1_RATE_BPS, days=days, interest_paise=None, basis=basis,
+                gap=(f"The interest is between {_rupees(min(figures.values()))} and {_rupees(max(figures.values()))}: {INTEREST_NOTIFICATION} charged a lower rate "
+                     f"for part of this delay by {_facts_it_turns_on(figures, preceding_turnover_paise, state_code)}. Record it and work the return again."))
+        if any(source for *_x, source in worked.values()):
+            interest, split, source = max(worked.values(), key=lambda w: bool(w[2]))
             if source:
                 basis += f" {source} charged less for part of this delay, and the days are split by the rate each bears."
-            if len({w[0] for w in worked}) > 1:
-                caveats.append(
-                    f"A lower rate applied to part of this delay for a class of taxpayer that depends on "
-                    f"{late_relief.not_recorded(preceding_turnover_paise, state_code)}, which is not recorded. The largest of the figures it could "
-                    "be is shown: record it and work the return again.")
             caveats.append(
                 "The due date used is the rule's own. Whether another notification moved the GSTR-3B date of this month is not read here; a "
                 "later date would lower the interest.")
@@ -587,22 +607,18 @@ class LateFeeRate:
     #: the notification itself.
     verified: bool = False
 
-    def cap_for(self, aggregate_turnover_paise: Optional[int]) -> int:
-        """The ceiling for this taxpayer, or the LOWEST band where none is known.
-
-        An unrecorded turnover takes the SMALLEST cap deliberately. The three
-        differ by 5x, so neither direction is harmless — but the portal computes
-        the fee itself at filing, so an understatement is corrected there, while
-        an overstatement is this product telling a CA to budget for money their
-        client does not owe. `late_fee` names the assumption on the answer
-        rather than leaving it to be inferred from the number.
-        """
-        if aggregate_turnover_paise is None:
-            return min(c.cap_paise for c in self.turnover_caps)
+    def cap_for(self, aggregate_turnover_paise: int) -> int:
+        """The ceiling for a taxpayer of this turnover."""
         for band in self.turnover_caps:
             if band.upto_paise is None or aggregate_turnover_paise <= band.upto_paise:
                 return band.cap_paise
         return self.turnover_caps[-1].cap_paise
+
+    def turnovers_to_try(self) -> tuple[int, ...]:
+        """One turnover for every class a taxpayer whose own is not recorded can be in: each bound here and the Rs 5 crore the waivers of 2020
+        and 2021 turn on, and one past the last. `late_fee` works the fee at each and gives it only where they agree."""
+        bounds = sorted({b.upto_paise for b in self.turnover_caps if b.upto_paise is not None} | {late_relief.CRORE_5})
+        return (*bounds, bounds[-1] + 1)
 
 
 _CRORE = 1_00_00_000_00  # one crore rupees, in paise
@@ -769,11 +785,8 @@ LATE_FEE_BANDED_FROM_FY = "2021-22"
 
 #: The two months of FY 2021-22 the banded caps do NOT reach. 19/2021 and
 #: 20/2021 run from the tax period JUNE 2021, and this table is keyed on a
-#: financial year, so a caller who does not say which month gets the banded cap
-#: with a caveat naming these two. The direction is deliberate: the banded cap
-#: is the SMALLER of the two for every taxpayer below ₹5 crore, so assuming it
-#: understates rather than overstates, and the portal computes the fee itself
-#: at filing.
+#: financial year, so a caller who does not say which month gets no figure for
+#: that year (POST-A-998); until then the banded cap was applied with a caveat.
 LATE_FEE_2021_LADDER_FIRST_MONTH = (2021, 6)
 
 # ── §47(2), the ANNUAL return, and why it is not the same shape ─────────────
@@ -862,19 +875,19 @@ GSTR9C_RULE_SOURCE = "CBIC Circular 246/03/2025-GST, para 3.3"
 
 
 def annual_return_complete_on(*, financial_year: str, gstr9_filed_on: date, gstr9c_required: Optional[bool],
-                              gstr9c_filed_on: Optional[date]) -> tuple[date, list[str]]:
-    """The day the annual return counts as furnished for the s.47(2) fee, and what the answer had to say about it."""
+                              gstr9c_filed_on: Optional[date]) -> tuple[Optional[date], list[str]]:
+    """The day the annual return counts as furnished for the s.47(2) fee, None where that is not known, and what the answer had to say about it."""
     notes: list[str] = []
     if gstr9c_required is None:
         notes.append("Whether a GSTR-9C is due for this year is not stated. Where it is due and was furnished after the GSTR-9, "
-                     f"the fee runs to the GSTR-9C's date ({GSTR9C_RULE_SOURCE}), so this may be understated.")
-        return gstr9_filed_on, notes
+                     f"the fee runs to the GSTR-9C's date ({GSTR9C_RULE_SOURCE}), so no fee is worked out until it is stated.")
+        return None, notes
     if not gstr9c_required:
         return gstr9_filed_on, notes
     if gstr9c_filed_on is None:
         notes.append("A GSTR-9C is due and is not recorded as furnished: the annual return is not complete until it is, and the "
-                     f"fee keeps running ({GSTR9C_RULE_SOURCE}). The figure is the fee to the GSTR-9's date, the least it can be.")
-        return gstr9_filed_on, notes
+                     f"fee keeps running ({GSTR9C_RULE_SOURCE}). It is worked out once the day the GSTR-9C was furnished is entered.")
+        return None, notes
     if gstr9c_filed_on <= gstr9_filed_on:
         return gstr9_filed_on, notes
     if financial_year in GSTR9C_WAIVER_YEARS and gstr9c_filed_on <= GSTR9C_WAIVER_FILED_BY:
@@ -886,6 +899,14 @@ def annual_return_complete_on(*, financial_year: str, gstr9_filed_on: date, gstr
     return gstr9c_filed_on, notes
 
 GAP_STATE_TURNOVER_NOT_HELD = "gst_state_turnover_not_held"
+#: The fee is one of several by a fact nobody recorded, so none of them is given (POST-A-998).
+GAP_LATE_FEE_WAITS_FOR_A_FACT = "gst_late_fee_waits_for_a_fact"
+
+
+def _waits(code: str, *, return_type: str, financial_year: str, days: int, reason: str) -> dict:
+    """A late fee that is not given because something it turns on is not recorded: the days are known and the figure is not."""
+    return {"refused": True, "code": code, "return_type": return_type, "financial_year": financial_year, "days": days,
+            "reason": f"This return is {days} day(s) late. {reason}"}
 
 SECTION_47_1_STATUTORY_PER_DAY_PAISE = 200_00
 SECTION_47_1_STATUTORY_CAP_PAISE = 10_000_00
@@ -911,15 +932,6 @@ class LateFee:
     #: The ceiling actually applied, so a reader can see WHICH band was used
     #: rather than inferring it from a capped figure.
     cap_paise: int = 0
-    #: True where no aggregate turnover was supplied and the lowest band was
-    #: assumed. The fee may be understated for a larger taxpayer, and the
-    #: caveat says so — a capped figure with no such flag reads as the answer.
-    turnover_band_assumed: bool = False
-    #: §47(2) only. The cap is a percentage of turnover in the State, so where
-    #: that figure is absent there IS no ceiling to report and `cap_paise` is
-    #: meaningless — this names which gap applies rather than letting a zero
-    #: cap read as "no cap was reached".
-    cap_gap: Optional[str] = None
     #: Never empty. Every figure here is corroborated rather than read off the
     #: notification, and that travels with the number.
     caveats: tuple[str, ...] = ()
@@ -935,8 +947,6 @@ class LateFee:
             "fee_paise": self.fee_paise,
             "capped": self.capped,
             "cap_paise": self.cap_paise,
-            "turnover_band_assumed": self.turnover_band_assumed,
-            "cap_gap": self.cap_gap,
             "caveats": list(self.caveats),
             "source": self.source,
             "reliefs": list(self.reliefs),
@@ -956,8 +966,8 @@ def _annual_late_fee(
     Kept apart from the monthly path because the two differ in kind rather than
     in amount: `cap_for` returns rupees off a ladder, and this cannot, because
     the notification caps at 0.02 per cent of turnover in the State. A caller
-    who has that figure gets a capped answer; one who does not gets the accrual
-    with `cap_gap` naming exactly what is missing.
+    who has that figure gets an answer; one who does not gets a refusal that
+    gives the accrual and says what limits it (POST-A-998).
 
     THE AMNESTY IS ASKED FIRST AND ONLY ON THE FILING DATE. 7/2023's proviso
     caps a §44 return for FY 2017-18 to 2021-22 at ₹10,000 central tax if it was
@@ -1004,90 +1014,68 @@ def _annual_late_fee(
             ),
         }
 
+    caveats = (f"Figures from {GSTR9_FEE_SOURCE}",)
+    if not days:
+        return LateFee(return_type="gstr9", financial_year=financial_year, days=0, is_nil_return=False, fee_paise=0, capped=False,
+                       caveats=caveats, source=GSTR9_FEE_SOURCE)
+
+    def worked(band: AnnualFeeBand) -> tuple[int, Optional[int]]:
+        """(the days at this band's rate, its ceiling), the ceiling None where the turnover in the State is not given. bps of the State's
+        turnover, rounded UP: section 47 is a sum the taxpayer owes."""
+        return (band.per_day_paise * days,
+                None if state_turnover_paise is None else _ceil_div(state_turnover_paise * band.cap_bps_of_state_turnover, 10_000))
+
+    def waits(code: str, reason: str) -> dict:
+        return _waits(code, return_type="gstr9", financial_year=financial_year, days=days, reason=reason)
+
+    if aggregate_turnover_paise is None:
+        # The rate itself goes by the turnover of the return's own year, so with none recorded there are three answers and no figure
+        # (POST-A-998). The lowest band was taken until then.
+        fees = [raw if cap is None else min(raw, cap) for raw, cap in map(worked, GSTR9_FEE_BANDS)]
+        if len(set(fees)) > 1:
+            return waits(GAP_LATE_FEE_WAITS_FOR_A_FACT, (
+                f"The section 47(2) fee is {', '.join(rupee_whole_text(b.per_day_paise) for b in GSTR9_FEE_BANDS[:-1])} or "
+                f"{rupee_whole_text(GSTR9_FEE_BANDS[-1].per_day_paise)} a day by this client's aggregate turnover of "
+                f"FY {financial_year}, which is not recorded: between {_rupees(min(fees))} and {_rupees(max(fees))} for these days"
+                + (", and less where the limit by turnover in the State is lower" if state_turnover_paise is None else "")
+                + ". Record the turnover on the client's GST settings and work the return again."))
     band = next(b for b in GSTR9_FEE_BANDS
-                if b.upto_aggregate_paise is None
-                or (aggregate_turnover_paise is not None
-                    and aggregate_turnover_paise <= b.upto_aggregate_paise))
-    # An unrecorded aggregate turnover takes the LOWEST band, which is the
-    # smallest per-day rate — the same direction `cap_for` takes and for the
-    # same reason: the portal computes the fee at filing, so an understatement
-    # is corrected there and an overstatement is money nobody owes.
-    band_assumed = aggregate_turnover_paise is None
-    if band_assumed:
-        band = GSTR9_FEE_BANDS[0]
-
-    raw = band.per_day_paise * days
-    caveats = [f"Figures from {GSTR9_FEE_SOURCE}"]
-    if band_assumed:
-        caveats.append(
-            "No aggregate turnover is recorded for this client, so the lowest "
-            "band (₹50 a day) was assumed. The rate is ₹100 a day above ₹5 "
-            "crore and ₹200 a day above ₹20 crore, so this may be understated."
-        )
-
-    if state_turnover_paise is None:
-        # NOT capped, and the answer says so rather than reporting the accrual
-        # as final. This is the one place in this module where the honest
-        # answer OVERSTATES, and it is still the right one: the alternative is
-        # no figure at all, and a CA told "the cap needs turnover in this State,
-        # which is not recorded" knows both what they owe at most and what to
-        # go and record.
-        caveats.append(
-            f"The cap is {band.cap_bps_of_state_turnover / 200:.2f} per cent of this client's turnover in THIS STATE "
-            "or Union territory under each Act, which is not recorded: enter it "
-            "in Table 17 of the annual reconciliation. That is "
-            "a different figure from CGST §2(6) aggregate turnover, which is "
-            "PAN-level and all-India, so it cannot be derived from what is "
-            "held. The fee below is the accrual with NO ceiling applied and may "
-            "therefore be overstated."
-        )
-        return LateFee(
-            return_type="gstr9", financial_year=financial_year, days=days,
-            is_nil_return=False, fee_paise=raw, capped=False, cap_paise=0,
-            turnover_band_assumed=band_assumed,
-            cap_gap=GAP_STATE_TURNOVER_NOT_HELD,
-            caveats=tuple(caveats), source=GSTR9_FEE_SOURCE,
-        )
-
-    # bps of the State's turnover, rounded UP — §47 is a sum the taxpayer owes.
-    cap = _ceil_div(state_turnover_paise * band.cap_bps_of_state_turnover, 10_000)
+                if aggregate_turnover_paise is None or b.upto_aggregate_paise is None or aggregate_turnover_paise <= b.upto_aggregate_paise)
+    raw, cap = worked(band)
+    if cap is None:
+        return waits(GAP_STATE_TURNOVER_NOT_HELD, (
+            f"The section 47(2) fee for these days is {_rupees(raw)}, or {band.cap_bps_of_state_turnover / 200:.2f} per cent of this client's turnover in this State "
+            "or Union territory under each Act if that is less. That turnover is not recorded, and it is not the aggregate turnover, which is "
+            "of the whole PAN. Enter it in Table 17 of the annual reconciliation (GSTR-9C)."))
     fee = min(raw, cap)
     return LateFee(
         return_type="gstr9", financial_year=financial_year, days=days,
-        is_nil_return=False, fee_paise=fee, capped=fee < raw, cap_paise=cap,
-        turnover_band_assumed=band_assumed, caveats=tuple(caveats),
+        is_nil_return=False, fee_paise=fee, capped=fee < raw, cap_paise=cap, caveats=caveats,
         source=GSTR9_FEE_SOURCE,
     )
 
 
-def _with_reliefs(*, kind: str, fy: str, days: int, per_day: int, fee: int, cap: int, filed_on: date, is_nil_return: bool,
-                  tax_period_start: Optional[date], quarterly: bool, turnover: Optional[int],
-                  state_code: Optional[str]) -> tuple[int, int, tuple[str, ...], list[str]]:
-    """(fee, cap, the notifications applied, what to say) after the waivers of 2017 to 2021 (POST-A-763).
+def _by_class(rate: LateFeeRate, *, kind: str, days: int, filed_on: date, is_nil_return: bool, tax_period_start: Optional[date], quarterly: bool,
+              turnover: Optional[int], state_code: Optional[str]) -> "dict[tuple, tuple[int, int, tuple[str, ...]]]":
+    """(fee, ceiling, the notifications applied) for every class the client can be in: one where the turnover and the State are both recorded.
 
-    Worked for every class the client can be in; the largest of the answers is kept, and said to be one of several where a fact is
-    missing. A waiver only ever lowers the fee, so the smallest of a class's own stands."""
-    if not days or kind not in ("gstr1", "gstr3b"):
-        return fee, cap, (), []
-    if tax_period_start is None:
-        return fee, cap, (), ([
-            "Notifications waived or capped the late fee for some months of this year, by the month and the day it was filed. No tax period was "
-            "supplied, so none was applied and the fee may be overstated."] if fy in late_relief.YEARS_WITH_A_RELIEF else [])
-    worked = []
-    for payer in (late_relief.possible_classes(turnover, state_code) if kind == "gstr3b" else [None]):
-        found = (late_relief.gstr3b_fee_reliefs(period_start=tax_period_start, quarterly=quarterly, filed_on=filed_on,
-                                                is_nil_return=is_nil_return, payer=payer) if payer is not None
-                 else late_relief.gstr1_fee_reliefs(period_start=tax_period_start, quarterly=quarterly, filed_on=filed_on))
-        charged = max(0, days - max((r.days_waived for r in found), default=0))
-        ceiling = min([cap, *(r.cap_paise for r in found if r.cap_paise is not None)])
-        worked.append((min(per_day * charged, ceiling), ceiling, tuple(r.source for r in found)))
-    fee, cap, reliefs = max(worked, key=lambda w: w[0])
-    if len({w[0] for w in worked}) == 1:
-        return fee, cap, reliefs, []
-    return fee, cap, reliefs, [
-        "A waiver of this month's fee depends on "
-        f"{late_relief.not_recorded(turnover, state_code)}, which is not recorded. The largest of the figures it could be "
-        "is shown: record it and work the return again."]
+    Keyed (turnover, State category). A nil return has its own ceiling and is not banded by turnover. A waiver of 2017 to 2021 only ever
+    lowers the fee, so the smallest of a class's own stands (POST-A-763)."""
+    per_day = rate.nil_return_per_day_paise if is_nil_return else rate.per_day_paise
+    out = {}
+    for size in (turnover,) if turnover is not None else rate.turnovers_to_try():
+        cap = rate.nil_cap_paise if is_nil_return else rate.cap_for(size)
+        for payer in late_relief.possible_classes(size, state_code):
+            found: list = []
+            if days and tax_period_start is not None and kind == "gstr3b":
+                found = late_relief.gstr3b_fee_reliefs(period_start=tax_period_start, quarterly=quarterly, filed_on=filed_on,
+                                                       is_nil_return=is_nil_return, payer=payer)
+            elif days and tax_period_start is not None and kind == "gstr1":
+                found = late_relief.gstr1_fee_reliefs(period_start=tax_period_start, quarterly=quarterly, filed_on=filed_on)
+            charged = max(0, days - max((r.days_waived for r in found), default=0))
+            ceiling = min([cap, *(r.cap_paise for r in found if r.cap_paise is not None)])
+            out[size, payer.category] = (min(per_day * charged, ceiling), ceiling, tuple(r.source for r in found))
+    return out
 
 
 def late_fee(
@@ -1109,9 +1097,12 @@ def late_fee(
 
     `aggregate_turnover_paise` is CGST §2(6) aggregate turnover, which decides
     the CAP and not the per-day rate. It is optional, and `None` is a real third
-    state rather than "nil": the lowest band is assumed and the answer SAYS it
-    was assumed. `client_gst_turnover` (migration 401) is where a caller gets
-    it — the same store the HSN-digit requirement reads.
+    state rather than "nil": the fee is worked at every turnover the client can
+    have, and given only where they all come to one figure; otherwise the answer
+    is a refusal that says between what and what it lies and which fact settles
+    it (POST-A-998, the lowest band until then). `client_gst_turnover`
+    (migration 401) is where a caller gets it — the same store the HSN-digit
+    requirement reads.
 
     A YEAR THE TABLE DOES NOT HOLD REFUSES. GSTR-1 and GSTR-3B are held for the
     years in `LATE_FEE_RATES` (the 2018 ladder before FY 2021-22, the 2021
@@ -1130,6 +1121,13 @@ def late_fee(
     if kind == "gstr9":
         complete_on, notes = annual_return_complete_on(
             financial_year=fy, gstr9_filed_on=filed_on, gstr9c_required=gstr9c_required, gstr9c_filed_on=gstr9c_filed_on)
+        if complete_on is None:
+            to_the_gstr9 = _annual_late_fee(financial_year=fy, days=days, filed_on=filed_on, aggregate_turnover_paise=aggregate_turnover_paise,
+                                            state_turnover_paise=state_turnover_paise)
+            if isinstance(to_the_gstr9, dict) and to_the_gstr9["code"] == GAP_LATE_FEE_RATES_NOT_HELD:
+                return {**to_the_gstr9, "notes": notes}  # no fee is held for the year, whichever day it runs to
+            return {"refused": True, "code": GAP_LATE_FEE_WAITS_FOR_A_FACT, "return_type": "gstr9", "financial_year": fy, "days": days,
+                    "reason": " ".join(notes)}
         out = _annual_late_fee(
             financial_year=fy, days=days_late(due_date, complete_on), filed_on=complete_on,
             aggregate_turnover_paise=aggregate_turnover_paise,
@@ -1155,16 +1153,19 @@ def late_fee(
     # Both run from the tax period JUNE 2021, and this table is keyed on a
     # financial year, so the two months are the one place the key is coarser
     # than the notification. A caller who says which month gets the right
-    # ladder; one who does not gets the banded caps and a caveat naming them.
-    ladder_month_assumed = False
+    # ladder, and the waivers of 2017 to 2021 go by the month too; one who does
+    # not gets no figure for a year in which the answer depends on it.
+    if days and rate is not None and tax_period_start is None and (
+            (fy == LATE_FEE_BANDED_FROM_FY and kind in _JUNE_2021_RETURNS) or (kind in ("gstr1", "gstr3b") and fy in late_relief.YEARS_WITH_A_RELIEF)):
+        return _waits(GAP_LATE_FEE_WAITS_FOR_A_FACT, return_type=return_type, financial_year=financial_year, days=days, reason=(
+            f"The notifications lowered the section 47 fee for some months of FY {fy} and not for others, and which month or quarter this return is for "
+            "was not given. Give the tax period."))
     if rate is not None and fy == LATE_FEE_BANDED_FROM_FY and kind in _JUNE_2021_RETURNS:
         if tax_period_start is not None:
             if ((tax_period_start.year, tax_period_start.month)
                     < LATE_FEE_2021_LADDER_FIRST_MONTH):
                 rate = (LateFeeRate(**_NOTIFIED_2018, source=_SOURCE_2018[kind], verified=True)
                         if kind in _SOURCE_2018 else None)
-        else:
-            ladder_month_assumed = True
     if rate is None:
         # The range quoted is the table's OWN, read at the moment of refusal: a
         # sentence that restated a year would go on naming it after the table
@@ -1203,54 +1204,21 @@ def late_fee(
             ),
         }
 
+    worked = _by_class(rate, kind=kind, days=days, filed_on=filed_on, is_nil_return=is_nil_return, tax_period_start=tax_period_start,
+                       quarterly=quarterly, turnover=aggregate_turnover_paise, state_code=state_code)
+    fees = {k: w[0] for k, w in worked.items()}
+    if len(set(fees.values())) > 1:
+        return _waits(GAP_LATE_FEE_WAITS_FOR_A_FACT, return_type=return_type, financial_year=financial_year, days=days, reason=(
+            f"Its section 47 fee is between {_rupees(min(fees.values()))} and {_rupees(max(fees.values()))} by "
+            f"{_facts_it_turns_on(fees, aggregate_turnover_paise, state_code)}. Record it and work the return again."))
+    # Every class the client can be in comes to one fee; the smallest ceiling that reached it is the one that applied.
+    fee, cap, reliefs = min(worked.values(), key=lambda w: w[1])
     per_day = rate.nil_return_per_day_paise if is_nil_return else rate.per_day_paise
-    # A nil return has its own cap and is NOT banded by turnover — a taxpayer
-    # with nothing to declare has the same ₹500 ceiling whatever their size.
-    cap = rate.nil_cap_paise if is_nil_return else rate.cap_for(aggregate_turnover_paise)
-    raw = per_day * days
-    fee = min(raw, cap)
-
     caveats = [
         f"Figures from {rate.source} The portal computes the fee itself at "
         f"filing — check this against it before paying."
     ]
-    fee, cap, reliefs, said = _with_reliefs(
-        kind=kind, fy=fy, days=days, per_day=per_day, fee=fee, cap=cap, filed_on=filed_on, is_nil_return=is_nil_return,
-        tax_period_start=tax_period_start, quarterly=quarterly, turnover=aggregate_turnover_paise, state_code=state_code)
-    caveats += said
-    if ladder_month_assumed and kind == "gstr7":
-        caveats.append(
-            "Notification 23/2024 reaches the months from June 2021, and April "
-            "and May 2021 fall inside FY 2021-22 and outside it. No tax period "
-            "was supplied, so June 2021 onwards was assumed. Pass the tax period "
-            "to remove the assumption.")
-    elif ladder_month_assumed:
-        caveats.append(
-            "Notifications 19/2021 and 20/2021 run from the tax period June "
-            "2021, and April and May 2021 fall inside FY 2021-22 and outside "
-            "them. No tax period was supplied, so the banded caps were applied. "
-            "For those two months the ceiling is §47(1)'s own ₹10,000 rather "
-            "than ₹2,000 to ₹10,000 by turnover, so this fee may be understated "
-            "for them. Pass the tax period to remove the assumption."
-        )
-    # A LADDER WITH ONE BAND ASSUMES NOTHING. The 2018 notifications set no
-    # cap at all, so §47(1)'s own applies to everybody and an absent turnover
-    # changes no figure — flagging it would attach a caveat naming ₹1.5 crore
-    # and ₹5 crore thresholds that did not exist in that year, which is a
-    # sentence about the wrong notification on an answer that is exactly right.
-    assumed = (not is_nil_return
-               and aggregate_turnover_paise is None
-               and len(rate.turnover_caps) > 1)
-    if assumed:
-        caveats.append(
-            "No aggregate turnover is recorded for this client, so the LOWEST "
-            "cap (₹2,000) was assumed. The ceiling is ₹5,000 above ₹1.5 crore "
-            "and ₹10,000 above ₹5 crore, so this fee may be understated for a "
-            "larger taxpayer. Record the turnover to remove the assumption."
-        )
-
     return LateFee(return_type=return_type, financial_year=financial_year,
                    days=days, is_nil_return=is_nil_return, fee_paise=fee,
-                   capped=fee < raw, cap_paise=cap,
-                   turnover_band_assumed=assumed, caveats=tuple(caveats),
+                   capped=fee < per_day * days, cap_paise=cap, caveats=tuple(caveats),
                    source=rate.source, reliefs=reliefs)

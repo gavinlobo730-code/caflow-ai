@@ -482,19 +482,18 @@ def test_a_quarterly_returns_interest_runs_from_its_own_due_date(monkeypatch):
     assert monthly["late_filing"]["due_date"] == "2025-05-20"
 
 
-def test_an_unknown_state_takes_the_earlier_date_and_says_so(monkeypatch):
-    """`gstr3b_due_date`'s own rule is that an unknown state gets the EARLIER
-    of the two — right for s.47, and the generous-to-the-revenue direction for
-    interest. So it is NAMED rather than left reading as computed."""
+def test_an_unknown_state_has_no_due_date_and_nothing_is_worked_from_one(monkeypatch):
+    """Rule 61 gives a quarterly return the 22nd in some States and the 24th in the others. With the State not recorded the
+    22nd was taken and the interest shown with a caveat; it is asked for now (POST-A-998), and the file's nil says why."""
     from datetime import date
 
     db = _setup(monkeypatch, registrations.QUARTERLY)
     out = grs.gstr3b_from_books(
         db, FIRM, "CLI", APRIL, GSTIN, filed_on=date(2025, 7, 25),
         frequency=registrations.QUARTERLY, state_code=None)
-    assert out["late_filing"]["due_date"] == "2025-07-22"
-    assert any("22nd" in c for c in out["late_filing"]["caveats"]), (
-        out["late_filing"]["caveats"])
+    assert out["late_filing"]["available"] is False and "22nd" in out["late_filing"]["reason"] and "24th" in out["late_filing"]["reason"]
+    assert set(out["payload"]["intr_ltfee"]["intr_details"].values()) == {0}
+    assert any("interest is not worked out yet" in w["message"] for w in out["validation_warnings"])
 
 
 # ══════════════════════════════════════════════════════════════════════════════

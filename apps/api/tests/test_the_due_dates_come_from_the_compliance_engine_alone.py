@@ -79,9 +79,10 @@ def test_the_engine_has_one_home_and_the_old_name_is_the_same_module():
     shim = (api / "services" / "compliance_engine.py").read_text(encoding="utf-8")
     assert "def " not in shim, "the old name holds a definition of its own again: it would be a second engine"
     for rel in ("domain/dpdp/retention.py", "domain/gst/correction_window.py", "domain/gst/credit_note_window.py",
-                "domain/gst/gstr3b_computer.py", "domain/income_tax/regime_election.py"):
+                "domain/gst/itc_04.py", "domain/income_tax/regime_election.py"):
         src = (api / rel).read_text(encoding="utf-8")
-        # The engine, or the dates in force built on it (POST-A-624: gstr3b_computer's interest reads a date an extension can move).
+        # The engine, or the dates in force built on it (POST-A-624: ITC-04's interest reads a date an extension can move). GSTR-3B's own
+        # interest is dated in `services/gst_return_service`, which knows how the client files (POST-A-998).
         assert "from services.compliance_engine" not in src and ("from domain.compliance_engine import" in src
                                                                  or "from domain.compliance import dates_in_force" in src), rel
 

@@ -158,7 +158,7 @@ def _fee(aggregate, state_turnover=None):
     from datetime import date
     from domain.gst import late_filing
     return late_filing.late_fee(return_type="gstr9", financial_year="2024-25", due_date=date(2025, 12, 31), filed_on=date(2026, 12, 31),
-                                aggregate_turnover_paise=aggregate, state_turnover_paise=state_turnover)
+                                aggregate_turnover_paise=aggregate, state_turnover_paise=state_turnover, gstr9c_required=False)
 
 
 @pytest.mark.parametrize("aggregate, per_cent, limit", [(2_00_00_000_00, "0.02", 4_000_00), (25_00_00_000_00, "0.25", 50_000_00)])
@@ -166,8 +166,7 @@ def test_the_fee_stops_at_its_share_of_the_state_turnover_and_the_share_is_the_b
     capped = _fee(aggregate, 1_00_00_000_00)
     assert (capped.fee_paise, capped.capped) == (limit, True)
     bare = _fee(aggregate)
-    said = " ".join(bare.caveats)
-    assert bare.fee_paise > limit and f"{per_cent} per cent" in said and "Table 17 of the annual reconciliation" in said
+    assert bare["refused"] is True and f"{per_cent} per cent" in bare["reason"] and "Table 17 of the annual reconciliation" in bare["reason"]
 
 
 def test_the_service_hands_the_recorded_state_turnover_to_the_fee(monkeypatch):

@@ -1412,6 +1412,12 @@ INTEREST_NEEDS_THE_CASH_FIGURE = (
     "electronic credit ledger is recorded.")
 
 
+QUARTERLY_DUE_DATE_NEEDS_THE_STATE = (
+    "A quarterly GSTR-3B is due on the 22nd in some States and on the 24th in the others (Rule 61), and the registration's State is not recorded, so how late this "
+    "return is cannot be said. Record the State on the registration.")
+INTEREST_IS_NOT_IN_THE_FILE = "Table 5.1 of this file says 0 for interest because the interest is not worked out yet. "
+
+
 def late_filing_block(result, period: str, filed_on,
                        frequency: Optional[str] = None,
                        state_code: Optional[str] = None,
@@ -1433,10 +1439,10 @@ def late_filing_block(result, period: str, filed_on,
     §50(1) clock from up to two months too early and demand interest from a
     taxpayer who is not late at all. `compliance_engine.gstr3b_due_date` is the
     one authority for both and is asked with the frequency rather than
-    restated. An unknown STATE takes the EARLIER of the two quarterly dates
-    (that function's own rule, and right for §47), which for interest is the
-    generous-to-the-revenue direction — so it is NAMED in the caveats rather
-    than left to read as computed.
+    restated. Where a quarterly registration's STATE is not recorded the due date
+    is not known (the 22nd in some States and the 24th in the others), so
+    nothing is worked out and the answer asks for it (POST-A-998); the 22nd was
+    taken until then.
     """
     if filed_on is None or len(period) != 6 or not period.isdigit():
         return {
@@ -1452,6 +1458,8 @@ def late_filing_block(result, period: str, filed_on,
     from domain.gst import late_filing as _lf
 
     freq = QUARTERLY if (frequency or "").strip().lower() == QUARTERLY else MONTHLY
+    if freq == QUARTERLY and gst_state_category(state_code) is None:
+        return {"available": False, "reason": QUARTERLY_DUE_DATE_NEEDS_THE_STATE}
     # The date in force, a recorded extension included (POST-A-624). Interest and the late fee each run from their own clock, which
     # an extension moves only where its notification says so; otherwise from the rule's date, and the answer says which.
     py, pm = int(period[2:]), int(period[:2])
@@ -1470,13 +1478,7 @@ def late_filing_block(result, period: str, filed_on,
     # Section 50(1) charges the tax paid in cash, so with no set-off there is nothing to charge it on and no figure is given (POST-A-998).
     # The late fee does not depend on it and is worked out all the same.
     cash_is_known = all(cash is not None for _, cash in heads)
-    if freq == QUARTERLY and gst_state_category(state_code) is None:
-        caveats.append(
-            "This is a QRMP quarter and the registration's state is not "
-            "recorded, so the due date above is the EARLIER of the two Rule 61 "
-            "dates (the 22nd). If the registration is in a 24th state the "
-            "interest below is overstated by two days — record the state code "
-            "on the registration and recompute.")
+    interest_gap = None if cash_is_known else INTEREST_NEEDS_THE_CASH_FIGURE
     for what, charged_from in (("interest", interest_from), ("late fee", fee_from)):
         note = dates_in_force.charged_from_note(what, due, charged_from)
         if note:
@@ -1490,12 +1492,13 @@ def late_filing_block(result, period: str, filed_on,
             period_start=first_month, quarterly=freq == QUARTERLY,
             preceding_turnover_paise=aggregate_turnover_paise, state_code=state_code,
             lying_in_cash_ledger_paise=(cash_in_ledger or {}).get(head) or 0)
-        total += c.interest_paise
+        interest_gap = interest_gap or c.gap
+        total += c.interest_paise or 0
         charges.append({"head": head, **c.as_dict()})
         for note in c.caveats:
             if note not in caveats:
                 caveats.append(note)
-    if total:
+    if total and interest_gap is None:
         caveats.extend(_lf.what_this_interest_does_not_read(filed_on, cash_ledger_given=cash_in_ledger is not None))
     # THE FY OF THE RETURN PERIOD, not of the due date. March 2026's 3B is due
     # on 20 April 2026, which falls in FY 2026-27 — so keying the late fee off
@@ -1503,9 +1506,9 @@ def late_filing_block(result, period: str, filed_on,
     # return, which is the one month a firm files late most often.
     # THE CAP IS BANDED BY AGGREGATE TURNOVER AND THE PER-DAY RATE IS NOT
     # (Notification 19/2021-CT). `None` is a real third state: the engine then
-    # assumes the LOWEST cap and says on the answer that it did, rather than
-    # this caller inventing a figure — CGST §2(6) turnover is PAN-level and
-    # all-India and cannot be derived from one client's books.
+    # gives a fee only where every cap comes to the same one, and otherwise asks
+    # for the turnover — CGST §2(6) turnover is PAN-level and all-India and
+    # cannot be derived from one client's books.
     # NIL IS "the total amount of central tax payable in the said return is nil" (76/2018 and 19/2021): Table 6.1's payable column, before
     # credit pays any of it, so a return whose tax the credit ledger covers is not nil and an inter-State supplier's can be. It was never
     # passed, so a nil return was charged Rs 50 a day where the notification gives Rs 20 (POST-A-763).
@@ -1521,9 +1524,9 @@ def late_filing_block(result, period: str, filed_on,
         "due_date": due.isoformat(),
         "filed_on": filed_on.isoformat(),
         "days_late": _lf.days_late(due, filed_on),
-        "interest_by_head": charges,
-        "interest_total_paise": total if cash_is_known else None,
-        "interest_gap": None if cash_is_known else INTEREST_NEEDS_THE_CASH_FIGURE,
+        "interest_by_head": charges if interest_gap is None else [],
+        "interest_total_paise": total if interest_gap is None else None,
+        "interest_gap": interest_gap,
         # A computed fee for any year `LATE_FEE_RATES` holds (FY 2017-18 to
         # 2026-27 for GSTR-3B); a dict with `refused` for a year it does not,
         # whose sentence names the range that IS held.
@@ -2965,10 +2968,12 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # TABLE 5.1 IS THE SCREEN'S OWN INTEREST, not a second working of it (POST-A-763).
     # A quarter's file carries the quarter's LAST month (`ReturnPeriod.payload_period`), never the storage key.
     payload = result.as_gstn_payload(
-        gstin, window.payload_period, filed_on=filed_on,
-        interest_by_head={c["head"]: c["interest_paise"] for c in late_filing["interest_by_head"]} if late_filing["available"] else None)
+        gstin, window.payload_period,
+        interest_by_head={c["head"]: c["interest_paise"] for c in late_filing["interest_by_head"]} if late_filing["available"] else {})
     # What the GST department's own Excel utility would refuse in this file (POST-A-803): a warning each, the figure being right as computed.
     gstr3b_validation += [ValidationError(f.box, f.message, severity="warning") for f in gstr3b_utility_rules.findings(payload)]
+    if late_filing.get("interest_gap") or (filed_on is not None and not late_filing["available"]):
+        gstr3b_validation.append(ValidationError("intr_ltfee", INTEREST_IS_NOT_IN_THE_FILE + (late_filing.get("interest_gap") or late_filing["reason"]), severity="warning"))
     # The portal's reclaim and reverse-charge statements, which this return is refused or warned against (GSTN advisory 643, POST-C-031).
     portal_statements, statement_findings = gst_portal_statement_service.block(db, firm_id, client_id, gstin, window, payload)
     gstr3b_validation += [ValidationError(f.box, f.message, severity="warning") for f in statement_findings]
