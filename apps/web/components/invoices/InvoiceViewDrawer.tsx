@@ -287,6 +287,7 @@ export function InvoiceViewDrawer({
               <DetailRow label="Invoice date" value={formatDate(inv.invoice_date)} />
               <DetailRow label="Due date" value={formatDate(inv.due_date)} />
               <DetailRow label="Outstanding" value={fmt(outstanding)} />
+              {inv.tcs_kind && <DetailRow label="TCS in the total" value={fmt(inv.tcs_paise ?? 0)} />}
               {(() => {
                 const days = inv.credit_days ?? (inv.due_date ? diffDaysISO(inv.invoice_date, inv.due_date) : null);
                 return <DetailRow label="Terms" value={days == null ? "—" : termLabelForDays(days)} />;

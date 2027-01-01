@@ -544,11 +544,11 @@ test("a request is called a read only where it asks: the estimators, the preview
     assert.deepEqual(readCallsToAChange(rel, read(rel), "apiFetch"), [], `${rel} calls a change a read`);
   }
   assert.deepEqual(readCallsToAChange("lib/data/tds.ts", read("lib/data/tds.ts"), "authedFetch"), [], "lib/data/tds.ts calls a change a read");
-  // the population the rule reads: the four estimators on the GST page, the one on the TDS page (written once for each of its three forms, so that each is held to
+  // the population the rule reads: the four estimators on the GST page, the one on the TDS page (written once for each of its four forms, so that each is held to
   // its own route) and the two in the TDS data layer. A statement
   // built from the books is a write since POST-B-328: the server builds it and keeps it in one request, so no browser sends the figures back.
   assert.equal(readCallsOf(GST_PAGE, read(GST_PAGE), "apiFetch").length, 4, "the GST page's estimators are not the four the rule expects");
-  assert.equal(readCallsOf(TDS_PAGE, read(TDS_PAGE), "apiFetch").length, 3, "the TDS page's estimator is not the one the rule expects");
+  assert.equal(readCallsOf(TDS_PAGE, read(TDS_PAGE), "apiFetch").length, 4, "the TDS page's estimator is not the one the rule expects");
   assert.equal(readCallsOf("lib/data/tds.ts", read("lib/data/tds.ts"), "authedFetch").length, 2, "the TDS data layer's estimators are not the two the rule expects");
   // the walk-through itself transmits, files and records nothing, so what the wizard sends is a read, except its one write: the
   // record step at the end (POST-A-649), which is sent as a write so a failure there is never retried

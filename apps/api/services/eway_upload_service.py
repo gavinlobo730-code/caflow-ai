@@ -108,7 +108,7 @@ def _on_invoices(db, firm_id: str, client_id: str, reads: list[_Read], client: _
         read.party = party.name
         read.bill = rule.Bill(
             document_type=rule.BILL_OF_SUPPLY if kind == reg.COMPOSITION or supply_document.is_exempt_supply(row) else rule.TAX_INVOICE, number=row.get("invoice_no"),
-            date=str(row.get("invoice_date") or "")[:10], client=ours, party=party, total_paise=int(row.get("total_paise") or 0),
+            date=str(row.get("invoice_date") or "")[:10], client=ours, party=party, total_paise=int(row.get("total_paise") or 0) - int(row.get("tcs_paise") or 0),
             goods=[_goods(ln, rate_bps=int(ln.get("gst_rate_bps") or 0)) for ln in in_rupees(row, lines.get(str(row["id"]), []))],
             export=supply in (treatment.EXPORT_WITH_PAYMENT, treatment.EXPORT_WITHOUT_PAYMENT),
             sez=kind in (reg.SEZ_UNIT, reg.SEZ_DEVELOPER) or supply in (treatment.SEZ_WITH_PAYMENT, treatment.SEZ_WITHOUT_PAYMENT),

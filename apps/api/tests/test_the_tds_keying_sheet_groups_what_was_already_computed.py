@@ -49,13 +49,13 @@ def _challan(**over) -> dict:
     return base
 
 
-@pytest.mark.parametrize("form", ["26Q", "140", "138", "27Q", "144"])
+@pytest.mark.parametrize("form", ["26Q", "140", "138", "27Q", "144", "143"])
 def test_a_sheet_whose_statement_has_a_file_sends_the_ca_there(form):
     gaps = keying_sheet.build(_data(form=form))["gaps"]
     assert keying_sheet.THE_FILE_IS_UNDER_THE_FIGURES in gaps and keying_sheet.NO_FVU_FILE_IS_PRODUCED not in gaps
 
 
-@pytest.mark.parametrize("over", [{"form": "24Q"}, {"form": "138", "quarter": "Q4"}, {"form": "143"}])
+@pytest.mark.parametrize("over", [{"form": "24Q"}, {"form": "138", "quarter": "Q4"}, {"form": "27EQ"}])
 def test_a_statement_with_no_file_says_so(over):
     assert keying_sheet.NO_FVU_FILE_IS_PRODUCED in keying_sheet.build(_data(**over))["gaps"]
 

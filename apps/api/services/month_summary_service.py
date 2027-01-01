@@ -26,6 +26,7 @@ from domain.practice import month_summary as rule
 from domain.practice.compliance_overdue import SETTLED, is_overdue, overdue_filter
 from domain.reporting import report_schedule
 from domain.reporting.shared_report import BUCKET
+from domain.tcs import challans as tcs_challans
 from services.audit_service import log_event
 
 _logger = logging.getLogger(__name__)
@@ -71,8 +72,8 @@ def _filed_returns(db: Any, firm_id: str, client_id: str, before: date) -> list[
 
 def _tds(db: Any, firm_id: str, client_id: str, first: date, last: date, before: date) -> dict:
     from services import tds_deposit_worksheet_service as worksheet
-    paid = fetch_all(lambda: privileged_for(db).table("tds_challans").select("id, total_paise").eq("firm_id", firm_id).eq("client_id", client_id)
-                     .gte("payment_date", first.isoformat()).lte("payment_date", last.isoformat()), label="month_summary.challans")
+    paid = tcs_challans.of_deductions(fetch_all(lambda: privileged_for(db).table("tds_challans").select("id, section, total_paise").eq("firm_id", firm_id).eq("client_id", client_id)
+                     .gte("payment_date", first.isoformat()).lte("payment_date", last.isoformat()), label="month_summary.challans"))
     window = worksheet.month_window(before.year, before.month)
     quarter_rows, challans = worksheet.read_register(privileged_for(db), firm_id, client_id, window)
     sections = worksheet.build_sheet(before.year, before.month, window, quarter_rows, challans)[0].as_dict()["sections"]

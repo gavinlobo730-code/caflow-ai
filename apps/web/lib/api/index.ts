@@ -9705,6 +9705,13 @@ export const api = {
      *  `lib/invoices/classification.classificationQuestion`'s query string. */
     classificationNotice: (question: string) =>
       request<ApiResp<{ notice: string | null; operator_notice?: string | null }>>(`/api/sales-invoices/classification-notice?${question}`),
+    /** Which sales of a day may collect income tax at source from the buyer (Income-tax Act 2025, s.394; POST-A-590), with each rate and who is left out. */
+    tcsChoices: (invoiceDate: string) =>
+      request<ApiResp<Data<"GET /api/sales-invoices/tcs-choices">>>(`/api/sales-invoices/tcs-choices?invoice_date=${encodeURIComponent(invoiceDate)}`),
+    /** The tax on an invoice still being typed, and what the buyer then owes, by the rule the save uses. It writes nothing. */
+    tcsPreview: (question: Body<"POST /api/sales-invoices/tcs-preview">) =>
+      request<ApiResp<Data<"POST /api/sales-invoices/tcs-preview">>>("/api/sales-invoices/tcs-preview", {
+        method: "POST", body: JSON.stringify(question satisfies Body<"POST /api/sales-invoices/tcs-preview">) }),
     /** The unit rate before GST that a GST-inclusive price stands for, as the invoice will compute the line (POST-A-490).
      *  Computes and writes nothing; a figure it cannot work back is refused in a sentence. */
     inclusiveRate: (question: {

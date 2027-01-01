@@ -334,7 +334,7 @@ _GST_SYSTEM_KEYS = frozenset({
 }) | tax_control_accounts.INPUT_KEYS
 # The payroll statutory dues carry keys of their own since migration 640 (POST-A-083), so a renamed PF Payable is still
 # on the TDS-and-statutory tab: the key is the same fact the posting resolves the account by.
-_TDS_SYSTEM_KEYS = frozenset({"tds_payable", "tds_receivable"}) | _payroll_ledgers.STATUTORY_LIABILITY_KEYS
+_TDS_SYSTEM_KEYS = frozenset({"tds_payable", "tds_receivable", "tcs_payable"}) | _payroll_ledgers.STATUTORY_LIABILITY_KEYS
 
 # Checked only once system_account_key has nothing to say. "tds payable" is
 # deliberately a substring of "TDS Payable - Salary" too — both belong in the
@@ -344,7 +344,7 @@ _GST_NAME_SUBSTRINGS = (
     "gst output", "gst input", "compensation cess", "cgst", "sgst", "igst",
 )
 _TDS_NAME_SUBSTRINGS = (
-    "tds payable", "tds receivable", "pf payable", "esi payable",
+    "tds payable", "tds receivable", "tcs payable", "pf payable", "esi payable",
     "pt payable", "net salary payable",
 )
 

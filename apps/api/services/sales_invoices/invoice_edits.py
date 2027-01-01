@@ -23,7 +23,7 @@ from services.period_validation_service import period_validation_service
 from services import period_lock_service
 from core.exceptions import unexpected_failure
 from services.line_item_ownership import assert_items_are_the_clients
-from services.sales_invoices import credit_terms, invoice_numbers, invoice_pricing, invoice_scope, line_memory, supply_treatment
+from services.sales_invoices import credit_terms, invoice_numbers, invoice_pricing, invoice_scope, line_memory, supply_treatment, tcs_on_invoice
 
 _logger = logging.getLogger("caflow.sales_invoices")
 
@@ -137,7 +137,7 @@ def _registration_on_a_draft_edit(db, firm_id: str, inv: dict, data: dict) -> No
         place_of_supply=merged.get("supply_state_code") or "", stated=data.get("is_interstate"))
 
 
-def _reprice_the_edited_lines(*, invoice_id: str, data: dict, current_user: dict, db: Any) -> None:
+def _reprice_the_edited_lines(*, invoice_id: str, data: dict, current_user: dict, db: Any, tcs_asked: Any) -> None:
     """The lines as edited, each priced and taxed again, and the header's figures that follow from them written onto the edit."""
     # Fetch current invoice for the is_interstate flag. An edit may change
     # it (the IGST checkbox) — honour the new value, else keep the stored
@@ -238,6 +238,11 @@ def _reprice_the_edited_lines(*, invoice_id: str, data: dict, current_user: dict
     data["tax_as_printed"] = printed_figures.on_an_invoice(computed_lines, inv if inv.get("tax_as_printed") else None, may_differ=True)
     total_taxable, total_cgst, total_sgst, total_igst, total_cess = printed_figures.added_up(computed_lines)
     total_discount = sum(ln["discount_paise"] for ln in computed_lines)
+    # The income tax collected from the buyer is on what these lines come to (POST-A-590). Asked BEFORE the lines are replaced, because it can refuse.
+    edited = {k: v for k, v in data.items() if k != "lines"}
+    data.update(tcs_on_invoice.after_an_edit(
+        db, current_user.get("firm_id") or "", tcs_asked, stored=inv, sent={**edited, "igst_paise": total_igst}, taxable_paise=total_taxable,
+        payable_paise=total_taxable + total_cgst + total_sgst + total_igst + total_cess))
     # Replace the lines in ONE transaction that locks the header first and refuses if the invoice was issued meanwhile
     # (POST-A-332): a delete and then an insert, two requests, left an issued invoice with no lines.
     income_ledger.put_on(db, current_user.get("firm_id") or "", inv.get("client_id") or "", computed_lines, data["lines"])
@@ -279,11 +284,8 @@ def _reprice_the_edited_lines(*, invoice_id: str, data: dict, current_user: dict
     round_off_on_edit = bool(
         data.get("round_off_enabled", inv.get("round_off_enabled", False))
     )
-    round_off_edit = (
-        invoice_pricing._round_off_paise(base_total)
-        if (round_off_on_edit and dc.currency == "INR")
-        else 0
-    )
+    # The income tax collected is in the payable total and in no figure of the supply; it is nil on an invoice in a foreign currency.
+    payable, round_off_edit = invoice_pricing.with_tax_collected(base_total, data["tcs_paise"], rounded=round_off_on_edit and dc.currency == "INR")
     # The footer line the customer was shown. Summed from the lines, so
     # the header can never disagree with the figures the tax was charged
     # on — and converted to base like every other money column, because
@@ -298,10 +300,10 @@ def _reprice_the_edited_lines(*, invoice_id: str, data: dict, current_user: dict
     data["cess_paise"]           = base_cess
     data["total_gst_paise"]      = base_total_gst
     data["round_off_paise"]      = round_off_edit
-    data["total_paise"]          = base_total + round_off_edit
+    data["total_paise"]          = payable
     data["txn_taxable"]          = txn_taxable
     data["txn_total_gst"]        = txn_total_gst
-    data["txn_total"]            = txn_total + round_off_edit
+    data["txn_total"]            = txn_total + data["tcs_paise"] + round_off_edit
 
 
 def update_invoice(*, invoice_id: str, data: SalesInvoiceUpdateIn, current_user: dict):
@@ -328,6 +330,7 @@ def update_invoice(*, invoice_id: str, data: SalesInvoiceUpdateIn, current_user:
             raise HTTPException(status_code=422, detail="Cancelled invoices cannot be updated")
         put_back_on_a_draft(data, draft_clears, status)
         _reject_an_edit_the_invoice_cannot_take(status, data, db=db, firm_id=firm_id, inv=resp.data[0])
+        tcs_asked = data.pop("tcs", tcs_on_invoice.NOT_SENT)
         if "invoice_no" in data:
             invoice_numbers._assert_invoice_no_available(
                 db, firm_id, resp.data[0]["client_id"], data["invoice_no"], exclude_id=invoice_id,
@@ -364,10 +367,11 @@ def update_invoice(*, invoice_id: str, data: SalesInvoiceUpdateIn, current_user:
 
         # If lines are provided, recompute GST
         if "lines" in data:
-            _reprice_the_edited_lines(invoice_id=invoice_id, data=data, current_user=current_user, db=db)
+            _reprice_the_edited_lines(invoice_id=invoice_id, data=data, current_user=current_user, db=db, tcs_asked=tcs_asked)
 
-        elif "round_off_enabled" in data:
-            # Rounding toggled on a draft without touching the lines. The tax
+        elif "round_off_enabled" in data or tcs_on_invoice.an_edit_moves_it(tcs_asked, draft=status == "draft", stored=resp.data[0], sent=data):
+            # Rounding toggled on a draft without touching the lines, or the
+            # income tax collected on it moved. The tax
             # heads don't move (CGST Act §15 — round-off never changes the value
             # of supply or the tax on it), but the payable total does, so it must
             # be recomputed from the stored components or it would go stale.
@@ -387,16 +391,14 @@ def update_invoice(*, invoice_id: str, data: SalesInvoiceUpdateIn, current_user:
                 + int(inv.get("cess_paise") or 0)
             )
             is_inr = (inv.get("txn_currency") or "INR") == "INR"
-            round_off_edit = (
-                invoice_pricing._round_off_paise(base_total)
-                if (bool(data["round_off_enabled"]) and is_inr) else 0
-            )
-            data["round_off_paise"] = round_off_edit
-            data["total_paise"]     = base_total + round_off_edit
+            data.update(tcs_on_invoice.after_an_edit(
+                db, firm_id, tcs_asked, stored=inv, sent=data, taxable_paise=int(inv.get("taxable_amount_paise") or 0), payable_paise=base_total))
+            data["total_paise"], data["round_off_paise"] = invoice_pricing.with_tax_collected(
+                base_total, data["tcs_paise"], rounded=bool(data.get("round_off_enabled", inv.get("round_off_enabled"))) and is_inr)
             if is_inr:
                 # INR: txn mirrors base byte-for-byte. Foreign currency is never
                 # rupee-rounded, so its txn_total is left exactly as stored.
-                data["txn_total"] = base_total + round_off_edit
+                data["txn_total"] = data["total_paise"]
 
         # Per-line unit correction — independent of the full lines-replace
         # block above (draft-only), safe on any non-cancelled status since

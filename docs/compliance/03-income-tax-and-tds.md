@@ -72,8 +72,8 @@ ss. 392–402**: `[S]`
 | s. 139 (return of income) | **s. 263** |
 
 TDS challans and returns now use **numeric payment codes 1001–1067**
-corresponding to table entries in s. 393. (The TCS codes are a separate block that
-has not been read; the range here is the TDS one.)
+corresponding to table entries in s. 393. (The TCS codes are a separate block, 1068 to
+1092, held in `domain/tcs/heads.py`; the range here is the TDS one.)
 
 > ⚠️ **Correction to an earlier source.** One search result stated s. 195 moved
 > to **s. 400**. Targeted follow-up shows that is **wrong**: s. 195 is now
@@ -154,7 +154,7 @@ Three things it **refuses** rather than guessing:
   was (s.194A, s.194J(b), s.194B, s.194R, s.194S): the CA states it on the supplier or the deduction (`domain/tds/payment_kind.py`), and a
   row nobody has answered for has none and says which fact is missing. A bare 194I or 194J is named too. No code is guessed: a wrong
   payment code is *accepted* and then wrong, which is worse than a rejection, because nothing tells the CA. The payroll-built 24Q CSV
-  (`domain/payroll/form24q.py`) says at its head that every row takes 1002. **The TCS block (Form 143) is separate and not read.**
+  (`domain/payroll/form24q.py`) says at its head that every row takes 1002. The TCS block (Form 143, codes 1068 to 1092) is `domain/tcs/heads.py`.
 - **s. 393(1) has no reverse.** The whole 194-series collapsed into it, so
   asking which of 194C, 194J or 194H a line was means inventing one.
 - **A form cannot be asked for without a period.** Defaulting to today would

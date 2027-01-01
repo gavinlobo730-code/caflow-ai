@@ -92,7 +92,7 @@ test("a form counted from a company's own AGM is a group with nothing to tick", 
 for (const [type, category] of [
   ["GSTR1", "GST"], ["GSTR3B", "GST"], ["GSTR9", "GST"], ["PMT06", "GST"], ["CMP08", "GST"], ["GSTR7", "GST"],
   ["ITR", "IncomeTax"], ["ADVANCE_TAX", "IncomeTax"], ["TAX_AUDIT", "IncomeTax"],
-  ["TDS24Q", "TDS"], ["TDS26Q", "TDS"], ["TDS27Q", "TDS"], ["TCS_RETURN", "TDS"],
+  ["TDS24Q", "TDS"], ["TDS26Q", "TDS"], ["TDS27Q", "TDS"], ["TCS_RETURN", "TDS"], ["TDS27EQ", "TDS"], ["TCS_DEPOSIT", "TDS"],
   ["MCA_AOC4", "MCA"], ["MCA_MGT7", "MCA"], ["LLP_FORM_11", "MCA"], ["LLP_FORM_8", "MCA"],
   ["ITR_E_VERIFICATION", "IncomeTax"], ["EPF_DEPOSIT", "Payroll"], ["ESI_DEPOSIT", "Payroll"], ["ESI_FORM_8B", "Payroll"], ["LABOUR_ANNUAL_RETURN", "Payroll"], ["TDS_SALARY_DEPOSIT", "Payroll"],
   ["PT_MH_DEPOSIT", "Payroll"], ["PT_MH_YEARLY_DEPOSIT", "Payroll"], ["PT_KA_RETURN", "Payroll"], ["PT_WB_RETURN", "Payroll"], ["PT_JH_DEPOSIT", "Payroll"], ["PT_MP_RETURN", "Payroll"], ["PT_PB_RETURN", "Payroll"],

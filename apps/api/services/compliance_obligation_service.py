@@ -869,7 +869,7 @@ def redate_salary_deposit_obligation(firm_id: str, client_id: str, wage_month: s
 
 
 def _tds_obligations(financial_year: str,
-                     has_non_resident_vendors: bool = False, collects_tax: bool = False) -> list[dict]:
+                     has_non_resident_vendors: bool = False, collects_tax_from: Optional[date] = None) -> list[dict]:
     """The TDS statements one client owes for one FY.
 
     24Q AND 26Q ALWAYS, and 27Q ONLY IF THE CLIENT PAYS A NON-RESIDENT.
@@ -909,8 +909,9 @@ def _tds_obligations(financial_year: str,
     reminder is the most this can offer for 27Q, and it is most valuable for
     exactly the return it cannot prepare.
 
-    THE STATEMENT OF TAX COLLECTED (27EQ, 143 from FY 2026-27) IS THE SAME SHAPE (POST-A-267): on the calendar only of a client whose own
-    records show that it collects (`collects_tax_at_source`), and with its own dates up to FY 2025-26 (`compliance_engine.tcs_statement_due_date`).
+    TAX COLLECTED FROM BUYERS IS THE SAME SHAPE (POST-A-267, POST-A-590): its statement (27EQ, 143 from FY 2026-27) and its monthly deposit are on the
+    calendar only of a client whose own records show that it collects, from the month it began (`collects_tax_from`), and with their own dates up to
+    FY 2025-26 (`compliance_engine.tcs_statement_due_date`, `tcs_deposit_due_date`).
     """
     fye = fy_end_year(financial_year)
     quarters = {
@@ -947,7 +948,7 @@ def _tds_obligations(financial_year: str,
             out.append(_spec("TDS27Q", "TDS",
                              f"TDS {non_resident_form} {q} FY {financial_year}",
                              ps, pe, due))
-        if collects_tax:
+        if collects_tax_from and pe >= collects_tax_from:
             out.append(_spec("TDS27EQ", "TDS",
                              f"TCS {vocab.statement(vocabulary.TCS)} {q} FY {financial_year}",
                              ps, pe, ce.tcs_statement_due_date(q, fye)))
@@ -981,6 +982,9 @@ def _tds_obligations(financial_year: str,
             f"TDS deposit (non-salary) {month_name[m]} {y}",
             date(y, m, 1), ce.last_day_of_month(y, m),
             ce.tds_deposit_due_date(y, m)))
+        if collects_tax_from and ce.last_day_of_month(y, m) >= collects_tax_from:
+            out.append(_spec("TCS_DEPOSIT", "TDS", f"TCS deposit {month_name[m]} {y}", date(y, m, 1), ce.last_day_of_month(y, m),
+                             ce.tcs_deposit_due_date(y, m)))
     return out
 
 
@@ -1019,24 +1023,31 @@ def has_non_resident_vendors(client_id: str, firm_id: Optional[str] = None) -> b
         return False
 
 
-def collects_tax_at_source(client_id: str, firm_id: Optional[str], financial_year: str) -> bool:
-    """Whether this client's own records show that it collects tax from its buyers (s.206C; s.394 from tax year 2026-27): its TDS workspace holds
-    a statement of tax collected for this year or the one before. Nothing else in the product records a collection (`tds_month_books`), and a
-    reminder every quarter to a client that collects nothing is how a calendar stops being read, so without one there is no obligation.
+def collects_tax_from(client_id: str, firm_id: Optional[str], financial_year: str) -> Optional[date]:
+    """The day in this year from which this client's own records show that it collects tax from its buyers (s.206C; s.394 from tax year 2026-27), or None.
 
-    False on a failed read, reported: the safe direction is `has_non_resident_vendors`' own."""
+    The first of April where it was already collecting: its TDS workspace holds a statement of tax collected for this year or the one before, or an invoice
+    of last year collects. Otherwise the day of the first invoice of this year that collects (POST-A-590). A reminder every month to a client that collects
+    nothing is how a calendar stops being read, so without either there is no obligation.
+
+    None on a failed read, reported: the safe direction is `has_non_resident_vendors`' own."""
     try:
         if not firm_id:
-            return False
+            return None
         from core.db_provider import privileged_for
         from core.supabase_client import get_supabase
         years = [preceding_fy(financial_year), financial_year]
-        return bool(privileged_for(get_supabase()).table("tds_returns").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
-                    .eq("return_type", "27EQ").in_("financial_year", years).limit(1).execute().data)
+        db, began = privileged_for(get_supabase()), date(int(financial_year[:4]), 4, 1)
+        if db.table("tds_returns").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("return_type", "27EQ") \
+                .in_("financial_year", years).limit(1).execute().data:
+            return began
+        from services import tcs_service
+        first = tcs_service.first_collection(db, firm_id, client_id, began.replace(year=began.year - 1), began.replace(year=began.year + 1))
+        return max(first, began) if first else None
     except Exception as exc:  # noqa: BLE001 - a failed read must not stop the calendar being written
         from core.observability import capture_soft_failure
-        capture_soft_failure(exc, operation="compliance.collects_tax_at_source", firm_id=firm_id, client_id=client_id)
-        return False
+        capture_soft_failure(exc, operation="compliance.collects_tax_from", firm_id=firm_id, client_id=client_id)
+        return None
 
 
 def has_gstin(client_id: str, firm_id: Optional[str] = None) -> bool:
@@ -1651,7 +1662,7 @@ def obligations_for_service(service_type: str, financial_year: str,
                             gst_frequency: str = ce.MONTHLY,
                             gst_state_code: Optional[str] = None,
                             client_has_non_resident_vendors: bool = False,
-                            client_collects_tax_at_source: bool = False,
+                            client_collects_tax_from: Optional[date] = None,
                             entity_type: Optional[str] = None,
                             client_has_tax_audit_engagement: bool = False,
                             client_has_gstin: bool = True,
@@ -1706,7 +1717,7 @@ def obligations_for_service(service_type: str, financial_year: str,
                              gst_registered_until),
             financial_year, other_gst_registrations)
     if _names(s, "tds"):
-        specs += _tds_obligations(financial_year, client_has_non_resident_vendors, client_collects_tax_at_source)
+        specs += _tds_obligations(financial_year, client_has_non_resident_vendors, client_collects_tax_from)
     if "advance tax" in s:
         specs += _advance_tax_obligations(financial_year)
     elif _names(s, "itr") or "income tax" in s:
@@ -2024,7 +2035,7 @@ def _owed_under_an_engagement(firm_id: Optional[str], engagement: dict, financia
     specs = obligations_for_service(engagement.get("service_type", ""), financial_year,
                                     agm_date or agm_date_for(client_id, firm_id, financial_year),
                                     freq, state_code, non_resident,
-                                    client_collects_tax_at_source=on_tds and collects_tax_at_source(client_id, firm_id, financial_year),
+                                    client_collects_tax_from=collects_tax_from(client_id, firm_id, financial_year) if on_tds else None,
                                     entity_type=entity_type,
                                     client_has_tax_audit_engagement=tax_audit_engagement,
                                     client_has_gstin=gstin_recorded,

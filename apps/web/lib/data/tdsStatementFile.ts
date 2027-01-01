@@ -35,9 +35,11 @@ export interface TdsStatementFileDetails {
   checked_as_far_as: string;
 }
 
-/** What the statement of payments to non-residents still asks about one supplier: which of the three, and what kind of person their PAN allows. */
+/** What a statement still asks about one person on it: which of the three, and what kind of person their PAN allows. The statement of payments to non-residents asks of a
+ *  supplier and the one of tax collected asks of a customer, and the answer is kept on that record. */
 export interface TdsSupplierAsk {
-  vendor_id: string;
+  vendor_id?: string;
+  customer_id?: string;
   name: string;
   asks: ("status" | "opts_out" | "grossed_up")[];
   statuses: { code: number; label: string }[];
@@ -95,11 +97,18 @@ export async function saveTdsSignatory(clientId: string, person: TdsSignatory): 
   return resp.data;
 }
 
-/** Keeps what the CA said about a supplier on the supplier's own record, so it is asked once. */
-export async function saveTdsSupplierAnswers(clientId: string, vendorId: string, answers: TdsSupplierAnswers): Promise<void> {
-  const resp = await authedFetch<unknown>("/api/tds/statement-file/supplier", {
-    method: "PUT", body: JSON.stringify({ client_id: clientId, vendor_id: vendorId, ...answers } satisfies Body<"PUT /api/tds/statement-file/supplier">),
-  });
+/** Which record a question is about. */
+export const askedOf = (ask: TdsSupplierAsk): string => ask.customer_id ?? ask.vendor_id ?? "";
+
+/** Keeps what the CA said about a supplier, or about a buyer, on that record, so it is asked once. */
+export async function saveTdsSupplierAnswers(clientId: string, ask: TdsSupplierAsk, answers: TdsSupplierAnswers): Promise<void> {
+  const resp = ask.customer_id
+    ? await authedFetch<unknown>("/api/tds/statement-file/customer", {
+      method: "PUT", body: JSON.stringify({ client_id: clientId, customer_id: ask.customer_id, status: answers.status, opts_out: answers.opts_out } satisfies Body<"PUT /api/tds/statement-file/customer">),
+    })
+    : await authedFetch<unknown>("/api/tds/statement-file/supplier", {
+      method: "PUT", body: JSON.stringify({ client_id: clientId, vendor_id: askedOf(ask), ...answers } satisfies Body<"PUT /api/tds/statement-file/supplier">),
+    });
   if (!resp.success) throw new Error(resp.error ?? "The answers were not saved.");
 }
 

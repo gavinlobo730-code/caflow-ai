@@ -71,9 +71,14 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 #
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
+_COLLECTED = "migration 1018 (POST-A-590): income tax a client collects from its buyers"
 # The schema fixture was refreshed to migration 1017 on 1 January 2027 (13:38 IST): a build of every migration to it, which production's own md5 equals
 # (tests/fixtures/README.md). Here: what a migration after that mark adds.
-ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {}
+ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
+    **{("client_sales_invoices", column): _COLLECTED for column in (
+        "tcs_kind", "tcs_part_paise", "tcs_base_paise", "tcs_rate_bps", "tcs_paise", "tcs_reason", "tcs_certificate_no")},
+    **{("customers", column): _COLLECTED for column in ("tcs_statement_status", "tcs_opts_out_of_new_regime")},
+}
 
 
 #: Columns the snapshot says may not be empty and a later migration lets be. Removable the way the list above is.

@@ -1,7 +1,7 @@
 """The TDS statement file: who signs it, and the file itself (POST-B-132).
 
 `GET` says what is recorded and what is still to be asked, `PUT /person` records the person responsible for deducting tax, `PUT /supplier` what the
-statement of payments to non-residents asks of one supplier, and `POST` builds the file from the same books the Compute screen reads. A file that cannot be built whole is not offered: the answer names what stops it.
+statement of payments to non-residents asks of one supplier, `PUT /customer` what the one of tax collected asks of a buyer, and `POST` builds the file from the same books the Compute screen reads. A file that cannot be built whole is not offered: the answer names what stops it.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal. Nothing here transmits.
 """
@@ -21,13 +21,15 @@ from domain.pan import is_pan
 from domain.tds import deductor
 from domain.tds.statement_file import formats
 from domain.tds.statement_pack import no_file_because
+from models.answers import answers
 from models.common import api_response
 from models.fy import FYLabel
+from models.tcs_answers import KeptCustomer
 from services.tds_deductor_service import deductor_sources
 
 router = APIRouter(prefix="/api/tds/statement-file", tags=["TDS statement file"])
 
-ReturnType = Literal["24Q", "26Q", "27Q"]
+ReturnType = Literal["24Q", "26Q", "27Q", "27EQ"]
 Quarter = Literal["Q1", "Q2", "Q3", "Q4"]
 
 _db = db_provider.request_db
@@ -112,6 +114,14 @@ class SupplierAnswersIn(BaseModel):
     grossed_up: Optional[bool] = None
 
 
+class CustomerAnswersIn(BaseModel):
+    """What the CA says of a buyer tax is collected from. One left out stays as it is recorded."""
+    client_id: str
+    customer_id: str
+    status: Optional[int] = Field(default=None, ge=1, le=10)
+    opts_out: Optional[bool] = None
+
+
 class StatementFileRequest(BaseModel):
     """What the file asks that the books do not say. An answer left out is asked for, never assumed."""
     client_id: str
@@ -151,6 +161,16 @@ def record_what_the_statement_asks_of_a_supplier(body: SupplierAnswersIn, user: 
     return api_response(True, {"vendor_id": body.vendor_id})
 
 
+@router.put("/customer", responses=answers(KeptCustomer))
+def record_what_the_statement_asks_of_a_customer(body: CustomerAnswersIn, user: dict = Depends(rbac("tds", "compute"))):
+    """Keep on a customer's record what kind of person they are and whether they opted out of the new regime, which the statement of tax collected asks."""
+    from services import tds_statement_file_service as service
+    assert_client_access(user, body.client_id)
+    if not service.save_customer_answers(_db(), user, body.client_id, body.customer_id, body.model_dump(include={"status", "opts_out"})):
+        raise HTTPException(status_code=404, detail="This client has no such customer.")
+    return api_response(True, {"customer_id": body.customer_id})
+
+
 @router.post("")
 def build_the_statement_file(req: StatementFileRequest, user: dict = Depends(rbac("tds", "compute"))):
     """The statement file from the books, or what stops it.
@@ -158,7 +178,7 @@ def build_the_statement_file(req: StatementFileRequest, user: dict = Depends(rba
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
     """
     from services import tds_statement_file_service as service
-    from services.tds_return_service import tds_24q_from_books, tds_26q_from_books, tds_27q_from_books
+    from services.tds_return_service import statement_from_books
     assert_client_access(user, req.client_id)
     why_not = no_file_because(req.return_type, req.financial_year, req.quarter)
     if why_not:
@@ -171,8 +191,7 @@ def build_the_statement_file(req: StatementFileRequest, user: dict = Depends(rba
     if who is None:
         raise HTTPException(status_code=422, detail=deductor.refusal_detail(missing))
     try:
-        from_books = {"24Q": tds_24q_from_books, "26Q": tds_26q_from_books, "27Q": tds_27q_from_books}[req.return_type]
-        statement = from_books(db, firm_id, req.client_id, req.financial_year, req.quarter, who.tan, who.name, who.pan, who.address)
+        statement = statement_from_books(db, firm_id, req.client_id, req.return_type, req.financial_year, req.quarter, who)
     except ValueError as ve:
         raise HTTPException(status_code=422, detail=str(ve)) from ve
     return api_response(True, service.build(

@@ -111,15 +111,15 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 
 - **§206C IS IN THE TDS REGISTRY AND A VENDOR MAY NEVER CARRY IT.** TCS is tax
   COLLECTED by a seller from a buyer and reported on **Form 27EQ**; the
-  registry entry exists as reference data and says so in its own comment
-  ("do not assume TCS is an implemented feature because a rate exists here").
+  registry entry is reference data and no computation reads it. What a client
+  collects from its own buyers is `domain/tcs` (the last entry of this file).
   Nothing refused it until 12-09-2026 and the supplier screen's section
   dropdown is served straight from the registry, so a vendor could be marked
   §206C and every bill from them withheld 0.1% of the WHOLE amount — the
   entry's threshold is ZERO — with the row stamped 26Q, because
   `residency.return_type_for` routes on RESIDENCY and never sees the section.
-  Three things wrong at once: on a bill you are PAYING there is nothing to
-  collect, 26Q is the wrong return, and no TCS path computes it.
+  Wrong twice over: on a bill you are PAYING there is nothing to
+  collect, and 26Q is the wrong return.
   `deduction_section_refusal` is the one place that decides this (§192 is the
   other refusal), and `GET /api/tds/sections` serves its answer as
   `vendor_eligible` so a screen cannot keep a second exclusion list.
@@ -392,3 +392,22 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   typed whole. **RECORDED, NEVER FILED:** the payer files on the portal; the CA types the acknowledgement, and only a statement with nothing left to answer can be
   recorded. The month's obligation (`TDS_CHALLAN_STATEMENT`) appears with the first statement that carries tax, follows it, and closes when all of the month are
   recorded. The two tables and the function that writes them are the server's alone.
+
+- **A CLIENT COLLECTS INCOME TAX FROM ITS BUYER ON THE INVOICE, AND ITS STATEMENT IS READ OFF THE INVOICES** (POST-A-590, 1-1-2027; migration 1018). The seller of scrap, timber, tendu
+  leaves, liquor, coal, lignite, iron ore, a motor vehicle or a notified luxury article above ₹10 lakh, an overseas tour or a lease of a toll, parking or mine collects tax from the buyer.
+  **READ IN FULL (all stored):** the 2025 Act's s.394 as the Finance Act 2026's s.85 amended it, s.395(3), 397, 398(3), 400(1), 402(6), 402(33) and 427; the Income-tax Rules 2026, rules 212, 215, 218
+  and 219; Form 143's published file format with its annexures; GSTN's e-invoice FAQ 49.
+  **THE RULE IS `domain/tcs`** (`heads` the Table, `collection` the arithmetic) and is asked by the preview, the save and the issue alike. The base is the amount PAYABLE by the buyer, so the GST and cess are in
+  it and the round-off is not (s.394(1)(c)); a person may say that only part of an invoice is of the kind. No PAN on record: the higher of twice the rate and 5 per cent., not over 20 (s.397(2)(b)(ii)), letter C. A
+  buyer's declaration (Form 127) takes it off for the goods of Sl. Nos. 1 to 5 and never without a PAN; a certificate and, above ₹10 lakh, a notification lower it. **WHO IS LEFT OUT IS THE
+  PERSON'S ANSWER:** nothing here knows that a buyer is a Government or buys for their own use, or that a seller is under the turnover, so no invoice collects until somebody says what it sells, and the Act's own list
+  stands beside the box.
+  **WHERE IT GOES.** On the invoice's total and in `TCS Payable`, a ledger of its own; on no GST return, and not in the e-invoice's or the e-way bill's invoice value (FAQ 49). A credit note takes back no more than the supply:
+  the tax is not the seller's to return. The figures are fixed at issue. **THERE IS NO SECOND REGISTER:** the month's deposit, the quarter's statement, clause 34 of Form 3CD and the calendar all read the issued
+  invoices (`services/tcs_service`), and the statement is tied to the ledger. **ITS CHALLANS ARE ROWS OF `tds_challans` UNDER 206C**, and every reader of a deduction's challans leaves them out
+  (`domain/tcs/challans`), so neither tax is ever shown as paying the other. The calendar carries the monthly deposit (`TCS_DEPOSIT`) and the statement from the month a client first collected.
+  **THE FILE** is the TDS statements' writer with Form 143's own fields (`domain/tds/statement_file/collected`). It was run through the Department's FVU 1.2 on 1-1-2027 for a quarter in which nothing was collected (a
+  declaration and a notified nil) and accepted; the same run refused letter Z on scrap, which is why a notification is offered only on the codes Annexure 6 gives it. **A statement with a challan has not been run:** the FVU wants the
+  bank's CSI file, which needs a TAN login.
+  **NOT DONE, and said where it matters:** a sale before 1-4-2026 (the 1961 Act's rates are not held); a buyer outside India or an invoice in a foreign currency (refused); a remittance under the LRS (a bank's or
+  a tour operator's duty); letters F, K and Y; money received BEFORE the invoice, on which the tax was due that day (named on the statement, not posted); tax collected on a sale credited afterwards (named). A Tally voucher with a TCS ledger is refused in words.

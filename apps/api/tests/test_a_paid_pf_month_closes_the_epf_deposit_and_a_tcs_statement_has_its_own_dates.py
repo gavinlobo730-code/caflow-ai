@@ -214,11 +214,11 @@ def test_the_pack_of_an_old_27eq_names_the_rule_that_dates_it():
 
 def test_only_a_client_that_collects_has_it_on_the_calendar(monkeypatch):
     assert not [s for s in calendar._tds_obligations("2025-26") if s["obligation_type"] == "TDS27EQ"]
-    rows = [s for s in calendar._tds_obligations("2025-26", collects_tax=True) if s["obligation_type"] == "TDS27EQ"]
+    rows = [s for s in calendar._tds_obligations("2025-26", collects_tax_from=date(2025, 4, 1)) if s["obligation_type"] == "TDS27EQ"]
     assert [(s["period_label"], str(s["due_date"])[:10]) for s in rows][0] == ("TCS 27EQ Q1 FY 2025-26", "2025-07-15") and len(rows) == 4
     db = FakeDB()
     monkeypatch.setattr("core.supabase_client.get_supabase", lambda: db)
-    assert calendar.collects_tax_at_source(CLIENT, FIRM, "2026-27") is False
+    assert calendar.collects_tax_from(CLIENT, FIRM, "2026-27") is None
     db.seed("tds_returns", {"id": "r", "firm_id": FIRM, "client_id": CLIENT, "return_type": "27EQ", "financial_year": "2025-26"})
-    assert calendar.collects_tax_at_source(CLIENT, FIRM, "2026-27") is True, "last year's statement is why this year's is expected"
-    assert calendar.collects_tax_at_source("another", FIRM, "2026-27") is False and calendar.collects_tax_at_source(CLIENT, FIRM, "2028-29") is False
+    assert calendar.collects_tax_from(CLIENT, FIRM, "2026-27") == date(2026, 4, 1), "last year's statement is why this year's is expected"
+    assert calendar.collects_tax_from("another", FIRM, "2026-27") is None and calendar.collects_tax_from(CLIENT, FIRM, "2028-29") is None

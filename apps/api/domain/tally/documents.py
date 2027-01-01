@@ -202,7 +202,7 @@ def _sorted(held: dict, sign: int, tax_ledgers: dict[str, str]) -> _Sides:
         if fold_name(line["name"]) == party:
             out.total -= amount
         elif head == TCS:
-            raise CannotBe("it carries tax collected at source, which is recorded here on the TCS register", line["name"])
+            raise CannotBe("it carries tax collected at source, which an invoice brought in from Tally does not take", line["name"])
         elif head == TDS:
             out.withheld -= amount
         elif head:

@@ -2634,6 +2634,7 @@ STANDARD_COA: list[tuple[str, str]] = [
     ("gst_input",      "GST Input Tax Credit"),
     ("tds_receivable", "TDS Receivable"),
     ("tds_payable",    "TDS Payable"),
+    ("tcs_payable",    "TCS Payable"),
     ("fx_realized",    "Foreign Exchange Gain/Loss (Realized)"),
     ("fx_unrealized",  "Foreign Exchange Gain/Loss (Unrealized)"),
     (None,             "Purchases"),

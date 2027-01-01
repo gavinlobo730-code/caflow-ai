@@ -24,8 +24,8 @@ WHAT THIS DOES
     FY 2025-26, 140 from FY 2026-27), so a CA reading "TDS 140 Q1 FY 2026-27" is told about the obligation they see.
 
     Things it deliberately does not do, each said in the answer rather than silently:
-      * Form 27EQ (tax collected at source) is on the calendar only of a client whose workspace already holds one
-        (`compliance_obligation_service.collects_tax_at_source`), so the first quarter's may find nothing to close and says so;
+      * the statement of tax collected at source (27EQ) is on the calendar only of a client whose books show that it collects
+        (`compliance_obligation_service.collects_tax_from`), so one filed for another may find nothing to close and says so;
       * the monthly DEPOSIT obligations (`TDS_NON_SALARY_DEPOSIT`, `TDS_SALARY_DEPOSIT`) are not closed by a statement: a
         statement reports the deposits, it is not one, and a month can carry several challans under several sections;
       * it does not touch an obligation already Filed or Completed (its PRN and date are the CA's);

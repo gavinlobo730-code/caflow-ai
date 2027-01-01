@@ -20,10 +20,10 @@ from core.db_provider import privileged_for
 from domain.tds import vocabulary
 from domain.tds.deductor import Deductor
 from domain.tds.residency import is_non_resident
-from domain.tds.statement_file import formats, non_resident, writer
+from domain.tds.statement_file import collected, formats, non_resident, writer
 from domain.tds.statement_pack import no_file_because
 
-_KINDS = {"24Q": vocabulary.SALARY, "26Q": vocabulary.RESIDENT_NON_SALARY, "27Q": vocabulary.NON_RESIDENT}
+_KINDS = {"24Q": vocabulary.SALARY, "26Q": vocabulary.RESIDENT_NON_SALARY, "27Q": vocabulary.NON_RESIDENT, "27EQ": vocabulary.TCS}
 _FURNISHED = ("filed", "revised")
 
 
@@ -116,6 +116,30 @@ def _with_their_records(db, firm_id: str, client_id: str, statement: dict) -> di
     return {**statement, "deductees": [{**d, "about": about.get(str(d.get("vendor_id")), {})} for d in statement["deductees"]]}
 
 
+def _with_the_buyers_records(db, firm_id: str, client_id: str, statement: dict) -> dict:
+    """The statement of tax collected, each row carrying what its customer's record says of them."""
+    ids = sorted({str(d["customer_id"]) for d in statement["deductees"] if d.get("customer_id")})
+    rows = fetch_all(lambda: db.table("customers").select("id, tcs_statement_status, tcs_opts_out_of_new_regime").eq("firm_id", firm_id).eq("client_id", client_id)
+                     .in_("id", ids), label="tds_statement_file.customers") if ids else []
+    about = {str(c["id"]): {"status": c.get("tcs_statement_status"), "opts_out": c.get("tcs_opts_out_of_new_regime")} for c in rows}
+    return {**statement, "deductees": [{**d, "about": about.get(str(d.get("customer_id")), {})} for d in statement["deductees"]]}
+
+
+def save_customer_answers(db, current_user: dict, client_id: str, customer_id: str, answers: dict) -> bool:
+    """Keep what the CA said about a buyer. False where this client has no such customer."""
+    firm_id = current_user["firm_id"]
+    row = (db.table("customers").select("id, tcs_statement_status, tcs_opts_out_of_new_regime").eq("firm_id", firm_id).eq("client_id", client_id)
+           .eq("id", customer_id).maybe_single().execute())
+    if row is None or not row.data:
+        return False
+    was = row.data
+    privileged_for(db).table("customers").update({
+        "tcs_statement_status": was.get("tcs_statement_status") if answers.get("status") is None else answers["status"],
+        "tcs_opts_out_of_new_regime": was.get("tcs_opts_out_of_new_regime") if answers.get("opts_out") is None else answers["opts_out"],
+    }).eq("firm_id", firm_id).eq("client_id", client_id).eq("id", customer_id).execute()
+    return True
+
+
 def save_supplier_answers(db, current_user: dict, client_id: str, vendor_id: str, answers: dict) -> bool:
     """Keep what the CA said about a supplier. False where this client has no such non-resident supplier."""
     firm_id = current_user["firm_id"]
@@ -141,6 +165,8 @@ def build(db, firm_id: str, client_id: str, statement: dict, block: Deductor, *,
         filed_before, previous_token = True, previous_token or last["token"]
     if non_resident.is_one(statement["form"]):
         statement = _with_their_records(db, firm_id, client_id, statement)
+    if collected.is_one(statement["form"]):
+        statement = _with_the_buyers_records(db, firm_id, client_id, statement)
     out = writer.build(
         statement,
         deductor=_party(block.name, block.pan, client, phone=str(client.get("mobile") or client.get("phone") or ""),

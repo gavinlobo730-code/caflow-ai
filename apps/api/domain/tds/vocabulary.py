@@ -50,7 +50,7 @@ be used in the return" (docs/compliance/sources/protean/). `payment_code_for()`
 is the answer for a section with one code. Where a section has two or three, the
 fact that decides is one the CA states (`domain/tds/payment_kind.py`), and
 `domain/tds/deductee_payment_code.py` puts the two together for one row. The TCS
-codes are a separate block, on Form 143, and have not been read.
+codes are a separate block, on Form 143, and are `domain/tcs/heads.py` (POST-A-590).
 
 The old-to-new SECTION mapping is also ONE-WAY, deliberately. The 194-series
 collapsed into the THREE Tables of s. 393: sub-section (1), payments to a
@@ -113,19 +113,20 @@ _STATEMENT_FORMS: dict[str, dict[str, str]] = {
 #: What a certificate is FOR, same reasoning as the statement kinds.
 SALARY_CERTIFICATE = "salary_certificate"
 NON_SALARY_CERTIFICATE = "non_salary_certificate"
+COLLECTION_CERTIFICATE = "collection_certificate"
 TAX_CREDIT_STATEMENT = "tax_credit_statement"
 NO_DEDUCTION_DECLARATION = "no_deduction_declaration"
 
-CERTIFICATE_KINDS = (SALARY_CERTIFICATE, NON_SALARY_CERTIFICATE,
+CERTIFICATE_KINDS = (SALARY_CERTIFICATE, NON_SALARY_CERTIFICATE, COLLECTION_CERTIFICATE,
                      TAX_CREDIT_STATEMENT, NO_DEDUCTION_DECLARATION)
 
 _CERTIFICATE_FORMS: dict[str, dict[str, str]] = {
-    ACT_1961: {SALARY_CERTIFICATE: "16", NON_SALARY_CERTIFICATE: "16A",
+    ACT_1961: {SALARY_CERTIFICATE: "16", NON_SALARY_CERTIFICATE: "16A", COLLECTION_CERTIFICATE: "27D",
                TAX_CREDIT_STATEMENT: "26AS",
                # Two separate forms under the 1961 Act: 15G for the general
                # case, 15H for senior citizens. The 2025 Act merges them.
                NO_DEDUCTION_DECLARATION: "15G/15H"},
-    ACT_2025: {SALARY_CERTIFICATE: "130", NON_SALARY_CERTIFICATE: "131",
+    ACT_2025: {SALARY_CERTIFICATE: "130", NON_SALARY_CERTIFICATE: "131", COLLECTION_CERTIFICATE: "133",
                TAX_CREDIT_STATEMENT: "168", NO_DEDUCTION_DECLARATION: "121"},
 }
 
@@ -152,6 +153,11 @@ _CERTIFICATE_NOTES: dict[str, dict[str, str]] = {
             "Form 131 replaces Form 16A and, like it, is issued for each "
             "quarter's statement, within fifteen days of that statement's due "
             "date (Rule 215 of the Income-tax Rules 2026).",
+        COLLECTION_CERTIFICATE:
+            "Form 133 is given to the buyer for each quarter's statement of tax "
+            "collected, within fifteen days of that statement's due date, and is "
+            "downloaded from the portal, never made here (Rule 215(1), Table Sl. "
+            "No. 4 of the Income-tax Rules 2026).",
         NO_DEDUCTION_DECLARATION:
             "Form 121 MERGES 15G and 15H. There is no longer a separate "
             "senior-citizen form.",
@@ -198,7 +204,7 @@ def _section_in_393(code: str) -> str | None:
 
 #: The numeric TDS payment codes the 2025 Act's statements carry (194T is 1067,
 #: confirmed in the specification read). The RANGE is known; the FULL mapping is
-#: not held. The TCS codes are a separate block that has not been read, and this
+#: not held. The TCS codes (1068 to 1092) are `domain/tcs/heads.py`, and this
 #: constant says nothing about them. See payment_code_position().
 PAYMENT_CODE_RANGE = (1001, 1067)
 
@@ -227,7 +233,7 @@ PAYMENT_CODE_RANGE = (1001, 1067)
 #:     their codes are `domain/tds/payment_kind.py`, and a row that states none
 #:     says which fact is missing. A director's fee has its own key since
 #:     POST-A-722, "194J(BA)", at 1028; "194J(A)" (technical services) has no split.
-#:   * "206C" is TCS, reported on Form 143/27EQ, whose own table is not read.
+#:   * "206C" is TCS, reported on Form 143/27EQ, whose codes are `domain/tcs/heads.py`.
 #:
 #: THE WHOLE OF ANNEXURE 2 HAS NOW BEEN READ (23-12-2026) for Forms 138, 140 and
 #: 144, from the files dated 22-07-2026 and the corrections of 04-08-2026 stored
@@ -498,7 +504,7 @@ class Gap:
 
 
 def payment_code_position() -> Gap:
-    """Where the payment code of a 2025-Act statement comes from, and the one block that is not held. For a reader of the vocabulary
+    """Where the payment code of a 2025-Act statement comes from. For a reader of the vocabulary
     itself (the assistant's brief); a statement says what is missing row by row (`deductee_payment_code.statement_notes`)."""
     lo, hi = PAYMENT_CODE_RANGE
     return Gap(
@@ -508,7 +514,8 @@ def payment_code_position() -> Gap:
               f"statement's own file format. {PRODUCT_NAME} fills it from the "
               f"section and, where a section has more than one code, from what the "
               f"payment is recorded as; a row it cannot code says which fact is "
-              f"missing. The TCS codes are a separate block {PRODUCT_NAME} has not read."),
+              "missing. Tax collected at source has codes of its own, which come from the "
+              "kind of sale recorded on the invoice."),
     )
 
 

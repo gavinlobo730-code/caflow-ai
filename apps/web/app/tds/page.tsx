@@ -82,6 +82,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { RetractChallanModal } from "@/components/tds/RetractChallanModal";
 import { PapersButton } from "@/components/documents/RecordPapers";
 import { ChallansToPay } from "@/components/tds/ChallansToPay";
+import { CollectedFromBuyers } from "@/components/tds/CollectedFromBuyers";
 import { MatchChallanToLedgerModal } from "@/components/tds/MatchChallanToLedgerModal";
 import { PaymentCodeNote, PaymentKindSelect } from "@/components/tds/PaymentKindSelect";
 import { UnlinkedChallansPanel } from "@/components/tds/UnlinkedChallansPanel";
@@ -691,6 +692,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
           )}
 
           <ChallansToPay sheet={state.sheet} />
+          <CollectedFromBuyers sheet={state.sheet.collected} />
 
           {state.sheet.totals.late_row_count > 0 && (
             <p className="mx-5 my-3 text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
@@ -1473,7 +1475,7 @@ export default function TDSPage() {
           {
             icon: <Calendar className="w-4 h-4 text-state-problem" />, bg: "bg-state-problem-surface", label: "Returns Due",
             value: !selectedClientId || !returnCounts ? "—" : String(returnCounts.not_filed),
-            sub: !selectedClientId ? "Choose a client" : !returnCounts ? (loading ? "Reading" : "Could not be read") : "24Q/26Q/27Q (138/140/144 from FY 2026-27)", note: null as string | null,
+            sub: !selectedClientId ? "Choose a client" : !returnCounts ? (loading ? "Reading" : "Could not be read") : "24Q/26Q/27Q/27EQ (138/140/144/143 from FY 2026-27)", note: null as string | null,
           },
           {
             icon: <Award className="w-4 h-4 text-brand" />, bg: "bg-brand-surface", label: "Certificates Pending",
@@ -1705,12 +1707,12 @@ export default function TDSPage() {
           <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
             <AlertCircle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
-            <p className="text-sm text-state-attention">File the 24Q, 26Q and 27Q statements (Forms 138, 140 and 144 from FY 2026-27) manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (certificates, defaults, corrections). {PRODUCT_NAME} does not auto-submit to any government portal.</p>
+            <p className="text-sm text-state-attention">File the 24Q, 26Q, 27Q and 27EQ statements (Forms 138, 140, 144 and 143 from FY 2026-27) manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (certificates, defaults, corrections). {PRODUCT_NAME} does not auto-submit to any government portal.</p>
           </div>
           <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-ps-ink">TDS Returns (24Q / 26Q / 27Q; Forms 138 / 140 / 144 from FY 2026-27)</h2>
+                <h2 className="text-sm font-semibold text-ps-ink">TDS and TCS returns (24Q / 26Q / 27Q / 27EQ; Forms 138 / 140 / 144 / 143 from FY 2026-27)</h2>
                 <p className="text-xs text-ps-hint mt-0.5">IT Act Section 200(3); section 397(3)(b) of the Income-tax Act 2025 from FY 2026-27 — quarterly TDS return filing status</p>
               </div>
               <Link

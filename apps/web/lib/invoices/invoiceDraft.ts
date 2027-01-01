@@ -14,6 +14,7 @@ import { keptDocumentOf, type KeptDocument } from "../documents/keptDocuments.ts
 import { CHARGE_KINDS, type ChargeKind } from "./charges.ts";
 import { ECOMMERCE_SUPPLIES, INVOICE_TYPES, SUPPLY_TYPES, type EcommerceSupply, type InvoiceType, type SupplyType } from "./classification.ts";
 import type { InvoiceLine } from "./gst.ts";
+import { tcsOfADraft, type TcsState } from "./tcs.ts";
 
 type KeyedLine = InvoiceLine & { _k: number };
 
@@ -52,6 +53,7 @@ export interface InvoiceDraftFields {
   isReverseCharge: boolean;
   ecommerceSupply: EcommerceSupply;
   ecommerceGstin: string;
+  tcs: TcsState;
   deliveryAddress: string;
   destinationCountry: string;
   shippingBillNo: string;
@@ -169,17 +171,18 @@ export function validateInvoiceDraft(raw: unknown): InvoiceDraftFields | null {
   const invoiceType = oneOf(r.invoiceType, INVOICE_TYPES);
   // A draft kept before the box existed has neither, and that is "no".
   const ecommerceSupply = oneOf(r.ecommerceSupply ?? "", ECOMMERCE_SUPPLIES);
+  const tcs = tcsOfADraft(r.tcs);
   const docDiscountMode = r.docDiscountMode === "percent" || r.docDiscountMode === "amount" ? r.docDiscountMode : undefined;
   const rawKept = readField.list(r.kept, MAX_KEPT);
   const rawLines = readField.list(r.lines, MAX_DRAFT_INVOICE_LINES);
   if (Object.values(text).includes(undefined) || Object.values(ticks).includes(undefined) || !supplyType || !invoiceType || ecommerceSupply === undefined ||
-      !docDiscountMode || !rawKept || !rawLines) return null;
+      !docDiscountMode || !tcs || !rawKept || !rawLines) return null;
   const kept = rawKept.map(keptDocumentOf);
   const lines = rawLines.map((l) => lineOf(l, rawLines.length));
   if (kept.includes(null) || lines.includes(null)) return null;
   return {
     ...(text as { [K in keyof typeof text]: string }), ...(ticks as { [K in keyof typeof ticks]: boolean }),
-    supplyType, invoiceType, ecommerceSupply, docDiscountMode, kept: kept as KeptDocument[], lines: lines as InvoiceDraftLine[],
+    supplyType, invoiceType, ecommerceSupply, tcs, docDiscountMode, kept: kept as KeptDocument[], lines: lines as InvoiceDraftLine[],
   };
 }
 

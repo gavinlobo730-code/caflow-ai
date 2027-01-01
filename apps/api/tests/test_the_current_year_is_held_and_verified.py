@@ -19,6 +19,7 @@ import pytest
 
 from domain.income_tax import entity_rates, minimum_tax, presumptive, statutory_rates, tax_audit
 from domain.payroll import statutory as payroll
+from domain.tcs import heads as tax_collected
 from domain.tds import section_195_rates, section_rates
 
 CURRENT = statutory_rates.current_fy()
@@ -43,6 +44,11 @@ def test_the_current_year_is_held_and_was_read_against_its_act(name):
         f"Finance Act and mark it verified (CLAUDE.md, 'What has to be updated every financial year').")
     assert table[CURRENT].verified is True, (
         f"{name} holds FY {CURRENT} carried forward and unread. Read it against the Finance Act before marking it verified.")
+
+
+def test_tax_collected_at_source_holds_the_current_year():
+    """Section 394's Table stands until a Finance Act changes it, so the year is added with the same rates only once its Act has been read."""
+    assert CURRENT in tax_collected.RATES_BY_FY and tax_collected.LATEST_VERIFIED_FY >= CURRENT
 
 
 def test_payroll_holds_the_current_year():

@@ -26,6 +26,7 @@ from domain.compliance import dates_in_force
 from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.tds import deposit_due as deposit_due_rules
 from domain.tds import property_from_non_resident
+from domain.tcs import challans as tcs_challans
 from domain.tds.section_rates import quarter_dates
 from services import carried_over_voucher_service
 from services.compliance_engine import tds_quarter_of_month
@@ -60,11 +61,11 @@ def read_register(db, firm_id: str, client_id: str, window: dict) -> tuple[list,
                  .gte("transaction_date", window["quarter_start"])
                  .lte("transaction_date", window["month_end"].isoformat())),
         label="tds.deposit_due")
-    challans = fetch_all(
+    challans = tcs_challans.of_deductions(fetch_all(
         lambda: (db.table("tds_challans").select("*")
                  .eq("firm_id", firm_id).eq("client_id", client_id)
                  .eq("financial_year", fy).eq("quarter", quarter)),
-        label="tds.deposit_due.challans")
+        label="tds.deposit_due.challans"))
     return quarter_rows, challans
 
 

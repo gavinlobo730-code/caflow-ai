@@ -26,7 +26,7 @@ from services.line_item_ownership import assert_items_are_the_clients
 from domain.money_sentence import rupee_whole_text
 from services import idempotency
 from models.sales_invoice_requests import _BulkInvoicesIn
-from services.sales_invoices import credit_terms, invoice_numbers, invoice_pricing, invoice_scope, line_memory, supply_treatment
+from services.sales_invoices import credit_terms, invoice_numbers, invoice_pricing, invoice_scope, line_memory, supply_treatment, tcs_on_invoice
 
 _logger = logging.getLogger("caflow.sales_invoices")
 
@@ -74,7 +74,7 @@ def _invoices_customer(*, data: dict, bulk_cache: dict | None, client_id: Any, d
         # state_code/gstin/credit_days).
         cust_resp = (
             db.table("customers")
-            .select("state_code, gstin, credit_days, is_active, credit_limit_paise")
+            .select("state_code, gstin, pan, credit_days, is_active, credit_limit_paise")
             .eq("id", data["customer_id"])
             .eq("firm_id", firm_id)
             .eq("client_id", client_id)
@@ -382,6 +382,13 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     computed_lines, tax_as_printed = invoice_pricing._invoices_priced_lines(data=data, is_interstate=is_interstate, lines_data=lines_data)
     _ccy_cols, round_off_enabled, round_off_paise, total_cess_paise, total_cgst_paise, total_discount_paise, total_igst_paise, total_paise, total_sgst_paise, total_taxable_paise = invoice_pricing._invoices_totals_in_rupees(
         data=data, bulk_cache=bulk_cache, client_id=client_id, computed_lines=computed_lines, db=db, dc=dc, firm_id=firm_id, lines_data=lines_data)
+    # Income tax collected from the buyer (POST-A-590): owed by them with the price, so it is in the total and rounded with it, and in no figure of the supply.
+    tcs_columns = tcs_on_invoice.columns_for(
+        data.get("tcs"), invoice={**data, "supply_state_code": effective_supply_state, "igst_paise": total_igst_paise}, customer=customer,
+        taxable_paise=total_taxable_paise, payable_paise=total_paise - round_off_paise, currency=dc.currency)
+    if tcs_columns["tcs_paise"]:
+        total_paise, round_off_paise = invoice_pricing.with_tax_collected(total_paise - round_off_paise, tcs_columns["tcs_paise"], rounded=round_off_enabled)
+        _ccy_cols["txn_total"] = total_paise
 
     # Snapshot credit terms onto the invoice. The customer's credit_days is the
     # DEFAULT; an explicit due_date or credit_days on the request overrides it.
@@ -445,6 +452,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         registration=registration, round_off_enabled=round_off_enabled, round_off_paise=round_off_paise, tax_as_printed=tax_as_printed,
         total_cess_paise=total_cess_paise, total_cgst_paise=total_cgst_paise, total_discount_paise=total_discount_paise,
         total_igst_paise=total_igst_paise, total_paise=total_paise, total_sgst_paise=total_sgst_paise, total_taxable_paise=total_taxable_paise)
+    invoice_payload.update(tcs_columns)
 
     # invoice_no is manual (CA-typed) and already duplicate-checked above;
     # the UNIQUE(firm_id, client_id, invoice_no) constraint (migration 151)
@@ -553,7 +561,7 @@ def bulk_create_invoices(*, payload: _BulkInvoicesIn, current_user: dict):
             # firm — keyed by (client_id, customer_id), the same compound key
             # _create_invoice_core now requires for the single-invoice path.
             resp = (db.table("customers")
-                    .select("id, client_id, state_code, gstin, credit_days, is_active, credit_limit_paise")
+                    .select("id, client_id, state_code, gstin, pan, credit_days, is_active, credit_limit_paise")
                     .eq("firm_id", firm_id).in_("id", chunk).in_("client_id", client_ids).execute())
             for r in (resp.data or []):
                 customers_by_id[(r["client_id"], r["id"])] = r

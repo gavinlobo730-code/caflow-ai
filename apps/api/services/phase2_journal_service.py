@@ -95,6 +95,7 @@ class Phase2JournalService:
         Cr GST Output (CGST/SGST/IGST) as applicable — per-head accounts.
         Cr Compensation Cess Payable = cess_paise (its own ledger — GST
            (Compensation to States) Act 2017 s.8 with s.11(2), proviso).
+        Cr TCS Payable = tcs_paise, the buyer's own income tax collected with the price (Income-tax Act 2025 s.394).
         CGST Act §9: GST on taxable outward supplies.
         IGST Act §§7-8: Intra-state → CGST+SGST; Inter-state → IGST.
 
@@ -216,6 +217,15 @@ class Phase2JournalService:
                 "debit_paise": 0,
                 "credit_paise": invoice["cess_paise"],
                 "narration": "Compensation cess payable — Compensation Act s.8",
+            })
+
+        # Income tax collected from the buyer (Income-tax Act 2025, s.394(1)): owed by them with the price, held for the Government, and no income of the client's.
+        if int(invoice.get("tcs_paise") or 0) > 0:
+            lines.append({
+                "account_id": self._find_account(db, firm_id, client_id, "%TCS Payable%", system_key="tcs_payable"),
+                "debit_paise": 0,
+                "credit_paise": invoice["tcs_paise"],
+                "narration": "Income tax collected at source from the buyer",
             })
 
         # Invoice-level round-off — post the nearest-₹1 adjustment to the

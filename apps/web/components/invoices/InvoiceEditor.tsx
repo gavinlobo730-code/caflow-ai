@@ -40,6 +40,8 @@ import { ChargeGoesWith, ChargeKindSelect, ChargesNote } from "@/components/invo
 import { KeptDocuments } from "@/components/documents/KeptDocuments";
 import { RecordedRateHint } from "@/components/invoices/RecordedRateHint";
 import { PlatformSale } from "@/components/invoices/PlatformSale";
+import { TaxCollected, useTaxCollected } from "@/components/invoices/TaxCollected";
+import { tcsAsked, tcsFrom, tcsOfACopy, tcsProblem } from "@/lib/invoices/tcs";
 import { WhereItGoes } from "@/components/invoices/WhereItGoes";
 import { documentsToSend, type KeptDocument } from "@/lib/documents/keptDocuments";
 import { useDocumentCurrencies } from "@/lib/invoices/useDocumentCurrencies";
@@ -294,6 +296,8 @@ export function InvoiceEditor({
   const initialEcommerce = ecommerceFrom(existing ?? duplicateSeed);
   const [ecommerceSupply, setEcommerceSupply] = useState(initialEcommerce.ecommerceSupply);
   const [ecommerceGstin, setEcommerceGstin] = useState(initialEcommerce.ecommerceGstin);
+  const initialTcs = existing ? tcsFrom(existing) : tcsOfACopy(duplicateSeed);   // income tax collected from the buyer (POST-A-590)
+  const [tcs, setTcs] = useState(initialTcs);
   const initialDestination = { deliveryAddress: (existing ?? duplicateSeed)?.delivery_address ?? "", destinationCountry: (existing ?? duplicateSeed)?.destination_country ?? "" };
   const [destination, setDestination] = useState(initialDestination);
   // THE SHIPPING BILL an export is refunded against (migration 349) — GSTR-1
@@ -555,14 +559,14 @@ export function InvoiceEditor({
     supplyType: initialClassification.supplyType,
     invoiceType: initialClassification.invoiceType,
     isReverseCharge: initialClassification.isReverseCharge,
-    ...initialEcommerce, ...initialDestination,
+    ...initialEcommerce, tcs: initialTcs, ...initialDestination,
     shippingBillNo: existing?.shipping_bill_no ?? "",
     shippingBillDate: existing?.shipping_bill_date ?? "",
     portCode: existing?.port_code ?? "",
     lines: initialLines, currency, exchangeRate, kept, docDiscount, docDiscountMode,
     registrationChoice: null as string | null,
   });
-  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, ecommerceSupply, ecommerceGstin, ...destination, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate, kept, docDiscount, docDiscountMode, registrationChoice };
+  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, ecommerceSupply, ecommerceGstin, tcs, ...destination, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate, kept, docDiscount, docDiscountMode, registrationChoice };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot) || linkNotAdded;
   const { confirmLeave } = useUnsavedChanges(dirty && saving === null, undefined, confirmDialog);
 
@@ -571,7 +575,7 @@ export function InvoiceEditor({
   // saved, and never with `dirty` above: a copied invoice opens with lines already on it.
   const draftFields: InvoiceDraftFields = {
     customerId, typedNumber: isEdit || numberTouched.current ? invoiceNo : "", invoiceDate, dueDate, referenceNo, creditDays, termCustom,
-    supplyStateCode, isInterstate, supplyType, invoiceType, isReverseCharge, ecommerceSupply, ecommerceGstin, ...destination,
+    supplyStateCode, isInterstate, supplyType, invoiceType, isReverseCharge, ecommerceSupply, ecommerceGstin, tcs, ...destination,
     shippingBillNo, shippingBillDate, portCode, roundOffEnabled,
     docDiscount, docDiscountMode, notes, currency, exchangeRate, registrationChoice: registrationChoice ?? "", kept, lines: draftLinesOf(lines),
   };
@@ -599,7 +603,7 @@ export function InvoiceEditor({
     if (f.typedNumber) { numberTouched.current = true; setInvoiceNo(f.typedNumber); }
     setInvoiceDate(f.invoiceDate); setDueDate(f.dueDate); setReferenceNo(f.referenceNo); setCreditDays(f.creditDays); setTermCustom(f.termCustom);
     setSupplyStateCode(f.supplyStateCode); setIsInterstate(f.isInterstate); setSupplyType(f.supplyType); setInvoiceType(f.invoiceType);
-    setIsReverseCharge(f.isReverseCharge); setEcommerceSupply(f.ecommerceSupply); setEcommerceGstin(f.ecommerceGstin); setDestination({ deliveryAddress: f.deliveryAddress, destinationCountry: f.destinationCountry }); setShippingBillNo(f.shippingBillNo); setShippingBillDate(f.shippingBillDate); setPortCode(f.portCode);
+    setIsReverseCharge(f.isReverseCharge); setEcommerceSupply(f.ecommerceSupply); setEcommerceGstin(f.ecommerceGstin); setTcs(f.tcs); setDestination({ deliveryAddress: f.deliveryAddress, destinationCountry: f.destinationCountry }); setShippingBillNo(f.shippingBillNo); setShippingBillDate(f.shippingBillDate); setPortCode(f.portCode);
     setRoundOffEnabled(f.roundOffEnabled); setDocDiscount(f.docDiscount); setDocDiscountMode(f.docDiscountMode); setNotes(f.notes);
     setCurrency(f.currency); setExchangeRate(f.exchangeRate); setRegistrationChoice(f.registrationChoice || null); setKept(f.kept);
     const restored: EditorLine[] = f.lines.length ? editorLinesOf(f.lines, nextKey) : [{ ...EMPTY_LINE, _k: nextKey() }];
@@ -674,6 +678,12 @@ export function InvoiceEditor({
     () => previewTotals(linesRead, isInterstate, !isForeign && roundOffEnabled, documentDiscount),
     [linesRead, isInterstate, isForeign, roundOffEnabled, documentDiscount],
   );
+  const taxCollected = useTaxCollected(tcs, {
+    client_id: clientId, customer_id: customerId, invoice_date: invoiceDate, taxable_paise: totals.taxable_paise, payable_paise: totals.grand_total_paise - totals.round_off_paise,
+    currency: isForeign ? currency : null, supply_state_code: supplyStateCode || null, supply_type: supplyType, invoice_type: invoiceType,
+    destination_country: destination.destinationCountry || null, round_off_enabled: !isForeign && roundOffEnabled,
+  }, totals, isLocked ? existing ?? null : null);
+  const { owed } = taxCollected;
   const validation = useMemo(
     // The place of supply and the GSTR-1 classification are validated HERE, at
     // the keyboard, and not only when the return is built (SALES-16/29). The
@@ -947,6 +957,7 @@ export function InvoiceEditor({
       setError(validation.errors.customer ?? validation.errors.invoiceNo ?? validation.errors.invoiceDate ?? validation.errors.lines ?? validation.errors.exchangeRate ?? validation.errors.supplyState ?? validation.errors.supplyType ?? "Fix the highlighted fields.");
       return;
     }
+    if (!isLocked && tcsProblem(tcs)) { setError(tcsProblem(tcs)); return; }
     // Pre-check email for Save & Send so we never issue and then fail to deliver.
     const custEmail = customers.find((c) => c.id === customerId)?.email ?? null;
     if (action === "send" && !custEmail) {
@@ -1025,7 +1036,7 @@ export function InvoiceEditor({
           // changing which GSTR-1 table an issued invoice belongs to needs a
           // credit note (CGST §34), not a silent edit.
           ...toClassificationPayload({ supplyType, invoiceType, isReverseCharge }),
-          ...toEcommercePayload({ ecommerceSupply, ecommerceGstin }),
+          ...toEcommercePayload({ ecommerceSupply, ecommerceGstin }), tcs: tcsAsked(tcs),
           ...toDestinationPayload(destination, showsShippingBill),
           ...shippingBillSent,
           lines: linePayload,
@@ -1052,7 +1063,7 @@ export function InvoiceEditor({
           notes: notes.trim() || undefined,
           round_off_enabled: roundOffEnabled,
           ...toClassificationPayload({ supplyType, invoiceType, isReverseCharge }),
-          ...toEcommercePayload({ ecommerceSupply, ecommerceGstin }),
+          ...toEcommercePayload({ ecommerceSupply, ecommerceGstin }), tcs: tcsAsked(tcs),
           ...toDestinationPayload(destination, showsShippingBill),
           ...shippingBillSent,
           lines: linePayload,
@@ -1203,7 +1214,7 @@ export function InvoiceEditor({
   );
 
   // ── Sticky summary panel ──────────────────────────────────────────────────────
-  const outstanding = isEdit && existing ? totals.grand_total_paise - (existing.paid_paise ?? 0) : null;
+  const outstanding = isEdit && existing && owed ? owed.total - (existing.paid_paise ?? 0) : null;
   const summary = (
     <>
     <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs shadow-sm">
@@ -1260,8 +1271,10 @@ export function InvoiceEditor({
       {totals.cess_paise > 0 && (
         <Row label="Compensation cess" value={fmtAmt(totals.cess_paise)} />
       )}
-      {!isForeign && roundOffEnabled && totals.round_off_paise !== 0 && (
-        <Row label="Round-off" value={`${totals.round_off_paise < 0 ? "-" : ""}${fmt(Math.abs(totals.round_off_paise))}`} />
+      {/* Below the tax heads and in none of them: it is the buyer's income tax, collected with the price (Income-tax Act 2025, s.394). */}
+      {tcs.kind && <Row label="TCS (income tax)" value={taxCollected.figure ? fmt(taxCollected.figure.taxPaise) : "—"} />}
+      {!isForeign && roundOffEnabled && owed && owed.roundOff !== 0 && (
+        <Row label="Round-off" value={`${owed.roundOff < 0 ? "-" : ""}${fmt(Math.abs(owed.roundOff))}`} />
       )}
       {!isForeign && !isLocked && (
         <label className="flex items-center gap-2 pt-1 cursor-pointer select-none">
@@ -1276,7 +1289,7 @@ export function InvoiceEditor({
       )}
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>Grand Total{isForeign ? ` (${currency})` : ""}</span>
-        <span className="font-mono">{fmtAmt(totals.grand_total_paise)}</span>
+        <span className="font-mono">{owed ? fmtAmt(owed.total) : "—"}</span>
       </div>
       {isForeign && basePaise != null && (
         <Row label="INR total at this rate" value={fmt(basePaise)} muted />
@@ -1502,6 +1515,7 @@ export function InvoiceEditor({
 
           <PlatformSale supply={ecommerceSupply} gstin={ecommerceGstin} locked={isLocked}
             onSupply={(v) => { setEcommerceSupply(v); if (!v) setEcommerceGstin(""); }} onGstin={setEcommerceGstin} />
+          <TaxCollected state={tcs} onChange={setTcs} answer={taxCollected} invoiceDate={invoiceDate} locked={isLocked} />
           <WhereItGoes value={destination} isExport={showsShippingBill} locked={isLocked} onChange={setDestination} />
 
           {/* THE SHIPPING BILL — GSTR-1 Table 6A (migration 349).

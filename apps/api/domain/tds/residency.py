@@ -486,7 +486,7 @@ _REGISTER_ONLY_AND_WHY: dict[str, str] = {
 #: in their Form 26AS — `services/form26as_service.py` is where that
 #: side lives.
 #:
-#: Refused rather than added with a rate, for the same three reasons §206C is:
+#: Refused rather than added with a rate, for the same reasons §206C is:
 #: the direction is wrong, nothing here computes it, and a figure recorded
 #: against a vendor would be stamped 26Q by `return_type_for` — which routes on
 #: residency and never sees the section — when the deductor filing that 26Q
@@ -495,16 +495,16 @@ SECTION_194N_CASH_WITHDRAWAL = "194N"
 
 #: TCS, which is not a deduction and does not belong on a vendor.
 #:
-#: §206C is in the registry — its own comment says why, and says what it is:
-#: "reference data only; do not assume TCS is an implemented feature because a
-#: rate exists here". Nothing refused it at the vendor master, so a CA could
+#: §206C is in the registry as reference data: what a client COLLECTS from its
+#: buyers is `domain/tcs` (POST-A-590), which reads its own rates and never this
+#: entry. Nothing refused it at the vendor master, so a CA could
 #: pick it off the supplier screen's section list (which is served straight
 #: from the registry) and every bill from that vendor would withhold 0.1% of
 #: the whole amount — the entry's threshold is ZERO, so it fires on the first
 #: rupee — and the row would be stamped 26Q by `return_type_for`, which routes
 #: on residency and never sees the section.
 #:
-#: Three things are wrong with that at once, and they are the same three the
+#: Two things are wrong with that at once, and they are among those the
 #: docstring below already sets out for §194-IA:
 #:
 #:   * DIRECTION. §206C(1H) is collected BY A SELLER FROM A BUYER. A client
@@ -514,8 +514,6 @@ SECTION_194N_CASH_WITHDRAWAL = "194N"
 #:   * STATEMENT. TCS is reported on 27EQ. `tds_deductions.return_type` CHECKs
 #:     ('24Q','26Q','27Q','27EQ'), so 26Q is accepted and simply wrong — the
 #:     one failure mode the CHECK cannot catch.
-#:   * NOTHING COMPUTES IT. The registry entry is unread by any TCS path;
-#:     there is no collection tracking and no 27EQ builder.
 #:
 #: Refused here rather than removed from the registry: the rate is real
 #: HISTORIC reference data — §206C(1H) ceased to operate from 01-04-2025 and
@@ -599,8 +597,8 @@ def deduction_section_refusal(section: Optional[str],
             "there is nothing to collect, and a figure withheld here would be "
             "0.1% of every rupee (the section carries no threshold) reported "
             "on Form 26Q, which is not where TCS goes. If your client COLLECTS "
-            "tax on its sales, that is a separate obligation this software "
-            "does not yet compute."
+            "tax on its sales, it is added on the sales invoice, from 1 April "
+            "2026 on."
         )
 
     if code == SECTION_194N_CASH_WITHDRAWAL:

@@ -145,14 +145,14 @@ SECTION_194Q_IN_197_FROM = date(2024, 10, 1)
 
 #: Sections a certificate is never recorded against on this screen, whichever
 #: Act governs, and why. Salary tax is deducted in payroll, which holds no
-#: certificate; §206C is a COLLECTION, whose lower-rate certificate is a
-#: different one (§206C(9); s.395(3) of the 2025 Act) that this product does
-#: not hold.
+#: certificate; §206C is a COLLECTION, whose lower-rate certificate is the
+#: BUYER's (§206C(9); s.395(3) of the 2025 Act) and is recorded on the sales
+#: invoice it lowers (`domain/tcs`).
 _NOT_ON_A_SUPPLIER = {
     "192": ("{provision} reaches §192, but salary tax is deducted in payroll, which takes no certificate here, so one "
             "cannot be recorded against it."),
-    "206C": ("§206C is a collection of tax, not a deduction. A certificate for collection at a lower rate is a separate "
-             "one ({collection}) that this product does not hold, so one cannot be recorded against it."),
+    "206C": ("§206C is a collection of tax, not a deduction. A certificate for collection at a lower rate ({collection}) is the "
+             "buyer's, and is entered on the sales invoice whose tax it lowers, so one cannot be recorded against a supplier."),
 }
 
 

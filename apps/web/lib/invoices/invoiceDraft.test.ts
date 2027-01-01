@@ -10,7 +10,7 @@ import {
 const GOOD: InvoiceDraftFields = {
   customerId: "c-1", typedNumber: "", invoiceDate: "2026-12-23", dueDate: "2027-01-22", referenceNo: "PO 44", creditDays: "30", termCustom: false,
   supplyStateCode: "27", isInterstate: false, supplyType: "taxable", invoiceType: "Regular", isReverseCharge: false,
-  ecommerceSupply: "operator_pays_tax", ecommerceGstin: "27AABCU9603R1ZN", deliveryAddress: "Jebel Ali Free Zone, Dubai", destinationCountry: "AE", shippingBillNo: "",
+  ecommerceSupply: "operator_pays_tax", ecommerceGstin: "27AABCU9603R1ZN", tcs: { kind: "scrap", part: "1,25,000", reason: "B", rate: "", certificateNo: "" }, deliveryAddress: "Jebel Ali Free Zone, Dubai", destinationCountry: "AE", shippingBillNo: "",
   shippingBillDate: "", portCode: "", roundOffEnabled: true, docDiscount: "2", docDiscountMode: "percent", notes: "", currency: "", exchangeRate: "",
   registrationChoice: "", kept: [{ name: "PO 44", document_id: "d-1" }, { name: "Work order", url: "https://drive.example/w" }],
   lines: [
@@ -32,9 +32,10 @@ test("a draft kept before the platform box existed is offered back as a direct s
   const older = roundTrip(GOOD);
   delete older.ecommerceSupply;
   delete older.ecommerceGstin;
+  delete older.tcs;
   delete older.deliveryAddress;
   delete older.destinationCountry;
-  assert.deepEqual(validateInvoiceDraft(older), { ...GOOD, ecommerceSupply: "", ecommerceGstin: "", deliveryAddress: "", destinationCountry: "" });
+  assert.deepEqual(validateInvoiceDraft(older), { ...GOOD, ecommerceSupply: "", ecommerceGstin: "", tcs: { kind: "", part: "", reason: "", rate: "", certificateNo: "" }, deliveryAddress: "", destinationCountry: "" });
   assert.equal(validateInvoiceDraft({ ...roundTrip(GOOD), ecommerceSupply: "somebody" }), null);
 });
 

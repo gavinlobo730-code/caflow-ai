@@ -15,10 +15,10 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from models.invoices import PurchasePaymentIn, ReceiptAllocationIn, ReceiptIn
-from tests import _answers_checked as checked, _gstr5_books as gstr5_books, test_a_groups_statements_come_from_the_books as group, test_gst_return_reconciliation as rec
+from tests import _answers_checked as checked, _gstr5_books as gstr5_books, _tcs_books as collects, test_a_groups_statements_come_from_the_books as group, test_gst_return_reconciliation as rec
 
 #: The two companies of the group (`OF_A_GROUP`), which the fixture's database has to know as clients.
-ITS_CLIENTS, ITS_ROWS = {group.FIRM: [group.PARENT, group.SUB]}, group.ITS_ROWS
+ITS_CLIENTS, ITS_ROWS = {group.FIRM: [group.PARENT, group.SUB], collects.FIRM: [collects.CLIENT]}, group.ITS_ROWS
 BOOKS = {"client_id": "CLI"}
 MONTH = {**BOOKS, "period": "092026", "gstin": "27AAACA1234A1ZK"}
 YEAR = {**BOOKS, "start_date": "2026-04-01", "end_date": "2027-03-31"}
@@ -163,6 +163,30 @@ OF_A_GROUP: dict[str, Callable[[TestClient], object]] = {
 }
 
 
+#: The tax a client collected from its buyers is asked of one that did (`tests/_tcs_books.py`).
+_SELLS_SCRAP = {"client_id": collects.CLIENT}
+OF_A_COLLECTOR: dict[str, Callable[[TestClient], object]] = {
+    "routers.sales_invoices.tcs_choices": lambda c: c.get("/api/sales-invoices/tcs-choices", params={"invoice_date": "2026-10-12"}),
+    "routers.sales_invoices.tcs_preview": lambda c: c.post("/api/sales-invoices/tcs-preview", json={
+        **_SELLS_SCRAP, "customer_id": "NOPAN", "invoice_date": "2026-10-12", "taxable_paise": 1_00_000_00, "payable_paise": 1_18_000_00, "tcs": {"kind": "scrap"}}),
+    "routers.tds.compute_27eq_from_books": lambda c: c.post("/api/tds/27eq/from-books", json={**_SELLS_SCRAP, "financial_year": "2026-27", "quarter": "Q3"}),
+    "routers.tds_statement_file.record_what_the_statement_asks_of_a_customer": lambda c: c.put("/api/tds/statement-file/customer",
+                                                                        json={**_SELLS_SCRAP, "customer_id": "NOPAN", "status": 2, "opts_out": False}),
+}
+
+
+@pytest.fixture
+def for_a_collector(monkeypatch):
+    from routers import tds_statement_file
+    db = collects.a_client_that_collects(monkeypatch)
+    monkeypatch.setattr(tds_statement_file, "log_event", lambda *a, **k: None, raising=False)
+    db.seed("client_statutory_identity", {"firm_id": collects.FIRM, "client_id": collects.CLIENT, "tan": "PNES12345B"})
+    next(r for r in db.rows("clients") if r["id"] == collects.CLIENT).update({"legal_name": "Shree Scrap Traders", "pan": "AAPFU0939F", "address_line1": "12 Station Road", "city": "Pune", "state": "Maharashtra", "pincode": "411001"})
+    collects.issued(db, "SC-1")
+    collects.challan(db, 2_360)
+    yield from _signed_in(collects.FIRM)
+
+
 @pytest.fixture
 def for_a_group():
     db = group.two_companies()
@@ -267,8 +291,13 @@ def test_a_groups_answers_are_what_they_say(name, for_a_group):
     _read(name, lambda: OF_A_GROUP[name](for_a_group))
 
 
+@pytest.mark.parametrize("name", sorted(OF_A_COLLECTOR))
+def test_the_tax_collected_from_buyers_answers_what_it_says(name, for_a_collector):
+    _read(name, lambda: OF_A_COLLECTOR[name](for_a_collector))
+
+
 def test_every_declared_route_is_asked():
-    asked = set(ASKS) | set(OF_THE_LEDGER) | set(OF_A_NON_RESIDENT) | set(OF_A_GROUP)
+    asked = set(ASKS) | set(OF_THE_LEDGER) | set(OF_A_NON_RESIDENT) | set(OF_A_GROUP) | set(OF_A_COLLECTOR)
     declared = _declared()
     assert len(declared) >= 20
     assert declared == asked, f"say how a screen asks: {sorted(declared - asked)}; says nothing of its answer any more: {sorted(asked - declared)}"

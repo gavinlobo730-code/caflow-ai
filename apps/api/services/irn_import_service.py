@@ -105,7 +105,7 @@ def _documents_by_irn(db, firm_id: str, client_id: str, imported: list) -> tuple
 def _issued(db, firm_id: str, client_id: str, floor: str) -> list:
     """The client's invoices and notes dated from `floor`, drafts and cancelled ones included so that a row can say so."""
     invoices = fetch_all(
-        lambda: db.table("client_sales_invoices").select("id, invoice_no, invoice_date, status, total_paise, is_opening")
+        lambda: db.table("client_sales_invoices").select("id, invoice_no, invoice_date, status, total_paise, tcs_paise, is_opening")
         .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").gte("invoice_date", floor),
         key="id", label="irn_import.invoices")
     credit = fetch_all(
@@ -124,7 +124,7 @@ def _issued(db, firm_id: str, client_id: str, floor: str) -> list:
 
 def _named(kind: str, row: dict, number: str, day: str) -> dict:
     return {"kind": kind, "id": str(row["id"]), "number": row.get(number), "day": str(row.get(day) or "")[:10],
-            "status": str(row.get("status") or ""), "total_paise": row.get("total_paise")}
+            "status": str(row.get("status") or ""), "total_paise": int(row.get("total_paise") or 0) - int(row.get("tcs_paise") or 0)}
 
 
 def _live_records(db, firm_id: str, documents) -> dict:

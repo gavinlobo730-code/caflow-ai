@@ -23,6 +23,14 @@ class SalesInvoiceRow(StoredRow):
     TABLE: ClassVar[str] = "client_sales_invoices"
     status: Literal["draft", "issued", "partially_paid", "paid", "cancelled"] = ABSENT
     attachments: list[KeptPaper] = ABSENT
+    # Migration 1018 (POST-A-590), later than the snapshot the columns are read from: the income tax collected from the buyer.
+    tcs_kind: Optional[str] = None
+    tcs_part_paise: Optional[int] = None
+    tcs_base_paise: int = 0
+    tcs_rate_bps: int = 0
+    tcs_paise: int = 0
+    tcs_reason: Optional[str] = None
+    tcs_certificate_no: Optional[str] = None
 
 
 class SalesInvoiceLineRow(StoredRow):

@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { MarkFiledModal } from "@/components/compliance/MarkFiledModal";
 import { WhoDoesThisModal } from "@/components/compliance/WhoDoesThisModal";
 import { ReopenObligationModal } from "@/components/compliance/ReopenObligationModal";
-import { NO_TAX_DEDUCTED_STATEMENT_TYPES, NO_TAX_DEDUCTED_TYPES, ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
+import { NO_TAX_DEDUCTED_STATEMENT_TYPES, NO_TAX_DEDUCTED_TYPES, ObligationRequiredModal, taxTaken } from "@/components/compliance/ObligationRequiredModal";
 import Link from "next/link";
 import { formatDate } from "@/lib/services/formatting";
 import { addDaysISO } from "@/lib/sales/dateMath";
@@ -723,7 +723,7 @@ function DeadlinesContent() {
                 className="text-xs text-link hover:underline"
               >
                 {r.filing_status === "na" ? "Required again"
-                  : [...NO_TAX_DEDUCTED_TYPES, ...NO_TAX_DEDUCTED_STATEMENT_TYPES].includes(r.compliance_type) ? "No tax deducted" : "Not required"}
+                  : [...NO_TAX_DEDUCTED_TYPES, ...NO_TAX_DEDUCTED_STATEMENT_TYPES].includes(r.compliance_type) ? `No tax ${taxTaken(r.compliance_type)}` : "Not required"}
               </button>
             )}
             <Link

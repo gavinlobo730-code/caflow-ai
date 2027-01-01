@@ -14,6 +14,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { errorMessage, refusalData } from "@/lib/api";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type Doing, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import type { CalendarAnswer } from "@/lib/data/tds";
+import { statementWords } from "@/lib/tds/statementWords";
 import { Callout } from "@/components/ui/callout";
 import { RecordAnywayAsk } from "@/components/tds/RecordAnywayAsk";
 import { TypedDeductionsNote } from "@/components/tds/TypedDeductionsNote";
@@ -454,7 +455,7 @@ function ChallansTab({ clientId }: { clientId: string }) {
               { key: "challan_no", placeholder: "Challan No." },
               { key: "challan_date", placeholder: "Challan date", date: true },
               { key: "bsr_code", placeholder: "BSR Code (7 digits)" },
-              { key: "section", placeholder: "TDS Section (e.g. 194C)" },
+              { key: "section", placeholder: "Section (e.g. 194C, or 206C for TCS)" },
               { key: "amount_rupees", placeholder: "Amount (₹)" },
               { key: "financial_year", placeholder: "FY (e.g. 2025-26)" },
               { key: "deduction_month", placeholder: "Wage month, salary challans only (e.g. 2025-07)" },
@@ -731,6 +732,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
     const ask = {
       "24Q": () => apiFetch("/api/tds/24q/from-books", { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/tds/24q/from-books">) }, "read"),
       "26Q": () => apiFetch("/api/tds/26q/from-books", { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/tds/26q/from-books">) }, "read"),
+      "27EQ": () => apiFetch("/api/tds/27eq/from-books", { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/tds/27eq/from-books">) }, "read"),
       "27Q": () => apiFetch("/api/tds/27q/from-books", { method: "POST", body: JSON.stringify(asked satisfies Body<"POST /api/tds/27q/from-books">) }, "read"),
     };
     // A request that FAILS (a dropped connection, a proxy's page that arrives as a 200 and is not JSON, which `res.json()` rejects) is caught and said in the dialog, and the hold is released in
@@ -806,7 +808,8 @@ function ReturnsTab({ clientId }: { clientId: string }) {
           <p className="text-xs text-ps-label">
             26Q derives from posted purchase bills and vendor advances; 27Q from the
             same books, for payments to non-residents (Rule 31A(1)(b)(i)); 24Q from
-            finalized payroll runs. From FY 2026-27 the three are Forms 140, 144 and 138 (rule 219(1)). All three reconcile the total TDS deducted to the
+            finalized payroll runs. From FY 2026-27 the three are Forms 140, 144 and 138 (rule 219(1)). 27EQ is the tax collected from
+            buyers, from the sales invoices that carry TCS; it is built from FY 2026-27 on, as Form 143. Each reconciles its total to the
             General Ledger.
           </p>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
@@ -815,6 +818,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
               <option value="26Q">26Q (Form 140 from FY 2026-27) — Vendor / Non-Salary (residents)</option>
               <option value="27Q">27Q (Form 144 from FY 2026-27) — Payments to Non-Residents</option>
               <option value="24Q">24Q (Form 138 from FY 2026-27) — Salary</option>
+              <option value="27EQ">27EQ (Form 143 from FY 2026-27) — Tax collected from buyers (TCS)</option>
             </Select>
             <Select aria-label="Quarter" value={computeForm.quarter} onChange={(e) => chooseStatement({ quarter: e.target.value as Quarter })} disabled={actionInFlight}
               className="py-1.5 w-auto">
@@ -863,6 +867,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
             const rec = computeResult.reconciliation as Record<string, unknown>;
             const matched = Boolean(rec?.matched);
             const accountFound = Boolean(rec?.account_found);
+            const words = statementWords(computeForm.return_type);
             return (
               <div className="border-t pt-3 space-y-2">
                 <div className={`text-sm px-3 py-2 rounded ${matched ? "bg-state-ready-surface text-state-ready" : "bg-state-attention-surface text-state-attention"}`}>
@@ -871,7 +876,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                     // account are named there, and "couldn't find" would be false.
                     ? (typeof rec?.account_note === "string" && rec.account_note
                       ? `⚠ ${rec.account_note} Reconciliation skipped.`
-                      : "⚠ Couldn't find the TDS Payable control account in the Chart of Accounts — reconciliation skipped.")
+                      : `⚠ Couldn't find the ${computeForm.return_type === "27EQ" ? "TCS" : "TDS"} Payable control account in the Chart of Accounts — reconciliation skipped.`)
                     : matched ? (rec.typed_paise ? "✓ The purchase bills and advances reconcile to the General Ledger" : "✓ Reconciled to the General Ledger")
                     : "⚠ Does not reconcile to the General Ledger — review before saving"}
                   {/* The server's own figure (POST-A-078): typed deductions are in the totals below, and nothing records which journal, if any, carries them, so they are outside this check. */}
@@ -888,9 +893,9 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                   )}
                 </div>
                 <div className="grid grid-cols-3 gap-3 text-sm max-sm:grid-cols-1">
-                  <div><p className="text-xs text-ps-label">Deductees</p><p className="font-medium">{computeResult.deductee_count as number}</p></div>
-                  <div><p className="text-xs text-ps-label">TDS Deducted</p><p className="font-medium">{rupees(computeResult.total_tds_deducted_paise as number)}</p></div>
-                  <div><p className="text-xs text-ps-label">TDS Deposited</p><p className="font-medium">{rupees(computeResult.total_tds_deposited_paise as number)}</p></div>
+                  <div><p className="text-xs text-ps-label">{words.people}</p><p className="font-medium">{computeResult.deductee_count as number}</p></div>
+                  <div><p className="text-xs text-ps-label">{words.taken}</p><p className="font-medium">{rupees(computeResult.total_tds_deducted_paise as number)}</p></div>
+                  <div><p className="text-xs text-ps-label">{words.deposited}</p><p className="font-medium">{rupees(computeResult.total_tds_deposited_paise as number)}</p></div>
                 </div>
                 {/* 27Q reports tax, SURCHARGE and CESS in three columns, because
                     §195 charges at the rates in force under Part II of the First
@@ -1236,6 +1241,9 @@ function Form26ASTab({ clientId }: { clientId: string }) {
   );
 }
 
+/** The certificates issued for each quarter's statement (Rule 31(3) and 37D(3); Rule 215(1), Table Sl. Nos. 2 and 4 from FY 2026-27). */
+const QUARTERLY_CERTIFICATES: readonly string[] = ["16A", "27D"];
+
 // ── Certificates ───────────────────────────────────────────────────────────
 
 function CertificatesTab({ clientId }: { clientId: string }) {
@@ -1283,9 +1291,9 @@ function CertificatesTab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch("/api/tds-workspace/certificates", {
         method: "POST",
-        // A non-salary certificate is one per quarter's statement (Rule 31(3); Rule 215 from FY 2026-27), so it names its quarter;
+        // A non-salary certificate, and one of tax collected, is for a quarter's statement, so it names its quarter;
         // Form 16 is annual and sends none (the server refuses a quarter on it).
-        body: JSON.stringify({ ...certificate, quarter: form.certificate_type === "16A" ? (form.quarter as Quarter) : null, client_id: clientId,
+        body: JSON.stringify({ ...certificate, quarter: QUARTERLY_CERTIFICATES.includes(form.certificate_type) ? (form.quarter as Quarter) : null, client_id: clientId,
                                tds_amount_paise: tdsAmount } satisfies Body<"POST /api/tds-workspace/certificates">),
       });
       if (!res.success) { setSaveError(res.error ?? "Could not record the certificate."); return; }
@@ -1300,7 +1308,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="font-medium">TDS certificate register (Form 16/16A; Form 130/131 from FY 2026-27)</h3>
+        <h3 className="font-medium">Certificate register (Forms 16, 16A and 27D; Forms 130, 131 and 133 from FY 2026-27)</h3>
         {mayCompute && (
           <button onClick={() => setShowNew(true)}
             className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
@@ -1316,7 +1324,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
           deductor responsible for issuing the certificate. */}
       <div className="rounded border p-3 bg-state-attention-surface text-xs text-state-attention">
         ⚠ This records a certificate in your register so you can track it. {PRODUCT_NAME} does not
-        produce the certificate itself: generate Form 16 / 16A (Form 130 / 131 from FY 2026-27) on TRACES, sign and issue it, then
+        produce the certificate itself: generate Form 16, 16A or 27D (Form 130, 131 or 133 from FY 2026-27) on TRACES, sign and issue it, then
         record it here. IT Act §203.
       </div>
 
@@ -1345,8 +1353,9 @@ function CertificatesTab({ clientId }: { clientId: string }) {
                   table below renders certificate_form and not this text. */}
               <option value="16">Form 16 (Form 130 from FY 2026-27) — salary</option>
               <option value="16A">Form 16A (Form 131 from FY 2026-27) — non-salary</option>
+              <option value="27D">Form 27D (Form 133 from FY 2026-27) — tax collected from a buyer</option>
             </Select>
-            {form.certificate_type === "16A" && (
+            {QUARTERLY_CERTIFICATES.includes(form.certificate_type) && (
               <Select aria-label="Quarter" value={form.quarter}
                 onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
                 className="py-1.5 w-auto">
@@ -1413,7 +1422,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
                   <EmptyState
                     className="py-8"
                     title="No certificates recorded"
-                    description="This register records the Form 16 and 16A certificates (Forms 130 and 131 from FY 2026-27) issued to deductees. The certificate itself is generated on TRACES; here you record that it was issued."
+                    description="This register records the Form 16, 16A and 27D certificates (Forms 130, 131 and 133 from FY 2026-27) given to the people the tax was taken from. The certificate itself is generated on TRACES; here you record that it was issued."
                     action={
                       <EmptyStateActions>
                         <EmptyStateAction requires={["tds", "compute"]} label="Record Certificate"

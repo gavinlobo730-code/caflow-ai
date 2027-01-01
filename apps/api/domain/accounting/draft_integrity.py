@@ -162,14 +162,17 @@ def _header_problems(kind: str, header: Mapping[str, Any]) -> list[Problem]:
     gst = _paise(header, "cgst_paise") + _paise(header, "sgst_paise") + _paise(header, "igst_paise")
     cess = _paise(header, "cess_paise") if kind in _HAS_CESS else 0
     round_off = _paise(header, "round_off_paise") if kind in _HAS_ROUND_OFF else 0
+    collected = _paise(header, "tcs_paise") if kind == SALES_INVOICE else 0      # the buyer's income tax (Income-tax Act 2025, s.394(1))
     if kind in _ON_THE_PURCHASE_SIDE and header.get("is_reverse_charge"):
         parts = taxable + round_off          # the supplier charged no tax: what is owed to them is the taxable value and their round-off
         parts_say = ("the taxable value" + (" and the round-off" if round_off else "") + " alone, because the supplier charged no tax on a "
                      f"reverse-charge {NAME_OF[kind]}")
     else:
-        parts = taxable + gst + cess + round_off
-        parts_say = _says((["cess"] if kind in _HAS_CESS else []) + (["round-off"] if kind in _HAS_ROUND_OFF else []))
-    found.extend(_round_off_problems(kind, header, taxable + gst + cess, round_off))
+        parts = taxable + gst + cess + collected + round_off
+        parts_say = _says((["cess"] if kind in _HAS_CESS else []) + (["tax collected at source"] if collected else []) + (["round-off"] if kind in _HAS_ROUND_OFF else []))
+    found.extend(_round_off_problems(kind, header, taxable + gst + cess + collected, round_off))
+    if collected != _paise(header, "tcs_base_paise") * _paise(header, "tcs_rate_bps") // 10_000:
+        found.append(Problem(ARITHMETIC, f"its tax collected at source is {_rupees(collected)}, which is not its rate on the amount the tax is on"))
     total = _paise(header, "total_paise")
     if total != parts:
         found.append(Problem(ARITHMETIC, f"its total is {_rupees(total)} but {parts_say} come to {_rupees(parts)}"))

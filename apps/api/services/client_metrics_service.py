@@ -58,6 +58,7 @@ YEARS_SWEPT = 2
 #: answer the same question and a private copy is how a fifth status silently
 #: joins one and not the other.
 from domain.payroll.run_status import PAYROLL_RELEASED  # noqa: E402
+from domain.tcs import challans as tcs_challans  # noqa: E402
 
 
 def preceding_fy(fy: str) -> str:
@@ -259,12 +260,12 @@ def _tds(db, client_id: str, fy: str, into: _Collector) -> None:
         into.cannot("tds_deducted_paise",
                     "no TDS deduction is recorded for this client in this year")
 
-    challans = fetch_all(
-        lambda: db.table("tds_challans").select("id, tds_paise")
+    challans = tcs_challans.of_deductions(fetch_all(
+        lambda: db.table("tds_challans").select("id, section, tds_paise")
         .eq("client_id", client_id)
         .gte("payment_date", start).lte("payment_date", end),
         label="client_metrics.tds_challans",
-    )
+    ))
     if challans:
         # The TAX figure, not `total_paise`: a challan's total carries
         # surcharge, interest and penalty, and interest on a late deposit is

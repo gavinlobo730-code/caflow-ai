@@ -21,8 +21,10 @@ from domain.tds import TDSComputer
 from domain.tds import deductor as tds_deductor
 from domain.tds.section_rates import fy_rate_gap, rates_are_verified, split_note, tds_rates_for
 from domain.tds.tds_computer import is_company_pan, pan_is_a_companys, has_pan as pan_on_file
+from models.answers import answers
 from models.fy import OptionalFYLabel
 from models.iso_date import OptionalIsoDate
+from models.tcs_answers import TcsStatement
 from models.tds_from_books import FromBooksRequest
 from models.common import api_response
 
@@ -204,6 +206,24 @@ def compute_27q_from_books(req: FromBooksRequest, user: dict = Depends(rbac("tds
     except ValueError as ve:
         raise HTTPException(status_code=422, detail=str(ve)) from ve
     return {"success": True, "data": data, "error": None}
+
+
+@router.post("/27eq/from-books", responses=answers(TcsStatement))
+def compute_27eq_from_books(req: FromBooksRequest, user: dict = Depends(rbac("tds", "compute"))):
+    """Build the statement of tax COLLECTED from buyers (Form 143; section 394 of the Income-tax Act, 2025) from the sales invoices that carry it, tied to the TCS
+    Payable ledger (POST-A-590). A quarter before 1 April 2026 is refused in words.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
+    """
+    from core.supabase_client import get_supabase
+    from services import tcs_service
+    assert_client_access(user, req.client_id)
+    db, firm_id = get_supabase(), user["firm_id"]
+    who = _deductor_for(db, firm_id, req)
+    try:
+        return api_response(True, tcs_service.statement(db, firm_id, req.client_id, req.financial_year, req.quarter, who))
+    except ValueError as refusal:
+        raise HTTPException(status_code=422, detail=str(refusal)) from refusal
 
 
 @router.post("/24q/from-books")

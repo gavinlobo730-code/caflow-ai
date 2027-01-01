@@ -252,7 +252,9 @@ def test_tds_deducted_and_deposited_are_two_populations():
     # deposited. Asserted on the PROJECTION rather than on the function body,
     # which legitimately names `total_paise` in the comment saying why not.
     tds = src.split("def _tds")[1].split("\ndef ")[0]
-    assert 'db.table("tds_challans").select("id, tds_paise")' in tds
+    assert 'db.table("tds_challans").select("id, section, tds_paise")' in tds
+    # The register holds what was collected from buyers as well (POST-A-590), and that is not tax deducted and deposited.
+    assert "tcs_challans.of_deductions(" in tds
     assert "total_paise" not in tds.replace("`total_paise`", "")
 
 

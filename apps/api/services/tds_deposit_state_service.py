@@ -29,6 +29,7 @@ from core.ist_clock import ist_today
 from domain.compliance import dates_in_force
 from domain.hub.tiles import not_recorded_caveat
 from domain.tds import deposit_due, deposit_state
+from domain.tcs import challans as tcs_challans
 from domain.tds.undeposited import is_salary
 from services import tds_position_service
 
@@ -56,12 +57,12 @@ def read(db, firm_id: str, client_id: str, *, position: Optional[tuple[int, int]
                          "purchase_bill_id, purchase_payment_id")
                  .eq("firm_id", firm_id).eq("client_id", client_id)),
         label="tds.deposit_state.deductions")
-    challans = fetch_all(
+    challans = tcs_challans.of_deductions(fetch_all(
         lambda: (db.table("tds_challans")
                  .select("id, challan_no, bsr_code, section, financial_year, quarter, tds_paise, surcharge_paise, payment_date, "
                          "minor_head")
                  .eq("firm_id", firm_id).eq("client_id", client_id)),
-        label="tds.deposit_state.challans")
+        label="tds.deposit_state.challans"))
     if position is None:
         try:
             position = tds_position_service.read(db, firm_id, [client_id])

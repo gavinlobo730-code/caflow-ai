@@ -51,11 +51,12 @@ class Settled:
 
 
 def worth_and_taken_back(db: Any, kind: NoteKind, document: Mapping[str, Any], *, firm_id: str, client_id: str) -> tuple[int, int]:
-    """What a document charged and what notes already issued have taken back of it, in its own currency: before its round-off, with what notes have added."""
+    """What a document charged and what notes already issued have taken back of it, in its own currency: before its round-off, with what notes have added. Income tax
+    collected from the buyer is left out: it is no part of the price (`domain/tcs`), so there is nothing of it for a note to give back. `issue_note_atomic` counts the same."""
     if is_foreign(document):
         worth, total = _int(document.get("txn_total")) + _int(document.get(kind.other_txn)), "txn_total"
     else:
-        worth, total = _int(document.get("total_paise")) - _int(document.get("round_off_paise")) + _int(document.get(kind.other_paise)), "total_paise"
+        worth, total = _int(document.get("total_paise")) - _int(document.get("round_off_paise")) - _int(document.get("tcs_paise")) + _int(document.get(kind.other_paise)), "total_paise"
     return worth, sum(_int(n.get(total)) for n in note_kinds.issued_against(db, kind, str(document["id"]), firm_id=firm_id, client_id=client_id))
 
 
