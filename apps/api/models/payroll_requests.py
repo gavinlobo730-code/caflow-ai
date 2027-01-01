@@ -145,7 +145,7 @@ class InLieuIn(BaseModel):
     kind: str
     amount_paise: int
     label: str = Field(default="", max_length=80)
-    approved_scheme: bool = False
+    approved_scheme: Optional[bool] = None
     section_25f_paise: int = 0
     vrs_conditions_met: Optional[bool] = None
 
@@ -163,7 +163,7 @@ class SettlementIn(BaseModel):
     """
     client_id: str
     leaving_date: IsoDate                      # ISO
-    on_death_or_disablement: bool = False
+    on_death_or_disablement: Optional[bool] = None   # waives the five years of service, so it is asked where they are not complete (POST-A-998)
     # A fixed-term employee's five years are waived on the EXPIRY of the term (section 53(1), second proviso), so the person recording
     # the settlement says whether that is why the employment ended; a recorded contract end date that has been reached says it too
     # (POST-A-526, `_fixed_term_for_gratuity`). Meaningless for an employee not recorded as on fixed-term employment.
@@ -171,8 +171,8 @@ class SettlementIn(BaseModel):
     # A fixed-term employee who left BEFORE the term ended: the employer pays on one year of service, the Ministry's reading, where the
     # section's own words need five (POST-C-132). The person recording the settlement says it; nothing assumes it.
     fixed_term_one_year_though_left_early: bool = False
-    on_retirement: bool = True             # decides §10(10AA) entirely
-    is_government_employee: bool = False
+    on_retirement: Optional[bool] = None   # decides §10(10AA) entirely, so it is asked where leave is paid out (POST-A-998)
+    is_government_employee: bool = False   # no type of client the product records is a Government, so a blank is its record's own answer
 
     salary_to_last_day_paise: int = 0
     leave_days_encashed: int = 0
@@ -188,11 +188,11 @@ class SettlementIn(BaseModel):
     minimum_wage_monthly_paise: Optional[int] = None
 
     notice_pay_recovered_paise: int = 0
-    loans_outstanding_paise: int = 0
+    loans_outstanding_paise: Optional[int] = None   # asked where the staff-loan record shows a balance (POST-A-998)
     other_recoveries_paise: int = 0
 
     # Lifetime limits under §10(10) and §10(10AA) are aggregated across
-    # employers. Absent, the full limit is assumed and the response says so.
+    # employers. Absent, the settlement asks wherever the answer moves it: 0 is an answer and a blank is not.
     gratuity_exemption_already_used_paise: Optional[int] = None
     leave_exemption_already_used_paise: Optional[int] = None
     gratuity_amount_actually_paid_paise: Optional[int] = None

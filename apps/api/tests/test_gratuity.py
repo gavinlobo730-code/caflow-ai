@@ -16,6 +16,7 @@ def _c(**kw):
     kw.setdefault("basic_plus_da_paise", 50_000 * 100)
     kw.setdefault("joining", J)
     kw.setdefault("leaving", date(2025, 4, 1))
+    kw.setdefault("exemption_already_used_paise", 0)
     return G.compute(**kw)
 
 
@@ -131,11 +132,15 @@ def test_the_lifetime_limit_is_aggregated_across_employers():
     assert r.taxable_paise == 15_00_000 * 100
 
 
-def test_an_unknown_prior_exemption_is_reported_not_assumed_away():
-    """Assuming the full limit is available under-taxes, which is the dangerous
-    direction. It is stated as a gap rather than silently taken."""
-    r = _c()
-    assert any("LIFETIME limit" in g for g in r.gaps)
+def test_an_unknown_prior_exemption_is_asked_and_no_relief_is_worked_out():
+    """The full limit was taken, with a note, until POST-A-998. What is payable does not turn on it."""
+    r = _c(exemption_already_used_paise=None)
+    assert r.payable_paise == 2_88_461_53 and r.exempt_paise == r.taxable_paise == 0
+    (asked,) = r.questions
+    assert "exempted at an earlier employer" in asked and "Enter 0 if none was" in asked
+    assert _c().questions == [], "0 is an answer"
+    assert _c(exemption_already_used_paise=None, leaving=date(2026, 9, 30), code_wages_paise=50_000 * 100).questions == [], "the 2025 Act adds no employers together for a covered gratuity"
+    assert _c(exemption_already_used_paise=None, amount_actually_paid_paise=0).questions == [], "nothing is paid, so nothing turns on it"
 
 
 def test_an_uncovered_employee_uses_the_other_formula():
@@ -150,9 +155,10 @@ def test_an_uncovered_employee_uses_the_other_formula():
     assert r.exempt_paise == 2_40_000 * 100
 
 
-def test_an_uncovered_employee_without_the_average_says_so():
+def test_an_uncovered_employee_without_the_average_is_asked_for_it():
     r = _c(covered_by_the_act=False)
-    assert any("AVERAGE" in g for g in r.gaps)
+    assert r.exempt_paise == r.taxable_paise == 0
+    assert ["AVERAGE" in q for q in r.questions] == [True]
 
 
 # ── Refusals rather than plausible zeroes ────────────────────────────────────

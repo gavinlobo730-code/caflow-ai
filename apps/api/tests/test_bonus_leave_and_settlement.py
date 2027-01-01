@@ -116,6 +116,7 @@ def _leave(**kw):
     kw.setdefault("leave_days_encashed", 400)
     kw.setdefault("on_retirement", True)
     kw.setdefault("retired_on", date(2025, 9, 30))
+    kw.setdefault("exemption_already_used_paise", 0)
     return L.compute(**kw)
 
 
@@ -132,17 +133,17 @@ def test_the_25_lakh_limit_is_in_force_from_1_april_2023_and_an_earlier_retireme
     assert first.limb_statutory_paise == 25_00_000 * 100 and first.exempt_paise > 0
     before = _leave(retired_on=date(2023, 3, 31))
     assert before.exempt_paise == 0 and before.limb_statutory_paise == 0
-    assert before.taxable_paise == before.received_paise
-    assert "1 April 2023" in before.gaps[0] and "until you work the exemption out" in before.gaps[0]
+    assert before.taxable_paise == 0, "the whole sum was shown as taxable until POST-A-998"
+    assert "1 April 2023" in before.questions[0] and "Work the exemption out" in before.questions[0]
     unknown = _leave(retired_on=None)
-    assert unknown.exempt_paise > 0 and any("not known" in g for g in unknown.gaps)
+    assert unknown.exempt_paise == unknown.taxable_paise == 0 and "day of retirement" in unknown.questions[0]
 
 
 @pytest.mark.parametrize("on", [date(2023, 3, 31), None])
 def test_the_date_changes_nothing_for_a_government_employee_or_for_leave_encashed_in_service(on):
     assert _leave(retired_on=on, is_government_employee=True).taxable_paise == 0
     in_service = _leave(retired_on=on, on_retirement=False)
-    assert in_service.exempt_paise == 0 and in_service.gaps == []
+    assert in_service.exempt_paise == 0 and in_service.gaps == in_service.questions == []
 
 
 def test_encashment_during_service_is_fully_taxable():
@@ -192,19 +193,26 @@ def test_the_lifetime_limit_is_aggregated_across_employers():
     assert r.exempt_paise == 20_000 * 100
 
 
-def test_an_unknown_prior_exemption_is_reported():
-    assert any("LIFETIME limit" in g for g in _leave().gaps)
+@pytest.mark.parametrize("fact, words", [
+    ("exemption_already_used_paise", "exempted before"), ("average_monthly_salary_paise", "last ten months"), ("on_retirement", "on retirement")])
+def test_what_the_exemption_turns_on_is_asked_and_nothing_is_worked_out_until_it_is_said(fact, words):
+    """The full limit, the current pay and "not on retirement" were taken until POST-A-998."""
+    r = _leave(**{fact: None})
+    assert r.exempt_paise == r.taxable_paise == 0
+    (asked,) = r.questions
+    assert words in asked
+    assert _leave(**{fact: None}, amount_received_paise=0).questions == [], "nothing was paid, so nothing is asked"
 
 
 # ── Full and final settlement ────────────────────────────────────────────────
 
 def _settlement(**kw):
     g = G.compute(basic_plus_da_paise=50_000 * 100,
-                  joining=date(2015, 4, 1), leaving=date(2025, 9, 30))
+                  joining=date(2015, 4, 1), leaving=date(2025, 9, 30), exemption_already_used_paise=0)
     l = L.compute(amount_received_paise=1_50_000 * 100,
                   average_monthly_salary_paise=50_000 * 100,
                   completed_years_of_service=10, leave_days_encashed=60,
-                  on_retirement=True, retired_on=date(2025, 9, 30))
+                  on_retirement=True, retired_on=date(2025, 9, 30), exemption_already_used_paise=0)
     b = _bonus(months_worked=6, working_days_in_year=130)
     kw.setdefault("salary_to_last_day_paise", 50_000 * 100)
     kw.setdefault("gratuity", g)

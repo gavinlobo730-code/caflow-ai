@@ -10,6 +10,7 @@ import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { asksFor, NEW_IN_LIEU_LINE, type InLieuLine, type YesNo } from "@/lib/payroll/inLieu";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
 import { Callout } from "@/components/ui/callout";
 import { Input, Select } from "@/components/ui/field";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -64,10 +65,8 @@ export function InLieuLines({ lines, door, onChange }: {
             </div>
             {kind && <p className="text-3xs text-ps-hint">{kind.hint} {kind.section}.</p>}
             {asks.scheme && (
-              <label className="text-2xs text-ps-label flex items-center gap-1.5">
-                <input type="checkbox" checked={l.approvedScheme} onChange={(e) => set(i, { approvedScheme: e.target.checked })} />
-                Paid under a scheme the Central Government approved, so the limits do not apply
-              </label>
+              <AskYesNo label="Paid under a scheme the Central Government approved" value={l.approvedScheme} onChange={(approvedScheme) => set(i, { approvedScheme })}
+                hint="The limits do not apply where it was." />
             )}
             {asks.section25f && <Amount label="The sum section 25F(b) of the Industrial Disputes Act gives (₹)" value={l.section25f} onChange={(section25f) => set(i, { section25f })} />}
             {asks.conditions && (

@@ -36,6 +36,7 @@ import type {
 } from "@/lib/api";
 import { paiseFromRupeeInput, bpsFromPercentInput, parseQuantity, AMOUNT_MAY_LOOK_LIKE, unreadableBoxesSentence } from "@/lib/money/rupeeInput";
 import { financialYearOfMonth } from "@/lib/dates/periods";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
 import { Callout, GapList } from "@/components/ui/callout";
 import { YearPicker } from "@/components/ui/year-picker";
 import { formatPaise } from "@/lib/money/format";
@@ -133,15 +134,15 @@ const LABEL = "text-2xs text-ps-label block";
 
 /** A typed rupee amount, through the one parser. Returns null for anything that
  *  is not an amount — see lib/money/rupeeInput. Never parseFloat. */
-function Money({ label, value, onChange, hint }: {
-  label: string; value: string; onChange: (v: string) => void; hint?: string;
+function Money({ label, value, onChange, hint, placeholder = "0" }: {
+  label: string; value: string; onChange: (v: string) => void; hint?: string; placeholder?: string;
 }) {
   const bad = value.trim() !== "" && paiseFromRupeeInput(value) === null;
   return (
     <label className={LABEL}>
       {label}
       <Input value={value} onChange={(e) => onChange(e.target.value)}
-        type="text" inputMode="decimal" placeholder="0"
+        type="text" inputMode="decimal" placeholder={placeholder}
         size="sm" className={`mt-1 ${bad ? "border-state-problem-border" : ""}`} />
       {bad && <span className="text-3xs text-state-problem">Not an amount.</span>}
       {hint && !bad && <span className="text-3xs text-ps-hint">{hint}</span>}
@@ -450,13 +451,16 @@ function ProfileSection({ employee, clientId, onSaved, onDirtyChange }: {
 
 // ─── Full and final settlement ───────────────────────────────────────────────
 
+/** An amount, or null where nothing was typed. */
+const blankOr = (text: string) => (text.trim() === "" ? null : paiseFromRupeeInput(text));
+
 function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirtyChange }: {
   employee: DrawerEmployee; clientId: string; canFinalize: boolean; onRecorded: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const [leavingDate, setLeavingDate] = useState("");
-  const [onRetirement, setOnRetirement] = useState(false);
-  const [onDeath, setOnDeath] = useState(false);
+  const [onRetirement, setOnRetirement] = useState<boolean | null>(null);
+  const [onDeath, setOnDeath] = useState<boolean | null>(null);
   const [fixedTermExpired, setFixedTermExpired] = useState(false);
   const [paidThoughLeftEarly, setPaidThoughLeftEarly] = useState(false);
   const [isGovernment, setIsGovernment] = useState(false);
@@ -506,13 +510,13 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       leave_days_encashed: Number(leaveDays || 0),
       leave_encashment_paise: paiseFromRupeeInput(leaveAmount) ?? 0,
       notice_pay_recovered_paise: paiseFromRupeeInput(noticePay) ?? 0,
-      loans_outstanding_paise: paiseFromRupeeInput(loansOutstanding) ?? 0,
+      loans_outstanding_paise: blankOr(loansOutstanding),
       other_recoveries_paise: paiseFromRupeeInput(otherRecoveries) ?? 0,
-      // Absent means "the whole lifetime limit is still available", which the
-      // server says out loud. Sending 0 would CLAIM that, which is different.
-      average_last_ten_months_paise: paiseFromRupeeInput(averageTenMonths),
-      gratuity_exemption_already_used_paise: paiseFromRupeeInput(gratuityUsed),
-      leave_exemption_already_used_paise: paiseFromRupeeInput(leaveUsed),
+      // A box left blank is not nil: 0 would CLAIM that no limit was used, and that the pay averaged nothing. The server asks for each where the tax
+      // turns on it. (`paiseFromRupeeInput` reads a blank as 0, which is how each was sent until POST-A-998.)
+      average_last_ten_months_paise: blankOr(averageTenMonths),
+      gratuity_exemption_already_used_paise: blankOr(gratuityUsed),
+      leave_exemption_already_used_paise: blankOr(leaveUsed),
       in_lieu: inLieuPayload(inLieu),
     };
   }
@@ -522,8 +526,8 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   function unreadableAmounts(): string | null {
     const boxes: Array<[string, string]> = [
       ["Salary to last day", salaryToLastDay], ["Leave encashment", leaveAmount], ["Notice pay recovered", noticePay],
-      ["Loans outstanding", loansOutstanding], ["Other recoveries", otherRecoveries], ["Average of the last ten months", averageTenMonths],
-      ["Gratuity exemption already used", gratuityUsed], ["Leave exemption already used", leaveUsed], ...inLieuBoxes(inLieu),
+      ["Loan recovered", loansOutstanding], ["Other recoveries", otherRecoveries], ["Average of the last ten months", averageTenMonths],
+      ["Gratuity exempted before", gratuityUsed], ["Leave pay exempted before", leaveUsed], ...inLieuBoxes(inLieu),
     ];
     const bad = boxes.filter(([, text]) => text.trim() !== "" && paiseFromRupeeInput(text) === null).map(([name]) => name);
     return bad.length === 0 ? null : `${bad.join(", ")} ${bad.length === 1 ? "is not an amount" : "are not amounts"}. ${AMOUNT_MAY_LOOK_LIKE} Nothing was sent.`;
@@ -596,21 +600,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         </label>
       </div>
 
-      {/* §10(10AA) is decided ENTIRELY by whether the leave encashment is on
-          retirement: on retirement it is exempt up to the limit, otherwise it
-          is fully taxable. It is a checkbox because it is a fact, not a
-          preference. */}
       <div className="flex flex-wrap gap-4">
-        <label className="text-2xs text-ps-label flex items-center gap-1.5">
-          <input type="checkbox" checked={onRetirement}
-            onChange={(e) => setOnRetirement(e.target.checked)} />
-          On retirement (decides whether the leave pay is exempt)
-        </label>
-        <label className="text-2xs text-ps-label flex items-center gap-1.5">
-          <input type="checkbox" checked={onDeath}
-            onChange={(e) => setOnDeath(e.target.checked)} />
-          On death or disablement
-        </label>
         {employee.fixed_term_employment === true && (
           <label className="text-2xs text-ps-label flex items-start gap-1.5">
             <input type="checkbox" className="mt-0.5" checked={fixedTermExpired}
@@ -646,6 +636,8 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       </div>
 
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+        <AskYesNo label="Left by death or disablement" value={onDeath} onChange={setOnDeath}
+          hint="Gratuity then needs no minimum years of service." />
         <Money label="Salary to the last day" value={salaryToLastDay} onChange={setSalaryToLastDay} />
         <Money label="Leave encashment paid" value={leaveAmount} onChange={setLeaveAmount} />
         <label className={LABEL}>Leave days encashed
@@ -654,15 +646,18 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
           <LeaveOwed clientId={clientId} employeeId={employee.id} leftOn={leavingDate} />
         </label>
         <Money label="Average of the last ten months (basic + DA)"
-          value={averageTenMonths} onChange={setAverageTenMonths}
-          hint="The leave exemption is worked on it. Left blank, the current rate is used and the server says so." />
+          value={averageTenMonths} onChange={setAverageTenMonths} placeholder=""
+          hint="The exemption on leave pay, and on a gratuity outside the gratuity law, is worked on it." />
+        {/* §10(10AA) is decided ENTIRELY by this: on retirement the leave pay is exempt up to the limit, otherwise it is fully taxable. */}
+        <AskYesNo label="The leave is paid on retirement" value={onRetirement} onChange={setOnRetirement} yes="Yes, on retirement (at the age for it or otherwise)" no="No"
+          hint="Decides whether the leave pay is exempt." />
         <Money label="Notice pay recovered" value={noticePay} onChange={setNoticePay}
           hint="Reduces what is PAID and never reduces the salary taxed." />
-        <Money label="Loans outstanding" value={loansOutstanding} onChange={setLoansOutstanding} />
+        <Money label="Loan recovered (0 if none)" value={loansOutstanding} onChange={setLoansOutstanding} placeholder="" />
         <Money label="Other recoveries" value={otherRecoveries} onChange={setOtherRecoveries} />
-        <Money label="Gratuity exemption already used" value={gratuityUsed} onChange={setGratuityUsed}
+        <Money label="Gratuity exempted before (0 if none)" value={gratuityUsed} onChange={setGratuityUsed} placeholder=""
           hint="A lifetime limit across employers. For an employee covered by gratuity who leaves from 1 April 2026 it changes nothing, and the server says so." />
-        <Money label="Leave exemption already used" value={leaveUsed} onChange={setLeaveUsed}
+        <Money label="Leave pay exempted before (0 if none)" value={leaveUsed} onChange={setLeaveUsed} placeholder=""
           hint="A LIFETIME limit across employers." />
       </div>
 

@@ -39,13 +39,14 @@ def _said(fy: str) -> list[str]:
         standard_deduction_paise=75_000_00, declarations_by_employee={"e": old})
     left = date(int(fy[:4]), 9, 30)
     args = dict(amount_received_paise=5_00_000_00, average_monthly_salary_paise=60_000_00, completed_years_of_service=10, leave_days_encashed=400,
-                retired_on=left)
+                retired_on=left, exemption_already_used_paise=0)
+    unsaid = {**args, "exemption_already_used_paise": None, "average_monthly_salary_paise": None}
     retired = leave.compute(on_retirement=True, **args)
     during = leave.compute(on_retirement=False, **args)
     official = leave.compute(on_retirement=True, is_government_employee=True, **args)
     s = settlement.build(salary_to_last_day_paise=1_00_000_00, leave=retired, notice_pay_recovered_paise=10_000_00, left_on=left)
     return [*d.validate(new), *d.notices(new), *d.validate(unread), *d.notices(old), *detail.gaps, *detail.problems,
-            *retired.gaps, *retired.notes, *during.notes, *official.notes, leave.ten_month_average_note(left),
+            *retired.gaps, *retired.notes, *during.notes, *official.notes, *leave.compute(on_retirement=True, **unsaid).questions, *leave.compute(on_retirement=None, **args).questions,
             *s.gaps, *[c.statute for c in s.components], *[settlement.exempt_words(k, left) for k in ("10(10)", "10(10AA)")],
             *[settlement.head_words(k, left) for k in (settlement.HEAD_17_1, settlement.HEAD_17_3)],
             *slip_gaps._withholding_rate_gap(fy)]
@@ -117,7 +118,6 @@ ALLOWED = {
     ("domain/payroll/form24q.py", "section 192(1); section 392(1) of the 2025 Act"): "names both",
     ("domain/payroll/form24q.py", "No §192 challan is recorded"): "names both",
     ("domain/payroll/gratuity.py", "§10(10)"): "that module chooses by the leaving day itself (INCOME_TAX_ACT_2025_FROM)",
-    ("domain/payroll/leave_encashment.py", "No exemption under §10(10AA)(ii)"): "a retirement before 1 April 2023",
     ("domain/payroll/one_time_earnings.py", "not salary under IT Act s.17(1)"): "a month before the labour Codes, so a year of the 1961 Act",
     ("domain/payroll/one_time_earnings.py", "Salary under IT Act s.17(1)(iv)"): "the same",
     ("domain/payroll/arrears.py", "section 192(2A) with Rule 21AA"): "said only for a year of the 1961 Act",

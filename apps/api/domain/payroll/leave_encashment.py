@@ -38,8 +38,8 @@ computed at a fixed percentage of turnover. Not the last month, and not gross.
 
 The ₹25,00,000 is a LIFETIME limit aggregated across employers — the proviso to
 §10(10AA)(ii) — so an employee who has encashed leave before has less of it
-left. Like the gratuity limit, it is an input here and reported as a gap when
-absent, because assuming the full limit is available under-taxes.
+left. Like the gratuity limit, it is an input here and ASKED FOR when absent
+(POST-A-998), because taking the full limit as available under-taxes.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 """
@@ -81,16 +81,18 @@ class LeaveEncashmentResult:
 
     days_allowed: int = 0
     gaps: list[str] = field(default_factory=list)
+    #: What the exemption turns on and nobody has said (POST-A-998). While one stands the exempt and taxable figures are nil and are NOT the answer.
+    questions: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
 
 def compute(
     *,
     amount_received_paise: int,
-    average_monthly_salary_paise: int,
+    average_monthly_salary_paise: int | None,
     completed_years_of_service: int,
     leave_days_encashed: int,
-    on_retirement: bool,
+    on_retirement: bool | None,
     retired_on: date | None,
     is_government_employee: bool = False,
     exemption_already_used_paise: int | None = None,
@@ -99,12 +101,13 @@ def compute(
 
     `on_retirement` False means encashment during service — outside the section
     entirely, and fully taxable. It is a required argument rather than a
-    defaulted one precisely because it decides the answer.
+    defaulted one precisely because it decides the answer, and None, nobody
+    having said, is asked.
 
     `retired_on` is required for the same reason: the ₹25,00,000 is in force from 01-04-2023. The payment follows the
     retirement, so a retirement on or after that day settles both dates; one before it leaves open whether the day that
     decides is the retirement's or the payment's, and the earlier limit is not held, so no exemption is worked out.
-    None (the day is not known) is said and the limit is applied.
+    None (the day is not known) is asked.
     """
     out = LeaveEncashmentResult()
 
@@ -115,6 +118,14 @@ def compute(
 
     received = max(0, amount_received_paise)
     out.received_paise = received
+
+    if not received:
+        return out
+    if on_retirement is None:
+        out.questions.append(
+            f"Is the leave paid out on retirement, \"whether on superannuation or otherwise\"? {words('leave_encashment')} exempts it only then; leave encashed "
+            "during service is ordinary salary.")
+        return out
 
     if not on_retirement:
         out.taxable_paise = received
@@ -134,31 +145,29 @@ def compute(
         return out
 
     if retired_on is not None and retired_on < LIFETIME_CEILING_FROM:
-        out.taxable_paise = received
-        out.gaps.append(
-            "No exemption under §10(10AA)(ii) is worked out. The ₹25,00,000 limit is in force from 1 April 2023 "
+        out.questions.append(
+            f"What is exempt under {words('leave_encashment')}? It is not worked out here. The ₹25,00,000 limit is in force from 1 April 2023 "
             "(CBDT Notification 31/2023) and this retirement is before that day. The earlier limit was lower and its "
             "notification has not been read here, and the text does not say whether the day of retirement or the day of "
-            "payment decides. The whole amount is shown as taxable until you work the exemption out."
+            "payment decides. Work the exemption out and enter it as an amount."
         )
         return out
     if retired_on is None:
-        out.gaps.append(
-            "The day of retirement is not known. The ₹25,00,000 limit applies to a retirement from 1 April 2023 "
+        out.questions.append(
+            "What was the day of retirement? The ₹25,00,000 limit applies to a retirement from 1 April 2023 "
             "(CBDT Notification 31/2023); an earlier one had a lower limit."
         )
-
-    limit = LIFETIME_CEILING_PAISE
+    if average_monthly_salary_paise is None:
+        out.questions.append(
+            f"What was the average monthly basic and DA of the last ten months? The exemption on leave encashment ({words('leave_encashment')}) is worked on it.")
     if exemption_already_used_paise is None:
-        out.gaps.append(
-            f"The ₹25,00,000 under {words('leave_encashment')} is a LIFETIME limit aggregated across "
-            "employers. Nothing is recorded about leave encashment exempted "
-            "previously, so the full limit is assumed available. Where the "
-            "employee has encashed before, the exemption here is smaller."
-        )
-    else:
-        limit = max(0, LIFETIME_CEILING_PAISE - max(0, exemption_already_used_paise))
+        out.questions.append(
+            f"How much leave encashment was exempted before? The ₹25,00,000 under {words('leave_encashment')} is one limit for a lifetime, across employers. "
+            "Enter 0 if none was.")
+    if average_monthly_salary_paise is None or exemption_already_used_paise is None or retired_on is None:
+        return out
 
+    limit = max(0, LIFETIME_CEILING_PAISE - max(0, exemption_already_used_paise))
     avg = max(0, average_monthly_salary_paise)
     years = max(0, int(completed_years_of_service))
 
@@ -184,10 +193,3 @@ def compute(
                            out.limb_ten_months_paise, out.limb_leave_credit_paise)
     out.taxable_paise = max(0, received - out.exempt_paise)
     return out
-
-
-def ten_month_average_note(retired_on: date | None) -> str:
-    """Said where the average of the last ten months was not given and the current rate stood in for it."""
-    cite = both("leave_encashment") if retired_on is None else provision("leave_encashment", event_date=retired_on)
-    return (f"The exemption on leave encashment ({cite}) is worked on the average of the LAST TEN MONTHS' basic and DA. The current rate was "
-            "used instead. Where pay changed in the final ten months the two differ, and the average is the one the section asks for.")

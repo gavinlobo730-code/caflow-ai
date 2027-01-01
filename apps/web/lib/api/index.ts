@@ -1984,7 +1984,7 @@ export type GSTR1Advances = {
 export type SettlementInput = {
   client_id: string;
   leaving_date: string;
-  on_death_or_disablement?: boolean;
+  on_death_or_disablement?: boolean | null;
   /** Only for an employee recorded as on fixed-term employment: the five years are waived where the employment ends by the expiry of
    *  the term (section 53(1), second proviso), and the server asks. Never sent for anybody else (POST-A-526). */
   fixed_term_contract_expired?: boolean;
@@ -1992,7 +1992,8 @@ export type SettlementInput = {
    *  where section 53(1)'s own words need five (POST-C-132). */
   fixed_term_one_year_though_left_early?: boolean;
   /** Decides §10(10AA) entirely. */
-  on_retirement?: boolean;
+  /** Null: nobody has said, and the server asks where leave is paid out. */
+  on_retirement?: boolean | null;
   is_government_employee?: boolean;
   salary_to_last_day_paise?: number;
   leave_days_encashed?: number;
@@ -2006,7 +2007,8 @@ export type SettlementInput = {
    *  step, and treating ₹7,000 as a ceiling underpays by half in most states. */
   minimum_wage_monthly_paise?: number | null;
   notice_pay_recovered_paise?: number;
-  loans_outstanding_paise?: number;
+  /** Null: not said. The server asks where the staff-loan record shows a balance. */
+  loans_outstanding_paise?: number | null;
   other_recoveries_paise?: number;
   /** §10(10) and §10(10AA) are LIFETIME limits across employers. Absent, the
    *  full limit is assumed and the response says so. */
@@ -2020,7 +2022,7 @@ export type SettlementInput = {
 
 /** One payment in lieu of salary, with the facts its exemption turns on. A fact nobody stated is null, which is not a no. */
 export type InLieuPayment = {
-  kind: string; amount_paise: number; label: string; approved_scheme: boolean; section_25f_paise: number; vrs_conditions_met: boolean | null;
+  kind: string; amount_paise: number; label: string; approved_scheme: boolean | null; section_25f_paise: number; vrs_conditions_met: boolean | null;
 };
 /** The kinds each door offers (`domain/payroll/in_lieu.py`), with what each is and where the Act says it. */
 export type InLieuKind = { key: string; label: string; hint: string; section: string };

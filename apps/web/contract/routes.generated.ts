@@ -3462,7 +3462,7 @@ export type InLieuIn = {
   kind: string;
   amount_paise: number;
   label?: string;
-  approved_scheme?: boolean;
+  approved_scheme?: boolean | null;
   section_25f_paise?: number;
   vrs_conditions_met?: boolean | null;
 };
@@ -6924,10 +6924,10 @@ export type ServiceCatalogueUpdateIn = {
 export type SettlementIn = {
   client_id: string;
   leaving_date: string;
-  on_death_or_disablement?: boolean;
+  on_death_or_disablement?: boolean | null;
   fixed_term_contract_expired?: boolean;
   fixed_term_one_year_though_left_early?: boolean;
-  on_retirement?: boolean;
+  on_retirement?: boolean | null;
   is_government_employee?: boolean;
   salary_to_last_day_paise?: number;
   leave_days_encashed?: number;
@@ -6938,7 +6938,7 @@ export type SettlementIn = {
   bonus_working_days?: number;
   minimum_wage_monthly_paise?: number | null;
   notice_pay_recovered_paise?: number;
-  loans_outstanding_paise?: number;
+  loans_outstanding_paise?: number | null;
   other_recoveries_paise?: number;
   gratuity_exemption_already_used_paise?: number | null;
   leave_exemption_already_used_paise?: number | null;
@@ -6949,10 +6949,10 @@ export type SettlementIn = {
 export type SettlementRecordIn = {
   client_id: string;
   leaving_date: string;
-  on_death_or_disablement?: boolean;
+  on_death_or_disablement?: boolean | null;
   fixed_term_contract_expired?: boolean;
   fixed_term_one_year_though_left_early?: boolean;
-  on_retirement?: boolean;
+  on_retirement?: boolean | null;
   is_government_employee?: boolean;
   salary_to_last_day_paise?: number;
   leave_days_encashed?: number;
@@ -6963,7 +6963,7 @@ export type SettlementRecordIn = {
   bonus_working_days?: number;
   minimum_wage_monthly_paise?: number | null;
   notice_pay_recovered_paise?: number;
-  loans_outstanding_paise?: number;
+  loans_outstanding_paise?: number | null;
   other_recoveries_paise?: number;
   gratuity_exemption_already_used_paise?: number | null;
   leave_exemption_already_used_paise?: number | null;

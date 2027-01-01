@@ -3,7 +3,7 @@
 /**
  * A gratuity, leave encashed, commuted pension, voluntary-retirement or retrenchment sum, entered with its facts so the server works out what is exempt
  * (POST-B-127). The kinds, who paid it and every limit are the server's (`domain/income_tax/retirement_benefits`); a fact that is left out comes back as a
- * question and nothing is exempted for it.
+ * question, and there is no salary income to use until it is answered.
  */
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

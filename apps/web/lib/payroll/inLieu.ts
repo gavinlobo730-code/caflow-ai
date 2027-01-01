@@ -6,8 +6,8 @@ import type { InLieuPayment } from "@/lib/api";
 import { paiseFromRupeeInput } from "../money/rupeeInput.ts";
 
 export type YesNo = "" | "yes" | "no";
-export interface InLieuLine { kind: string; amount: string; label: string; approvedScheme: boolean; section25f: string; conditionsMet: YesNo }
-export const NEW_IN_LIEU_LINE: InLieuLine = { kind: "", amount: "", label: "", approvedScheme: false, section25f: "", conditionsMet: "" };
+export interface InLieuLine { kind: string; amount: string; label: string; approvedScheme: boolean | null; section25f: string; conditionsMet: YesNo }
+export const NEW_IN_LIEU_LINE: InLieuLine = { kind: "", amount: "", label: "", approvedScheme: null, section25f: "", conditionsMet: "" };
 
 /** Which of the facts a line asks for. One it does not ask for is not sent, so a figure typed before the kind was changed cannot decide anything. */
 export function asksFor(line: InLieuLine) {
@@ -26,7 +26,7 @@ export function inLieuPayload(lines: InLieuLine[]): InLieuPayment[] {
   return lines.filter((l) => l.kind !== "" || l.amount.trim() !== "" || l.label.trim() !== "").map((l) => {
     const asks = asksFor(l);
     return {
-      kind: l.kind, amount_paise: paiseFromRupeeInput(l.amount) ?? 0, label: l.label.trim(), approved_scheme: asks.scheme && l.approvedScheme,
+      kind: l.kind, amount_paise: paiseFromRupeeInput(l.amount) ?? 0, label: l.label.trim(), approved_scheme: asks.scheme ? l.approvedScheme : null,
       section_25f_paise: asks.section25f ? paiseFromRupeeInput(l.section25f) ?? 0 : 0,
       vrs_conditions_met: asks.conditions && l.conditionsMet !== "" ? l.conditionsMet === "yes" : null,
     };
