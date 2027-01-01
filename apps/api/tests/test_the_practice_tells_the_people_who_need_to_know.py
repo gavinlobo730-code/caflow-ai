@@ -470,20 +470,71 @@ def _tasks(monkeypatch, *tasks):
 OVERDUE = {"id": "t-od", "firm_id": FIRM, "client_id": CLIENT, "title": "File TDS return", "due_date": "2026-10-10", "status": "todo", "assigned_to": PREPARER["id"]}
 
 
-def test_the_task_sweep_mails_each_person_their_own_overdue_list_and_nobody_else(task_sweep, wire, monkeypatch):
-    """A manager is not told: the "escalation rules" that would have said so could be made nowhere, and the settings screen no longer offers a switch for them (POST-A-023)."""
-    from domain.practice_notices import EVENTS
+def _mails(wire) -> dict[str, str]:
+    return {b["to"][0]: b["subject"] for b in wire}
+
+
+def _give_the_manager_the_client():
+    stores.USER_CLIENT_ASSIGNMENTS.append({"id": "a2", "firm_id": FIRM, "user_id": MANAGER["id"], "client_id": CLIENT})
+
+
+def test_the_task_sweep_mails_the_person_who_holds_it_and_the_manager_who_can_open_the_client(task_sweep, wire, monkeypatch):
+    """The owner's yes of 1-1-2027 (POST-A-976). Until then only the assignee was told."""
+    _give_the_manager_the_client()
     _tasks(monkeypatch, OVERDUE, {**OVERDUE, "id": "t-later", "due_date": "2026-10-20"})
-    assert task_sweep(FIRM)["mailed"] == 1
-    assert [(b["to"], b["subject"]) for b in wire] == [([PREPARER["email"]], "OVERDUE: File TDS return")]
-    assert "escalation" not in EVENTS
+    assert task_sweep(FIRM) == {"mailed": 1, "sent": 1, "managers": {"sent": 1}}
+    assert _mails(wire) == {PREPARER["email"]: "OVERDUE: File TDS return", MANAGER["email"]: "A task in your team is overdue"}
+    [to_manager] = [b["html"] for b in wire if b["to"] == [MANAGER["email"]]]
+    assert f"File TDS return — {CLIENT_NAME} (was due 10 Oct 2026), assigned to {PREPARER['full_name']}" in to_manager
+
+
+def test_where_no_manager_can_open_the_client_a_partner_is_told_and_never_both(task_sweep, wire, monkeypatch):
+    _tasks(monkeypatch, OVERDUE)
+    task_sweep(FIRM)
+    assert set(_mails(wire)) == {PREPARER["email"], PARTNER["email"]}
+
+
+def test_a_manager_is_told_once_for_a_date_and_again_only_when_a_new_date_passes_too(world, wire):
+    _give_the_manager_the_client()
+    def days(task, first, last):
+        out = []
+        for d in range(first, last):
+            before = len(wire)
+            mail.send_team_overdue_mails(FIRM, [task], today=date(2026, 10, d))
+            out += [d] * (len(wire) - before)
+        return out
+    assert days({**OVERDUE, "due_date": "2026-10-01"}, 1, 20) == [2]
+    assert days({**OVERDUE, "due_date": "2026-10-22"}, 20, 31) == [23]
+
+
+def test_one_mail_lists_every_task_a_manager_is_told_of_and_not_their_own(world, wire):
+    _give_the_manager_the_client()
+    tasks = [OVERDUE, {**OVERDUE, "id": "t-none", "title": "Nobody's", "assigned_to": None, "due_date": "2026-10-02"},
+             {**OVERDUE, "id": "t-own", "title": "The manager's own", "assigned_to": MANAGER["id"]}, {**OVERDUE, "id": "t-done", "title": "Done", "status": "completed"},
+             {**OVERDUE, "id": "t-gone", "title": "Left behind", "assigned_to": "u-who-left"}]
+    mail.send_team_overdue_mails(FIRM, tasks, today=date(2026, 10, 14))
+    [(to, subject)] = _mails(wire).items()
+    html = wire[0]["html"]
+    assert (to, subject) == (MANAGER["email"], "3 tasks in your team are overdue")
+    assert html.index("assigned to nobody") < html.index(f"assigned to {PREPARER['full_name']}"), "the oldest is first"
+    assert "assigned to somebody no longer on the team" in html and "The manager" not in html and "Done" not in html
+
+
+def test_a_manager_who_may_not_read_tasks_or_switched_it_off_is_not_mailed(world, wire, monkeypatch):
+    _give_the_manager_the_client()
+    mail.set_preference(FIRM, MANAGER["id"], "team_task_overdue", False)
+    assert mail.send_team_overdue_mails(FIRM, [OVERDUE], today=date(2026, 10, 14)) == {"skipped_preference": 1} and wire == []
+    monkeypatch.setattr("services.user_permission_service.overrides_for", lambda db, firm, user: {"task:read": False} if user == MANAGER["id"] else {})
+    mail.send_team_overdue_mails(FIRM, [OVERDUE], today=date(2026, 10, 14))
+    assert set(_mails(wire)) == {PARTNER["email"]}, "the Partner is who can see it"
 
 
 def test_re_running_the_task_sweep_straight_away_sends_none(task_sweep, wire, monkeypatch):
     _tasks(monkeypatch, OVERDUE)
     task_sweep(FIRM)
+    sent = len(wire)
     task_sweep(FIRM)
-    assert len(wire) == 1
+    assert len(wire) == sent == 2
 
 
 def test_the_task_sweep_reads_nothing_while_the_practices_mail_is_off(task_sweep, wire, monkeypatch):
@@ -528,7 +579,10 @@ def test_the_assignee_is_read_from_either_column(world, wire):
 def test_the_preferences_screen_is_served_the_vocabulary_and_whether_a_choice_was_made(world):
     c = _staff_client(PREPARER, notifications_router)
     events = c.get("/api/notifications/email-preferences").json()["data"]["events"]
-    assert [e["event_type"] for e in events] == list(rules.EVENT_TYPES)
+    assert [e["event_type"] for e in events] == [e for e in rules.EVENT_TYPES if e != "team_task_overdue"]
+    for person in (MANAGER, PARTNER):           # the only two who can ever be sent it
+        offered = _staff_client(person, notifications_router).get("/api/notifications/email-preferences").json()["data"]["events"]
+        assert [e["event_type"] for e in offered] == list(rules.EVENT_TYPES)
     assert all(e["email_enabled"] and e["is_default"] for e in events)
 
     res = c.put("/api/notifications/email-preferences",

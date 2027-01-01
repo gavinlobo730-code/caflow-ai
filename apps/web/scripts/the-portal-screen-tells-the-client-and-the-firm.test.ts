@@ -70,7 +70,7 @@ test("the email settings are served, not spelled", () => {
     "what was sent is shown beside the switches");
   // The vocabulary is the server's (domain/practice_notices): no event name is
   // written into this file.
-  for (const event of ["task_assigned", "task_overdue", "compliance_deadline", "escalation", "portal_message"]) {
+  for (const event of ["task_assigned", "task_overdue", "team_task_overdue", "compliance_deadline", "escalation", "portal_message"]) {
     assert.doesNotMatch(src, new RegExp(`["']${event}["']`),
       `${event} is a server-owned event type`);
   }

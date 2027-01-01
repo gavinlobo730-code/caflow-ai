@@ -58,6 +58,14 @@ EVENTS: dict[str, dict] = {
         "description": "One mail listing your overdue tasks, then a reminder each week while they stay open.",
         "default_email": True,
     },
+    "team_task_overdue": {
+        "label": "A task in my team is overdue",
+        "description": "One mail the first time it happens, listing every such task of the clients you can open, and not repeated. It goes to Managers, and to "
+                       "Partners for a client no Manager can open.",
+        "default_email": True,
+        # Who can ever be sent it, so nobody is shown a switch for a mail that will never come (POST-A-976).
+        "roles": ("Partner", "Manager"),
+    },
     "compliance_deadline": {
         "label": "A deadline I prepare or review is 7, 3 or 1 day away, or overdue",
         "description": "One mail per sweep listing every obligation that reached one of those points.",
@@ -130,12 +138,19 @@ def wants_email(event_type: str, chosen: Optional[Mapping[str, bool]]) -> bool:
     return default_email(event_type)
 
 
-def effective_preferences(chosen: Optional[Mapping[str, bool]]) -> list[dict]:
-    """Every event with what the person gets and WHETHER THEY CHOSE IT, because
+def may_receive(event_type: str, role: Optional[str]) -> bool:
+    """Whether a person of this role is ever sent the event. An event that names no role is everybody's."""
+    return not EVENTS[event_type].get("roles") or role in EVENTS[event_type]["roles"]
+
+
+def effective_preferences(chosen: Optional[Mapping[str, bool]], role: Optional[str]) -> list[dict]:
+    """Every event this person can be sent, with what they get and WHETHER THEY CHOSE IT, because
     showing only the effect makes an inherited default and a deliberate choice
     look identical (migration 403's own argument for three maps)."""
     out = []
     for event_type, meta in EVENTS.items():
+        if not may_receive(event_type, role):
+            continue
         explicit = isinstance((chosen or {}).get(event_type), bool)
         out.append({
             "event_type": event_type,

@@ -574,7 +574,7 @@ LITERAL_INVENTORY = {
     "routers/lifecycle.py": (1, "a legacy engagement status mapped to another"),
     "services/hub_service.py": (1, "the compliance_records CHECK vocabulary, for the outstanding count"),
     "services/intelligence_service.py": (3, "invoices (a job writes 'Overdue' onto an invoice)"),
-    "services/practice_mail_service.py": (2, "headings in a mail"),
+    "services/practice_mail_service.py": (3, "headings in a mail"),
 }
 
 
