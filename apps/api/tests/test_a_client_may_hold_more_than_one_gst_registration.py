@@ -546,3 +546,13 @@ def test_two_registrations_hold_ONE_PERIOD_EACH_and_the_lookup_tells_them_apart(
     assert return_desk._existing_return(
         {"firm_id": "F1"}, "gstr1_returns", "C1", "2026-06",
         "33AAPFU0939F1Z2") is None
+
+
+def test_how_often_it_files_is_asked_of_a_registration_that_files_gstr_1_and_3b_and_of_no_other():
+    """Monthly or quarterly is a question about GSTR-1 and GSTR-3B (the proviso to CGST section 39(1)). A composition dealer was asked it and
+    stored as monthly, though its statement is quarterly (Rule 62); a regular one that said nothing was stored as monthly (POST-A-998)."""
+    from domain.gst import registrations as reg
+    client = {"id": "c1", "gstin": None, "state_code": None}
+    ask = lambda kind: reg.problem_with_new(client, [], gstin="29AABCU9603R1ZJ", registration_type=kind, filing_frequency=None).reasons
+    assert ask(reg.REGULAR) == ["Say whether this GSTIN files its GSTR-1 and GSTR-3B monthly or quarterly."]
+    assert ask(reg.COMPOSITION) == []

@@ -24,6 +24,7 @@ from pydantic import BaseModel
 
 from core.authz import assert_client_access
 from core.permissions import rbac
+from models.said import fact
 from models.common import api_response
 from models.fy import FYLabel
 from domain.gst import hsn_digits, registrations as reg
@@ -47,8 +48,9 @@ class RegistrationIn(BaseModel):
     client_id: str
     gstin: str
     state_code: Optional[str] = None
-    registration_type: str = reg.REGULAR
-    filing_frequency: str = reg.MONTHLY
+    registration_type: str = fact(reg.REGULAR)
+    # None only for a type that files neither GSTR-1 nor GSTR-3B: it has no such choice.
+    filing_frequency: Optional[str] = fact(reg.MONTHLY)
     # Which s.10 rate a COMPOSITION registration pays (GST-25, migration 420).
     # Meaningless for any other registration_type; unrecorded is allowed (a
     # named gap on the CMP-08 statement, not a reason to refuse the row) but an

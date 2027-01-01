@@ -10,7 +10,7 @@ export const UNTAXED_KINDS: ReadonlyArray<{ code: string; label: string }> = [
 ];
 
 /** Whether a line is asked: it charges no GST, the document said so (an unread rate is not a 0%), and it has something on it. */
-export function asksWhyUntaxed(line: { gst_rate: number; description: string; unread?: readonly string[] }): boolean {
+export function asksWhyUntaxed(line: { gst_rate: number | null; description: string; unread?: readonly string[] }): boolean {
   return line.gst_rate === 0 && !(line.unread ?? []).includes("gst_rate") && !!line.description.trim();
 }
 

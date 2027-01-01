@@ -18,7 +18,7 @@
  * properly grouped amounts since 27-11-2026) is `lib/money/rupeeInput.test.ts`'s to hold, as `amounts.mjs` already says of the Record Payment modals.
  */
 import assert from "node:assert/strict";
-import { sameTickDouble, expectWrites, until } from "../kit.mjs";
+import { choose, sameTickDouble, expectWrites, until } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
 
 export const group = "add-asset";
@@ -43,19 +43,25 @@ async function atTheDrawer(env, create) {
   await page.goto(env.at("/fixed-assets/"), { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Asset" }).first().click();
   await page.getByPlaceholder(NAME).waitFor();
-  // The category list lands after the drawer opens; the form is not ready until it has chosen the first one.
-  await until(async () => (await categorySelect(page).inputValue()) === "Computers and data processing", "the first category to be chosen");
+  // The category list lands after the drawer opens, and none of it is chosen for the person: the life and the rate come from it (POST-A-998).
+  await categorySelect(page).waitFor();
+  assert.strictEqual(await categorySelect(page).inputValue(), "", "a category was chosen for the person");
 }
 
 /** The drawer's labels are not tied to their boxes (the form-control name ratchet still lists this page), so a box is found by what it is. */
 const categorySelect = (page) => page.locator("select", { has: page.locator("option", { hasText: "Computers and data processing" }) });
 const numberBoxes = (page) => page.locator('input[type="number"]');
 
-async function fillTheForm(page, cost, { salvage } = {}) {
+async function fillTheForm(page, cost, { salvage = "0" } = {}) {
+  await categorySelect(page).selectOption("Computers and data processing");
+  await choose(page, "0");   // the Schedule II class: two stand under this heading
   await page.getByPlaceholder(NAME).fill("Dell Laptop");
   await page.getByPlaceholder("100000").fill(cost);
   // Cost, then salvage value, then the WDV rate, in the drawer's order.
-  if (salvage !== undefined) await numberBoxes(page).nth(1).fill(salvage);
+  await numberBoxes(page).nth(1).fill(salvage);
+  await page.locator('input[name="dep_method"][value="WDV"]').check();
+  await page.locator('input[name="acq_mode"][value="paid"]').check();
+  await choose(page, "cash");
 }
 
 const addButton = (page) => page.getByRole("button", { name: "Add Asset", exact: true }).last();

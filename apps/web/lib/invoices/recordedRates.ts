@@ -11,13 +11,13 @@ export function codesOf(lines: readonly { hsn_sac: string; chargeKind?: unknown 
   return [...new Set(lines.flatMap((l) => (!l.chargeKind && l.hsn_sac.trim() ? [l.hsn_sac.trim()] : [])))].sort();
 }
 
-export function rateHints(lines: readonly { hsn_sac: string; gst_rate: number; chargeKind?: unknown }[], recorded: readonly RecordedForCode[]): RateHint[] {
+export function rateHints(lines: readonly { hsn_sac: string; gst_rate: number | null; chargeKind?: unknown }[], recorded: readonly RecordedForCode[]): RateHint[] {
   const by = new Map(recorded.map((r) => [r.hsn_code, r]));
   return lines.flatMap((l, line) => {
     const code = l.hsn_sac.trim();
     const held = l.chargeKind ? undefined : by.get(code);
     if (!held || !held.rates.length) return [];
     const rates = [...new Set(held.rates.map((r) => Number(r.gst_rate_pct)))];
-    return rates.includes(l.gst_rate) ? [] : [{ line, code, typed: l.gst_rate, recorded: rates, from: held.rates[0].effective_from }];
+    return l.gst_rate === null || rates.includes(l.gst_rate) ? [] : [{ line, code, typed: l.gst_rate, recorded: rates, from: held.rates[0].effective_from }];
   });
 }

@@ -32,7 +32,8 @@ class RecurringLineIn(NamesACostCentre):
     quantity: float = fact(1.0)
     rate_paise: int
     gst_rate_percent: float = fact(18.0)
-    is_service: bool = fact(False)
+    # None is "not said": the HSN or SAC code answers, and where it cannot the line is refused (domain/gst/goods_or_services.each_line_said).
+    is_service: Optional[bool] = None
 
     @field_validator("service_catalogue_id")
     @classmethod

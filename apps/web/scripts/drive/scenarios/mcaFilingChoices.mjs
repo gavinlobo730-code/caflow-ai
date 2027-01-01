@@ -62,6 +62,9 @@ async function atAddFiling(env, data) {
   await page.getByRole("button", { name: "Filings", exact: true }).click();
   await page.getByRole("button", { name: /Add Filing/ }).first().click();
   await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders");
+  // Which form it is, is asked: the client's years are read for the one chosen, and for none before (POST-A-998).
+  assert.equal(asked.length, 0, "the years were read for a form nobody had chosen");
+  await page.getByLabel("Form Type", { exact: true }).last().selectOption("AOC-4");
   await until(async () => asked.length > 0, "the form to ask the server for the client's companies and years");
   return { inserted, asked };
 }
@@ -163,7 +166,7 @@ export const scenarios = [
       const { page } = env;
       const { inserted } = await atAddFiling(env, { companies: [ALPHA], company_required: false, has_obligation: true, periods: [YEARS[0]], periods_note: null });
       const offered = await page.locator("select[aria-label='Form Type']").last().locator("option").evaluateAll((os) => os.map((o) => o.value));
-      assert.deepEqual(offered, ["AOC-4", "MGT-7", "MGT-7A", "ADT-1", "CHG-1"]);
+      assert.deepEqual(offered, ["", "AOC-4", "MGT-7", "MGT-7A", "ADT-1", "CHG-1"]);
       await page.getByText("INC-20A, DIR-3 KYC and MSME-1 are not recorded here.").waitFor();
       await page.locator("select[aria-label='Status']").selectOption("Overdue");
       await page.getByLabel("Notes", { exact: true }).fill("Board approval awaited");
@@ -266,6 +269,7 @@ export const scenarios = [
       await page.getByRole("button", { name: "Filings", exact: true }).click();
       await page.getByRole("button", { name: /Add Filing/ }).first().click();
       await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders");
+      await page.getByLabel("Form Type", { exact: true }).last().selectOption("AOC-4");
       await page.getByText("the CIN typed is matched to the client's companies when the filing is marked filed", { exact: false }).waitFor();
       await page.getByLabel("CIN / LLPIN", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Try again", exact: true }).click();

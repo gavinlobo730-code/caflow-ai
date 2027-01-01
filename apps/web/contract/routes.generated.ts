@@ -1034,7 +1034,6 @@ export type ChecklistItemUpdateIn = {
 };
 export type ChecklistStartIn = {
   client_id: string;
-  entity_type: string | null;
   notes?: string | null;
 };
 export type ChecklistStepIn = {
@@ -5809,7 +5808,7 @@ export type RecurringBillLineIn = {
   quantity: number;
   rate_paise: number;
   gst_rate_percent: number;
-  is_service: boolean;
+  is_service?: boolean | null;
   itc_eligible: boolean;
   blocked_credit_reason?: string | null;
   untaxed_kind?: string | null;
@@ -5860,7 +5859,7 @@ export type RecurringLineIn = {
   quantity: number;
   rate_paise: number;
   gst_rate_percent: number;
-  is_service: boolean;
+  is_service?: boolean | null;
 };
 export type RecurringTemplateIn = {
   client_id: string;
@@ -5973,8 +5972,8 @@ export type RegistrationIn = {
   client_id: string;
   gstin: string;
   state_code?: string | null;
-  registration_type?: string;
-  filing_frequency?: string;
+  registration_type: string;
+  filing_frequency: string | null;
   composition_category?: string | null;
   trade_name?: string | null;
   address_line1?: string | null;
@@ -6908,7 +6907,7 @@ export type ServiceCatalogueIn = {
   description?: string | null;
   kind: string;
   hsn_sac?: string | null;
-  gst_rate_bps: number | null;
+  gst_rate_bps?: number | null;
   default_rate_paise?: number;
   purchase_price_paise?: number | null;
   unit?: string | null;

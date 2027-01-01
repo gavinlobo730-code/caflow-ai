@@ -38,6 +38,7 @@ from domain.gst import compensation_cess
 from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import delivery_challan as dc
 from domain.gst import discount as gst_discount
+from domain.gst import goods_or_services
 from domain.gst import eway
 from domain.sales import order_cycle as oc
 from domain.sales.line_tax import compute_line_gst
@@ -60,7 +61,8 @@ PAGE = 1000
 
 def compute_lines(lines: list, *, is_inter_state: bool,
                   document_percent_bps: Optional[int] = None,
-                  document_amount_paise: Optional[int] = None) -> tuple:
+                  document_amount_paise: Optional[int] = None,
+                  goods_only: bool = False) -> tuple:
     """Priced lines and the document totals, in integer paise.
 
     ONE implementation, reached through the two authorities the invoice path
@@ -83,6 +85,7 @@ def compute_lines(lines: list, *, is_inter_state: bool,
     gross = [int(_num(ln.get("quantity"), Decimal(1))
                  * int(ln.get("rate_paise") or 0)) for ln in rows]
     try:
+        services = goods_or_services.each_line_said(rows, goods_only=goods_only)
         discounts = gst_discount.apply_to_lines(
             [{"gross_paise": g,
               "discount_percent_bps": ln.get("discount_percent_bps"),
@@ -116,7 +119,7 @@ def compute_lines(lines: list, *, is_inter_state: bool,
             "unit": unit_recorded(ln.get("unit")),
             "rate_paise": int(ln.get("rate_paise") or 0),
             "gst_rate_percent": float(ln.get("gst_rate_percent") or 0),
-            "is_service": bool(ln.get("is_service")),
+            "is_service": services[i],
             "service_catalogue_id": ln.get("service_catalogue_id"),
             "discount_percent_bps": d.get("discount_percent_bps"),
             "discount_paise": int(d["discount_paise"]),
@@ -898,7 +901,7 @@ def create_challan(db, firm_id: str, payload: dict,
         lines = [{**ln, "gst_rate_percent": 0, "cess_rate_bps": 0,
                   "cess_specific_paise_per_unit": 0} for ln in lines]
     inter = tax_heads_service.of_a_movement(db, firm_id, client_id, payload)
-    priced, totals = compute_lines(lines, is_inter_state=inter)
+    priced, totals = compute_lines(lines, is_inter_state=inter, goods_only=True)
     if reason == dc.REASON_JOB_WORK:
         # The RATE is kept and no tax is charged (POST-C-043): FORM GST ITC-04 Table 4 asks for the rate of the goods sent, and the tax on
         # goods that do not come back in time is worked on it. It was zeroed with the tax, so the statement showed nil for every challan.

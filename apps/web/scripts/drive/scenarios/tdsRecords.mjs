@@ -8,7 +8,7 @@
  * doubles what the register says was deposited, and each is a statutory record a CA then has to find and retract.
  */
 import { expectWrites, sameTickDouble } from "../kit.mjs";
-import { openTdsChallanForm, openTdsDeductionForm } from "../flows.mjs";
+import { openTdsChallanForm, openTdsDeductionFormOnASection } from "../flows.mjs";
 
 export const group = "tds-records";
 
@@ -18,7 +18,7 @@ export const scenarios = [
     title: "a same-tick double click on Add Deduction sends one request",
     async run(env) {
       const { stub } = env;
-      const form = await openTdsDeductionForm(env);
+      const form = await openTdsDeductionFormOnASection(env);
       await form.locator("#tds-payment-date").fill("15/07/2026");
       await form.locator("#tds-payment-date").press("Tab");
       await sameTickDouble(form.getByRole("button", { name: "Add Deduction", exact: true }));

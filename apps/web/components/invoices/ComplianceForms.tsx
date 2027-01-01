@@ -130,12 +130,14 @@ export function PrepareEwayModal({ busy, what, taxablePaise, start, title = "Pre
         </Field>
         <Field label="Vehicle type">
           <Select value={f.vehicle_type} onChange={set("vehicle_type")} size="sm">
+            <option value="">Choose</option>
             <option value="regular">Regular</option>
             <option value="over_dimensional">Over Dimensional Cargo</option>
           </Select>
         </Field>
         <Field label="Transport mode">
           <Select value={f.transport_mode} onChange={set("transport_mode")} size="sm">
+            <option value="">Choose</option>
             <option value="road">Road</option>
             <option value="rail">Rail</option>
             <option value="air">Air</option>

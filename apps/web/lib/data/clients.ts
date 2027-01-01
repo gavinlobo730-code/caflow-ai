@@ -25,7 +25,7 @@ export type CreateClientInput = {
   state_code?: string;
   pincode?: string;
   address_line1?: string;
-  gst_filing_frequency: NonNullable<Body<"POST /api/clients">["gst_filing_frequency"]>;
+  gst_filing_frequency: Body<"POST /api/clients">["gst_filing_frequency"];
   /** Whether this client's ADVANCES bear GST — GSTR-1 Tables 11A and 11B.
    *
    *  CGST s.13(2) charges an advance for SERVICES when it is received;
@@ -45,7 +45,7 @@ export type CreateClientInput = {
   /** The day it ended, where it was cancelled or surrendered (POST-A-851). Same clearing rule. */
   gst_registration_end_date?: string | null;
   /** What the main GSTIN is under CGST s.25 (regular, composition, casual, ...); the server's list is the only one. Absent leaves it as it is. */
-  gst_registration_type?: string;
+  gst_registration_type?: string | null;
   /** Which s.10 rate a composition registration pays; null on an edit takes a recorded one away. */
   composition_category?: string | null;
   notes?: string;

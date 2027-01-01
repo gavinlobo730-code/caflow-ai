@@ -10,6 +10,7 @@
  * out: lib/purchases/printedFigures.ts holds what the person typed and the
  * server's preview says what it comes to.
  */
+import { chosenRate, rateNotChosen } from "../invoices/rateChosen.ts";
 import { parseLineAmounts } from "../money/lineInput.ts";
 import { bpsFromPercentInput, paiseFromRupeeInput, typedNumber } from "../money/rupeeInput.ts";
 import { lineCess } from "../money/cessLine.ts";
@@ -21,7 +22,7 @@ export interface PurchaseBillLine {
   hsn_sac: string;
   qty: string; // string-typed input, parsed on use (avoids controlled-input NaN churn)
   rate: string; // rupees
-  gst_rate: number; // percent, e.g. 18
+  gst_rate: number | null; // percent, e.g. 18; null until somebody chooses
   unit: string;
   expense_account_id: string;
   service_catalogue_id: string;
@@ -139,7 +140,7 @@ export function buildLinePayload(lines: PurchaseBillLine[]): BillLinePayload[] {
     // and silently 100 paise for "1,25,000".
     rate_paise: parseLineAmounts(l.qty, l.rate)!.ratePaise,
     ...(l.printedValuePaise === undefined ? {} : { printed_value_paise: l.printedValuePaise }),
-    gst_rate_percent: l.gst_rate,
+    gst_rate_percent: chosenRate(l),
     expense_account_id: l.expense_account_id || undefined,
     service_catalogue_id: l.service_catalogue_id || undefined,
     // CGST Act §17(5). Sent EXPLICITLY rather than omitted when true, so a line
@@ -200,7 +201,7 @@ export function previewBillTotals(lines: PurchaseBillLine[], isInterstate: boole
       // that is pinned. parseLineAmounts above reads grouping ("1,25,000"), so
       // the rate goes through typedNumber, the same grouping reader, and never
       // a bare parseFloat, which would answer 1 (POST-A-567).
-      { quantity: parsed.quantity, rate: typedNumber(l.rate), gst_rate_bps: Math.round(l.gst_rate * 100) },
+      { quantity: parsed.quantity, rate: typedNumber(l.rate), gst_rate_bps: Math.round((l.gst_rate ?? 0) * 100) },
       isInterstate,
     );
     taxable += g.taxable_paise; cgst += g.cgst_paise; sgst += g.sgst_paise; igst += g.igst_paise;
@@ -254,6 +255,8 @@ export function validateBillEditor(input: BillEditorValidationInput): BillEditor
   if (input.lines.filter(isValidBillLine).length === 0) {
     errors.lines = "Add at least one line with a Product/Service, quantity and rate.";
   }
+  const noRate = rateNotChosen(input.lines, (l) => isValidBillLine(l) && !blockingUnread(l).includes("gst_rate"));
+  if (!errors.lines && noRate) errors.lines = noRate;
   if (input.isForeign && (!input.exchangeRate.trim() || !(parseFloat(input.exchangeRate) > 0))) {
     errors.exchangeRate = "Enter a valid exchange rate.";
   }

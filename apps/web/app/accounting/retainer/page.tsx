@@ -84,7 +84,7 @@ function SetRetainerModal({
   const [feeRupees, setFeeRupees] = useState(
     existing ? rupeeInputFromPaise(existing.amount_paise) : "");
   const [gstPercent, setGstPercent] = useState(
-    existing ? String(existing.gst_rate) : "18");
+    existing ? String(existing.gst_rate) : "");
   const [cadence, setCadence] = useState<string>(existing?.cadence ?? "monthly");
   const [serviceId, setServiceId] = useState<string>(existing?.service_id ?? "");
   // A retainer made before codes were carried opens with none chosen, and is saved only once one is (POST-A-606).

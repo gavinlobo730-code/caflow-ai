@@ -141,6 +141,7 @@ export const scenarios = [
       const invite = page.getByRole("dialog");
       await invite.getByLabel("Full Name").fill("Kiran Shah");
       await invite.getByLabel("Email Address").fill("kiran@firm.example");
+      await invite.getByLabel("Role", { exact: true }).selectOption("Executive");
       await invite.getByRole("button", { name: "Send Invitation" }).click();
       const offer = page.locator("[data-payroll-offer]");
       await offer.waitFor();
@@ -243,6 +244,7 @@ export const scenarios = [
       assert.equal(await dialog.getByLabel("Full Name").inputValue(), "Meera Iyer");
       assert.equal(await dialog.getByRole("button", { name: "Send invitation and link" }).isDisabled(), true, "an invitation with no address can be sent");
       await dialog.getByLabel("Email Address").fill("meera@firm.example");
+      await dialog.getByLabel("Role", { exact: true }).selectOption("Executive");
       await dialog.getByRole("button", { name: "Send invitation and link" }).click();
       await until(() => state.links.length === 1, "the link was not sent after the invitation");
       assert.deepEqual(order.map(([what]) => what), ["invite"]);

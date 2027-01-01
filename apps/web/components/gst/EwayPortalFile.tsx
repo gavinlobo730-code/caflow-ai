@@ -98,18 +98,22 @@ const text = (v: string) => v.trim() || undefined;
 function VehicleModal({ busy, bills, error, onClose, onSubmit }: {
   busy: boolean; bills: number; error: string | null; onClose: () => void; onSubmit: (c: EwayVehicleChange) => unknown;
 }) {
-  const [f, setF] = useState({ reason: "4", from_place: "", from_state: "", transport_mode: "road", vehicle_number: "", vehicle_type: "regular",
+  const [f, setF] = useState({ reason: "", from_place: "", from_state: "", transport_mode: "", vehicle_number: "", vehicle_type: "",
     transport_doc_no: "", transport_doc_date: "", remark: "" });
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF((was) => ({ ...was, [key]: e.target.value }));
   const dates = useDateProblems();
   const refusal = useDateRefusal(dates.first);
   const onWheels = f.transport_mode === "road" || f.transport_mode === "ship";
   const ok = Boolean(f.from_place.trim());
+  const [unsaid, setUnsaid] = useState<string | null>(null);
+  const missing = !f.reason ? "Choose why the vehicle changes." : !f.transport_mode ? "Choose how the goods go on: road, rail, air or ship."
+    : onWheels && !f.vehicle_type ? "Choose the vehicle type: the bill runs for a different time on over dimensional cargo." : null;
   return (
     <Modal title="Change the vehicle" note={`For ${count(bills, "bill", "bills")}. This makes the portal's file; the vehicle changes only when you load it there.`} onClose={() => { if (!busy) onClose(); }}>
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <Field label="Why">
           <Select value={f.reason} onChange={set("reason")} size="sm">
+            <option value="">Choose</option>
             <option value="4">First vehicle</option>
             <option value="1">Breakdown</option>
             <option value="2">Transhipment</option>
@@ -118,6 +122,7 @@ function VehicleModal({ busy, bills, error, onClose, onSubmit }: {
         </Field>
         <Field label="Transport mode">
           <Select value={f.transport_mode} onChange={set("transport_mode")} size="sm">
+            <option value="">Choose</option>
             <option value="road">Road</option>
             <option value="rail">Rail</option>
             <option value="air">Air</option>
@@ -130,6 +135,7 @@ function VehicleModal({ busy, bills, error, onClose, onSubmit }: {
         {onWheels && (
           <Field label="Vehicle type">
             <Select value={f.vehicle_type} onChange={set("vehicle_type")} size="sm">
+              <option value="">Choose</option>
               <option value="regular">Regular</option>
               <option value="over_dimensional">Over Dimensional Cargo</option>
             </Select>
@@ -143,12 +149,15 @@ function VehicleModal({ busy, bills, error, onClose, onSubmit }: {
       </div>
       {f.reason === "3" && <Field label="The reason, in a few words"><Input value={f.remark} onChange={set("remark")} maxLength={25} size="sm" /></Field>}
       {refusal.shown && <p role="alert" className="text-xs text-state-problem">{refusal.shown}</p>}
+      {unsaid && missing && <p role="alert" className="text-xs text-state-problem">{missing}</p>}
       {error && <Callout tone="problem">{error}</Callout>}
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="plain" size="none" onClick={onClose} disabled={busy} className={plain}>Cancel</Button>
         <Button variant="plain" size="none" disabled={busy || !ok} className={primary} onClick={() => {
           if (dates.first) { refusal.refuse(); return; }
           refusal.clear();
+          setUnsaid(missing);
+          if (missing) return;
           return onSubmit({ reason: Number(f.reason) as EwayVehicleChange["reason"], from_place: f.from_place.trim(), from_state: text(f.from_state), transport_mode: f.transport_mode as EwayVehicleChange["transport_mode"],
             vehicle_number: onWheels ? text(f.vehicle_number) : undefined, vehicle_type: onWheels ? (f.vehicle_type as EwayVehicleChange["vehicle_type"]) : undefined,
             transport_doc_no: text(f.transport_doc_no), transport_doc_date: f.transport_doc_date || undefined, remark: f.reason === "3" ? text(f.remark) : undefined });

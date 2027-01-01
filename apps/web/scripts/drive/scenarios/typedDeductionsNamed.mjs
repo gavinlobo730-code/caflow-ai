@@ -22,7 +22,7 @@
 import assert from "node:assert/strict";
 import { until, pick } from "../kit.mjs";
 import { ok } from "../stub.mjs";
-import { openTdsDeductionForm } from "../flows.mjs";
+import { openTdsDeductionForm, openTdsDeductionFormOnASection } from "../flows.mjs";
 
 export const group = "typed-deductions-named";
 
@@ -249,7 +249,7 @@ const typedFormSaysWhatWasAddedUp = {
   async run(env) {
     const { page, stub } = env;
     stub.route({ method: "POST", re: PREVIEW, reply: () => ok(BELOW(true)) });
-    const form = await openTdsDeductionForm(env);
+    const form = await openTdsDeductionFormOnASection(env);
     await form.locator("#tds-payment-date").fill("15/07/2026");
     await form.locator("#tds-payment-date").press("Tab");
     const nothing = form.locator("p").filter({ hasText: /^\s*Nothing is deducted/ });
@@ -313,7 +313,7 @@ const typedFormSaysWhichEarlierPaymentsItCounted = {
   async run(env) {
     const { page, stub } = env;
     stub.route({ method: "POST", re: PREVIEW, reply: () => ok({ ...BELOW(true), explain: { ...BELOW(true).explain, aggregate_note: NOTE_2026 } }) });
-    const form = await openTdsDeductionForm(env);
+    const form = await openTdsDeductionFormOnASection(env);
     await form.locator("#tds-payment-date").fill("15/07/2026");
     await form.locator("#tds-payment-date").press("Tab");
     const note = form.locator("p").filter({ hasText: /^\s*Section 393\(1\) Table Sl\. 6\(iii\)/ });
@@ -425,6 +425,7 @@ const typedFormSaysWhichSupplierItFound = {
   async run(env) {
     const { page } = env;
     const { form, previews } = await openWithSuppliers(env);
+    await pick(page, form.getByRole("button", { name: "TDS Section", exact: true }), "194J");   // no supplier is picked, so none offers its section
     const pan = form.getByLabel("PAN of Party", { exact: true });
 
     await pan.fill(KAPOOR.pan);
@@ -458,6 +459,7 @@ const typedFormSaysTheSuppliersCouldNotBeRead = {
     // As the list door answers a failure nobody anticipated since POST-A-033: a 500 whose detail is its sentence.
     const { form } = await openWithSuppliers(env, () => ({ detail: "Unable to complete vendor operation. Please try again." }), 500);
     await form.getByText(/The client's suppliers could not be read, so none can be picked here: Unable to complete vendor operation\. Please try again\./).waitFor({ timeout: 4000 });
+    await pick(env.page, form.getByRole("button", { name: "TDS Section", exact: true }), "194J");
     await form.getByLabel("PAN of Party", { exact: true }).fill(KAPOOR.pan);
     await form.getByText(COUNTED(KAPOOR.name, true), { exact: true }).waitFor({ timeout: 4000 });
   },

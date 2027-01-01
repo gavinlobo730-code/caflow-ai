@@ -5,6 +5,7 @@
  * undercharged us, we now owe more) — same GST math, no ceiling to preview
  * (unlike a debit note, a credit note has nothing to exceed).
  */
+import { rateNotChosen } from "../invoices/rateChosen.ts";
 import { parseLineAmounts } from "../money/lineInput.ts";
 import { typedNumber } from "../money/rupeeInput.ts";
 import { blockedCreditProblem, type NoteLineBlockedCredit } from "./noteBlockedCredit.ts";
@@ -16,7 +17,7 @@ export interface PurchaseCreditNoteEditorLine extends NoteLineBlockedCredit {
   hsn_sac: string;
   qty: string;
   rate: string; // rupees
-  gst_rate: number; // percent, e.g. 18
+  gst_rate: number | null; // percent, e.g. 18; null until somebody chooses
   unit: string;
   service_catalogue_id: string;
   /** The cost centre this line belongs to (POST-A-965). Absent is none. */
@@ -60,7 +61,7 @@ export function previewPurchaseCreditNoteTotals(lines: PurchaseCreditNoteEditorL
       // that is pinned. parseLineAmounts above reads grouping ("1,25,000"), so
       // the rate goes through typedNumber, the same grouping reader, and never
       // a bare parseFloat, which would answer 1 (POST-A-567).
-      { quantity: parsed.quantity, rate: typedNumber(l.rate), gst_rate_bps: Math.round(l.gst_rate * 100) },
+      { quantity: parsed.quantity, rate: typedNumber(l.rate), gst_rate_bps: Math.round((l.gst_rate ?? 0) * 100) },
       isInterstate,
     );
     taxable += g.taxable_paise; cgst += g.cgst_paise; sgst += g.sgst_paise; igst += g.igst_paise;
@@ -92,6 +93,8 @@ export function validatePurchaseCreditNoteEditor(input: PurchaseCreditNoteEditor
   if (input.lines.filter(isValidPurchaseCreditNoteLine).length === 0) {
     errors.lines = "Add at least one line with a Product/Service, quantity and rate.";
   }
+  const noRate = rateNotChosen(input.lines, isValidPurchaseCreditNoteLine);
+  if (!errors.lines && noRate) errors.lines = noRate;
   // CGST Act s.17(5) (POST-A-459): a line marked blocked names its clause, as on the bill. The server refuses it too.
   const blocked = blockedCreditProblem(input.lines);
   if (!errors.lines && blocked) errors.lines = blocked;

@@ -164,11 +164,11 @@ def validity_for(distance_km: int, generated_at: datetime, *,
                         slab_km=slab, caveat=caveat)
 
 
-def expiry_gap(distance_km: Optional[int]) -> Optional[str]:
+def expiry_gap(distance_km: Optional[int], vehicle_type: Optional[str] = None) -> Optional[str]:
     """Why validity could not be computed for this bill, or None.
 
-    Distance is the only input the rule takes, and it is optional on
-    `GenerateEWBRequest`. Without it the answer is refused rather than guessed:
+    The distance and the kind of cargo decide it, and both are optional on the record. A kind nobody recorded was counted as an ordinary vehicle
+    (POST-A-998): it is asked wherever over dimensional cargo would get another number of days, which is any distance over 20 km. Without it the answer is refused rather than guessed:
     a validity presented as known and wrong is what gets a consignment
     detained, and the CA can read the real date off the portal.
     """
@@ -176,4 +176,7 @@ def expiry_gap(distance_km: Optional[int]) -> Optional[str]:
         return ("The distance was not recorded, so this bill's validity cannot be "
                 "computed under Rule 138(10). Take the expiry date from the portal, "
                 "or record the distance and it will be worked out here.")
+    if vehicle_type is None and days_for(distance_km) != days_for(distance_km, vehicle_type=ODC_VEHICLE_TYPE):
+        return ("The vehicle type was not recorded, and over dimensional cargo gets one day per 20 km where any other gets one per 200 km "
+                "(Rule 138(10)). Record it, or take the expiry date from the portal.")
     return None

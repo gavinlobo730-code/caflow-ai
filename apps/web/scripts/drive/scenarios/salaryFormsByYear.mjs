@@ -57,6 +57,7 @@ export const scenarios = [
       await openEmployeeDrawer("Perquisites")(env);
       await page.getByText("Motor car", { exact: true }).first().click();
       await page.getByLabel("Car provided").check();
+      await page.getByLabel("How the car is used").selectOption("partly");
       await page.getByLabel("Engine capacity (litres)").waitFor();
       await page.getByLabel("How the car is used").selectOption("private");
       assert.equal(await page.getByLabel("Engine capacity (litres)").count(), 0, "the engine size decides nothing for a private car");
@@ -99,7 +100,8 @@ export const scenarios = [
       await openEmployeeDrawer("Perquisites")(env);
       await page.getByText("Motor car", { exact: true }).click();
       await page.getByLabel("Car provided").check();
-      await page.getByLabel("Electric car").check();
+      await page.getByLabel("How the car is used").selectOption("partly");
+      await page.getByLabel("Electric car").selectOption("yes");
       await page.getByText("Interest-free or low-interest loan", { exact: true }).click();
       await page.getByLabel("Loan provided").check();
       await page.getByLabel("Maximum monthly outstanding").fill("500000");

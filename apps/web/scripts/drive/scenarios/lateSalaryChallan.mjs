@@ -42,6 +42,7 @@ export const scenarios = [
       const march = await month.locator("option").nth(6).getAttribute("value");
       assert.match(march, /^\d{4}-03$/);
       await month.selectOption(march);
+      await form.getByLabel("Minor head").selectOption("200");   // asked, and printed on the challan (POST-A-998)
       await form.getByPlaceholder("7-digit BSR code").fill("0510001");
       await form.getByPlaceholder("00001").fill("00045");
       await form.locator("label:has-text('Amount (₹)') + input").fill("25000");

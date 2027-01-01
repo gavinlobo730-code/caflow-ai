@@ -62,7 +62,7 @@ export function QuickAddLedger({ clientId, seedName, onCreated, onClose }: {
 }) {
   const [name, setName] = useState(seedName);
   const [code, setCode] = useState("");
-  const [type, setType] = useState<AccountType>("Expense");
+  const [type, setType] = useState<AccountType | "">("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   // `disabled={saving}` alone lags a genuinely back-to-back double dispatch by
@@ -76,6 +76,7 @@ export function QuickAddLedger({ clientId, seedName, onCreated, onClose }: {
       setError("An account code is required — it is what the chart is ordered and matched by.");
       return;
     }
+    if (!type) { setError("Choose the type: it decides which statement and which side the ledger falls on."); return; }
     submitting.current = true;
     setSaving(true);
     setError("");
@@ -119,6 +120,7 @@ export function QuickAddLedger({ clientId, seedName, onCreated, onClose }: {
           </Field>
           <Field label="Type" required>
             <Select value={type} onChange={(e) => setType(e.target.value as AccountType)}>
+              <option value="">Choose</option>
               {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </Select>
           </Field>

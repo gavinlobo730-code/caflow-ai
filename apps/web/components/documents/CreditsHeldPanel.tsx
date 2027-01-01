@@ -10,6 +10,7 @@ import { useServerPreview } from "@/lib/api/useServerPreview";
 import { objectWithLists } from "@/lib/api/shape";
 import { amountReader, currencyAmountHint, currencyInputFromMinor } from "@/lib/money/currencyAmount";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { PAYMENT_MODES } from "@/lib/payments/modes";
 import { formatMoney } from "@/lib/services/formatting";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
@@ -19,7 +20,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { Input } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PaymentAccountPicker } from "@/components/banking/PaymentAccountPicker";
 import type { Body, Data } from "@/lib/api/contract";
@@ -129,6 +130,7 @@ function PayBack({ party, partyId, clientId, credits, onClose, onSaved }: {
   const [day, setDay] = useState(todayIstISO());
   const [rupees, setRupees] = useState("");
   const [bank, setBank] = useState("");
+  const [mode, setMode] = useState("");
   const [reference, setReference] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -146,10 +148,11 @@ function PayBack({ party, partyId, clientId, credits, onClose, onSaved }: {
   async function save() {
     if (dates.first) { dates.refuseWith(setErr); return; }
     if (!body) return;
+    if (!mode) { setErr("Choose how the money was paid: the mode."); return; }
     setSaving(true); setErr(null);
     try {
       const res = await apiCall(`/api/credits-held/${party}/${partyId}/refund`, "POST",
-        { ...body, payment_mode: "bank", bank_account_id: bank || null, reference_no: reference.trim() || null } satisfies Body<"POST /api/credits-held/{party}/{party_id}/refund">, await getAuthToken());
+        { ...body, payment_mode: mode as (typeof PAYMENT_MODES)[number], bank_account_id: bank || null, reference_no: reference.trim() || null } satisfies Body<"POST /api/credits-held/{party}/{party_id}/refund">, await getAuthToken());
       const done = res.data as Data<"POST /api/credits-held/{party}/{party_id}/refund">;
       if (!res.success || !done) throw new Error(res.error ?? "The refund was not recorded.");
       onSaved(`Refund ${done.refund_no} recorded. ${done.why}`);
@@ -185,7 +188,14 @@ function PayBack({ party, partyId, clientId, credits, onClose, onSaved }: {
               <Input id="refund-rupees" value={rupees} onChange={(e) => setRupees(e.target.value)} type="text" inputMode="decimal" size="sm" invalid={!!rupees && !moved} />
             </div>
           )}
-          <PaymentAccountPicker clientId={clientId} value={bank} onChange={setBank} label={party === "customer" ? "Paid From" : "Deposited Into"} paymentMode="bank" />
+          <div>
+            <label htmlFor="refund-mode" className="block text-xs font-medium text-ps-label mb-1">Mode</label>
+            <Select id="refund-mode" value={mode} onChange={(e) => setMode(e.target.value)} size="sm">
+              <option value="">Choose</option>
+              {PAYMENT_MODES.map((m) => <option key={m} value={m}>{m.toUpperCase()}</option>)}
+            </Select>
+          </div>
+          <PaymentAccountPicker clientId={clientId} value={bank} onChange={setBank} label={party === "customer" ? "Paid From" : "Deposited Into"} paymentMode={mode} />
           <div>
             <label htmlFor="refund-reference" className="block text-xs font-medium text-ps-label mb-1">Reference No.</label>
             <Input id="refund-reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="UTR / cheque no." maxLength={100} size="sm" />

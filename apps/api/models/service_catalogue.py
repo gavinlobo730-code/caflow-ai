@@ -31,7 +31,7 @@ class ServiceCatalogueIn(BaseModel):
     description: Optional[str] = None
     kind: str = fact("service")                       # 'good' | 'service' | 'capital_good'
     hsn_sac: Optional[str] = None                # must exist in the firm's firm_hsn_library
-    gst_rate_bps: Optional[int] = fact(1800)          # default 18%; hint only, never used in tax math
+    gst_rate_bps: Optional[int] = None                # None is "not said"; a pre-fill only, never used in tax math
     default_rate_paise: int = 0                 # integer paise (money rule); 0 = no default price
     purchase_price_paise: Optional[int] = None   # optional; integer paise
     unit: Optional[str] = None                   # official CBIC UQC code — goods only

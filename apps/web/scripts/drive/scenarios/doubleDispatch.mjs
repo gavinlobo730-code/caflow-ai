@@ -16,7 +16,7 @@
  * Issue and Receive reach their write through a prop callback.
  */
 import assert from "node:assert/strict";
-import { expectWrites, pick, sameTick, sameTickDouble } from "../kit.mjs";
+import { choose, expectWrites, pick, sameTick, sameTickDouble } from "../kit.mjs";
 import { NOTE_KINDS, openBillDrawer, openInvoiceDrawer, openNoteDrawer } from "../flows.mjs";
 import { ok, refuse } from "../stub.mjs";
 
@@ -71,6 +71,7 @@ async function invoicePaymentModal(env) {
   await drawer.getByRole("button", { name: "Record Payment" }).first().click();
   const modal = env.page.getByRole("dialog").last();
   await modal.getByRole("button", { name: "Record Payment", exact: true }).waitFor();
+  await choose(modal, "cash");   // how the money moved is asked (POST-A-998)
   return modal;
 }
 
@@ -81,6 +82,7 @@ async function billPaymentModal(env) {
   await drawer.getByRole("button", { name: "Record Payment" }).first().click();
   const modal = env.page.getByRole("dialog").last();
   await modal.getByRole("button", { name: "Record Payment", exact: true }).waitFor();
+  await choose(modal, "cash");   // how the money moved is asked (POST-A-998)
   return modal;
 }
 

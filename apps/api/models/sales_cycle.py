@@ -111,7 +111,8 @@ class PreInvoiceLineIn(BaseModel):
         if problem:
             raise ValueError(problem)
         return v
-    is_service: bool = fact(False)
+    # None is "not said": the HSN or SAC code answers, and where it cannot the line is refused (domain/gst/goods_or_services.each_line_said).
+    is_service: Optional[bool] = None
     service_catalogue_id: Optional[str] = None
     # CGST s.15(3)(a). Present here because a quotation that offered a discount
     # and an invoice that did not is the commonest complaint a customer makes.

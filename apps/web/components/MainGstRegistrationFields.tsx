@@ -16,24 +16,25 @@ const pretty = (v: string) => { const s = v.replace(/_/g, " ").trim(); return s 
  *  the client's own GSTIN, so it is recorded here. Its type (POST-A-900) and its end date (POST-A-851) had no box on any screen: a composition dealer with one
  *  GSTIN could not be recorded as one, so its CMP-08 and GSTR-4 were never offered. The server's list of types is the only one there is. */
 export function MainGstRegistrationFields({ form, set, watch, editing }: {
-  form: CreateClientInput;
+  form: Pick<CreateClientInput, "gst_registration_type" | "composition_category" | "gst_registration_date" | "gst_registration_end_date">;
   set: (field: keyof CreateClientInput, value: string) => void;
   watch: ReturnType<typeof useDateProblems>["watch"];
   editing: boolean;
 }) {
   const [kinds, setKinds] = useState<GstRegistrationKinds | null>(null);
+  const [unread, setUnread] = useState(false);
   useEffect(() => {
     let alive = true;
     api.clientGstRegistrations.kinds()
-      .then((r) => { if (alive && r.success && r.data) setKinds(objectWithLists<GstRegistrationKinds>(r.data, "registration_types", "composition_categories")); })
-      .catch(() => { /* the boxes keep the value already recorded, which is the one option they then hold */ });
+      .then((r) => { if (alive && r.success && r.data) setKinds(objectWithLists<GstRegistrationKinds>(r.data, "registration_types", "composition_categories")); else if (alive) setUnread(true); })
+      .catch(() => { if (alive) setUnread(true); });   // the boxes keep the value already recorded, which is the one option they then hold
     return () => { alive = false; };
   }, []);
 
-  const type = form.gst_registration_type || "regular";
+  const type = form.gst_registration_type || "";
   const offered = kinds?.registration_types ?? [];
   const chosen = offered.find((t) => t.value === type);
-  const types = offered.length ? offered.map((t) => t.value) : [type];
+  const types = offered.length ? offered.map((t) => t.value) : type ? [type] : [];
   const category = form.composition_category ?? "";
   const categories = (kinds?.composition_categories ?? []).filter((c) => c.offered !== false || c.value === category);
 
@@ -43,8 +44,10 @@ export function MainGstRegistrationFields({ form, set, watch, editing }: {
         <div>
           <label htmlFor="client-gst-registration-type" className={LABEL}>GST registration type</label>
           <Select id="client-gst-registration-type" value={type} onChange={(e) => set("gst_registration_type", e.target.value)} className="border-ps-border-strong">
+            {!type && <option value="">Choose</option>}
             {types.map((t) => <option key={t} value={t}>{pretty(t)}</option>)}
           </Select>
+          {unread && <p role="alert" className="mt-1 text-xs text-state-problem">The list of registration types could not be read, so none can be chosen here. Close this form and open it again.</p>}
           {chosen?.other_return_form ? <p className="mt-1 text-xs text-ps-label">{chosen.other_return_form}. No GSTR-1 or GSTR-3B is prepared for it.</p> : null}
         </div>
         {chosen?.files_cmp08 ? (

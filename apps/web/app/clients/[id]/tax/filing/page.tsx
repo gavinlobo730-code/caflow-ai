@@ -3,7 +3,6 @@
 import { Fragment, useEffect, useState, useCallback, useRef } from "react";
 import { Plus, Loader2, FileText, ChevronRight, AlertTriangle, CheckCircle } from "lucide-react";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
-import { useClientEntityType } from "@/lib/clients/useClientEntityType";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { TransactionListSkeleton, LoadingRegion } from "@/components/ui/skeleton";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
@@ -83,34 +82,6 @@ const STATUS_COLOR: Record<string, string> = {
 // of the backend, in the same shape as the Schedule III caption fallback.
 const ITR_FORMS_FALLBACK = ["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6", "ITR-7"];
 
-// The default FORM for a new filing, from the client's own entity type —
-// resolved through the SAME `GET /api/income-tax/assessee-kind` call the
-// sibling tax/computation page already makes (domain/income_tax/assessee.py's
-// AssesseeKind is the only entity-type -> tax-basis mapping this codebase
-// holds), rather than a hardcoded "ITR-6" for every entity. A Proprietorship
-// IS an individual in tax law (see that module's own docstring) and most
-// often has business income here, so ITR-3 is the safer default over the
-// presumptive-only ITR-4 — either way this is a STARTING point the CA can
-// still change in the picker below, never a computed answer.
-//
-// THE SERVER NOW ANSWERS THIS (`default_itr_form` on the same assessee-kind
-// response — `assessee.DEFAULT_ITR_FORM` is the authority), and this map is the
-// FALLBACK for the window where the frontend has redeployed ahead of the
-// backend, the Schedule III caption shape. It is pinned from the Python side
-// against that table (tests/test_a_huf_aop_and_boi_have_their_own_tax_basis.py).
-// A HUF starts on ITR-2 (ITR-1 is an individual's alone) and an AOP or a BOI on
-// ITR-5 with the firms.
-const FORM_BY_ASSESSEE_KIND: Record<string, string> = {
-  individual: "ITR-3",
-  huf: "ITR-2",
-  aop: "ITR-5",
-  boi: "ITR-5",
-  firm: "ITR-5",
-  llp: "ITR-5",
-  domestic_company: "ITR-6",
-  trust: "ITR-7",
-  cooperative_society: "ITR-5",
-};
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
 // past, so the current financial year could not be selected at all — broken on
 // 1 April with nothing saying so. `financialYearChoicesAround` is the one
@@ -253,12 +224,9 @@ export default function ITRFilingPage() {
   // as FY 2025-26 / AY 2027-28 — a row describing two different years — and
   // the server now refuses the mismatch, so the screen must not offer it.
   const ay = assessmentYearFor(fy);
-  const [form, setForm] = useState("ITR-6");
-  // The client's own entity type, to default `form` off it below rather than
-  // leaving every client — proprietorship included — on the company form.
-  const entity = useClientEntityType(clientId);
+  const [form, setForm] = useState("");
   const [forms, setForms] = useState<string[]>(ITR_FORMS_FALLBACK);
-  const [kind, setKind] = useState("original");
+  const [kind, setKind] = useState("");
   const [kinds, setKinds] = useState<ReturnKind[]>(RETURN_KIND_FALLBACK);
   const [originalAck, setOriginalAck] = useState("");
   const [originalAckDate, setOriginalAckDate] = useState("");
@@ -378,31 +346,6 @@ export default function ITRFilingPage() {
     });
     return () => { cancelled = true; };
   }, []);
-  // Default `form` from the client's own entity type, once — a Partner or
-  // Manager who has already picked a different form in the picker below must
-  // never have their choice overwritten by this resolving late.
-  const formDefaultApplied = useRef(false);
-  useEffect(() => {
-    if (formDefaultApplied.current || !entity.entityType) return;
-    let cancelled = false;
-    apiFetch(`/api/income-tax/assessee-kind?entity_type=${encodeURIComponent(entity.entityType)}`)
-      .then((r) => {
-        if (cancelled || !r?.success) return;
-        const served = r.data?.default_itr_form;
-        const mapped = (typeof served === "string" && served)
-          ? served
-          : FORM_BY_ASSESSEE_KIND[r.data?.kind as string];
-        if (mapped) {
-          setForm(mapped);
-          formDefaultApplied.current = true;
-        }
-      })
-      .catch(() => {
-        // The "ITR-6" state default stands — see FORM_BY_ASSESSEE_KIND's own
-        // comment for why a wrong-but-changeable default beats none at all.
-      });
-    return () => { cancelled = true; };
-  }, [entity.entityType]);
   useEffect(() => {
     let cancelled = false;
     apiFetch("/api/itr/forms").then((r) => {
@@ -480,6 +423,8 @@ export default function ITRFilingPage() {
 
   async function handleCreate() {
     if (createDates.first) { createDates.refuseWith(setCreateError); return; }
+    if (!form) { setCreateError("Choose the form this return goes in."); return; }
+    if (!kind) { setCreateError("Choose the kind of return it is."); return; }
     // Whether a kind needs the earlier return's receipt is the server's word (`needs_the_earlier_receipt`). Left empty, the receipt's number and
     // date went as null and the server's refusal ended "...or name the original filing prepared here": a way out this form does not have.
     if (selectedKind?.needs_the_earlier_receipt) {
@@ -726,6 +671,7 @@ export default function ITRFilingPage() {
               <label className="text-3xs text-ps-label mb-1 block">Form</label>
               <Select aria-label="Form" value={form} onChange={e => setForm(e.target.value)}
                 size="sm">
+                {!form && <option value="">Choose</option>}
                 {forms.map(f => <option key={f}>{f}</option>)}
               </Select>
             </div>
@@ -744,6 +690,7 @@ export default function ITRFilingPage() {
             <label className="text-3xs text-ps-label mb-1 block">Kind of return</label>
             <Select aria-label="Kind of return" value={kind} onChange={e => setKind(e.target.value)}
               size="sm">
+              <option value="">Choose</option>
               {kinds.map(k => (
                 <option key={k.return_type} value={k.return_type}>
                   {KIND_LABEL[k.return_type] ?? k.return_type} — {k.section}

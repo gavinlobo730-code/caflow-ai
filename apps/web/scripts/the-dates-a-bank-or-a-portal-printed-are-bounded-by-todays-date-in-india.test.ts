@@ -169,7 +169,7 @@ const SUPPLIER_SENTENCES = [
 ];
 const TEMPLATE_SENTENCES = [
   /^err instanceof Error \? err\.message : "[^"]*"$/,
-  /^"Select a customer"$/, /^"Title is required"$/, /^"Select a Product\/Service for every line item"$/, /^"Add at least one line item"$/,
+  /^noRate$/, /^"Select a customer"$/, /^"Title is required"$/, /^"Select a Product\/Service for every line item"$/, /^"Add at least one line item"$/,
   /^`"\$\{bad\.description\.trim\(\)\}": enter the rate and quantity as plain `\s*\+\s*"numbers — e\.g\. 125000 \(or 1,25,000\) and 2\."$/,
 ];
 

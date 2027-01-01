@@ -288,7 +288,7 @@ def _computed_validity(rec: dict, ewb_date: Optional[str]) -> dict:
     known and wrong is the failure to avoid — which is why a missing distance
     returns a gap rather than a guess.
     """
-    gap = eway_validity.expiry_gap(rec.get("distance_km"))
+    gap = eway_validity.expiry_gap(rec.get("distance_km"), rec.get("vehicle_type"))
     if gap:
         return {"valid_upto": None, "days": None, "slab_km": None,
                 "source": None, "caveat": None, "gap": gap}

@@ -52,7 +52,7 @@ def _db():
     }]
     db.store["sales_quotation_lines"] = [{
         "id": "QL1", "firm_id": "F1", "client_id": "C1", "quotation_id": "Q1", "line_order": 0,
-        "description": "Widget", "quantity": "1.000", "rate_paise": 100000, "gst_rate_percent": 18,
+        "description": "Widget", "quantity": "1.000", "rate_paise": 100000, "gst_rate_percent": 18, "is_service": False,
     }]
     db.store["vendors"] = [{"id": "V1", "firm_id": "F1", "client_id": "C1"}]
     db.store["purchase_orders"] = [{
@@ -61,13 +61,13 @@ def _db():
     }]
     db.store["purchase_order_lines"] = [{
         "id": "POL1", "firm_id": "F1", "client_id": "C1", "order_id": "PO1", "line_order": 0,
-        "description": "Widget", "quantity": "1.000", "rate_paise": 100000, "gst_rate_percent": 18,
+        "description": "Widget", "quantity": "1.000", "rate_paise": 100000, "gst_rate_percent": 18, "is_service": False,
     }]
     return db
 
 
 def _lines(*items):
-    return [{"description": f"Line {n}", "quantity": 1, "rate_paise": 100000, "gst_rate_percent": 18,
+    return [{"description": f"Line {n}", "quantity": 1, "rate_paise": 100000, "gst_rate_percent": 18, "is_service": False,
              **({"service_catalogue_id": item} if item else {})}
             for n, item in enumerate(items, 1)]
 

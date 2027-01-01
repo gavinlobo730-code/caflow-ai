@@ -224,13 +224,16 @@ export const scenarios = [
       await dialog.getByText("Nothing recorded yet").waitFor();
       await dialog.getByLabel("GST rate (%)").fill("5");
       await dialog.getByRole("button", { name: "Record rate" }).click();
+      await dialog.getByText("Say whether the supply is taxable, exempt, nil rated or non-GST.").waitFor();
+      await dialog.getByLabel("The supply is").selectOption("taxable");
+      await dialog.getByRole("button", { name: "Record rate" }).click();
       await dialog.getByText("Give the day the rate began.").waitFor();
       await typeAndLeave(dialog.locator("#recorded-rate-from"), "22/09/2025");
       await dialog.getByLabel("Where it comes from").fill("Notification 9/2025-Central Tax (Rate)");
       await dialog.getByRole("button", { name: "Record rate" }).click();
       await dialog.getByText(/from 22 Sept? 2025/).waitFor();
       assert.deepEqual(JSON.parse(stub.writesTo(/firm-hsn-rate-history\/$/, "POST")[0].body),
-        { firm_hsn_library_id: "lib-1", gst_rate_pct: 5, effective_from: "2025-09-22", effective_to: null, notes: "Notification 9/2025-Central Tax (Rate)" });
+        { firm_hsn_library_id: "lib-1", supply_type: "taxable", gst_rate_pct: 5, effective_from: "2025-09-22", effective_to: null, notes: "Notification 9/2025-Central Tax (Rate)" });
     },
   },
   {
@@ -250,6 +253,11 @@ export const scenarios = [
       await page.getByText("Rate from Dealer (the group Dealers).").waitFor();
       await addCharge(page);
       await line(page, 2, "rate").fill("200");
+      await page.getByRole("button", { name: "Save Draft", exact: true }).first().click();
+      // The freight of the invoice being corrected: its rate is asked for and not taken to be the other line's.
+      await page.getByText("Choose the GST rate on line 2.").first().waitFor();
+      assert.equal(stub.writesTo(NOTE, "POST").length, 0, "a note was sent with no rate on its freight");
+      await line(page, 2, "GST rate").selectOption("18");
       await page.getByRole("button", { name: "Save Draft", exact: true }).first().click();
       await expectWrites(stub, NOTE, 1, "saving the note", "POST");
       const [, freight] = JSON.parse(stub.writesTo(NOTE, "POST")[0].body).lines;

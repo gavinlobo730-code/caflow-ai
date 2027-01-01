@@ -1,6 +1,7 @@
 "use client";
 
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
+import { gstPercentTyped } from "@/lib/billing/timeInvoice";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Receipt, RefreshCw, Plus, CheckCircle2, FileText } from "lucide-react";
@@ -54,7 +55,7 @@ function Billing() {
   // (which may have been issued since, so it is not called a draft).
   const [msgInvoice, setMsgInvoice] = useState<{ id: string; created: boolean } | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ client_id: "", arrangement: "retainer", cadence: "monthly", amount_rupees: "", gst_rate: "18", sac_code: "", letter_id: "" });
+  const [form, setForm] = useState({ client_id: "", arrangement: "retainer", cadence: "monthly", amount_rupees: "", gst_rate: "", sac_code: "", letter_id: "" });
   // Every signed letter, for the schedule to name the one that agreed its fee. A read that fails leaves the choice out and says so.
   const [letters, setLetters] = useState<SignedLetter[] | null>(null);
   const lettersOf = (clientId: string) => (letters ?? []).filter((l) => l.client_id === clientId);
@@ -122,6 +123,8 @@ function Billing() {
     say(null);
     if (!product) { say("Select a Product/Service for this fee"); return; }
     if (!form.sac_code) { say("Choose the service code (SAC) for the kind of service this fee is for."); return; }
+    const gstRate = gstPercentTyped(form.gst_rate);
+    if (gstRate === null) { say("Enter the GST rate for this fee, for example 18."); return; }
     // A billing schedule bills this amount every cadence until somebody stops
     // it, so an amount read wrong is wrong repeatedly.
     const amountPaise = paiseFromRupeeInput(form.amount_rupees || "0");
@@ -130,7 +133,7 @@ function Billing() {
       await api.billing.createSchedule({
         client_id: form.client_id, arrangement: form.arrangement, cadence: form.cadence,
         amount_paise: amountPaise,
-        gst_rate: parseFloat(form.gst_rate || "18"),
+        gst_rate: gstRate,
         service_id: product.id,
         sac_code: form.sac_code,
         ...(form.letter_id ? { engagement_letter_id: form.letter_id } : {}),

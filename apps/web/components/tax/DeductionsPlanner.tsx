@@ -193,7 +193,8 @@ function SectionHeading({ icon: Icon, children }: { icon: typeof PiggyBank; chil
 
 function SectionCard({ title, children, eligible, limit, entered }: {
   title: string; children: React.ReactNode;
-  eligible?: number; limit?: number; entered?: number;
+  /** Null where no answer has been worked out: a nil here read as nothing allowed. */
+  eligible?: number | null; limit?: number; entered?: number;
 }) {
   // A section starts closed and says what it is worth in its header (POST-A-681, the owner's choice of 11-12-2026, IST), so the
   // planner reads as its headings and the person opens the ones the client claims.
@@ -205,7 +206,7 @@ function SectionCard({ title, children, eligible, limit, entered }: {
         <span className="font-medium text-ps-ink text-sm">{title}</span>
         <div className="flex shrink-0 items-center gap-3">
           {eligible !== undefined && (
-            <span className="whitespace-nowrap text-xs text-state-ready font-medium">Eligible: {fmtP(eligible)}</span>
+            <span className="whitespace-nowrap text-xs text-state-ready font-medium">Eligible: {eligible === null ? "—" : fmtP(eligible)}</span>
           )}
           {open ? <ChevronUp size={15} className="text-ps-hint" /> : <ChevronDown size={15} className="text-ps-hint" />}
         </div>
@@ -216,7 +217,7 @@ function SectionCard({ title, children, eligible, limit, entered }: {
             <div className="flex gap-4 text-xs text-ps-label mb-3">
               {limit !== undefined && <span>Limit: {fmtP(limit)}</span>}
               {entered !== undefined && <span>Entered: {fmtP(entered)}</span>}
-              {eligible !== undefined && limit !== undefined && (
+              {eligible !== undefined && eligible !== null && limit !== undefined && (
                 <span className="text-brand">Remaining: {fmtP(Math.max(0, limit - eligible))}</span>
               )}
             </div>
@@ -377,7 +378,10 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
         setOldResult(oldR);
         setNewResult(newR);
       }).catch(e => {
-        if (!cancelled) setComputeError(e instanceof Error ? e.message : "Computation failed");
+        if (cancelled) return;
+        // No figure stands over what could not be worked out: nil tax under both regimes, and "both come to the same", was what a refusal showed (POST-A-998).
+        setOldResult(null); setNewResult(null);
+        setComputeError(e instanceof Error ? e.message : "Computation failed");
       }).finally(() => {
         if (!cancelled) setComputing(false);
       });
@@ -413,6 +417,8 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
   const say = actWords(fy);
   const ratesVerified = (newResult?.rates_verified ?? true) && (oldResult?.rates_verified ?? true);
 
+  const worked = oldResult !== null && newResult !== null;
+  const eligibleNow = (paise: number) => (worked ? paise : null);
   const recommended = newRegimeTax <= oldRegimeTax ? "new" : "old";
 
   /** IT-20. WHAT THE SERVER SAID, on the second screen that computes.
@@ -537,12 +543,12 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       {/* Standard Deduction */}
       <div className="bg-brand-surface border border-brand-light rounded-xl px-4 py-3 flex items-center justify-between">
         <span className="text-sm text-brand-dark">Standard Deduction (New Regime, FY {fy || "—"})</span>
-        <span className="font-semibold text-brand-dark">{fmtP(standardDed)}</span>
+        <span className="font-semibold text-brand-dark">{worked ? fmtP(standardDed) : "—"}</span>
       </div>
 
       <SectionHeading icon={PiggyBank}>Investments and pension</SectionHeading>
       {/* 80C */}
-      <SectionCard title={say("Section 80C — Investments & Payments")} eligible={elig80c} limit={LIMIT_80C} entered={total80cRaw}>
+      <SectionCard title={say("Section 80C — Investments & Payments")} eligible={eligibleNow(elig80c)} limit={LIMIT_80C} entered={total80cRaw}>
         {(Object.keys(state.s80c) as (keyof S80CItems)[]).map(k => {
           const labels: Record<keyof S80CItems, string> = {
             ppf: "PPF", elss: "ELSS", lic: "LIC Premium", nsc: "NSC",
@@ -557,7 +563,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       </SectionCard>
 
       {/* 80CCD(1B) NPS */}
-      <SectionCard title={say("Section 80CCD(1B) — NPS (additional)")} eligible={eligNps} limit={LIMIT_NPS} entered={state.nps80ccd}>
+      <SectionCard title={say("Section 80CCD(1B) — NPS (additional)")} eligible={eligibleNow(eligNps)} limit={LIMIT_NPS} entered={state.nps80ccd}>
         <PaiseInput label={say("NPS Contribution (over 80C)")} valuePaise={state.nps80ccd}
           onChange={v => upd({ nps80ccd: v })} />
       </SectionCard>
@@ -565,7 +571,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       {/* 80CCD(2) Employer NPS — available under BOTH regimes */}
       <SectionCard
         title={say("Section 80CCD(2) — Employer NPS (both regimes)")}
-        eligible={eligCcd2} entered={state.employerNps80ccd2}
+        eligible={eligibleNow(eligCcd2)} entered={state.employerNps80ccd2}
       >
         <PaiseInput label="Employer's NPS Contribution" valuePaise={state.employerNps80ccd2}
           onChange={v => upd({ employerNps80ccd2: v })}
@@ -585,7 +591,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
       <SectionHeading icon={HeartPulse}>Health insurance</SectionHeading>
       {/* 80D */}
-      <SectionCard title={say("Section 80D — Health Insurance")} eligible={elig80d}>
+      <SectionCard title={say("Section 80D — Health Insurance")} eligible={eligibleNow(elig80d)}>
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-sm text-ps-body">Self + Family Premium</span>
@@ -632,7 +638,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
       <SectionHeading icon={HandHeart}>Donations and interest</SectionHeading>
       {/* 80G */}
-      <SectionCard title={say("Section 80G — Donations")} eligible={elig80g}>
+      <SectionCard title={say("Section 80G — Donations")} eligible={eligibleNow(elig80g)}>
         <div className="space-y-2">
           {state.donations.map((d, i) => (
             // A phone wraps a donation over several lines and lets a long choice shrink to the card: in one line the five
@@ -707,14 +713,14 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
 
       {/* 80TTA / 80TTB */}
       <SectionCard title={isSenior ? say("Section 80TTB — Interest Income (Senior)") : say("Section 80TTA — Savings Interest")}
-        eligible={eligTta} limit={ttaLimit} entered={state.savingsInterestPaise}>
+        eligible={eligibleNow(eligTta)} limit={ttaLimit} entered={state.savingsInterestPaise}>
         <PaiseInput label="Savings Account Interest" valuePaise={state.savingsInterestPaise}
           onChange={v => upd({ savingsInterestPaise: v })} />
       </SectionCard>
 
       <SectionHeading icon={Home}>Housing</SectionHeading>
       {/* HRA — IT Act Section 10(13A) */}
-      <SectionCard title={say("HRA Exemption — Section 10(13A) (Old Regime Only)")} eligible={hraExemption}>
+      <SectionCard title={say("HRA Exemption — Section 10(13A) (Old Regime Only)")} eligible={eligibleNow(hraExemption)}>
         <div className="space-y-1">
           <PaiseInput label="Basic Salary" valuePaise={state.basicSalaryPaise}
             onChange={v => upd({ basicSalaryPaise: v })} />
@@ -737,7 +743,7 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
       </SectionCard>
 
       {/* Section 24(b) */}
-      <SectionCard title={say("Section 24(b) — Home Loan Interest (Self-Occupied)")} eligible={elig24b} limit={LIMIT_24B} entered={state.homeLoanInterestPaise}>
+      <SectionCard title={say("Section 24(b) — Home Loan Interest (Self-Occupied)")} eligible={eligibleNow(elig24b)} limit={LIMIT_24B} entered={state.homeLoanInterestPaise}>
         <PaiseInput label="Home Loan Interest Paid" valuePaise={state.homeLoanInterestPaise}
           onChange={v => upd({ homeLoanInterestPaise: v })} />
       </SectionCard>
@@ -749,7 +755,12 @@ export default function DeductionsPlanner({ clientId: fixedClientId }: { clientI
         <h2 className="font-semibold text-ps-ink text-sm">Tax Summary</h2>
         {computeError && <p className="text-xs text-state-problem">{computeError}</p>}
         {unsaid && <p className="text-xs text-state-attention">{unsaid}</p>}
-        {!unsaid && (<>
+        {!worked && computing && (
+          <LoadingRegion label="Computing both regimes" className="rounded-lg border border-ps-border px-4 py-3">
+            <SkeletonText lines={2} />
+          </LoadingRegion>
+        )}
+        {worked && (<>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between"><span className="text-ps-label">Gross Total Income</span><span className="font-mono">{fmtP(state.grossIncomePaise)}</span></div>
           <div className="flex justify-between"><span className="text-ps-label">Total Deductions (Old Regime)</span><span className="font-mono text-state-ready">— {fmtP(totalDeductions)}</span></div>

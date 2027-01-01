@@ -301,10 +301,10 @@ export interface BuiltService {
 export const SERVICE_IMPORT_COLUMNS: ImportColumn[] = [
   { key: "name", label: "Name", required: true, hint: "Product / service name" },
   { key: "description", label: "Description", required: false, hint: "Line description shown on the invoice (optional)" },
-  { key: "kind", label: "Kind", required: false, hint: "product / service (defaults to service)" },
+  { key: "kind", label: "Kind", required: true, hint: "product / service" },
   { key: "category", label: "Category", required: false, hint: "e.g. Compliance (optional)" },
   { key: "hsn_sac", label: "HSN/SAC", required: false, hint: "Must already be in the firm's HSN/SAC library (optional)" },
-  { key: "gst_rate", label: "GST %", required: false, hint: "e.g. 18 (defaults to 18%)" },
+  { key: "gst_rate", label: "GST %", required: false, hint: "e.g. 18 — left blank, each line that names the item asks for it" },
   { key: "selling_price", label: "Selling Price (₹)", required: false, hint: "Default selling price in rupees (optional)" },
   { key: "purchase_price", label: "Purchase Price (₹)", required: false, hint: "Default purchase price in rupees (optional)" },
   { key: "unit", label: "Unit", required: false, hint: "GST Unit Quantity Code, e.g. KGS, NOS, LTR — Product rows only (optional)" },
@@ -332,13 +332,14 @@ export function buildServices(rows: Record<string, string>[], clientId: string):
     const kindRaw = str(r.kind).toLowerCase();
     const isGood = kindRaw === "good" || kindRaw === "product";
     const kind: "good" | "service" = isGood ? "good" : "service";
-    if (kindRaw && !isGood && kindRaw !== "service") {
-      errors.push(`Row ${rowNo}: kind must be "product" or "service"`); return;
+    if (!isGood && kindRaw !== "service") {
+      errors.push(kindRaw ? `Row ${rowNo}: kind must be "product" or "service"` : `Row ${rowNo}: say whether it is a "product" or a "service" (kind)`); return;
     }
 
     const gstRaw = str(r.gst_rate);
-    const gstRateBps = gstRaw ? toBps(r.gst_rate) : 1800;
-    if (gstRaw && (!Number.isFinite(gstRateBps) || gstRateBps < 0 || gstRateBps > 10000)) {
+    // Blank is "no usual rate": a line that names the item then asks for one.
+    const gstRateBps = gstRaw ? toBps(r.gst_rate) : undefined;
+    if (gstRateBps !== undefined && (!Number.isFinite(gstRateBps) || gstRateBps < 0 || gstRateBps > 10000)) {
       errors.push(`Row ${rowNo}: GST % must be between 0 and 100`); return;
     }
 

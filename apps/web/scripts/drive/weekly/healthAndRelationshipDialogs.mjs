@@ -122,6 +122,7 @@ export const scenarios = [
       const dialog = page.getByRole("dialog", { name: "Add Entity", exact: true });
       await dialog.waitFor();
       await dialog.getByLabel("Full Name", { exact: true }).fill("Vikram Shah");
+      await dialog.getByLabel("Entity Type", { exact: true }).selectOption("Individual");
       await dialog.getByRole("button", { name: "Add Entity", exact: true }).click();
       await until(async () => await dialog.getByRole("button", { name: "Cancel", exact: true }).isDisabled(), "Cancel to be held while the entity is being added", 3000);
       await dialog.getByRole("button", { name: "Close dialog", exact: true }).click();

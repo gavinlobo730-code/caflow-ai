@@ -46,9 +46,9 @@ function looksLikeARate(text: string): boolean {
 
 export function FxRatesPanel() {
   const [types, setTypes] = useState<{ code: string; meaning: string }[]>([]);
-  const [base, setBase] = useState("USD");
+  const [base, setBase] = useState("");
   const [quote] = useState("INR");          // Capability A is INR-functional books.
-  const [rateType, setRateType] = useState("booking");
+  const [rateType, setRateType] = useState("");
   const [rows, setRows] = useState<FxRate[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -67,9 +67,10 @@ export function FxRatesPanel() {
     setLoading(true);
     setFailed(false);
     try {
+      const asked = base.length === 3 && !!rateType;
       const [t, r] = await Promise.all([
         api.currencies.rateTypes(),
-        api.currencies.rates({ base, quote, rate_type: rateType }),
+        asked ? api.currencies.rates({ base, quote, rate_type: rateType }) : null,
       ]);
       // `arrayOrEmpty`, not the raw field. BOTH of these crashed the screen on
       // the smoke walk of 24-09-2026 and the state TYPES hid it: `useState<
@@ -82,6 +83,7 @@ export function FxRatesPanel() {
       // The `t.success && t.data` guard is not the fix: it checks the ENVELOPE,
       // and the field inside it is what the screen reads.
       if (t.success) setTypes(arrayOrEmpty(objectOrNull<{ rate_types?: unknown }>(t.data)?.rate_types));
+      if (!r) { setRows([]); return; }
       if (!r.success || !r.data) throw new Error(r.error ?? "failed");
       setRows(arrayOrEmpty(objectOrNull<{ rates?: unknown }>(r.data)?.rates));
     } catch {
@@ -99,6 +101,8 @@ export function FxRatesPanel() {
       dates.refuseWith(setMsg, (text) => ({ ok: false, text }));
       return;
     }
+    if (base.length !== 3) { setMsg({ ok: false, text: "Type the currency's three letters, e.g. USD." }); return; }
+    if (!rateType) { setMsg({ ok: false, text: "Choose the rate type: each of them is used for a different thing." }); return; }
     if (!looksLikeARate(rate)) {
       setMsg({ ok: false, text: "The rate must be a plain decimal, e.g. 83.4200 — no commas." });
       return;
@@ -135,14 +139,14 @@ export function FxRatesPanel() {
           the same edge is the half of that decision about prose. */}
       <p className="mt-1 text-xs text-ps-label max-w-2xl">
         A rate is a fact about the world, so these are shared across the whole
-        platform — every firm sees the same {base}/{quote} rate for a date, and
+        platform — every firm sees the same rate for a date, and
         recording one needs the permission to change settings. Nothing is fetched automatically.
       </p>
 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="fx-base" className="block text-2xs font-medium text-ps-label mb-1">Currency</label>
-          <Input id="fx-base" value={base} maxLength={3}
+          <Input id="fx-base" value={base} maxLength={3} placeholder="USD"
             onChange={(e) => setBase(e.target.value.toUpperCase())}
             size="sm" className="w-20 font-mono" />
         </div>
@@ -151,6 +155,7 @@ export function FxRatesPanel() {
           <label htmlFor="fx-type" className="block text-2xs font-medium text-ps-label mb-1">Rate type</label>
           <Select id="fx-type" value={rateType} onChange={(e) => setRateType(e.target.value)}
             size="sm" className="w-auto">
+            <option value="">Choose</option>
             {types.map((t) => <option key={t.code} value={t.code}>{statusWords(t.code)}</option>)}
           </Select>
         </div>
@@ -189,6 +194,8 @@ export function FxRatesPanel() {
             The recorded rates could not be loaded, so this is not &ldquo;none
             recorded&rdquo;.
           </p>
+        ) : !rateType || base.length !== 3 ? (
+          <p className="text-xs text-ps-hint">Give the currency and the rate type to see what is recorded.</p>
         ) : rows.length === 0 ? (
           <p className="text-xs text-ps-hint">
             No {rateType} rate has been recorded for {base}/{quote}. A foreign

@@ -173,12 +173,6 @@ ONBOARDING_CHECKLIST_STEPS = [
 
 MANDATORY_CHECKLIST_STEPS = {1, 2, 3, 4, 5, 8, 9, 10}
 
-AVG_DAYS_BY_ENTITY = {
-    "Individual": 7, "Proprietorship": 7, "Partnership": 10,
-    "LLP": 14, "Private Limited": 21, "Public Limited": 30,
-    "Trust": 14, "Society": 14, "HUF": 7,
-}
-
 CHECKLIST_STATUS_MAP = {
     "Pending": "pending", "In Progress": "in_progress",
     "Done": "done", "Skipped": "skipped",
@@ -271,19 +265,6 @@ def test_go_live_succeeds_when_mandatory_done():
     step_map = {s["step_number"]: s["status"] for s in steps}
     incomplete = [n for n in MANDATORY_CHECKLIST_STEPS if step_map.get(n) not in ("done", "skipped")]
     assert incomplete == []
-
-
-def test_avg_days_private_limited():
-    """Private Limited companies have a 21-day average onboarding period."""
-    assert AVG_DAYS_BY_ENTITY["Private Limited"] == 21
-
-
-def test_stalled_threshold_is_150_pct_of_avg():
-    """A workflow is stalled when days_in_progress > 1.5 * avg_days."""
-    avg = AVG_DAYS_BY_ENTITY["Private Limited"]  # 21
-    threshold = avg * 1.5  # 31.5
-    assert 32 > threshold  # day 32 is stalled
-    assert 31 <= threshold  # day 31 is not stalled (edge)
 
 
 def test_checklist_status_map_all_lowercase():

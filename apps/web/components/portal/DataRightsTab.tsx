@@ -35,7 +35,7 @@ export function DataRightsTab({ load, send }: {
   const [view, setView] = useState<PortalDataRights | null>(null);
   // A notice that could not be read is not an unpublished one: it says so, with a way to try again.
   const [failed, setFailed] = useState("");
-  const [kind, setKind] = useState<DataPrincipalRequestKind>("access");
+  const [kind, setKind] = useState<DataPrincipalRequestKind | "">("");
   const [about, setAbout] = useState("");
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
@@ -58,6 +58,7 @@ export function DataRightsTab({ load, send }: {
 
   async function submit() {
     if (sending) return;
+    if (!kind) { setSendError("Choose what you are asking for."); return; }
     if (!about.trim()) { setSendError("Tell your firm what you are asking for."); return; }
     setSending(true); setSendError("");
     try {
@@ -123,6 +124,7 @@ export function DataRightsTab({ load, send }: {
             <label className="block text-xs text-ps-label">What you are asking for
               <Select value={kind} onChange={(e) => setKind(e.target.value as DataPrincipalRequestKind)}
                       className="mt-1 block pl-2 py-1.5">
+                <option value="">Choose</option>
                 {PORTAL_REQUEST_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
               </Select>
             </label>

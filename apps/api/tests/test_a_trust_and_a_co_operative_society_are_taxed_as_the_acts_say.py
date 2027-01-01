@@ -346,8 +346,8 @@ def test_a_figure_of_theirs_on_another_client_is_refused_and_never_dropped(typed
 
 def test_the_screen_is_told_what_to_ask():
     trust, society = it.resolve_assessee_kind("Trust", CALLER)["data"], it.resolve_assessee_kind("Society", CALLER, "cooperative")["data"]
-    assert {c["key"] for c in trust["asks_about_trust"]["natures"]} == set(trust_basis.NATURES) and trust["default_itr_form"] == "ITR-7"
-    assert society["kind"] == "cooperative_society" and society["is_entity"] and society["default_itr_form"] == "ITR-5"
+    assert {c["key"] for c in trust["asks_about_trust"]["natures"]} == set(trust_basis.NATURES)
+    assert society["kind"] == "cooperative_society" and society["is_entity"]
     assert it.resolve_assessee_kind("Company", CALLER)["data"]["asks_about_trust"] is None
 
 

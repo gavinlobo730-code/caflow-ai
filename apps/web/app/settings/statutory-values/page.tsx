@@ -101,7 +101,7 @@ export default function StatutoryValuesPage() {
   // that names no source or no date is DERIVED from the three boxes, so it goes the moment they are filled (it was a copy in the form's error that stayed after the fix).
   const missing = !reference.trim() || !notifiedOn || !effectiveFrom ? REQUIRED_SENTENCE : null;
   const refusal = useDateRefusal(dates.first ?? missing);
-  const [basis, setBasis] = useState("monthly");
+  const [basis, setBasis] = useState("");
   const [months, setMonths] = useState<number[]>([]);
   const [bands, setBands] = useState<BandDraft[]>([{ ...EMPTY_BAND, from: "0" }]);
   const [note, setNote] = useState("");
@@ -138,7 +138,7 @@ export default function StatutoryValuesPage() {
 
   function reset() {
     setState(""); setEffectiveFrom(""); setReference(""); setNotifiedOn("");
-    setBasis("monthly"); setMonths([]); setNote("");
+    setBasis(""); setMonths([]); setNote("");
     setBands([{ ...EMPTY_BAND, from: "0" }]);
     setFormError(null);
   }
@@ -154,6 +154,8 @@ export default function StatutoryValuesPage() {
       refusal.refuse();
       return;
     }
+
+    if (!basis) { setFormError("Read against: choose whether the slab is read against one month's gross or six months'."); return; }
 
     // Amounts through the exact parser. It REFUSES rather than coerces: a
     // rejected field is a question for the CA; a coerced one is a wrong
@@ -442,6 +444,7 @@ export default function StatutoryValuesPage() {
                   <label className="block text-2xs text-ps-label mb-1">Read against</label>
                   <Select aria-label="Read against" value={basis} onChange={e => setBasis(e.target.value)}
                     size="sm">
+                    <option value="">Choose</option>
                     <option value="monthly">The month&apos;s gross</option>
                     <option value="half_yearly">Six months&apos; gross (half-yearly levy)</option>
                   </Select>

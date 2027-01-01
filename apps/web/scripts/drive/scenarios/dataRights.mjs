@@ -125,9 +125,11 @@ export const scenarios = [
       await page.getByText("Your request goes to the firm that runs your employer's payroll.").waitFor();
       const send = page.getByRole("button", { name: "Send the request" });
       await send.click();
+      await page.getByText("Choose what you are asking for.").waitFor();
+      await page.getByLabel("What you are asking for").selectOption("correction");
+      await send.click();
       await page.getByText("Tell your firm what you are asking for.").waitFor();
       assert.equal(posts.length, 0, "an empty request was sent");
-      await page.getByLabel("What you are asking for").selectOption("correction");
       await page.getByLabel("Tell your firm what it is about").fill("My date of joining is wrong.");
       await send.click();
       await until(async () => /Your request was sent on 01 Jun 2027\./.test((await page.locator("body").innerText()).replace(/\s+/g, " ")),

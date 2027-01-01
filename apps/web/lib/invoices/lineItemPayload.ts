@@ -10,6 +10,7 @@
  * to be right once.
  */
 
+import { chosenRate } from "./rateChosen.ts";
 import { ratePaiseFromRupees } from "../money/gstLine.ts";
 import { chargeLabel, type ChargeKind } from "./charges.ts";
 import { bpsFromPercentInput, paiseFromRupeeInput, typedNumber } from "../money/rupeeInput.ts";
@@ -19,7 +20,7 @@ export interface InvoiceLineInput {
   hsn_sac: string;
   qty: string;
   rate: string; // rupees
-  gst_rate: number; // percentage, e.g. 18
+  gst_rate: number | null; // percentage, e.g. 18; null until somebody chooses
   unit?: string; // UQC, e.g. "NOS", "KGS"; blank -> server default "NOS"
   /**
    * Which service_catalogue preset this line was picked from — mandatory on
@@ -99,7 +100,7 @@ export function toInvoiceLinePayload(line: InvoiceLineInput): InvoiceLinePayload
     // Shared with the preview math (lib/money/gstLine.ts) so the paise the
     // summary reasons about is byte-identical to the paise actually sent.
     rate_paise: ratePaiseFromRupees(line.rate),
-    gst_rate_percent: line.gst_rate,
+    gst_rate_percent: chosenRate(line),
     unit: line.unit?.trim() || undefined,
     service_catalogue_id: line.serviceCatalogueId ?? undefined,
     ...(line.salesOrderLineId ? { sales_order_line_id: line.salesOrderLineId } : {}),

@@ -169,6 +169,8 @@ const challan = {
     await form.getByLabel("Dispatch from (state)").fill("27");
     await form.getByLabel("Ship to (state)").fill("24");
     await form.getByLabel("Distance (km)").fill("320");
+    await form.getByLabel("Vehicle type").selectOption("regular");
+    await form.getByLabel("Transport mode").selectOption("road");
     await form.getByRole("button", { name: "Prepare record" }).click();
     await card.getByText("Prepared for 320 km.", { exact: false }).waitFor();
     const [sent] = stub.writesTo(/api\/eway-bill\/records$/).map((w) => JSON.parse(w.body));

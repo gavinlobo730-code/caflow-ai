@@ -45,6 +45,7 @@ async function openEditor(env) {
   env.stub.route({ method: "GET", re: /next-number/, reply: () => ok({ suggested_number: "INV-0001", series_head: "INV-" }) });
   await page.goto(env.at("/sales/invoices/new/edit/"), { waitUntil: "networkidle" });
   await rateBox(page).waitFor();
+  await page.getByLabel("Line 1 GST rate", { exact: true }).selectOption("18");   // a line starts with no rate chosen (POST-A-998)
 }
 
 async function openBox(page) {
@@ -145,6 +146,7 @@ export const scenarios = [
       env.stub.route({ method: "POST", re: BILL_RATE, reply: (_req, body) => { asked.push(JSON.parse(body)); return ok(EXACT); } });
       await page.goto(env.at("/purchases/bills/new/edit/"), { waitUntil: "networkidle" });
       await rateBox(page).waitFor();
+      await page.getByLabel("Line 1 GST rate", { exact: true }).selectOption("18");
       const gstPercent = Number(await page.getByLabel("Line 1 GST rate", { exact: true }).inputValue());
       await openBox(page);
       assert.doesNotMatch(await dialog(page).innerText(), /discount/i, "a bill line has no discount, and the box spoke of one");

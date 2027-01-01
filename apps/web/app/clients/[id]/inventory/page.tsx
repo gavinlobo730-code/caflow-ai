@@ -922,8 +922,8 @@ function AdjustStockModal({
   const today = todayIstISO();
   const [direction, setDirection] = useState<"increase" | "decrease">("decrease");
   const [quantity, setQuantity] = useState("");
-  const [reason, setReason] = useState("physical_count_shortage");
-  const [reverseItc, setReverseItc] = useState(true);
+  const [reason, setReason] = useState("");
+  const [reverseItc, setReverseItc] = useState(false);   // follows the reason chosen
   const [adjustmentDate, setAdjustmentDate] = useState(today);
   const [referenceNo, setReferenceNo] = useState("");
   const [notes, setNotes] = useState("");
@@ -941,12 +941,8 @@ function AdjustStockModal({
   function onDirectionChange(next: "increase" | "decrease") {
     setDirection(next);
     const stillValid = ADJUSTMENT_REASONS.find((r) => r.value === reason && (r.direction === "both" || r.direction === next));
-    const fallback = ADJUSTMENT_REASONS.find((r) => r.direction === "both" || r.direction === next);
-    const resolved = stillValid ?? fallback;
-    if (resolved) {
-      setReason(resolved.value);
-      setReverseItc(next === "decrease" && resolved.suggestReverseItc);
-    }
+    setReason(stillValid?.value ?? "");
+    setReverseItc(next === "decrease" && (stillValid?.suggestReverseItc ?? false));
   }
 
   function onReasonChange(value: string) {
@@ -959,6 +955,7 @@ function AdjustStockModal({
     if (dates.first) { dates.refuseWith(setError); return; }
     const qty = parseFloat(quantity);
     if (!(qty > 0)) { setError("Enter a quantity greater than 0."); return; }
+    if (!reason) { setError("Choose the reason: it decides the entry, and whether the credit on the goods is given back."); return; }
     if (givesBack && choice.unreadable) { setError(choice.unreadable); return; }
     setSaving(true);
     setError(null);
@@ -1012,6 +1009,7 @@ function AdjustStockModal({
             <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
             <Select aria-label="Reason" value={reason} onChange={(e) => onReasonChange(e.target.value)}
               size="sm">
+              <option value="">Choose</option>
               {reasonOptions.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </Select>
           </div>

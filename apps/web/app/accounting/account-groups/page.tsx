@@ -57,7 +57,7 @@ function LedgerDialog({ account, onClose, onSaved }:
     name:         account?.account_name ?? "",
     code:         account?.account_code ?? "",
     // Asked for a new ledger only: the edit form shows the stored one and sends none.
-    account_type: "Asset" as AccountType,
+    account_type: "" as AccountType | "",
     parent_group: account?.parent_group ?? "",
     sub_group:    account?.sub_group ?? "",
     // ACC-11. Only the CSV importer ever set this, so a ledger created here
@@ -83,6 +83,8 @@ function LedgerDialog({ account, onClose, onSaved }:
       setError("A ledger needs a code — it is what the chart is ordered and matched by.");
       return;
     }
+    const { account_type } = form;
+    if (!account && !account_type) { setError("Choose the type: it decides which statement and which side the ledger falls on."); return; }
     setSaving(true);
     try {
       const body = {
@@ -95,7 +97,7 @@ function LedgerDialog({ account, onClose, onSaved }:
       };
       const res = (account
         ? await api.accounting.updateAccount(account.id, body)
-        : await api.accounting.createAccount({ ...body, account_type: form.account_type })) as { success: boolean; error?: string | null; detail?: string };
+        : await api.accounting.createAccount({ ...body, account_type: account_type as AccountType })) as { success: boolean; error?: string | null; detail?: string };
       forgetAccountLists();
       // Checked, not assumed: an answer that did not succeed is never reported as saved.
       if (!res.success) throw new Error(res.detail ?? res.error ?? "Could not save the ledger.");
@@ -140,6 +142,7 @@ function LedgerDialog({ account, onClose, onSaved }:
                       size="sm" className="pl-3 py-2"
                       value={form.account_type}
                       onChange={e => setForm(f => ({ ...f, account_type: oneOf(ACCOUNT_TYPES, e.target.value) ?? f.account_type }))}>
+                {!form.account_type && <option value="">Choose</option>}
                 {ACCOUNT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
               </Select>
             )}

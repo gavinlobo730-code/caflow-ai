@@ -61,6 +61,7 @@ import { mainAction } from "@/lib/keys/onScreen";
 import { CycleTable } from "@/components/documents/CycleTable";
 import { useList } from "@/lib/table/useList";
 import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { gstPercentOf, linesNotSaid } from "@/lib/sales/cycleLines";
 import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
 
 type Tab = "quotations" | "orders" | "challans";
@@ -72,7 +73,7 @@ interface Customer { id: string; name?: string; customer_name?: string }
  *  invoice raised from an order needs one on every line, and a pick fills the line from the catalogue the way the invoice editor does. */
 type CycleLineDraft = {
   description: string; hsn_sac: string; quantity: string; unit: string; rate: string; gst_rate_percent: string;
-  service_catalogue_id: string | null; is_service: boolean; product: ServiceCatalogueItem | null;
+  service_catalogue_id: string | null; is_service: boolean | null; product: ServiceCatalogueItem | null;
   /** A challan line only: the line of the chosen sales order this delivery is against (POST-A-421). */
   order_line_id?: string | null;
   /** The line's own key, so a price including GST stays with its line when lines are added (POST-A-587 (2)). Never sent. */
@@ -80,15 +81,14 @@ type CycleLineDraft = {
 };
 let lineKeySeq = 1;
 function blankLine(): CycleLineDraft {
-  return { description: "", hsn_sac: "", quantity: "1", unit: "", rate: "", gst_rate_percent: "18",
-           service_catalogue_id: null, is_service: false, product: null, _k: lineKeySeq++ };
+  return { description: "", hsn_sac: "", quantity: "1", unit: "", rate: "", gst_rate_percent: "",
+           service_catalogue_id: null, is_service: null, product: null, _k: lineKeySeq++ };
 }
 
-/** The line's GST rate as a number the server can be asked about, or null while the box cannot be read. */
-function gstPercentOf(text: string): number | null {
-  const t = text.trim();
-  if (!/^\d+(\.\d+)?$/.test(t)) return null;
-  return Number(t);
+/** Whether a challan's lines carry a GST rate: a movement that is a supply, and job work, whose ITC-04 states it (CGST Rule 45(3)). Any other movement
+ *  bears no tax and the server records none, so the form does not insist on one. */
+function challanBearsARate(vocab: SalesCycleVocabulary | null, reason: string): boolean {
+  return reason === "job_work" || (vocab?.challan_reasons ?? []).find((r) => r.value === reason)?.is_a_supply !== false;
 }
 
 // Which movements can deliver a sales order is the server's to say; until its answer is in, none is offered.
@@ -168,7 +168,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
     valid_until: "",
     customer_po_no: "",
     expected_delivery_date: "",
-    reason: "job_work",
+    reason: "",
     order_id: "",
     goods_kind: "",
     consignee_name: "",
@@ -292,7 +292,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
       quantity: parseQuantity(l.quantity) ?? 1,
       unit: l.unit.trim() || null,
       rate_paise: paiseFromRupeeInput(l.rate) ?? 0,
-      gst_rate_percent: Number(l.gst_rate_percent) || 0,
+      gst_rate_percent: gstPercentOf(l.gst_rate_percent) ?? 0,               // `save` refuses a line whose rate is not said
       service_catalogue_id: l.service_catalogue_id,
       is_service: l.is_service,
       ...(tab === "challans" && form.order_id && l.order_line_id ? { order_line_id: l.order_line_id } : {}),
@@ -301,10 +301,13 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
   async function save() {
     if (dates.first) { dates.refuseWith(setMsg, (text) => ({ type: "err" as const, text })); return; }
     // A line whose quantity or rate is typed and cannot be read was saved as a quantity of 1 or a rate of nothing (POST-A-569): it is refused
-    // and named instead. A blank quantity is still 1 and a blank rate nothing, which is this form's own rule.
+    // and named instead. So is one left blank: a blank quantity was saved as 1, a blank price as nothing and a blank GST rate as no tax (POST-A-998).
     const unreadable = unreadableBoxesSentence(lines.flatMap((l, i): TypedBox[] => (l.description.trim()
       ? [[`Line ${i + 1} quantity`, l.quantity, "quantity"], [`Line ${i + 1} rate`, l.rate]] : [])));
     if (unreadable) { setMsg({ type: "err", text: unreadable }); return; }
+    if (tab === "challans" && !form.reason) { setMsg({ type: "err", text: "Say why the goods are moving: what the challan owes follows from it." }); return; }
+    const notSaid = linesNotSaid(lines, { priced: true, taxed: tab !== "challans" || challanBearsARate(vocab, form.reason) });
+    if (notSaid) { setMsg({ type: "err", text: notSaid }); return; }
     // A price including GST the server has not worked back is not a rate: nothing is saved on a guess (POST-A-587).
     const waiting = inclusive.unresolved();
     if (waiting.length) {
@@ -628,6 +631,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                   }}
                   className="pl-2 py-1.5"
                 >
+                  <option value="">Choose</option>
                   {vocab.challan_reasons.map((r) => (
                     <option key={r.value} value={r.value}>{r.label}</option>
                   ))}
@@ -824,8 +828,8 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                       const next = [...lines];
                       next[i] = {
                         ...l, description: filled.description || item.name, hsn_sac: filled.hsn_sac, rate: filled.rate,
-                        gst_rate_percent: String(filled.gst_rate), unit: filled.unit || l.unit,
-                        service_catalogue_id: item.id, is_service: item.kind === "service", product: item,
+                        gst_rate_percent: filled.gst_rate === null ? "" : String(filled.gst_rate), unit: filled.unit || l.unit,
+                        service_catalogue_id: item.id, is_service: item.kind ? item.kind === "service" : null, product: item,
                       };
                       setLines(next);
                       setPriceNotice(null);

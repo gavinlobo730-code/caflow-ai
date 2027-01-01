@@ -477,7 +477,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   const [averageTenMonths, setAverageTenMonths] = useState("");
   const [gratuityUsed, setGratuityUsed] = useState("");
   const [leaveUsed, setLeaveUsed] = useState("");
-  const [newStatus, setNewStatus] = useState("resigned");
+  const [newStatus, setNewStatus] = useState("");
   const [paymentDate, setPaymentDate] = useState("");
 
   const [result, setResult] = useState<SettlementResult | null>(null);
@@ -558,6 +558,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
     if (dates.first) { dates.refuseWith(setErr); return; }
     const unreadable = unreadableAmounts();
     if (unreadable) { setErr(unreadable); return; }
+    if (!newStatus) { setErr("Choose how they left: Recorded as."); return; }
     setBusy("record"); setErr(null);
     try {
       const res = await api.payroll.recordSettlement(employee.id, {
@@ -594,6 +595,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         <label className={LABEL}>Recorded as
           <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}
             size="sm" className="mt-1">
+            <option value="">Choose</option>
             <option value="resigned">Resigned</option>
             <option value="retired">Retired</option>
             <option value="terminated">Terminated</option>

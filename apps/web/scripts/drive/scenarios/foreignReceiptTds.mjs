@@ -5,7 +5,7 @@
  * currency changes.
  */
 import assert from "node:assert/strict";
-import { pick, expectWrites } from "../kit.mjs";
+import { choose, pick, expectWrites } from "../kit.mjs";
 import { ok } from "../stub.mjs";
 import { CUSTOMER } from "../fixtures.mjs";
 import { typeAndLeave } from "./dates.mjs";
@@ -31,6 +31,7 @@ async function openForeignReceipt(env) {
   await page.getByLabel("Currency", { exact: true }).selectOption("USD");
   await page.locator("input[aria-label^='Amount (']").fill("900");
   await page.getByLabel("Cash Exchange Rate").fill("83");
+  await choose(page, "bank");   // how the money came is asked (POST-A-998)
 }
 
 const save = (page) => page.locator("div.rounded-xl", { has: page.locator("#receipt-date") }).last().getByRole("button", { name: "Record Receipt", exact: true }).click();

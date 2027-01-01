@@ -516,7 +516,7 @@ function RecordVendorPaymentModal({ bill, clientId, outstanding, onClose, onDone
   const today = todayIstISO();
   const [amount, setAmount] = useState(String(outstanding / 100));
   const [date, setDate] = useState(today);
-  const [mode, setMode] = useState("bank");
+  const [mode, setMode] = useState("");
   const [reference, setReference] = useState("");
   // ACC-03 — the second vendor-payment door, and it had no account either.
   const [payFromAccountId, setPayFromAccountId] = useState("");
@@ -534,6 +534,7 @@ function RecordVendorPaymentModal({ bill, clientId, outstanding, onClose, onDone
     }
     if (amountPaise <= 0) { onError("Enter a valid amount."); return; }
     if (amountPaise > outstanding) { onError("Amount exceeds the outstanding balance."); return; }
+    if (!mode) { onError("Choose how the money was paid: the mode."); return; }
     setSaving(true);
     try {
       const token = await getAuthToken();
@@ -567,6 +568,7 @@ function RecordVendorPaymentModal({ bill, clientId, outstanding, onClose, onDone
       <Field label="Date"><DateInput value={date} onChange={setDate} onStateChange={dates.watch("date", "Payment date")} aria-label="Payment date" size="sm" /></Field>
       <Field label="Mode">
         <Select value={mode} onChange={(e) => setMode(e.target.value)} size="sm">
+          <option value="">Choose</option>
           {PAYMENT_MODE_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
         </Select>
       </Field>

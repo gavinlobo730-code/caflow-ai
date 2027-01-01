@@ -206,7 +206,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   const ciiYears = Object.keys(ciiByFy).sort();
 
   // ── Calculator state ──
-  const [assetType, setAssetType] = useState<AnyCapitalGainsAssetType>("equity");
+  const [assetType, setAssetType] = useState<AnyCapitalGainsAssetType | "">("");
   // WHO the assessee is. The second proviso to s.112(1)(a) gives a resident
   // individual or HUF the lower of 12.5% without indexation and 20% with it on
   // immovable property acquired before 23-07-2024; a company, an LLP or a
@@ -225,9 +225,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   const fmv2018Paise = fmv2018Rupees.trim()
     ? paiseFromRupeeInput(fmv2018Rupees)
     : null;
-  const askListing = listingIsAsked(assetType);
-  const askZeroCoupon = zeroCouponIsAsked(assetType);
-  const askGrandfathering = grandfatheringIsAsked(assetType, purchaseDate);
+  const askListing = !!assetType && listingIsAsked(assetType);
+  const askZeroCoupon = !!assetType && zeroCouponIsAsked(assetType);
+  const askGrandfathering = !!assetType && grandfatheringIsAsked(assetType, purchaseDate);
 
   // A capital gain is sale less cost: read either as ₹1 and the gain is the
   // other one in full, taxed at whatever rate the holding period implies.
@@ -268,7 +268,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     // A date that is not a date reads as blank, so the blank check below must not be the one to answer for it. The problem is acted on
     // inside the debounce and not here: `15/`, `15/0` and `15/03/2` are all unreadable on the way to a date, and wiping the result for each
     // of them would flash an error at every keystroke (frontend_ux-19).
-    if (!calcDates.first && (!purchaseDate || !saleDate || purchasePaise <= 0 || salePaise <= 0)) {
+    if (!assetType || !calcDates.first && (!purchaseDate || !saleDate || purchasePaise <= 0 || salePaise <= 0)) {
       setResult(null);
       setComputeError(null);
       return;
@@ -608,6 +608,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
               <div>
                 <label className="text-xs font-medium text-ps-body block mb-1">Asset Type</label>
                 <Select aria-label="Asset Type" value={assetType} onChange={e => setAssetType(e.target.value as AnyCapitalGainsAssetType)}>
+                  <option value="">Choose</option>
                   {ASSET_TYPES_CALC.map(a => <option key={a.value} value={a.value}>{say(a.label)}</option>)}
                 </Select>
                 {STT_TYPES.includes(assetType) && <p className="text-2xs text-ps-label mt-1">{STT_HINT}</p>}

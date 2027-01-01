@@ -32,7 +32,7 @@ function Box({ label, value, onChange, hint, whole }: { label: string; value: st
 }
 
 export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employeeId: string; clientId: string; onDirtyChange: (dirty: boolean) => void }) {
-  const [kind, setKind] = useState("compensation");
+  const [kind, setKind] = useState("");
   const [fy, setFy] = useState(() => financialYearOfMonth(null));
   const [amount, setAmount] = useState("");
   const [income, setIncome] = useState("");
@@ -54,6 +54,7 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
     const unreadable = unreadableBoxesSentence([["The payment in the total income", amount], ["Total income of the year of receipt", income],
       ...asked.map((y): [string, string] => [`Total income of ${y}`, years[y]?.income ?? ""])]);
     if (unreadable) { setResult(null); setErr(unreadable); return; }
+    if (!kind) { setResult(null); setErr("Choose what was paid: the relief is worked differently for each."); return; }
     setBusy(true); setErr(null);
     try {
       const res = await api.payroll.inLieuRelief(employeeId, {
@@ -80,6 +81,7 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>What was paid
           <Select value={kind} onChange={(e) => setKind(e.target.value)} size="sm" className="mt-1">
+            <option value="">Choose</option>
             <option value="compensation">Compensation for ending the employment</option>
             <option value="gratuity">Gratuity</option>
             <option value="commuted_pension">Commuted pension</option>
@@ -89,7 +91,7 @@ export function InLieuRelief({ employeeId, clientId, onDirtyChange }: { employee
         <label className={LABEL}>Year of receipt<YearPicker className="mt-1" value={fy} onChange={setFy} /></label>
         <Box label="The payment in the total income" value={amount} onChange={setAmount} hint="Leave out any part that is exempt." />
         <Box label="Total income of the year of receipt" value={income} onChange={setIncome} hint="With the payment in it." />
-        {kind !== "commuted_pension" && kind !== "other" && <Box whole label="Completed years of service" value={service} onChange={setService} />}
+        {(kind === "compensation" || kind === "gratuity") && <Box whole label="Completed years of service" value={service} onChange={setService} />}
         {kind === "compensation" && <Box whole label="Years of the term left to run" value={unexpired} onChange={setUnexpired} />}
         <Box label="Form 10E acknowledgement" value={form} onChange={setForm} hint="Form No. 39 from tax year 2026-27. Nothing here files it." />
         <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-5">

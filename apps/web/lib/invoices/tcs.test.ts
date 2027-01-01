@@ -49,5 +49,5 @@ test("the editor adds the server's figure to what is owed, and an issued invoice
   const source = readFileSync(new URL("../../components/invoices/InvoiceEditor.tsx", import.meta.url), "utf8");
   assert.equal(source.match(/ecommerceGstin \}\), tcs: tcsAsked\(tcs\),$/gm)?.length, 2, "on the create and on the draft's edit");
   assert.match(source, /!isLocked && tcsProblem\(tcs\)/);
-  assert.match(source, /\{owed \? fmtAmt\(owed\.total\) : "—"\}/, "no total is shown that leaves the tax out");
+  assert.match(source, /\{owed \? withTax\(owed\.total\) : "—"\}/, "no total is shown that leaves the tax out");
 });

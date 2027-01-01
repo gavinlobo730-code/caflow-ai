@@ -551,7 +551,7 @@ def test_two_documents_may_not_bear_one_number():
     payload = {"client_id": "C1", "vendor_id": "V1", "document_no": "PO/9",
                "document_date": "2026-04-01",
                "lines": [{"description": "C", "quantity": 1,
-                          "rate_paise": 1000, "gst_rate_percent": 18}]}
+                          "rate_paise": 1000, "gst_rate_percent": 18, "is_service": False}]}
     svc.create_order(db, "F1", payload)
     with pytest.raises(HTTPException) as e:
         svc.create_order(db, "F1", dict(payload))
@@ -565,7 +565,7 @@ def test_the_order_computes_the_same_gst_the_invoice_path_does():
     from services import purchase_cycle_service as svc
     priced, totals = svc.compute_lines(
         [{"description": "C", "quantity": 3, "rate_paise": 33333,
-          "gst_rate_percent": 18}], is_inter_state=False)
+          "gst_rate_percent": 18, "is_service": False}], is_inter_state=False)
     assert (priced[0]["cgst_paise"], priced[0]["sgst_paise"],
             priced[0]["igst_paise"]) == compute_line_gst(99999, 1800, False)
     assert totals["taxable_paise"] == 99999
@@ -575,7 +575,7 @@ def test_the_gross_is_quantity_times_rate_in_DECIMAL_never_a_float():
     from services import purchase_cycle_service as svc
     priced, _ = svc.compute_lines(
         [{"description": "Cable", "quantity": "1.005", "rate_paise": 10000,
-          "gst_rate_percent": 18}], is_inter_state=False)
+          "gst_rate_percent": 18, "is_service": False}], is_inter_state=False)
     assert priced[0]["taxable_amount_paise"] == 10050
 
 
@@ -592,7 +592,7 @@ def test_an_order_with_a_receipt_against_it_keeps_its_lines():
     with pytest.raises(HTTPException) as e:
         svc.update_order(db, "F1", "O1", {
             "lines": [{"description": "Casting", "quantity": 99,
-                       "rate_paise": 100, "gst_rate_percent": 18}]})
+                       "rate_paise": 100, "gst_rate_percent": 18, "is_service": False}]})
     assert e.value.status_code == 409
     assert "over-receipt" in str(e.value.detail)
 

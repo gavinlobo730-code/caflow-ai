@@ -14,6 +14,7 @@
  * TDS rate: 10% (20% if PAN not furnished).
  */
 
+import { AskYesNo } from "@/components/ui/ask-yes-no";
 import { paiseFromRupeeInput, bpsFromPercentInput } from "@/lib/money/rupeeInput";
 import { useState, useEffect, useCallback } from "react";
 import {
@@ -209,7 +210,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
     compounding_months: "",
     days_left_terms: "",
     is_auto_renewed: false,
-    tds_applicable: true,
+    tds_applicable: null as boolean | null,
     notes: "",
   });
   const [fdError, setFDError] = useState<string | null>(null);
@@ -370,6 +371,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
     const receipt = receiptAmount(fdForm.maturity_receipt, principal);
     if (!receipt.ok) { setFDError(receipt.error); return; }
 
+    if (fdForm.tds_applicable === null) { setFDError("Say whether the bank deducts TDS on the interest."); return; }
+
     setFDSaving(true);
     try {
       // The server records it (POST-B-014), asking the client, the permission and these same checks again.
@@ -413,7 +416,7 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
       compounding_months: "",
       days_left_terms: "",
       is_auto_renewed: false,
-      tds_applicable: true,
+      tds_applicable: null,
       notes: "",
     });
     setFDError(null);
@@ -1053,15 +1056,8 @@ export default function LoansAndDeposits({ clientId }: { clientId?: string } = {
                   />
                   <span className="text-xs font-medium text-ps-body">Auto Renewal</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={fdForm.tds_applicable}
-                    onChange={(e) => setFDForm({ ...fdForm, tds_applicable: e.target.checked })}
-                    className="rounded"
-                  />
-                  <span className="text-xs font-medium text-ps-body">TDS Applicable (s.194A)</span>
-                </label>
+                <AskYesNo label="Does the bank deduct TDS on its interest?" value={fdForm.tds_applicable}
+                  onChange={(tds_applicable) => setFDForm({ ...fdForm, tds_applicable })} />
               </div>
               {fdForm.tds_applicable && (
                 <p className="text-3xs text-state-attention bg-state-attention-surface px-3 py-2 rounded-lg">

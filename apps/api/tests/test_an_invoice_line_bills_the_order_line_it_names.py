@@ -171,8 +171,8 @@ def test_a_document_discount_is_one_sentence_and_no_line_amount_is_offered_besid
     the document sentence would invite the same discount twice (the independent read's F3)."""
     db = _with_items(_order_db())
     priced, _ = svc.compute_lines(
-        [{"description": "Widget", "quantity": 10, "rate_paise": 1000, "gst_rate_percent": 18},
-         {"description": "Gadget", "quantity": 5, "rate_paise": 2000, "gst_rate_percent": 18, "discount_percent_bps": 500}],
+        [{"description": "Widget", "quantity": 10, "rate_paise": 1000, "gst_rate_percent": 18, "is_service": False},
+         {"description": "Gadget", "quantity": 5, "rate_paise": 2000, "gst_rate_percent": 18, "is_service": False, "discount_percent_bps": 500}],
         is_inter_state=False, document_percent_bps=1000)
     for row, p in zip(db.store["sales_order_lines"], priced, strict=True):
         row.update(discount_paise=p["discount_paise"], discount_percent_bps=p["discount_percent_bps"])
@@ -212,7 +212,7 @@ def test_an_order_whose_lines_an_invoice_names_keeps_its_lines_whatever_the_invo
     db = _order_db()
     _invoice(db, "I1", status, [("L2", "1.000")], deleted=deleted)
     with pytest.raises(HTTPException) as exc:
-        svc.update_order(db, "F1", "O1", {"lines": [{"description": "Widget", "quantity": 9, "rate_paise": 100, "gst_rate_percent": 18}]})
+        svc.update_order(db, "F1", "O1", {"lines": [{"description": "Widget", "quantity": 9, "rate_paise": 100, "gst_rate_percent": 18, "is_service": False}]})
     assert exc.value.status_code == 409 and exc.value.detail == svc.ORDER_LINES_ARE_BILLED
     assert [ln["id"] for ln in db.store["sales_order_lines"]] == ["L1", "L2"]          # nothing was deleted, the first line included
 
@@ -220,7 +220,7 @@ def test_an_order_whose_lines_an_invoice_names_keeps_its_lines_whatever_the_invo
 def test_an_order_no_invoice_names_can_still_be_re_priced():
     db = _order_db()
     _invoice(db, "I1", "issued", [(None, "1.000")])
-    svc.update_order(db, "F1", "O1", {"lines": [{"description": "Widget", "quantity": 9, "rate_paise": 100, "gst_rate_percent": 18}]})
+    svc.update_order(db, "F1", "O1", {"lines": [{"description": "Widget", "quantity": 9, "rate_paise": 100, "gst_rate_percent": 18, "is_service": False}]})
     assert [ln["description"] for ln in db.store["sales_order_lines"]] == ["Widget"]
 
 

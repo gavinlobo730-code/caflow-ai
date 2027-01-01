@@ -91,7 +91,8 @@ class PurchaseOrderLineIn(BaseModel):
         if problem:
             raise ValueError(problem)
         return v
-    is_service: bool = fact(False)
+    # None is "not said": the HSN or SAC code answers, and where it cannot the line is refused (domain/gst/goods_or_services.each_line_said).
+    is_service: Optional[bool] = None
     service_catalogue_id: Optional[str] = None
     expense_account_id: Optional[str] = None
     itc_eligible: bool = fact(True)

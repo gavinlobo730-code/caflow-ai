@@ -38,6 +38,7 @@ from services.line_item_ownership import items_are_the_clients
 from domain.gst import compensation_cess
 from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import discount as gst_discount
+from domain.gst import goods_or_services
 from domain.purchases import order_cycle as oc
 from domain.purchases import three_way_match as twm
 from domain.sales.line_tax import compute_line_gst
@@ -68,6 +69,7 @@ def compute_lines(lines: list, *, is_inter_state: bool) -> tuple:
     gross = [int(_num(ln.get("quantity"), Decimal(1))
                  * int(ln.get("rate_paise") or 0)) for ln in rows]
     try:
+        services = goods_or_services.each_line_said(rows)
         discounts = gst_discount.apply_to_lines(
             [{"gross_paise": g} for g in gross])
     except ValueError as e:
@@ -95,7 +97,7 @@ def compute_lines(lines: list, *, is_inter_state: bool) -> tuple:
             "unit": unit_recorded(ln.get("unit")),
             "rate_paise": int(ln.get("rate_paise") or 0),
             "gst_rate_percent": float(ln.get("gst_rate_percent") or 0),
-            "is_service": bool(ln.get("is_service")),
+            "is_service": services[i],
             "service_catalogue_id": ln.get("service_catalogue_id"),
             "expense_account_id": ln.get("expense_account_id"),
             # CGST s.17(5), decided on the ORDER and carried to the bill.

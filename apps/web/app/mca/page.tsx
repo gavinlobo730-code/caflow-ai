@@ -246,7 +246,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
   const companyClients = useMemo(() => clients.filter(c => isCompaniesActCompany(c.entity_type)), [clients]);
   const [clientId, setClientId] = useState("");
   const [cin, setCin] = useState("");
-  const [formType, setFormType] = useState("AOC-4");
+  const [formType, setFormType] = useState("");
   // WHICH COMPANY AND WHICH YEAR (POST-A-291). The CIN was typed, so a CIN that is none of the client's companies placed nobody; and the
   // period defaulted to the CURRENT financial year from the browser's clock, while an AOC-4 or MGT-7 filed in season is for the year that has
   // just ended, so the commonest first click filed it under a year the calendar does not hold open. Both now come from the server: the
@@ -296,6 +296,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
 
   async function handleSubmit() {
     if (dueDates.first) { dueDates.refuseWith(setErr); return; }
+    if (!formType) { setErr("Choose the form that was, or is to be, filed."); return; }
     if (choices.kind === "read" && choices.choices.company_required && !company) {
       setErr("Choose the company this filing is for. The calendar's obligation closes only when each of this client's companies has filed.");
       return;
@@ -425,6 +426,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
           <div>
             <label className="text-xs font-medium text-ps-body block mb-1">Form Type</label>
             <Select aria-label="Form Type" value={formType} onChange={e => setFormType(e.target.value)}>
+              <option value="">Choose</option>
               {ADD_FORM_TYPES.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
             </Select>
             <p className="text-3xs text-ps-label mt-1">INC-20A, DIR-3 KYC and MSME-1 are not recorded here.</p>

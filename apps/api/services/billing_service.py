@@ -248,6 +248,10 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
     if practice_sac.sac_problem(sac_code):
         raise HTTPException(status_code=409, detail=practice_sac.NEEDS_A_CODE)
 
+    # Nor a rate nobody gave: 18 was put in its place (POST-A-998).
+    if schedule.get("gst_rate") is None:
+        raise HTTPException(status_code=409, detail="This schedule has no GST rate. Edit it and give the rate, 0 where no GST is charged.")
+
     customer_id = ensure_customer_link(firm_id, schedule["client_id"], internal_id)
 
     line = SalesInvoiceLineIn(
@@ -255,7 +259,7 @@ def generate_for_schedule(firm_id: str, schedule: dict, current_user: dict,
         description=schedule.get("description") or "Professional fees",
         hsn_sac=sac_code, quantity=1,
         rate_paise=int(schedule["amount_paise"]),
-        gst_rate_percent=float(schedule.get("gst_rate", 18) or 0),
+        gst_rate_percent=float(schedule["gst_rate"]),
         is_service=True,
     )
     inv_in = SalesInvoiceIn(
@@ -311,7 +315,7 @@ def create_schedule(firm_id: str, data: dict, created_by: Optional[str]) -> dict
         "service_id": data.get("service_id"),
         "sac_code": data.get("sac_code"),
         "amount_paise": int(data["amount_paise"]),
-        "gst_rate": float(data.get("gst_rate", 18) or 0),
+        "gst_rate": float(data["gst_rate"]),
         "cadence": data["cadence"],
         "next_run_date": data.get("next_run_date") or _today_iso(),
         "is_active": data.get("is_active", True),

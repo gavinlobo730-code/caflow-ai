@@ -32,7 +32,7 @@ test("serviceToLine drops a fully pre-priced line (description never falls back 
   assert.equal(serviceToLine(item({ description: "  " })).description, "");
   assert.equal(serviceToLine(item({ description: null })).description, "");
   assert.equal(serviceToLine(item({ default_rate_paise: 0 })).rate, "");
-  assert.equal(serviceToLine(item({ gst_rate_bps: null })).gst_rate, 0);
+  assert.equal(serviceToLine(item({ gst_rate_bps: null })).gst_rate, null, "an item with no usual rate fills none: the line asks");
 });
 
 // sweep-client-purchases-07: shared by both purchase-side pickers
@@ -47,7 +47,7 @@ test("purchaseServiceToLine reads purchase_price_paise, never default_rate_paise
   // this function exists to keep fixed.
   assert.equal(purchaseServiceToLine(item({ purchase_price_paise: null })).rate, "");
   assert.equal(purchaseServiceToLine(item({ description: "  " })).description, "");
-  assert.equal(purchaseServiceToLine(item({ gst_rate_bps: null })).gst_rate, 0);
+  assert.equal(purchaseServiceToLine(item({ gst_rate_bps: null })).gst_rate, null);
   // An item with no unit gives the line none, as serviceToLine does: the bill
   // used to default it to NOS, which nobody had said (POST-B-208).
   assert.equal(purchaseServiceToLine(item({ unit: null })).unit, "");
@@ -147,7 +147,7 @@ test("serviceToForm round-trips an item into editable strings", () => {
   assert.equal(f.gstRate, 18);
   assert.equal(f.hsn_sac, "998221");
   assert.equal(f.kind, "service");
-  assert.equal(serviceToForm(item({ gst_rate_bps: null })).gstRate, 18); // sensible default
+  assert.equal(serviceToForm(item({ gst_rate_bps: null })).gstRate, null, "an item saved with no rate used to reopen on 18%, and the next save recorded it");
   assert.equal(serviceToForm(item({ purchase_price_paise: null })).purchasePrice, "");
 });
 

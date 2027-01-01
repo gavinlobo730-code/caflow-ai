@@ -57,7 +57,7 @@ export function FirmHsnLibraryQuickAddModal({
   const [hsnCode, setHsnCode] = useState(seedCode ?? "");
   const [description, setDescription] = useState(seedDescription ?? "");
   const [hsnType, setHsnType] = useState<"goods" | "services">(defaultType ?? "services");
-  const [gstRate, setGstRate] = useState<number | "">(18);
+  const [gstRate, setGstRate] = useState<number | "">("");
   const [uqc, setUqc] = useState("");
   const [saving, setSaving] = useState(false);
   const rated = useMemo(() => ({ hsn_sac: hsnCode, gst_rate: gstRate === "" ? 0 : gstRate }), [hsnCode, gstRate]);

@@ -81,7 +81,7 @@ export function serviceToLine(item: ServiceCatalogueItem): Pick<InvoiceLine, "de
     description: (item.description ?? "").trim(),
     hsn_sac: item.hsn_sac ?? "",
     rate: item.default_rate_paise ? String(item.default_rate_paise / 100) : "",
-    gst_rate: item.gst_rate_bps == null ? 0 : item.gst_rate_bps / 100,
+    gst_rate: item.gst_rate_bps == null ? null : item.gst_rate_bps / 100,
     unit: item.unit ?? "",
   };
 }
@@ -104,7 +104,7 @@ export function purchaseServiceToLine(
     description: (item.description ?? "").trim(),
     hsn_sac: item.hsn_sac ?? "",
     rate: item.purchase_price_paise ? String(item.purchase_price_paise / 100) : "",
-    gst_rate: item.gst_rate_bps == null ? 0 : item.gst_rate_bps / 100,
+    gst_rate: item.gst_rate_bps == null ? null : item.gst_rate_bps / 100,
     unit: item.unit ?? "",
   };
 }
@@ -148,9 +148,9 @@ export function serviceSecondaryLine(item: ServiceCatalogueItem): string {
 export interface ServiceFormInput {
   name: string;
   description: string;
-  kind: CatalogueKind;
+  kind: CatalogueKind | "";   // "" until somebody chooses: its stock, its unit and the lines that name it follow from it
   hsn_sac: string;
-  gstRate: number;      // percent, e.g. 18
+  gstRate: number | null;      // percent, e.g. 18; null where the item has no usual rate, and each line that names it then asks
   rate: string;         // selling price, rupees (free text)
   purchasePrice: string; // rupees (free text), optional
   category: string;
@@ -172,7 +172,7 @@ export interface ServiceFormInput {
 }
 
 export interface ServiceFormValidation {
-  errors: { name?: string; rate?: string; gstRate?: string; purchasePrice?: string; openingQty?: string; openingCost?: string; unitsPerAlternate?: string; reorderLevel?: string };
+  errors: { name?: string; kind?: string; rate?: string; gstRate?: string; purchasePrice?: string; openingQty?: string; openingCost?: string; unitsPerAlternate?: string; reorderLevel?: string };
   ok: boolean;
 }
 
@@ -190,6 +190,7 @@ function fieldQty(raw: string): number | null {
 export function validateServiceForm(input: ServiceFormInput): ServiceFormValidation {
   const errors: ServiceFormValidation["errors"] = {};
   if (!input.name.trim()) errors.name = "Name is required.";
+  if (!input.kind) errors.kind = "Choose what it is.";
   // Through the one parser. parseFloat read "1,25,000" as 1 and it is FINITE,
   // so the guard passed and the catalogue price — which is copied onto every
   // invoice line the preset drops — was saved as ₹1.
@@ -201,7 +202,7 @@ export function validateServiceForm(input: ServiceFormInput): ServiceFormValidat
   if (input.purchasePrice.trim() !== "" && (purchasePaise === null || purchasePaise < 0)) {
     errors.purchasePrice = "Enter a valid non-negative price.";
   }
-  if (!Number.isFinite(input.gstRate) || input.gstRate < 0 || input.gstRate > 100) {
+  if (input.gstRate !== null && (!Number.isFinite(input.gstRate) || input.gstRate < 0 || input.gstRate > 100)) {
     errors.gstRate = "GST rate must be between 0 and 100.";
   }
   if (input.kind === "good") {
@@ -244,7 +245,7 @@ export interface ServiceEdit {
   // a create never does.
   description?: string | null;
   hsn_sac?: string | null;
-  gst_rate_bps: number;
+  gst_rate_bps?: number | null;
   default_rate_paise: number;
   purchase_price_paise?: number | null;
   category?: string | null;
@@ -267,6 +268,7 @@ export interface ServicePayload extends ServiceEdit {
 
 /** Map a validated form to the body a new item is made from (rupees → integer paise). */
 export function serviceFormToPayload(input: ServiceFormInput, clientId: string): ServicePayload {
+  if (!input.kind) throw new Error("Choose what it is.");          // `validateServiceForm` refuses it first
   return { client_id: clientId, kind: input.kind, ...particulars(input, null) };
 }
 
@@ -301,7 +303,7 @@ function particulars(input: ServiceFormInput, onFile: ServiceCatalogueItem | nul
   // number already — but it goes through the exact converter anyway, because
   // `Math.round(0.1 * 100)` and `bpsFromPercentInput("0.1")` disagreeing is
   // exactly the class of difference this module exists to remove.
-  const gstBps = bpsFromPercentInput(String(input.gstRate || 0));
+  const gstBps = input.gstRate === null ? (onFile ? null : undefined) : bpsFromPercentInput(String(input.gstRate)) ?? undefined;
   // On an edit, an empty box over a value on file is null; on a create (`onFile` null) it is undefined, as it always was.
   const text = (now: string, was: string | null | undefined) => (onFile ? editedText(now, was) : now.trim() || undefined);
   const purchaseNow = purchasePaise !== null && purchasePaise > 0 ? purchasePaise : undefined;
@@ -311,7 +313,7 @@ function particulars(input: ServiceFormInput, onFile: ServiceCatalogueItem | nul
     name: input.name.trim(),
     description: text(input.description, onFile?.description),
     hsn_sac: text(input.hsn_sac, onFile?.hsn_sac),
-    gst_rate_bps: gstBps ?? 0,
+    gst_rate_bps: gstBps,
     default_rate_paise: ratePaise !== null && ratePaise > 0 ? ratePaise : 0,
     // The box shows a stored price of 0 as empty (`serviceToForm`), so only a real price on file is something to take away.
     // An empty box and a typed 0 both read 0 here, and both mean "no price".
@@ -347,7 +349,7 @@ export function serviceToForm(item: ServiceCatalogueItem): ServiceFormInput {
     description: item.description ?? "",
     kind: item.kind ?? "service",
     hsn_sac: item.hsn_sac ?? "",
-    gstRate: item.gst_rate_bps == null ? 18 : item.gst_rate_bps / 100,
+    gstRate: item.gst_rate_bps == null ? null : item.gst_rate_bps / 100,
     rate: item.default_rate_paise ? String(item.default_rate_paise / 100) : "",
     purchasePrice: item.purchase_price_paise ? String(item.purchase_price_paise / 100) : "",
     category: item.category ?? "",

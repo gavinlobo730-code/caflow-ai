@@ -14,7 +14,7 @@
  *   5. a refusal is shown as the server wrote it, the drawer keeps what was typed, and the next press sends a second create.
  */
 import assert from "node:assert/strict";
-import { sameTickDouble, expectWrites, until } from "../kit.mjs";
+import { choose, sameTickDouble, expectWrites, until } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID } from "../fixtures.mjs";
 
@@ -36,6 +36,7 @@ const created = (stub) => stub.writesTo(CREATE, "POST");
 async function fill(page, name = "Petty Cash — Branch", code = "1099") {
   await page.getByPlaceholder(NAME).fill(name);
   await page.getByPlaceholder("1001").fill(code);
+  await choose(page.getByRole("dialog", { name: "Add Account", exact: true }), "Asset");   // the type is asked (POST-A-998)
 }
 
 export const scenarios = [

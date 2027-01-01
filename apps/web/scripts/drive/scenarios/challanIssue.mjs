@@ -21,7 +21,7 @@
  * No scenario has a date of its own, so none has a zone.
  */
 import assert from "node:assert/strict";
-import { expectWrites, pick, sameTickDouble } from "../kit.mjs";
+import { choose, expectWrites, pick, sameTickDouble } from "../kit.mjs";
 import { ok, refuse } from "../stub.mjs";
 
 export const group = "challan-issue";
@@ -83,8 +83,13 @@ async function atTheNewChallanForm(env) {
   await page.getByText("Number", { exact: true }).waitFor();
   await page.locator("select:has(option[value='cu1'])").first().selectOption("cu1");
   await page.locator("label:has-text('Number') input").first().fill("DC/26-27/0003");
+  // Why the goods move, what they are and how many: each is asked (POST-A-998).
+  await choose(page, "job_work");
   await page.getByLabel("Line 1 description").fill("Steel bar");
   await page.getByLabel("Line 1 HSN or SAC code").fill("7214");
+  await page.getByLabel("Line 1 quantity", { exact: true }).fill("10");
+  await page.getByLabel("Line 1 GST rate (%)", { exact: true }).fill("18");
+  await page.getByLabel("Line 1 rate (₹)", { exact: true }).fill("500");
 }
 
 const open = async (page) => { await page.getByText(DRAFT.document_no).first().click(); };

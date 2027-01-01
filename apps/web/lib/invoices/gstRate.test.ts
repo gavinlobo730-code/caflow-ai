@@ -12,8 +12,8 @@ import {
   GST_RATES,
   gstRateOptions,
   gstRateToPercent,
-  gstRatePercentFromSelect,
 } from "./gst.ts";
+import { chosenRate, gstRatePercentFromSelect, rateNotChosen } from "./rateChosen.ts";
 import { gstRateBpsFromPercent } from "../money/gstLine.ts";
 
 test("a stored fractional rate reopens as itself, never rounded", () => {
@@ -44,8 +44,8 @@ test("the rate select's value is parsed as a decimal, not truncated to an intege
   assert.equal(gstRatePercentFromSelect("0.25"), 0.25);
   assert.equal(gstRatePercentFromSelect("0.1"), 0.1);
   assert.equal(gstRatePercentFromSelect("40"), 40);
-  assert.equal(gstRatePercentFromSelect(""), 0);
-  assert.equal(gstRatePercentFromSelect("x"), 0);
+  assert.equal(gstRatePercentFromSelect(""), null, "nothing chosen is not a nil rate");
+  assert.equal(gstRatePercentFromSelect("x"), null);
 });
 
 test("the 40% slab can be chosen, and the historical slabs stay", () => {
@@ -64,4 +64,14 @@ test("a stored rate that is not a standard slab is shown, not hidden", () => {
   assert.ok(odd.includes(3.5), "the line's own 3.5% must have an option");
   assert.deepEqual(odd, [...odd].sort((a, b) => a - b), "and the options stay in order");
   assert.equal(odd.length, GST_RATES.length + 1);
+});
+
+test("a line with no rate chosen is named, and is never sent as nil", () => {
+  const lines = [{ gst_rate: 18, filled: true }, { gst_rate: null, filled: true }, { gst_rate: null, filled: false }, { gst_rate: null, filled: true }];
+  const filled = (l: { filled: boolean }) => l.filled;
+  assert.equal(rateNotChosen(lines, filled), "Choose the GST rate on lines 2 and 4.");
+  assert.equal(rateNotChosen(lines.slice(0, 3), filled), "Choose the GST rate on line 2.");
+  assert.equal(rateNotChosen([{ gst_rate: 0, filled: true }], filled), null, "a nil rate somebody chose is an answer");
+  assert.throws(() => chosenRate({ gst_rate: null }), /Choose the GST rate/);
+  assert.equal(chosenRate({ gst_rate: 0 }), 0);
 });

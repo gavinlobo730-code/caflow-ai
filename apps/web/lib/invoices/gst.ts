@@ -10,6 +10,7 @@
  * authority; this just stops the two from ever disagreeing.
  */
 
+import { rateNotChosen } from "./rateChosen.ts";
 import { bpsFromPercentInput, paiseFromRupeeInput, typedNumber } from "../money/rupeeInput.ts";
 import { lineCess } from "../money/cessLine.ts";
 import { applyDiscountsToLines, computeLineGst, taxablePaise,
@@ -44,12 +45,6 @@ export function gstRateToPercent(bps: number | string | null | undefined): numbe
   if (bps == null) return 0;
   const n = Number(bps);
   return Number.isFinite(n) ? n / 100 : 0;
-}
-
-/** The percentage a rate select's value means. `parseInt` made 7.5 into 7. */
-export function gstRatePercentFromSelect(value: string): number {
-  const n = parseFloat(value);
-  return Number.isFinite(n) ? n : 0;
 }
 
 /**
@@ -162,7 +157,8 @@ export interface InvoiceLine {
   hsn_sac: string;
   qty: string;
   rate: string; // in rupees
-  gst_rate: number; // 0,5,12,18,28
+  /** The percentage chosen, or null until somebody chooses: a new line starts on none (POST-A-998), since 18% was what nobody had said. */
+  gst_rate: number | null;
   /** Unit of measure (UQC), e.g. "NOS", "KGS", "HRS". Blank = server default "NOS". */
   unit: string;
   /** service_catalogue pick for this line — mandatory on every line (migration 206). */
@@ -470,7 +466,7 @@ export function computeGst(
       // The discounted path. splitLineGst rather than computeLineGst, because
       // the taxable value has already been settled above.
       const r = resolved[i];
-      const h = splitLineGst(r.taxable_paise, gstRateBpsFromPercent(line.gst_rate), isInterstate);
+      const h = splitLineGst(r.taxable_paise, gstRateBpsFromPercent(line.gst_rate ?? 0), isInterstate);
       discount_paise += r.discount_paise;
       taxable_paise += r.taxable_paise;
       cgst_paise += h.cgst_paise;
@@ -484,7 +480,7 @@ export function computeGst(
     // one: the editor's validation is what tells the CA, and a preview that
     // quietly applied a different discount would be the drift this whole
     // module exists to prevent.
-    const g = computeLineGst(line, isInterstate);
+    const g = computeLineGst({ ...line, gst_rate: line.gst_rate ?? 0 }, isInterstate);
     taxable_paise += g.taxable_paise;
     cgst_paise    += g.cgst_paise;
     sgst_paise    += g.sgst_paise;
@@ -727,6 +723,8 @@ export function validateInvoiceEditor(input: EditorValidationInput): EditorValid
   }
   const charges = chargesProblem(input.lines.map((l, i) => ({ _k: i, ...l })));
   if (charges) errors.lines = charges;
+  const noRate = rateNotChosen(input.lines, (l) => isValidLine(l) && !l.chargeKind);
+  if (!errors.lines && noRate) errors.lines = noRate;
 
   if (input.isForeign && (!input.exchangeRate.trim() || !(parseFloat(input.exchangeRate) > 0))) {
     errors.exchangeRate = "Enter a valid exchange rate.";

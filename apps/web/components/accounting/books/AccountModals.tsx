@@ -21,7 +21,7 @@ export function AddAccountModal({ clientId, onClose, onSaved }: {
   clientId: string; onClose: () => void; onSaved: () => void;
 }) {
   const [form, setForm] = useState({
-    name: "", code: "", account_type: "Asset" as typeof ACCOUNT_TYPES[number],
+    name: "", code: "", account_type: "" as typeof ACCOUNT_TYPES[number] | "",
     account_subtype: "", parent_group: "", sub_group: "",
   });
   // Client-scoped is the default: a CA adding an account from THIS client's
@@ -43,13 +43,15 @@ export function AddAccountModal({ clientId, onClose, onSaved }: {
       setError("An account code is required — it is what the chart is ordered and matched by.");
       return;
     }
+    const { account_type } = form;
+    if (!account_type) { setError("Choose the type: it decides which statement and which side the account falls on."); return; }
     submittingRef.current = true;
     setSaving(true); setError("");
     try {
       const body = {
         name: form.name.trim(),
         code: form.code.trim(),
-        account_type: form.account_type,
+        account_type,
         account_subtype: form.account_subtype.trim() || undefined,
         parent_group: form.parent_group.trim() || undefined,
         sub_group: form.sub_group.trim() || undefined,
@@ -84,6 +86,7 @@ export function AddAccountModal({ clientId, onClose, onSaved }: {
             </Field>
             <Field label="Type" required>
               <Select value={form.account_type} onChange={(e) => setForm((f) => ({ ...f, account_type: e.target.value as typeof ACCOUNT_TYPES[number] }))}>
+                <option value="">Choose</option>
                 {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </Select>
             </Field>

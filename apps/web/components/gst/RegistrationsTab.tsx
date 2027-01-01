@@ -57,8 +57,8 @@ type Msg = { type: "ok" | "err"; text: string } | null;
 
 const BLANK = {
   gstin: "",
-  registration_type: "regular",
-  filing_frequency: "monthly",
+  registration_type: "",
+  filing_frequency: "",
   trade_name: "",
   effective_from: "",
   composition_category: "",
@@ -189,15 +189,20 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
     let alive = true;
     api.clientGstRegistrations.kinds()
       .then((r) => { if (alive && r.success && r.data) setKinds(objectWithLists<GstRegistrationKinds>(r.data, "registration_types", "composition_categories")); })
-      .catch(() => { /* the pickers fall back to what is already selected */ });
+      .catch(() => { /* the pickers offer nothing to choose, and the save says so */ });
     return () => { alive = false; };
   }, []);
+
+  // Monthly or quarterly is a question about GSTR-1 and GSTR-3B: a type that files neither has its own period and is not asked.
+  const asksFrequency = kinds?.registration_types?.find((t) => t.value === form.registration_type)?.files_gstr1_and_3b !== false;
 
   async function handleSave() {
     if (regDates.first) {
       regRefusal.refuse();
       return;
     }
+    if (!form.registration_type) { setMsg({ type: "err", text: "Choose the registration type: it decides which returns this GSTIN files." }); return; }
+    if (asksFrequency && !form.filing_frequency) { setMsg({ type: "err", text: "Choose whether this GSTIN files monthly or quarterly." }); return; }
     setSaving(true);
     setMsg(null);
     try {
@@ -207,7 +212,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
         client_id: clientId,
         gstin: form.gstin.trim().toUpperCase(),
         registration_type: form.registration_type,
-        filing_frequency: form.filing_frequency,
+        filing_frequency: asksFrequency ? form.filing_frequency : null,
         trade_name: form.trade_name.trim() || null,
         effective_from: form.effective_from || null,
         composition_category: chosenType?.files_cmp08
@@ -458,7 +463,7 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                       </span>
                     )}
                   </td>
-                  <td className="py-2">{pretty(r.filing_frequency)}</td>
+                  <td className="py-2">{r.files_gstr1_and_3b ? pretty(r.filing_frequency) : "—"}</td>
                   <td className="py-2">
                     {r.effective_to
                       ? <span className="text-ps-label">
@@ -580,7 +585,8 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                 <Select value={form.registration_type}
                   onChange={(e) => setForm(f => ({ ...f, registration_type: e.target.value }))}
                   size="sm">
-                  {(kinds?.registration_types ?? [{ value: form.registration_type, files_gstr1_and_3b: true, files_cmp08: false, files_gstr8: false, files_gstr7: false, files_gstr4_annual: false, other_return_form: null }])
+                  <option value="">Choose</option>
+                  {(kinds?.registration_types ?? [])
                     .map((t) => (
                       <option key={t.value} value={t.value}>{pretty(t.value)}</option>
                     ))}
@@ -627,16 +633,17 @@ export default function RegistrationsTab({ clientId, openDoc }: { clientId: stri
                 </label>
               )}
 
-              <label className="text-xs block">
+              {asksFrequency && <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">Filing frequency</span>
                 <Select value={form.filing_frequency}
                   onChange={(e) => setForm(f => ({ ...f, filing_frequency: e.target.value }))}
                   size="sm">
-                  {(kinds?.filing_frequencies ?? [form.filing_frequency]).map((v) => (
+                  <option value="">Choose</option>
+                  {(kinds?.filing_frequencies ?? []).map((v) => (
                     <option key={v} value={v}>{pretty(v)}</option>
                   ))}
                 </Select>
-              </label>
+              </label>}
 
               <label className="text-xs block">
                 <span className="block text-ps-body font-medium mb-1">Trade name</span>

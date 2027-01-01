@@ -55,6 +55,7 @@ import { mainAction } from "@/lib/keys/onScreen";
 import { CycleTable } from "@/components/documents/CycleTable";
 import { useList } from "@/lib/table/useList";
 import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { gstPercentOf, linesNotSaid } from "@/lib/sales/cycleLines";
 import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
 
 type Tab = "orders" | "receipts" | "unbilled";
@@ -67,21 +68,14 @@ interface Vendor { id: string; name?: string; vendor_name?: string }
 /** One line of a purchase order as the form holds it. `_k` keeps a price including GST with its line when
  *  lines are added (POST-A-587 (2)); it is never sent. */
 type CycleLineDraft = { description: string; hsn_sac: string; quantity: string; unit: string; rate: string;
-                        gst_rate_percent: string; service_catalogue_id: string | null; is_service: boolean; product: ServiceCatalogueItem | null; _k: number };
+                        gst_rate_percent: string; service_catalogue_id: string | null; is_service: boolean | null; product: ServiceCatalogueItem | null; _k: number };
 let lineKeySeq = 1;
 function blankLine(): CycleLineDraft {
-  return { description: "", hsn_sac: "", quantity: "1", unit: "", rate: "", gst_rate_percent: "18", service_catalogue_id: null, is_service: false, product: null, _k: lineKeySeq++ };
+  return { description: "", hsn_sac: "", quantity: "1", unit: "", rate: "", gst_rate_percent: "", service_catalogue_id: null, is_service: null, product: null, _k: lineKeySeq++ };
 }
 /** One line of a delivery. It has no price: a price typed on one was never kept (POST-B-210). */
 function blankArrival(): ReceiptLineDraft {
   return { description: "", hsn_sac: "", quantity: "1", unit: "", service_catalogue_id: null, product: null, order_line_id: null, rejected: "", rejection_reason: "", _k: lineKeySeq++ };
-}
-
-/** The line's GST rate as a number the server can be asked about, or null while the box cannot be read. */
-function gstPercentOf(text: string): number | null {
-  const t = text.trim();
-  if (!/^\d+(\.\d+)?$/.test(t)) return null;
-  return Number(t);
 }
 
 function rupees(paise: number): string {
@@ -332,7 +326,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
       quantity: parseQuantity(l.quantity) ?? 1,
       unit: l.unit.trim() || null,
       rate_paise: paiseFromRupeeInput(l.rate) ?? 0,
-      gst_rate_percent: Number(l.gst_rate_percent) || 0,
+      gst_rate_percent: gstPercentOf(l.gst_rate_percent) ?? 0,               // `save` refuses a line whose rate is not said
       service_catalogue_id: l.service_catalogue_id,
       is_service: l.is_service,
     }));
@@ -349,12 +343,15 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
   async function save() {
     if (dates.first) { dates.refuseWith(setMsg, (text) => ({ type: "err" as const, text })); return; }
     // A line whose quantity or rate is typed and cannot be read was saved as a quantity of 1 or a rate of nothing (POST-A-569): it is refused
-    // and named instead. A blank quantity is still 1 and a blank rate nothing, which is this form's own rule.
+    // and named instead. So is one left blank: a blank quantity was saved as 1, a blank price as nothing and a blank GST rate as no tax (POST-A-998).
     const unreadable = unreadableBoxesSentence(tab === "orders"
       ? lines.flatMap((l, i): TypedBox[] => (l.description.trim() ? [[`Line ${i + 1} quantity`, l.quantity, "quantity"], [`Line ${i + 1} rate`, l.rate]] : []))
       : arrivals.flatMap((l, i): TypedBox[] => (l.description.trim()
         ? [[`Line ${i + 1} quantity`, l.quantity, "quantity"], [`Line ${i + 1} quantity turned back`, l.rejected, "quantity"]] : [])));
     if (unreadable) { setMsg({ type: "err", text: unreadable }); return; }
+    const notSaid = tab === "orders" ? linesNotSaid(lines, { priced: true, taxed: true })
+      : linesNotSaid(arrivals.map((l) => ({ ...l, rate: "", gst_rate_percent: "" })), { priced: false, taxed: false });
+    if (notSaid) { setMsg({ type: "err", text: notSaid }); return; }
     // A price including GST the server has not worked back is not a rate: nothing is saved on a guess (POST-A-587).
     const waiting = inclusive.unresolved();
     if (waiting.length) {
@@ -630,8 +627,8 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                     onPick={(item) => {
                       const filled = purchaseServiceToLine(item);
                       setLines((prev) => prev.map((x) => (x._k === l._k ? {
-                        ...x, description: filled.description || item.name, hsn_sac: filled.hsn_sac, rate: filled.rate || x.rate, gst_rate_percent: String(filled.gst_rate),
-                        unit: filled.unit || x.unit, service_catalogue_id: item.id, is_service: item.kind === "service", product: item,
+                        ...x, description: filled.description || item.name, hsn_sac: filled.hsn_sac, rate: filled.rate || x.rate, gst_rate_percent: filled.gst_rate === null ? "" : String(filled.gst_rate),
+                        unit: filled.unit || x.unit, service_catalogue_id: item.id, is_service: item.kind ? item.kind === "service" : null, product: item,
                       } : x)));
                     }} />
                   <Input aria-label={`Line ${i + 1} description`}

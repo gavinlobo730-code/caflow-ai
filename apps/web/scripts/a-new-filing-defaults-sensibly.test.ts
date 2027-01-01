@@ -3,15 +3,13 @@
 // Run with:
 //   node --experimental-strip-types --test scripts/a-new-filing-defaults-sensibly.test.ts
 //
-// TWO DEFAULTS FIXED:
+// WHAT IT STARTS ON:
 //
-// (1) `form` DEFAULTED TO "ITR-6" (the domestic-company form) FOR EVERY
-//     CLIENT, whatever their entity type — a Proprietorship or Partnership
-//     opening this modal saw the company's form pre-selected. The default
-//     is now resolved from the client's own entity type via the SAME
-//     GET /api/income-tax/assessee-kind call the sibling tax/computation
-//     screen already makes — never a second entity-type mapping written
-//     here (CLAUDE.md, "zero business logic in the frontend").
+// (1) NO FORM AND NO KIND OF RETURN. `form` was "ITR-6" for every client, then
+//     a form resolved from the entity type (ITR-3 for every individual, ITR-2
+//     for every HUF), which is a guess at what the client's income holds
+//     (POST-A-998). Both boxes ask now, and the server refuses a form the year's
+//     own rule shuts the client out of.
 //
 // (2) `fy` DEFAULTED TO FY_OPTIONS[0], the CURRENTLY RUNNING year —
 //     `financialYearChoicesAround` sorts descending, so [0] is a year not
@@ -41,13 +39,11 @@ test("the default financial year is the one that just closed, not the one still 
     "the currently-running year must no longer be the default");
 });
 
-test("the default ITR form is resolved from the client's own entity type via the server", () => {
+test("a new filing starts on no form and no kind of return, and asks for both", () => {
   const src = code(PAGE);
-  assert.match(src, /\/api\/income-tax\/assessee-kind\?entity_type=/,
-    "the screen must ASK the server which assessee this client's entity type makes them, " +
-    "the same endpoint the tax/computation screen already calls");
-  assert.match(src, /useClientEntityType/, "and read the client's own entity type to ask it with");
-  assert.match(src, /formDefaultApplied/,
-    "a CA who has already picked a different form must never have it silently overwritten " +
-    "once the server resolves late");
+  // It started on ITR-3 for every individual and ITR-2 for every HUF (POST-A-998): which of them a person files turns on their income, and the product had not asked.
+  assert.match(src, /const \[form, setForm\] = useState\(""\)/);
+  assert.match(src, /const \[kind, setKind\] = useState\(""\)/);
+  assert.match(src, /if \(!form\) \{ setCreateError\(/);
+  assert.match(src, /if \(!kind\) \{ setCreateError\(/);
 });

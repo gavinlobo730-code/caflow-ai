@@ -368,7 +368,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
   // product computes one and a zero would appropriate a payment against a fee
   // that may be due. The server names each absence rather than defaulting it.
   const section140aTaxDuePaise = lateResult?.section_140a_tax_due_paise ?? null;
-  const totalInterestDuePaise = lateResult
+  const totalInterestDuePaise = result && lateResult
     ? totalInterest + lateResult.total_interest_paise : null;
 
   const loadSelfAssessment = useCallback(async () => {
@@ -600,7 +600,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         {[
           { label: "Estimated Tax", value: formatPaise(estimatedTaxPaise) },
           { label: "Total Paid", value: formatPaise(totalPaid) },
-          { label: say("Interest under §234C"), value: formatPaise(totalInterest), red: totalInterest > 0 },
+          { label: say("Interest under §234C"), value: result ? formatPaise(totalInterest) : "—", red: totalInterest > 0 },
           // §234A + §234B, beside §234C rather than instead of it: three
           // different charges on three different facts, and a CA reconciles
           // the total against the portal's own computation sheet.
@@ -611,7 +611,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
           },
           {
             label: "Total interest",
-            value: lateResult ? formatPaise(totalInterest + lateResult.total_interest_paise) : "—",
+            value: result && lateResult ? formatPaise(totalInterest + lateResult.total_interest_paise) : "—",
             red: totalInterest + (lateResult?.total_interest_paise ?? 0) > 0,
           },
         ].map(s => (
@@ -686,7 +686,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
                         {requiredPercent === null ? "—" : `${requiredPercent}%`}
                       </td>
                       <td className="px-3 py-3 text-sm text-right tabular-nums font-medium">
-                        {formatPaise(requiredPaise)}
+                        {inst ? formatPaise(requiredPaise) : "—"}
                         {(inst?.unforeseen_excluded_paise ?? 0) > 0 && (
                           <span className="block text-3xs font-normal text-ps-hint"
                                 title={say("Income that arose after this date and met the §234C(1) proviso's condition is left out of what this instalment is measured against.")}>

@@ -837,7 +837,7 @@ def _refused(res, words: str):
 
 def test_a_recurring_invoice_template_names_a_customer_of_its_own_client_only(world):
     body = {"client_id": A, "title": "Retainer", "frequency": "monthly", "start_date": "2026-05-01", "lines": [
-        {"service_catalogue_id": "svc-a", "description": "Retainer", "rate_paise": 100_000}]}
+        {"service_catalogue_id": "svc-a", "description": "Retainer", "rate_paise": 100_000, "is_service": True}]}
     client = _client(ri_router)
     _refused(client.post("/api/recurring-invoices", json={**body, "customer_id": "customer-b"}), "That customer was not found.")
     assert world.rows("recurring_invoice_templates") == [], "nothing was stored for the sibling's customer"
@@ -846,7 +846,7 @@ def test_a_recurring_invoice_template_names_a_customer_of_its_own_client_only(wo
 
 
 def test_a_recurring_purchase_bill_template_names_a_vendor_of_its_own_client_only(world):
-    line = {"service_catalogue_id": "svc-a", "description": "Rent", "rate_paise": 100_000}
+    line = {"service_catalogue_id": "svc-a", "description": "Rent", "rate_paise": 100_000, "is_service": True}
     body = {"client_id": A, "title": "Rent", "frequency": "monthly", "start_date": "2026-05-01", "lines": [line]}
     client = _client(rpb_router)
     _refused(client.post("/api/recurring-purchase-bills", json={**body, "vendor_id": "vendor-b"}), "That vendor was not found.")

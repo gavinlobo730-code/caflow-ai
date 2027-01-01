@@ -221,7 +221,7 @@ function RequestsRegister() {
   const { rows, total, error, more, load } = useWindow<DataPrincipalRequest>(read);
   useEffect(() => { void load(0); }, [load]);
 
-  const [kind, setKind] = useState<DataPrincipalRequestKind>("access");
+  const [kind, setKind] = useState<DataPrincipalRequestKind | "">("");
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [about, setAbout] = useState("");
@@ -234,7 +234,7 @@ function RequestsRegister() {
 
   const [closing, setClosing] = useState<string | null>(null);
   const [answering, setAnswering] = useState<string | null>(null);
-  const [closeAs, setCloseAs] = useState<"answered" | "refused" | "withdrawn">("answered");
+  const [closeAs, setCloseAs] = useState<"" | "answered" | "refused" | "withdrawn">("");
   const [outcome, setOutcome] = useState("");
   const [closedOn, setClosedOn] = useState(todayIstISO());
   const [closeError, setCloseError] = useState("");
@@ -243,6 +243,7 @@ function RequestsRegister() {
   async function record() {
     if (saving) return;
     if (dates.first) { dates.refuseWith(setFormError); return; }
+    if (!kind) { setFormError("Choose what kind of request it is."); return; }
     if (!name.trim() || !about.trim() || !received) { setFormError("Give who asked, what it is about and the day it was received."); return; }
     setSaving(true); setFormError(""); setRecordedNote("");
     try {
@@ -264,6 +265,7 @@ function RequestsRegister() {
   async function close(id: string) {
     if (saving) return;
     if (dates.first) { dates.refuseWith(setCloseError); return; }
+    if (!closeAs) { setCloseError("Choose how it ended."); return; }
     setSaving(true); setCloseError("");
     try {
       const r = await api.dataProtection.changeRequest(id, {
@@ -294,6 +296,7 @@ function RequestsRegister() {
         <label className="text-xs text-ps-label">Kind
           <Select value={kind} onChange={(e) => setKind(e.target.value as DataPrincipalRequestKind)}
                   className="mt-1 block pl-2 py-1.5">
+            <option value="">Choose</option>
             {(Object.keys(KIND_LABEL) as DataPrincipalRequestKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
           </Select>
         </label>
@@ -357,6 +360,7 @@ function RequestsRegister() {
                   <div className="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2">
                     <Select aria-label="How it ended" value={closeAs} onChange={(e) => setCloseAs(e.target.value as typeof closeAs)}
                             className="pl-2 py-1.5 w-auto">
+                      <option value="">How it ended</option>
                       <option value="answered">Answered</option>
                       <option value="refused">Refused</option>
                       <option value="withdrawn">Withdrawn by the person</option>

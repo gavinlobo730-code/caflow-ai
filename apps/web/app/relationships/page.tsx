@@ -66,7 +66,7 @@ type EntityType =
 
 interface EntityFormValues {
   full_name: string;
-  entity_type: EntityType;
+  entity_type: EntityType | "";
   pan: string;
   gstin: string;
   email: string;
@@ -113,7 +113,7 @@ const ENTITY_TYPE_CHIP = "bg-ps-muted text-ps-body";
 
 const EMPTY_FORM: EntityFormValues = {
   full_name: "",
-  entity_type: "Individual",
+  entity_type: "",
   pan: "",
   gstin: "",
   email: "",
@@ -165,7 +165,7 @@ function EntityFormModal({
         </button>
         <button
           onClick={onSave}
-          disabled={saving || !!saveDisabled || !form.full_name.trim()}
+          disabled={saving || !!saveDisabled || !form.full_name.trim() || !form.entity_type}
           className="flex-1 text-sm bg-gold text-brand-dark py-2 rounded-md hover:bg-gold-hover disabled:opacity-50"
         >
           {saving ? savingLabel : saveLabel}
@@ -188,6 +188,7 @@ function EntityFormModal({
           onChange={(e) => setForm((f) => ({ ...f, entity_type: e.target.value as EntityType }))}
           className="mt-1 border-ps-border-strong"
         >
+          {!form.entity_type && <option value="">Choose</option>}
           {ENTITY_TYPES.map((t) => (
             <option key={t} value={t}>
               {t}
@@ -309,7 +310,7 @@ export default function RelationshipsPage() {
   }
 
   async function handleAddEntity() {
-    if (!form.full_name.trim()) return;
+    if (!form.full_name.trim() || !form.entity_type) return;
     setSaving(true);
     setSaveError(null);
     try {

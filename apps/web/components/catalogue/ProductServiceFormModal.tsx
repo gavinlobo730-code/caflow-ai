@@ -25,6 +25,7 @@ import { api, type ApiResp } from "@/lib/api/index";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
 import { RateListHint } from "@/components/gst/RateListNotes";
 import { gstRateOptions, gstRateToPercent } from "@/lib/invoices/shared";
+import { gstRatePercentFromSelect } from "@/lib/invoices/rateChosen";
 import { UQC_CODES } from "@/lib/constants/uqc";
 import {
   validateServiceForm, serviceFormToEdit, serviceFormToPayload, serviceToForm,
@@ -39,7 +40,7 @@ import { formatPaise } from "@/lib/money/format";
 import { mainAction } from "@/lib/keys/onScreen";
 
 const EMPTY_FORM: ServiceFormInput = {
-  name: "", description: "", kind: "service", hsn_sac: "", gstRate: 18,
+  name: "", description: "", kind: "", hsn_sac: "", gstRate: null,
   rate: "", purchasePrice: "", category: "", notes: "", incomeAccountId: "",
   unit: "", openingQty: "", openingCost: "", openingBalanceDate: "",
   alternateUnit: "", unitsPerAlternate: "", reorderLevel: "",
@@ -139,10 +140,11 @@ export function ProductServiceFormModal({
           <Input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Line description shown on the invoice" className="py-1.5" />
         </Field>
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <Field label="Kind">
+          <Field label="Kind" error={attempted ? v.errors.kind : undefined}>
             {/* The server fixes the kind when the item is added: its stock, its unit and the lines that named it follow from it. A box that let a person
                 change it on a saved item said "updated" and changed nothing (POST-A-033). */}
             <Select value={form.kind} disabled={!!existing} onChange={(e) => set("kind", e.target.value as CatalogueKind)} className="py-1.5">
+              {!form.kind && <option value="">Choose</option>}
               <option value="service">Service</option>
               <option value="good">Product</option>
               <option value="capital_good">Capital good (bought to keep, not stocked)</option>
@@ -169,15 +171,16 @@ export function ProductServiceFormModal({
           <Field label="HSN/SAC (optional)">
             <HsnLookup value={form.hsn_sac} onChange={(val) => set("hsn_sac", val)}
               onPick={(p) => { if (p.gst_rate_bps != null) set("gstRate", gstRateToPercent(p.gst_rate_bps)); }}
-              type={form.kind === "service" ? "services" : "goods"} size="sm" ariaLabel="HSN or SAC code" />
+              type={form.kind === "service" ? "services" : form.kind ? "goods" : undefined} size="sm" ariaLabel="HSN or SAC code" />
           </Field>
           <Field label="Default GST rate">
-            <Select value={form.gstRate} onChange={(e) => set("gstRate", parseFloat(e.target.value))} className="py-1.5">
+            <Select value={form.gstRate ?? ""} onChange={(e) => set("gstRate", gstRatePercentFromSelect(e.target.value))} className="py-1.5">
+              <option value="">None: ask on each line</option>
               {gstRateOptions(form.gstRate).map((r) => <option key={r} value={r}>{r}%</option>)}
             </Select>
           </Field>
         </div>
-        {form.kind !== "service" && <RateListHint on={todayIstISO()} line={rated} onUse={(gstRate) => set("gstRate", gstRate)} />}
+        {form.kind && form.kind !== "service" && <RateListHint on={todayIstISO()} line={rated} onUse={(gstRate) => set("gstRate", gstRate)} />}
         <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Selling price (₹, optional)" error={attempted ? v.errors.rate : undefined}>
             <Input type="number" min="0" step="0.01" value={form.rate} onChange={(e) => set("rate", e.target.value)} placeholder="0.00" className="py-1.5" />

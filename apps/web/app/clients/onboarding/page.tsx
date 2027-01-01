@@ -6,7 +6,6 @@ import {
   Circle,
   Clock,
   SkipForward,
-  AlertTriangle,
   ChevronRight,
   Loader2,
   Rocket,
@@ -44,7 +43,6 @@ interface OnboardingWorkflow {
   entity_type: string;
   status: WorkflowStatus;
   progress_pct: number;
-  avg_days_for_entity_type: number;
   days_in_progress: number;
   started_at: string;
   completed_at: string | null;
@@ -69,18 +67,18 @@ const STATUS_CONFIG: Record<StepStatus, { label: string; color: string; icon: Re
 
 // ─── Progress bar ───────────────────────────────────────────────────────────
 
-function ProgressBar({ pct, stalled }: { pct: number; stalled: boolean }) {
+function ProgressBar({ pct }: { pct: number }) {
   return (
     <div className="w-full">
       <div className="flex justify-between items-center mb-1">
         <span className="text-xs font-medium text-ps-label">Progress</span>
-        <span className={`text-xs font-bold ${stalled ? "text-state-attention" : "text-brand"}`}>
+        <span className="text-xs font-bold text-brand">
           {pct}%
         </span>
       </div>
       <div className="h-2 rounded-full bg-ps-border overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${stalled ? "bg-state-attention" : "bg-brand"}`}
+          className="h-full rounded-full transition-all duration-500 bg-brand"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -97,8 +95,6 @@ function WorkflowCard({
   wf: OnboardingWorkflow;
   onSelect: (wf: OnboardingWorkflow) => void;
 }) {
-  const stalled = wf.days_in_progress > wf.avg_days_for_entity_type * 1.5;
-
   return (
     <button
       onClick={() => onSelect(wf)}
@@ -114,11 +110,6 @@ function WorkflowCard({
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          {stalled && (
-            <span className="flex items-center gap-1 text-xs font-medium text-state-attention bg-state-attention-surface border border-state-attention-border rounded-full px-2 py-0.5">
-              <AlertTriangle size={11} /> Stalled
-            </span>
-          )}
           <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${
             wf.status === "completed"
               ? "bg-state-ready-surface text-state-ready border-state-ready-border"
@@ -129,9 +120,9 @@ function WorkflowCard({
           <ChevronRight size={14} className="text-ps-hint" />
         </div>
       </div>
-      <ProgressBar pct={wf.progress_pct} stalled={stalled} />
+      <ProgressBar pct={wf.progress_pct} />
       <p className="text-xs text-ps-hint">
-        Day {wf.days_in_progress} of ~{wf.avg_days_for_entity_type} avg
+        Day {wf.days_in_progress}
       </p>
     </button>
   );
@@ -306,10 +297,6 @@ export default function OnboardingChecklistPage() {
     }
   }
 
-  const stalled = selected
-    ? selected.days_in_progress > selected.avg_days_for_entity_type * 1.5
-    : false;
-
   const allMandatoryDone = selected
     ? [1, 2, 3, 4, 5, 8, 9, 10].every((n) => {
         const s = selected.steps.find((st) => st.step_number === n);
@@ -347,19 +334,13 @@ export default function OnboardingChecklistPage() {
               ← All Onboardings
             </button>
             <div className="text-right text-xs text-ps-hint">
-              Day {selected.days_in_progress} / ~{selected.avg_days_for_entity_type} avg days ({selected.entity_type})
+              Day {selected.days_in_progress} ({selected.entity_type})
             </div>
           </div>
 
           {/* Progress */}
           <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 shadow-sm">
-            <ProgressBar pct={selected.progress_pct} stalled={stalled} />
-            {stalled && (
-              <div className="flex items-center gap-2 text-sm text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
-                <AlertTriangle size={14} />
-                Onboarding is taking longer than usual ({selected.days_in_progress} days vs ~{selected.avg_days_for_entity_type} avg). Consider following up.
-              </div>
-            )}
+            <ProgressBar pct={selected.progress_pct} />
             {selected.status === "completed" && (
               <div className="flex items-center gap-2 text-sm text-state-ready bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-2">
                 <CheckCircle2 size={14} />

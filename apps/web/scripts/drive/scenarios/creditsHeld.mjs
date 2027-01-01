@@ -41,6 +41,7 @@ export async function openPayBack(env) {
   const form = env.page.getByRole("dialog");
   await form.getByLabel("Amount of RCPT-7").fill("400");
   await form.getByLabel("Rupees the bank moved").fill("33,600");
+  await form.getByLabel("Mode", { exact: true }).selectOption("bank");
   await form.getByText("goes back to the customer").waitFor();
   return form;
 }

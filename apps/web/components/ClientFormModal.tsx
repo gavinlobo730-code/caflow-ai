@@ -32,16 +32,21 @@ interface Props {
   editClient?: Client | null;
 }
 
-const EMPTY: CreateClientInput = {
-  client_name: "", entity_type: "Proprietorship", pan: "",
-  gstin: "", mobile: "", email: "", city: "", state: "Maharashtra",
-  state_code: "27", pincode: "", address_line1: "",
-  gst_filing_frequency: "monthly", gst_advance_tax_applicable: false, gst_registration_date: "", gst_registration_end_date: "",
-  gst_registration_type: "regular", composition_category: "", notes: "",
+/** The form before anybody has said what kind of client it is. */
+type ClientForm = Omit<CreateClientInput, "entity_type" | "gst_filing_frequency"> & {
+  entity_type: CreateClientInput["entity_type"] | ""; gst_filing_frequency: CreateClientInput["gst_filing_frequency"] | "";
+};
+
+const EMPTY: ClientForm = {
+  client_name: "", entity_type: "", pan: "",
+  gstin: "", mobile: "", email: "", city: "", state: "",
+  state_code: "", pincode: "", address_line1: "",
+  gst_filing_frequency: "", gst_advance_tax_applicable: false, gst_registration_date: "", gst_registration_end_date: "",
+  gst_registration_type: "", composition_category: "", notes: "",
 };
 
 export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
-  const [form, setForm] = useState<CreateClientInput>(EMPTY);
+  const [form, setForm] = useState<ClientForm>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dates = useDateProblems();
@@ -57,10 +62,10 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
         email: editClient.email ?? "",
         city: editClient.city ?? "",
         state: editClient.state ?? "Maharashtra",
-        state_code: editClient.state_code ?? "27",
+        state_code: editClient.state_code ?? "",
         pincode: editClient.pincode ?? "",
         address_line1: editClient.address_line1 ?? "",
-        gst_filing_frequency: editClient.gst_filing_frequency ?? "monthly",
+        gst_filing_frequency: editClient.gst_filing_frequency ?? "",
         gst_advance_tax_applicable: Boolean(
           (editClient as { gst_advance_tax_applicable?: boolean | null }).gst_advance_tax_applicable),
         gst_registration_date: editClient.gst_registration_date ?? "",
@@ -117,8 +122,18 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
     if (dates.first) { dates.refuseWith(setError); return; }
     // A blank box is not recorded; on an edit, a box emptied over a recorded date takes it away (null), which the column
     // takes and a "" would not.
+    const { entity_type } = form;
+    if (!entity_type) { setError("Choose the entity type: the client's returns and dates follow from it."); return; }
+    // What a registration is, and how often it files, decide every GST date. They are asked wherever there is a GSTIN, and sent as not recorded where there is none.
+    const { gst_filing_frequency } = form;
+    if (form.gstin?.trim()) {
+      // A client saved before these were asked may be edited without answering them: the calendar names what is not recorded.
+      const before = editClient?.gstin ? editClient : null;
+      if (!form.gst_registration_type && !(before && !before.gst_registration_type)) { setError("Choose the GST registration type."); return; }
+      if (form.gst_registration_type === "regular" && !gst_filing_frequency && !(before && !before.gst_filing_frequency)) { setError("Say whether this client files GST returns monthly or quarterly."); return; }
+    }
     const payload: CreateClientInput = {
-      ...form,
+      ...form, entity_type, gst_filing_frequency: gst_filing_frequency || null, gst_registration_type: form.gst_registration_type || null,
       gst_registration_date: form.gst_registration_date
         || (editClient?.gst_registration_date ? null : undefined),
       gst_registration_end_date: form.gst_registration_end_date
@@ -171,16 +186,18 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 onChange={e => set("entity_type", e.target.value)}
                 className="border-ps-border-strong"
               >
+                {!form.entity_type && <option value="">Choose</option>}
                 {ENTITY_TYPES.map(t => <option key={t}>{t}</option>)}
               </Select>
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">GST Filing Frequency</label>
               <Select aria-label="GST Filing Frequency"
-                value={form.gst_filing_frequency}
+                value={form.gst_filing_frequency ?? ""}
                 onChange={e => set("gst_filing_frequency", e.target.value)}
                 className="border-ps-border-strong"
               >
+                <option value="">Not recorded</option>
                 <option value="monthly">Monthly</option>
                 <option value="quarterly">Quarterly</option>
               </Select>
@@ -292,6 +309,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 onChange={e => handleStateChange(e.target.value)}
                 className="border-ps-border-strong"
               >
+                {!form.state && <option value="">Choose</option>}
                 {STATES.map(s => <option key={s.code} value={s.name}>{s.name}</option>)}
               </Select>
             </div>

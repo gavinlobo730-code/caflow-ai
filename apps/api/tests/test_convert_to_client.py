@@ -109,7 +109,7 @@ def world(db):
 
 def _convert(db, **kw):
     with world(db):
-        return convert_lead("L1", LeadConvertIn(create_onboarding=True, **kw), current_user=USER)
+        return convert_lead("L1", LeadConvertIn(**{"create_onboarding": True, "entity_type": "Private Limited", **kw}), current_user=USER)
 
 
 def _client_insert(db):
@@ -263,3 +263,10 @@ def test_a_letter_with_no_fee_offers_the_client_and_no_figure():
     db.selects["engagements"] = [dict(_SIGNED_ENGAGEMENT, fee_amount_paise=0)]
     offer = _convert(db, pan="ABCCE1234F")["data"]["billing_offer"]
     assert offer["fee_paise"] is None and offer["client_id"]
+
+
+def test_a_conversion_that_does_not_say_what_kind_of_client_it_is_is_asked():
+    """It was recorded as an Individual (POST-A-998), and an Individual's returns and due dates followed."""
+    with pytest.raises(HTTPException) as refused:
+        _convert(_base_db(), entity_type=None)
+    assert refused.value.status_code == 422 and "what kind of client" in refused.value.detail

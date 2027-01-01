@@ -440,8 +440,9 @@ interface DraftLine {
   unit: string;
   quantity: string;
   rate: string;              // rupees, as typed
-  gst_rate: string;          // percent, as typed
-  is_service: boolean;
+  gst_rate: string;          // percent, as typed; "" until somebody says
+  /** The item's own kind, or what the template holds. Null where neither says: the code then answers, on the server. */
+  is_service: boolean | null;
   itc_eligible: boolean;
   blocked_credit_reason: string;
   untaxed_kind: string;
@@ -454,7 +455,7 @@ interface DraftLine {
 function blankLine(): DraftLine {
   return {
     service_catalogue_id: "", description: "", hsn_sac: "", unit: "",
-    quantity: "1", rate: "", gst_rate: "18", is_service: false,
+    quantity: "1", rate: "", gst_rate: "", is_service: null,
     itc_eligible: true, blocked_credit_reason: "", untaxed_kind: "", tds_applicable: false, expense_account_id: "",
   };
 }
@@ -470,7 +471,8 @@ function catalogueItemToDraftPatch(item: CatalogueItem): Partial<DraftLine> {
     description: prefill.description,
     hsn_sac: prefill.hsn_sac,
     rate: prefill.rate,
-    gst_rate: String(prefill.gst_rate),
+    gst_rate: prefill.gst_rate === null ? "" : String(prefill.gst_rate),
+    is_service: item.kind ? item.kind === "service" : null,
     unit: prefill.unit,
   };
 }
@@ -517,8 +519,8 @@ function RecurringBillEditor({
           unit: l.unit ?? "",
           quantity: String(l.quantity ?? 1),
           rate: paiseToRupeeText(l.rate_paise ?? 0),
-          gst_rate: String((l.gst_rate_bps ?? 1800) / 100),
-          is_service: Boolean(l.is_service),
+          gst_rate: String(l.gst_rate_bps / 100),
+          is_service: l.is_service,
           itc_eligible: l.itc_eligible !== false,
           blocked_credit_reason: l.blocked_credit_reason ?? "",
           untaxed_kind: l.untaxed_kind ?? "",
@@ -562,9 +564,9 @@ function RecurringBillEditor({
         setErr(`Line ${i + 1}: the rate must be a number of rupees, e.g. 50000 or 50000.50 (commas only where an amount is usually grouped, as in 1,25,000).`);
         return;
       }
-      const gstBps = bpsFromPercentInput(l.gst_rate || "0");
+      const gstBps = l.gst_rate.trim() ? bpsFromPercentInput(l.gst_rate) : null;
       if (gstBps === null) {
-        setErr(`Line ${i + 1}: the GST rate must be a percentage, e.g. 18 or 12.5.`);
+        setErr(`Line ${i + 1}: enter the GST rate as a percentage, e.g. 18 or 12.5, or 0 where no GST is charged.`);
         return;
       }
       const qty = parseQuantity(l.quantity) ?? Number.NaN;
@@ -743,11 +745,6 @@ function RecurringBillEditor({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-4">
-                    <label className="flex items-center gap-2 text-2xs text-ps-label">
-                      <input type="checkbox" checked={l.is_service}
-                        onChange={(e) => setLine(i, { is_service: e.target.checked })} />
-                      Service
-                    </label>
                     <label className="flex items-center gap-2 text-2xs text-ps-label">
                       <input type="checkbox" checked={l.tds_applicable}
                         onChange={(e) => setLine(i, { tds_applicable: e.target.checked })} />

@@ -60,6 +60,7 @@ export const scenarios = [{
     const form = modalOf(page);
     await form.getByLabel("Ship to pincode").fill("635109");
     await form.getByLabel("Distance (km)").fill("");
+    await form.getByLabel("Transport mode").selectOption("road");
     await form.getByLabel("Vehicle number").fill("MH12AB1234");
     await form.getByRole("button", { name: "Save", exact: true }).click();
     await form.getByText("The pincode is not six digits.").waitFor();
@@ -84,8 +85,13 @@ export const scenarios = [{
     const change = modalOf(page);
     await change.getByLabel("Why").selectOption("1");
     await change.getByLabel("Place the goods go on from").fill("Kolhapur");
+    await change.getByLabel("Transport mode").selectOption("road");   // how the goods go on, and in what, are asked (POST-A-998)
     await change.getByLabel("Vehicle number").fill("MH09CD4321");
     await change.locator('input[aria-label="Transport document date"]').fill("15/07/2026");
+    await change.getByRole("button", { name: "Make the vehicle file" }).click();
+    await change.getByText(/^Choose the vehicle type/).waitFor();
+    assert.deepEqual(sent.vehicle, [], "a file was asked for with the vehicle type unsaid");
+    await change.getByLabel("Vehicle type").selectOption("regular");
     await change.getByRole("button", { name: "Make the vehicle file" }).click();
     await change.waitFor({ state: "detached" });
     await page.getByText("eway-vehicle.json").waitFor();

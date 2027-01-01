@@ -48,7 +48,7 @@ def _db(*, invoice=None, lines=None, einv=None, ewb=None) -> FakeDB:
                                  "invoice_number": "INV/2026/0042", "status": "draft", "irn": None, **(einv or {})})
     db.seed("eway_bill_records", {"id": "ewb-0001-abcd", "firm_id": FIRM, "client_id": CLIENT, "sales_invoice_id": "inv-1",
                                   "invoice_number": "INV/2026/0042", "status": "draft", "ewb_number": None,
-                                  "distance_km": 450, "transport_mode": "road", "vehicle_number": "KA01AB1234",
+                                  "distance_km": 450, "vehicle_type": "regular", "transport_mode": "road", "vehicle_number": "KA01AB1234",
                                   "hsn_code": "84713010", "taxable_value_paise": 10_000_000, **(ewb or {})})
     return db
 
