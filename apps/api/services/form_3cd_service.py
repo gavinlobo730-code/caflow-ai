@@ -116,8 +116,8 @@ def _clause_18(db, firm_id: str, client_id: str,
 
 CLAUSE_22_INTEREST = (
     "Limb (i) is services/msme_43bh_service.py's own msmed_interest: §16 of the MSMED Act, compound interest with monthly rests at three times the "
-    "RBI Bank Rate, from the same appointed day §43B(h) uses. §23 disallows this interest outright. The rate is the one supplied, or the RBI's own "
-    "notices where one rate covers the period, and is refused where the RBI changed it.")
+    "RBI Bank Rate, from the same appointed day §43B(h) uses. §23 disallows this interest outright. The rate is the one supplied, or the one "
+    "in the RBI's own notices on the last day of each monthly rest; the charge waits where a rest ends after the day those notices were last read.")
 
 CLAUSE_22_NEITHER_IS = (
     "What is in the total and in neither part of (iii): paid late but before the year ended, not yet due, GST that is taken as credit, and capital "
@@ -125,12 +125,12 @@ CLAUSE_22_NEITHER_IS = (
 
 
 def _clause_22_and_26(db, firm_id: str, client_id: str, financial_year: str,
-                      bank_rate_bps: Optional[int]) -> dict[str, tuple]:
+                      bank_rate_bps: Optional[int], bank_rate_since_bps: Optional[int] = None) -> dict[str, tuple]:
     from domain.income_tax.section_43b_h import CLAUSE_22_TOTAL_IS
     from services.msme_43bh_service import for_financial_year
     try:
         out = for_financial_year(db, firm_id, client_id, financial_year,
-                                 bank_rate_bps=bank_rate_bps)
+                                 bank_rate_bps=bank_rate_bps, bank_rate_since_bps=bank_rate_since_bps)
     except Exception as e:                                        # noqa: BLE001
         _logger.warning("form 3CD clause 22/26 for %s %s: %s", client_id,
                         financial_year, e)
@@ -526,6 +526,7 @@ def _clause_35(db, firm_id: str, client_id: str, financial_year: str) -> tuple[O
 def build(db, firm_id: str, client_id: str, financial_year: str, *,
          nature: Optional[str] = None,
          bank_rate_bps: Optional[int] = None,
+         bank_rate_since_bps: Optional[int] = None,
          current_user: Optional[dict] = None) -> dict:
     """The whole register: every derivable clause computed, every manual
     clause read from `tax_audit_checklists` if the CA has recorded one."""
@@ -534,7 +535,7 @@ def build(db, firm_id: str, client_id: str, financial_year: str, *,
     derived["14"] = _clause_14(db, firm_id, client_id)
     derived["18"] = _clause_18(db, firm_id, client_id, financial_year)
     derived.update(_clause_22_and_26(db, firm_id, client_id, financial_year,
-                                     bank_rate_bps))
+                                     bank_rate_bps, bank_rate_since_bps))
     derived["32"] = _clause_32(db, firm_id, client_id, financial_year)
     derived["33"] = _clause_33(db, firm_id, client_id, financial_year)
     derived["34"] = _clause_34(db, firm_id, client_id, financial_year)

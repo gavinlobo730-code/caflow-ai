@@ -16,10 +16,9 @@ export function noteLineIsBlocked(l: NoteLineBlockedCredit): boolean {
   return l.itc_eligible === false;
 }
 
-/** The two keys a line sends: nothing for an eligible line (so a note with no blocked line is sent exactly as before), the mark and its
- *  clause for a blocked one. */
-export function blockedCreditPayload(l: NoteLineBlockedCredit): { itc_eligible?: false; blocked_credit_reason?: string } {
-  return noteLineIsBlocked(l) ? { itc_eligible: false, blocked_credit_reason: (l.blocked_credit_reason ?? "").trim() } : {};
+/** What a line sends: whether its credit is claimed, always said (POST-A-998), and the clause of a blocked one. */
+export function blockedCreditPayload(l: { itc_eligible?: boolean | null; blocked_credit_reason?: string | null }): { itc_eligible: boolean; blocked_credit_reason?: string } {
+  return l.itc_eligible === false ? { itc_eligible: false, blocked_credit_reason: (l.blocked_credit_reason ?? "").trim() } : { itc_eligible: true };
 }
 
 /** A stored line's mark, for an edit that re-sends every line (a mark the editor did not carry would be taken off a draft). */

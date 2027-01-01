@@ -134,13 +134,14 @@ def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = c
         )
 
     bon = None
+    bonus_waits: list[str] = []
     if body.bonus_accounting_year:
-        bon = _leavers_bonus(emp, body)
+        bon, bonus_waits = _leavers_bonus(emp, body)
 
     other_lines, workings, notes, waits = _in_lieu_lines(body.in_lieu, in_lieu.AT_LEAVING, leaving)
     if owed_on_loans_paise and body.loans_outstanding_paise is None:
         waits = [*waits, f"How much of the staff loan is being recovered? The record shows {rupee_text(owed_on_loans_paise)} still owed. Enter 0 if none of it is."]
-    _refuse_what_is_not_said([*grat.questions, *(leave.questions if leave else []), *waits])
+    _refuse_what_is_not_said([*grat.questions, *(leave.questions if leave else []), *bonus_waits, *waits])
     s_ = settlement_domain.build(
         salary_to_last_day_paise=body.salary_to_last_day_paise,
         gratuity=grat if (grat.eligible or grat.reasons) else None,
@@ -154,6 +155,8 @@ def _compose_settlement(emp: dict, body: "SettlementIn", client_pf: ClientPf = c
     )
     s_.workings.extend(workings)
     s_.gaps.extend(notes)
+    if bon is None:
+        s_.gaps.append("No statutory bonus is in this settlement, because no accounting year is chosen for it. Where the year's bonus is still to be paid, choose the year.")
     # A gratuity that is simply not due yet is an answer, not a gap — but it has
     # to be visible, or a CA cannot tell "nil" from "not computed".
     if grat.reasons:
@@ -177,11 +180,11 @@ def _in_lieu_lines(asked: list[InLieuIn], kinds: dict, paid_on: date) -> tuple:
     return in_lieu.components(payments, paid_on=paid_on, fy=payroll_scope._fy_for_month(paid_on.isoformat()[:7]) or "", kinds=kinds)
 
 
-def _leavers_bonus(emp: dict, body) -> "bonus_domain.BonusResult":
-    """A leaver's bonus for the year they name, under the law of that year (POST-A-666).
+def _leavers_bonus(emp: dict, body) -> tuple["bonus_domain.BonusResult", list[str]]:
+    """A leaver's bonus for the year they name, under the law of that year (POST-A-666), and what it waits for.
 
     The months are the CA's own count at the pay in force now, because the last months have no payslip yet. For 2025-26 the law recorded on the
-    bonus register is followed; with none recorded the higher of the two is used and the other is named."""
+    bonus register is followed; with none recorded, and two different answers, it is asked (POST-A-998)."""
     basic = int(emp.get("basic_paise") or 0)
     da = contributions._percent_of(basic, emp.get("da_percent", 0))
     own = pay_heads.earned(pay_heads.held_by(emp))
@@ -193,6 +196,12 @@ def _leavers_bonus(emp: dict, body) -> "bonus_domain.BonusResult":
             excluded_components_paise=contributions._percent_of(basic, emp.get("hra_percent", 0)) + int(emp.get("lta_paise") or 0) + own.pf_excluded_paise).wages_paise,
     }
     year = body.bonus_accounting_year
+    unsaid = [q for q, missing in (
+        ("Bonus: How many months of the year was the employee paid for?", body.bonus_months_worked is None),
+        ("Bonus: At what rate is the bonus of that year paid? 8.33 per cent. is due whatever the employer's surplus is, and more where the surplus supports it, up to "
+         "20 (section 26(1) and (3) of the Code on Wages; sections 10 and 11 of the 1965 Act before 21-11-2025).", body.bonus_rate_bps is None)) if missing]
+    if unsaid:
+        return bonus_domain.BonusResult(accounting_year=year), unsaid
     laws = bonus_domain.governing_laws(year)
     recorded = None
     db = _db()
@@ -204,9 +213,7 @@ def _leavers_bonus(emp: dict, body) -> "bonus_domain.BonusResult":
         accounting_year=year, law=law, monthly_salary_paise=wages[law], months_worked=body.bonus_months_worked,
         working_days_in_year=body.bonus_working_days, rate_bps=body.bonus_rate_bps,
         minimum_wage_monthly_paise=body.minimum_wage_monthly_paise) for law in laws], recorded)
-    if answer.undecided:
-        answer.used.gaps.insert(0, "Bonus: " + bonus_domain.undecided_sentence(answer))
-    return answer.used
+    return answer.used, ["Bonus: " + q for q in bonus_domain.questions_of(answer)]
 
 
 def _settlement_payload(employee_id: str, emp: dict, s, grat, body) -> dict:

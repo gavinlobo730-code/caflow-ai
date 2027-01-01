@@ -274,8 +274,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Section 133(2) (2025 Act) caps donations in the residual category at 10% of adjusted gross total income. A donee that section does not name, such as the PM National Relief Fund, is not capped.",
   "Section 80G(4) caps the total of the limited donations at 10% of adjusted gross total income. Section 80G(5D) disallows a cash donation over ₹2,000 outright. Both are applied server-side; the computed figure shows what was allowed. A donation over ₹2,000 whose mode of payment is left unstated is still deducted — and the computation comes back with a warning saying so, because a zero for &ldquo;paid by cheque&rdquo; and a zero for &ldquo;nobody said&rdquo; must not be the same number.":
     "Section 133(2) (2025 Act) caps the total of the limited donations at 10% of adjusted gross total income. Section 133(5) (2025 Act) disallows a cash donation over ₹2,000 outright. Both are applied server-side; the computed figure shows what was allowed. A donation over ₹2,000 whose mode of payment is left unstated is still deducted — and the computation comes back with a warning saying so, because a zero for &ldquo;paid by cheque&rdquo; and a zero for &ldquo;nobody said&rdquo; must not be the same number.",
-  "Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Leaving this unstated allows the deduction and returns a warning.":
-    "Section 133(5) (2025 Act) — no deduction for a donation over Rs 2,000 paid in cash. Leaving this unstated allows the deduction and returns a warning.",
+  "Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Nothing is deducted for it until you say how it was paid.":
+    "Section 133(5) (2025 Act) — no deduction for a donation over Rs 2,000 paid in cash. Nothing is deducted for it until you say how it was paid.",
   "Section 80GG — rent paid":
     "Section 134 (was §80GG) — rent paid",
   "Section 80TTA — Savings Interest":
@@ -318,8 +318,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "Travel on tour or transfer, daily or conveyance allowance — Schedule III (Table: Sl. No. 12; was §10(14)(i)), rule 280(1)(a) to (d)",
   "Unlike every other deduction on this page, Section 80CCD(2) reduces tax under both the old and new regime.":
     "Unlike every other deduction on this page, Section 124(1) (was §80CCD(2)) reduces tax under both the old and new regime.",
-  "Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — the provisos to §111A(1), §112(1)(a)(ii) and §112A(2). Clearing this withdraws it.":
-    "Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — §196(2), §197(2) and §198(3) (2025 Act). Clearing this withdraws it.",
+  "Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — the provisos to §111A(1), §112(1)(a)(ii) and §112A(2). A No withdraws it.":
+    "Unused basic exemption may be set against a capital gain only for a RESIDENT individual or HUF — §196(2), §197(2) and §198(3) (2025 Act). A No withdraws it.",
   "Voluntary retirement — §10(10C)":
     "Voluntary retirement — section 19(1) (Table: Sl. No. 12; was §10(10C))",
   "What a resident holds outside India: accounts, shares, insurance, property, trusts and signing powers (§139(1), Schedule FA). It is listed even where it earned nothing.":
@@ -360,8 +360,8 @@ export const ACT_2025_WORDS: Readonly<Record<string, string>> = {
     "§58(2) (Table: Sl. No. 3; was §44ADA) — specified profession",
   "§44AE — goods carriages":
     "§58(2) (Table: Sl. No. 2; was §44AE) — goods carriages",
-  "§50 turns an emptied block into a short-term capital loss and allows no depreciation on it. A positive written-down value does not settle it.":
-    "§74 (2025 Act) turns an emptied block into a short-term capital loss and allows no depreciation on it. A positive written-down value does not settle it.",
+  "§50 turns an emptied block into a short-term capital loss and allows no depreciation on it. It is asked only in a year an asset of the block was sold.":
+    "§74 (2025 Act) turns an emptied block into a short-term capital loss and allows no depreciation on it. It is asked only in a year an asset of the block was sold.",
   "§50: ":
     "§74 (was §50): ",
   "§80CCD(1B) — own NPS (₹)":

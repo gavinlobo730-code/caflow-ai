@@ -35,6 +35,7 @@ from services import customs_duty_service as duty
 from services import landed_cost_service
 from services import named_row_ownership
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
+from models.said import fact
 
 router = APIRouter(prefix="/api/bills-of-entry", tags=["bills_of_entry"])
 
@@ -95,12 +96,12 @@ class BillOfEntryIn(BaseModel):
     cess_paise: int = Field(0, ge=0)
     ineligible_igst_paise: int = Field(0, ge=0)
     ineligible_cess_paise: int = Field(0, ge=0)
-    is_sez: bool = False
+    is_sez: bool = fact(False)
     payment_account_id: Optional[str] = None
     duty_expense_account_id: Optional[str] = None
     notes: Optional[str] = None
     # POST-B-198: the duty is paid after the goods are cleared (proviso to Customs Act s.47(1)).
-    is_deferred: bool = False
+    is_deferred: bool = fact(False)
     deferral_class: Optional[Literal["aeo_tier_two", "aeo_tier_three", "manufacturer_importer"]] = None
     returned_for_payment_on: OptionalIsoDate = None
     duty_due_on: OptionalIsoDate = None

@@ -12,6 +12,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
+from models.said import fact
 
 from domain.gst.gstin import problem_with
 from domain.gst.validator import VALID_STATE_CODES
@@ -74,10 +75,10 @@ class PurchaseOrderLineIn(BaseModel):
 
     description: str
     hsn_sac: Optional[str] = None
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     unit: Optional[str] = None
     rate_paise: int = 0
-    gst_rate_percent: float = 18.0
+    gst_rate_percent: float = fact(18.0)
 
     @field_validator("gst_rate_percent")
     @classmethod
@@ -90,12 +91,12 @@ class PurchaseOrderLineIn(BaseModel):
         if problem:
             raise ValueError(problem)
         return v
-    is_service: bool = False
+    is_service: bool = fact(False)
     service_catalogue_id: Optional[str] = None
     expense_account_id: Optional[str] = None
-    itc_eligible: bool = True
+    itc_eligible: bool = fact(True)
     blocked_credit_reason: Optional[str] = None
-    tds_applicable: bool = False
+    tds_applicable: bool = fact(False)
     cess_rate_bps: Optional[int] = None
     cess_specific_paise_per_unit: Optional[int] = None
 
@@ -142,7 +143,7 @@ class GoodsReceiptLineIn(BaseModel):
 
     description: str
     hsn_sac: Optional[str] = None
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     unit: Optional[str] = None
     rejected_qty: float = 0.0
     rejection_reason: Optional[str] = None

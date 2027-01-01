@@ -30,7 +30,7 @@ def _vendor(db, section, pan="ABCCD1234E", applicable=True):
     return db.seed("vendors", {
         "id": f"V-{section}-{pan[3]}", "firm_id": FIRM, "client_id": "CLI", "name": "Vendor",
         "state_code": "27", "gstin": "27CCCCC2222C1Z5",
-        "tds_applicable": applicable, "tds_section": section, "pan": pan,
+        "residential_status": "resident", "tds_applicable": applicable, "tds_section": section, "pan": pan,
     })["id"]
 
 
@@ -43,18 +43,18 @@ def _bill(db, vendor_id, rate, no):
 
 def test_h5_below_threshold_no_tds(monkeypatch):
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J")                       # threshold ₹50,000 (FA 2025)
+    v = _vendor(db, "194J(B)")                       # threshold ₹50,000 (FA 2025)
     b = _bill(db, v, 40_000_00, "B1")             # ₹40,000 ≤ 50k — was taxable
     assert b["tds_paise"] == 0 and b["tds_rate_bps"] == 0   # under the pre-2025 ₹30k limit
 
 
 def test_h5_h6_above_threshold_deducts_and_persists_rate(monkeypatch):
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J")
+    v = _vendor(db, "194J(B)")
     b = _bill(db, v, 60_000_00, "B1")             # ₹60,000 > 50k (FA 2025) → 10%
     assert b["tds_paise"] == 6_000_00             # ₹6,000
     assert b["tds_rate_bps"] == 1000              # H6: applied rate persisted
-    assert b["tds_section"] == "194J"
+    assert b["tds_section"] == "194J(B)"
 
 
 def test_h5_194c_aggregate_threshold_across_bills(monkeypatch):
@@ -116,7 +116,7 @@ def test_206aa_no_pan_vendor_gets_the_floored_rate_not_the_section_rate(monkeypa
     through the real bill-creation path, not just the domain function
     directly, to prove the actual production bug is fixed end to end."""
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J", pan="PANNOTAVBL")      # no real PAN on file
+    v = _vendor(db, "194J(B)", pan="PANNOTAVBL")      # no real PAN on file
     b = _bill(db, v, 60_000_00, "B1")              # > ₹50,000 (FA 2025) threshold
     assert b["tds_rate_bps"] == 2000                # floored to 20%, not 194J's ordinary 10%
     assert b["tds_paise"] == 12_000_00              # 20% of ₹60,000, not ₹6,000
@@ -124,7 +124,7 @@ def test_206aa_no_pan_vendor_gets_the_floored_rate_not_the_section_rate(monkeypa
 
 def test_l1_tds_never_reaches_full_taxable(monkeypatch):
     db = _setup(monkeypatch)
-    for section in ("194C", "194J", "194I", "194H"):
+    for section in ("194C", "194J(B)", "194I(B)", "194H"):
         v = _vendor(db, section)
         b = _bill(db, v, 5_00_000_00, f"L1-{section}")   # ₹5,00,000
         assert 0 < b["tds_paise"] < b["taxable_amount_paise"]   # rate-bounded
@@ -149,7 +149,7 @@ def test_l6_unknown_section_rejected(monkeypatch):
     assert ex.value.status_code == 422
     detail = str(ex.value.detail)
     assert "194ZZ" in detail, "the CA must be told WHICH section"
-    assert "194J" in detail, "and which sections are available instead"
+    assert "194J(B)" in detail, "and which sections are available instead"
     assert "Unknown TDS section" not in detail, (
         "the engine's internal string must not reach the CA")
 
@@ -164,6 +164,6 @@ def test_tds_applicable_without_section_rejected(monkeypatch):
 
 def test_non_tds_vendor_no_deduction(monkeypatch):
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J", applicable=False)
+    v = _vendor(db, "194J(B)", applicable=False)
     b = _bill(db, v, 40_000_00, "NT1")
     assert b["tds_paise"] == 0 and b["tds_rate_bps"] == 0

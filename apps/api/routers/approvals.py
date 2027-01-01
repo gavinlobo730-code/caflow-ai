@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from models.common import api_response
 from models.iso_date import OptionalIsoDate
+from models.said import fact
 from core.authz import assert_client_access
 from core.permissions import rbac
 from core.auth import mfa_guard
@@ -42,7 +43,7 @@ class AccessRequestBody(BaseModel):
 class ClientAccessBody(BaseModel):
     """A member of staff asks for a client (POST-B-043). The name is their own words: the answer never says whether the firm has such a client."""
     client_name: str
-    access: Literal["full", "read_only"] = "full"
+    access: Literal["full", "read_only"] = fact("full")
     until: OptionalIsoDate = None
     note: Optional[str] = None
 

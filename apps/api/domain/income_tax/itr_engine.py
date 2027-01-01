@@ -279,14 +279,11 @@ class Donation80G:
     because it is the direction that cannot over-claim. A donation to a donee
     Section 80G(4) does not name has to be marked.
 
-    `paid_in_cash` is deliberately tri-state. Section 80G(5D) turns on the
-    MODE of payment, which is a fact about the transaction that no caller in
-    this repository supplies today (services/income_tax's Donation80GInput
-    has no such field). None means "not stated": the deduction is allowed,
-    because denying every donation a CA has ever entered is not a defensible
-    default either, and compute() raises a warning naming the amount so the
-    silence is visible. A zero for "paid by cheque" and a zero for "nobody
-    said" must not be the same number.
+    `paid_in_cash` is deliberately tri-state, and None means "not stated".
+    Section 80G(5D) allows a donation over ₹2,000 only where "such sum is paid
+    by any mode other than cash", so the mode is a condition of the deduction:
+    until somebody states it, nothing is deducted for that donation and the
+    answer names it (POST-A-998). It was deducted with a warning until then.
     """
     description: str
     amount_paise: int
@@ -303,13 +300,17 @@ class Donation80G:
         Section 80G(5D) could change the answer and the input cannot say."""
         return self.paid_in_cash is None and self.amount_paise > LIMIT_80G_CASH_PAISE
 
+    def is_deductible(self) -> bool:
+        """Whether Section 80G(5D) lets the donation in: ₹2,000 or less, or stated to be paid by a mode other than cash."""
+        return not self.disallowed_by_80g_5d() and not self.mode_of_payment_unstated()
+
     def deduction_before_qualifying_limit_paise(self) -> int:
         """Amount × percentage, i.e. the deduction BEFORE Section 80G(4)'s
         ceiling is applied to the aggregate. Never the final figure for a
         donation subject to the qualifying limit — deliberately not called
         `eligible_paise`, because a method with that name returning a
         pre-ceiling number is exactly how the ceiling got skipped."""
-        if self.disallowed_by_80g_5d():
+        if not self.is_deductible():
             return 0
         return self.amount_paise * self.deduction_pct // 100
 
@@ -332,11 +333,12 @@ def compute_80g_deduction(
     ceiling against the 100% donations first, as more beneficial to the
     assessee; this function apportions the qualifying amount pro rata by
     donation instead, which can never exceed the most-beneficial figure, and
-    warns when the choice actually changed the answer. Adopting the
-    most-beneficial ordering is a one-line change here once somebody
-    confirms it against the section rather than against a textbook."""
+    where the choice changed the answer it says so with the other figure, so
+    the CA sees both. Adopting the most-beneficial ordering is a one-line
+    change here once somebody confirms it against the section rather than
+    against a textbook."""
     warnings: list[str] = []
-    allowed = [d for d in donations if not d.disallowed_by_80g_5d()]
+    allowed = [d for d in donations if d.is_deductible()]
 
     refused = [d for d in donations if d.disallowed_by_80g_5d()]
     if refused:
@@ -346,12 +348,12 @@ def compute_80g_deduction(
             f"sums exceeding ₹2,000. No deduction is allowed for those donations."
         )
 
-    unstated = sum(d.amount_paise for d in allowed if d.mode_of_payment_unstated())
+    unstated = sum(d.amount_paise for d in donations if d.mode_of_payment_unstated())
     if unstated:
         warnings.append(
-            f"Section 80G(5D): {rupee_whole_text(unstated)} of donations exceeds ₹2,000 per donation "
-            f"and no mode of payment is recorded. The deduction below assumes they were not "
-            f"paid in cash — a cash donation over ₹2,000 gets no deduction at all."
+            f"Section 80G(5D): how {rupee_whole_text(unstated)} of donations of more than ₹2,000 each was paid is "
+            f"not stated, so nothing is deducted for it yet. The section allows such a donation only where it is "
+            f"paid by a mode other than cash. Say how each was paid and the deduction is worked out."
         )
 
     # Category A/B — deductible without any qualifying limit.
@@ -372,6 +374,7 @@ def compute_80g_deduction(
 
     # The ceiling bites. Apportion it pro rata; integer division floors, so
     # the sum of the parts never exceeds the qualifying amount.
+    unlimited_part = deduction
     for d in limited:
         share = d.amount_paise * qualifying // gross_limited
         deduction += share * d.deduction_pct // 100
@@ -383,11 +386,14 @@ def compute_80g_deduction(
         f"the PM National Relief Fund, should be marked as not subject to it."
     )
     if len({d.deduction_pct for d in limited}) > 1:
+        in_full = min(qualifying, sum(d.amount_paise for d in limited if d.deduction_pct == 100))
+        other = unlimited_part + in_full + (qualifying - in_full) * 50 // 100
         warnings.append(
             "Section 80G(4) caps the aggregate of the limited donations but does not say "
             "how the qualifying amount is split between the 100% and 50% categories. It has "
-            "been apportioned pro rata here; practice commonly adjusts it against the 100% "
-            "donations first, which would give a larger deduction. CA review required."
+            f"been apportioned pro rata here, which gives a deduction of {rupee_whole_text(deduction)}. Taken "
+            f"against the 100% donations first, as practice commonly does, it would be {rupee_whole_text(other)}. "
+            "CA review required."
         )
     return deduction, warnings
 

@@ -131,15 +131,12 @@ def test_the_model_default_is_the_THIRD_STATE_and_not_False():
     assert line.is_service is None
 
 
-def test_the_PURCHASE_line_deliberately_KEEPS_its_False_default():
-    """A different column with a different history.
-
-    `purchase_bill_lines.is_service` is NOT NULL with a default and has been
-    written by a door that sets it since it was created, so `False` there is a
-    recorded answer rather than an assumption. Changing it would be a change
-    for symmetry's sake against a column that does not need one.
-    """
-    assert PurchaseBillLineIn.model_fields["is_service"].default is False
+def test_a_purchase_line_does_not_offer_what_the_bill_has_no_place_for():
+    """`purchase_bill_lines` has no such column and no service of the bills reads one, so the field (False for everybody who said nothing) was offered and
+    dropped; `tds_applicable` beside it the same: the supplier's record and the server's own rule decide that (POST-A-998)."""
+    assert not {"is_service", "tds_applicable"} & set(PurchaseBillLineIn.model_fields)
+    for service in sorted((API / "services" / "purchase_bills").glob("*.py")):
+        assert "is_service" not in service.read_text(encoding="utf-8"), service.name
 
 
 def test_the_INSERT_names_the_column(monkeypatch):

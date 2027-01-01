@@ -225,9 +225,8 @@ PAYMENT_CODE_RANGE = (1001, 1067)
 #:   * "192" resolves ONE of three codes by who the DEDUCTOR is, in the
 #:     Annexure's words 1001 "Govt. employees other than Union Govt. employees",
 #:     1002 "employees other than Govt. employees" and 1003 "Union Govt.
-#:     employees". No client here is modelled as a government, so 1002 is a
-#:     STATED default in the same shape section_rates.py takes for s.194A's
-#:     limits, and every statement that uses it says so.
+#:     employees". A client's kind is recorded for every client and none of
+#:     the kinds is a government, so 1002 is read off the record (POST-A-998).
 #:   * "194A", "194J(B)", "194B", "194R" and "194S" each reach more than one
 #:     row, by a fact about the payment the CA states (POST-B-133): the kinds and
 #:     their codes are `domain/tds/payment_kind.py`, and a row that states none
@@ -249,15 +248,11 @@ _PAYMENT_CODES_CONFIRMED: dict[str, str] = {
     "192A": "1004",    # "Any payment of accumulated balance due to an employee"
                         # — s.392(7). Form 140 Annexure 2.
     "192": "1002",     # "Payments made to employees other than Govt. employees"
-                        # — Form 138 Annexure 2. See the note above: a stated
-                        # default, not the only code the section can carry.
+                        # — Form 138 Annexure 2. See the note above.
     "193": "1019",      # "Any income by way of Interest on securities" —
                          # s.393(1) Table Sl. No. 5(i). Form 140 Annexure 2.
     "194": "1029",       # "Any dividends (including on preference shares)
                          # declared." — s.393(1) Table Sl. No. 7.
-    "194B": "1058",      # "...winnings...from (a) any lottery; or (b) crossword
-                         # puzzle; or (c) card game...; or (d) gambling or
-                         # betting..." — s.393(3) Table Sl. No. 1.
     "194D": "1005",      # "Commission or brokerage - insurance" — s.393(1)
                          # Table Sl. No. 1(i). s.194D's own heading is
                          # "Insurance commission"; this is that limb, not
@@ -313,6 +308,11 @@ _PAYMENT_CODE_SPLITS: dict[str, str] = {
                 "competing, and the list gives a royalty other than a film's no "
                 "code. Which it is has not been recorded: state it on the supplier, "
                 "or on the deduction where it was typed on the TDS screen."),
+    # "...winnings...from (a) any lottery; or (b) crossword puzzle; or (c) card game...; or (d) gambling or betting..." — s.393(3)
+    # Table Sl. No. 1, and its Note 2. It answered 1058 with a note until POST-A-998.
+    "194B": ("Winnings take code 1058 in money and 1059 in kind (or where the money "
+             "does not cover the tax). Which they were has not been recorded: state "
+             "it on the deduction."),
     "194R": ("A benefit or perquisite takes code 1033 in money and 1034 in kind (or "
              "where the money does not cover the tax). Which it was has not been "
              "recorded: state it on the deduction."),

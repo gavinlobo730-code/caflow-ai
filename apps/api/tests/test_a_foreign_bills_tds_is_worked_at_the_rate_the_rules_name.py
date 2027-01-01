@@ -116,7 +116,7 @@ def test_the_preview_is_the_save_and_says_which_rate_was_used(world):
 
 def test_a_resident_supplier_and_a_rupee_bill_are_refused_the_second_rate(world):
     world.rows("vendors")[0]["residential_status"] = "resident"
-    world.rows("vendors")[0].update(tds_section="194J", pan="ABCCD1234E")
+    world.rows("vendors")[0].update(tds_section="194J(B)", pan="ABCCD1234E")
     for over in (SBI, {**SBI, "currency": None, "exchange_rate": None}):
         with pytest.raises(HTTPException) as refused:
             _save(world, **over)

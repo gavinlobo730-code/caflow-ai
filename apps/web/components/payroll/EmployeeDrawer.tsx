@@ -59,6 +59,8 @@ import { VoluntaryPfSection } from "@/components/payroll/VoluntaryPf";
 import { EmployerNpsSection } from "@/components/payroll/EmployerNps";
 import { PfTermsSection } from "@/components/payroll/PfTerms";
 import { InLieuLines } from "@/components/payroll/InLieuLines";
+import { LeaverBonusFields } from "@/components/payroll/LeaverBonusFields";
+import { bonusBoxesNotRead, bonusPayload, NO_BONUS, type LeaverBonus } from "@/lib/payroll/leaverBonus";
 import { InLieuRelief } from "@/components/payroll/InLieuRelief";
 import { PaidAfterLeaving } from "@/components/payroll/PaidAfterLeaving";
 import { inLieuBoxes, inLieuPayload, type InLieuLine } from "@/lib/payroll/inLieu";
@@ -471,6 +473,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   const [loansOutstanding, setLoansOutstanding] = useState("");
   const [otherRecoveries, setOtherRecoveries] = useState("");
   const [inLieu, setInLieu] = useState<InLieuLine[]>([]);
+  const [bonus, setBonus] = useState<LeaverBonus>(NO_BONUS);
   const [averageTenMonths, setAverageTenMonths] = useState("");
   const [gratuityUsed, setGratuityUsed] = useState("");
   const [leaveUsed, setLeaveUsed] = useState("");
@@ -489,7 +492,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
   const { dirty, markSaved } = useDirtyFields({
     leavingDate, onRetirement, onDeath, fixedTermExpired, paidThoughLeftEarly, isGovernment, salaryToLastDay, leaveDays, leaveAmount,
     noticePay, loansOutstanding, otherRecoveries, averageTenMonths, gratuityUsed, leaveUsed,
-    newStatus, paymentDate, inLieu,
+    newStatus, paymentDate, inLieu, bonus,
   });
   // The payment to somebody who has already left is a form of its own in this section, so either of the two holding typing keeps the question.
   const [laterDirty, setLaterDirty] = useState(false);
@@ -518,6 +521,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       gratuity_exemption_already_used_paise: blankOr(gratuityUsed),
       leave_exemption_already_used_paise: blankOr(leaveUsed),
       in_lieu: inLieuPayload(inLieu),
+      ...bonusPayload(bonus),
     };
   }
 
@@ -530,7 +534,9 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       ["Gratuity exempted before", gratuityUsed], ["Leave pay exempted before", leaveUsed], ...inLieuBoxes(inLieu),
     ];
     const bad = boxes.filter(([, text]) => text.trim() !== "" && paiseFromRupeeInput(text) === null).map(([name]) => name);
-    return bad.length === 0 ? null : `${bad.join(", ")} ${bad.length === 1 ? "is not an amount" : "are not amounts"}. ${AMOUNT_MAY_LOOK_LIKE} Nothing was sent.`;
+    if (bad.length > 0) return `${bad.join(", ")} ${bad.length === 1 ? "is not an amount" : "are not amounts"}. ${AMOUNT_MAY_LOOK_LIKE} Nothing was sent.`;
+    const ofBonus = bonusBoxesNotRead(bonus);
+    return ofBonus.length === 0 ? null : `Statutory bonus: ${ofBonus.join(", ")} cannot be read. Months and days are whole numbers and the rate takes no comma. Nothing was sent.`;
   }
 
   async function preview() {
@@ -660,6 +666,8 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         <Money label="Leave pay exempted before (0 if none)" value={leaveUsed} onChange={setLeaveUsed} placeholder=""
           hint="A LIFETIME limit across employers." />
       </div>
+
+      <LeaverBonusFields value={bonus} onChange={(next) => { setBonus(next); setResult(null); setConfirming(false); }} />
 
       <section aria-label="Other payments for leaving">
         <h3 className="text-2xs font-semibold text-ps-ink">Other payments for leaving</h3>
@@ -1062,41 +1070,56 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
 
 // ─── Perquisites: rule 3 of the 1962 Rules, rule 15 of the 2026 Rules ──────────────────────────────────────────────
 
+/** How many of the year's months, starting on no answer: twelve was what nobody had said (POST-A-998). */
+function MonthsInTheYear({ label, value, onChange }: { label: string; value: string; onChange: (months: string) => void }) {
+  return (
+    <label className={LABEL}>{label}
+      <Select value={value} onChange={(e) => onChange(e.target.value)} size="sm" className="mt-1">
+        <option value="">Not stated</option>
+        {Array.from({ length: 12 }, (_, i) => String(12 - i)).map((m) => <option key={m} value={m}>{m}</option>)}
+      </Select>
+    </label>
+  );
+}
+
 function PerquisitesSection({ employee, clientId, onDirtyChange }: {
   employee: DrawerEmployee; clientId: string; onDirtyChange: (dirty: boolean) => void;
 }) {
   const [fy, setFy] = useState(() => financialYearOfMonth(null));
   const [salaryForRule3, setSalaryForRule3] = useState("");
   const [accommodation, setAccommodation] = useState(false);
-  const [populationLakh, setPopulationLakh] = useState("40");
-  const [employerOwns, setEmployerOwns] = useState(true);
+  const [populationLakh, setPopulationLakh] = useState("");
+  const [accommodationMonths, setAccommodationMonths] = useState("");
+  const [employerOwns, setEmployerOwns] = useState<boolean | null>(null);
   const [leaseRent, setLeaseRent] = useState("");
   const [rentRecovered, setRentRecovered] = useState("");
   const [motorCar, setMotorCar] = useState(false);
-  const [engineLitres, setEngineLitres] = useState("1.4");
-  const [withDriver, setWithDriver] = useState(false);
-  const [employerBearsRunning, setEmployerBearsRunning] = useState(true);
+  const [engineLitres, setEngineLitres] = useState("");
+  const [withDriver, setWithDriver] = useState<boolean | null>(null);
+  const [employerBearsRunning, setEmployerBearsRunning] = useState<boolean | null>(null);
   // How the car is used picks the row of the rule's table; a wholly private one is valued on what it cost to buy and to run.
-  const [carUse, setCarUse] = useState<"partly" | "private" | "official">("partly");
-  const [carMonths, setCarMonths] = useState("12");
+  const [carUse, setCarUse] = useState<"" | "partly" | "private" | "official">("");
+  const [carMonths, setCarMonths] = useState("");
   const [carRunning, setCarRunning] = useState("");
   const [carCost, setCarCost] = useState("");
   const [carCharged, setCarCharged] = useState("");
   const [loan, setLoan] = useState(false);
   const [loanOutstanding, setLoanOutstanding] = useState("");
+  const [loanMonths, setLoanMonths] = useState("");
+  const [loanForDisease, setLoanForDisease] = useState<boolean | null>(null);
   const [sbiRatePercent, setSbiRatePercent] = useState("");
   const [loanInterestCharged, setLoanInterestCharged] = useState("");
   const [gifts, setGifts] = useState("");
   // The rule charges the whole of the year's gifts once they reach its limit; charging only the excess is the CA's own choice.
   const [giftsOnlyExcess, setGiftsOnlyExcess] = useState(false);
-  const [electricCar, setElectricCar] = useState(false);
+  const [electricCar, setElectricCar] = useState<boolean | null>(null);
 
   const [result, setResult] = useState<PerquisiteResult | null>(null);
   const [busy, setBusy] = useState<"value" | "record" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const { dirty, markSaved } = useDirtyFields({
-    fy, salaryForRule3, accommodation, populationLakh, employerOwns, leaseRent, rentRecovered,
+    fy, salaryForRule3, accommodation, populationLakh, accommodationMonths, employerOwns, leaseRent, rentRecovered, loanMonths, loanForDisease,
     motorCar, engineLitres, withDriver, employerBearsRunning, carUse, carMonths, carRunning, carCost, carCharged, loan, loanOutstanding,
     sbiRatePercent, loanInterestCharged, gifts, giftsOnlyExcess, electricCar,
   });
@@ -1115,27 +1138,31 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
     try {
       const res = await api.payroll.valuePerquisites(employee.id, {
         client_id: clientId, fy,
-        salary_for_rule_3_paise: paiseFromRupeeInput(salaryForRule3) ?? 0,
+        // ABSENT where a box is empty: the server values nothing until each thing the value turns on is said, and names what is missing (POST-A-998).
+        salary_for_rule_3_paise: salaryForRule3.trim() ? paiseFromRupeeInput(salaryForRule3) : null,
         accommodation,
-        population_lakh: Number(populationLakh || 0),
+        population_lakh: populationLakh ? Number(populationLakh) : null,
+        accommodation_months: accommodationMonths ? Number(accommodationMonths) : null,
         employer_owns_accommodation: employerOwns,
-        actual_lease_rent_paise: paiseFromRupeeInput(leaseRent) ?? 0,
+        actual_lease_rent_paise: leaseRent.trim() ? paiseFromRupeeInput(leaseRent) : null,
         rent_recovered_from_employee_paise: paiseFromRupeeInput(rentRecovered) ?? 0,
         motor_car: motorCar,
-        engine_litres: parseQuantity(engineLitres) ?? 0,   // blank is nil; text that cannot be read was refused above
+        engine_litres: engineLitres.trim() ? parseQuantity(engineLitres) : null,   // text that cannot be read was refused above
         with_driver: withDriver,
         car_is_electric: electricCar,
         employer_bears_running_costs: employerBearsRunning,
-        car_months: Number(carMonths),
-        car_wholly_official: carUse === "official",
-        car_wholly_personal: carUse === "private",
+        car_months: carMonths ? Number(carMonths) : null,
+        car_wholly_official: carUse ? carUse === "official" : null,
+        car_wholly_personal: carUse ? carUse === "private" : null,
         // The box is drawn for a private car alone, so what it held before the use was changed is not sent.
         car_amount_recovered_paise: carUse === "private" ? paiseFromRupeeInput(carCharged) ?? 0 : 0,
         // ABSENT, not zero: a private car with a figure missing is not valued, and the answer names the figure.
         car_running_expenditure_paise: carRunning.trim() === "" ? null : paiseFromRupeeInput(carRunning),
         car_actual_cost_paise: carCost.trim() === "" ? null : paiseFromRupeeInput(carCost),
         loan,
-        loan_maximum_outstanding_paise: paiseFromRupeeInput(loanOutstanding) ?? 0,
+        loan_maximum_outstanding_paise: loanOutstanding.trim() ? paiseFromRupeeInput(loanOutstanding) : null,
+        loan_months: loanMonths ? Number(loanMonths) : null,
+        loan_for_specified_disease: loanForDisease,
         // ABSENT, not zero. Sending 0 would claim SBI lends free; absent, the server values nothing and lists what SBI
         // published for the first day of the year, by kind of loan.
         sbi_rate_bps: sbiRatePercent.trim() === "" ? null : bpsFromPercentInput(sbiRatePercent),
@@ -1205,11 +1232,8 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
               <Input value={populationLakh} onChange={(e) => setPopulationLakh(e.target.value.replace(/[^0-9]/g, ""))}
                 inputMode="numeric" size="sm" className="mt-1" />
             </label>
-            <label className="text-2xs text-ps-label flex items-center gap-1.5 mt-5">
-              <input type="checkbox" checked={employerOwns}
-                onChange={(e) => setEmployerOwns(e.target.checked)} />
-              Employer-owned (otherwise leased)
-            </label>
+            <AskYesNo label="Whose house it is" value={employerOwns} onChange={setEmployerOwns} yes="The employer's own" no="Taken on lease by the employer" />
+            <MonthsInTheYear label="Months provided in the year" value={accommodationMonths} onChange={setAccommodationMonths} />
             <Money label="Actual lease rent" value={leaseRent} onChange={setLeaseRent} />
             <Money label="Rent recovered from the employee" value={rentRecovered} onChange={setRentRecovered} />
           </div>
@@ -1228,16 +1252,13 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
           <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>How the car is used
               <Select value={carUse} onChange={(e) => setCarUse(e.target.value as typeof carUse)} size="sm" className="mt-1">
+                <option value="">Not stated</option>
                 <option value="partly">Partly for work, partly private</option>
                 <option value="private">Wholly private</option>
                 <option value="official">Wholly for work</option>
               </Select>
             </label>
-            <label className={LABEL}>Months provided in the year
-              <Select value={carMonths} onChange={(e) => setCarMonths(e.target.value)} size="sm" className="mt-1">
-                {Array.from({ length: 12 }, (_, i) => String(12 - i)).map((m) => <option key={m} value={m}>{m}</option>)}
-              </Select>
-            </label>
+            <MonthsInTheYear label="Months provided in the year" value={carMonths} onChange={setCarMonths} />
             {carUse === "private" && (
               <>
                 <Money label="Running and maintenance for the year" value={carRunning} onChange={setCarRunning}
@@ -1254,27 +1275,13 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
             </label>
             )}
             {carUse !== "official" && (
-            <div className="flex flex-col gap-1.5 mt-5">
-              <label className="text-2xs text-ps-label flex items-center gap-1.5">
-                <input type="checkbox" checked={employerBearsRunning}
-                  onChange={(e) => setEmployerBearsRunning(e.target.checked)} />
-                Employer bears running costs
-              </label>
-              {carUse === "partly" && (
+            <AskYesNo label="Employer bears running costs" value={employerBearsRunning} onChange={setEmployerBearsRunning} />
+            )}
+            {carUse === "partly" && (
               <>
-              <label className="text-2xs text-ps-label flex items-center gap-1.5">
-                <input type="checkbox" checked={withDriver}
-                  onChange={(e) => setWithDriver(e.target.checked)} />
-                With driver
-              </label>
-              <label className="text-2xs text-ps-label flex items-center gap-1.5">
-                <input type="checkbox" checked={electricCar}
-                  onChange={(e) => setElectricCar(e.target.checked)} />
-                Electric car
-              </label>
+                <AskYesNo label="With driver" value={withDriver} onChange={setWithDriver} />
+                <AskYesNo label="Electric car" value={electricCar} onChange={setElectricCar} />
               </>
-              )}
-            </div>
             )}
           </div>
         )}
@@ -1290,7 +1297,9 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
         </label>
         {loan && (
           <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
+            <AskYesNo label="Is it for treating a disease the rule names?" value={loanForDisease} onChange={setLoanForDisease} />
             <Money label="Maximum monthly outstanding" value={loanOutstanding} onChange={setLoanOutstanding} />
+            <MonthsInTheYear label="Months owed in the year" value={loanMonths} onChange={setLoanMonths} />
             <label className={LABEL}>SBI rate %
               <Input value={sbiRatePercent} onChange={(e) => setSbiRatePercent(e.target.value)}
                 type="text" inputMode="decimal" placeholder="leave blank to see SBI's rates"

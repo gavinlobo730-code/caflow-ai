@@ -21,6 +21,7 @@ from core.query_day import query_day
 
 from models.common import api_response
 from models.cost_centre import NamesACostCentre
+from models.said import fact
 from core.authz import assert_client_access, effective_client_ids, filter_by_client
 from core.permissions import rbac
 from services.audit_service import audited
@@ -44,18 +45,18 @@ class RecurringBillLineIn(NamesACostCentre):
     description: str
     hsn_sac: Optional[str] = None
     unit: Optional[str] = None
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     rate_paise: int
-    gst_rate_percent: float = 18.0
-    is_service: bool = False
+    gst_rate_percent: float = fact(18.0)
+    is_service: bool = fact(False)
     # CGST §17(5) — CA-set only, never inferred from the HSN or the expense
     # account (migration 240). Blocked tax is a COST of the supply (PUR-04),
     # and on a goods line it is capitalised into stock (INV-05a), so getting
     # this wrong every month moves both the P&L and the balance sheet.
-    itc_eligible: bool = True
+    itc_eligible: bool = fact(True)
     blocked_credit_reason: Optional[str] = None
     untaxed_kind: Optional[str] = None
-    tds_applicable: bool = False
+    tds_applicable: bool = fact(False)
     expense_account_id: Optional[str] = None
 
     @field_validator("service_catalogue_id")
@@ -90,8 +91,8 @@ class RecurringBillTemplateIn(BaseModel):
     start_date: str                       # YYYY-MM-DD
     end_date: Optional[str] = None
     notes: Optional[str] = None
-    is_inter_state: bool = False
-    is_reverse_charge: bool = False
+    is_inter_state: bool = False   # False is "nothing stated": the two States decide (domain/gst/inter_state)
+    is_reverse_charge: bool = fact(False)
     lines: list[RecurringBillLineIn]
 
     @field_validator("start_date")

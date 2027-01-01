@@ -27,6 +27,7 @@ from domain.billing import practice_sac
 from services import collections_service
 from services.audit_service import log_event
 from models.iso_date import OptionalIsoDate, PatchIsoDate
+from models.said import fact
 
 router = APIRouter(prefix="/api/billing", tags=["billing"])
 
@@ -36,7 +37,7 @@ class BillingScheduleIn(BaseModel):
     arrangement: str                    # retainer | one_time | package
     cadence: str                        # monthly | quarterly | annual | one_time
     amount_paise: int                   # integer paise
-    gst_rate: float = 18.0              # percentage rate
+    gst_rate: float = fact(18.0)              # percentage rate
     service_id: str                     # -> service_catalogue; mandatory (migration 206)
     # The SAC the fees are billed under, chosen by the Partner from `practice_sac.PRACTICE_SAC_CODES` (POST-A-606). Required and
     # with no default: which kind of service a fee is for is the Partner's answer, and a default would print a guess on the invoice.

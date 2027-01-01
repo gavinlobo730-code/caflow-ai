@@ -595,8 +595,8 @@ def _setup(monkeypatch, *, foreign: bool = False):
     db.seed("vendors", {"id": "VEND-CLI", "firm_id": FIRM, "client_id": "CLI", "name": "Supplier", "state_code": "27",
                         "gstin": "27CCCCC2222C1Z5", "tds_applicable": False, "opening_balance_paise": 0})
     db.seed("vendors", {"id": "VEND-TDS", "firm_id": FIRM, "client_id": "CLI", "name": "Professional", "state_code": "27",
-                        "gstin": "27PQRST9012K1Z8", "pan": "PQRST9012K", "is_active": True, "tds_applicable": True,
-                        "tds_section": "194J", "tds_rate_bps": 1000, "opening_balance_paise": 0})
+                        "gstin": "27PQRST9012K1Z8", "pan": "PQRST9012K", "is_active": True, "residential_status": "resident", "tds_applicable": True,
+                        "tds_section": "194J(B)", "tds_rate_bps": 1000, "opening_balance_paise": 0})
     seed_standard_coa(db, FIRM, "CLI")
     # not in the standard chart: needed only when an invoice is rounded or carries compensation cess, and neither can post without them
     for key, name in (("round_off", "Round Off"), ("cess_payable", "Compensation Cess Payable"),

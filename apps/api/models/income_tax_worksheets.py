@@ -27,6 +27,7 @@ from domain.income_tax import schedule_s as ss
 from domain.income_tax import section_80p
 from domain.income_tax import trust_income
 from models.fy import AYLabel
+from models.said import fact
 
 #: A worksheet is a few properties or employers. The cap is a bound on the
 #: request, not a statutory limit.
@@ -51,14 +52,14 @@ class PropertyIn(_Strict):
     key: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=200)
     use: str
-    share_bps: int = Field(default=10_000, ge=1, le=10_000)
+    share_bps: int = fact(10_000, ge=1, le=10_000)
     municipal_value_paise: int = _paise()
     fair_rent_paise: int = _paise()
     standard_rent_paise: Optional[int] = Field(default=None, ge=0)
     rent_receivable_paise: int = _paise()
     unrealised_rent_paise: int = _paise()
     unrealised_rent_rule_4_met: Optional[bool] = None
-    vacant_part_of_year: bool = False
+    vacant_part_of_year: bool = fact(False)
     municipal_tax_paid_paise: int = _paise()
     interest_paise: int = _paise()
     pre_construction_interest_paise: int = _paise()
@@ -67,7 +68,7 @@ class PropertyIn(_Strict):
     completed_on: Optional[date] = None
     loan_purpose: Optional[str] = None
     lender_certificate: Optional[bool] = None
-    lived_in_part_of_year: bool = False
+    lived_in_part_of_year: bool = fact(False)
     completion_certificate_on: Optional[date] = None
     arrears_of_rent_paise: int = _paise()
     unrealised_rent_recovered_paise: int = _paise()
@@ -142,7 +143,7 @@ class EsopIn(_Strict):
     shares: int = _paise()
     fmv_per_share_paise: int = _paise()
     exercise_price_per_share_paise: int = _paise()
-    eligible_startup: bool = False
+    eligible_startup: bool = fact(False)
 
 
 class RetirementBenefitIn(_Strict):
@@ -174,7 +175,7 @@ class EmployerIn(_Strict):
     key: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=200)
     tan: Optional[str] = None
-    is_previous_employer: bool = False
+    is_previous_employer: bool = fact(False)
     salary_17_1_paise: int = _paise()
     perquisites: list[PerquisiteIn] = Field(default_factory=list, max_length=MAX_LINES)
     esop_exercises: list[EsopIn] = Field(default_factory=list, max_length=MAX_LINES)
@@ -182,7 +183,7 @@ class EmployerIn(_Strict):
     exemptions: list[ExemptionIn] = Field(default_factory=list, max_length=MAX_LINES)
     professional_tax_paise: int = _paise()
     retirement_benefits: list[RetirementBenefitIn] = Field(default_factory=list, max_length=MAX_LINES)
-    is_government: bool = False
+    is_government: bool = fact(False)
     entertainment_allowance_paise: int = _paise()
     salary_without_allowances_paise: int = _paise()
 
@@ -222,7 +223,7 @@ class HraIn(_Strict):
     basic_salary_paise: int = _paise()
     hra_received_paise: int = _paise()
     rent_paid_paise: int = _paise()
-    is_metro: bool = False
+    is_metro: bool = fact(False)
 
     def to_domain(self) -> ss.Hra:
         return ss.Hra(**self.model_dump())
@@ -270,9 +271,9 @@ class ForeignIncomeIn(_Strict):
     treaty_rate_bps: Optional[int] = Field(default=None, ge=0, le=10_000)
     gross_income: Optional[str] = Field(default=None, max_length=20)
     article: str = Field(default="", max_length=60)
-    disputed: bool = False
+    disputed: bool = fact(False)
     settled_on: Optional[date] = None
-    basis: Literal["average", "stated"] = "average"
+    basis: Literal["average", "stated"] = fact("average")
     stated_tax_paise: Optional[int] = Field(default=None, ge=0)
 
     def to_domain(self) -> ftc.Income:
@@ -332,7 +333,7 @@ class ForeignAssetsPayload(_Strict):
 class TrustIncomePayload(_Strict):
     """Every box of the trust worksheet. A yes or no that is null was not answered, and the worksheet asks it where the figure turns on it."""
     registered: Optional[bool] = None
-    purpose: Literal["charitable", "religious", "both"] = "charitable"
+    purpose: Literal["charitable", "religious", "both"] = fact("charitable")
     activities_paise: int = _paise()
     property_paise: int = _paise()
     investments_paise: int = _paise()

@@ -18,6 +18,7 @@ from core.permissions import rbac
 from domain.validators import validate_gstin, validate_pan, validate_state_code
 from models.common import api_response
 from models.fy import FYLabel
+from models.said import fact
 
 router = APIRouter(prefix="/api/gstr4-annual", tags=["gstr4_annual"])
 
@@ -54,7 +55,7 @@ class UrpSupplyIn(BaseModel):
     gstin: Optional[str] = None
     financial_year: FYLabel
     counterparty_pan: Optional[str] = None
-    reverse_charge: bool = False
+    reverse_charge: bool = fact(False)
     place_of_supply: str
     supply_type: Optional[str] = None
     rate_bps: Optional[int] = None

@@ -13,7 +13,7 @@ type Key = keyof typeof AMOUNTS;
  * is registered as a charity (POST-A-961, POST-A-962). None of these is on the client's record, so each is the CA's answer to this computation.
  */
 export function useCompanyRegime() {
-  const [regime, setRegime] = useState("normal");
+  const [regime, setRegime] = useState("");   // the company's own choice, on no record here: it starts unsaid
   const [charity, setCharity] = useState(false);
   const [amounts, setAmounts] = useState(AMOUNTS);
   const setAmount = (key: Key, text: string) => setAmounts(a => ({ ...a, [key]: text }));
@@ -26,9 +26,10 @@ export function useCompanyRegime() {
       ...a, exemptionLeaves: rupeeInputFromPaise(f.trust_income_paise ?? 0), specified: rupeeInputFromPaise(f.specified_income_115bbi_paise ?? 0),
       anonymous: rupeeInputFromPaise(f.anonymous_donations_115bbc_paise ?? 0) })),
     payload: (toPaise: (text: string) => number): Record<string, unknown> => ({
-      company_regime: regime,
+      company_regime: regime || null,
       company_other_income_paise: regime === "115BAB" && amounts.notMade.trim() ? toPaise(amounts.notMade) : null,
-      ...(charity ? { company_is_registered_charity: true, trust_income_paise: toPaise(amounts.exemptionLeaves),
+      company_is_registered_charity: charity,
+      ...(charity ? { trust_income_paise: toPaise(amounts.exemptionLeaves),
                       specified_income_115bbi_paise: toPaise(amounts.specified), anonymous_donations_115bbc_paise: toPaise(amounts.anonymous) } : {}),
     }),
   };
@@ -42,6 +43,7 @@ export function CompanyRegimePicker({ state: s, fy }: { state: CompanyRegimeStat
     <>
       <label className="text-3xs text-ps-label mb-1 block">Company Regime</label>
       <Select aria-label="Company regime" size="sm" value={s.regime} onChange={e => s.setRegime(e.target.value)}>
+        <option value="">Choose</option>
         <option value="normal">Normal rates — 25% or 30%</option>
         <option value="115BAA">{say("§115BAA — 22%")}</option>
         <option value="115BAB">{say("§115BAB — 15%, new manufacturing")}</option>

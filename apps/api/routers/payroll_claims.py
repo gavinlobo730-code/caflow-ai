@@ -19,6 +19,7 @@ from models.calendar_month import MonthLabel
 from models.claims import BILL_BYTES, BILL_TYPES, ClaimDecisionIn, FlexibleChoiceIn, Paise
 from models.common import api_response
 from models.fy import FYLabel
+from models.said import fact
 from services import expense_claim_service, personal_data_access
 from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
@@ -35,8 +36,8 @@ class ClaimKindIn(BaseModel):
     pf_wages: bool
     esi_wages: bool
     tax_free: Literal["both", "old", "none"]
-    is_flexible: bool = False
-    needs_bill: bool = True
+    is_flexible: bool = fact(False)
+    needs_bill: bool = fact(True)
     month_limit_paise: Optional[Annotated[int, Field(gt=0, le=10**13)]] = None
     year_limit_paise: Optional[Annotated[int, Field(gt=0, le=10**13)]] = None
     is_active: bool = True

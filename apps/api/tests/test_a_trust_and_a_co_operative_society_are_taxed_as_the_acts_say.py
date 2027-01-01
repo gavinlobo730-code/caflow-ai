@@ -331,7 +331,7 @@ def test_a_society_is_asked_which_of_two_it_is_before_anything_is_computed():
     with pytest.raises(HTTPException) as refused:
         _post(entity_type="Society", business_income_paise=10 * L)
     assert refused.value.status_code == 422 and "Say which this one is" in refused.value.detail
-    assert _post(entity_type="Society", society_kind="cooperative", business_income_paise=10 * L)["assessee"]["kind"] == "cooperative_society"
+    assert _post(entity_type="Society", society_kind="cooperative", society_regime="normal", business_income_paise=10 * L)["assessee"]["kind"] == "cooperative_society"
     charity = _post(entity_type="Society", society_kind="charitable", trust_nature="charitable", trust_income_paise=5 * L)
     assert charity["assessee"]["kind"] == "trust" and charity["trust"]["trust_income_paise"] == 5 * L
 
@@ -398,7 +398,7 @@ def test_the_figures_have_their_boxes_on_the_return():
     trust = _boxes("ITR-7", _post(entity_type="Trust", trust_nature="charitable", trust_income_paise=5 * L, specified_income_115bbi_paise=3 * L,
                                   anonymous_donations_115bbc_paise=2 * L))
     assert trust["income_115bbi"]["json_path"].endswith("PartB_TI.IncChargUs115BBIIncld13") and trust["donations_115bbc"]["json_path"].endswith("DonationsUs115BBC")
-    society = _boxes("ITR-5", _post(entity_type="Society", society_kind="cooperative", business_income_paise=10 * L, deduction_80p_paise=4 * L))
+    society = _boxes("ITR-5", _post(entity_type="Society", society_kind="cooperative", society_regime="normal", business_income_paise=10 * L, deduction_80p_paise=4 * L))
     assert society["deduction_80p"]["json_path"].endswith("ScheduleVIA.UsrDeductUndChapVIA.Section80P")
     assert "income_115bbi" not in society
 
@@ -406,7 +406,7 @@ def test_the_figures_have_their_boxes_on_the_return():
 @pytest.mark.parametrize("inputs,words", [
     ({"entity_type": "Trust", "trust_nature": "charitable", "trust_income_paise": 5 * L, "specified_income_115bbi_paise": 3 * L, "other_income_paise": 1 * L},
      "Specified income of the trust, taxed at 30%"),
-    ({"entity_type": "Society", "society_kind": "cooperative", "business_income_paise": 10 * L, "deduction_80p_paise": 4 * L}, "A co-operative society's own activities"),
+    ({"entity_type": "Society", "society_kind": "cooperative", "society_regime": "normal", "business_income_paise": 10 * L, "deduction_80p_paise": 4 * L}, "A co-operative society's own activities"),
 ])
 def test_the_page_for_the_client_adds_up(inputs, words):
     data = _post(**inputs)

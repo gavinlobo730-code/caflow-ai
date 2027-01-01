@@ -78,7 +78,7 @@ interface BooksDepRow {
   schedule: string;
   caption: string;
   block_key: string;
-  allowance_paise: number;
+  allowance_paise: number | null;
   boxes: BooksDepBox[];
   /** Figures of the working that this row of the return has no box for: in no box of the return, so the CA is told. */
   figures_without_a_box: { label: string; amount_paise: number; amount_rupees: number; reason: string }[];
@@ -90,9 +90,9 @@ interface BooksDepUnplaced {
   block_key: string;
   rate_percent: number | null;
   reason: string;
-  allowance_paise: number;
+  allowance_paise: number | null;
   opening_wdv_paise: number;
-  closing_wdv_paise: number;
+  closing_wdv_paise: number | null;
 }
 
 export interface BooksSchedules {
@@ -128,7 +128,7 @@ export interface BooksSchedules {
     checks: BooksCheckBox[];
     unplaced: BooksDepUnplaced[];
     not_recorded: { box: string; reason: string }[];
-    reconciliation: Record<string, number>;
+    reconciliation: Record<string, number | null>;
     gaps: string[];
   };
   tie_out: {
@@ -358,7 +358,7 @@ export function BooksSchedulesPanel({ sheet, filingId, mayChangeHeads = false, o
           <p className="text-3xs text-ps-label">
             Every line of the year-end statements is accounted for below, once. What is assembled adds to the statements&apos; totals, the
             balance sheet balances, the profit and loss account reaches the statements&apos; profit before tax
-            {dep ? say(", and the depreciation adds to the section 32 allowance") : ""} — to the paisa.
+            {(dep?.reconciliation?.section_32_allowance_paise ?? null) !== null ? say(", and the depreciation adds to the section 32 allowance") : ""} — to the paisa.
           </p>
         )}
         <GapList gaps={sheet.gaps} tone="attention" bulleted title="What this layout cannot settle" />
@@ -431,8 +431,8 @@ export function BooksSchedulesPanel({ sheet, filingId, mayChangeHeads = false, o
               {dep.unplaced.map(u => (
                 <p key={u.block_key} className="text-3xs text-state-attention">
                   <span className="font-medium">{u.block_key}</span>
-                  {u.rate_percent !== null ? ` (${u.rate_percent}%)` : ""} — depreciation {formatPaiseBare(u.allowance_paise)}, closing value{" "}
-                  {formatPaiseBare(u.closing_wdv_paise)}. {u.reason}
+                  {u.rate_percent !== null ? ` (${u.rate_percent}%)` : ""} — depreciation {u.allowance_paise === null ? "not known" : formatPaiseBare(u.allowance_paise)}, closing value{" "}
+                  {u.closing_wdv_paise === null ? "not known" : formatPaiseBare(u.closing_wdv_paise)}. {u.reason}
                 </p>
               ))}
             </div>

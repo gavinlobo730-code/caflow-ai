@@ -74,7 +74,7 @@ interface Bridge {
   reasons: string[];
   foots: boolean;
   inputs: Record<string, DerivedInput>;
-  section_32: { is_complete: boolean; allowance_paise: number } | null;
+  section_32: { is_complete: boolean; allowance_paise: number | null } | null;
 }
 
 /** The three figures that are derived when left blank, in the order they

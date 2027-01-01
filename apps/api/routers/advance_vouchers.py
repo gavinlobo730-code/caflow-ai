@@ -17,6 +17,7 @@ from core.permissions import rbac
 from domain.gst import advance_vouchers as av
 from models.common import api_response
 from models.iso_date import OptionalIsoDate
+from models.said import fact
 from services import advance_voucher_service as svc
 
 router = APIRouter(prefix="/api/advance-vouchers", tags=["advance_vouchers"])
@@ -29,7 +30,7 @@ class AdvanceVoucherIn(BaseModel):
     kind: Literal["receipt_voucher", "refund_voucher"]
     amount_paise: Optional[int] = Field(default=None, gt=0)
     description: str = Field(default="", max_length=av.DESCRIPTION_MAX)
-    reverse_charge: bool = False
+    reverse_charge: bool = fact(False)
     document_no: Optional[str] = Field(default=None, max_length=40)
     document_date: OptionalIsoDate = None
 

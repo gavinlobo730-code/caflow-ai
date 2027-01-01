@@ -1194,14 +1194,15 @@ export interface ComplianceRiskPayload {
  *  CA is reading has to say what it excludes. */
 export interface CashFlowForecastPayload {
   as_at: string;
-  opening_paise: number;
+  /** Null, with every month's balance, where no bank or cash ledger has an entry: `gaps` says so (POST-A-998). */
+  opening_paise: number | null;
   months: {
     period: string;
     label: string;
-    opening_paise: number;
+    opening_paise: number | null;
     inflows_paise: number;
     outflows_paise: number;
-    closing_paise: number;
+    closing_paise: number | null;
     by_kind: Record<string, number>;
     is_shortfall: boolean;
   }[];
@@ -1602,15 +1603,17 @@ export interface MSMEDInterestAmount {
  *  so paying it never releases it and the two are independent.
  *
  *  `bank_rate_bps` is the rate the CA supplied, or null. With none, each
- *  amount takes the RBI Bank Rate from the RBI's own notices where one rate
- *  covers its period (`bank_rate_source` "rbi_notices"); where the RBI changed
- *  it during the period the amount is refused, so a null `interest_paise` is a
- *  REFUSAL naming what to look up, never a nil charge (POST-A-596). */
+ *  monthly rest takes the rate in the RBI's own notices on its last day
+ *  (`bank_rate_source` "rbi_notices"). A rest after the day those notices were
+ *  last read waits for the rate since then, so a null `interest_paise` is a
+ *  question naming what to look up, never a nil charge. */
 export interface MSMEDInterest {
   financial_year: string;
   as_at: string | null;
   bank_rate_bps: number | null;
   bank_rate_source?: "recorded" | "rbi_notices" | null;
+  /** The day the RBI's notices were last read, where the charge turns on the Bank Rate since then: the screen asks for it (POST-A-998). */
+  bank_rate_asked_since?: string | null;
   charged_rate_bps: number | null;
   interest_paise: number | null;
   amounts: MSMEDInterestAmount[];
@@ -1705,7 +1708,7 @@ export type StatutoryCalendarRow = {
   name: string;
   due_date: string;            // YYYY-MM-DD, the date in force
   days_left: number;           // from India's today, never negative
-  assumed: string | null;      // the case the date is for, where it depends on a fact about a client
+  one_case: string | null;      // the case the date is for, where it depends on a fact about a client
 };
 /** Where a notice stands (migration 921's CHECK): the first two still want an answer. */
 export type IncomeTaxNoticeStatus = "open" | "in_progress" | "responded" | "closed" | "appeal";
@@ -1994,24 +1997,23 @@ export type SettlementInput = {
   /** Decides §10(10AA) entirely. */
   /** Null: nobody has said, and the server asks where leave is paid out. */
   on_retirement?: boolean | null;
-  is_government_employee?: boolean;
+  is_government_employee: boolean;
   salary_to_last_day_paise?: number;
   leave_days_encashed?: number;
   leave_encashment_paise?: number;
+  /** The bonus of the year named. Each fact left null is asked by the server where it moves the figure. */
   bonus_accounting_year?: string | null;
-  bonus_rate_bps?: number;
-  bonus_months_worked?: number;
-  bonus_working_days?: number;
-  /** §12 of the Bonus Act computes on ₹7,000 OR the minimum wage, whichever is
-   *  HIGHER. There is no table of minimum wages — supplying it is a human
-   *  step, and treating ₹7,000 as a ceiling underpays by half in most states. */
+  bonus_rate_bps?: number | null;
+  bonus_months_worked?: number | null;
+  bonus_working_days?: number | null;
+  /** Bonus is worked on ₹7,000 OR the minimum wage, whichever is HIGHER. */
   minimum_wage_monthly_paise?: number | null;
   notice_pay_recovered_paise?: number;
   /** Null: not said. The server asks where the staff-loan record shows a balance. */
   loans_outstanding_paise?: number | null;
   other_recoveries_paise?: number;
   /** §10(10) and §10(10AA) are LIFETIME limits across employers. Absent, the
-   *  full limit is assumed and the response says so. */
+   *  settlement is refused with the question. */
   gratuity_exemption_already_used_paise?: number | null;
   leave_exemption_already_used_paise?: number | null;
   gratuity_amount_actually_paid_paise?: number | null;
@@ -2159,8 +2161,8 @@ export type ArrearsReliefInput = {
   arrears: { fy: string; amount_paise: number;
              total_income_that_year_paise?: number | null;
              /** The regime of THAT year. Null: not stated, so the receipt year's is used and the answer says so. */
-             use_new_regime?: boolean | null }[];
-  use_new_regime?: boolean;
+             use_new_regime: boolean | null }[];
+  use_new_regime: boolean;
   /** The proviso to §89 read with Rule 21AA: no Form 10E, no relief. */
   form_10e_acknowledgement?: string | null;
 };
@@ -3607,11 +3609,11 @@ export type BillOfEntryWrite = {
   cess_paise?: number;
   ineligible_igst_paise?: number;
   ineligible_cess_paise?: number;
-  is_sez?: boolean;
+  is_sez: boolean;
   payment_account_id?: string | null;
   duty_expense_account_id?: string | null;
   notes?: string | null;
-  is_deferred?: boolean;
+  is_deferred: boolean;
   deferral_class?: Body<"POST /api/bills-of-entry">["deferral_class"];
   returned_for_payment_on?: string | null;
   duty_due_on?: string | null;
@@ -5856,7 +5858,7 @@ export interface ChallanReturnBody {
   job_worker_challan_no?: string | null;
   job_worker_challan_date?: string | null;
   nature_of_job_work?: string | null;
-  lot_kind?: LotKind;
+  lot_kind: LotKind;
   other_worker_name?: string | null;
   other_worker_gstin?: string | null;
   other_worker_state_code?: string | null;
@@ -6277,7 +6279,7 @@ export const api = {
       state: string; effective_from: string;
       notification_reference: string; notification_date: string;
       bands: Array<{ from_paise: number; to_paise: number | null; amount_paise: number;
-                     basis?: string; months?: number[] | null }>;
+                     basis: string; months?: number[] | null }>;
       note?: string | null;
     }) => request<ApiResp<{ state: string; effective_from: string; bands: number }>>(
       "/api/payroll/statutory-values/pt", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/payroll/statutory-values/pt">) }),
@@ -6291,7 +6293,7 @@ export const api = {
       "/api/tds/treaty-rates"),
     upsert: (body: {
       country_code: string; nature: string; rate_bps?: number | null;
-      no_article?: boolean; article_ref?: string | null; notes?: string | null;
+      no_article: boolean; article_ref?: string | null; notes?: string | null;
       rate_condition?: string | null; second_rate_bps?: number | null; second_rate_condition?: string | null;
     }) => request<ApiResp<TreatyRateRow>>("/api/tds/treaty-rates", {
       method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/tds/treaty-rates">),
@@ -6558,7 +6560,7 @@ export const api = {
       request<ApiResp<GstDueDates>>(
         `/api/compliance/due-dates/calculate?year=${year}&month=${month}`),
     /** The next statutory dates of the firm's year, nearest first, for the home page (POST-A-635). Built on the server from the
-     *  dates in force; a row whose date depends on a client's facts says which case it shows in `assumed`. */
+     *  dates in force; a row whose date depends on a client's facts says which case it shows in `one_case`. */
     statutoryCalendar: (limit = 6) =>
       request<ApiResp<StatutoryCalendar>>(`/api/compliance/statutory-calendar?limit=${limit}`),
     /** When the §44AB audit report and the return that follows it are due.
@@ -6694,11 +6696,12 @@ export const api = {
      *  charges THREE TIMES. It is the CA's own figure — nothing here holds it —
      *  and omitting it still returns the §16 working with the charge refused
      *  and named, rather than a nil that reads as "nothing is owed". */
-    msme43bh: (client_id: string, fy: string, bankRateBps?: number) =>
+    msme43bh: (client_id: string, fy: string, bankRateBps?: number, bankRateSinceBps?: number) =>
       request<ApiResp<MSME43BHWorking>>(
         `/api/income-tax/msme-43bh?client_id=${encodeURIComponent(client_id)}` +
         `&fy=${encodeURIComponent(fy)}` +
-        (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`)),
+        (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`) +
+        (bankRateSinceBps === undefined ? "" : `&bank_rate_since_bps=${bankRateSinceBps}`)),
     /** A saved computation as the sheet a client approves (POST-A-068). */
     computationSheet: (snapshotId: string, format: "pdf" | "xlsx") =>
       downloadFile(`/api/itr/snapshots/${encodeURIComponent(snapshotId)}/sheet?format=${format}`, `computation.${format}`),
@@ -6707,10 +6710,11 @@ export const api = {
       request<ApiResp<{ bill_id: string; disallowed_paise: number | null }>>(
         "/api/income-tax/msme-43bh/carried-over", { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/income-tax/msme-43bh/carried-over">) }),
     /** The same working as a server-made PDF or spreadsheet (POST-B-171), headed by the practice and the client. */
-    msme43bhExport: (client_id: string, fy: string, format: "pdf" | "xlsx", bankRateBps?: number) =>
+    msme43bhExport: (client_id: string, fy: string, format: "pdf" | "xlsx", bankRateBps?: number, bankRateSinceBps?: number) =>
       downloadFile(
         `/api/income-tax/msme-43bh/export?client_id=${encodeURIComponent(client_id)}&fy=${encodeURIComponent(fy)}&format=${format}` +
-        (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`),
+        (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`) +
+        (bankRateSinceBps === undefined ? "" : `&bank_rate_since_bps=${bankRateSinceBps}`),
         `msme-43bh-${fy}.${format}`),
     /** The Form 3CD register for one client and one previous year.
      *
@@ -6721,10 +6725,12 @@ export const api = {
     form3cd: (client_id: string, fy: string, opts?: {
       nature?: "business" | "profession";
       bankRateBps?: number;
+      bankRateSinceBps?: number;
     }) => {
       const p = new URLSearchParams({ client_id, fy });
       if (opts?.nature) p.set("nature", opts.nature);
       if (opts?.bankRateBps !== undefined) p.set("bank_rate_bps", String(opts.bankRateBps));
+      if (opts?.bankRateSinceBps !== undefined) p.set("bank_rate_since_bps", String(opts.bankRateSinceBps));
       return request<ApiResp<Form3cdRegister>>(`/api/income-tax/form-3cd?${p.toString()}`);
     },
     /** The register above as a printable working paper (PDF) or a spreadsheet, built by the server from the same function the
@@ -6734,10 +6740,12 @@ export const api = {
     form3cdWorkingPaper: (client_id: string, fy: string, format: "pdf" | "xlsx", opts?: {
       nature?: "business" | "profession";
       bankRateBps?: number;
+      bankRateSinceBps?: number;
     }) => {
       const p = new URLSearchParams({ client_id, fy, format });
       if (opts?.nature) p.set("nature", opts.nature);
       if (opts?.bankRateBps !== undefined) p.set("bank_rate_bps", String(opts.bankRateBps));
+      if (opts?.bankRateSinceBps !== undefined) p.set("bank_rate_since_bps", String(opts.bankRateSinceBps));
       return downloadFile(`/api/income-tax/form-3cd/export?${p.toString()}`, `form-3cd-working-paper-${fy}.${format}`);
     },
     /** What is recorded for clause 40's ratios, and the ledgers that may be marked (POST-A-750). */
@@ -8870,7 +8878,7 @@ export const api = {
     /** Record it: store, withhold under §192, post to the ledger, close the
      *  employee. `payroll:finalize`, not `write`. */
     recordSettlement: (employeeId: string,
-                       body: SettlementInput & { new_status?: string; payment_date?: string }) =>
+                       body: SettlementInput & { new_status: string; payment_date?: string }) =>
       request<{ success: boolean; data: SettlementResult & { settlement_id?: string };
                 error: string | null }>(
         `/api/payroll/employees/${employeeId}/settlement/record`,
@@ -9109,7 +9117,7 @@ export const api = {
   },
   onboarding: {
     /** Start a 10-step Product Bible Ch. 7 onboarding checklist for a client. */
-    start: (body: { client_id: string; entity_type?: string; notes?: string }) =>
+    start: (body: { client_id: string; entity_type: string; notes?: string }) =>
       request("/api/lifecycle/onboarding/checklist", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/lifecycle/onboarding/checklist">) }),
     /** Get full onboarding progress for a specific checklist workflow. */
     get: (workflowId: string) =>
@@ -9852,7 +9860,7 @@ export const api = {
       request<ApiResp<{ codes: { hsn_code: string; rates: RecordedHsnRate[] }[] }>>(
         `/api/firm-hsn-rate-history/resolve?codes=${encodeURIComponent(codes.join(","))}&as_of=${encodeURIComponent(asOf)}`,
       ),
-    add: (body: { firm_hsn_library_id: string; gst_rate_pct: number; effective_from: string; effective_to: string | null; notes: string | null }) =>
+    add: (body: { firm_hsn_library_id: string; supply_type: string; gst_rate_pct: number; effective_from: string; effective_to: string | null; notes: string | null }) =>
       request<ApiResp<RecordedHsnRate>>("/api/firm-hsn-rate-history/", { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/firm-hsn-rate-history/">) }),
     remove: (id: string) =>
       request<ApiResp<unknown>>(`/api/firm-hsn-rate-history/${encodeURIComponent(id)}`, { method: "DELETE" }),
@@ -10240,7 +10248,7 @@ export const api = {
       request<ApiResp<LateInterestTerms>>("/api/late-interest/terms",
         { method: "PUT", body: JSON.stringify(body satisfies Body<"PUT /api/late-interest/terms">) }),
     prepareDrafts: (body: {
-      client_id: string; customer_id: string; as_of_date?: string; invoice_ids?: string[]; document?: LateInterestDocumentKind;
+      client_id: string; customer_id: string; as_of_date?: string; invoice_ids?: string[]; document: LateInterestDocumentKind;
     }) =>
       request<ApiResp<LateInterestDrafts>>("/api/late-interest/drafts",
         { method: "POST", body: JSON.stringify(body satisfies Body<"POST /api/late-interest/drafts">) }),
@@ -10632,7 +10640,7 @@ export const api = {
     },
     recordUrpSupply: (body: {
       client_id: string; gstin?: string; financial_year: string;
-      counterparty_pan?: string | null; reverse_charge?: boolean;
+      counterparty_pan?: string | null; reverse_charge: boolean;
       place_of_supply: string; supply_type?: string | null; rate_bps?: number | null;
       taxable_value_paise?: number; igst_paise?: number; cgst_paise?: number;
       sgst_paise?: number; cess_paise?: number; notes?: string | null;
@@ -12479,19 +12487,19 @@ export interface EpfoOrder {
 
 /** PAY-23 — the annual statutory bonus register for one client-year.
  *
- *  `rate_is_the_statutory_minimum` is a SEPARATE fact from the rate: 8.33% is
- *  both §10's floor and what applies when no allocable surplus has been
- *  declared, and a CA needs to see which of those it is.
+ *  `rate_bps` is null until the employer's rate is recorded, and `rate_question` asks for it: the minimum is due whatever the surplus is, and more
+ *  may be (POST-A-998). A figure that waits for an answer is null and `questions` on the line says for what; a total is null while any line waits.
  *
  *  `working_days` is `null` where the year's attendance is not recorded — NOT
  *  zero. §8 needs thirty working days, and reading absence as nil would
  *  disqualify every employee at a client who runs payroll without attendance,
- *  hiding a debt. The server computes the figure and names the employee.
+ *  hiding a debt. The server asks.
  */
 export type BonusRegister = {
   accounting_year: string;
-  rate_bps: number;
+  rate_bps: number | null;
   rate_is_the_statutory_minimum: boolean;
+  rate_question: string | null;
   minimum_wage_monthly_paise: number | null;
   scheduled_employment: string | null;
   due_date: string;
@@ -12502,28 +12510,30 @@ export type BonusRegister = {
     months_worked: number;
     working_days: number | null;
     eligible: boolean;
-    payable_paise: number;
-    minimum_paise: number;
-    maximum_paise: number;
-    calculation_base_monthly_paise: number;
+    payable_paise: number | null;
+    minimum_paise: number | null;
+    maximum_paise: number | null;
+    calculation_base_monthly_paise: number | null;
     /** The year's wages the rate is applied to. */
-    wages_counted_paise: number;
-    law: string;
+    wages_counted_paise: number | null;
+    law: string | null;
     other_law: string | null;
     other_payable_paise: number | null;
     reasons: string[];
     gaps: string[];
+    questions: string[];
   }[];
   /** The law of the year, or both for the year the Code commenced inside, with the question that then has to be answered. */
   laws: { value: string; label: string }[];
   law_question: string | null;
   governing_law: string | null;
   disqualified: { employee_id: string; ground: string }[];
-  total_payable_paise: number;
-  total_minimum_paise: number;
-  total_maximum_paise: number;
+  total_payable_paise: number | null;
+  total_minimum_paise: number | null;
+  total_maximum_paise: number | null;
   eligible_count: number;
   excluded_count: number;
+  waiting_count: number;
   gaps: string[];
   notes: string[];
   declaration: {

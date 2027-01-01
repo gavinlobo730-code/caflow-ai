@@ -196,7 +196,7 @@ def test_tds_comes_from_the_vendor_master_like_any_other_bill(env):
     ve.create_vendor(VendorIn(
         client_id="CLI-A", name="Contractor Ltd", state_code="27",
         gstin="27EEEEE4444E1ZE", pan="AAAPL1234C",
-        tds_applicable=True, tds_section="194C"), CALLER)
+        tds_applicable=True, tds_section="194C", residential_status="resident"), CALLER)
     bill = _make(pb, vendor_gstin="27EEEEE4444E1ZE",
                  taxable_amount_paise=2_00_00_000,
                  total_paise=2_36_00_000,

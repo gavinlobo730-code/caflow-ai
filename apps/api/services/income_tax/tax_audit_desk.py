@@ -105,7 +105,8 @@ def book_to_tax_bridge(*, req: BookToTaxBridgeRequest, current_user: dict):
 # comes from. Every derived clause reuses an existing module — nothing here
 # recomputes §32, §43B(h), MSMED §16 interest, brought-forward losses, TDS
 # compliance or the GST-registration split.
-def form_3cd_register(*, client_id: str, fy: FYLabel, nature: Optional[str], bank_rate_bps: Optional[int], current_user: dict):
+def form_3cd_register(*, client_id: str, fy: FYLabel, nature: Optional[str], bank_rate_bps: Optional[int], current_user: dict,
+                      bank_rate_since_bps: Optional[int] = None):
     """The 44-clause register: every clause this product can honestly answer,
     computed from the books, and every other clause named with the reason —
     or the CA's own recorded answer, where one has been saved.
@@ -119,11 +120,11 @@ def form_3cd_register(*, client_id: str, fy: FYLabel, nature: Optional[str], ban
     from services.form_3cd_service import build
     return build(
         db, current_user["firm_id"], client_id, fy,
-        nature=nature, bank_rate_bps=bank_rate_bps, current_user=current_user)
+        nature=nature, bank_rate_bps=bank_rate_bps, bank_rate_since_bps=bank_rate_since_bps, current_user=current_user)
 
 
 def form_3cd_working_paper(*, client_id: str, fy: FYLabel, format: Literal["pdf", "xlsx"], nature: Optional[str], bank_rate_bps: Optional[int],
-                           current_user: dict):
+                           current_user: dict, bank_rate_since_bps: Optional[int] = None):
     """The register above as a printable working paper (PDF) or a spreadsheet: every clause with its number and heading, the answer
     and where it came from, and the basis of each. It is built by `services.form_3cd_service.build`, the function the register's own
     endpoint calls, so the file shows exactly what the screen shows; it carries what the CA has SAVED on the register, not what is typed
@@ -137,7 +138,7 @@ def form_3cd_working_paper(*, client_id: str, fy: FYLabel, format: Literal["pdf"
     from services.form_3cd_service import build
     from services.report_export_service import export_form_3cd
     register = build(db, current_user["firm_id"], client_id, fy,
-                     nature=nature, bank_rate_bps=bank_rate_bps, current_user=current_user)
+                     nature=nature, bank_rate_bps=bank_rate_bps, bank_rate_since_bps=bank_rate_since_bps, current_user=current_user)
     try:
         out = export_form_3cd(register, format, db=db, firm_id=current_user["firm_id"], client_id=client_id)
     except ExportRefused as e:

@@ -20,7 +20,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
-import { Input } from "@/components/ui/field";
+import { Input, Select } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/states";
 
 export function RecordedRates({ code, mayChange, onClose }: {
@@ -32,6 +32,7 @@ export function RecordedRates({ code, mayChange, onClose }: {
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [rate, setRate] = useState("");
+  const [kind, setKind] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [notes, setNotes] = useState("");
@@ -52,14 +53,15 @@ export function RecordedRates({ code, mayChange, onClose }: {
     if (dates.first) { dates.refuseWith(setProblem); return; }
     const bps = bpsFromPercentInput(rate.trim());
     if (bps === null || rate.trim() === "" || bps > 10_000) { setProblem("Type the GST rate as a percentage from 0 to 100."); return; }
+    if (!kind) { setProblem("Say whether the supply is taxable, exempt, nil rated or non-GST."); return; }
     if (!from) { setProblem("Give the day the rate began."); return; }
     setSaving(true);
     setProblem(null);
     try {
       const r = await api.firmHsnRateHistory.add({
-        firm_hsn_library_id: code.id, gst_rate_pct: bps / 100, effective_from: from, effective_to: to || null, notes: notes.trim() || null });
+        firm_hsn_library_id: code.id, supply_type: kind, gst_rate_pct: bps / 100, effective_from: from, effective_to: to || null, notes: notes.trim() || null });
       if (!r.success) throw new Error(r.error || "The rate was not recorded.");
-      setRate(""); setFrom(""); setTo(""); setNotes("");
+      setRate(""); setKind(""); setFrom(""); setTo(""); setNotes("");
       await load();
     } catch (e) {
       setProblem(failureSentence(e, "The rate was not recorded."));
@@ -116,6 +118,12 @@ export function RecordedRates({ code, mayChange, onClose }: {
         <div className="grid grid-cols-3 gap-2 rounded border border-ps-border p-3 max-sm:grid-cols-1">
           <label className="text-2xs text-ps-label">GST rate (%)
             <Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} size="sm" className="mt-0.5 block" />
+          </label>
+          <label className="text-2xs text-ps-label">The supply is
+            <Select value={kind} onChange={(e) => setKind(e.target.value)} size="sm" className="mt-0.5 block">
+              <option value="">Choose</option>
+              <option value="taxable">Taxable</option><option value="exempt">Exempt</option><option value="nil">Nil rated</option><option value="non_gst">Non-GST</option>
+            </Select>
           </label>
           <label className="text-2xs text-ps-label">From
             <DateInput id="recorded-rate-from" value={from} onChange={setFrom} onStateChange={dates.watch("from", "From")} size="sm" className="mt-0.5 block" />

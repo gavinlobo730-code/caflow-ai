@@ -166,7 +166,7 @@ def test_the_preview_and_the_correction_say_it_too(app_db):
 
 # ── the statement names what the register holds and it left out ──────────────
 
-def _typed(rid, *, day="2025-10-12", section="194J", pan="AAACA1234A", name="Acme Services",
+def _typed(rid, *, day="2025-10-12", section="194J(B)", pan="AAACA1234A", name="Acme Services",
            payment=1_00_000_00, tds=10_000_00, bill=None, client=CLIENT, firm=FIRM):
     return {"id": rid, "firm_id": firm, "client_id": client, "deductee_name": name, "deductee_pan": pan, "section": section,
             "transaction_date": day, "payment_amount_paise": payment, "tds_paise": tds, "purchase_bill_id": bill}
@@ -200,7 +200,7 @@ def test_the_quarters_typed_deductions_are_counted_summed_and_listed_in_order():
     assert typed["tds_paise"] == 10_000_00 + 80_000
     assert [d["id"] for d in typed["deductions"]] == ["t1", "t2"], "oldest first, by date then id"
     assert typed["deductions"][0] == {
-        "id": "t1", "deductee_name": "Acme Services", "deductee_pan": "AAACA1234A", "section": "194J", "section_1961": "194J",
+        "id": "t1", "deductee_name": "Acme Services", "deductee_pan": "AAACA1234A", "section": "194J(B)", "section_1961": "194J(B)",
         "transaction_date": "2025-10-12", "payment_amount_paise": 1_00_000_00, "tds_paise": 10_000_00}
     from services.tds_return_service import TYPED_ON_STATEMENT_REASON
     assert typed["reason"].startswith(TYPED_ON_STATEMENT_REASON), "the note says what is different about these rows"
@@ -211,12 +211,12 @@ def test_a_2025_act_statement_labels_a_typed_row_by_its_own_act_and_keeps_the_ro
     """TDS-17: the label goes out as `section` and the stored code beside it as `section_1961`, translated at the emission and never in the store. A code the
     period's Act has no entry for keeps its own code and is named once in the statement's gaps."""
     db = FakeDB()
-    db.seed("tds_deductions", _typed("a", day="2026-05-12", section="194J"))
+    db.seed("tds_deductions", _typed("a", day="2026-05-12", section="194J(B)"))
     db.seed("tds_deductions", _typed("b", day="2026-05-20", section="193"))
     db.seed("tds_deductions", _typed("c", day="2026-05-21", section="196D"))
     out = _books(db, bill=False, fy="2026-27", quarter="Q1")
     rows = {d["id"]: d for d in out["typed_on_statement"]["deductions"]}
-    assert (rows["a"]["section"], rows["a"]["section_1961"]) == ("393(1)", "194J")
+    assert (rows["a"]["section"], rows["a"]["section_1961"]) == ("393(1)", "194J(B)")
     assert (rows["b"]["section"], rows["b"]["section_1961"]) == ("393(1)", "193"), "interest on securities is Table Sl. No. 5(i) of s.393(1)"
     assert (rows["c"]["section"], rows["c"]["section_1961"]) == ("196D", "196D")
     assert len([g for g in out["statutory_gaps"] if "recorded for 196D" in g]) == 1
@@ -345,7 +345,7 @@ def test_a_payment_recorded_at_nothing_is_not_a_deduction_left_out():
 
 
 def _register_row(rid, **over):
-    return {"id": rid, "firm_id": FIRM, "client_id": CLIENT, "section": "194J", "deductee_name": "V", "deductee_pan": PAN_COMPANY,
+    return {"id": rid, "firm_id": FIRM, "client_id": CLIENT, "section": "194J(B)", "deductee_name": "V", "deductee_pan": PAN_COMPANY,
             "payment_amount_paise": 1_00_000_00, "tds_paise": 10_000_00, "tds_rate_pct": 10, "transaction_date": "2026-06-15", **over}
 
 
@@ -500,12 +500,12 @@ def test_a_year_nobody_has_confirmed_is_never_called_added_up_and_says_so(app_db
     an_unverified_tds_2026_27(monkeypatch)
     app, _ = app_db
     for day in (NOT_HELD_DAY, UNCONFIRMED_DAY):
-        explain = _post(app, section="194J", payment_amount_paise=40_000_00, transaction_date=day).json()["data"]["explain"]
+        explain = _post(app, section="194J(B)", payment_amount_paise=40_000_00, transaction_date=day).json()["data"]["explain"]
         assert explain["aggregate_tested"] is False, day
         assert GAP_RESIDENT_RATES_UNVERIFIED in explain["gaps"], day
         assert GAP_MESSAGES[GAP_RESIDENT_RATES_UNVERIFIED] in explain["gap_messages"], day
         assert "deduction's financial year" in GAP_MESSAGES[GAP_RESIDENT_RATES_UNVERIFIED]
-    confirmed = _post(app, section="194J", payment_amount_paise=40_000_00, transaction_date=CONFIRMED_DAY).json()["data"]["explain"]
+    confirmed = _post(app, section="194J(B)", payment_amount_paise=40_000_00, transaction_date=CONFIRMED_DAY).json()["data"]["explain"]
     assert confirmed["aggregate_tested"] is True and GAP_RESIDENT_RATES_UNVERIFIED not in confirmed["gaps"]
 
 
@@ -542,7 +542,7 @@ def test_a_section_with_no_yearly_limit_is_never_said_to_have_had_the_year_added
     assert GAP_AGGREGATE_NOT_READ_WITHOUT_A_PAN not in explain["gaps"], "the payee has a PAN: what was not tested is the section's, not the payee's"
 
 
-@pytest.mark.parametrize("section", ["194I", "194I(A)", "194I(B)"])
+@pytest.mark.parametrize("section", ["194I(B)", "194I(A)", "194I(B)"])
 def test_rent_is_said_to_have_had_its_month_added_up_and_never_its_year(app_db, section):
     """s.194-I's ₹50,000 is the rent for a month to the payee (POST-A-723), so the typed register adds up the month and says so."""
     app, _ = app_db

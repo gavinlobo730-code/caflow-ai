@@ -69,7 +69,7 @@ def _client(app, user=EXEC):
 
 def _post(app, user=EXEC, **over):
     body = {"client_id": CLIENT, "deductee_name": "Acme Services",
-            "deductee_pan": PAN_COMPANY, "section": "194J",
+            "deductee_pan": PAN_COMPANY, "section": "194J(B)",
             "payment_amount_paise": 1_00_000_00,
             "transaction_date": "2026-06-15"}
     body.update(over)
@@ -179,7 +179,7 @@ def test_below_the_threshold_nothing_is_deducted(app_db):
     """The browser applied a rate from the first rupee. s.194J's threshold is
     Rs.50,000, so a Rs.20,000 fee carries nothing."""
     app, _ = app_db
-    d = _post(app, section="194J", payment_amount_paise=20_000_00).json()["data"]
+    d = _post(app, section="194J(B)", payment_amount_paise=20_000_00).json()["data"]
     assert d["tds_paise"] == 0
     assert d["explain"]["applies"] is False
     assert d["explain"]["reason"] == "below_threshold"
@@ -247,7 +247,7 @@ def test_the_fy_aggregate_triggers_and_credits_what_was_already_withheld(app_db)
     app, db = app_db
     paid = []
     for n in range(4):
-        d = _post(app, section="194J", payment_amount_paise=30_000_00,
+        d = _post(app, section="194J(B)", payment_amount_paise=30_000_00,
                   transaction_date=f"2026-0{5 + n}-10").json()["data"]
         paid.append(d["tds_paise"])
 
@@ -264,9 +264,9 @@ def test_the_fy_aggregate_triggers_and_credits_what_was_already_withheld(app_db)
 def test_the_aggregate_is_per_payee_and_per_section(app_db):
     """A second payee's payments must not push the first over a threshold."""
     app, _ = app_db
-    _post(app, section="194J", deductee_pan=PAN_COMPANY,
+    _post(app, section="194J(B)", deductee_pan=PAN_COMPANY,
           payment_amount_paise=45_000_00)
-    other = _post(app, section="194J", deductee_pan="AAACB9999B",
+    other = _post(app, section="194J(B)", deductee_pan="AAACB9999B",
                   deductee_name="Other Co",
                   payment_amount_paise=20_000_00).json()["data"]
     assert other["tds_paise"] == 0, "a stranger's payments are not this payee's"
@@ -347,7 +347,7 @@ def test_a_bill_sourced_row_is_not_editable_here(app_db):
     app, db = app_db
     db.seed("tds_deductions", {
         "id": "D9", "firm_id": FIRM, "client_id": CLIENT, "purchase_bill_id": "B1",
-        "section": "194J", "deductee_name": "V", "deductee_pan": PAN_COMPANY,
+        "section": "194J(B)", "deductee_name": "V", "deductee_pan": PAN_COMPANY,
         "payment_amount_paise": 1_00_000_00, "tds_paise": 10_000_00,
         "tds_rate_pct": 10, "transaction_date": "2026-06-15"})
 
@@ -375,7 +375,7 @@ def test_correcting_a_typed_row_re_runs_the_engine(app_db):
 def test_another_firms_row_is_not_found(app_db):
     app, db = app_db
     db.seed("tds_deductions", {"id": "D8", "firm_id": "F2", "client_id": "C9",
-                               "section": "194J", "deductee_name": "X",
+                               "section": "194J(B)", "deductee_name": "X",
                                "payment_amount_paise": 1, "tds_paise": 0,
                                "tds_rate_pct": 0, "transaction_date": "2026-06-15"})
     r = _client(app, MANAGER).delete("/api/tds-workspace/deductions/D8")
@@ -397,7 +397,7 @@ def _the_client_is_the_practice(monkeypatch):
 
 def test_a_manager_cannot_correct_or_remove_a_deduction_of_the_firms_own_practice(app_db, monkeypatch):
     app, db = app_db
-    r = _post(app, user=PARTNER, section="194J", payment_amount_paise=1_00_000_00)
+    r = _post(app, user=PARTNER, section="194J(B)", payment_amount_paise=1_00_000_00)
     assert r.status_code == 200, r.text
     row_id = r.json()["data"]["id"]
     _the_client_is_the_practice(monkeypatch)
@@ -410,7 +410,7 @@ def test_a_manager_cannot_correct_or_remove_a_deduction_of_the_firms_own_practic
 
 def test_a_partner_still_corrects_and_removes_one(app_db, monkeypatch):
     app, db = app_db
-    r = _post(app, user=PARTNER, section="194J", payment_amount_paise=1_00_000_00)
+    r = _post(app, user=PARTNER, section="194J(B)", payment_amount_paise=1_00_000_00)
     row_id = r.json()["data"]["id"]
     _the_client_is_the_practice(monkeypatch)
     fixed = _client(app, PARTNER).patch(f"/api/tds-workspace/deductions/{row_id}", json={"payment_amount_paise": 2_00_000_00})

@@ -88,7 +88,8 @@ def section_80jjaa_working(*, client_id: str, financial_year: FYLabel, audit_sec
         business=business, answers=answers, stated_costs=stated), financial_year)
 
 
-def msme_section_43bh(*, client_id: str, fy: FYLabel, bank_rate_bps: Optional[int] = None, current_user: dict):
+def msme_section_43bh(*, client_id: str, fy: FYLabel, bank_rate_bps: Optional[int] = None, bank_rate_since_bps: Optional[int] = None,
+                      current_user: dict):
     """What §43B(h) adds back this year, and what it releases — DERIVED (PUR-15).
 
     The Finance Act 2023 inserted clause (h) with effect from AY 2024-25: a sum
@@ -120,10 +121,10 @@ def msme_section_43bh(*, client_id: str, fy: FYLabel, bank_rate_bps: Optional[in
 
     **THE BANK RATE IS READ FROM THE RBI'S OWN NOTICES, AND A TYPED RATE WINS**
     (POST-A-596). `domain/income_tax/msmed_interest.BANK_RATE_HISTORY` holds
-    every change since 8 February 2023. Omitted, each amount whose charged period
-    lies inside one rate is charged at it; one during which the RBI changed the
-    rate is refused in `gaps`, because section 16 does not say which rate
-    governs it. The working still names which bills are accruing, from when and
+    every change since 8 February 2023. Omitted, each monthly rest is charged at
+    the rate in force on its last day. A rest after the day the notices were
+    last read takes `bank_rate_since_bps`, and the charge waits where none is
+    recorded (POST-A-998). The working still names which bills are accruing, from when and
     over how many monthly rests.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal. This
@@ -135,7 +136,7 @@ def msme_section_43bh(*, client_id: str, fy: FYLabel, bank_rate_bps: Optional[in
     try:
         return return_working._about_year(for_financial_year(
             db, current_user["firm_id"], client_id, fy,
-            bank_rate_bps=bank_rate_bps), fy)
+            bank_rate_bps=bank_rate_bps, bank_rate_since_bps=bank_rate_since_bps), fy)
     except MSME43BHError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
 
@@ -152,7 +153,8 @@ def state_earlier_disallowance(*, req: EarlierDisallowanceIn, current_user: dict
     return {"bill_id": req.bill_id, "disallowed_paise": req.disallowed_paise}
 
 
-def msme_section_43bh_export(*, client_id: str, fy: FYLabel, format: Literal["pdf", "xlsx"], bank_rate_bps: Optional[int] = None, current_user: dict):
+def msme_section_43bh_export(*, client_id: str, fy: FYLabel, format: Literal["pdf", "xlsx"], bank_rate_bps: Optional[int] = None,
+                             bank_rate_since_bps: Optional[int] = None, current_user: dict):
     """The section 43B(h) working as a server-made PDF or spreadsheet (POST-B-171): the same working the screen shows, computed by the
     same function under the same permission, laid out by export_builders and headed by the practice and the client.
 
@@ -165,7 +167,8 @@ def msme_section_43bh_export(*, client_id: str, fy: FYLabel, format: Literal["pd
     db = _db()
     from services.msme_43bh_service import MSME43BHError, for_financial_year
     try:
-        working = act_2025_places.say(for_financial_year(db, current_user["firm_id"], client_id, fy, bank_rate_bps=bank_rate_bps), fy)
+        working = act_2025_places.say(for_financial_year(db, current_user["firm_id"], client_id, fy, bank_rate_bps=bank_rate_bps,
+                                                        bank_rate_since_bps=bank_rate_since_bps), fy)
         out = exports.export_built(B.msme_43bh_document(working), format, db=db, firm_id=current_user["firm_id"], client_id=client_id)
     except (MSME43BHError, ExportRefused) as e:
         raise HTTPException(status_code=422, detail=str(e)) from e

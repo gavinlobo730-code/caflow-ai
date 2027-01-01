@@ -3,7 +3,8 @@
 /**
  * The salary structures of a client's employees (POST-A-133), on the Inputs tab of Payroll.
  */
-import { bpsFromPercentInput } from "@/lib/money/rupeeInput";
+import { formatPaise } from "@/lib/money/format";
+import { AMOUNT_MAY_LOOK_LIKE, bpsFromPercentInput, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { useCallback, useEffect, useState } from "react";
 import { FileText, Plus } from "lucide-react";
 import ApplyStructureModal from "@/components/payroll/ApplyStructureModal";
@@ -19,11 +20,14 @@ import type { Body } from "@/lib/api/contract";
 
 // ─── Salary Structures Tab ────────────────────────────────────────────────────
 
+/** Nothing is filled in: what a template pays is the employer's, and each box is said, 0 where there is none (POST-A-998). */
+const NEW_STRUCTURE = { name: "", basic: "", hra: "", da: "", lta: "", medical: "" };
+
 export function SalaryStructuresTab({ clientId }: { clientId: string }) {
   const [structures, setStructures] = useState<SalaryStructure[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: "", basic_percent: "40", hra_percent: "20", pf_applicable: true, esi_applicable: true });
+  const [form, setForm] = useState(NEW_STRUCTURE);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   // M17: distinguish a failed fetch from a client with no salary structures.
@@ -66,19 +70,23 @@ export function SalaryStructuresTab({ clientId }: { clientId: string }) {
   async function addStructure() {
     // A structure's percentages are applied to every employee it is put on, so
     // one that parsed wrong is wrong for a whole client's roster, every month.
-    const basicBps = bpsFromPercentInput(form.basic_percent);
-    const hraBps = bpsFromPercentInput(form.hra_percent);
-    if (basicBps === null || hraBps === null) {
-      setSaveError("Basic % and HRA % must be plain percentages, e.g. 50 or 40.5 — without commas.");
+    const boxes = [["Basic %", form.basic], ["HRA %", form.hra], ["Dearness allowance %", form.da], ["Leave travel %", form.lta], ["Medical allowance", form.medical]] as const;
+    const blank = boxes.filter(([, text]) => text.trim() === "").map(([label]) => label);
+    if (blank.length > 0) { setSaveError(`Enter ${blank.join(", ")}: 0 where the template pays none.`); return; }
+    const [basicBps, hraBps, daBps, ltaBps] = [form.basic, form.hra, form.da, form.lta].map(bpsFromPercentInput);
+    if (basicBps === null || hraBps === null || daBps === null || ltaBps === null) {
+      setSaveError("The shares of pay must be plain percentages, e.g. 50 or 40.5 — without commas.");
       return;
     }
+    const medical = paiseFromRupeeInput(form.medical);
+    if (medical === null) { setSaveError(`Medical allowance: ${AMOUNT_MAY_LOOK_LIKE}`); return; }
     setSaving(true);
     setSaveError(null);
     try {
       const res = await apiFetch("/api/payroll/salary-structures", {
         method: "POST",
-        body: JSON.stringify({ client_id: clientId, ...form,
-                               basic_percent: basicBps / 100, hra_percent: hraBps / 100 } satisfies Body<"POST /api/payroll/salary-structures">),
+        body: JSON.stringify({ client_id: clientId, name: form.name, basic_percent: basicBps / 100, hra_percent: hraBps / 100,
+                               da_percent: daBps / 100, lta_percent: ltaBps / 100, medical_paise: medical } satisfies Body<"POST /api/payroll/salary-structures">),
       }) as { success?: boolean; error?: string | null } | null;
       // task #229: previously discarded — a rejected structure looked identical
       // to a saved one, and the modal closed as if it had worked.
@@ -88,6 +96,7 @@ export function SalaryStructuresTab({ clientId }: { clientId: string }) {
       }
       await load();
       setShowAdd(false);
+      setForm(NEW_STRUCTURE);
     } catch (e) {
       setSaveError(failureSentence(e, "Could not save the salary structure — the request failed.", "write"));
     } finally {
@@ -118,17 +127,13 @@ export function SalaryStructuresTab({ clientId }: { clientId: string }) {
         <div className="bg-ps-bg rounded-xl border border-ps-border p-4 space-y-3">
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <PayrollTextField label="Structure Name *" value={form.name} onChange={v => setForm(f => ({...f, name: v}))} placeholder="e.g. Standard Grade A" />
-            <PayrollTextField label="Basic %" value={form.basic_percent} onChange={v => setForm(f => ({...f, basic_percent: v}))} type="number" />
-            <PayrollTextField label="HRA %" value={form.hra_percent} onChange={v => setForm(f => ({...f, hra_percent: v}))} type="number" />
+            <PayrollTextField label="Basic, % of gross" value={form.basic} onChange={v => setForm(f => ({...f, basic: v}))} />
+            <PayrollTextField label="HRA, % of gross" value={form.hra} onChange={v => setForm(f => ({...f, hra: v}))} />
+            <PayrollTextField label="Dearness allowance, % of gross (0 if none)" value={form.da} onChange={v => setForm(f => ({...f, da: v}))} />
+            <PayrollTextField label="Leave travel, % of gross (0 if none)" value={form.lta} onChange={v => setForm(f => ({...f, lta: v}))} />
+            <PayrollTextField label="Medical allowance, ₹ a month (0 if none)" value={form.medical} onChange={v => setForm(f => ({...f, medical: v}))} />
           </div>
-          <div className="flex items-center gap-4">
-            {(["pf_applicable", "esi_applicable"] as const).map(k => (
-              <label key={k} className="flex items-center gap-1.5 text-xs text-ps-label cursor-pointer">
-                <input type="checkbox" checked={form[k]} onChange={e => setForm(f => ({...f, [k]: e.target.checked}))} />
-                {k === "pf_applicable" ? "PF" : "ESI"}
-              </label>
-            ))}
-          </div>
+          <p className="text-2xs text-ps-label">What is left of the gross is paid as special allowance. Provident fund, ESI and professional tax are set on each employee.</p>
           {saveError && <Callout tone="problem">{saveError}</Callout>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={addStructure} disabled={saving} className="px-4 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover disabled:opacity-50">{saving ? "Saving…" : "Save"}</Button>
@@ -143,7 +148,7 @@ export function SalaryStructuresTab({ clientId }: { clientId: string }) {
               icon={<FileText size={28} />}
               className="py-10"
               title="No salary structures yet"
-              description="A structure is a reusable split of pay into basic and HRA. Create one, then apply it to employees instead of keying each of them in by hand."
+              description="A structure is a reusable split of pay into basic, HRA and the other allowances. Create one, then apply it to employees instead of keying each of them in by hand."
               action={
                 <EmptyStateActions>
                   <EmptyStateAction requires={["payroll", "write"]} icon={<Plus size={14} />} label="Add Structure"
@@ -157,8 +162,8 @@ export function SalaryStructuresTab({ clientId }: { clientId: string }) {
           <div key={s.id} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <p className="font-semibold text-sm text-ps-ink">{s.name}</p>
             <div className="mt-2 space-y-1 text-2xs text-ps-label">
-              <p>Basic {s.basic_percent}% · HRA {s.hra_percent}%</p>
-              <p>{s.pf_applicable ? "PF ✓" : "PF ✗"} · {s.esi_applicable ? "ESI ✓" : "ESI ✗"}</p>
+              <p>Basic {s.basic_percent}% · HRA {s.hra_percent}% · Dearness {s.da_percent}% · Leave travel {s.lta_percent}%</p>
+              <p>Medical {formatPaise(s.medical_paise)} a month · the rest is special allowance</p>
             </div>
             <button onClick={() => { setApplying(s); setApplied(null); }}
               className="mt-3 px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">

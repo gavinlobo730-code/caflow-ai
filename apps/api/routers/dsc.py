@@ -17,6 +17,7 @@ from models.common import api_response
 from repositories.dsc_repository import dsc_repo
 from services.audit_service import log_event
 from models.iso_date import IsoDate, OptionalIsoDate
+from models.said import fact
 from core.observability import capture_soft_failure
 from domain.pan import pan_problem
 
@@ -32,8 +33,8 @@ _DSC_TYPES = {"Class 2", "Class 3"}
 class DSCCreate(BaseModel):
     holder_name: str
     pan: Optional[str] = None
-    dsc_type: str = "Class 3"
-    purpose: str = "Income Tax"
+    dsc_type: str = fact("Class 3")
+    purpose: str = fact("Income Tax")
     issued_date: OptionalIsoDate = None
     expiry_date: IsoDate
     issued_by: Optional[str] = None

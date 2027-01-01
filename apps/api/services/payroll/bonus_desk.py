@@ -1,5 +1,7 @@
 """The statutory bonus: a year's register, its declaration and a disqualification."""
 
+from typing import cast
+
 from core.authz import assert_client_access
 from services import personal_data_access
 from services.payroll_access_service import employee_of_client as _employee_of_client
@@ -36,7 +38,7 @@ def put_bonus_declaration(*, data: BonusDeclarationIn, current_user: dict):
     from services import bonus_register_service as svc
     row = svc.save_declaration(
         db, firm_id=current_user.get("firm_id") or "", client_id=data.client_id,
-        accounting_year=data.accounting_year, rate_bps=data.rate_bps,
+        accounting_year=data.accounting_year, rate_bps=cast(int, data.rate_bps),   # the request is refused without one
         allocable_surplus_paise=data.allocable_surplus_paise,
         minimum_wage_monthly_paise=data.minimum_wage_monthly_paise,
         scheduled_employment=data.scheduled_employment, notes=data.notes,

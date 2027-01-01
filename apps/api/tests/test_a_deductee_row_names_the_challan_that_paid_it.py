@@ -51,7 +51,7 @@ def _setup(monkeypatch):
     db.seed("vendors", {
         "id": "VEND1", "firm_id": FIRM, "client_id": "CLI", "name": "Sharma Consulting Pvt Ltd",
         "state_code": "27", "gstin": "27CCCCC2222C1Z5", "pan": "AAACS1234C",
-        "tds_applicable": True, "tds_section": "194J", "tds_rate_bps": 1000,
+        "residential_status": "resident", "tds_applicable": True, "tds_section": "194J(B)", "tds_rate_bps": 1000,
     })
     seed_standard_coa(db, FIRM, "CLI")
     db.seed("service_catalogue", {"id": "SVC-1", "firm_id": FIRM, "client_id": "CLI",
@@ -72,7 +72,7 @@ def _bill(db, no, rate, on):
     return bill
 
 
-def _challan(db, no, paid_on, tds_paise, section="194J"):
+def _challan(db, no, paid_on, tds_paise, section="194J(B)"):
     return db.seed("tds_challans", {
         "firm_id": FIRM, "client_id": "CLI", "challan_no": no, "bsr_code": f"BSR{no}",
         "payment_date": paid_on, "financial_year": FY, "quarter": Q,
@@ -188,7 +188,7 @@ def test_a_challan_for_another_section_pays_nothing_here(monkeypatch):
 
 
 def test_both_sides_are_folded_to_the_parent_section(monkeypatch):
-    """A CA types "194J" whichever limb the bill was under.
+    """A CA types "194J(B)" whichever limb the bill was under.
 
     Same rule CLAUDE.md states for the 2025-Act fork ("challan matching accepts
     BOTH labels in every period"), applied to a clause key: matching on the
@@ -208,7 +208,7 @@ def test_both_sides_are_folded_to_the_parent_section(monkeypatch):
     m = challan_mapping.assign(
         [{"id": "d1", "section": "194J(A)", "on_date": "2025-04-15",
           "doc_no": "B-1", "tds_paise": 10_000_00}],
-        [{"id": "c1", "section": "194J", "challan_no": "C-1",
+        [{"id": "c1", "section": "194J(B)", "challan_no": "C-1",
           "payment_date": "2025-05-07", "tds_paise": 10_000_00}])
     assert m.for_deduction("d1").challan["challan_no"] == "C-1"
     assert m.for_deduction("d1").deposited_paise == 10_000_00
@@ -223,9 +223,9 @@ def test_interest_and_penalty_on_a_challan_never_pay_a_deductee(monkeypatch):
     deposited out of the deductor's fine.
     """
     m = challan_mapping.assign(
-        [{"id": "d1", "section": "194J", "on_date": "2025-04-15",
+        [{"id": "d1", "section": "194J(B)", "on_date": "2025-04-15",
           "doc_no": "B-1", "tds_paise": 10_000_00}],
-        [{"id": "c1", "section": "194J", "challan_no": "C-1",
+        [{"id": "c1", "section": "194J(B)", "challan_no": "C-1",
           "payment_date": "2025-05-07",
           "tds_paise": 6_000_00, "interest_paise": 3_000_00,
           "penalty_paise": 1_000_00, "total_paise": 10_000_00}])
@@ -269,11 +269,11 @@ def test_a_deduction_straddling_two_challans_is_reported_under_the_first(monkeyp
     under one challan; the deposited figure still says how much was covered.
     """
     m = challan_mapping.assign(
-        [{"id": "d1", "section": "194J", "on_date": "2025-04-15",
+        [{"id": "d1", "section": "194J(B)", "on_date": "2025-04-15",
           "doc_no": "B-1", "tds_paise": 10_000_00}],
-        [{"id": "c1", "section": "194J", "challan_no": "C-1",
+        [{"id": "c1", "section": "194J(B)", "challan_no": "C-1",
           "payment_date": "2025-05-07", "tds_paise": 4_000_00},
-         {"id": "c2", "section": "194J", "challan_no": "C-2",
+         {"id": "c2", "section": "194J(B)", "challan_no": "C-2",
           "payment_date": "2025-05-20", "tds_paise": 6_000_00}])
     assert m.for_deduction("d1").challan["challan_no"] == "C-1"
     assert m.for_deduction("d1").deposited_paise == 10_000_00

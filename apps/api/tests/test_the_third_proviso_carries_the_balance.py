@@ -20,7 +20,7 @@ FY_END = date(2026, 3, 31)
 
 
 def _block(**kw) -> Block:
-    base = dict(key="plant", rate_percent=15, opening_wdv_paise=10 * L)
+    base = dict(key="plant", rate_percent=15, opening_wdv_paise=10 * L, assets_remain=True)
     base.update(kw)
     return Block(**base)
 
@@ -110,6 +110,20 @@ def test_a_balance_from_a_year_with_no_block_row_is_carried_and_says_survival_wa
     out = _assemble(db, "2025-26")
     assert out["additional_brought_forward_paise"] == 1 * L
     assert any("was not checked" in g and "2024-25" in g for g in out["statutory_gaps"])
+
+
+def test_last_years_balance_waits_where_something_was_sold_and_nobody_said_whether_anything_remained():
+    """A block that closed under §50 last year carries nothing, and one that survived carries its half, so until last year's answer is
+    recorded none is added and the year to record it on is named (POST-A-998)."""
+    db = _db(assets=[("2025-01-10", "2025-02-01")], block_years=["2024-25", "2025-26"])
+    db.table("fixed_assets").insert({
+        "asset_category": "Plant & Machinery", "id": "OLD", "firm_id": "F1", "client_id": "C1", "asset_code": "OLD", "asset_name": "Old machine",
+        "purchase_cost_paise": 1 * L, "purchase_date": "2020-05-01", "put_to_use_date": "2020-05-01", "it_block_key": "plant",
+        "is_disposed": True, "disposal_date": "2024-09-01", "disposal_value_paise": 1 * L}).execute()
+    db.table("income_tax_asset_blocks").update({"assets_remain": None}).eq("financial_year", "2024-25").execute()
+    out = _assemble(db, "2025-26")
+    assert out["additional_brought_forward_paise"] == 0
+    assert any("Record the answer on 2024-25" in g for g in out["statutory_gaps"])
 
 
 def test_the_assessee_not_within_the_section_carries_nothing():

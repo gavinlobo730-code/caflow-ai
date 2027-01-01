@@ -68,8 +68,9 @@ def _as_date(value) -> Optional[date]:
 
 
 def opening_cash_paise(svc, firm_id: str, client_id: str,
-                       as_at: date) -> tuple[int, list[str]]:
-    """Every bank-and-cash ledger's balance, added up, as at `as_at`."""
+                       as_at: date) -> tuple[Optional[int], list[str]]:
+    """Every bank-and-cash ledger's balance, added up, as at `as_at`; None where no such ledger has an entry, because that is a position
+    nobody has recorded and not a nil one (POST-A-998)."""
     gaps: list[str] = []
     answer = svc.period_net_by_account(
         firm_id, client_id,
@@ -90,10 +91,10 @@ def opening_cash_paise(svc, firm_id: str, client_id: str,
             counted += 1
     if counted == 0:
         gaps.append(
-            "No bank or cash ledger was found in this client's chart, so the "
-            "opening position is nil. Every closing balance below is carried "
-            "forward from it."
+            "No bank or cash ledger of this client has an entry, so what it holds today is not known and no balance is shown below, only "
+            "what is expected in and out. Record the bank's opening balance, or import its statement, to see the balances."
         )
+        return None, gaps
     return total, gaps
 
 

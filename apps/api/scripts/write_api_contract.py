@@ -17,6 +17,8 @@ import re
 from pathlib import Path
 from typing import Any, Callable
 
+from models.said import FACT
+
 TARGET = Path(__file__).resolve().parents[2] / "web" / "contract" / "routes.generated.ts"
 
 HEADER = """\
@@ -98,7 +100,8 @@ class _Writer:
 
     def field(self, key: str, s: dict[str, Any], owner: dict[str, Any], *, stored: bool = False) -> str:
         name = key if _PLAIN_NAME.fullmatch(key) else json.dumps(key)
-        return f"{name}{'' if stored or key in owner.get('required', []) else '?'}: {self.type_of(s)};"
+        # A fact is said (`models.said`): the default is there for a caller in Python, and a screen that leaves it out does not pass the type checker.
+        return f"{name}{'' if stored or s.get(FACT) or key in owner.get('required', []) else '?'}: {self.type_of(s)};"
 
     def _lines_of(self, s: dict[str, Any]) -> list[str]:
         """A model's fields; a stored row's (`models.answers.StoredRow`) are its table's columns first, then what the route adds or says more about. A column is on

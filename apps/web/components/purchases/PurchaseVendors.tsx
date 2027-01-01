@@ -309,7 +309,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
     }
     let cancelled = false;
     computeTdsAmount({
-      section: tdsSection, payment_amount_paise: billPaise, pan: pan.trim().toUpperCase() || null,
+      section: tdsSection, payment_amount_paise: billPaise, pan: pan.trim().toUpperCase(),
       threshold_class: interestThresholdClass || null,
     })
       .then((result) => { if (!cancelled) { setTdsCalc(result); setTdsCalcError(null); } })
@@ -748,8 +748,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       render: (v) => v.tds_applicable ? <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-brand-surface text-brand">Yes</span> : <span className="text-ps-hint">—</span> },
     { key: "tds_section", header: "Section", accessor: (v) => v.tds_section ?? "",
       render: (v) => <span className="text-ps-label">{v.tds_section ?? "—"}</span> },
-    // Shown because an unclassified vendor is filed on an ASSUMPTION — 26Q,
-    // because that is right for a domestic vendor — and a CA should be able to
+    // Shown because a supplier whose residence nobody has recorded has no TDS worked out until it is (POST-A-998), and a CA should be able to
     // see which ones those are without opening each record.
     { key: "residential_status", header: "Residence", accessor: (v) => v.residential_status ?? "",
       render: (v) =>
@@ -759,7 +758,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
             </span>
           : v.residential_status === "resident"
             ? <span className="text-ps-label">Resident</span>
-            : <span className="text-ps-hint" title="Not established — deductions are reported on 26Q as assumed resident">Not set</span> },
+            : <span className="text-ps-hint" title="Not recorded. TDS is not worked out for this supplier until it is.">Not set</span> },
 
     { key: "opening_balance", header: "Opening Bal", accessor: (v) => v.opening_balance_paise, sortable: true, align: "right",
       render: (v) => <span className="font-mono text-ps-body">{v.opening_balance_paise > 0 ? fmt(v.opening_balance_paise) : "—"}</span> },
@@ -1165,8 +1164,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
             )}
             {residentialStatus === "" && (
               <p className="text-xs text-ps-label">
-                Leave this unset if nobody has established it. Deductions are then reported on
-                26Q and flagged as assumed resident, rather than silently filed as certain.
+                {tdsApplicable
+                  ? "Choose one: a resident and a non-resident bear different tax, so TDS is not worked out until it is said."
+                  : "Leave this unset if nobody has established it. It is asked for when TDS applies to the supplier."}
               </p>
             )}
             {residentialStatus === "non_resident" && (
@@ -1195,6 +1195,13 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       <option value="stcg_111a">Short-term capital gains — §111A</option>
                       <option value="other_sums">Other sums chargeable</option>
                     </Select>
+                    {/* IT Act 1961 ss. 194E, 194LB, 194LBA to 194LBC and 196A to 196D; s. 393(2) Table Sl. Nos. 1 and 5 to 16 of the 2025 Act: each charges
+                        one of these at a rate of its own, so none of them is s. 195's and none is worked here (POST-A-998). */}
+                    <p className="text-3xs text-ps-hint mt-0.5">
+                      These are section 195&apos;s own. Leave it Not established for income another section charges at a rate of its own: a sportsperson&apos;s or
+                      entertainer&apos;s, or income from a mutual fund, business trust, investment or securitisation fund, infrastructure debt fund, bonds or depository
+                      receipts bought in foreign currency, or a foreign institutional investor&apos;s securities. Work the tax on that outside the bill.
+                    </p>
                   </div>
                   <div>
                     {/* THE SURCHARGE LADDER, and it cannot be read off the PAN.

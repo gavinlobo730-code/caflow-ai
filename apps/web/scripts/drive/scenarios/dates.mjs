@@ -31,7 +31,7 @@
  */
 import assert from "node:assert/strict";
 import { TZ_MATRIX, pick, sameTickDouble, expectWrites, until } from "../kit.mjs";
-import { openBillDrawer, openInvoiceDrawer, openTdsChallanForm, openTdsDeductionForm } from "../flows.mjs";
+import { openBillDrawer, openInvoiceDrawer, openTdsChallanForm, openTdsDeductionFormOnASection } from "../flows.mjs";
 import { ok, refuse } from "../stub.mjs";
 import { CLIENT_ID, CLIENT_ROW, CUSTOMER, ITEM, PAYROLL_RUN, VENDOR, billRow, invoiceDetail, invoiceRow } from "../fixtures.mjs";
 import { openPayBack } from "./creditsHeld.mjs";
@@ -416,6 +416,7 @@ async function openDisposal(env) {
   await page.getByRole("button", { name: "Disposal", exact: true }).click();
   await page.getByRole("button", { name: "Dispose", exact: true }).first().click();
   await page.getByText("Dispose: Dell Laptop").waitFor();
+  await page.getByLabel("How it left").selectOption("Sale");
   await page.locator("label:has-text('Sale Proceeds') input").fill("90000");
 }
 
@@ -1229,6 +1230,8 @@ async function openClientTdsChallan(env) {
   await page.getByLabel("Section (e.g. 194C, or 206C for TCS)", { exact: true }).fill("194C");
   await page.getByLabel("Amount (₹)", { exact: true }).fill("12345");
   await page.getByLabel("FY (e.g. 2025-26)", { exact: true }).fill("2026-27");
+  await page.getByLabel("Quarter", { exact: true }).selectOption("Q2");
+  await page.getByLabel("Minor head", { exact: true }).selectOption("200");
 }
 
 /** Settings > Statutory values, "Record a notification" open on a state, a reference and one band's tax: only the two dates are left. The write is answered with the state, the day and the
@@ -2305,16 +2308,16 @@ export async function openDeclaredMonth(env) {
 
 /** The bonus register of the year with two laws, and EPFO's order with one month nobody recorded: the server's shapes, for the two above and payrollDecisions.mjs. */
 export const BONUS_REGISTER = {
-  accounting_year: "2025-26", rate_bps: 833, rate_is_the_statutory_minimum: true, minimum_wage_monthly_paise: 700000,
-  scheduled_employment: null, eligible_count: 1, excluded_count: 0, due_date: "2026-11-30", declaration: null, governing_law: null,
+  accounting_year: "2025-26", rate_bps: 833, rate_is_the_statutory_minimum: true, rate_question: null, minimum_wage_monthly_paise: 700000,
+  scheduled_employment: null, eligible_count: 0, excluded_count: 0, waiting_count: 1, due_date: "2026-11-30", declaration: null, governing_law: null,
   laws: [{ value: "payment_of_bonus_act_1965", label: "Payment of Bonus Act 1965" }, { value: "code_on_wages_2019", label: "Code on Wages 2019" }],
   law_question: "Which law does the employer follow for the bonus of 2025-26?", disqualified: [],
   section_9_grounds: [{ value: "fraud", label: "Fraud" }, { value: "conviction_for_sexual_harassment", label: "Conviction for sexual harassment" }],
   employees: [{ employee_id: "emp-1", employee_name: "Asha Rao", eligible: true, months_worked: 12, working_days: 290, monthly_salary_paise: 700000,
-    calculation_base_monthly_paise: 700000, wages_counted_paise: 8400000, minimum_paise: 700000, payable_paise: 700000, maximum_paise: 1680000,
-    law: "code_on_wages_2019", other_law: "payment_of_bonus_act_1965", other_payable_paise: 499800, reasons: [],
-    gaps: ["Under the Payment of Bonus Act 1965 this is ₹4,998, and no text says which law governs 2025-26."] }],
-  total_payable_paise: 700000, total_minimum_paise: 700000, total_maximum_paise: 1680000, notes: ["Nothing is posted from this screen."], gaps: ["Record which law the employer follows."],
+    calculation_base_monthly_paise: null, wages_counted_paise: null, minimum_paise: null, payable_paise: null, maximum_paise: null,
+    law: null, other_law: null, other_payable_paise: null, reasons: [], gaps: [],
+    questions: ["₹7,000.00 under the Code on Wages, ₹4,998.00 under the Payment of Bonus Act 1965 (the law before 21-11-2025). Record on the bonus register which law this employer follows for the year."] }],
+  total_payable_paise: null, total_minimum_paise: null, total_maximum_paise: null, notes: ["Nothing is posted from this screen."], gaps: ["Record which law the employer follows."],
 };
 export const EPFO_ORDER = {
   outstanding: ["2026-09"], months_known_from: "2026-07", unknown_between: ["2026-08"],
@@ -2679,6 +2682,7 @@ export async function openRecordedRate(env) {
   await page.goto(`${env.base}/settings/firm-hsn-library/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "GST rates for 3401 by date" }).click();
   await page.getByLabel("GST rate (%)").fill("5");
+  await page.getByLabel("The supply is").selectOption("taxable");
   await typeAndLeave(page.locator("#recorded-rate-from"), "01/09/2025");
 }
 export async function openDataProtectionRequest(env) {
@@ -2831,7 +2835,7 @@ const EDITORS = [
   },
   {
     id: "tds-deduction", title: "TDS deduction form",
-    open: openTdsDeductionForm,
+    open: openTdsDeductionFormOnASection,
     fields: [{ box: (p) => p.locator("#tds-payment-date"), label: "Payment date", key: "transaction_date", full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => p.locator("div.fixed").getByRole("button", { name: "Add Deduction", exact: true }), write: /tds-workspace\/deductions$/,
   },

@@ -501,7 +501,7 @@ export default function AdvanceTaxTracker({ clientId: fixedClientId }: { clientI
         challan_number: editChallan[n] || null,
       }));
       const saved = await saveAdvanceTaxPayments({
-        client_id: clientId, fy, estimated_tax_paise: estimatedTaxPaise, installments,
+        client_id: clientId, fy, estimated_tax_paise: estimatedTaxPaise, installments, entity_type: entityType,
         is_presumptive_44ad_44ada: presumptive,
         // Kept with the register, and the calendar's instalments are judged against the same tax due as the table. A blank box is
         // left out: "not said" is stored apart from nil.

@@ -227,7 +227,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
   const [bookUnder, setBookUnder] = useState<Entry[] | null>(null);
   const [bookAccountId, setBookAccountId] = useState("");
   const [bookBusy, setBookBusy] = useState(false);
-  const [rulePrompt, setRulePrompt] = useState<{ pattern: string; accountId: string } | null>(null);
+  const [rulePrompt, setRulePrompt] = useState<{ pattern: string; accountId: string; direction: "debit" | "credit" | "any" } | null>(null);
   const [ruleSaving, setRuleSaving] = useState(false);
   // POST-A-489. Lines a bulk pass HELD because the person has not said what GST is inside them (the server keeps each on its row
   // as a standing error and names them on the pass's last chunk). The answer is asked ONCE PER KIND of line (a category and a
@@ -814,7 +814,10 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
               variant: n === 0 && refused.length ? "destructive" : undefined });
       // Offer to keep this decision as a rule when the lines share a phrase.
       const pattern = commonNarrationPattern(bookUnder.map((t) => t.description));
-      if (n >= 2 && pattern && pattern.length >= MIN_PATTERN_LENGTH) setRulePrompt({ pattern, accountId: bookAccountId });
+      if (n >= 2 && pattern && pattern.length >= MIN_PATTERN_LENGTH) {
+        const ways = new Set(bookUnder.map((t) => (t.credit_paise > 0 ? "credit" : "debit")));
+        setRulePrompt({ pattern, accountId: bookAccountId, direction: ways.size > 1 ? "any" : ways.has("credit") ? "credit" : "debit" });
+      }
     } finally {
       setBookBusy(false); setBookUnder(null); await reload();
     }
@@ -826,7 +829,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
     try {
       await api.banking.rules.create({
         client_id: clientId, rule_name: `Book “${rulePrompt.pattern}” under ${accountName(rulePrompt.accountId)}`,
-        description_pattern: rulePrompt.pattern, suggested_account_id: rulePrompt.accountId,
+        description_pattern: rulePrompt.pattern, txn_type: rulePrompt.direction, suggested_account_id: rulePrompt.accountId,
       });
       toast({ title: "Rule saved", description: "Lines with that phrase will arrive proposed. Make it trusted in Rules to pass them without a click." });
       setRulePrompt(null);
@@ -956,7 +959,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
       {rulePrompt && (
         <div className="bg-ps-hover border border-brand-light rounded-xl px-4 py-3 space-y-2">
           <p className="text-xs text-brand-dark">
-            Those lines all contain <span className="font-mono">{rulePrompt.pattern}</span>. Keep this as a rule, so the next ones arrive proposed?
+            Those lines all contain <span className="font-mono">{rulePrompt.pattern}</span>. Keep this as a rule{rulePrompt.direction === "any" ? "" : rulePrompt.direction === "debit" ? " for money going out" : " for money coming in"}, so the next ones arrive proposed?
           </p>
           <div className="flex items-center gap-2">
             <Input aria-label="Text the rule looks for in the narration" value={rulePrompt.pattern} disabled={ruleSaving}

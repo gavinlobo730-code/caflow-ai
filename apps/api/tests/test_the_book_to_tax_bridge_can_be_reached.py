@@ -178,9 +178,14 @@ def test_a_block_with_assets_but_no_opening_wdv_is_omitted_and_named(db):
 
 
 def test_not_knowing_whether_assets_remain_is_carried_through(db):
+    """Asked only in a year an asset left the block, and no total is given until it is answered (POST-A-998)."""
     _block(db, assets_remain=None)
+    assert _run(db)["is_complete"] is True
+    _asset(db, purchase_date="2022-06-01", is_disposed=True, disposal_date="2025-09-01", disposal_value_paise=2 * L)
     got = _run(db)
-    assert got["is_complete"] is False
+    assert got["is_complete"] is False and got["blocks_waiting"] == [got["blocks"][0]["block_key"]]
+    assert got["allowance_paise"] is None and got["depreciation_paise"] is None and got["short_term_capital_gain_paise"] is None
+    assert got["blocks"][0]["asset_left"] is True and got["blocks"][0]["assets_remain"] is None
     assert any("§50" in g for g in got["statutory_gaps"])
 
 

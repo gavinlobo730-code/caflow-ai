@@ -26,9 +26,6 @@ CONFIRMED = {
     ("194", None): ("1029", "Form 140 Annexure 2, s.393(1) Table Sl. No. 7: "
                             "'Any dividends (including on preference shares) "
                             "declared.'"),
-    ("194B", None): ("1058", "Form 140 Annexure 2, s.393(3) Table Sl. No. 1: "
-                             "winnings from lottery/crossword/card game/"
-                             "gambling"),
     ("194D", None): ("1005", "Form 140 Annexure 2, s.393(1) Table Sl. No. "
                              "1(i): 'Commission or brokerage - insurance'"),
     ("194G", None): ("1063", "Form 140 Annexure 2, s.393(3) Table Sl. No. 4: "

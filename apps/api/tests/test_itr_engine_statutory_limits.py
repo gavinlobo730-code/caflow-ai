@@ -124,7 +124,7 @@ class TestSection80GQualifyingLimit:
         r = engine.compute(req(
             gross_salary_paise=10 * L,
             use_new_regime=False,
-            donations_80g=[Donation80G("Approved trust", 9 * L, 50)],
+            donations_80g=[Donation80G("Approved trust", 9 * L, 50, paid_in_cash=False)],
         ))
         assert r.deduction_80g_paise == 47_500 * 100
 
@@ -132,7 +132,7 @@ class TestSection80GQualifyingLimit:
         r = engine.compute(req(
             gross_salary_paise=10 * L,
             use_new_regime=False,
-            donations_80g=[Donation80G("Approved trust", 50_000 * 100, 50)],
+            donations_80g=[Donation80G("Approved trust", 50_000 * 100, 50, paid_in_cash=False)],
         ))
         assert r.deduction_80g_paise == 25_000 * 100
 
@@ -143,7 +143,7 @@ class TestSection80GQualifyingLimit:
         r = engine.compute(req(
             gross_salary_paise=10 * L,
             use_new_regime=False,
-            donations_80g=[Donation80G("Approved trust", 9 * L, 50)],
+            donations_80g=[Donation80G("Approved trust", 9 * L, 50, paid_in_cash=False)],
         ))
         w = _warning_mentioning(r, "Section 80G(4)")
         assert "₹9,00,000" in w and "₹95,000" in w and "₹9,50,000" in w
@@ -152,7 +152,7 @@ class TestSection80GQualifyingLimit:
         r = engine.compute(req(
             gross_salary_paise=10 * L,
             use_new_regime=False,
-            donations_80g=[Donation80G("Approved trust", 50_000 * 100, 50)],
+            donations_80g=[Donation80G("Approved trust", 50_000 * 100, 50, paid_in_cash=False)],
         ))
         assert not [w for w in r.warnings if "Section 80G(4)" in w]
 
@@ -166,7 +166,7 @@ class TestSection80GNotEveryDonationCarriesTheLimit:
             gross_salary_paise=10 * L,
             use_new_regime=False,
             donations_80g=[Donation80G("PM National Relief Fund", 9 * L, 100,
-                                       subject_to_qualifying_limit=False)],
+                                       subject_to_qualifying_limit=False, paid_in_cash=False)],
         ))
         assert r.deduction_80g_paise == 9 * L
 
@@ -181,8 +181,8 @@ class TestSection80GNotEveryDonationCarriesTheLimit:
             use_new_regime=False,
             donations_80g=[
                 Donation80G("PM National Relief Fund", 2 * L, 100,
-                            subject_to_qualifying_limit=False),
-                Donation80G("Approved trust", 9 * L, 50),
+                            subject_to_qualifying_limit=False, paid_in_cash=False),
+                Donation80G("Approved trust", 9 * L, 50, paid_in_cash=False),
             ],
         ))
         # ₹2,00,000 at 100% with no ceiling, plus 50% of the ₹95,000 that
@@ -200,18 +200,18 @@ class TestSection80GNotEveryDonationCarriesTheLimit:
             gross_salary_paise=10 * L,
             use_new_regime=False,
             donations_80g=[
-                Donation80G("Limited 100% donee", 5 * L, 100),
-                Donation80G("Limited 50% donee", 5 * L, 50),
+                Donation80G("Limited 100% donee", 5 * L, 100, paid_in_cash=False),
+                Donation80G("Limited 50% donee", 5 * L, 50, paid_in_cash=False),
             ],
         ))
         assert r.deduction_80g_paise == 71_250 * 100
-        _warning_mentioning(r, "pro rata", "CA review required")
+        _warning_mentioning(r, "pro rata", "₹71,250", "it would be ₹95,000", "CA review required")
 
     def test_no_apportionment_warning_when_every_limited_donation_shares_a_rate(self):
         r = engine.compute(req(
             gross_salary_paise=10 * L,
             use_new_regime=False,
-            donations_80g=[Donation80G("A", 5 * L, 50), Donation80G("B", 5 * L, 50)],
+            donations_80g=[Donation80G("A", 5 * L, 50, paid_in_cash=False), Donation80G("B", 5 * L, 50, paid_in_cash=False)],
         ))
         assert not [w for w in r.warnings if "pro rata" in w]
 
@@ -226,7 +226,7 @@ class TestAdjustedGrossTotalIncome:
             gross_salary_paise=10 * L,
             use_new_regime=False,
             capital_gains_ltcg_paise=50 * L,
-            donations_80g=[Donation80G("Approved trust", 5 * L, 50)],
+            donations_80g=[Donation80G("Approved trust", 5 * L, 50, paid_in_cash=False)],
         ))
         assert r.deduction_80g_paise == 47_500 * 100
 
@@ -239,7 +239,7 @@ class TestAdjustedGrossTotalIncome:
             gross_salary_paise=10 * L,
             use_new_regime=False,
             s80c=Deductions80C(ppf_paise=int(1.5 * L)),
-            donations_80g=[Donation80G("Approved trust", 5 * L, 50)],
+            donations_80g=[Donation80G("Approved trust", 5 * L, 50, paid_in_cash=False)],
         ))
         assert r.deduction_80c_paise == int(1.5 * L)
         assert r.deduction_80g_paise == 40_000 * 100
@@ -250,7 +250,7 @@ class TestAdjustedGrossTotalIncome:
         r = engine.compute(req(
             gross_salary_paise=10 * L,
             use_new_regime=False,
-            donations_80g=[Donation80G("Approved trust", 5 * L, 50)],
+            donations_80g=[Donation80G("Approved trust", 5 * L, 50, paid_in_cash=False)],
         ))
         # 10% of (₹10,00,000 − ₹50,000) = ₹95,000, half of which is ₹47,500.
         assert r.deduction_80g_paise == 47_500 * 100
@@ -295,16 +295,26 @@ class TestSection80G5DCashBar:
         ))
         assert r.deduction_80g_paise == 25_000 * 100
 
-    def test_an_unstated_mode_of_payment_is_allowed_but_reported(self):
-        """No caller supplies the mode today. A zero for "paid by cheque"
-        and a zero for "nobody said" must not be the same number."""
+    def test_an_unstated_mode_of_payment_is_not_deducted_until_it_is_stated(self):
+        """s.80G(5D) allows the donation only where it is "paid by any mode other than cash", so the mode is asked (POST-A-998).
+        It was deducted with a warning until then."""
         r = engine.compute(req(
             gross_salary_paise=10 * L,
             use_new_regime=False,
             donations_80g=[Donation80G("Approved trust", 50_000 * 100, 50)],
         ))
-        assert r.deduction_80g_paise == 25_000 * 100
-        _warning_mentioning(r, "Section 80G(5D)", "no mode of payment is recorded")
+        assert r.deduction_80g_paise == 0
+        _warning_mentioning(r, "Section 80G(5D)", "₹50,000", "not stated, so nothing is deducted for it yet")
+
+    def test_only_the_donation_whose_mode_is_missing_waits(self):
+        r = engine.compute(req(
+            gross_salary_paise=10 * L,
+            use_new_regime=False,
+            donations_80g=[Donation80G("By cheque", 40_000 * 100, 50, paid_in_cash=False), Donation80G("Not said", 50_000 * 100, 50),
+                           Donation80G("Small", 2_000 * 100, 50)],
+        ))
+        assert r.deduction_80g_paise == (20_000 + 1_000) * 100
+        _warning_mentioning(r, "Section 80G(5D)", "₹50,000")
 
     def test_a_small_donation_with_no_stated_mode_raises_nothing(self):
         """Under ₹2,000 the mode cannot change the answer, so saying so

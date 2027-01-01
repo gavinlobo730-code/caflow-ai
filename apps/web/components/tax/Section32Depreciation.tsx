@@ -40,6 +40,7 @@ import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { Callout, GapList, StatutoryNotes } from "@/components/ui/callout";
+import { AskYesNo } from "@/components/ui/ask-yes-no";
 import { Input, Select } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
@@ -55,6 +56,9 @@ import type { Body } from "@/lib/api/contract";
 // scripts/a-financial-year-choice-comes-from-the-clock.test.ts.
 const FY_OPTIONS = financialYearChoicesAround(null);
 
+/** A figure, or a dash where a block's question is open. */
+const orDash = (paise: number | null) => (paise === null ? "—" : formatPaise(paise));
+
 interface ApiEnvelope<T = unknown> { success: boolean; data?: T; error?: string | null }
 
 /** One block as the engine reports it. Every figure is server-computed. */
@@ -67,14 +71,19 @@ interface BlockRow {
   additions_not_put_to_use_paise: number;
   deletions_paise: number;
   wdv_before_depreciation_paise: number;
-  depreciation_paise: number;
-  additional_depreciation_paise: number;
+  /** An asset left the block and nobody has said whether any remains (§50): every figure that turns on it is null until it is answered. */
+  waits?: boolean;
+  /** An asset left the block this year, and what is recorded on whether any remains. */
+  asset_left?: boolean;
+  assets_remain?: boolean | null;
+  depreciation_paise: number | null;
+  additional_depreciation_paise: number | null;
   /** POST-A-114, the third proviso to §32(1): last year's balance allowed this year, and this year's balance carried to next year. */
-  additional_brought_forward_paise?: number;
-  additional_carried_forward_paise?: number;
-  closing_wdv_paise: number;
+  additional_brought_forward_paise?: number | null;
+  additional_carried_forward_paise?: number | null;
+  closing_wdv_paise: number | null;
   /** §50: positive is a short-term capital GAIN, negative a LOSS. */
-  short_term_capital_gain_paise: number;
+  short_term_capital_gain_paise: number | null;
   /** POST-A-070. The row of the return's Schedule DPM / DOA this block is declared on (the Department's own key), and its words.
    *  Null until a CA says: the block's name and rate do not give its nature, and Part A of the return needs it. */
   itr_schedule_row: string | null;
@@ -90,19 +99,20 @@ interface Section32Answer {
   period_start: string;
   period_end: string;
   blocks: BlockRow[];
-  depreciation_paise: number;
-  additional_depreciation_paise: number;
+  /** A total is null while a block waits for its answer. */
+  depreciation_paise: number | null;
+  additional_depreciation_paise: number | null;
   /** POST-A-114: the third proviso's balance, carried in from last year (in the allowance) and out to next year. */
-  additional_brought_forward_paise?: number;
-  additional_carried_forward_paise?: number;
+  additional_brought_forward_paise?: number | null;
+  additional_carried_forward_paise?: number | null;
   /** Tax year 2026-27 only: a balance from FY 2025-26 that rests on the 2025 Act's savings, shown and NOT in the allowance. */
   additional_brought_forward_transition?: {
     from_financial_year: string; balance_paise: number; by_block: Record<string, number>; sentence: string;
     /** The allowance worked with the balance taken in: the server's figure for the other reading. */
-    allowance_with_balance_paise: number;
+    allowance_with_balance_paise: number | null;
   } | null;
-  allowance_paise: number;
-  short_term_capital_gain_paise: number;
+  allowance_paise: number | null;
+  short_term_capital_gain_paise: number | null;
   unclassified_assets: {
     asset_id: string; asset_code: string | null; asset_name: string | null;
     asset_category: string | null; purchase_cost_paise: number;
@@ -210,6 +220,24 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
   /** POST-A-070. Records which row of the return a block is declared on — that one column, through its own door, because the block's
    *  own save replaces the whole row and this screen does not hold the facts it would put back (assets remaining, notes). The server
    *  checks the row against the block's recorded rate and says so in a sentence; nothing is decided here. */
+  /** §50's second limb: whether any asset of a block something left this year remains. The block's depreciation waits for it (POST-A-998). */
+  async function recordRemains(blockKey: string, remains: boolean | null) {
+    if (!clientId) return;
+    setSavingRow(blockKey); setError(null);
+    try {
+      const j = await request<ApiEnvelope>("/api/income-tax/section-32/blocks/remains", {
+        method: "PUT",
+        body: JSON.stringify({ client_id: clientId, financial_year: fy, block_key: blockKey, assets_remain: remains } satisfies Body<"PUT /api/income-tax/section-32/blocks/remains">),
+      });
+      if (!j.success) throw new Error(j.error ?? "Could not record the answer.");
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not record the answer.");
+    } finally {
+      setSavingRow(null);
+    }
+  }
+
   async function recordRow(blockKey: string, row: string | null) {
     if (!clientId) return;
     setSavingRow(blockKey); setError(null);
@@ -324,12 +352,12 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { label: say("Depreciation under §32"), value: formatPaise(answer.depreciation_paise), red: false },
-              { label: say("Additional under §32(1)(iia)"), value: formatPaise(answer.additional_depreciation_paise), red: false },
-              { label: "Allowable in the bridge", value: formatPaise(answer.allowance_paise), red: false },
+              { label: say("Depreciation under §32"), value: orDash(answer.depreciation_paise), red: false },
+              { label: say("Additional under §32(1)(iia)"), value: orDash(answer.additional_depreciation_paise), red: false },
+              { label: "Allowable in the bridge", value: orDash(answer.allowance_paise), red: false },
               { label: say("Short-term capital gain under §50"),
-                value: formatPaise(answer.short_term_capital_gain_paise),
-                red: answer.short_term_capital_gain_paise !== 0 },
+                value: orDash(answer.short_term_capital_gain_paise),
+                red: !!answer.short_term_capital_gain_paise },
             ].map(s => (
               <Card key={s.label}>
                 <CardContent className="pt-4 pb-3">
@@ -361,8 +389,8 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
               </p>
               <p>{answer.additional_brought_forward_transition.sentence}</p>
               <p>
-                Without it: {formatPaise(answer.allowance_paise)}. With it:{" "}
-                {formatPaise(answer.additional_brought_forward_transition.allowance_with_balance_paise)}.
+                Without it: {orDash(answer.allowance_paise)}. With it:{" "}
+                {orDash(answer.additional_brought_forward_transition.allowance_with_balance_paise)}.
               </p>
             </div>
           )}
@@ -370,7 +398,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
           {/* §50 is NOT netted into the allowance, and the screen says so —
               it belongs in the capital-gains schedule, and §74 does not let a
               capital loss relieve business income anyway. */}
-          {answer.short_term_capital_gain_paise !== 0 && (
+          {!!answer.short_term_capital_gain_paise && (
             <p className="text-xs text-ps-label flex items-start gap-1.5">
               <Info size={13} className="shrink-0 mt-0.5" />
               {say("The §50 figure is not part of the depreciation allowance. It is a capital gain or loss and belongs in the capital-gains schedule.")}
@@ -404,7 +432,13 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                       {b.gaps.map((g, i) => (
                         <p key={i} className="text-3xs text-state-attention mt-0.5">{g}</p>
                       ))}
-                      {b.short_term_capital_gain_paise !== 0 && (
+                      {b.asset_left && mayCompute && (
+                        <div className="mt-1.5 max-w-[16rem]">
+                          <AskYesNo label="Does any asset of this block remain at the year end?" value={b.assets_remain ?? null} disabled={busy}
+                            no="No, every asset has gone" onChange={v => recordRemains(b.block_key, v)} />
+                        </div>
+                      )}
+                      {!!b.short_term_capital_gain_paise && (
                         <p className="text-3xs text-state-attention mt-0.5">
                           {say("§50: ")}{b.short_term_capital_gain_paise > 0 ? "short-term capital gain" : "short-term capital loss"}{" "}
                           {formatPaise(Math.abs(b.short_term_capital_gain_paise))} — no depreciation this year.
@@ -455,10 +489,10 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">{formatPaise(b.deletions_paise)}</td>
                     <td className="px-3 py-3 text-right tabular-nums font-medium">
-                      {formatPaise(b.depreciation_paise)}
-                      {b.additional_depreciation_paise > 0 && (
+                      {orDash(b.depreciation_paise)}
+                      {(b.additional_depreciation_paise ?? 0) > 0 && (
                         <span className="block text-3xs text-ps-hint">
-                          + {formatPaise(b.additional_depreciation_paise)}{say(" under §32(1)(iia)")}
+                          + {formatPaise(b.additional_depreciation_paise ?? 0)}{say(" under §32(1)(iia)")}
                         </span>
                       )}
                       {(b.additional_brought_forward_paise ?? 0) > 0 && (
@@ -472,7 +506,7 @@ export default function Section32Depreciation({ clientId: fixedClientId }: { cli
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums font-medium">{formatPaise(b.closing_wdv_paise)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-medium">{orDash(b.closing_wdv_paise)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -542,7 +576,8 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
     return () => { live = false; };
   }, []);
   const [openingRs, setOpeningRs] = useState("");
-  const [assetsRemain, setAssetsRemain] = useState<"yes" | "no" | "unknown">("yes");
+  // Not answered until the CA answers it. It decides the figure only in a year an asset left the block (POST-A-998).
+  const [assetsRemain, setAssetsRemain] = useState<"yes" | "no" | "unknown">("unknown");
   const [notes, setNotes] = useState("");
   // POST-A-070. Optional: left unchosen, the field is NOT sent, so adding a block again under a name already recorded keeps the row
   // somebody chose for it.
@@ -551,8 +586,10 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
   const [error, setError] = useState("");
 
   async function save() {
-    const opening = paiseFromRupeeInput(openingRs || "0");
     if (!blockKey.trim()) { setError("Give the block its class and rate, e.g. Plant and machinery 15%."); return; }
+    // A blank is not a nil: a nil opening value allows no depreciation at all, so it is typed (POST-A-998).
+    if (!openingRs.trim()) { setError("Enter the opening written-down value from last year's return. Type 0 if the block started this year."); return; }
+    const opening = paiseFromRupeeInput(openingRs);
     if (opening === null) {
       setError("Enter the opening written-down value in rupees, e.g. 1250000 (commas only where an amount is usually grouped, as in 1,25,000).");
       return;
@@ -640,12 +677,12 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
           Does any asset of this block remain at 31 March?
           <Select className="mt-1" value={assetsRemain}
                   onChange={e => setAssetsRemain(e.target.value as "yes" | "no" | "unknown")}>
+            <option value="unknown">Not stated</option>
             <option value="yes">Yes</option>
             <option value="no">No — every asset has gone</option>
-            <option value="unknown">Not established</option>
           </Select>
           <span className="block text-3xs text-ps-hint mt-1">
-            {say("§50 turns an emptied block into a short-term capital loss and allows no depreciation on it. A positive written-down value does not settle it.")}
+            {say("§50 turns an emptied block into a short-term capital loss and allows no depreciation on it. It is asked only in a year an asset of the block was sold.")}
           </span>
         </label>
 

@@ -77,7 +77,9 @@ test("the minor head can be a 400 and cannot be anything else", () => {
     "so a deposit against a demand raised on regular assessment could not be recorded");
   assert.match(PAGE, /\(\["200", "400"\] as const\)\.map\(h => <option key=\{h\} value=\{h\}>\{MINOR_HEAD_LABEL\[h\]\}<\/option>\)/,
     "the form does not offer exactly the two minor heads, from the one table the list also reads");
-  assert.match(PAGE, /e\.target\.value === "400" \? "400" : "200"/,
+  assert.match(PAGE, /useState<"" \| "200" \| "400">\(""\)/, "the head starts on an answer nobody gave");
+  assert.match(PAGE, /!minorHead \? "Minor head: choose the one printed on the challan\."/, "a challan with no head chosen is not refused");
+  assert.match(PAGE, /minor_head: minorHead === "400" \? "400" : "200"/,
     "the minor head is one of two values; a free string would reach a CHECK-less " +
     "column and be wrong forever");
 });

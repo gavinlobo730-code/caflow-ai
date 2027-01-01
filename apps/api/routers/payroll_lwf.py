@@ -18,6 +18,7 @@ from core.permissions import rbac
 from domain.payroll import lwf, lwf_recorded
 from models.common import api_response
 from models.iso_date import IsoDate, OptionalIsoDate
+from models.said import fact
 from services import lwf_service
 from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
@@ -80,7 +81,7 @@ class LwfAmountsIn(BaseModel):
     pay_by_months: int = Field(ge=0, le=11)
     pay_by_day: int = Field(ge=1, le=31)
     establishment: str = Field(max_length=600)
-    from_people: int = Field(default=1, ge=1, le=1000)
+    from_people: int = fact(1, ge=1, le=1000)
     leaves_out: list[lwf.LeftOutAs] = Field(default_factory=list)
     notification_reference: str = Field(max_length=200)
     notification_date: IsoDate

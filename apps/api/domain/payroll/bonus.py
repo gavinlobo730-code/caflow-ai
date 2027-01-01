@@ -8,7 +8,7 @@ close. Only what is above it depends on the surplus.
 
 WHICH LAW (POST-A-666). The accounting year is the year from 1 April (Code s. 2(a)). A year up to 2024-25 is the 1965 Act's; 2026-27 on is the
 Code's. The Code commenced INSIDE 2025-26 and nothing held says which law governs that year's bonus, so both are worked out
-(`governing_laws`), the employer records which one is followed, and until then the higher is used and both are shown.
+(`governing_laws`) and the employer records which one is followed. Until then both figures are shown and neither is the bonus (POST-A-998).
 
 WHAT DIFFERS BETWEEN THEM
                     the 1965 Act                          the Code
@@ -25,8 +25,11 @@ the twenty per cent. maximum (Act s. 11; Code s. 26(3)).
 THE YEAR IS ADDED UP MONTH BY MONTH ("the wages earned by the employee"), from what each month paid. It was today's basic and dearness
 allowance times the number of months, so a rise in March re-priced the whole year and a month with unpaid leave counted in full.
 
-THE MINIMUM WAGE IS AN INPUT AND NOT A TABLE. It varies by state, employment and skill and is revised twice a year in most states. Absent, this
-module computes on Rs 7,000 and SAYS it did.
+THE MINIMUM WAGE IS AN INPUT AND NOT A TABLE. It varies by state, employment and skill and is revised twice a year in most states.
+
+WHAT NOBODY HAS SAID IS ASKED (POST-A-998). `compute_year` works the year for every answer an unsaid fact could have: a minimum wage of Rs 7,000 or
+less and one above any wage here; fewer than thirty days' work and thirty. Where the answers agree that is the bonus and nothing is asked (nobody
+earning up to Rs 7,000 turns on the minimum wage). Where they do not there is no figure, and `questions` says between what it lies and what to record.
 
 BONUS IS NOT TAX-EXEMPT: it is salary under s. 17(1), taxed in the year of receipt, which is why the accounting year is returned beside it.
 
@@ -104,16 +107,26 @@ class MonthWage:
 class BonusResult:
     accounting_year: str = ""
     law: str = ACT_1965
-    payable_paise: int = 0
-    minimum_paise: int = 0
-    maximum_paise: int = 0
-    calculation_base_monthly_paise: int = 0
+    #: None while a question stands.
+    payable_paise: Optional[int] = 0
+    minimum_paise: Optional[int] = 0
+    maximum_paise: Optional[int] = 0
+    calculation_base_monthly_paise: Optional[int] = 0
     #: What the rate is applied to: the year's wages, each month taken as no more than the calculation ceiling.
-    wages_counted_paise: int = 0
+    wages_counted_paise: Optional[int] = 0
     months_counted: int = 0
     eligible: bool = False
     reasons: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
+    questions: list[str] = field(default_factory=list)
+
+    @property
+    def figures(self) -> tuple:
+        return (self.eligible, self.payable_paise, self.minimum_paise, self.maximum_paise)
+
+
+#: More than any wage the year can count, so the calculation is on the wage itself: the other end from Rs 7,000 of what a minimum wage can do.
+_ABOVE_ANY_WAGE = 10 ** 12
 
 
 def _month_names(months: Iterable[MonthWage]) -> str:
@@ -125,13 +138,53 @@ def compute_year(
     accounting_year: str,
     law: str,
     months: Sequence[MonthWage],
-    working_days_in_year: int,
+    working_days_in_year: Optional[int],
     rate_bps: int = MINIMUM_RATE_BPS,
     minimum_wage_monthly_paise: Optional[int] = None,
     under_fifteen: bool = False,
     disqualified_ground: Optional[str] = None,
 ) -> BonusResult:
-    """One employee's bonus for one accounting year under one law.
+    """One employee's bonus for one accounting year under one law, or the questions it waits for (module docstring).
+
+    `working_days_in_year` and `minimum_wage_monthly_paise` are None where nobody has recorded them."""
+    def worked(days: int, wage: int) -> BonusResult:
+        return _on_what_is_said(accounting_year=accounting_year, law=law, months=months, working_days_in_year=days, rate_bps=rate_bps,
+                                minimum_wage_monthly_paise=wage, under_fifteen=under_fifteen, disqualified_ground=disqualified_ground)
+
+    every_day = (working_days_in_year,) if working_days_in_year is not None else (QUALIFYING_WORKING_DAYS, 0)
+    every_wage = (minimum_wage_monthly_paise,) if minimum_wage_monthly_paise is not None else (0, _ABOVE_ANY_WAGE)
+    least, most = worked(every_day[0], every_wage[0]), worked(every_day[0], every_wage[-1])
+    by_wage, by_days = least.figures != most.figures, worked(every_day[-1], every_wage[0]).figures != least.figures
+    if not (by_wage or by_days):
+        return least
+    amount = (f"{rupee_text(least.payable_paise or 0)} if the minimum wage is ₹7,000 a month or less, and more, up to {rupee_text(most.payable_paise or 0)}, if it is higher"
+              if by_wage else rupee_text(least.payable_paise or 0))
+    questions = []
+    if by_wage:
+        questions.append(
+            "What is the minimum wage a month for this work? Bonus is worked out on ₹7,000 (S.O. 4710(E)) or the minimum wage the Government has fixed, "
+            f"whichever is higher (section 26(2) of the Code on Wages; section 12 of the 1965 Act before 21-11-2025). It is {amount}.")
+    if by_days:
+        questions.append(
+            "Did this employee work thirty days in the year? No bonus is due for fewer (section 26(1) of the Code on Wages; section 8 of the 1965 Act before "
+            f"21-11-2025), and the attendance recorded does not say. {'' if by_wage else f'With thirty days it is {amount}. '}Enter the attendance of the year.")
+    return BonusResult(accounting_year=accounting_year, law=law, payable_paise=None, minimum_paise=None, maximum_paise=None,
+                       calculation_base_monthly_paise=None, wages_counted_paise=None, months_counted=least.months_counted, eligible=True,
+                       gaps=least.gaps, questions=questions)
+
+
+def _on_what_is_said(
+    *,
+    accounting_year: str,
+    law: str,
+    months: Sequence[MonthWage],
+    working_days_in_year: int,
+    rate_bps: int,
+    minimum_wage_monthly_paise: int,
+    under_fifteen: bool,
+    disqualified_ground: Optional[str],
+) -> BonusResult:
+    """The year's bonus with every fact given.
 
     `rate_bps` is where the employer's allocable surplus lands them between the minimum and the maximum: their determination from their own
     accounts, not something payroll can derive, so it defaults to the minimum."""
@@ -180,18 +233,7 @@ def compute_year(
             f"The wage was above ₹21,000 a month in {_month_names(over)}, and no text says how a year in which an employee crosses that "
             f"limit is treated. Bonus is worked out on the other {len(counted)} month{'s' if len(counted) != 1 else ''}; check it before paying.")
 
-    if minimum_wage_monthly_paise is None:
-        ceiling = CALCULATION_FLOOR_PAISE
-        out.gaps.append(
-            "Section 26(2) of the Code on Wages computes bonus on ₹7,000 a "
-            "month (S.O. 4710(E)) OR the minimum wage fixed by the appropriate "
-            "Government, WHICHEVER IS HIGHER (section 12 of the 1965 Act before "
-            "21-11-2025). No minimum wage is supplied, so ₹7,000 was used. Where the state's minimum wage for "
-            "this employment is higher — and in most states for most scheduled "
-            "employments it is — this figure is too low."
-        )
-    else:
-        ceiling = max(CALCULATION_FLOOR_PAISE, max(0, minimum_wage_monthly_paise))
+    ceiling = max(CALCULATION_FLOOR_PAISE, minimum_wage_monthly_paise)
 
     total = 0
     for m in counted:
@@ -229,34 +271,38 @@ def compute_year(
 
 @dataclass
 class YearBonus:
-    """An employee's bonus for a year: the figure used, and the other law's where the year has two."""
+    """An employee's bonus for a year: one law's answer, and the other's where the year has two."""
     used: BonusResult
     other: Optional[BonusResult] = None
-    #: Whether the two laws give a different answer and nobody has recorded which one is followed.
+    #: The two laws give a different answer and nobody has recorded which one is followed, so neither is the bonus.
     undecided: bool = False
 
 
 def settle(results: Sequence[BonusResult], recorded: Optional[str]) -> YearBonus:
-    """Which result is used. One law: that one. Two: the recorded one, and until one is recorded the higher, because the lower may be a debt
-    under-stated. Where both give the same answer nothing is undecided."""
+    """Which result stands. One law: that one. Two: the recorded one; until one is recorded, either where both give the same answer, and neither
+    where they do not (the higher was used until POST-A-998)."""
     if len(results) == 1:
         return YearBonus(used=results[0])
     if recorded:
         used = next(r for r in results if r.law == recorded)
         return YearBonus(used=used, other=next(r for r in results if r is not used))
     first, second = results
-    same = (first.eligible, first.payable_paise) == (second.eligible, second.payable_paise)
-    used = second if second.payable_paise > first.payable_paise else first
-    return YearBonus(used=used, other=second if used is first else first, undecided=not same)
+    return YearBonus(used=first, other=second, undecided=first.figures != second.figures)
 
 
 def undecided_sentence(answer: YearBonus) -> str:
     """The two figures, for the line of an employee whose bonus turns on which law governs the year."""
-    assert answer.other is not None
+    assert answer.other is not None and answer.used.payable_paise is not None and answer.other.payable_paise is not None
     names = {CODE_2019: "the Code on Wages", ACT_1965: "the Payment of Bonus Act 1965 (the law before 21-11-2025)"}
     return (f"{rupee_text(answer.used.payable_paise)} under {names[answer.used.law]}, {rupee_text(answer.other.payable_paise)} under "
-            f"{names[answer.other.law]}. The Code took the Act's place inside this year and no text says which governs it, so the higher is used "
-            f"until the employer's answer is recorded.")
+            f"{names[answer.other.law]}. The Code took the Act's place inside this year and no text says which governs it: record on the bonus "
+            f"register which law this employer follows for the year.")
+
+
+def questions_of(answer: YearBonus) -> list[str]:
+    """Everything the year's bonus waits for, or nothing. Which law is asked only once both figures are known: until then it may not matter."""
+    asked = list(dict.fromkeys(q for r in ((answer.used, answer.other) if answer.undecided else (answer.used,)) if r for q in r.questions))
+    return asked or ([undecided_sentence(answer)] if answer.undecided else [])
 
 
 def compute(
@@ -264,7 +310,7 @@ def compute(
     accounting_year: str,
     monthly_salary_paise: int,
     months_worked: int,
-    working_days_in_year: int,
+    working_days_in_year: int | None,
     rate_bps: int = MINIMUM_RATE_BPS,
     minimum_wage_monthly_paise: int | None = None,
     under_fifteen: bool = False,

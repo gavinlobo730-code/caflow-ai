@@ -10,6 +10,7 @@ from typing import Optional
 from enum import Enum
 from domain.money_sentence import rupee_text
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
+from models.said import fact
 
 
 _WHITE_SPACE = re.compile(r"[ \t\n\r\f\v]+")
@@ -491,7 +492,7 @@ class FixedAssetIn(BaseModel):
     #: and the router overwrote whatever was typed with the generated `FA-nnnn`.
     #: Optional: left unset, the generated series still applies.
     asset_code: Optional[str] = None
-    asset_category: str = "Other"
+    asset_category: str = fact("Other")
     purchase_date: IsoDate  # YYYY-MM-DD
     purchase_cost_paise: int
     salvage_value_paise: int = 0
@@ -526,7 +527,7 @@ class FixedAssetIn(BaseModel):
     # phase2_journal_service.journal_for_asset_acquisition and migration 343.
     # Defaulted to 'paid' so an existing caller keeps today's behaviour, except
     # that 'paid' now credits the account the money actually left.
-    acquisition_mode: str = "paid"
+    acquisition_mode: str = fact("paid")
     vendor_id: Optional[str] = None
     purchase_bill_id: Optional[str] = None
     bank_account_id: Optional[str] = None
@@ -825,7 +826,7 @@ class FixedAssetUpdateIn(BaseModel):
 
 
 class DisposalIn(BaseModel):
-    disposal_type: str = "Sale"  # Sale | Scrapped | Written Off
+    disposal_type: str = fact("Sale")  # Sale | Scrapped | Written Off
     sale_proceeds_paise: int = 0
     disposal_date: OptionalIsoDate = None  # YYYY-MM-DD; defaults to today
     notes: Optional[str] = None

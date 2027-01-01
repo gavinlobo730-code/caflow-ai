@@ -98,8 +98,8 @@ export const TDS_SECTION_NAMES: Record<string, string> = {
 
   "193": "Interest on Securities", "194": "Dividends", "194A": "Interest (other than securities)",
   "194B": "Lottery/Game Winnings", "194C": "Contractor", "194D": "Insurance Commission",
-  "194G": "Lottery Commission", "194H": "Commission/Brokerage", "194I": "Rent",
-  "194J": "Professional/Technical Fees", "194K": "Mutual Fund Income",
+  "194G": "Lottery Commission", "194H": "Commission/Brokerage",
+  "194K": "Mutual Fund Income",
   "194LA": "Compensation on Land Acquisition", "194Q": "Purchase of Goods",
   // The clauses of s.194I and s.194J (TDS-22). Wording from the Income Tax
   // Department's own ITR-6 AY 2026-27 schema, which is what the backend
@@ -108,9 +108,8 @@ export const TDS_SECTION_NAMES: Record<string, string> = {
   //
   // The (a) limbs are charged at the lower rate the registry holds (TDS-22);
   // choosing one records the clause on the 26Q row and withholds at it. The
-  // bare section withholds at the higher rate and says so on the bill:
-  // GET /api/tds/sections carries `rate_gap`, and the computed bill's `why`
-  // relays the same sentence. Nothing here states a percentage. A film
+  // bare section is not offered: it has two rates and does not say which, so
+  // the server asks for the clause (POST-A-998). Nothing here states a percentage. A film
   // royalty and a payee engaged only in operating a call centre are in 194J(a)
   // (Income-tax Act 1961 s. 194J(1) and its last proviso; Income-tax Act 2025
   // s. 393(1) Table Sl. No. 6(iii); POST-A-613, POST-A-732).

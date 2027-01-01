@@ -41,14 +41,14 @@ def test_the_recorded_day_decides():
 
 
 def _vendor(**kw):
-    return {"id": VENDOR, "firm_id": FIRM, "client_id": CLIENT, "name": "Acme Services", "pan": "AAACA1234A", "tds_section": "194J",
+    return {"id": VENDOR, "firm_id": FIRM, "client_id": CLIENT, "name": "Acme Services", "pan": "AAACA1234A", "tds_section": "194J(B)",
             "tds_applicable": True, "is_active": True, "residential_status": "resident", **kw}
 
 
 def _withhold(vendor, day, taxable=5_00_000_00):
     db = FakeDB()
     db.seed("vendors", vendor)
-    return vendor_tds.resolve_resident_tds(vendor, "194J", taxable, day, FIRM, db, client_id=CLIENT)
+    return vendor_tds.resolve_resident_tds(vendor, "194J(B)", taxable, day, FIRM, db, client_id=CLIENT)
 
 
 def test_a_bill_after_the_day_is_floored_and_says_why():

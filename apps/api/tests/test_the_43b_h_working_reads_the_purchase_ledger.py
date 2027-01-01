@@ -364,8 +364,12 @@ def test_without_a_bank_rate_the_table_charges_each_rest_and_says_how():
     """This bill's delay spans changes in the RBI Bank Rate. With no rate typed
     each monthly rest is charged at three times the rate in force on its last
     day, as the Calcutta and Gauhati High Courts held (POST-A-726 (15)); no one
-    rate stands for the year, and the reason says how it was charged."""
-    out = svc.for_financial_year(_store(), FIRM, CLIENT, FY)
+    rate stands for the year, and the reason says how it was charged. A rest
+    after the day the RBI's notices were last read takes the rate recorded for
+    the days since, and waits without one (POST-A-998)."""
+    waiting = svc.for_financial_year(_store(), FIRM, CLIENT, FY)["msmed_interest"]
+    assert waiting["interest_paise"] is None and waiting["bank_rate_asked_since"]
+    out = svc.for_financial_year(_store(), FIRM, CLIENT, FY, bank_rate_since_bps=600)
     interest = out["msmed_interest"]
     assert interest["interest_paise"] is not None and interest["interest_paise"] > 0
     assert interest["charged_rate_bps"] is None

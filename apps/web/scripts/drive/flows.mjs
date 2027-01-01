@@ -107,7 +107,19 @@ export async function atTheTdsScreen(env) {
   await pick(page, page.locator('button:has-text("Select client")').first(), CLIENT_ROW.client_name);
 }
 
-/** The "Add TDS Deduction" form, open and filled with everything the server needs but the date. These forms are overlays, not
+/** The sections the forms offer, as `GET /api/tds/sections` answers them: one that asks nothing more of a payment. */
+const ONE_SECTION = { fy: "2026-27", rates_verified: true, rate_gap: null, sections: [{ section: "194C", label: "Payments to contractors", vendor_eligible: true }],
+  challan_sections: [{ section: "194C", label: "Payments to contractors" }] };
+
+/** "Add TDS Deduction" with a section chosen as well, for a walk that saves it: the form starts on none (POST-A-998). */
+export async function openTdsDeductionFormOnASection(env) {
+  env.stub.route({ method: "GET", re: /api\/tds\/sections/, reply: () => ok(ONE_SECTION) });
+  const form = await openTdsDeductionForm(env);
+  await pick(env.page, form.getByRole("button", { name: "TDS Section", exact: true }), "194C");
+  return form;
+}
+
+/** The "Add TDS Deduction" form, open and filled with everything the server needs but the section and the date. These forms are overlays, not
  *  dialog roles, so the form is found by its heading. Returns the form's locator. */
 export async function openTdsDeductionForm(env) {
   const { page } = env;
@@ -123,6 +135,7 @@ export async function openTdsDeductionForm(env) {
 /** The "Add Challan 281" form, open and filled with everything the server needs but the date. */
 export async function openTdsChallanForm(env) {
   const { page } = env;
+  env.stub.route({ method: "GET", re: /api\/tds\/sections/, reply: () => ok(ONE_SECTION) });
   await atTheTdsScreen(env);
   await page.getByRole("button", { name: "Challans", exact: true }).click();
   await page.getByRole("button", { name: "Add Challan" }).first().click();
@@ -131,5 +144,8 @@ export async function openTdsChallanForm(env) {
   await form.getByPlaceholder("7-digit BSR code").fill("0510001");
   await form.getByPlaceholder("00001").fill("00045");
   await form.locator("label:has-text('Amount (₹)') + input").fill("125000");
+  await pick(page, form.getByRole("button", { name: "Section", exact: true }), "194C");
+  await form.getByLabel("Period", { exact: true }).selectOption("Q2");
+  await form.getByLabel("Minor Head", { exact: true }).selectOption("200");
   return form;
 }

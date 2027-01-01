@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from domain.fixed_assets.value import ELIMINATE
 from models.accounting import one_line
 from models.iso_date import IsoDate, OptionalIsoDate
+from models.said import fact
 
 #: The most assets one entry takes: its journal has a line or more for each.
 MOST_ASSETS = 500
@@ -96,7 +97,7 @@ class RevaluationIn(_Entry):
 
 class _Recoverable(_Entry):
     #: True: they bring in their money together, and `selling_price_paise` and `value_in_use_paise` here are the group's.
-    together: bool = False
+    together: bool = fact(False)
     selling_price_paise: Optional[_Paise] = None
     value_in_use_paise: Optional[_Paise] = None
     assets: list[RecoverableAsset] = Field(..., min_length=1, max_length=MOST_ASSETS)
@@ -105,7 +106,7 @@ class _Recoverable(_Entry):
     unit_name: Optional[str] = Field(None, max_length=500)
     selling_price_basis: Optional[str] = Field(None, max_length=2000)
     #: Small and medium-sized companies may give a reasonable estimate of the value in use, with no discount rate (proviso to paragraph 4.2 and to 121(g)).
-    value_in_use_estimated: bool = False
+    value_in_use_estimated: bool = fact(False)
     discount_rate_percent: Optional[_Rate] = None
     earlier_discount_rate_percent: Optional[_Rate] = None
 

@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { blockedCreditFromStored, blockedCreditPayload, blockedCreditProblem, noteLineIsBlocked } from "./noteBlockedCredit.ts";
 
-test("an eligible line sends no new key, so a note with no blocked line is sent as before", () => {
-  assert.deepEqual(blockedCreditPayload({}), {});
-  assert.deepEqual(blockedCreditPayload({ itc_eligible: true, blocked_credit_reason: "stale" }), {});
+test("an eligible line says so, and sends no clause", () => {
+  assert.deepEqual(blockedCreditPayload({}), { itc_eligible: true });
+  assert.deepEqual(blockedCreditPayload({ itc_eligible: true, blocked_credit_reason: "stale" }), { itc_eligible: true });
 });
 
 test("a blocked line sends the mark and its clause", () => {

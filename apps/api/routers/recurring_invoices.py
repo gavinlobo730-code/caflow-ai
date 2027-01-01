@@ -14,6 +14,7 @@ from pydantic import BaseModel, field_validator
 from models.common import api_response
 from models.cost_centre import NamesACostCentre
 from models.iso_date import a_real_date
+from models.said import fact
 from core.query_day import query_day
 from core.authz import assert_client_access, filter_by_client
 from core.permissions import rbac
@@ -28,10 +29,10 @@ class RecurringLineIn(NamesACostCentre):
     service_catalogue_id: str           # -> service_catalogue; mandatory (migration 206)
     description: str
     hsn_sac: Optional[str] = None
-    quantity: float = 1.0
+    quantity: float = fact(1.0)
     rate_paise: int
-    gst_rate_percent: float = 18.0
-    is_service: bool = False
+    gst_rate_percent: float = fact(18.0)
+    is_service: bool = fact(False)
 
     @field_validator("service_catalogue_id")
     @classmethod
@@ -57,13 +58,13 @@ class RecurringTemplateIn(BaseModel):
     start_date: str                       # YYYY-MM-DD
     end_date: Optional[str] = None
     notes: Optional[str] = None
-    is_inter_state: bool = False
+    is_inter_state: bool = False   # False is "nothing stated": the two States decide (domain/gst/inter_state)
     # GSTR-1 classification (task #160) — stamped on every invoice this template
     # generates. Defaults match migration 270, which match migration 268's on
     # the invoice itself: an existing template keeps behaving exactly as it did.
-    supply_type: str = "taxable"
-    invoice_type: str = "Regular"
-    is_reverse_charge: bool = False
+    supply_type: str = fact("taxable")
+    invoice_type: str = fact("Regular")
+    is_reverse_charge: bool = fact(False)
     lines: list[RecurringLineIn]
 
     # The window is a PLAN (the first invoice's day and the day the template stops), so neither is bounded by today; each is a real day, stored as the canonical day (PRE-A-015, eighteenth

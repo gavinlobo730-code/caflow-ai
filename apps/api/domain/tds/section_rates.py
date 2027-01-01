@@ -1211,6 +1211,25 @@ def no_pan_floor_bps(section: str, fy: str | None = None) -> int:
     return rates.section_206aa_floor_rate_bps
 
 
+#: The two sections that charge two rates by WHAT THE PAYMENT IS, and the words for each clause. A bare section says nothing of which.
+_CLAUSES_OF = {
+    "194I": ("rent", "194I(a), the lower rate: plant, machinery or equipment", "194I(b), the higher: land, a building, furniture or fittings"),
+    "194J": ("a fee or royalty", "194J(a), the lower rate: fees for technical services, a royalty for a film, or a payee engaged only in "
+             "running a call centre", "194J(b), the higher: professional fees, any other royalty or a section 28(va) sum"),
+}
+
+
+def which_clause(section: str | None) -> str | None:
+    """The question a bare section 194I or 194J leaves, or None for a section that says what it is (POST-A-998). Both were withheld at the
+    higher rate, with a note, until then."""
+    code = (section or "").upper().strip()
+    if code not in _CLAUSES_OF:
+        return None
+    what, low, high = _CLAUSES_OF[code]
+    return (f"Section {code} has two rates and this does not say what kind of {what} it is, so the tax cannot be worked out. "
+            f"Choose {low}; or {high}.")
+
+
 def rate_gap_for(section: str, fy: str | None = None) -> str | None:
     """The sentence saying this limb's own rate is not held, or None."""
     rule = tds_rates_for(fy).sections.get((section or "").upper().strip())

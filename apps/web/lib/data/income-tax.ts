@@ -29,9 +29,9 @@ export interface S80CInput {
 
 export interface S80DInput {
   self_family_premium_paise?: number;
-  self_family_is_senior?: boolean;
+  self_family_is_senior: boolean;
   parents_premium_paise?: number;
-  parents_is_senior?: boolean;
+  parents_is_senior: boolean;
   /** A preventive health check-up: ₹5,000 for both sides together, inside each side's ceiling (§80D(2A)). */
   self_family_preventive_paise?: number;
   parents_preventive_paise?: number;
@@ -53,7 +53,7 @@ export interface Donation80G {
    *  the residual category the section itself puts an unlisted donee in and
    *  the direction that cannot over-claim. A donee s.80G(4) does not name — the
    *  PM National Relief Fund and its neighbours — must be marked false. */
-  subject_to_qualifying_limit?: boolean;
+  subject_to_qualifying_limit: boolean;
   /** s.80G(5D) bars a deduction for a cash donation over Rs 2,000. Omitted OR
    *  null means "the CA did not say", which the backend allows while warning —
    *  a zero for "paid by cheque" and a zero for "nobody stated the mode" are
@@ -85,14 +85,15 @@ export interface ComputeITRRequest {
   capital_gains_ltcg_other_paise?: number;
   exempt_income_paise?: number;
   use_new_regime: boolean;
-  is_senior_citizen?: boolean;
-  is_very_senior_citizen?: boolean;
+  is_senior_citizen: boolean;
+  is_very_senior_citizen: boolean;
+  is_resident: boolean;
   s80c?: S80CInput;
   nps_80ccd1b_paise?: number;
   /** Section 80CCD(2) — employer NPS contribution, available under BOTH
    * regimes (unlike every other Chapter VI-A deduction here). */
   employer_nps_80ccd2_paise?: number;
-  is_government_employee?: boolean;
+  is_government_employee: boolean;
   salary_for_80ccd2_paise?: number | null;
   s80d?: S80DInput;
   donations_80g?: Donation80G[];
@@ -159,7 +160,7 @@ export interface TaxPlanningRecord {
   health_insurance_80d_paise?: number;
   home_loan_interest_24b_paise?: number;
   other_deductions_paise?: number;
-  regime?: "old" | "new";
+  regime: "old" | "new";
   tax_paise?: number;
 }
 
@@ -570,7 +571,7 @@ export interface ComputeAdvanceTaxRequest {
    *  15 March, so there is ONE instalment and §234C(1)(b) is the charging limb.
    *  Sent, never inferred: whether the presumptive scheme is opted into is the
    *  CA's determination, not something a tax figure reveals (IT-06). */
-  is_presumptive_44ad_44ada?: boolean;
+  is_presumptive_44ad_44ada: boolean;
   /** What Explanation 1 to §234C takes off the estimated tax to reach "the tax
    *  due on the returned income", which every instalment is a percentage of:
    *  the tax deducted or collected at source, and the reliefs and credits. Sent
@@ -578,7 +579,7 @@ export interface ComputeAdvanceTaxRequest {
   tds_tcs_paise?: number;
   relief_paise?: number;
   /** Decides one sentence and no figure (§207(2)). */
-  entity_type?: string | null;
+  entity_type: string | null;
 }
 
 export interface AdvanceTaxInstallmentResult {
@@ -742,9 +743,9 @@ export interface Section234ABRequest {
    *  cheapest moment to file is never. */
   return_furnished_on?: string | null;
   assessment_date?: string | null;
-  entity_type?: string | null;
-  has_tax_audit_engagement?: boolean;
-  has_transfer_pricing_report?: boolean;
+  entity_type: string | null;
+  has_tax_audit_engagement: boolean;
+  has_transfer_pricing_report: boolean;
 }
 
 export interface Section234ABResult {

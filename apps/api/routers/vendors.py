@@ -14,7 +14,7 @@ from models.common import api_response
 from domain.party_duplicates import possible_duplicates, same_party_sentence
 from models.clearable import drop_empty, patch_dict, removed_identifier_problem
 from models.parties import NON_RESIDENT_NEEDS_COUNTRY, PARTY_IDENTIFIERS, VendorIn, VendorUpdateIn
-from domain.tds.residency import NON_RESIDENT
+from domain.tds.residency import NON_RESIDENT, residence_not_said
 from domain.tds.section_rates import threshold_class_problem
 from domain.tds.no_pe_declaration import declarant_write
 from core.authz import assert_client_access, can_access_client, row_refusals
@@ -686,10 +686,15 @@ def _merged_residency_problem(sent: dict, stored: dict) -> Optional[str]:
 
 
 def _merged_tds_fact_problem(sent: dict, stored: dict) -> Optional[str]:
-    """Why the section an edit would leave cannot carry the supplier's limit class (TDS-30) or its s.194J(b) kind (POST-B-133), or None."""
+    """Why TDS cannot be left on for the supplier an edit would leave: its residence is not said (POST-A-998), or its section cannot carry its
+    limit class (TDS-30) or its s.194J(b) kind (POST-B-133). None where nothing is wrong."""
     from domain.tds.payment_kind import supplier_problem
     section = sent.get("tds_section", stored.get("tds_section"))
     asked = "tds_section" in sent
+    if asked or "tds_applicable" in sent or "residential_status" in sent:
+        unsaid = residence_not_said(sent.get("tds_applicable", stored.get("tds_applicable")), sent.get("residential_status", stored.get("residential_status")))
+        if unsaid:
+            return unsaid
     if asked or "interest_threshold_class" in sent:
         problem = threshold_class_problem(section, sent.get("interest_threshold_class", stored.get("interest_threshold_class")))
         if problem:

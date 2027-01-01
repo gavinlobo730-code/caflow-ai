@@ -315,7 +315,7 @@ def test_the_deduction_never_exceeds_the_payment_it_is_taken_out_of(monkeypatch)
     tds_paise records the ₹2,000 actually withheld, so the next payment
     re-charges the difference through §200.
     """
-    _pb, pp, db = _setup(monkeypatch, section="194J")
+    _pb, pp, db = _setup(monkeypatch, section="194J(B)")
     first = _pay(pp, 49_000_00, on="2026-04-05")
     assert first["tds_paise"] == 0
 

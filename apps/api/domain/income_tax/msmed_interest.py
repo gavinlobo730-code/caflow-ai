@@ -90,6 +90,7 @@ from decimal import Decimal, ROUND_CEILING
 from typing import Optional
 from core.ist_clock import ist_today
 from domain.day_text import day_text
+from domain.money_sentence import rupee_text
 
 #: §16's multiplier. Not a rate — the rate is the RBI's and is an input.
 BANK_RATE_MULTIPLE = 3
@@ -119,8 +120,9 @@ BANK_RATE_HISTORY: tuple[BankRateChange, ...] = (
     BankRateChange(date(2026, 12, 4), 625, "RBI/2026-27/324 DoR.RET.REC.272/12.01.001/2026-27 of 4 December 2026"),
 )
 
-#: The day the table was last compared with the RBI's notices. A period running past it is charged at the last rate and
-#: says it is provisional, because a change after this day is not in the table.
+#: The day the table was last compared with the RBI's notices. What the rate has been since is not known here, so a monthly
+#: rest ending after this day is charged at the rate the CA records for the days since, and not at all until one is
+#: recorded (POST-A-998). It was charged at the last rate held, and called provisional, until then.
 BANK_RATE_CHECKED_ON = date(2026, 12, 8)
 
 #: A rate the CA typed, or the table.
@@ -140,9 +142,14 @@ BANK_RATE_FROM_THE_RBI = (
     "8 December 2026. A rate recorded here replaces it."
 )
 
-BANK_RATE_PROVISIONAL = (
-    "A period runs past 8 December 2026, the day the RBI Bank Rate table was last checked, so its charge assumes the rate "
-    "has not changed since. It is provisional until the table is checked again."
+BANK_RATE_SINCE_IS_NOT_READ = (
+    f"The RBI's notices of the Bank Rate were last read here on {day_text(BANK_RATE_CHECKED_ON)}, and a period below has a monthly "
+    "rest ending after that day. Look up the Bank Rate in force since then, record it, and this working computes the charge."
+)
+
+BANK_RATE_SINCE_IS_RECORDED = (
+    f"The Bank Rate after {day_text(BANK_RATE_CHECKED_ON)} is the one recorded here. The RBI's notices after that day have not "
+    "been read."
 )
 
 SECTION_23_DISALLOWS_IT = (
@@ -231,6 +238,9 @@ class MsmedInterestResult:
     caveats: tuple
     #: `RATE_RECORDED` where the CA typed the rate, `RATE_FROM_RBI_NOTICES` where any amount was charged from the table.
     bank_rate_source: Optional[str] = None
+    #: The day the RBI's notices were last read, where a rest here ends after it and no one rate was typed for the whole
+    #: delay: the rate since that day is asked. None where nothing turns on it.
+    bank_rate_asked_since: Optional[str] = None
 
     def to_dict(self) -> dict:
         return {
@@ -238,6 +248,7 @@ class MsmedInterestResult:
             "as_at": self.as_at,
             "bank_rate_bps": self.bank_rate_bps,
             "bank_rate_source": self.bank_rate_source,
+            "bank_rate_asked_since": self.bank_rate_asked_since,
             "charged_rate_bps": self.charged_rate_bps,
             "interest_paise": self.interest_paise,
             "amounts": [
@@ -342,13 +353,22 @@ def _days_in_month(year: int, month: int) -> int:
             - date(year, month, 1)).days
 
 
-def rest_bank_rates(start: date, months: int) -> list[int]:
+def rests_read(start: date, months: int) -> int:
+    """How many of `months` monthly rests from `start` end by the day the RBI's notices were last read."""
+    return sum(1 for k in range(1, months + 1) if _add_months(start, k) - timedelta(days=1) <= BANK_RATE_CHECKED_ON)
+
+
+def rest_bank_rates(start: date, months: int, since_bps: Optional[int] = None) -> list[int]:
     """The Bank Rate in force on the last day of each of `months` monthly rests from `start`, oldest first (POST-A-726 (15)).
-    The caller has checked that the table reaches back to `start`."""
+    The caller has checked that the table reaches back to `start`. A rest ending after the day the notices were last read takes
+    `since_bps`, the rate the CA recorded, and the list stops at that day where none is."""
     out = []
     for k in range(1, months + 1):
         last_day = _add_months(start, k) - timedelta(days=1)
-        out.append([c for c in BANK_RATE_HISTORY if c.effective_from <= last_day][-1].bank_rate_bps)
+        if last_day <= BANK_RATE_CHECKED_ON:
+            out.append([c for c in BANK_RATE_HISTORY if c.effective_from <= last_day][-1].bank_rate_bps)
+        elif since_bps is not None:
+            out.append(int(since_bps))
     return out
 
 
@@ -432,8 +452,36 @@ def late_amounts(bill, outcome) -> list:
     return out
 
 
+#: Which rate governs a delay during which the rate changed: section 16 does not say, and two High Courts have (POST-A-726 (15)).
+EACH_REST_AT_ITS_OWN_RATE = (
+    "each monthly rest is charged at three times the rate in force on its last day, as the Calcutta High Court held (V.K. Patel v. "
+    "Simplex, 09-07-2024) and the Gauhati High Court agreed (Garg Poly, 13-11-2025)")
+
+
+def _rate_since(start: date, charged_until: date, months: int, since_bps: Optional[int],
+                principal_paise: int) -> tuple[Optional[int], Optional[str], str]:
+    """`_bank_rate_for` for a period with a rest ending after the day the notices were last read: the rest-by-rest charge where the rate
+    since is recorded, and otherwise no charge with what is known of it in words."""
+    read = rests_read(start, months)
+    day = _when(BANK_RATE_CHECKED_ON)
+    if since_bps is None:
+        known = compound_interest_at_rates_paise(principal_paise, [charged_rate_bps(b) or 0 for b in rest_bank_rates(start, months)])
+        return None, None, (
+            f" The RBI's notices were last read here on {day}, and {months - read} of these {months} monthly rest(s) ended after that "
+            "day, so the charge waits for the Bank Rate since then."
+            + (f" For the {read} before it the interest is {rupee_text(known)}." if read else ""))
+    held = [c.bank_rate_bps for c in rates_in_force(start, charged_until) or []] if read else []
+    if not [b for b in held if b != since_bps]:
+        return int(since_bps), RATE_FROM_RBI_NOTICES if read else RATE_RECORDED, (
+            f" Bank Rate {_pct(since_bps)}, the one recorded here for the days after {day}"
+            + (" and the one the RBI's notices give before it." if read else "."))
+    return None, RATE_FROM_RBI_NOTICES, (
+        f" The Bank Rate is the one in the RBI's notices to {day}, and the {_pct(since_bps)} recorded here after it, and "
+        f"{EACH_REST_AT_ITS_OWN_RATE}.")
+
+
 def _bank_rate_for(typed_bps: Optional[int], start: date, charged_until: date,
-                   months: int) -> tuple[Optional[int], Optional[str], str]:
+                   months: int, since_bps: Optional[int] = None, principal_paise: int = 0) -> tuple[Optional[int], Optional[str], str]:
     """The Bank Rate one amount is charged at, where it came from, and the sentence its reason carries.
 
     A typed rate answers every amount. Otherwise the table answers where one rate covers the charged period (with no rest
@@ -448,38 +496,62 @@ def _bank_rate_for(typed_bps: Optional[int], start: date, charged_until: date,
     if in_force is None:
         return None, None, (f" No Bank Rate is held for a period starting {_when(start)}: the table starts on "
                             f"{_when(BANK_RATE_HISTORY[0].effective_from)}. Record the rate to use.")
+    if rests_read(start, months) < months:
+        return _rate_since(start, charged_until, months, since_bps, principal_paise)
     if len(in_force) > 1:
         changes = ", ".join(f"{_pct(c.bank_rate_bps)} from {_when(max(c.effective_from, start))}" for c in in_force)
         return None, RATE_FROM_RBI_NOTICES, (
-            f" The RBI changed the Bank Rate during this period ({changes}), so each monthly rest is charged at three "
-            f"times the rate in force on its last day, as the Calcutta High Court held (V.K. Patel v. Simplex, "
-            f"09-07-2024) and the Gauhati High Court agreed (Garg Poly, 13-11-2025). A rate you record replaces it.")
+            f" The RBI changed the Bank Rate during this period ({changes}), so {EACH_REST_AT_ITS_OWN_RATE}. "
+            f"A rate you record replaces it.")
     only = in_force[0]
     return only.bank_rate_bps, RATE_FROM_RBI_NOTICES, (
         f" Bank Rate {_pct(only.bank_rate_bps)}, in force from {_when(only.effective_from)} ({only.notice}).")
 
 
 def _charge(principal_paise: int, start: date, months: int, bank: Optional[int],
-            source: Optional[str]) -> tuple[Optional[int], list[int]]:
+            source: Optional[str], since_bps: Optional[int] = None) -> tuple[Optional[int], list[int]]:
     """One amount's charge and the Bank Rates it used rest by rest. No rest fallen due charges nothing, whatever the rate; a
     period across a rate change (bank None from the table) is charged rest by rest; no rate at all is None."""
     if months == 0:
         return 0, []
     if bank is None and source == RATE_FROM_RBI_NOTICES:
-        per_rest = rest_bank_rates(start, months)
+        per_rest = rest_bank_rates(start, months, since_bps)
         return compound_interest_at_rates_paise(principal_paise, [charged_rate_bps(b) or 0 for b in per_rest]), per_rest
     if bank is None:
         return None, []
     return compound_interest_paise(principal_paise, charged_rate_bps(bank) or 0, months), []
 
 
+def _with_no_start(a, bank_rate_bps: Optional[int]) -> InterestOnOneAmount:
+    """An amount whose appointed day is not known: its clock has no start, so it has no charge."""
+    return InterestOnOneAmount(
+        bill_id=a.bill_id, bill_no=a.bill_no, vendor_name=a.vendor_name,
+        principal_paise=a.principal_paise, from_date=None, to_date=None,
+        months=0, part_days=0, annual_rate_bps=charged_rate_bps(bank_rate_bps),
+        interest_paise=None, still_running=False,
+        reason="No appointed day recorded — MSMED §16 has no start date.",
+        bank_rate_bps=bank_rate_bps, rate_source=RATE_RECORDED if bank_rate_bps is not None else None)
+
+
+def _why(start: date, months: int, part_days: int, still_running: bool, rate_note: str) -> str:
+    """What was charged for, in the words of the line."""
+    if months == 0:
+        return (f"{part_days} day(s) past the appointed day. No monthly "
+                f"rest has fallen due, so nothing is charged here for these days; "
+                f"§16 does not say how the days short of a month are charged.")
+    return (f"{months} monthly rest(s) since {day_text(start)}"
+            + (f", plus {part_days} day(s) of a rest not yet due, which are not charged here" if part_days else "")
+            + ("; still accruing." if still_running else ".") + rate_note)
+
+
 def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None,
-            as_at: Optional[date] = None) -> MsmedInterestResult:
+            as_at: Optional[date] = None, bank_rate_since_bps: Optional[int] = None) -> MsmedInterestResult:
     """What §16 charges on each late principal, or why it cannot be said.
 
     A RATE THE CA TYPED WINS for every amount. With none, each amount takes the RBI Bank Rate from
-    `BANK_RATE_HISTORY` where one rate covers its whole charged period, and is left uncharged, with a reason naming the
-    rates, where the RBI changed it during the period or the period starts before the table does.
+    `BANK_RATE_HISTORY` rest by rest. It is left uncharged, with the reason, where the period starts before the table does, or
+    where a rest ends after the day the notices were last read and `bank_rate_since_bps`, the rate the CA records for the days
+    since, was not given (POST-A-998).
 
     A REFUSED RATE STILL PRODUCES THE WORKING. Every amount comes back with its dates and its month count and a NULL
     charge, because "which bills are accruing interest and since when" is useful before anybody looks up a rate, and a
@@ -494,7 +566,8 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
     total: Optional[int] = 0
     rate_unknown = False
     used_table = False
-    provisional = False
+    waits_since = False
+    before_the_table = False
     rates_used: set[int] = set()
 
     for a in amounts:
@@ -503,13 +576,7 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
                 f"{a.vendor_name} — {a.bill_no or a.bill_id}: no appointed day "
                 f"could be computed, so §16's clock has no start. The charge is "
                 f"not stated rather than run from the bill date.")
-            rows.append(InterestOnOneAmount(
-                bill_id=a.bill_id, bill_no=a.bill_no, vendor_name=a.vendor_name,
-                principal_paise=a.principal_paise, from_date=None, to_date=None,
-                months=0, part_days=0, annual_rate_bps=charged_rate_bps(bank_rate_bps),
-                interest_paise=None, still_running=False,
-                reason="No appointed day recorded — MSMED §16 has no start date.",
-                bank_rate_bps=bank_rate_bps, rate_source=RATE_RECORDED if typed else None))
+            rows.append(_with_no_start(a, bank_rate_bps))
             continue
 
         # "from the date immediately following" — §16's own words, so the day
@@ -520,15 +587,17 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
         months, part_days = whole_months_between(start, end)
         charged_until = _add_months(start, months) if months else start
 
-        bank, source, rate_note = _bank_rate_for(bank_rate_bps, start, charged_until, months)
+        bank, source, rate_note = _bank_rate_for(bank_rate_bps, start, charged_until, months, bank_rate_since_bps, a.principal_paise)
         if source == RATE_FROM_RBI_NOTICES and months:
             used_table = True
-            provisional = provisional or charged_until > BANK_RATE_CHECKED_ON
+        unread = not typed and rests_read(start, months) < months and rates_in_force(start, charged_until) is not None
+        waits_since = waits_since or unread
         rate = charged_rate_bps(bank)
-        charge, per_rest = _charge(a.principal_paise, start, months, bank, source)
+        charge, per_rest = _charge(a.principal_paise, start, months, bank, source, bank_rate_since_bps)
         rates_used.update(per_rest)
         if charge is None:
             rate_unknown = True
+            before_the_table = before_the_table or not unread
             if rate_note:
                 gaps.append(f"{a.vendor_name} — {a.bill_no or a.bill_id}:{rate_note}")
         elif months and bank is not None:
@@ -536,17 +605,7 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
         if total is not None and charge is not None:
             total += charge
 
-        if months == 0:
-            reason = (f"{part_days} day(s) past the appointed day. No monthly "
-                      f"rest has fallen due, so nothing is charged here for these days; "
-                      f"§16 does not say how the days short of a month are charged.")
-        else:
-            reason = (f"{months} monthly rest(s) since {day_text(start)}"
-                      + (f", plus {part_days} day(s) of a rest not yet due, which are not charged here"
-                         if part_days else "")
-                      + ("; still accruing." if still_running else ".")
-                      + rate_note)
-
+        reason = _why(start, months, part_days, still_running, rate_note)
         rows.append(InterestOnOneAmount(
             bill_id=a.bill_id, bill_no=a.bill_no, vendor_name=a.vendor_name,
             principal_paise=a.principal_paise,
@@ -562,16 +621,18 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
         caveats.insert(0, PART_OF_A_MONTH_IS_NOT_CHARGED)
     if used_table:
         caveats.insert(0, BANK_RATE_FROM_THE_RBI)
-    if provisional:
-        caveats.insert(1 if used_table else 0, BANK_RATE_PROVISIONAL)
-    if rate_unknown and not typed:
+    if waits_since and bank_rate_since_bps is not None:
+        caveats.insert(1 if used_table else 0, BANK_RATE_SINCE_IS_RECORDED)
+    if before_the_table and not typed:
         gaps.insert(0, BANK_RATE_IS_NOT_HELD)
+    if waits_since and bank_rate_since_bps is None:
+        gaps.insert(0, BANK_RATE_SINCE_IS_NOT_READ)
 
     summary_rate: Optional[int] = None
     if bank_rate_bps is not None:
         summary_rate, source = int(bank_rate_bps), RATE_RECORDED
     else:
-        source = RATE_FROM_RBI_NOTICES if used_table else None
+        source = RATE_FROM_RBI_NOTICES if used_table else RATE_RECORDED if rates_used else None
     charged = charged_rate_bps(summary_rate) if typed else (
         charged_rate_bps(next(iter(rates_used))) if len(rates_used) == 1 and not rate_unknown else None)
 
@@ -585,6 +646,7 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
         gaps=tuple(gaps),
         caveats=tuple(caveats),
         bank_rate_source=source,
+        bank_rate_asked_since=BANK_RATE_CHECKED_ON.isoformat() if waits_since else None,
     )
 
 

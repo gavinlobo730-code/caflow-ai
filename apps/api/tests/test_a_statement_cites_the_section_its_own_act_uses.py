@@ -71,7 +71,7 @@ def db(monkeypatch):
     d.seed("vendors", {
         "id": "RES", "firm_id": FIRM, "client_id": "CLI", "name": "Sharma & Co",
         "state_code": "27", "pan": "AAACB1234C", "is_active": True,
-        "tds_applicable": True, "tds_section": "194J",
+        "tds_applicable": True, "tds_section": "194J(B)",
         "residential_status": "resident"})
     seed_standard_coa(d, FIRM, "CLI")
     d.seed("service_catalogue", {"id": "SVC-1", "firm_id": FIRM, "client_id": "CLI",
@@ -117,8 +117,8 @@ def test_a_1961_act_quarter_is_unchanged(db):
     _bill(db, "P-1", OLD_DATE)
     out = _26q(db, OLD_FY, OLD_Q)
     assert out["form"] == "26Q"
-    assert out["deductees"][0]["section"] == "194J"
-    assert out["deductees"][0]["section_1961"] == "194J"
+    assert out["deductees"][0]["section"] == "194J(B)"
+    assert out["deductees"][0]["section_1961"] == "194J(B)"
 
 
 def test_a_2025_act_quarter_cites_the_section_that_act_has(db):
@@ -131,7 +131,7 @@ def test_a_2025_act_quarter_cites_the_section_that_act_has(db):
     assert d["section"] == "393(1)", (
         "the form was translated and the section was not — a statement citing "
         "a section its own Act does not contain")
-    assert d["section_1961"] == "194J"
+    assert d["section_1961"] == "194J(B)"
 
 
 def test_the_stored_routing_key_travels_with_the_label(db):
@@ -142,7 +142,7 @@ def test_the_stored_routing_key_travels_with_the_label(db):
     _bill(db, "P-1", NEW_DATE)
     d = _26q(db, NEW_FY, NEW_Q)["deductees"][0]
     assert d["section"] != d["section_1961"]
-    assert d["section_1961"] == "194J"
+    assert d["section_1961"] == "194J(B)"
     with pytest.raises(v.VocabularyError):
         v.section_1961_for("393(1)")        # the reverse really is refused
 
@@ -171,8 +171,11 @@ def test_a_salary_statement_translates_too(db):
 
 def test_a_row_with_no_payment_code_is_still_named_on_the_return(db):
     """Translating the section must not read as "the line is now complete": a bare s.194J has not said which clause it is, so its
-    payment code is missing and the return says so beside the section's label."""
+    payment code is missing and the return says so beside the section's label. A bill is refused that section now (POST-A-998), so this
+    is a row recorded before it was."""
     _bill(db, "P-1", NEW_DATE)
+    for row in db.rows("purchase_bills"):
+        row["tds_section"] = "194J"
     gaps = " ".join(_26q(db, NEW_FY, NEW_Q)["statutory_gaps"])
     assert "s.194J carries no payment code" in gaps
 

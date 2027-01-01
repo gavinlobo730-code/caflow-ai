@@ -26,6 +26,7 @@ from core.ist_clock import ist_today
 from core.permissions import can_user, rbac
 from models.common import api_response
 from models.fy import FYLabel
+from models.said import fact
 from services import tax_audit_service as audits
 from services.internal_client_service import assert_partner_for_internal_id
 
@@ -36,7 +37,7 @@ CLIENT_NOT_FOUND = "Client not found"
 
 class TaxAuditFields(BaseModel):
     """What a save carries. The model bounds the shapes; the service asks the rules and says what to correct."""
-    form_type: Literal["3CA-3CD", "3CB-3CD"] = "3CB-3CD"
+    form_type: Literal["3CA-3CD", "3CB-3CD"] = fact("3CB-3CD")
     status: Literal["not_started", "in_progress", "completed", "filed"] = "not_started"
     auditor_name: Optional[str] = Field(default=None, max_length=200)
     audit_date: Optional[date] = None

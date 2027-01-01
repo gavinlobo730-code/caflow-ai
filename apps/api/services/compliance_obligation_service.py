@@ -1430,14 +1430,14 @@ def itr_due_date_for_client(financial_year: str,
             "due_date": ce.itr_due_date(fye, business_income_not_audited=True).isoformat(),
             "is_audit": False,
             "decided": False,
-            "basis": (f"{_explanation_2(fye, '3(i)', '(c)')} — ASSUMED. A "
+            "basis": (f"{_explanation_2(fye, '3(i)', '(c)')} — NOT SETTLED. A "
                       f"{shown} carries on a business, so the due date is "
                       "31 August where its accounts are not required to be "
                       "audited and 31 October where they are; the audit "
                       "question could not be settled from the facts held, so "
                       "the earlier date is shown."),
             "statutory_gaps": [
-                f"ITR due date assumed for a {shown}: whether the accounts are "
+                f"ITR due date not settled for a {shown}: whether the accounts are "
                 f"required to be audited is not established. {audit_tests} "
                 f"31 August is shown, the earlier of the two dates. {record_audit}"
             ],
@@ -1450,22 +1450,22 @@ def itr_due_date_for_client(financial_year: str,
             "to be audited. Whether this client has such income is not recorded "
             "either, so 31 July, the earliest date that could apply, is shown."
         )
-        basis = (f"{_explanation_2(fye, '4', '(c)')} — ASSUMED. Neither the "
+        basis = (f"{_explanation_2(fye, '4', '(c)')} — NOT SETTLED. Neither the "
                  "audit question nor whether there is income from business or "
                  "profession could be settled from the facts held, so the "
                  "earliest date that could apply is shown.")
     else:
         four = "31 July is shown, the earlier of the two dates."
-        basis = ("IT Act §139(1), Explanation 2(c) — ASSUMED. The audit "
+        basis = ("IT Act §139(1), Explanation 2(c) — NOT SETTLED. The audit "
                  "question could not be settled from the facts held, so the "
                  "earlier of the two dates is shown.")
 
     if shown:
-        gap = (f"ITR due date assumed for a {shown}: whether the accounts are "
+        gap = (f"ITR due date not settled for a {shown}: whether the accounts are "
                f"required to be audited is not established. {audit_tests} "
                f"{four} {record_audit}")
     else:
-        gap = ("ITR due date assumed: this client's entity type is not "
+        gap = ("ITR due date not settled: this client's entity type is not "
                "recorded, so not even the company test could be applied. "
                f"{_explanation_2(fye, '2(i)', '(a)(i)')} gives a company "
                f"31 October whatever its turnover. {four}")

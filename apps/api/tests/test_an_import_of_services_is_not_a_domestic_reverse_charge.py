@@ -347,6 +347,21 @@ def test_a_vendor_nobody_has_classified_stays_where_it_was(monkeypatch):
     assert avl["IMPS"]["camt"] + avl["IMPS"]["samt"] == 0
 
 
+@pytest.mark.parametrize("said,named", [({}, True), ({"state_code": "27"}, False), ({"gstin": "27AAACB1234C1Z5"}, False),
+                                        ({"residential_status": "resident"}, False), ({"residential_status": "non_resident"}, False)])
+def test_a_supplier_nobody_has_placed_is_named_on_the_return(monkeypatch, said, named):
+    """With no GSTIN, no State and no residence, which of the two rows the credit belongs in is not known (POST-A-998). The total does not turn on it."""
+    db = _e2e_setup(monkeypatch)
+    _e2e_bill(db, "B-NULL", "V-NULL", 2_00000)
+    for v in db.rows("vendors"):
+        if v["id"] == "V-NULL":
+            v.update({"gstin": None, "state_code": None, **said})
+    _, out = _e2e_avl(db)
+    told = [w for w in out["validation_warnings"] if "residential status on the supplier" in str(w)]
+    assert bool(told) is named, out["validation_warnings"]
+    assert out["rcm_cash_paise"] == 36000
+
+
 def test_the_three_kinds_are_separated_on_one_return(monkeypatch):
     db = _e2e_setup(monkeypatch)
     _e2e_bill(db, "B-NRI", "V-NRI", 5_00000)

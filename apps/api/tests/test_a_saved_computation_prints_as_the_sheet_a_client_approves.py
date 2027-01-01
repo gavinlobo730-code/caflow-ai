@@ -42,12 +42,12 @@ CASES = {
     "new regime with gains": dict(use_new_regime=True, gross_salary_paise=6 * L, capital_gains_stcg_paise=3 * L, capital_gains_ltcg_paise=5 * L),
     "above fifty lakh": dict(use_new_regime=True, gross_salary_paise=75 * L, capital_gains_ltcg_other_paise=20 * L, advance_tax_paid_paise=10 * L),
     "a business loss": dict(use_new_regime=False, business_income_paise=-3 * L, other_income_paise=9 * L),
-    "company at the minimum tax": dict(entity_type="Private Limited", fy="2026-27", business_income_paise=50 * L, book_profit_paise=600 * L),
+    "company at the minimum tax": dict(entity_type="Private Limited", company_regime="normal", fy="2026-27", business_income_paise=50 * L, book_profit_paise=600 * L),
     "llp with a refund": dict(entity_type="LLP", business_income_paise=50 * L, tds_deducted_paise=20 * L),
     # Until POST-A-962 this one could not be printed: the deductions come off the Rs 50,000 alone, and the sheet took them off the gain too.
     "deductions above the income beside a gain": dict(use_new_regime=False, other_income_paise=50_000_00, capital_gains_stcg_paise=10 * L, s80c={"ppf_paise": 1 * L}),
     "a firm's gains": dict(entity_type="Partnership", business_income_paise=50 * L, capital_gains_stcg_paise=10 * L, capital_gains_ltcg_other_paise=20 * L),
-    "a company registered as a charity": dict(entity_type="Private Limited", company_is_registered_charity=True, trust_income_paise=10 * L,
+    "a company registered as a charity": dict(entity_type="Private Limited", company_regime="normal", company_is_registered_charity=True, trust_income_paise=10 * L,
                                               specified_income_115bbi_paise=4 * L, other_income_paise=2 * L),
 }
 

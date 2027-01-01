@@ -27,7 +27,7 @@ TODO(compliance): docs/compliance/03-income-tax-and-tds.md
 
     THE PAYMENT CODE of a salary row is 1002 for the employees of anyone but a government (Form 138's Annexure 2). The statement builder
     in services/tds_return_service.py puts it on each row; this working paper has no column for it, so its CSV says in the file which code
-    every row takes and what that assumes (domain/tds/deductee_payment_code.py).
+    every row takes (domain/tds/deductee_payment_code.py).
 
     Due dates are unchanged (31 Jul / 31 Oct / 31 Jan / 31 May) and
     services/compliance_engine.py remains their single source.
@@ -443,10 +443,10 @@ def to_csv(src: "Form24QSource", *, financial_year: str, quarter: str) -> bytes:
     writer.writerow(["# CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Not an FVU file; "
                      "not filed. File on the e-filing portal (incometax.gov.in)."])
     # A 2025-Act statement carries a payment code on every row and this working paper has no column for it, so the file says the one code
-    # they all take, with what that assumes. A 1961-Act period has none and says nothing.
+    # they all take. A 1961-Act period has none and says nothing.
     code = deductee_payment_code.for_line(financial_year, SECTION_192)
     if code.code:
-        writer.writerow([f"# PAYMENT CODE: every row takes {code.code}. {code.assumption or ''}".rstrip()])
+        writer.writerow([f"# PAYMENT CODE: every row takes {code.code}."])
     if src.problems:
         # The problems go IN the file, not only on the screen that produced it.
         # A file downloaded while a quarter was incomplete outlives the toast

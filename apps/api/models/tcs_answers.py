@@ -55,7 +55,6 @@ class TcsRow(Part):
     section_1961: str
     payment_code: str
     payment_code_gap: Optional[str]
-    payment_code_assumption: Optional[str]
     nature_of_payment: str
     payment_date: str
     payment_amount_paise: int

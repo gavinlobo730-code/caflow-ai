@@ -291,7 +291,7 @@ def test_the_working_paper_names_the_periods_form_and_section():
     assert "Form 138" in text and "s.392" in text
     assert "Form 24Q" not in text
     # And the code every row takes rides on the file, because it has no column for one.
-    assert "PAYMENT CODE: every row takes 1002" in text and "1003" in text
+    assert "PAYMENT CODE: every row takes 1002." in text
 
 
 def test_an_old_period_working_paper_still_says_24q():

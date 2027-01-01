@@ -58,14 +58,14 @@ def app_db(monkeypatch):
     return app, db
 
 
-def _supplier(db, vid=SUPPLIER, *, client=CLIENT, pan=PAN, section="194J", **extra):
+def _supplier(db, vid=SUPPLIER, *, client=CLIENT, pan=PAN, section="194J(B)", **extra):
     row = {"id": vid, "firm_id": FIRM, "client_id": client, "name": f"Supplier {vid}", "pan": pan, "tds_section": section,
            "tds_applicable": True, "is_active": True, "residential_status": "resident"}
     row.update(extra)
     return db.seed("vendors", row)
 
 
-def _bill(db, bid, taxable, *, vendor=SUPPLIER, tds=0, day=DAY, section="194J", status="received", total=None):
+def _bill(db, bid, taxable, *, vendor=SUPPLIER, tds=0, day=DAY, section="194J(B)", status="received", total=None):
     return db.seed("purchase_bills", {"id": bid, "firm_id": FIRM, "client_id": CLIENT, "vendor_id": vendor, "bill_date": day,
                                       "taxable_amount_paise": taxable, "total_paise": total if total is not None else taxable,
                                       "tds_paise": tds, "tds_section": section,
@@ -73,20 +73,20 @@ def _bill(db, bid, taxable, *, vendor=SUPPLIER, tds=0, day=DAY, section="194J", 
 
 
 def _post(app, user=EXEC, path="/api/tds-workspace/deductions", **over):
-    body = {"client_id": CLIENT, "deductee_name": "Typed name", "deductee_pan": PAN, "section": "194J",
+    body = {"client_id": CLIENT, "deductee_name": "Typed name", "deductee_pan": PAN, "section": "194J(B)",
             "payment_amount_paise": 1_00_000_00, "transaction_date": DAY}
     body.update(over)
     app.dependency_overrides[get_current_user] = lambda: user
     return TestClient(app, raise_server_exceptions=False).post(path, json=body)
 
 
-def _engine(taxable, prior=0, prior_tds=0, *, section="194J", fy=FY):
+def _engine(taxable, prior=0, prior_tds=0, *, section="194J(B)", fy=FY):
     from domain.tds.tds_computer import TDSComputer
     return TDSComputer().resolve_tds(section=section, taxable_paise=taxable, fy_prior_taxable_paise=prior, fy_prior_tds_paise=prior_tds,
                                      is_company=True, fy=fy, has_pan=True)
 
 
-def _threshold(section="194J"):
+def _threshold(section="194J(B)"):
     from domain.tds.section_rates import tds_rates_for
     rule = tds_rates_for(FY).sections[section]
     return rule.aggregate_threshold_paise or rule.single_threshold_paise
@@ -115,9 +115,9 @@ def test_a_bill_after_a_typed_payment_counts_it_and_credits_its_tax(app_db):
     paid = _threshold() + 10_000_00
     d = _post(app, vendor_id=SUPPLIER, payment_amount_paise=paid).json()["data"]
     assert d["tds_paise"] > 0
-    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
+    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
     assert (agg.base_paise, agg.tds_paise, agg.typed_count) == (paid, d["tds_paise"], 1)
-    w = vendor_tds.resolve_resident_tds(db.rows("vendors")[0], "194J", 50_000_00, DAY, FIRM, db, client_id=CLIENT)
+    w = vendor_tds.resolve_resident_tds(db.rows("vendors")[0], "194J(B)", 50_000_00, DAY, FIRM, db, client_id=CLIENT)
     assert w.fy_prior_paise == paid and w.fy_prior_tds_paise == d["tds_paise"]
     assert "deductions typed on the TDS screen" in w.why, "the bill's sentence says a typed deduction moved its figure"
 
@@ -126,17 +126,17 @@ def test_a_typed_row_with_no_supplier_counts_only_while_one_active_supplier_hold
     app, db = app_db
     from services import vendor_tds
     db.seed("tds_deductions", {"id": "T1", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": None, "deductee_pan": PAN,
-                               "section": "194J", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 4_000_00,
+                               "section": "194J(B)", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 4_000_00,
                                "purchase_bill_id": None, "purchase_payment_id": None})
     _supplier(db)
-    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
+    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
     assert (agg.typed_count, agg.typed_base_paise, agg.typed_tds_paise) == (1, 40_000_00, 4_000_00)
     _supplier(db, SECOND)                                       # a second active supplier with the same PAN
-    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
+    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
     # POST-A-444: the two records are one payee (one PAN), so the row is the person's and counts once in the person's year; it is
     # still given to neither RECORD on its own (`_typed_rows_for`), which is what keeps it from being counted twice.
     assert (agg.typed_count, agg.typed_base_paise, agg.other_records) == (1, 40_000_00, 1)
-    alone = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT,
+    alone = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date=DAY, client_id=CLIENT,
                                         vendor_pan=PAN, _with_the_same_payee=False)
     assert alone.typed_count == 0, "on its own record the row is given to neither holder"
 
@@ -145,11 +145,11 @@ def test_an_inactive_second_holder_does_not_take_the_row_away(app_db):
     _app, db = app_db
     from services import vendor_tds
     db.seed("tds_deductions", {"id": "T1", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": None, "deductee_pan": PAN,
-                               "section": "194J", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 0,
+                               "section": "194J(B)", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 0,
                                "purchase_bill_id": None, "purchase_payment_id": None})
     _supplier(db)
     _supplier(db, SECOND, is_active=False)
-    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
+    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
     assert agg.typed_count == 1
 
 
@@ -159,9 +159,9 @@ def test_a_row_a_bill_or_an_advance_wrote_is_never_read_as_typed(app_db):
     _supplier(db)
     for rid, doc in (("R1", {"purchase_bill_id": "B9"}), ("R2", {"purchase_payment_id": "P9"})):
         db.seed("tds_deductions", {"id": rid, "firm_id": FIRM, "client_id": CLIENT, "vendor_id": None, "deductee_pan": PAN,
-                                   "section": "194J", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 4_000_00,
+                                   "section": "194J(B)", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 4_000_00,
                                    "purchase_bill_id": None, "purchase_payment_id": None, **doc})
-    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
+    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
     assert agg.typed_count == 0 and agg.base_paise == 0
 
 
@@ -169,11 +169,11 @@ def test_another_section_and_another_year_are_not_in_the_typed_count(app_db):
     _app, db = app_db
     from services import vendor_tds
     _supplier(db)
-    for rid, sec, day in (("T1", "194C", DAY), ("T2", "194J", "2025-06-15")):
+    for rid, sec, day in (("T1", "194C", DAY), ("T2", "194J(B)", "2025-06-15")):
         db.seed("tds_deductions", {"id": rid, "firm_id": FIRM, "client_id": CLIENT, "vendor_id": SUPPLIER, "deductee_pan": PAN,
                                    "section": sec, "transaction_date": day, "payment_amount_paise": 40_000_00, "tds_paise": 0,
                                    "purchase_bill_id": None, "purchase_payment_id": None})
-    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
+    agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J(B)", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
     assert agg.typed_count == 0
 
 
@@ -231,11 +231,11 @@ def test_one_rule_says_which_supplier_a_pan_names_for_the_door_and_for_the_year(
     assert vendor_tds.sole_holder([abroad, retired]) is None
     assert vendor_tds.sole_holder([resident, {**resident, "id": "d"}]) is None
     db.seed("tds_deductions", {"id": "T1", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": None, "deductee_pan": PAN,
-                               "section": "194J", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 0,
+                               "section": "194J(B)", "transaction_date": DAY, "payment_amount_paise": 40_000_00, "tds_paise": 0,
                                "purchase_bill_id": None, "purchase_payment_id": None})
     _supplier(db)
     _supplier(db, SECOND, residential_status="non_resident")
-    year = lambda v: vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=v, section="194J", on_date=DAY, client_id=CLIENT,
+    year = lambda v: vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=v, section="194J(B)", on_date=DAY, client_id=CLIENT,
                                                  vendor_pan=PAN).typed_count
     assert (year(SUPPLIER), year(SECOND)) == (1, 0), "a non-resident second holder does not take the row from the resident one"
 
@@ -278,7 +278,7 @@ def test_the_suppliers_certificate_lowers_the_rate_and_its_number_reaches_the_re
     app, db = app_db
     _supplier(db)
     db.seed("tds_lower_deduction_certificates", {"id": "LDC1", "firm_id": FIRM, "client_id": CLIENT, "vendor_id": SUPPLIER,
-                                                 "certificate_no": "LDC-001", "section": "194J", "rate_bps": 100,
+                                                 "certificate_no": "LDC-001", "section": "194J(B)", "rate_bps": 100,
                                                  "valid_from": "2026-04-01", "valid_to": "2027-03-31", "ceiling_paise": 50_00_000_00})
     d = _post(app, vendor_id=SUPPLIER, payment_amount_paise=_threshold() + 10_000_00).json()["data"]
     stored = db.rows("tds_deductions")[0]
@@ -292,7 +292,7 @@ def test_the_suppliers_certificate_lowers_the_rate_and_its_number_reaches_the_re
 def test_a_class_recorded_for_section_194a_does_not_reach_a_payment_under_another_section(app_db):
     app, db = app_db
     _supplier(db, section="194A", interest_threshold_class="bank_deposit")
-    r = _post(app, vendor_id=SUPPLIER, section="194J")
+    r = _post(app, vendor_id=SUPPLIER, section="194J(B)")
     assert r.status_code == 200, r.text            # the engine refuses a class on a section with one limit; it is not passed
     assert r.json()["data"]["tds_paise"] == min(_engine(1_00_000_00).tds_paise, 1_00_000_00)
 
@@ -432,14 +432,14 @@ def test_the_suppliers_delete_counts_its_typed_deductions():
 
 # ── POST-A-444: one payee's year across the records that hold its PAN ─────────────────────────────────────────────────
 
-def _advance(db, pid, base, *, vendor=SUPPLIER, tds=0, day=DAY, section="194J"):
+def _advance(db, pid, base, *, vendor=SUPPLIER, tds=0, day=DAY, section="194J(B)"):
     return db.seed("purchase_payments", {"id": pid, "firm_id": FIRM, "client_id": CLIENT, "vendor_id": vendor, "payment_date": day,
                                          "tds_base_paise": base, "tds_paise": tds, "tds_section": section, "is_reversed": False})
 
 
 def _agg(db, vid=SUPPLIER, pan=PAN):
     from services import vendor_tds
-    return vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=vid, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=pan)
+    return vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=vid, section="194J(B)", on_date=DAY, client_id=CLIENT, vendor_pan=pan)
 
 
 def test_the_act_measures_the_limit_on_the_sums_paid_to_one_person():
@@ -513,6 +513,6 @@ def test_the_bill_says_the_year_is_the_persons():
     _supplier(db)
     _supplier(db, SECOND)
     _bill(db, "B2", _threshold(), vendor=SECOND)
-    w = vendor_tds.resolve_resident_tds(db.rows("vendors")[0], "194J", 50_000_00, DAY, FIRM, db, client_id=CLIENT)
+    w = vendor_tds.resolve_resident_tds(db.rows("vendors")[0], "194J(B)", 50_000_00, DAY, FIRM, db, client_id=CLIENT)
     assert w.fy_prior_paise == _threshold()
     assert "2 supplier records holding PAN" in w.why

@@ -15,6 +15,7 @@ from core.permissions import rbac
 from domain.payroll import pay_heads
 from models.calendar_month import MonthLabel, OptionalMonthLabel
 from models.common import api_response
+from models.said import fact
 from services import pay_head_formula_service, pay_head_service, personal_data_access
 from services.audit_service import audited
 from services.internal_client_service import assert_practice_payroll_is_the_partners
@@ -29,11 +30,11 @@ class PayHeadIn(BaseModel):
     name: str = Field(max_length=200)
     side: Literal["earning", "deduction"]
     nature: str = Field(max_length=40)
-    pf_wages: bool = False
-    esi_wages: bool = False
-    taxable: bool = True
-    follows_attendance: bool = True
-    carries_forward: bool = True
+    pf_wages: bool = fact(False)
+    esi_wages: bool = fact(False)
+    taxable: bool = fact(True)
+    follows_attendance: bool = fact(True)
+    carries_forward: bool = fact(True)
     #: Read on a change alone: a head switched off is offered to nobody new, and runs on for whoever has it.
     is_active: bool = True
 

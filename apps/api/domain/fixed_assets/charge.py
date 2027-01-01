@@ -487,8 +487,8 @@ def projection_start(asset: dict, today_period: str) -> tuple[str, Optional[str]
     else:
         start = purchase_month
     if start < today_period:
-        return start, (f"{month_words(start)} to {month_words(previous_month(today_period))} are not posted yet: this assumes they "
-                       "are posted, in order, as they must be before a later month can be.")
+        return start, (f"{month_words(start)} to {month_words(previous_month(today_period))} are not posted yet: this is the charge "
+                       "once they are posted, in order, as they must be before a later month can be.")
     return start, None
 
 

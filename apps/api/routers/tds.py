@@ -27,6 +27,7 @@ from models.iso_date import OptionalIsoDate
 from models.tcs_answers import TcsStatement
 from models.tds_from_books import FromBooksRequest
 from models.common import api_response
+from models.said import fact
 
 router = APIRouter(prefix="/api/tds", tags=["tds"])
 computer = TDSComputer()
@@ -80,14 +81,14 @@ computer = TDSComputer()
 class TDSAmountRequest(BaseModel):
     section: str
     payment_amount_paise: int = Field(gt=0)
-    is_company: bool = False
+    is_company: Optional[bool] = None
     # Financial year to resolve thresholds/rates for (e.g. "2025-26");
     # omit for the current FY. See domain/tds/section_rates.py.
     fy: OptionalFYLabel = None
     # IT Act §206AA — set False to model a payee with no PAN on file (rate
     # floors at the registry's section_206aa_floor_rate_bps). Defaults to
     # True (has a PAN) so existing callers' behaviour is unchanged.
-    has_pan: bool = True
+    has_pan: Optional[bool] = None
     # Optional: when supplied, is_company/has_pan above are IGNORED and
     # instead derived from the PAN itself via is_company_pan()/has_pan() —
     # the same authoritative derivation the real purchase-bill TDS deduction
@@ -262,6 +263,13 @@ def compute_24q_from_books(
     return {"success": True, "data": data, "error": None}
 
 
+def _payee_not_said(req: TDSAmountRequest) -> Optional[str]:
+    """What the calculation turns on and nobody gave (POST-A-998): a request with no PAN was worked as if one were on file, and as an individual."""
+    if req.pan is None and (req.has_pan is None or (req.has_pan and req.is_company is None)):
+        return "Enter the payee's PAN, or say that there is none: without one the tax is higher (section 206AA), and the fourth letter of the PAN says who the payee is."
+    return None
+
+
 @router.post("/compute-amount")
 def compute_tds_amount(req: TDSAmountRequest, user: dict = Depends(rbac("tds", "compute"))):
     """
@@ -272,15 +280,19 @@ def compute_tds_amount(req: TDSAmountRequest, user: dict = Depends(rbac("tds", "
     """
     is_company = is_company_pan(req.pan) if req.pan is not None else req.is_company
     has_pan_on_file = pan_on_file(req.pan) if req.pan is not None else req.has_pan
-    from domain.tds.section_rates import threshold_class_problem
+    from domain.tds.section_rates import threshold_class_problem, which_clause
+    asked = which_clause(req.section) or _payee_not_said(req)
+    if asked:
+        raise HTTPException(status_code=422, detail=asked)
     klass = (req.threshold_class or "").strip().lower() or None
     class_problem = threshold_class_problem(req.section, klass)
     if class_problem:
         raise HTTPException(status_code=422, detail=class_problem)
     try:
         resolution = computer.resolve_tds(
-            req.section, req.payment_amount_paise, is_company=is_company, fy=req.fy,
-            has_pan=has_pan_on_file, threshold_class=klass, on=req.payment_date,
+            # Both are said by now, or there is no PAN, where the rate is section 206AA's whoever the payee is.
+            req.section, req.payment_amount_paise, is_company=bool(is_company), fy=req.fy,
+            has_pan=bool(has_pan_on_file), threshold_class=klass, on=req.payment_date,
             payee_is_a_company=pan_is_a_companys(req.pan) if req.pan is not None else None)
     except ValueError as _cause:
         # The registry's own sentence where it has one (a year's two rates with no day stated, a key the year does not hold for a
@@ -431,7 +443,7 @@ class TreatyRateIn(BaseModel):
     rate_bps: Optional[int] = Field(
         None, description="Rate in basis points; 10% is 1000. Omit when the "
                           "agreement has no article for this nature.")
-    no_article: bool = Field(
+    no_article: bool = fact(
         False, description="The agreement has no article for this nature at all "
                            "— some have no fees-for-technical-services "
                            "article; read the agreement. That makes the "

@@ -91,7 +91,7 @@ def test_a_purchase_month_is_pro_rated_as_a_posting_pro_rates_it():
 def test_an_asset_acquired_here_and_never_posted_starts_at_its_purchase_month_and_names_the_months_behind():
     got = fa.project_remaining_life(_sl(purchase_date="2026-06-10"), "2026-11")
     assert (got["starts_at"], got["years"][0]["first_month"], got["years"][0]["months"]) == ("2026-06", "2026-06", 10)
-    assert got["start_note"] == ("Jun 2026 to Oct 2026 are not posted yet: this assumes they are posted, in order, as they must be "
+    assert got["start_note"] == ("Jun 2026 to Oct 2026 are not posted yet: this is the charge once they are posted, in order, as they must be "
                                  "before a later month can be.")
     assert fa.project_remaining_life(_sl(purchase_date="2027-01-01"), "2026-11")["starts_at"] == "2027-01"
 

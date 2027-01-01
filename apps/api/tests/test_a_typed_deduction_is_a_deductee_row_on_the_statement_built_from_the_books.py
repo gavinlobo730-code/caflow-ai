@@ -328,7 +328,7 @@ def test_a_2025_act_statement_gives_a_typed_row_its_payment_code_or_names_why_no
     db.seed("tds_deductions", _typed("t1", day="2026-05-12", section="194J"))
     out = _build(db, fy="2026-27", quarter="Q1")
     d = out["deductees"][0]
-    assert {"payment_code", "payment_code_gap", "payment_code_assumption"} <= set(d), "the three keys are always present"
+    assert {"payment_code", "payment_code_gap"} <= set(d), "the two keys are always present"
     assert d["payment_code"] is not None or d["payment_code_gap"], "a code, or the reason there is none"
     assert d["section"] == "393(1)" and d["section_1961"] == "194J"
 

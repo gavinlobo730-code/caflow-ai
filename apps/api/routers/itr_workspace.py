@@ -26,6 +26,7 @@ from models.fy import AYLabel, FYLabel, OptionalAYLabel
 from core import db_provider
 from core.query_day import query_day
 from models.itr_acknowledgement import AcknowledgementRequest
+from models.said import fact
 from services.itr_acknowledgement_service import (
     _assert_filing_scope, record_an_acknowledgement,
     _audit_the_loss_records)
@@ -153,7 +154,7 @@ class CreateFilingRequest(BaseModel):
     # `return_type.validated_return_type` is the one place that decides; a
     # Literal here would be a second copy to keep in step, the same argument
     # `itr_form` above makes.
-    return_type: str = Field("original", description="original | revised | updated")
+    return_type: str = fact("original", description="original | revised | updated")
     # The return this one supersedes, where it was prepared here. The receipt
     # is READ off it when the caller does not send one.
     original_filing_id: Optional[str] = None

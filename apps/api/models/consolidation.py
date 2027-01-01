@@ -13,6 +13,7 @@ from domain.consolidation.holding import Change, bps_on, what_is_wrong
 from domain.reporting.schedule_iii import BALANCE_SHEET_CAPTIONS, CAPTIONS, PROFIT_LOSS_CAPTIONS
 from models.fy import FYLabel
 from models.iso_date import IsoDate, OptionalIsoDate
+from models.said import fact
 
 BIGGEST = 10**16
 Amount = Annotated[int, Field(ge=-BIGGEST, le=BIGGEST)]
@@ -59,10 +60,10 @@ class MemberIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     kind: Literal["subsidiary", "branch", "associate", "joint_venture"]
     member_client_id: Optional[str] = None
-    country: str = Field(default="India", min_length=1, max_length=80)
-    currency: str = Field(default="INR", min_length=3, max_length=3)
+    country: str = fact("India", min_length=1, max_length=80)
+    currency: str = fact("INR", min_length=3, max_length=3)
     operation: Optional[Literal["integral", "non_integral"]] = None
-    holding_bps: int = Field(default=10_000, ge=1, le=10_000)
+    holding_bps: int = fact(10_000, ge=1, le=10_000)
     holding_changes: list[HoldingChangeIn] = Field(default_factory=list, max_length=50)
     voting_bps: Optional[int] = Field(default=None, ge=0, le=10_000)
     control_nature: Optional[str] = Field(default=None, max_length=500)
@@ -74,7 +75,7 @@ class MemberIn(BaseModel):
     reserves_at_control: Amount = 0
     preference_at_control: Owed = 0
     rate_at_control: Rate = None
-    minority_bears_losses: bool = False
+    minority_bears_losses: bool = fact(False)
     left_out: Optional[Literal["temporary", "restricted"]] = None
     left_out_reason: Optional[str] = Field(default=None, max_length=1000)
 

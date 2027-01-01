@@ -57,7 +57,7 @@ def _setup(monkeypatch, *, resident=True):
     db.seed("vendors", {
         "id": "VEND1", "firm_id": FIRM, "client_id": "CLI", "name": "Sharma Consulting Pvt Ltd",
         "state_code": "27", "gstin": "27CCCCC2222C1Z5", "pan": "AAACS1234C",
-        "tds_applicable": True, "tds_section": "194J" if resident else "195",
+        "tds_applicable": True, "tds_section": "194J(B)" if resident else "195",
         "tds_rate_bps": 1000, "opening_balance_paise": 0,
         "residential_status": "resident" if resident else "non_resident",
         "country_of_residence": None if resident else "US",
@@ -93,7 +93,7 @@ def _receive(db, no="BILL-1", rate=5_00_000_00, bill_date="2025-05-10"):
 
 def test_a_26q_row_carries_the_certificate_it_was_deducted_under(monkeypatch):
     db = _setup(monkeypatch)
-    _certificate(db, section="194J")
+    _certificate(db, section="194J(B)")
     bill = _receive(db)
     assert bill["tds_certificate_no"], "the bill did not record the certificate"
 
@@ -119,7 +119,7 @@ def test_the_certified_row_is_at_the_certificate_rate_and_the_pair_is_what_expla
     is a 2% deduction on a §194J bill and nothing on the statement says why.
     """
     db = _setup(monkeypatch)
-    _certificate(db, section="194J", rate_bps=200)
+    _certificate(db, section="194J(B)", rate_bps=200)
     _receive(db)
     row = trs.tds_26q_from_books(db, FIRM, "CLI", FY, Q, **DEDUCTOR)["deductees"][0]
     assert row["tds_rate_pct"] == 2.0

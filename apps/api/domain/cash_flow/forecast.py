@@ -127,21 +127,22 @@ class UndatedFlow:
 class ForecastMonth:
     period: str            # "2026-09", sortable and unambiguous
     label: str             # "Sep 2026", for a person
-    opening_paise: int
+    opening_paise: int | None
     inflows_paise: int
     outflows_paise: int
-    closing_paise: int
+    closing_paise: int | None
     by_kind: dict[str, int] = field(default_factory=dict)
 
     @property
     def is_shortfall(self) -> bool:
-        return self.closing_paise < 0
+        return self.closing_paise is not None and self.closing_paise < 0
 
 
 @dataclass(frozen=True)
 class Forecast:
     as_at: date
-    opening_paise: int
+    #: None where no ledger states it, and then no month has a balance: what is expected in and out is still given (POST-A-998).
+    opening_paise: int | None
     months: list[ForecastMonth]
     overdue_in_paise: int
     overdue_out_paise: int
@@ -190,7 +191,7 @@ def month_windows(as_at: date, months: int) -> list[tuple[str, str]]:
 def build(
     *,
     as_at: date,
-    opening_paise: int,
+    opening_paise: int | None,
     flows: list[ExpectedFlow],
     undated: list[UndatedFlow] | None = None,
     months: int = 6,
@@ -203,7 +204,8 @@ def build(
     disagree about which day it is; the opening because it is the figure every
     closing balance is carried forward from, and defaulting it to nil would
     produce a plausible-looking statement of a position nobody measured —
-    which is the defect this module replaces.
+    which is the defect this module replaces. None says it is not known: no
+    month then has a balance, and no shortfall is called.
     """
     windows = month_windows(as_at, months)
     in_period = {p for p, _ in windows}
@@ -242,10 +244,10 @@ def build(
         by_kind[period][f.kind] = by_kind[period].get(f.kind, 0) + amount
 
     rows: list[ForecastMonth] = []
-    running = int(opening_paise)
+    running = None if opening_paise is None else int(opening_paise)
     for period, label in windows:
         opening = running
-        closing = opening + inflow[period] - outflow[period]
+        closing = None if opening is None else opening + inflow[period] - outflow[period]
         running = closing
         rows.append(ForecastMonth(
             period=period, label=label,
@@ -265,7 +267,7 @@ def build(
 
     return Forecast(
         as_at=as_at,
-        opening_paise=int(opening_paise),
+        opening_paise=None if opening_paise is None else int(opening_paise),
         months=rows,
         overdue_in_paise=overdue_in,
         overdue_out_paise=overdue_out,

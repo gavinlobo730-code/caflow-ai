@@ -11,14 +11,16 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 from typing import Annotated, Literal, Optional
+from models.answers import answers
 from models.common import api_response
+from models.depreciation_answers import RecordedAssetBlock
 from services.audit_service import audited
 from core.permissions import rbac
 from models.fy import FYLabel, OptionalFYLabel
 from models.income_tax_requests import (
     BookToTaxBridgeRequest, Clause40ConcernIn, Clause40LedgerIn, Compute44ADARequest, Compute44ADRequest, Compute44AERequest,
     ComputeAdvanceTaxRequest, ComputeCapitalGainsRequest, ComputeITRRequest, ComputeSection234ABRequest, CreateCapitalGainsRequest,
-    EarlierDisallowanceIn, Form3cdManualClauses, RegimeElectionIn, ReinvestmentIn, SaveAdvanceTaxRequest, Section32BlockIn, Section32BlockRowIn,
+    EarlierDisallowanceIn, Form3cdManualClauses, RegimeElectionIn, ReinvestmentIn, SaveAdvanceTaxRequest, Section32BlockIn, Section32BlockRemainsIn, Section32BlockRowIn,
     Section32BusinessIn, SelfAssessmentChallanIn,
 )
 from services.income_tax import (
@@ -328,6 +330,16 @@ def set_section_32_block_row(
     return api_response(True, depreciation_desk.set_section_32_block_row(req=req, current_user=current_user))
 
 
+@router.put("/section-32/blocks/remains", responses=answers(RecordedAssetBlock))
+@audited("section_32_block", "update")
+def set_section_32_block_remains(
+    req: Section32BlockRemainsIn,
+    current_user: dict = Depends(rbac("income_tax", "compute")),
+):
+    """Record, or take back, whether any asset of a block remains at the year end, where one was sold in it (s.50)."""
+    return api_response(True, depreciation_desk.set_section_32_block_remains(req=req, current_user=current_user))
+
+
 @router.get("/section-32/appendix-i")
 def section_32_appendix_i(current_user: dict = Depends(rbac("income_tax", "read"))):
     """Appendix I's common blocks with their item and rate (POST-A-634), offered to the block register as a choice that fills a new block's name and rate,
@@ -380,6 +392,12 @@ def section_80jjaa_working(
                                                    paid_otherwise=paid_otherwise, stated_costs=stated_costs, current_user=current_user)
 
 
+#: The Bank Rate after the day the RBI's notices were last read here (`msmed_interest.BANK_RATE_CHECKED_ON`), which the CA looks up (POST-A-998).
+BankRateSince = Annotated[Optional[int], Query(ge=0, le=5000, description=(
+    "RBI Bank Rate in basis points since the day the RBI's notices were last read here. MSMED s.16 interest on a monthly rest after that "
+    "day waits for it."))]
+
+
 @router.get("/msme-43bh")
 def msme_section_43bh(
     client_id: str,
@@ -387,14 +405,15 @@ def msme_section_43bh(
     bank_rate_bps: Annotated[Optional[int], Query(
         ge=0, le=5000,
         description="RBI Bank Rate over the delay, in basis points (675 = 6.75%). "
-                    "MSMED §16 charges THREE TIMES this. Omit it and each amount "
-                    "takes the rate from the RBI's own notices where one rate covers "
-                    "its period, and is refused and named where the RBI changed it.",
+                    "MSMED §16 charges THREE TIMES this. Omit it and each monthly "
+                    "rest takes the rate in the RBI's own notices on its last day.",
     )] = None,
+    bank_rate_since_bps: BankRateSince = None,
     current_user: dict = Depends(rbac("income_tax", "compute")),
 ):
     """What §43B(h) adds back this year, and what it releases — DERIVED (PUR-15)."""
-    return other_deductions.msme_section_43bh(client_id=client_id, fy=fy, bank_rate_bps=bank_rate_bps, current_user=current_user)
+    return other_deductions.msme_section_43bh(client_id=client_id, fy=fy, bank_rate_bps=bank_rate_bps, bank_rate_since_bps=bank_rate_since_bps,
+                                              current_user=current_user)
 
 
 @router.put("/msme-43bh/carried-over")
@@ -410,12 +429,13 @@ def msme_section_43bh_export(
     fy: Annotated[FYLabel, Query(description="YYYY-YY, e.g. 2025-26")],
     format: Literal["pdf", "xlsx"] = Query("pdf"),
     bank_rate_bps: Annotated[Optional[int], Query(ge=0, le=5000)] = None,
+    bank_rate_since_bps: BankRateSince = None,
     current_user: dict = Depends(rbac("income_tax", "compute")),
 ):
     """The section 43B(h) working as a server-made PDF or spreadsheet (POST-B-171): the same working the screen shows, computed by the same function under
     the same permission, laid out by export_builders and headed by the practice and the client."""
     return other_deductions.msme_section_43bh_export(client_id=client_id, fy=fy, format=format, bank_rate_bps=bank_rate_bps,
-                                                     current_user=current_user)
+                                                     bank_rate_since_bps=bank_rate_since_bps, current_user=current_user)
 
 
 @router.get("/section-32")
@@ -468,13 +488,14 @@ def form_3cd_register(
     bank_rate_bps: Optional[int] = Query(
         None, description="RBI Bank Rate over the delay, for clause 22's "
                           "MSMED §16 interest — omitted, the RBI's own notices "
-                          "are used where one rate covers the period"),
+                          "are used"),
+    bank_rate_since_bps: BankRateSince = None,
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """The 44-clause register: every clause this product can honestly answer, computed from the books, and every other clause named with the reason — or the
     CA's own recorded answer, where one has been saved."""
     return api_response(True, tax_audit_desk.form_3cd_register(client_id=client_id, fy=fy, nature=nature, bank_rate_bps=bank_rate_bps,
-                                                               current_user=current_user))
+                                                               bank_rate_since_bps=bank_rate_since_bps, current_user=current_user))
 
 
 @router.get("/form-3cd/export")
@@ -484,12 +505,13 @@ def form_3cd_working_paper(
     format: Literal["pdf", "xlsx"] = Query("pdf"),
     nature: Optional[str] = Query(None, description="business | profession, as on the register"),
     bank_rate_bps: Optional[int] = Query(None, description="RBI Bank Rate, as on the register"),
+    bank_rate_since_bps: BankRateSince = None,
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """The register above as a printable working paper (PDF) or a spreadsheet: every clause with its number and heading, the answer and where it came from,
     and the basis of each."""
     return tax_audit_desk.form_3cd_working_paper(client_id=client_id, fy=fy, format=format, nature=nature, bank_rate_bps=bank_rate_bps,
-                                                 current_user=current_user)
+                                                 bank_rate_since_bps=bank_rate_since_bps, current_user=current_user)
 
 
 @router.get("/form-3cd/clause-40")

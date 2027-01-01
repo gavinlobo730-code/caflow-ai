@@ -53,7 +53,7 @@ L = 1_00_000_00                     # one lakh in paise
 
 
 def _block(**kw) -> Block:
-    base = {"key": "P&M 15%", "rate_percent": 15, "opening_wdv_paise": 10 * L}
+    base = {"key": "P&M 15%", "rate_percent": 15, "opening_wdv_paise": 10 * L, "assets_remain": True}
     base.update(kw)
     return Block(**base)
 
@@ -193,12 +193,37 @@ def test_an_EMPTIED_block_is_a_short_term_LOSS_even_with_money_left():
     assert got.closing_wdv_paise == 0
 
 
-def test_not_knowing_whether_assets_remain_is_a_named_gap():
-    """Money does not answer it, so the engine says so rather than assuming
-    either way — and states which assumption the figure below rests on."""
-    got = compute_block(_block(assets_remain=None), fy_end=FY_END)
-    assert got.depreciation_paise > 0
-    assert any("§50" in g and "not stated" in g for g in got.gaps)
+#: Every figure §50's second limb changes.
+_TURNS = ("depreciation_paise", "additional_depreciation_paise", "closing_wdv_paise", "short_term_capital_gain_paise",
+          "additional_brought_forward_paise", "additional_carried_forward_paise", "total_allowance_paise")
+
+
+def test_a_block_something_left_waits_for_whether_any_asset_remains():
+    """§50 reaches a block that "ceases to exist ... for the reason that all the assets in that block are transferred during the previous
+    year". Money does not answer it, so neither figure is given and the question carries both (POST-A-998). The block was taken to
+    survive until then."""
+    sold = {"opening_wdv_paise": 10 * L, "deletions": (Deletion("Sold", 4 * L),)}
+    kept, gone = (compute_block(_block(assets_remain=v, **sold), fy_end=FY_END) for v in (True, False))
+    got = compute_block(_block(assets_remain=None, **sold), fy_end=FY_END)
+    assert got.waits and [getattr(got, f) for f in _TURNS] == [None] * len(_TURNS)
+    assert got.wdv_before_depreciation_paise == 6 * L and got.deletions_paise == 4 * L
+    (question,) = got.gaps
+    assert "Does any asset of the block remain at the year end?" in question
+    from domain.money_sentence import rupee_text
+    assert rupee_text(kept.total_allowance_paise) in question and rupee_text(-gone.short_term_capital_gain_paise) in question
+    assert not kept.waits and not gone.waits
+    whole = compute([_block(key="A"), _block(key="B", assets_remain=None, **sold)], fy_end=FY_END)
+    assert whole.total_allowance_paise is None and whole.short_term_capital_gain_paise is None
+    assert whole.blocks[0].depreciation_paise, "a block that is settled keeps its own figure"
+
+
+def test_the_question_is_not_asked_where_it_changes_nothing():
+    """No asset left the block this year, so none of it was transferred; or the sale took the whole value, and nothing is left either way."""
+    for facts in ({}, {"additions": (Addition("New", 1 * L, put_to_use_date=date(2025, 5, 1)),)},
+                  {"deletions": (Deletion("Sold", 10 * L),), "opening_wdv_paise": 10 * L},
+                  {"deletions": (Deletion("Sold", 12 * L),), "opening_wdv_paise": 10 * L}):
+        got = compute_block(_block(assets_remain=None, **facts), fy_end=FY_END)
+        assert not got.waits and got.gaps == () and got == compute_block(_block(assets_remain=True, **facts), fy_end=FY_END), facts
 
 
 def test_a_block_is_never_depreciated_below_nil():
@@ -279,7 +304,7 @@ def test_the_capital_gain_is_NOT_netted_into_the_allowance():
 def test_the_result_carries_every_blocks_gaps():
     got = compute([
         _block(key="A", additions=(Addition("No date", 1 * L),)),
-        _block(key="B", assets_remain=None),
+        _block(key="B", assets_remain=None, deletions=(Deletion("Sold", 1),)),
     ], fy_end=FY_END)
     assert len(got.gaps) == 2
     assert isinstance(got, Section32Result)

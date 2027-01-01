@@ -23,6 +23,7 @@ from models.calendar_month import MonthLabel
 from models.cost_centre import NamesACostCentre
 from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_real_date
+from models.said import fact
 from core.ist_clock import ist_today
 
 
@@ -97,8 +98,8 @@ class EmployeeIn(NamesACostCentre):
     lta_paise: int = 0
     medical_paise: int = 0
     special_allowance_paise: int = 0
-    pf_applicable: bool = True
-    esi_applicable: bool = True
+    pf_applicable: bool = fact(True)
+    esi_applicable: bool = fact(True)
     #: The State they work in, asked of everyone (POST-A-996: `domain/payroll/work_state`). `pt_applicable` is that State's professional tax being theirs: not
     #: said means yes wherever a State is recorded, and a recorded no is somebody its Act leaves out.
     pt_applicable: Optional[bool] = None
@@ -127,18 +128,18 @@ class EmployeeIn(NamesACostCentre):
     #: eligible forever. For a member the scheme excludes, that diverts 8.33%
     #: of the employer's contribution to EPS ON THE ECR, which is a statutory
     #: return, and nothing in the product could correct it.
-    eps_eligible: bool = True
+    eps_eligible: bool = fact(True)
     #: POST-A-521, migration 845: the member, having attained 58, has opted under the Employees' Pension Scheme, 2026 para 12(9) to
     #: defer drawing pension and continue contributions (to 60 at most). Without it the pension share stops after the month of the
     #: 58th birthday (`domain/payroll/pension_age`).
-    eps_deferred_to_60: bool = False
+    eps_deferred_to_60: bool = fact(False)
     #: POST-A-746, migration 847: the date of commencement of the contribution period from which rule 19(2) of the Code on Social
     #: Security (Central) Rules 2026 relieves the employer's ESI share for a person with disability, for up to three years
     #: (`domain/payroll/esi_disability`). None: not recorded.
     esi_disability_relief_from: OptionalIsoDate = None
     #: POST-B-145, migration 883: the CA has recorded that this employee is a person with disability, so the ESI wage limit asked of
     #: them is Rs 25,000 a month. False: not recorded, never "is not". A date of relief above records it too.
-    person_with_disability: bool = False
+    person_with_disability: bool = fact(False)
     #: Whether gratuity (section 53 of the Code on Social Security, 2020; until 21-11-2025 the Payment of Gratuity Act, 1972, which
     #: reached an establishment by headcount: §1(3), and §1(3A), which kept it applying once it had) reaches this employee's
     #: establishment. How the Code decides which establishments it reaches has not been read for this. Not derived from headcount:
@@ -149,7 +150,7 @@ class EmployeeIn(NamesACostCentre):
     #: clause (iii) for one who is not, and they are a different formula with a
     #: different divisor — so a wrong value changes money actually paid to a
     #: leaver.
-    gratuity_act_covered: bool = True
+    gratuity_act_covered: bool = fact(True)
     #: THE EMPLOYER'S ELECTION TO CONTRIBUTE PF ON ACTUAL WAGES ABOVE THE
     #: CEILING (payroll-22, migration 477) — paragraph 9(4) of the Employees' Provident Funds Scheme, 2026, a joint option in
     #: writing of employee and employer: the product never checks that the option exists. NULL (the default, and every
@@ -600,16 +601,14 @@ class EmployeeUpdateIn(NamesACostCentre):
 class SalaryStructureIn(BaseModel):
     client_id: str
     name: str
-    basic_percent: float = 40.0
-    hra_percent: float = 20.0
-    da_percent: float = 0.0
-    lta_percent: float = 5.0
-    medical_paise: int = 125000  # ₹1,250/month
-    special_percent: float = 0.0
-    pf_applicable: bool = True
-    esi_applicable: bool = True
-    pt_applicable: bool = False
-    pt_state: Optional[str] = None
+    # What the template pays, each said (POST-A-998): a template made on the screen used to keep 5% of leave travel and Rs 1,250 of medical
+    # that the form never asked about, and applying it put both in everybody's pay. The special allowance is the remainder and is not stated.
+    # Provident fund, ESI and professional tax are the EMPLOYEE's (applying a template never touched them), so a template does not claim any.
+    basic_percent: float
+    hra_percent: float
+    da_percent: float
+    lta_percent: float
+    medical_paise: int
 
     @field_validator("name")
     @classmethod
@@ -622,8 +621,7 @@ class SalaryStructureIn(BaseModel):
     # validation — for consistency with the fields they mirror (no live
     # computation path reads salary_structures today, but a negative/absurd
     # percent stored here is still bad data quality).
-    @field_validator("basic_percent", "hra_percent", "da_percent",
-                     "lta_percent", "special_percent")
+    @field_validator("basic_percent", "hra_percent", "da_percent", "lta_percent")
     @classmethod
     def percent_in_range(cls, v: float) -> float:
         if v < 0 or v > 100:
@@ -720,13 +718,13 @@ class DeclarationIn(BaseModel):
     client_id: str
     employee_id: str
     fy: FYLabel
-    regime: str = "new"
+    regime: str = fact("new")
 
     rent_paid_declared_paise: int = 0
     landlord_name: Optional[str] = ""
     landlord_address: Optional[str] = ""
     landlord_pan: Optional[str] = ""
-    rent_is_metro: bool = False
+    rent_is_metro: bool = fact(False)
 
     lta_declared_paise: int = 0
 
@@ -780,13 +778,13 @@ class EmployeeDeclarationIn(BaseModel):
     A refusal names the box it is about ("Landlord's PAN must be ..."): the tab shows the sentences as they come, and a
     bare "PAN must be in the form AAAAA9999A" does not say which of two PANs, or "at most 200 characters" which name."""
     fy: FYLabel
-    regime: str = Field(default="new", max_length=10)
+    regime: str = fact("new", max_length=10)
 
     rent_paid_declared_paise: int = Field(default=0, ge=0)
     landlord_name: Optional[str] = ""
     landlord_address: Optional[str] = ""
     landlord_pan: Optional[str] = ""
-    rent_is_metro: bool = False
+    rent_is_metro: bool = fact(False)
 
     lta_declared_paise: int = Field(default=0, ge=0)
 
@@ -1057,7 +1055,7 @@ class PTSlabBandIn(BaseModel):
     from_paise: int
     to_paise: Optional[int] = None
     amount_paise: int
-    basis: str = "monthly"
+    basis: str = fact("monthly")
     months: Optional[list[int]] = None
 
     @field_validator("basis")

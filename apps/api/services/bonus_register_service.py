@@ -127,7 +127,7 @@ def read_register(db, *, firm_id: str, client_id: str,
             "name": e.get("name"),
             "months": months,
             "gaps": gaps,
-            "working_days": days.get(eid),
+            "working_days": _days_if_known(days.get(eid), months),
             "disqualified_ground": disqualified.get(eid),
         })
 
@@ -214,9 +214,19 @@ def _year_wages(db, *, firm_id: str, client_id: str, accounting_year: str) -> di
     return out
 
 
+def _days_if_known(recorded: Optional[tuple], months: dict) -> Optional[int]:
+    """The days worked in the year where the attendance settles the thirty the bonus needs, else None (POST-A-998). Thirty recorded days are
+    thirty whatever else is missing; fewer are the year's only where every month the employee was paid for has its attendance."""
+    if recorded is None:
+        return None
+    days, with_attendance = recorded
+    paid = {m.month[:7] for wages in months.values() for m in wages}
+    return days if days >= bonus.QUALIFYING_WORKING_DAYS or paid <= with_attendance else None
+
+
 def _working_days(db, *, firm_id: str, accounting_year: str,
                   employee_ids: set) -> dict:
-    """Days ACTUALLY worked in the year, or absent where nothing is recorded.
+    """(days ACTUALLY worked in the year, the months recorded) by employee, or absent where nothing is recorded.
 
     A missing key means "not recorded" and the domain module decides what that
     means; a key present with 0 means the attendance says zero. The two are
@@ -234,6 +244,7 @@ def _working_days(db, *, firm_id: str, accounting_year: str,
         key="id", label="bonus.attendance")
     wanted = set(months)
     out: dict[str, Decimal] = {}
+    recorded: dict[str, set] = {}
     for r in rows:
         eid = str(r.get("employee_id"))
         if eid not in employee_ids:
@@ -246,8 +257,9 @@ def _working_days(db, *, firm_id: str, accounting_year: str,
         if pair not in wanted:
             continue
         out[eid] = out.get(eid, Decimal(0)) + Decimal(str(r.get("days_present") or 0))
+        recorded.setdefault(eid, set()).add(f"{pair[0]:04d}-{pair[1]:02d}")
     # Two halves are a day; a half left over at the end of the year is not one.
-    return {eid: int(days) for eid, days in out.items()}
+    return {eid: (int(days), recorded[eid]) for eid, days in out.items()}
 
 
 def _disqualifications(db, *, firm_id: str, client_id: str,
@@ -262,7 +274,7 @@ def _disqualifications(db, *, firm_id: str, client_id: str,
 
 
 def save_declaration(db, *, firm_id: str, client_id: str, accounting_year: str,
-                     rate_bps: Optional[int], allocable_surplus_paise: Optional[int],
+                     rate_bps: int, allocable_surplus_paise: Optional[int],
                      minimum_wage_monthly_paise: Optional[int],
                      scheduled_employment: Optional[str], notes: Optional[str],
                      actor_id: Optional[str], governing_law: Optional[str] = None) -> dict:
@@ -270,7 +282,7 @@ def save_declaration(db, *, firm_id: str, client_id: str, accounting_year: str,
     existing = _declaration(db, firm_id=firm_id, client_id=client_id,
                             accounting_year=accounting_year)
     payload = {
-        "rate_bps": int(rate_bps) if rate_bps is not None else 833,
+        "rate_bps": int(rate_bps),
         "allocable_surplus_paise": allocable_surplus_paise,
         "minimum_wage_monthly_paise": minimum_wage_monthly_paise,
         "scheduled_employment": scheduled_employment,

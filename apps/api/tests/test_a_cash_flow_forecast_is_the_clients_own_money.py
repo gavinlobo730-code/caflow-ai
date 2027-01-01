@@ -281,11 +281,19 @@ def test_the_opening_position_is_the_bank_and_cash_ledgers_only():
     assert gaps == []
 
 
-def test_a_chart_with_no_bank_ledger_says_so():
+def test_a_client_with_no_bank_entry_has_no_known_balance_and_no_month_shows_one():
+    """A position nobody has recorded is not a nil one (POST-A-998): it was carried forward as Rs 0 into every month until then, so a client
+    with more to pay than to receive was told its cash runs negative."""
     total, gaps = svc.opening_cash_paise(
         _Svc({"a3": 9_000_000}), "firm", "client", TODAY)
-    assert total == 0
-    assert gaps and "opening position is nil" in gaps[0]
+    assert total is None
+    assert gaps and "not known" in gaps[0] and "opening balance" in gaps[0]
+    f = build(as_at=TODAY, opening_paise=total, months=3, flows=[
+        ExpectedFlow(due_on=TODAY, amount_paise=900, kind="payable", reference="B1")], gaps=gaps)
+    assert [(m.opening_paise, m.closing_paise, m.is_shortfall) for m in f.months] == [(None, None, False)] * 3
+    assert f.opening_paise is None and f.first_shortfall is None and f.months[0].outflows_paise == 900
+    zero = build(as_at=TODAY, opening_paise=0, months=1, flows=[ExpectedFlow(due_on=TODAY, amount_paise=900, kind="payable", reference="B1")])
+    assert zero.months[0].closing_paise == -900 and zero.first_shortfall, "a nil that was read is a balance"
 
 
 def test_the_window_reaches_back_to_inception():

@@ -141,7 +141,7 @@ export default function DashboardContent() {
       .catch(() => { if (!cancelled) setDeadlinesFailed(true); });
     return () => { cancelled = true; };
   }, [user, reloadKey]);
-  const assumedCases = Array.from(new Set((upcomingDeadlines ?? []).map((d) => d.assumed).filter((a): a is string => !!a)));
+  const oneCaseNotes = Array.from(new Set((upcomingDeadlines ?? []).map((d) => d.one_case).filter((a): a is string => !!a)));
 
   // The onboarding completion redirect still lands here with ?welcome=1. It used to switch
   // on a welcome card that appeared once and was gone for good; the first-run checklist
@@ -399,7 +399,7 @@ export default function DashboardContent() {
                     <div className="min-w-0">
                       <p className="text-sm text-ps-ink font-medium truncate">{d.name}</p>
                       <p className="text-2xs text-ps-hint mt-0.5">
-                        {formatDate(d.due_date)}{d.assumed ? " · one case, see the note below" : ""}
+                        {formatDate(d.due_date)}{d.one_case ? " · one case, see the note below" : ""}
                       </p>
                     </div>
                   </div>
@@ -408,9 +408,9 @@ export default function DashboardContent() {
               </Link>
             ))}
           </div>
-          {assumedCases.length > 0 && (
+          {oneCaseNotes.length > 0 && (
             <div className="px-5 py-3 border-t border-ps-border space-y-1">
-              {assumedCases.map((a) => (
+              {oneCaseNotes.map((a) => (
                 <p key={a} className="text-2xs text-ps-label">{a}</p>
               ))}
             </div>

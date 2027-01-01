@@ -47,7 +47,7 @@ def _vendor(db, section, pan="ABCCD1234E", vid=None, applicable=True):
     return db.seed("vendors", {
         "id": vid or f"V-{section}-{pan}", "firm_id": FIRM, "client_id": "CLI", "name": "Vendor",
         "state_code": "27", "gstin": "27CCCCC2222C1Z5",
-        "tds_applicable": applicable, "tds_section": section, "pan": pan,
+        "residential_status": "resident", "tds_applicable": applicable, "tds_section": section, "pan": pan,
         # The dead field the browser used to read. Deliberately WRONG here — it
         # is 2% (the s.194C company rate) on every vendor below, whatever their
         # section or payee type. Any assertion that passes because of it is
@@ -87,7 +87,7 @@ def _assert_agrees(preview: dict, saved: dict):
 def test_the_suppliers_own_figures_are_previewed_and_saved_alike(monkeypatch):
     """POST-A-948: the tax and the total printed on the bill reach the preview, the bill and its lines as the same figures."""
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J")
+    v = _vendor(db, "194J(B)")
     said = {"cgst_paise": 9011, "sgst_paise": 9010, "total_paise": 118200} if _preview(v, 1_001_19)["cgst_paise"] else {"igst_paise": 18022, "total_paise": 118200}
     bill = _payload(v, 1_001_19, "P1").model_copy(update={"printed": PrintedFiguresIn(**said)})
     preview = pb.preview_purchase_bill_tds(bill, None, CALLER)["data"]
@@ -106,7 +106,7 @@ def test_below_the_threshold_the_preview_shows_nothing_because_nothing_is_withhe
     """s.194J's limit is Rs 50,000 (FA 2025). The browser previewed 2% of
     Rs 40,000 = Rs 800 and the save wrote zero."""
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J")
+    v = _vendor(db, "194J(B)")
     preview = _preview(v, 40_000_00)
     assert preview["tds_paise"] == 0
     _assert_agrees(preview, _save(v, 40_000_00, "B1"))
@@ -115,7 +115,7 @@ def test_below_the_threshold_the_preview_shows_nothing_because_nothing_is_withhe
 def test_above_the_threshold_the_rate_is_the_section_s_not_the_vendor_row_s(monkeypatch):
     """s.194J is 10%. The vendor row says 200 bps, and the browser believed it."""
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J")
+    v = _vendor(db, "194J(B)")
     preview = _preview(v, 60_000_00)
     assert preview["tds_rate_bps"] == 1000, "the section's rate, not vendors.tds_rate_bps"
     assert preview["tds_paise"] == 6_000_00
@@ -154,7 +154,7 @@ def test_no_pan_floors_the_preview_at_the_s_206aa_rate(monkeypatch):
     """s.206AA: no PAN on file floors the rate at 20%. The browser had no PAN
     awareness at all and previewed the section rate."""
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J", pan="", vid="V-NOPAN")
+    v = _vendor(db, "194J(B)", pan="", vid="V-NOPAN")
     preview = _preview(v, 60_000_00)
     assert preview["tds_rate_bps"] == 2000, "s.206AA floors it at 20%"
     _assert_agrees(preview, _save(v, 60_000_00, "B1"))
@@ -178,7 +178,7 @@ def test_a_company_payee_and_an_individual_payee_differ_on_the_same_section(monk
 
 def test_a_vendor_with_tds_switched_off_previews_nothing(monkeypatch):
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J", vid="V-OFF", applicable=False)
+    v = _vendor(db, "194J(B)", vid="V-OFF", applicable=False)
     preview = _preview(v, 60_000_00)
     assert preview["tds_paise"] == 0
     _assert_agrees(preview, _save(v, 60_000_00, "B1"))
@@ -191,7 +191,7 @@ def test_the_preview_carries_the_reason_not_just_the_number(monkeypatch):
     moves with the year's running total, so "why is it different from last
     month" is the first question it invites."""
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J")
+    v = _vendor(db, "194J(B)")
     preview = _preview(v, 60_000_00)
     assert preview.get("tds_basis"), "the engine's own sentence must come with the figure"
     assert "tds_shortfall_paise" in preview, (
@@ -205,7 +205,7 @@ def test_the_preview_writes_nothing(monkeypatch):
     typing, and a preview that touched the books would post a bill per
     keystroke."""
     db = _setup(monkeypatch)
-    v = _vendor(db, "194J")
+    v = _vendor(db, "194J(B)")
     before = len(db.rows("purchase_bills"))
     _preview(v, 60_000_00)
     _preview(v, 90_000_00)

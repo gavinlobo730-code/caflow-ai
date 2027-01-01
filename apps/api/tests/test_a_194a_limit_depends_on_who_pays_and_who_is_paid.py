@@ -126,23 +126,23 @@ def test_an_ordinary_supplier_crosses_the_aggregate_earlier():
 
 def test_a_raising_class_on_a_section_with_one_limit_is_refused_not_ignored():
     with pytest.raises(ValueError, match="has no threshold class"):
-        ENGINE.resolve_tds("194J", _rs(60_000), fy=FY, threshold_class="bank_deposit")
+        ENGINE.resolve_tds("194J(B)", _rs(60_000), fy=FY, threshold_class="bank_deposit")
 
 
 def test_ordinary_is_inert_on_every_section():
-    plain = ENGINE.resolve_tds("194J", _rs(60_000), fy=FY)
-    said = ENGINE.resolve_tds("194J", _rs(60_000), fy=FY, threshold_class="ordinary")
+    plain = ENGINE.resolve_tds("194J(B)", _rs(60_000), fy=FY)
+    said = ENGINE.resolve_tds("194J(B)", _rs(60_000), fy=FY, threshold_class="ordinary")
     assert said.tds_paise == plain.tds_paise and said.applies == plain.applies
 
 
 @pytest.mark.parametrize("section,klass,refused", [
     ("194A", "bank_deposit", False),
     ("194a", "bank_deposit_senior", False),
-    ("194J", "bank_deposit", True),
+    ("194J(B)", "bank_deposit", True),
     ("194J(B)", "bank_deposit_senior", True),
     ("194C", "bank_deposit", True),
-    ("194J", "ordinary", False),
-    ("194J", None, False),
+    ("194J(B)", "ordinary", False),
+    ("194J(B)", None, False),
     (None, "bank_deposit", False),   # judged when the section arrives
     ("194A", "bank_deposit_senor", True),
 ])
@@ -206,14 +206,14 @@ def test_the_screens_are_served_the_classes_and_never_spell_a_limit():
     assert [c["key"] for c in served] == ["ordinary", "bank_deposit",
                                           "bank_deposit_senior"]
     assert [c["threshold_paise"] for c in served] == [10_000_00, 50_000_00, 1_00_000_00]
-    assert sr.threshold_classes_for("194J", FY) == []
+    assert sr.threshold_classes_for("194J(B)", FY) == []
     assert sr.threshold_classes_for("not-a-section", FY) == []
 
 
 # ── the supplier doors ───────────────────────────────────────────────────────
 
 def _vendor(**over):
-    base = dict(client_id="C1", name="Depositor", tds_applicable=True,
+    base = dict(client_id="C1", name="Depositor", tds_applicable=True, residential_status="resident",
                 tds_section="194A", pan="AAAPB1234C")
     base.update(over)
     return base
@@ -226,7 +226,7 @@ def test_create_normalises_and_accepts_a_class_on_194a():
 
 def test_create_refuses_a_class_on_another_section_and_a_made_up_one():
     with pytest.raises(ValidationError, match="only s.194A carries"):
-        VendorIn(**_vendor(tds_section="194J", interest_threshold_class="bank_deposit"))
+        VendorIn(**_vendor(tds_section="194J(B)", interest_threshold_class="bank_deposit"))
     with pytest.raises(ValidationError, match="must be one of"):
         VendorIn(**_vendor(interest_threshold_class="senior"))
 
@@ -256,7 +256,7 @@ def test_a_patch_moving_the_section_off_194a_is_refused_while_a_class_stands(sto
     leave a stale 'bank_deposit' on a row whose section cannot honour it, and
     every later bill would refuse — so the merged row is asked."""
     with pytest.raises(HTTPException) as e:
-        ve.update_vendor("V1", VendorUpdateIn(tds_section="194J"), current_user=USER)
+        ve.update_vendor("V1", VendorUpdateIn(tds_section="194J(B)"), current_user=USER)
     assert e.value.status_code == 422
     assert "only s.194A carries" in e.value.detail
     assert stored["tds_section"] == "194A"
@@ -268,8 +268,8 @@ def test_a_patch_can_take_a_class_back_with_the_word_for_it(stored):
                            current_user=USER)
     assert out["data"]["interest_threshold_class"] == "ordinary"
     # ...and with the class withdrawn the section may move.
-    out = ve.update_vendor("V1", VendorUpdateIn(tds_section="194J"), current_user=USER)
-    assert out["data"]["tds_section"] == "194J"
+    out = ve.update_vendor("V1", VendorUpdateIn(tds_section="194J(B)"), current_user=USER)
+    assert out["data"]["tds_section"] == "194J(B)"
 
 
 # ── the bill path ────────────────────────────────────────────────────────────
@@ -315,7 +315,7 @@ def test_a_bill_dated_before_the_raised_limits_takes_that_years_limit():
 
 def test_a_stale_class_on_another_section_refuses_the_bill_with_the_sentence():
     with pytest.raises(HTTPException) as e:
-        _withhold({"id": "V1", "pan": "AAAPB1234C", "tds_section": "194J",
+        _withhold({"id": "V1", "pan": "AAAPB1234C", "tds_section": "194J(B)",
                    "interest_threshold_class": "bank_deposit"}, 60_000)
     assert e.value.status_code == 422
     assert "has no threshold class" in e.value.detail

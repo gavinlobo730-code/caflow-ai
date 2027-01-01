@@ -41,7 +41,7 @@ def _setup(monkeypatch):
     db.seed("vendors", {
         "id": "VEND1", "firm_id": FIRM, "client_id": "CLI", "name": "Sharma Consulting Pvt Ltd",
         "state_code": "27", "gstin": "27CCCCC2222C1Z5", "pan": "AAACS1234C",
-        "tds_applicable": True, "tds_section": "194J", "tds_rate_bps": 1000,
+        "residential_status": "resident", "tds_applicable": True, "tds_section": "194J(B)", "tds_rate_bps": 1000,
         "opening_balance_paise": 0,
     })
     seed_standard_coa(db, FIRM, "CLI")  # includes "TDS Payable" (system_key="tds_payable")
@@ -87,7 +87,7 @@ def test_26q_from_books_reconciles_to_tds_payable(monkeypatch):
     d = out["deductees"][0]
     assert d["deductee_name"] == "Sharma Consulting Pvt Ltd"
     assert d["deductee_pan"] == "AAACS1234C"
-    assert d["section"] == "194J"
+    assert d["section"] == "194J(B)"
 
 
 def test_26q_apportions_deposited_challan_across_bills(monkeypatch):
@@ -99,7 +99,7 @@ def test_26q_apportions_deposited_challan_across_bills(monkeypatch):
     db.seed("tds_challans", {
         "firm_id": FIRM, "client_id": "CLI", "challan_no": "CHN-1", "bsr_code": "1234567",
         "payment_date": "2025-06-07", "financial_year": PERIOD_FY, "quarter": PERIOD_Q,
-        "section": "194J", "tds_paise": total_tds, "total_paise": total_tds, "status": "deposited",
+        "section": "194J(B)", "tds_paise": total_tds, "total_paise": total_tds, "status": "deposited",
     })
 
     out = trs.tds_26q_from_books(db, FIRM, "CLI", PERIOD_FY, PERIOD_Q, TAN, "Apex Trading Solutions", "AAACA1234B", "Mumbai")

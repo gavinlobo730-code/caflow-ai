@@ -14,6 +14,7 @@ from domain.banking.register import OPENING_DATE_REQUIRED
 from decimal import Decimal
 from models.cost_centre import NamesACostCentre
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
+from models.said import fact
 
 
 class BankAccountIn(BaseModel):
@@ -21,7 +22,7 @@ class BankAccountIn(BaseModel):
     bank_name: str
     account_no: str
     ifsc: Optional[str] = None
-    account_type: str = "Current"
+    account_type: str = fact("Current")
     opening_balance_paise: int = 0
     opening_balance_date: OptionalIsoDate = None
     coa_account_id: Optional[str] = None
@@ -471,7 +472,7 @@ class MatchingRuleIn(BaseModel):
     description_pattern: Optional[str] = None
     amount_min_paise: Optional[int] = None
     amount_max_paise: Optional[int] = None
-    txn_type: str = "any"            # debit | credit | any (matches table CHECK)
+    txn_type: str = fact("any")            # debit | credit | any (matches table CHECK)
     # BANK-11 / migration 380. Every default reproduces today's behaviour, so
     # an existing rule and a caller that sends none of these are unchanged.
     #

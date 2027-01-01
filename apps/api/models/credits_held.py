@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from models.answers import Part
 from models.iso_date import OptionalIsoDate
+from models.said import fact
 
 Party = Literal["customer", "supplier"]
 CreditKind = Literal["receipt", "credit_note", "payment", "debit_note"]
@@ -30,7 +31,7 @@ class RefundPlanIn(BaseModel):
 
 
 class RefundIn(RefundPlanIn):
-    payment_mode: PaymentMode = "bank"
+    payment_mode: PaymentMode = fact("bank")
     bank_account_id: Optional[str] = None
     reference_no: Optional[str] = Field(default=None, max_length=100)
     notes: Optional[str] = Field(default=None, max_length=500)

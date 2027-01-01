@@ -12,12 +12,13 @@ from typing import ClassVar, FrozenSet, Optional
 from domain.validators import (validate_gstin, validate_pan, validate_tan,
                              validate_phone, validate_email, validate_pincode)
 from domain.tds.section_195_rates import ALL_PAYEE_CLASSES
-from domain.tds.residency import (NON_RESIDENT, RESIDENTIAL_STATUSES,
+from domain.tds.residency import (NON_RESIDENT, RESIDENTIAL_STATUSES, residence_not_said,
                                   deduction_section_refusal, section_refusal)
 from domain.tds.section_195_rates import (
     ALL_NATURES, NATURE_BUSINESS_PROFITS_NO_PE)
 from domain.tds.section_rates import threshold_class_problem
 from models.iso_date import OptionalIsoDate, PatchIsoDate, a_day_that_has_happened
+from models.said import fact
 
 
 def _no_pe_declaration_day(v: Optional[str], *, a_blank_is_no_date: bool) -> Optional[str]:
@@ -306,7 +307,7 @@ class CustomerIn(BaseModel):
     # caller that omits credit_days writes this literal value, silently
     # overriding the DB's own DEFAULT. See VendorIn.credit_days for the
     # identical bug that left every existing vendor at 0 instead of 30.
-    credit_days: int = 30
+    credit_days: int = fact(30)
     # SALES-25 (b), migration 414. What this client will let this customer owe
     # at once, integer paise. NULL means nobody has recorded one and nothing is
     # assessed; ZERO is a real limit and means cash only, which is why there is
@@ -526,7 +527,7 @@ class VendorIn(BaseModel):
     # thing a CA may record (no credit at all). RECORDED, NOT ENFORCED —
     # nothing blocks or warns on a bill that would exceed it.
     credit_limit_paise: Optional[int] = None
-    tds_applicable: bool = False
+    tds_applicable: bool = fact(False)
     tds_section: Optional[str] = None
     tds_rate_bps: int = 0
     # Which of s.194A(3)(i)'s limits this supplier's interest is tested against
@@ -589,9 +590,9 @@ class VendorIn(BaseModel):
     # be taxed, and the bill path refuses at deduction time rather than making
     # the vendor master unsaveable.
     section_195_nature_of_income: Optional[str] = None
-    trc_on_file: bool = False
-    form_10f_on_file: bool = False
-    no_pe_declaration_on_file: bool = False
+    trc_on_file: bool = fact(False)
+    form_10f_on_file: bool = fact(False)
+    no_pe_declaration_on_file: bool = fact(False)
     # Who obtained the declaration and when — s.201(1)/(1A) put the consequence
     # of a wrong nil on the DEDUCTOR, so an undated one is a claim with no
     # evidence behind it and the register reports it (migration 311). The
@@ -626,6 +627,10 @@ class VendorIn(BaseModel):
     @model_validator(mode="after")
     def validate_identifiers(self) -> "VendorIn":
         errors = _normalise_residency(self)
+        # A whole supplier is in hand here; an edit names only what it changes, so its door asks the merged row (routers/vendors).
+        unsaid = residence_not_said(self.tds_applicable, self.residential_status)
+        if unsaid:
+            errors.append(unsaid)
         if self.gstin:
             # CGST Act §25: GSTIN is canonically uppercase — normalize what's
             # stored to what's validated, so a lowercase-typed GSTIN doesn't

@@ -23,6 +23,7 @@ from core.authz import assert_client_access, can_access_client, effective_client
 from core.ist_clock import ist_date_of, ist_day_iso, ist_today, portal_day
 from core.query_day import query_day
 from models.common import api_response
+from models.said import fact
 from services.timeline_service import timeline_service
 from services.audit_service import audited, log_event
 
@@ -116,7 +117,7 @@ class VehicleFileRequest(BulkFileRequest):
     reason: Literal[1, 2, 3, 4]
     from_place: str = Field(..., min_length=1, max_length=50)
     from_state: Optional[str] = None
-    transport_mode: Literal["road", "rail", "air", "ship"] = "road"
+    transport_mode: Literal["road", "rail", "air", "ship"] = fact("road")
     vehicle_number: Optional[str] = None
     vehicle_type: Optional[Literal["regular", "over_dimensional"]] = None
     transport_doc_no: Optional[str] = Field(None, max_length=15)

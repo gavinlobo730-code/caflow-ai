@@ -27,12 +27,12 @@ def _names(today: date, limit: int = 20) -> dict[str, dict]:
 def test_the_rows_are_the_engines_dates_and_a_case_that_depends_on_the_client_says_so():
     rows = _names(date(2026, 12, 9))
     assert rows["GSTR-1 (Nov 2026)"]["due_date"] == "2026-12-11" and rows["GSTR-3B (Nov 2026)"]["due_date"] == "2026-12-20"
-    assert "monthly filer" in rows["GSTR-3B (Nov 2026)"]["assumed"]
-    assert rows["Advance Tax — 3rd (75%)"]["due_date"] == "2026-12-15" and rows["Advance Tax — 3rd (75%)"]["assumed"] is None
+    assert "monthly filer" in rows["GSTR-3B (Nov 2026)"]["one_case"]
+    assert rows["Advance Tax — 3rd (75%)"]["due_date"] == "2026-12-15" and rows["Advance Tax — 3rd (75%)"]["one_case"] is None
     assert rows["GSTR-9 Annual Return (FY 2025-26)"]["due_date"] == "2026-12-31"
     assert rows["TDS Return Q3"]["due_date"] == "2027-01-31"
     itr = rows["ITR (FY 2026-27)"]
-    assert itr["due_date"] == "2027-07-31" and "31 Oct 2027" in itr["assumed"] and "31 Aug 2027" in itr["assumed"]
+    assert itr["due_date"] == "2027-07-31" and "31 Oct 2027" in itr["one_case"] and "31 Aug 2027" in itr["one_case"]
 
 
 def test_a_recorded_extension_moves_the_home_pages_row(monkeypatch):

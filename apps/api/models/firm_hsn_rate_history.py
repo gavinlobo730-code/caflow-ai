@@ -7,6 +7,7 @@ from datetime import date
 from typing import Optional
 
 from pydantic import BaseModel, field_validator, model_validator
+from models.said import fact
 
 _SUPPLY_TYPES = ("taxable", "exempt", "nil", "non_gst")
 
@@ -16,7 +17,7 @@ class FirmHsnRateHistoryIn(BaseModel):
     gst_rate_pct: float
     cess_rate_pct: Optional[float] = None
     cess_specific_paise_per_unit: Optional[int] = None
-    supply_type: str = "taxable"
+    supply_type: str = fact("taxable")
     effective_from: date
     effective_to: Optional[date] = None
     notes: Optional[str] = None

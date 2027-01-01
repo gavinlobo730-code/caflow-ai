@@ -59,7 +59,7 @@ export function PaymentCodeNote({ explain }: { explain: DeductionExplain | undef
   if (!said || (!said.code && !said.gap)) return null;
   return (
     <p className={`text-2xs ${said.gap ? "text-state-attention bg-state-attention-surface rounded px-2 py-1" : "text-ps-body"}`}>
-      {said.code ? `Payment code ${said.code} on the statement.` : ""}{said.assumption ? ` ${said.assumption}` : ""}{said.gap ?? ""}
+      {said.code ? `Payment code ${said.code} on the statement.` : ""}{said.gap ?? ""}
     </p>
   );
 }

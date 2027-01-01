@@ -22,15 +22,16 @@ from domain.inventory.capital_goods import CAPITAL_GOOD, is_capital_good
 from typing import ClassVar, FrozenSet, Optional
 from models.invoices import ledger_id_or_none
 from models.iso_date import OptionalIsoDate
+from models.said import fact
 
 
 class ServiceCatalogueIn(BaseModel):
     client_id: str
     name: str
     description: Optional[str] = None
-    kind: str = "service"                       # 'good' | 'service' | 'capital_good'
+    kind: str = fact("service")                       # 'good' | 'service' | 'capital_good'
     hsn_sac: Optional[str] = None                # must exist in the firm's firm_hsn_library
-    gst_rate_bps: Optional[int] = 1800          # default 18%; hint only, never used in tax math
+    gst_rate_bps: Optional[int] = fact(1800)          # default 18%; hint only, never used in tax math
     default_rate_paise: int = 0                 # integer paise (money rule); 0 = no default price
     purchase_price_paise: Optional[int] = None   # optional; integer paise
     unit: Optional[str] = None                   # official CBIC UQC code — goods only

@@ -18,6 +18,7 @@ from core.authz import assert_client_access
 from core.permissions import rbac
 from models.common import api_response
 from models.fy import FYLabel
+from models.said import fact
 from services import tax_planning_service as plans
 from services.internal_client_service import assert_partner_for_internal_id
 
@@ -44,7 +45,7 @@ class PlanIn(BaseModel):
     health_insurance_80d_paise: Paise = 0
     home_loan_interest_24b_paise: Paise = 0
     other_deductions_paise: Paise = 0
-    regime: Literal["old", "new"] = "new"
+    regime: Literal["old", "new"] = fact("new")
     tax_paise: Paise = 0
 
 
