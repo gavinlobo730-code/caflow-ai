@@ -15,7 +15,7 @@
  *   7. the keyboard opens a challan (its first cell is a button), and reaches Issue challan;
  *   8. a refusal to a press is not shown again when the challan is closed and opened again;
  *   9. a challan recorded as received back with no day is not called overdue: it is said to be unable to be timed, and the box offers to record the day;
- *  10. the form for a challan asks for the place of supply once "Inter-state movement" is ticked, sends the one that was picked, and sends none when the tick is taken off again;
+ *  10. the form for a challan asks for the place of supply once the movement is an inter-State one, sends the one that was picked, and sends none when that is taken back;
  *      it says what Rule 55(1) asks and where a draft is corrected (its panel: POST-A-417).
  *
  * No scenario has a date of its own, so none has a zone.
@@ -246,7 +246,7 @@ export const scenarios = [
   },
   {
     id: "the-challan-form-asks-for-the-place-of-supply-of-an-inter-state-movement-and-sends-it",
-    title: "the new-challan form shows 'Place of supply' only once 'Inter-state movement' is ticked, sends the state picked, and sends none when the tick is taken off again",
+    title: "the new-challan form shows 'Place of supply' only once the movement is to another State, sends the state picked and sends none when that is taken back",
     async run(env) {
       const { page, stub } = env;
       await atTheNewChallanForm(env);
@@ -254,7 +254,7 @@ export const scenarios = [
       assert.equal(await box.count(), 0, "the place of supply is asked for a movement that is not inter-State");
       await page.getByText("CGST Rule 55(1) asks for the HSN code of every line", { exact: false }).waitFor();
       await page.getByText("a draft saved without one of these is corrected from its panel", { exact: false }).first().waitFor();
-      await page.getByLabel("Inter-state movement").check();
+      await page.getByLabel("Inter-State movement").selectOption("igst");
       await pick(page, box, "Karnataka");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await expectWrites(stub, CREATE, 1, "saving an inter-State challan", "POST");
@@ -269,10 +269,10 @@ export const scenarios = [
     async run(env) {
       const { page, stub } = env;
       await atTheNewChallanForm(env);
-      await page.getByLabel("Inter-state movement").check();
+      await page.getByLabel("Inter-State movement").selectOption("igst");
       await pick(page, page.locator('button[aria-label="Place of supply"]'), "Karnataka");
-      await page.getByLabel("Inter-state movement").uncheck();
-      assert.equal(await page.locator('button[aria-label="Place of supply"]').count(), 0, "the place of supply stays after the tick is off");
+      await page.getByLabel("Inter-State movement").selectOption("cgst-sgst");
+      assert.equal(await page.locator('button[aria-label="Place of supply"]').count(), 0, "the place of supply stays for a movement inside one State");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await expectWrites(stub, CREATE, 1, "saving a challan", "POST");
       const sent = JSON.parse(stub.writesTo(CREATE, "POST")[0].body);

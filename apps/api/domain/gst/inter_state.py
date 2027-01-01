@@ -49,6 +49,11 @@ purpose, inter-State or intra-State by where the parties are, and it commonly
 carries CGST + SGST. Folding it in with the other two because the word "export"
 appears in its name would charge IGST on a domestic supply.
 
+A STATE THAT IS NOT RECORDED IS NO ANSWER (POST-A-998, 1-1-2027). Until then a
+missing State fell to "intra-State", and a document took CGST and SGST on
+nobody's word. The answer is None now, with what to record, and a document that
+carries tax is not saved on it (`services/tax_heads_service`).
+
 `is_inter_state` ON THE REQUEST STILL WINS WHERE IT IS TRUE, unchanged: a
 caller who states it is asserting a fact about a supply this module cannot see,
 and the mock branch has always honoured it. What it may not do any more is make
@@ -59,6 +64,7 @@ from __future__ import annotations
 from typing import Optional
 
 from domain.gst import treatment as _treatment
+from domain.tds.residency import is_non_resident
 
 #: IGST §7(5)(a). The place of supply is outside India, so no state comparison
 #: can apply — there is no second state to compare with.
@@ -117,8 +123,8 @@ def is_inter_state(
     supplier_state_code: Optional[str],
     place_of_supply: Optional[str],
     stated: Optional[bool] = None,
-) -> tuple[bool, str]:
-    """Inter-State or not, and the sentence saying which rule decided it.
+) -> tuple[Optional[bool], str]:
+    """Inter-State or not, and the sentence saying which rule decided it; None where a State is missing, and then the sentence says what to record.
 
     The order is the whole rule:
 
@@ -129,13 +135,6 @@ def is_inter_state(
          asserting the supply is intra-State, which is why `False` and `None`
          are the same thing here and why the statute is asked first;
       3. §8(1) — the ordinary comparison.
-
-    An unknown state on either side falls to False, which is unchanged
-    behaviour and is the direction that cannot invent an inter-State supply out
-    of missing data: CGST + SGST on a supply that turns out inter-State is a
-    correctable mis-declaration on one return, while IGST charged because a
-    column was empty is money collected under the wrong head from a customer
-    who then cannot claim it.
     """
     kind = (gst_treatment or "").strip().lower()
     if kind in ALWAYS_INTER_STATE:
@@ -159,8 +158,27 @@ def is_inter_state(
             f"state {supplier_state_code}, so this is an intra-State supply."
         )
 
-    return False, (
-        "Neither the supplier's state nor the place of supply is recorded, so "
-        "IGST §§7 and 8 cannot be applied and the supply is treated as intra-State. "
-        "Record both to settle it."
-    )
+    return None, not_known(*([] if supplier_state_code else ["this client"]), *([] if place_of_supply else ["the customer"]))
+
+
+def not_known(*without: str) -> str:
+    """Whose State to record before the tax can be split."""
+    whose = " and ".join(without) or "one of the two"
+    return (f"No State is recorded for {whose}, so whether the tax is IGST, or CGST with SGST, is not known (IGST Act sections 7 and 8). "
+            f"Record the State or the GSTIN of {whose} first.")
+
+
+#: Goods until they cross the customs frontier, and services, that come from outside India are inter-State wherever the client is.
+IMPORTED = "IGST Act section 7(2) and (4): what is imported into India is an inter-State supply, so the tax is IGST."
+
+
+def of_a_purchase(vendor: dict, *, vendor_state: Optional[str], client_state: Optional[str]) -> tuple[Optional[bool], str]:
+    """The same question asked of what a supplier sells to this client: the supplier's State against the one the client receives it in. A supplier recorded as
+    a non-resident, with no GSTIN here, sells from outside India and section 7(2) and (4) answers before any State is compared."""
+    if is_non_resident(vendor.get("residential_status")) and not (vendor.get("gstin") or "").strip():
+        return True, IMPORTED
+    if not vendor_state or not client_state:
+        return None, not_known(*([] if vendor_state else ["this supplier"]), *([] if client_state else ["this client"]))
+    if vendor_state != client_state:
+        return True, f"IGST Act section 7: the supplier is in State {vendor_state} and this client in State {client_state}, so the tax is IGST."
+    return False, f"IGST Act section 8: the supplier and this client are both in State {client_state}, so the tax is CGST and SGST."

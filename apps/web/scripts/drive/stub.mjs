@@ -72,6 +72,8 @@ const unroutedGet = (pathname, { users, fixed_assets: assets }) => {
   // `routers/team.firm_people` answers them. Until 28-12-2026 the stub answered an empty list, so every picker of a person offered nobody.
   // The register is the server's list (POST-B-222), which says what each asset stands at: the scenario's own rows, as `routers/fixed_assets.list_assets` answers them.
   if (/\/api\/fixed-assets$/.test(pathname)) return ok((assets ?? []).filter((a) => !a.deleted_at).map((a) => ({ ...a, current_wdv_paise: standsAt(a) })));
+  // Which GST a document bears is the server's (POST-A-998): every party of the fixtures is in the client's own State.
+  if (/\/api\/tax-heads$/.test(pathname)) return ok({ inter_state: false, said: "IGST Act section 8: both are in State 27, so the tax is CGST and SGST.", by: "states" });
   return /\/api\/team\/people$/.test(pathname) ? ok({ people: (users ?? []).map(personOf) }) : ok([]);
 };
 const standsAt = (a) => a.purchase_cost_paise + (a.revaluation_paise ?? 0) - (a.accumulated_depreciation_paise ?? 0) - (a.impairment_paise ?? 0);

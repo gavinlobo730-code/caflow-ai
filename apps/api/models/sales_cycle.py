@@ -172,7 +172,8 @@ class _PreInvoiceHeader(BaseModel):
     customer_gstin: Optional[str] = None
     place_of_supply: Optional[str] = None
     supply_state_code: Optional[str] = None
-    is_inter_state: bool = False
+    #: Not sent: the two States on record say (services/tax_heads_service). Sent, it is the person's own word.
+    is_inter_state: Optional[bool] = None
     currency: Optional[str] = None
     notes: Optional[str] = None
     # Document-level s.15(3)(a) discount, allocated pro-rata across the lines
@@ -374,7 +375,8 @@ class DeliveryChallanIn(BaseModel):
     transporter_id: Optional[str] = None
     vehicle_no: Optional[str] = None
     place_of_supply: Optional[str] = None
-    is_inter_state: bool = False
+    #: Not sent: the two States on record say (services/tax_heads_service). Sent, it is the person's own word.
+    is_inter_state: Optional[bool] = None
     notes: Optional[str] = None
     lines: list = []
 

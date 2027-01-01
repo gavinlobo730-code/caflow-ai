@@ -32,6 +32,7 @@ from core.ist_clock import ist_now, ist_today
 from domain.day_text import day_text
 from services import delivery_challan_writes as challan_writes
 from services import named_row_ownership
+from services import tax_heads_service
 from services.line_item_ownership import items_are_the_clients
 from domain.gst import compensation_cess
 from domain.gst.uqc import recorded as unit_recorded
@@ -686,9 +687,11 @@ def create_quotation(db, firm_id: str, payload: dict,
     items_are_the_clients(db, firm_id, client_id, payload.get("lines"))
     _refuse_duplicate(db, "sales_quotations", firm_id, client_id,
                       payload["document_no"], payload.get("kind"), None)
+    inter = tax_heads_service.settle(db, firm_id, client_id, side="sale", party_id=payload.get("customer_id"), lines=payload.get("lines") or [], said=payload.get("is_inter_state"),
+                                     place=payload.get("supply_state_code") or payload.get("place_of_supply"))
     priced, totals = compute_lines(
         payload.get("lines") or [],
-        is_inter_state=bool(payload.get("is_inter_state")),
+        is_inter_state=inter,
         document_percent_bps=payload.get("discount_percent_bps"),
         document_amount_paise=payload.get("discount_paise"))
     now = ist_now().isoformat()
@@ -708,7 +711,7 @@ def create_quotation(db, firm_id: str, payload: dict,
         "customer_gstin": payload.get("customer_gstin"),
         "place_of_supply": payload.get("place_of_supply"),
         "supply_state_code": payload.get("supply_state_code"),
-        "is_inter_state": bool(payload.get("is_inter_state")),
+        "is_inter_state": inter,
         "currency": payload.get("currency") or "INR",
         "discount_percent_bps": payload.get("discount_percent_bps"),
         "discount_paise": payload.get("discount_paise"),
@@ -767,9 +770,11 @@ def create_order(db, firm_id: str, payload: dict,
         row_of_client(db, "sales_quotations", firm_id, str(payload["quotation_id"]), client_id, "quotation")
     _refuse_duplicate(db, "sales_orders", firm_id, client_id,
                       payload["document_no"], None, None)
+    inter = tax_heads_service.settle(db, firm_id, client_id, side="sale", party_id=payload.get("customer_id"), lines=payload.get("lines") or [], said=payload.get("is_inter_state"),
+                                     place=payload.get("supply_state_code") or payload.get("place_of_supply"))
     priced, totals = compute_lines(
         payload.get("lines") or [],
-        is_inter_state=bool(payload.get("is_inter_state")),
+        is_inter_state=inter,
         document_percent_bps=payload.get("discount_percent_bps"),
         document_amount_paise=payload.get("discount_paise"))
     now = ist_now().isoformat()
@@ -791,7 +796,7 @@ def create_order(db, firm_id: str, payload: dict,
         "customer_gstin": payload.get("customer_gstin"),
         "place_of_supply": payload.get("place_of_supply"),
         "supply_state_code": payload.get("supply_state_code"),
-        "is_inter_state": bool(payload.get("is_inter_state")),
+        "is_inter_state": inter,
         "currency": payload.get("currency") or "INR",
         "discount_percent_bps": payload.get("discount_percent_bps"),
         "discount_paise": payload.get("discount_paise"),
@@ -892,8 +897,8 @@ def create_challan(db, firm_id: str, payload: dict,
     if reason not in dc.REASONS_THAT_ARE_A_SUPPLY:
         lines = [{**ln, "gst_rate_percent": 0, "cess_rate_bps": 0,
                   "cess_specific_paise_per_unit": 0} for ln in lines]
-    priced, totals = compute_lines(
-        lines, is_inter_state=bool(payload.get("is_inter_state")))
+    inter = tax_heads_service.of_a_movement(db, firm_id, client_id, payload)
+    priced, totals = compute_lines(lines, is_inter_state=inter)
     if reason == dc.REASON_JOB_WORK:
         # The RATE is kept and no tax is charged (POST-C-043): FORM GST ITC-04 Table 4 asks for the rate of the goods sent, and the tax on
         # goods that do not come back in time is worked on it. It was zeroed with the tax, so the statement showed nil for every challan.
@@ -930,7 +935,7 @@ def create_challan(db, firm_id: str, payload: dict,
         "transporter_id": payload.get("transporter_id"),
         "vehicle_no": payload.get("vehicle_no"),
         "place_of_supply": payload.get("place_of_supply"),
-        "is_inter_state": bool(payload.get("is_inter_state")),
+        "is_inter_state": inter,
         "taxable_paise": totals["taxable_paise"],
         "cgst_paise": totals["cgst_paise"],
         "sgst_paise": totals["sgst_paise"],
@@ -1101,10 +1106,10 @@ def update_quotation(db, firm_id: str, quotation_id: str, patch: dict) -> dict:
         # withdrawn it — and re-pricing without it would silently raise every
         # figure on the document by the discount, which the customer has
         # already been quoted.
+        fields["is_inter_state"] = tax_heads_service.of_an_edited_order(db, firm_id, side="sale", row=row, fields=fields, lines=lines)
         priced, totals = compute_lines(
             lines,
-            is_inter_state=bool(fields.get("is_inter_state",
-                                           row.get("is_inter_state"))),
+            is_inter_state=fields["is_inter_state"],
             document_percent_bps=fields.get("discount_percent_bps",
                                             row.get("discount_percent_bps")),
             document_amount_paise=fields.get("discount_paise",
@@ -1166,10 +1171,10 @@ def update_order(db, firm_id: str, order_id: str, patch: dict) -> dict:
         items_are_the_clients(db, firm_id, str(row["client_id"]), lines)
         # The stored document discount stands unless the patch replaces it —
         # see `update_quotation`.
+        fields["is_inter_state"] = tax_heads_service.of_an_edited_order(db, firm_id, side="sale", row=row, fields=fields, lines=lines)
         priced, totals = compute_lines(
             lines,
-            is_inter_state=bool(fields.get("is_inter_state",
-                                           row.get("is_inter_state"))),
+            is_inter_state=fields["is_inter_state"],
             document_percent_bps=fields.get("discount_percent_bps",
                                             row.get("discount_percent_bps")),
             document_amount_paise=fields.get("discount_paise",

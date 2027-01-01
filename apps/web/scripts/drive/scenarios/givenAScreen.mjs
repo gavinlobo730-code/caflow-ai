@@ -168,13 +168,15 @@ export const scenarios = [
       stub.route({ method: "GET", re: /\/api\/billing\/schedules/, reply: () => ok([schedule, { ...schedule, id: "s-2", sac_code: null }, { ...schedule, id: "s-3", next_run_date: "2099-04-01" }]) });
       stub.route({ method: "GET", re: /\/api\/engagement-letters\?status=Signed/, reply: () => ok({ engagements: [], total: 0 }) });
       stub.route({ method: "POST", re: RUN, reply: () => ok({ generated_count: 1, skipped_count: 0, needs_code_count: 1, generated: [], skipped: [],
-        needs_code: [{ schedule_id: "s-2", client_id: CLIENT_ID, period: "2026-04", reason: "No service code is chosen." }] }) });
+        needs_code: [{ schedule_id: "s-2", client_id: CLIENT_ID, period: "2026-04", reason: "No service code is chosen." }],
+        refused: [{ schedule_id: "s-3", client_id: CLIENT_ID, period: "2026-04", reason: "No State is recorded for the customer." }] }) });
       await page.goto(`${base}/practice/billing/`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Prepare the 2 due" }).click();
       const question = page.getByRole("alertdialog", { name: "Prepare every fee that is due?" });
       await expectWrites(stub, RUN, 0, "before the question is answered", "POST");
       await question.getByRole("button", { name: "Prepare drafts" }).click();
       await page.getByText(`Still due, because no service code is chosen: ${CLIENT_ROW.client_name}.`).waitFor();
+      await page.getByText(`Still due, ${CLIENT_ROW.client_name}: No State is recorded for the customer.`).waitFor();
       await expectWrites(stub, RUN, 1, "the due schedules prepared", "POST");
     },
   },

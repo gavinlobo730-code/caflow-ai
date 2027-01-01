@@ -156,7 +156,7 @@ def test_what_a_challan_has_not_carried_is_said_only_for_an_order_delivered_on_c
     assert not any("delivery challan" in n for n in svc.invoice_seed_from_order(db, "F1", "O1")["notes"]), (
         "goods that leave under the tax invoice itself have no challan, and a sentence on every line would be noise")
     svc.create_challan(db, "F1", {
-        "client_id": "C1", "document_no": "DC/1", "document_date": "2026-04-05", "order_id": "O1", "reason": dc.REASON_INVOICE_TO_FOLLOW,
+        "client_id": "C1", "document_no": "DC/1", "document_date": "2026-04-05", "order_id": "O1", "reason": dc.REASON_INVOICE_TO_FOLLOW, "is_inter_state": False,
         "lines": [{"description": "Widget", "quantity": 4, "rate_paise": 100, "order_line_id": "L1"}]})
     db.store["delivery_challans"][0]["status"] = "issued"
     _invoice(db, "I1", "issued", [("L1", "4.000")])

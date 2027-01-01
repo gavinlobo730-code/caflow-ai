@@ -49,6 +49,7 @@ def db(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     wire_e2e(monkeypatch, d, [si, pb, cn, sdn, pcn, pdn, period_lock_service])
     d.seed("firms", {"id": FIRM, "name": "F1", "locked_financial_years": []})
+    d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "name": "C1", "state_code": "27"})
     return d
 
 
@@ -356,7 +357,7 @@ def _receipt_db(monkeypatch, advance_tax: bool):
     wire_e2e(monkeypatch, d,
              [receipt_service, gst_advance_service, period_lock_service])
     d.seed("firms", {"id": FIRM, "name": "F1", "locked_financial_years": []})
-    d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "name": "C1",
+    d.seed("clients", {"id": CLIENT, "firm_id": FIRM, "name": "C1", "state_code": "27",
                        "gst_advance_tax_applicable": advance_tax})
     return d, receipt_service
 

@@ -95,7 +95,7 @@ def _bill(monkeypatch, *, line: dict, vendor: dict | None = None, **extra):
                                   "stock_qty_units": 0, "stock_value_paise": 0, "stock_avg_cost_paise": 0})
     db.seed("chart_of_accounts", {"id": "ACC-SOFT", "firm_id": FIRM, "client_id": "CLI", "account_code": "5099", "account_name": "Software",
                                   "account_type": "expense", "is_active": True})
-    seller = ve.create_vendor(VendorIn(client_id="CLI", name="Overseas Inc", **(vendor or {})), CALLER)["data"]
+    seller = ve.create_vendor(VendorIn(**{"client_id": "CLI", "name": "Overseas Inc", "state_code": "96", **(vendor or {})}), CALLER)["data"]
     bill = bill_creation.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id=seller["id"], bill_no="B-1", bill_date="2025-06-01", currency="USD", exchange_rate=RATE,
         lines=[PurchaseBillLineIn(description="Line", hsn_sac="998313", quantity=4, rate_paise=250_00, gst_rate_percent=18.0, **line)], **extra),

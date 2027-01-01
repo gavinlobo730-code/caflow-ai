@@ -110,7 +110,7 @@ def _item(line: dict, *, foreign: bool) -> rule.Item:
 
 
 def _customers(db, firm_id: str, rows: Iterable[dict]) -> dict[str, dict]:
-    return _by_id(fetch_all_in(lambda: db.table("customers").select("id, name, gstin, address, city, pincode, state_code").eq("firm_id", firm_id),
+    return _by_id(fetch_all_in(lambda: db.table("customers").select("id, name, gstin, address, city, state, pincode, state_code").eq("firm_id", firm_id),
                                "id", {str(r["customer_id"]) for r in rows if r.get("customer_id")}, key="id", label="irp_upload.customers"))
 
 

@@ -603,8 +603,9 @@ function RecurringEditor({
 
           <label className="flex items-center gap-2 text-xs text-ps-label">
             <input type="checkbox" checked={isInterState} onChange={(e) => setIsInterState(e.target.checked)} />
-            Inter-state supply (IGST)
+            Charge IGST even where the customer is in this client&apos;s own State
           </label>
+          <p className="text-2xs text-ps-label">Left unticked, each invoice takes IGST, or CGST and SGST, from the two States as they are on record that day.</p>
 
           {/* GSTR-1 classification (task #160). Set once here, inherited by
               every occurrence — an SEZ retainer is an SEZ supply every month.

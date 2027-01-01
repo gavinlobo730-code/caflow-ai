@@ -18,7 +18,9 @@ from tests import stores
 from tests.e2e_harness import seed_standard_coa
 
 ITS_CLIENTS = {"F1": ["CL-1"]}
-ITS_ROWS = {"customers": [{"id": "CUST-1", "firm_id": "F1", "client_id": "CL-1"}, {"id": "CUST-2", "firm_id": "F1", "client_id": "CL-2"}], "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "CL-1"}, {"id": "SVC-2", "firm_id": "F1", "client_id": "CL-2"}]}
+ITS_ROWS = {"clients": [{"id": "CL-1", "firm_id": "F1", "state_code": "27"}, {"id": "CL-2", "firm_id": "F1", "state_code": "27"}],
+            "customers": [{"id": "CUST-1", "firm_id": "F1", "client_id": "CL-1", "state_code": "27"}, {"id": "CUST-2", "firm_id": "F1", "client_id": "CL-2", "state_code": "27"}],
+            "service_catalogue": [{"id": "SVC-1", "firm_id": "F1", "client_id": "CL-1"}, {"id": "SVC-2", "firm_id": "F1", "client_id": "CL-2"}]}
 
 ACTOR = {"firm_id": "F1", "role": "Partner", "auth_user_id": "u1", "email": "ca@f"}
 OTHER = {"firm_id": "F2", "role": "Partner", "auth_user_id": "u2", "email": "ca@f2"}

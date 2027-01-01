@@ -70,6 +70,8 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { mainAction } from "@/lib/keys/onScreen";
 import type { Body } from "@/lib/api/contract";
+import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
 const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "" };
 
 type EditorLine = InvoiceLine & { _k: number; product?: ServiceCatalogueItem | null };
@@ -202,7 +204,6 @@ export function SalesCreditNoteEditor({
   const [openInvoices, setOpenInvoices] = useState<OpenInvoiceOption[]>([]);
   // A read of the customer's invoices that did not come is not a customer with none (POST-A-527): the picker says so.
   const [openInvoicesUnread, setOpenInvoicesUnread] = useState(false);
-  const [isInterstate, setIsInterstate] = useState(existing?.is_interstate ?? duplicateSeed?.is_interstate ?? false);
   // Once issued, everything except notes is frozen — a correction goes
   // through a fresh note (CGST Act §34), not an edit (routers/
   // credit_notes.py's update_credit_note enforces this identically).
@@ -215,6 +216,10 @@ export function SalesCreditNoteEditor({
   const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
   const registrationSent = invoiceId ? {} : registrationPayload(registrations.list, chosenRegistration, storedRegistration);
   const registrationOnCreate = invoiceId ? {} : registrationPayload(registrations.list, chosenRegistration, null);
+  // IGST, or CGST with SGST: what the document it corrects or the two States say, unless the person says otherwise (POST-A-998).
+  const heads = useTaxHeads({ clientId, side: "sale", partyId: customerId, documentId: invoiceId, registrationGstin: invoiceId ? "" : chosenRegistration ?? "",
+    stored: existing ? { partyId: existing.customer_id ?? "", documentId: existing.sales_invoice_id ?? "", isInterstate: !!existing.is_interstate } : null });
+  const { isInterstate } = heads;
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   const [priceNotice, setPriceNotice] = useState<string | null>(null);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
@@ -294,7 +299,7 @@ export function SalesCreditNoteEditor({
     goodsReturned: (existing?.goods_returned ?? null) as GoodsReturned,
     notes: existing?.notes ?? "",
     invoiceId: existing?.sales_invoice_id ?? "",
-    isInterstate: existing?.is_interstate ?? duplicateSeed?.is_interstate ?? false,
+    headsPicked: null as boolean | null,
     lines: initialLines,
     registrationChoice: null as string | null,
     rateBasis: existing?.rate_basis ?? null,
@@ -310,7 +315,7 @@ export function SalesCreditNoteEditor({
       if (opened) initialSnapshot.current = { ...initialSnapshot.current, lines: change(initialSnapshot.current.lines) };
     },
   });
-  const currentSnapshot = { customerId, cnDate, reason, goodsReturned, notes, invoiceId, isInterstate, lines, registrationChoice, rateBasis: currency.basis, booksRate: currency.rate };
+  const currentSnapshot = { customerId, cnDate, reason, goodsReturned, notes, invoiceId, headsPicked: heads.picked, lines, registrationChoice, rateBasis: currency.basis, booksRate: currency.rate };
   // The question is asked only of a note that names goods; a line's item says so. No rule here: the server decides what each answer does.
   const namesGoods = lines.some((l) => l.product?.kind === "good");
   const goodsAnswer = namesGoods && goodsReturned !== null ? goodsReturned : undefined;
@@ -426,7 +431,7 @@ export function SalesCreditNoteEditor({
             sales_invoice_id: invoiceId || undefined,
             reason: reason.trim() || undefined,
             goods_returned: goodsAnswer,
-            is_interstate: isInterstate,
+            is_interstate: heads.said,
             // The box says "Internal notes" and the create used to leave it out, so a note typed on a new credit note was dropped without a word (POST-A-399); the server stores it now.
             notes: notes.trim() || undefined,
             lines: linePayload,
@@ -478,7 +483,7 @@ export function SalesCreditNoteEditor({
       {/* Its own row, below the GST heads and never folded into them: Compensation Act s.11(2) proviso. */}
       {totals.cess_paise > 0 && <Row label="Compensation cess" value={currency.money(totals.cess_paise)} />}
       <p className="text-3xs text-ps-hint">
-        {isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"} (IGST Act §7 and §8)
+        {heads.unknown ? "Which GST applies is not known yet." : isInterstate ? "Interstate — IGST" : "Intra-state — CGST + SGST"}
       </p>
       <div className="flex justify-between font-semibold text-ps-ink border-t border-ps-border pt-1.5 mt-1">
         <span>Credit Note Total</span>
@@ -564,11 +569,8 @@ export function SalesCreditNoteEditor({
                 <GoodsReturnedChoice kind="credit_note" value={goodsReturned} onChange={setGoodsReturned} disabled={isLocked} />
               </div>
             )}
-            <div className="max-sm:col-span-2 flex items-end pb-1.5">
-              <label className={`flex items-center gap-2 text-xs text-ps-label ${isLocked ? "opacity-50" : "cursor-pointer"}`}>
-                <input type="checkbox" checked={isInterstate} disabled={isLocked} onChange={(e) => setIsInterstate(e.target.checked)} className="rounded" />
-                Interstate (IGST)
-              </label>
+            <div className="max-sm:col-span-2">
+              <TaxHeadsChoice heads={heads} disabled={isLocked} />
             </div>
             <div className="col-span-2 max-sm:col-span-1 lg:col-span-3">
               <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>

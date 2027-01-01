@@ -15,7 +15,8 @@ class SalesDebitNoteIn(HowTheBooksTakeIt):
     lines: list[SalesNoteLineIn]
     sales_invoice_id: str | None = None
     reason: str | None = None
-    is_interstate: bool = False
+    #: Asked only of a note against no document, and only where the two States on record would not say it right (services/tax_heads_service).
+    is_interstate: bool | None = None
     #: The note the Notes box on the new-debit-note screen takes (the create model had no such field, so a note typed there was dropped: POST-A-399).
     notes: str | None = None
     #: Which of the client's GST registrations it is issued under (POST-B-091). A note against an invoice takes the invoice's; one

@@ -1627,7 +1627,7 @@ export type CreditNoteIn = {
   sales_invoice_id?: string | null;
   reason?: string | null;
   goods_returned?: boolean | null;
-  is_interstate?: boolean;
+  is_interstate?: boolean | null;
   registration_gstin?: string | null;
   notes?: string | null;
 };
@@ -1804,7 +1804,7 @@ export type DebitNoteIn = {
   purchase_bill_id?: string | null;
   reason?: string | null;
   goods_returned?: boolean | null;
-  is_interstate?: boolean;
+  is_interstate?: boolean | null;
   is_reverse_charge?: boolean;
   notes?: string | null;
   document_url?: string | null;
@@ -1915,7 +1915,7 @@ export type DeliveryChallanIn = {
   transporter_id?: string | null;
   vehicle_no?: string | null;
   place_of_supply?: string | null;
-  is_inter_state?: boolean;
+  is_inter_state?: boolean | null;
   notes?: string | null;
   lines?: unknown[];
 };
@@ -5334,7 +5334,7 @@ export type PurchaseCreditNoteIn = {
   lines: PurchaseNoteLineIn[];
   purchase_bill_id?: string | null;
   reason?: string | null;
-  is_interstate?: boolean;
+  is_interstate?: boolean | null;
   is_reverse_charge?: boolean;
   notes?: string | null;
   document_url?: string | null;
@@ -5378,7 +5378,7 @@ export type PurchaseOrderIn = {
   vendor_name?: string | null;
   vendor_gstin?: string | null;
   place_of_supply?: string | null;
-  is_inter_state?: boolean;
+  is_inter_state?: boolean | null;
   currency?: string | null;
   notes?: string | null;
   lines?: unknown[];
@@ -5519,7 +5519,7 @@ export type QuotationIn = {
   customer_gstin?: string | null;
   place_of_supply?: string | null;
   supply_state_code?: string | null;
-  is_inter_state?: boolean;
+  is_inter_state?: boolean | null;
   currency?: string | null;
   notes?: string | null;
   discount_percent_bps?: number | null;
@@ -6371,7 +6371,7 @@ export type SalesDebitNoteIn = {
   lines: SalesNoteLineIn[];
   sales_invoice_id?: string | null;
   reason?: string | null;
-  is_interstate?: boolean;
+  is_interstate?: boolean | null;
   notes?: string | null;
   registration_gstin?: string | null;
 };
@@ -6707,7 +6707,7 @@ export type SalesOrderIn = {
   customer_gstin?: string | null;
   place_of_supply?: string | null;
   supply_state_code?: string | null;
-  is_inter_state?: boolean;
+  is_inter_state?: boolean | null;
   currency?: string | null;
   notes?: string | null;
   discount_percent_bps?: number | null;
@@ -7342,6 +7342,11 @@ export type TaxHeadPaiseTotal = {
   sgst_paise: number;
   cess_paise: number;
   total_paise: number;
+};
+export type TaxHeadsAnswer = {
+  inter_state: boolean | null;
+  said: string;
+  by: "document" | "person" | "states" | "nobody";
 };
 export type TaxTakenIn = {
   client_id: string;
@@ -9121,6 +9126,7 @@ export interface RouteAnswers {
   "GET /api/sales-invoices/": SalesInvoiceWithLines[];
   "GET /api/sales-invoices/tcs-choices": TcsChoices;
   "GET /api/sales-invoices/{invoice_id}": SalesInvoiceDetail;
+  "GET /api/tax-heads": TaxHeadsAnswer;
   "POST /api/consolidation/adjustments": GroupAdjustment;
   "POST /api/consolidation/members": GroupMember;
   "POST /api/credits-held/applications/{kind}/{allocation_id}/take-back": ApplicationTakenBack | null;

@@ -94,9 +94,14 @@ def test_inter_state_against_intra_state_is_the_igst_acts_sections_7_and_8():
     assert ("8. Intra-State supply.––(1) Subject to the provisions of section 10, supply of goods where the location of the "
             "supplier and the place of supply of goods are in the same State") in IGST
 
-    assert '"CGST + SGST"} (IGST Act §7 and §8)`' in BILL_EDITOR_RULES
+    # The screens say the server's own sentence since POST-A-998, and it cites the two sections (`domain/gst/inter_state`).
+    from domain.gst import inter_state
+    for here, there, words in ((None, "27", "IGST Act sections 7 and 8"), ("27", "27", "IGST Act section 8"), ("27", "29", "IGST Act section 7")):
+        assert words in inter_state.of_a_purchase({}, vendor_state=there, client_state=here)[1]
+        assert words in inter_state.is_inter_state(gst_treatment=None, supplier_state_code=here, place_of_supply=there)[1].replace("IGST §", "IGST Act section ")
+    assert "heads.answer?.said" in BILL_EDITOR
     for name, source in NOTE_EDITORS.items():
-        assert '"Intra-state — CGST + SGST"} (IGST Act §7 and §8)' in source, name
+        assert "<TaxHeadsChoice heads={heads}" in source, name
         assert "(CGST Act §8)" not in source, name
 
 

@@ -45,11 +45,12 @@ def preview_purchase_bill_tds(*, data: PurchaseBillIn, exclude_bill_id: Optional
     try:
         body = data.model_dump()
         firm_id = current_user.get("firm_id") or ""
-        vendor, is_interstate, db = bill_figures._resolve_vendor_and_interstate(
+        vendor, heads, db = bill_figures._resolve_vendor_and_interstate(
             firm_id, body["client_id"], body["vendor_id"])
         dc = bill_figures._resolve_bill_currency(db, firm_id, body, current_user)
         computed = bill_figures._compute_bill_lines_and_totals(
-            body.get("lines") or [], is_interstate, vendor, body["bill_date"],
+            # The tax withheld is on the value before GST, so heads that are not known change nothing here; the save asks for the State.
+            body.get("lines") or [], bool(heads.inter_state), vendor, body["bill_date"],
             firm_id, dc, db=db,
             # The bill being edited must not count itself in its own FY
             # aggregate — the same reason update_purchase_bill passes it.

@@ -742,28 +742,22 @@ export const OPENING_POSITION_IMPORT_COLUMNS: ImportColumn[] = [
 // the server then refused), so all six line importers now say the same thing:
 // product_service is a REQUIRED column.
 //
-// is_interstate is handled per-endpoint by the backend, and inconsistently:
-// - routers/credit_notes.py IGNORES any client-sent is_interstate and always
-//   re-derives it from the linked sales_invoice_id, forcing False when none is
-//   linked — a standalone (unlinked) Sales Credit Note can never be interstate
-//   via the API today.
-// - routers/debit_notes.py, sales_debit_notes.py and purchase_credit_notes.py
-//   all trust the client-sent is_interstate directly, with NO auto-derivation
-//   from a linked bill/invoice.
-// This mapper derives is_interstate from the linked document whenever an
-// invoice/bill number is given (correct for all four regardless of which
-// behaviour the endpoint has) and falls back to an explicit is_interstate
-// column only for a standalone note with nothing linked.
+// is_interstate: the document a note corrects answers it, whatever the column says (CGST Act section 34). A note that names none takes the column where it says
+// yes or no, and where it is blank nothing is sent: the server works it out from the two States on record, and refuses a note with tax on it where one is missing
+// (`services/tax_heads_service`, POST-A-998).
 
-function toYesNoOptional(v: string | undefined): boolean | undefined {
+/** Yes or no where the cell says one, undefined where it is blank, and a refusal where it says something else: a word nobody can read is not a "no" (POST-A-998). */
+function toInterstate(v: string | undefined, rowNo: number): { value: boolean | undefined; problem: string | null } {
   const s = str(v).toLowerCase();
-  if (!s) return undefined;
-  return ["yes", "y", "true", "1", "t"].includes(s);
+  if (!s) return { value: undefined, problem: null };
+  if (["yes", "y", "true", "1", "t"].includes(s)) return { value: true, problem: null };
+  if (["no", "n", "false", "0", "f"].includes(s)) return { value: false, problem: null };
+  return { value: undefined, problem: `Row ${rowNo}: is_interstate must be yes or no, or blank for the two States to say` };
 }
 
 /**
  * The answer to "did the goods come back?" in an import cell (POST-A-378): yes / y / true / 1 is yes, no / n / false / 0 is no, blank is NOT STATED, and anything else is refused.
- * `toYesNoOptional` reads every unrecognised word as no, which is right for a flag that defaults to off and wrong here: "no goods returned" tells the server to leave stock alone, so a
+ * A word nobody can read is not a no: "no goods returned" tells the server to leave stock alone, so a
  * cell that could not be read must not become one. The server decides what each answer does (`domain/inventory/note_goods`); this only carries it.
  */
 function toGoodsAnswer(v: string | undefined): { value: boolean | undefined; problem: string | null } {
@@ -828,7 +822,8 @@ interface NoteGroup {
   docId?: string;
   noteDate: string;
   reason?: string;
-  isInterstate: boolean;
+  /** The document's own, or what the file said; undefined leaves it to the two States. */
+  isInterstate?: boolean;
   isReverseCharge: boolean;
   /** The answer to "did the goods come back?", when the file stated it (POST-A-378); undefined is not stated. */
   goodsReturned?: boolean;
@@ -859,7 +854,9 @@ function parseSalesNoteRows(
     const invoiceNo = str(r.invoice_no);
     const noteRef = str(r.note_ref);
     const noteDate = str(r[dateColumnKey]);
-    const explicitInterstate = toYesNoOptional(r.is_interstate);
+    const interstate = toInterstate(r.is_interstate, rowNo);
+    if (interstate.problem) { errors.push(interstate.problem); return; }
+    const explicitInterstate = interstate.value;
     // Read, and refused when unreadable, only by the two imports that OFFER the column (a file for another note kind that happens to carry a column of that name is not judged by it).
     const goods = readsGoodsAnswer ? toGoodsAnswer(r.goods_returned) : { value: undefined, problem: null };
     const productName = str(r.product_service);
@@ -867,7 +864,8 @@ function parseSalesNoteRows(
 
     let customerId = customersByName.get(customerName.toLowerCase());
     let docId: string | undefined;
-    let isInterstate = explicitInterstate ?? false;
+    // A cell left blank says nothing: the server asks the invoice or the two States (services/tax_heads_service), and a blank was read as "no" until POST-A-998.
+    let isInterstate = explicitInterstate;
 
     if (invoiceNo) {
       const doc = invoicesByNo.get(invoiceNo.toLowerCase());
@@ -949,7 +947,7 @@ export interface BuiltSalesCreditNote {
   credit_note_date: string;
   sales_invoice_id?: string;
   reason?: string;
-  is_interstate: boolean;
+  is_interstate?: boolean;
   /** Did the goods come back (POST-A-378)? Present only when the file said; the server refuses to issue a note that names goods and has not. */
   goods_returned?: boolean;
   lines: BuiltNoteLine[];
@@ -995,7 +993,7 @@ export interface BuiltSalesDebitNote {
   debit_note_date: string;
   sales_invoice_id?: string;
   reason?: string;
-  is_interstate: boolean;
+  is_interstate?: boolean;
   lines: BuiltNoteLine[];
 }
 
@@ -1053,7 +1051,9 @@ function parsePurchaseNoteRows(
     const billNo = str(r.bill_no);
     const noteRef = str(r.note_ref);
     const noteDate = str(r[dateColumnKey]);
-    const explicitInterstate = toYesNoOptional(r.is_interstate);
+    const interstate = toInterstate(r.is_interstate, rowNo);
+    if (interstate.problem) { errors.push(interstate.problem); return; }
+    const explicitInterstate = interstate.value;
     const isReverseCharge = toBool(r.is_reverse_charge, false);
     // Read, and refused when unreadable, only by the two imports that OFFER the column (a file for another note kind that happens to carry a column of that name is not judged by it).
     const goods = readsGoodsAnswer ? toGoodsAnswer(r.goods_returned) : { value: undefined, problem: null };
@@ -1062,7 +1062,8 @@ function parsePurchaseNoteRows(
 
     let vendorId = vendorsByName.get(vendorName.toLowerCase());
     let docId: string | undefined;
-    let isInterstate = explicitInterstate ?? false;
+    // A cell left blank says nothing: the server asks the invoice or the two States (services/tax_heads_service), and a blank was read as "no" until POST-A-998.
+    let isInterstate = explicitInterstate;
 
     if (billNo) {
       const doc = billsByNo.get(billNo.toLowerCase());
@@ -1137,7 +1138,7 @@ export interface BuiltPurchaseDebitNote {
   debit_note_date: string;
   purchase_bill_id?: string;
   reason?: string;
-  is_interstate: boolean;
+  is_interstate?: boolean;
   is_reverse_charge: boolean;
   /** Did the goods go back to the supplier (POST-A-378)? Present only when the file said; the server refuses to issue a note that names goods and has not. */
   goods_returned?: boolean;
@@ -1186,7 +1187,7 @@ export interface BuiltPurchaseCreditNote {
   credit_note_date: string;
   purchase_bill_id?: string;
   reason?: string;
-  is_interstate: boolean;
+  is_interstate?: boolean;
   is_reverse_charge: boolean;
   lines: BuiltNoteLine[];
 }

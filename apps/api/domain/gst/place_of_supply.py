@@ -127,6 +127,11 @@ SOURCE_CUSTOMER_STATE = "customer_state"
 SOURCE_CUSTOMER_GSTIN = "customer_gstin"
 SOURCE_SUPPLIER_STATE = "supplier_state"
 SOURCE_UNKNOWN = "unknown"
+#: An address is on record and names no State: no rule reaches it, so the State is asked for (POST-A-998).
+SOURCE_ADDRESS_WITHOUT_A_STATE = "address_without_a_state"
+
+#: The customer columns this question is answered from. A narrower read would make a link of the chain a silent no-op.
+CUSTOMER_COLUMNS = "state_code, gstin, address, city, state, pincode"
 
 
 def recipient_place_of_supply(
@@ -145,12 +150,16 @@ def recipient_place_of_supply(
        registration's state, so a REGISTERED customer always carries their own
        place of supply whether or not anybody filled the field in. It is free
        and it is the best source where the state code is blank.
-    4. THE SUPPLIER'S OWN STATE. IGST §12(2)(b)(ii): where the recipient is
-       unregistered and no address is on record, the place of supply is the
-       location of the supplier. That is the ordinary over-the-counter B2C
-       sale, and it is a RULE rather than a guess — without it, requiring a
-       place of supply at issue would block billing a walk-in customer, which
-       is most of a retail client's day.
+    4. THE SUPPLIER'S OWN STATE. IGST §12(2)(b)(ii) for services and
+       §10(1)(ca) for goods: where the recipient is unregistered and no address
+       is on record, the place of supply is the location of the supplier. That
+       is the ordinary over-the-counter B2C sale, and it is a RULE rather than
+       a guess — without it, requiring a place of supply at issue would block
+       billing a walk-in customer, which is most of a retail client's day.
+       BOTH sections give it only where NO address is on record. A customer
+       with an address and no State is somewhere, and the same two sections
+       make the place that address: it is not known here which State that is,
+       so the answer is none and the State is asked for (POST-A-998).
 
     `("", SOURCE_UNKNOWN)` when even the supplier's state is not known, which
     is a real state of the data: `clients.gstin` is nullable.
@@ -190,6 +199,8 @@ def recipient_place_of_supply(
     from_gstin = (c.get("gstin") or "").strip().upper()[:2]
     if from_gstin in _VALID_STATE_CODES():
         return from_gstin, SOURCE_CUSTOMER_GSTIN
+    if any(str(c.get(part) or "").strip() for part in ("address", "city", "state", "pincode")):
+        return "", SOURCE_ADDRESS_WITHOUT_A_STATE
     supplier = (supplier_state or "").strip()
     if supplier:
         return supplier, SOURCE_SUPPLIER_STATE

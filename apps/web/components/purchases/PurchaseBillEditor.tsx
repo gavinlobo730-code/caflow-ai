@@ -18,7 +18,7 @@ import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useIn
 import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
-import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
+import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
 import { VendorLookup, type VendorLike } from "@/components/lookups/VendorLookup";
 import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
@@ -59,7 +59,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   isValidBillLine, previewBillTotals, validateBillEditor, findBlockedCreditHits,
   BLOCKED_CREDIT_REASONS, blockedCreditReasonsOn, ineligibleGstPaise, buildLinePayload,
-  lineIsItcEligible, reasonForHintLabel, supplySplitPreview,
+  lineIsItcEligible, reasonForHintLabel,
   type PurchaseBillLine,
 } from "@/lib/purchases/billEditor";
 import { afterTab as tabFromGrid, copyOfLine } from "@/lib/purchases/billGridFlow";
@@ -90,6 +90,7 @@ import { useDocumentCurrencies } from "@/lib/invoices/useDocumentCurrencies";
 import { mainAction } from "@/lib/keys/onScreen";
 import type { PurchaseBillDetail, PurchaseBillLineDetail } from "@/lib/purchases/billDetail";
 import type { Body } from "@/lib/api/contract";
+import { useTaxHeads } from "@/lib/gst/useTaxHeads";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -160,7 +161,7 @@ function detailLinesToEditorLines(lines: PurchaseBillDetail["lines"]): EditorLin
 }
 
 export function PurchaseBillEditor({
-  clientId, clientName, clientStateCode, vendors, accounts, existing, duplicateSeed, onDone, onCancel,
+  clientId, clientName, vendors, accounts, existing, duplicateSeed, onDone, onCancel,
 }: {
   clientId: string;
   clientName?: string;
@@ -168,7 +169,6 @@ export function PurchaseBillEditor({
    * this drives the CGST+SGST vs IGST preview split (IGST Act §§7-8). The
    * backend independently recomputes is_interstate from the live vendor/
    * client rows on save; this is preview-only. */
-  clientStateCode: string;
   vendors: PurchaseVendor[];
   accounts: AccountLike[];
   /** Set → edit an existing draft bill (PATCH). Absent/null → create (POST). */
@@ -242,7 +242,6 @@ export function PurchaseBillEditor({
   const storedRegistration = existing?.registration_gstin ?? null;
   const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
   const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
-  const recipientState = supplierStateFor(registrations.list, chosenRegistration, clientStateCode);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   // Compensation cess reaches a handful of trades — aerated waters, pan
   // masala, tobacco, coal, motor vehicles — so its two columns are revealed
@@ -511,11 +510,10 @@ export function PurchaseBillEditor({
     })();
   }
 
-  // ── Interstate preview (IGST Act §§7-8) — server recomputes independently ──
-  // `supplySplit.caption` says which side's state is unknown when the split is
-  // a default rather than a decision (sweep-client-purchases-03).
-  const supplySplit = supplySplitPreview(recipientState, selectedVendor);
-  const isInterstate = supplySplit.isInterstate;
+  // ── IGST, or CGST with SGST: the server's answer, by the function it saves the bill by ──
+  // A missing State is no answer: the sentence says whose to record, and a bill with tax on it is not saved until it is (POST-A-998).
+  const heads = useTaxHeads({ clientId, side: "purchase", partyId: vendorId, registrationGstin: chosenRegistration ?? "" });
+  const { isInterstate } = heads;
 
   // ── Live preview totals + validation ────────────────────────────────────
   const totals = previewBillTotals(linesRead, isInterstate);
@@ -1115,9 +1113,8 @@ export function PurchaseBillEditor({
       {totals.cess_paise > 0 && (
         <Row label="Compensation cess" value={fmtAmt(shown.cess_paise)} />
       )}
-      <p className={`text-3xs ${supplySplit.basis === "client_state_unknown" || supplySplit.basis === "vendor_state_unknown"
-        ? "text-state-attention" : "text-ps-hint"}`}>
-        {supplySplit.caption}
+      <p className={`text-3xs ${heads.unknown || heads.unread ? "text-state-attention" : "text-ps-hint"}`}>
+        {heads.unread ?? heads.answer?.said ?? "Pick a vendor to see CGST and SGST, or IGST."}
       </p>
       {isReverseCharge && (
         <p className="text-3xs text-state-attention">

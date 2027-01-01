@@ -195,7 +195,8 @@ class PurchaseOrderIn(BaseModel):
     vendor_name: Optional[str] = None
     vendor_gstin: Optional[str] = None
     place_of_supply: Optional[str] = None
-    is_inter_state: bool = False
+    #: Not sent: the two States on record say (services/tax_heads_service). Sent, it is the person's own word.
+    is_inter_state: Optional[bool] = None
     currency: Optional[str] = None
     notes: Optional[str] = None
     lines: list = []

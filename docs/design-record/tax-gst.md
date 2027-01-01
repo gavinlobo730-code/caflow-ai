@@ -204,6 +204,36 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   the state list now (as `ReceiptIn.place_of_supply` has been since GST-15),
   the edit path too, and a request whose two disagree is refused rather than
   silently resolved one way.
+  **WHICH GST A DOCUMENT BEARS IS NEVER PICKED ON A STATE NOBODY RECORDED**
+  (POST-A-998, 1-1-2027, the owner's rule "never assume anything"). Until then a
+  missing State fell to "intra-State", and the two credit notes, the two debit
+  notes, the quotation, the orders and the challan each had a box, "Inter-State",
+  that started unticked and was saved as the answer, so a note to a customer in
+  another State took CGST and SGST on nobody's word; a sales credit note against
+  no invoice ignored even the tick. `services/tax_heads_service` is the one rule
+  for every document but the invoice itself, and `GET /api/tax-heads` is the same
+  function for the screens (`lib/gst/useTaxHeads`, `components/gst/TaxHeadsChoice`):
+  the document a note corrects (CGST s.34), then what the person said, then the two
+  States, with IGST s.7(2) and (4) before them for a supplier recorded as a
+  non-resident who has no GSTIN here. Where none answers, a document that carries
+  tax is REFUSED in the words of whose State to record, and one with no tax is saved.
+  A screen sends only what a person said, never the answer it was shown. An edit
+  that would change the heads without sending the lines is refused, because the tax
+  on every line follows them; an issued note is asked nothing.
+  **The fourth source of the chain above reaches only a customer with NO address on
+  record**: IGST s.10(1)(ca) (goods) and s.12(2)(b)(ii) (services) say so in terms,
+  and a customer with an address and no State was given it. That one is asked for
+  now (`SOURCE_ADDRESS_WITHOUT_A_STATE`), on the sales invoice too.
+  **A delivery challan is asked even where it carries no tax** (`movement`): goods
+  sent for job work across a State border need an e-way bill whatever they are worth
+  (CGST Rule 138(1), third proviso) and the challan must print the place (Rule
+  55(1)(viii)). A consignee's GSTIN and a party in different States is no answer
+  either; the person says which.
+  A recurring bill's own "Inter-state" box was read by nothing and is gone; a
+  recurring invoice's is now worded as what it does, IGST even inside one State.
+  **What still starts on "no" and is not a question yet**: the GST on a sale of a
+  fixed asset, on a stock write-off's units that are on no bill, and on a bank line
+  (the ledger line POST-A-998 carries them).
 
 - **WHAT KIND OF SUPPLY AN INVOICE IS HAS ONE AUTHORITY, AND THE E-INVOICE
   RECORD MAY NOT CONTRADICT IT** (SALES-19). `domain/gst/treatment.

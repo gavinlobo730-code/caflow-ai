@@ -16,6 +16,7 @@ from services.audit_service import log_document_edit, log_event
 from services import draft_document_lines
 from services import named_row_ownership
 from services import document_registration
+from services import tax_heads_service
 from services import income_ledger
 from domain.gst import place_of_supply
 from domain.gst import inter_state as _inter_state
@@ -132,9 +133,10 @@ def _registration_on_a_draft_edit(db, firm_id: str, inv: dict, data: dict) -> No
                   .limit(1).execute().data or [{}])[0]
         supplier = place_of_supply.supplier_state_code(client) or ""
     merged = {**inv, **data}
-    data["is_interstate"], _reason = _inter_state.is_inter_state(
+    inter, why = _inter_state.is_inter_state(
         gst_treatment=supply_treatment._gst_treatment_for(merged), supplier_state_code=supplier,
         place_of_supply=merged.get("supply_state_code") or "", stated=data.get("is_interstate"))
+    data["is_interstate"] = tax_heads_service.settled(inter, why, taxed=tax_heads_service.bears_tax(data["lines"] or []))
 
 
 def _reprice_the_edited_lines(*, invoice_id: str, data: dict, current_user: dict, db: Any, tcs_asked: Any) -> None:

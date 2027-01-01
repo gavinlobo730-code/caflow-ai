@@ -96,7 +96,7 @@ def seeded():
     from services.coa_seed_service import seed_firm_coa
 
     db = FakeDB()
-    db.seed("firms", {"id": FIRM, "name": "The Practice", "pan": PRACTICE_PAN, "state_code": "27", "deleted_at": None})
+    db.seed("firms", {"id": FIRM, "name": "The Practice", "pan": PRACTICE_PAN, "state": "Maharashtra", "deleted_at": None})
     firm, sent = fixture.build(), []
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("APP_ENV", "development")

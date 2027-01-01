@@ -12,8 +12,8 @@ from core.exceptions import document_failure_detail, document_failure_status, un
 from services.audit_service import log_document_edit, log_event
 from services import draft_document_lines
 from services import document_registration
+from services import tax_heads_service
 from services.line_item_ownership import ItemOwner
-from domain.gst import place_of_supply as _pos
 from services.purchase_bills import bill_dates, bill_figures, bill_scope, bill_tds
 
 _logger = logging.getLogger("caflow.purchase_bills")
@@ -162,15 +162,8 @@ def _registration_on_a_draft_bill_edit(db, firm_id: str, row: dict, data: dict) 
             detail=("Choosing another registration changes the state the bill is received in, and with it the tax on every line, "
                     "so send the lines with it and the tax is worked out again."))
     data["registration_gstin"] = reg.stored
-    vendor = (db.table("vendors").select("state_code, gstin").eq("id", row.get("vendor_id")).eq("firm_id", firm_id)
-              .eq("client_id", row.get("client_id")).limit(1).execute().data or [{}])[0]
-    vendor_state = vendor.get("state_code") or bill_figures._get_state_code_from_gstin(vendor.get("gstin")) or ""
-    recipient = reg.state_code
-    if recipient is None:
-        client = (db.table("clients").select("gstin, state_code").eq("id", row.get("client_id")).eq("firm_id", firm_id)
-                  .limit(1).execute().data or [{}])[0]
-        recipient = _pos.supplier_state_code(client) or ""
-    data["is_interstate"] = bool(vendor_state and recipient and vendor_state != recipient)
+    data["is_interstate"] = tax_heads_service.settle(
+        db, firm_id, row.get("client_id") or "", side="purchase", party_id=row.get("vendor_id"), lines=data["lines"] or [], registration_state=reg.state_code)
 
 
 def _reject_locked_bill_fields(data: dict) -> None:
@@ -257,7 +250,10 @@ def update_purchase_bill(*, bill_id: str, data: PurchaseBillUpdateIn, current_us
             if not v_resp.data:
                 raise HTTPException(status_code=404, detail="Vendor not found")
             vendor = v_resp.data[0]
-            is_interstate = data.get("is_interstate", bill_row.get("is_interstate", False))
+            # Worked out again from the two States as they are recorded now: one of them may have been recorded since the draft was made.
+            is_interstate = data["is_interstate"] = tax_heads_service.settle(
+                db, firm_id, bill_row.get("client_id") or "", side="purchase", party_id=bill_row.get("vendor_id"), lines=lines_data, said=data.get("is_interstate"),
+                registration_state=(data.get("registration_gstin", bill_row.get("registration_gstin")) or "")[:2] or None)
             from domain.currency.document_currency import document_currency_from_row
             dc = document_currency_from_row(db, bill_row)
             computed = bill_figures._compute_bill_lines_and_totals(

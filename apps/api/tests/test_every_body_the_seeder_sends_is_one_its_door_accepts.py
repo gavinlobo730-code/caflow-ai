@@ -144,7 +144,7 @@ class _Recorder:
             return {"success": True, "error": None, "data": {"revenue": {"total_paise": 99_278_400}}}
         if path == "/api/practice":
             # The practice's own books, provisioned (POST-B-193): its fees are billed from them.
-            return {"success": True, "error": None, "data": {"internal_client_id": "practice-1", "provisioned": True,
+            return {"success": True, "error": None, "data": {"internal_client_id": "practice-1", "identity": {"state_code": "27", "gstin": None}, "provisioned": True,
                                                              "can_provision": False}}
         return {"success": True, "data": [], "error": None}
 
@@ -1054,11 +1054,12 @@ class _PracticeApi:
     def __init__(self, provisioned: bool, can_provision: bool, provision_gives: str | None):
         self.provisioned, self.can_provision, self.provision_gives = provisioned, can_provision, provision_gives
         self.calls: list[tuple[str, str]] = []
+        self.identity: dict = {"state_code": "27", "gstin": None}
 
     def get(self, path):
         self.calls.append(("GET", path))
         return {"success": True, "error": None, "data": {
-            "internal_client_id": "practice-1" if self.provisioned else None, "can_provision": self.can_provision}}
+            "internal_client_id": "practice-1" if self.provisioned else None, "can_provision": self.can_provision, "identity": self.identity}}
 
     def post(self, path, body=None):
         self.calls.append(("POST", path))
@@ -1077,6 +1078,16 @@ def test_a_practice_that_cannot_be_provisioned_is_named_and_nothing_is_billed():
     assert seeder._practice_books(api, written) is None
     assert "not provisioned" in written["practice_not_billed"] and "PAN" in written["practice_not_billed"]
     assert [c for c in api.calls if c[0] == "POST"] == [], "nothing is written for a practice that has no books"
+
+
+def test_a_practice_with_no_state_and_no_gstin_is_named_and_nothing_is_billed():
+    """Which GST its fees bear is not known without one (POST-A-998)."""
+    seeder = _seeder()
+    api, written = _PracticeApi(True, False, None), _written()
+    api.identity = {"state_code": None, "gstin": None}
+    assert seeder._practice_books(api, written) is None
+    assert "no State and no GSTIN" in written["practice_not_billed"]
+    assert [c for c in api.calls if c[0] == "POST"] == []
 
 
 def test_a_practice_that_can_be_provisioned_is_provisioned_through_the_screens_door_first():

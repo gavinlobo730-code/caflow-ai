@@ -60,6 +60,8 @@ import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/componen
 import { mainAction } from "@/lib/keys/onScreen";
 import { CycleTable } from "@/components/documents/CycleTable";
 import { useList } from "@/lib/table/useList";
+import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
 
 type Tab = "quotations" | "orders" | "challans";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -174,11 +176,12 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
     consignee_address: "",
     transporter_name: "",
     vehicle_no: "",
-    is_inter_state: false,
     place_of_supply: "",
     notes: "",
   });
   const [lines, setLines] = useState<CycleLineDraft[]>(() => [blankLine()]);
+  const heads = useTaxHeads({ clientId, side: tab === "challans" ? "movement" : "sale", partyId: form.customer_id,
+    consigneeGstin: tab === "challans" ? form.consignee_gstin : "" });
   // Where a rate came from, when the customer is on a price list (POST-B-205).
   const [priceNotice, setPriceNotice] = useState<string | null>(null);
   // "Amounts are: Including GST" (POST-A-587 (2)): each line's price including GST is worked back by the server, by the
@@ -323,7 +326,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
           kind: form.kind, document_no: form.document_no,
           document_date: form.document_date,
           valid_until: form.valid_until || null,
-          is_inter_state: form.is_inter_state,
+          is_inter_state: heads.said,
           notes: form.notes || null, lines: body,
         });
       } else if (tab === "orders") {
@@ -332,7 +335,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
           document_no: form.document_no, document_date: form.document_date,
           customer_po_no: form.customer_po_no || null,
           expected_delivery_date: form.expected_delivery_date || null,
-          is_inter_state: form.is_inter_state,
+          is_inter_state: heads.said,
           notes: form.notes || null, lines: body,
         });
       } else {
@@ -349,8 +352,8 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
           consignee_address: form.consignee_address || null,
           transporter_name: form.transporter_name || null,
           vehicle_no: form.vehicle_no || null,
-          is_inter_state: form.is_inter_state,
-          place_of_supply: form.is_inter_state && form.place_of_supply ? form.place_of_supply : null,
+          is_inter_state: heads.said,
+          place_of_supply: heads.isInterstate && form.place_of_supply ? form.place_of_supply : null,
           notes: form.notes || null, lines: body,
         });
       }
@@ -359,6 +362,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
         return;
       }
       setShowForm(false);
+      heads.pick(null);
       setLines([blankLine()]);
       setAmountsAre("excluding");
       setForm((f) => ({ ...f, order_id: "" }));
@@ -792,16 +796,9 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
               </>
             )}
 
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.is_inter_state}
-                onChange={(e) => setForm({ ...form, is_inter_state: e.target.checked })}
-              />
-              Inter-state movement
-            </label>
+            <TaxHeadsChoice heads={heads} movement={tab === "challans"} />
 
-            {tab === "challans" && form.is_inter_state && (
+            {tab === "challans" && heads.isInterstate && (
               <div className="text-sm">
                 <span className="mb-1 block text-ps-label">Place of supply (CGST Rule 55(1)(viii))</span>
                 <StateLookup placeOfSupply value={form.place_of_supply} onChange={(code) => setForm({ ...form, place_of_supply: code })}

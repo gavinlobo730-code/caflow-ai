@@ -54,6 +54,8 @@ import { purchaseServiceToLine, type ServiceCatalogueItem } from "@/lib/catalogu
 import { mainAction } from "@/lib/keys/onScreen";
 import { CycleTable } from "@/components/documents/CycleTable";
 import { useList } from "@/lib/table/useList";
+import { useTaxHeads } from "@/lib/gst/useTaxHeads";
+import { TaxHeadsChoice } from "@/components/gst/TaxHeadsChoice";
 
 type Tab = "orders" | "receipts" | "unbilled";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -211,10 +213,10 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
     order_id: "",
     vendor_challan_no: "",
     vehicle_no: "",
-    is_inter_state: false,
     notes: "",
   });
   const [lines, setLines] = useState<CycleLineDraft[]>(() => [blankLine()]);
+  const heads = useTaxHeads({ clientId, side: "purchase", partyId: form.vendor_id });
   // "Amounts are: Including GST" (POST-A-587 (2)): each line's price including GST is worked back by the server, by the
   // supplier bill's rule (a purchase order or goods receipt line is priced as a bill line is, and the bill's route asks the
   // same permission these documents do), and the rate box takes the answer. A line whose GST rate cannot be read keeps its
@@ -373,7 +375,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
             client_id: clientId, vendor_id: form.vendor_id,
             document_no: form.document_no, document_date: form.document_date,
             expected_date: form.expected_date || null,
-            is_inter_state: form.is_inter_state,
+            is_inter_state: heads.said,
             notes: form.notes || null, lines: body,
           })
         : await api.purchaseCycle.createReceipt({
@@ -390,6 +392,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
         return;
       }
       setShowForm(false);
+      heads.pick(null);
       setLines([blankLine()]);
       setArrivals([blankArrival()]);
       setForm((f) => ({ ...f, document_no: "", order_id: "", vendor_challan_no: "", vehicle_no: "", notes: "" }));
@@ -605,14 +608,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
             )}
 
             {tab === "orders" && (
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.is_inter_state}
-                  onChange={(e) => setForm({ ...form, is_inter_state: e.target.checked })}
-                />
-                Inter-state supply
-              </label>
+              <TaxHeadsChoice heads={heads} />
             )}
           </div>
 

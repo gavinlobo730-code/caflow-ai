@@ -31,7 +31,7 @@ def test_every_basis_sentence_names_the_igst_act():
     ]
     for kw in cases:
         _, why = ins.is_inter_state(gst_treatment=None, **kw)
-        assert "IGST §" in why and "CGST §8" not in why, (kw, why)
+        assert ("IGST §" in why or "IGST Act section" in why) and "CGST §8" not in why, (kw, why)
 
 
 def test_the_2b_place_of_supply_reason_names_the_igst_act():

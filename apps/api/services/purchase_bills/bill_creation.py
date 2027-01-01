@@ -26,6 +26,7 @@ from services.timeline_service import timeline_service
 from domain.money_sentence import rupee_whole_text
 from models.purchase_bill_requests import _BulkPurchaseBillsIn
 from services.purchase_bills import bill_dates, bill_figures, bill_likeness, bill_scope, bill_tds
+from services.tax_heads_service import bears_tax, settled
 
 _logger = logging.getLogger("caflow.purchase_bills")
 
@@ -129,8 +130,9 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
 
     data = {**data, "supplier_invoice_date": bill_dates._supplier_day(data.get("supplier_invoice_date"), data["bill_date"])}
     registration = bill_figures._bill_registration(firm_id or "", client_id, data)
-    vendor, is_interstate, db = bill_figures._resolve_vendor_and_interstate(
+    vendor, heads, db = bill_figures._resolve_vendor_and_interstate(
         firm_id or "", client_id, vendor_id, bulk_cache, registration_state=registration.state_code)
+    is_interstate = settled(heads.inter_state, heads.said, taxed=bears_tax(lines_data))
 
     # Snapshot credit terms onto the bill. The vendor's credit_days is the
     # DEFAULT; an explicit due_date or credit_days on the request overrides
