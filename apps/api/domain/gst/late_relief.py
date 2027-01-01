@@ -11,7 +11,8 @@ stored under docs/compliance/sources/gst-notifications/:
 
 WHAT EACH TURNS ON: the tax period, the day the return was filed, whether the central tax payable in it is nil (GSTR-3B), the
 aggregate turnover of the PRECEDING financial year, and for the 2020 months the State. Where the turnover or the State is not recorded,
-the figure is worked for every class the client can be in and the LARGEST is shown with the missing fact named (`possible_classes`).
+the figure is worked for every class the client can be in (`possible_classes`) and given only where they agree; otherwise the missing fact
+is named and no figure is given (POST-A-998; the largest of them was shown until then).
 
 WHERE TWO REACH ONE RETURN the smaller fee stands: each proviso says the fee "shall stand waived" to its own extent, and nothing in one
 takes back what another waived.
@@ -27,7 +28,7 @@ from typing import Optional
 
 from domain.compliance_engine import gst_state_category
 
-_CRORE_5 = 5 * 1_00_00_000_00  # five crore rupees, in paise
+CRORE_5 = 5 * 1_00_00_000_00  # five crore rupees, in paise
 
 GSTR1_FEE = "Notification 4/2018-Central Tax"
 GSTR3B_FEE = "Notification 76/2018-Central Tax"
@@ -112,17 +113,10 @@ class PayerClass:
 
 def possible_classes(turnover_paise: Optional[int], state_code: Optional[str]) -> list[PayerClass]:
     """Every class the client can be in on what is recorded: one where both facts are, more where one is not. A caller works the figure
-    for each and shows the LARGEST, so a fact nobody recorded can only overstate it, and the answer says which fact it was."""
-    small = (True, False) if turnover_paise is None else (turnover_paise <= _CRORE_5,)
+    for each, and has an answer only where they come to one figure."""
+    small = (True, False) if turnover_paise is None else (turnover_paise <= CRORE_5,)
     known = gst_state_category(state_code)
     return [PayerClass(s, c) for s in small for c in ((known,) if known else ("X", "Y"))]
-
-
-def not_recorded(turnover_paise: Optional[int], state_code: Optional[str]) -> str:
-    """The facts `possible_classes` had to leave open, in words."""
-    missing = [w for w, absent in (("the preceding year's turnover", turnover_paise is None),
-                                   ("the registration's State", gst_state_category(state_code) is None)) if absent]
-    return " and ".join(missing)
 
 
 def gstr3b_fee_reliefs(*, period_start: date, quarterly: bool, filed_on: date, is_nil_return: bool,

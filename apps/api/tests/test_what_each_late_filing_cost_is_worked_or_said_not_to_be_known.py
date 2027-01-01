@@ -91,12 +91,12 @@ def test_no_saved_return_and_two_registrations_have_no_figure_and_say_why():
     assert "more than one registration" in _costs(db, JUNE_1)[0]["why"]
 
 
-def test_a_large_fee_with_no_turnover_recorded_says_the_limit_was_assumed_and_a_recorded_one_does_not():
+def test_a_large_fee_with_no_turnover_recorded_is_not_known_and_a_recorded_one_is():
     late = {**JUNE_1, "filed_date": "2027-03-01"}
     db = _Db()
     _gstr1(db)
     (cost,) = _costs(db, late)
-    assert cost["fee_paise"] == 2_000_00 and "may be more" in cost["why"]
+    assert cost["fee_paise"] is None and "between ₹2,000 and ₹10,000" in cost["why"] and "not recorded" in cost["why"]
     db.seed("client_gst_turnover", {"id": "t", "firm_id": FIRM, "client_id": "c1", "financial_year": "2025-26", "aggregate_turnover_paise": 3_00_00_000_00})
     (cost,) = _costs(db, late)
     assert cost["fee_paise"] == 5_000_00 and cost["why"] is None

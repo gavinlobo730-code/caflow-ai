@@ -12,8 +12,8 @@ WHAT WAS WRONG
 WHAT THIS HOLDS
     * a 9C furnished after the GSTR-9 moves the fee's end to the 9C's date, and the answer says so;
     * a 9C furnished with the GSTR-9, or not due, leaves the GSTR-9's date, with nothing added;
-    * a 9C that is due and not furnished, or a year where nobody said whether one is due, keeps the GSTR-9's date and says the
-      figure is the least it can be;
+    * a 9C that is due and not furnished, or a year where nobody said whether one is due, has no fee worked out and says what it waits
+      for (POST-A-998; the fee to the GSTR-9's date was shown as the least it can be until then);
     * the waiver reaches the six years it names and only a 9C furnished by 31 March 2025;
     * a refused year keeps its refusal and carries the note.
 """
@@ -30,7 +30,7 @@ GSTR9_ON = date(2027, 1, 15)          # 15 days late
 
 def _fee(fy="2025-26", due=DUE_2025_26, gstr9=GSTR9_ON, **kw):
     return late_fee(return_type="gstr9", financial_year=fy, due_date=due, filed_on=gstr9,
-                    aggregate_turnover_paise=2 * lf._CRORE, **kw)
+                    aggregate_turnover_paise=2 * lf._CRORE, state_turnover_paise=100 * lf._CRORE, **kw)
 
 
 def test_a_9c_furnished_after_the_gstr9_moves_the_end_to_its_date():
@@ -47,13 +47,12 @@ def test_a_9c_with_the_return_or_not_due_leaves_the_gstr9_date_and_adds_nothing(
         assert not any("9C" in c for c in out.caveats), out.caveats
 
 
-def test_a_due_9c_not_furnished_and_an_unstated_year_say_the_figure_is_the_least():
+def test_a_due_9c_not_furnished_and_an_unstated_year_wait_for_the_answer():
     missing = _fee(gstr9c_required=True)
-    assert missing.days == 15
-    assert any("not recorded as furnished" in c and "keeps running" in c for c in missing.caveats)
+    assert missing["refused"] is True and missing["days"] == 15 and "fee_paise" not in missing
+    assert "not recorded as furnished" in missing["reason"] and "keeps running" in missing["reason"]
     unstated = _fee()
-    assert unstated.days == 15
-    assert any("is not stated" in c and "understated" in c for c in unstated.caveats)
+    assert unstated["refused"] is True and "is not stated" in unstated["reason"]
 
 
 def test_the_waiver_reaches_its_six_years_when_the_9c_came_by_31_march_2025():

@@ -180,7 +180,6 @@ class _Result:
 
 def test_the_3b_interest_and_late_fee_run_from_their_own_clocks(monkeypatch):
     from services import gst_return_service as S
-    from domain.gst import gstr3b_computer as C
     filed = date(2026, 12, 30)                      # after the rule's 20 December, before the extended 31 December
     _extend(monkeypatch, _ext("GSTR3B", NOV, MOVED))
     block = S.late_filing_block(_Result(), "112026", filed, frequency="monthly", state_code="27")
@@ -188,11 +187,9 @@ def test_the_3b_interest_and_late_fee_run_from_their_own_clocks(monkeypatch):
     assert block["interest_total_paise"] > 0, "the notification does not move the interest, so it runs from 20 December"
     assert any("does not say it moves the interest" in c for c in block["caveats"])
     assert any("does not say it moves the late fee" in c for c in block["caveats"])
-    assert C._interest_5_1(_Result(), "112026", filed)["iamt"] > 0
     _extend(monkeypatch, _ext("GSTR3B", NOV, MOVED, moves={R.CLOCK_INTEREST, R.CLOCK_LATE_FEE}))
     block = S.late_filing_block(_Result(), "112026", filed, frequency="monthly", state_code="27")
     assert block["interest_total_paise"] == 0 and not any("does not say" in c for c in block["caveats"])
-    assert C._interest_5_1(_Result(), "112026", filed)["iamt"] == 0
 
 
 def test_the_tds_deposit_dates_are_in_force_and_the_interest_keeps_its_own_clock(monkeypatch):

@@ -33,7 +33,6 @@ from domain.tds.interest import fee_234e
 
 _SEVERAL = "This client files for more than one registration, and which of them was late is not kept with the filing."
 _NOT_SAVED = "No filed return is saved here for this period, so there is nothing to work it from."
-_CAP_ASSUMED = "No turnover is recorded for the year before, so the lowest limit on the fee was taken. It may be more."
 
 
 def _day(value: Any) -> date:
@@ -152,12 +151,10 @@ def _frequency(row: dict) -> str:
 
 
 def _gst_fee(fee: Any) -> tuple[Optional[int], Optional[str]]:
-    """(the fee, what is not certain about it), from the engine's answer: a refusal is a dict, in its own words."""
+    """(the fee, why there is none), from the engine's answer: a refusal is a dict, in its own words."""
     if isinstance(fee, dict):
         return None, fee.get("reason") or fee.get("refused") or "The late fee of this year is not held here."
-    if fee.cap_gap and not fee.fee_paise:
-        return None, "The limit on this fee goes by the turnover in the State, which is not recorded."
-    return fee.fee_paise, _CAP_ASSUMED if fee.turnover_band_assumed and fee.capped else None
+    return fee.fee_paise, None
 
 
 def _gstr1(facts: Facts, row: dict) -> LateCost:
@@ -187,9 +184,11 @@ def _gstr3b(facts: Facts, row: dict) -> LateCost:
     end, state = _day(row["period_end"]), str(saved.get("gstin") or "")[:2] or None
     block = late_filing_block(figures, f"{end.month:02d}{end.year}", _day(row["filed_date"]), frequency=_frequency(row), state_code=state,
                               aggregate_turnover_paise=facts.turnover_before(row["client_id"], _day(row["period_start"])))
+    if not block["available"]:
+        return LateCost(why=block["reason"])
     fee = block["late_fee"]
     refused = "fee_paise" not in fee
-    doubt = (fee.get("reason") or fee.get("refused")) if refused else _CAP_ASSUMED if fee["turnover_band_assumed"] and fee["capped"] else None
+    doubt = " ".join(w for w in (fee.get("reason") if refused else None, block["interest_gap"]) if w) or None
     return LateCost(fee_paise=None if refused else fee["fee_paise"], interest_paise=block["interest_total_paise"], why=doubt,
                     basis="Late fee under CGST Act section 47 and interest under section 50(1) on the tax paid in cash.")
 

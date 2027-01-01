@@ -441,7 +441,7 @@ def annual_fee_turnover(this_fy_paise: Optional[int], preceding_fy_paise: Option
     so that year's turnover sets the band. Until then this was treated as unread: a band was used only where this year and
     the preceding one fell in the same one, and otherwise the lowest band was assumed with a warning, which understated the
     fee for a client that had grown past a band. The preceding year's figure is no longer asked; where this year's is not
-    recorded the fee takes the lowest band and its own sentence says so.
+    recorded no fee is worked out and its own sentence asks for it (POST-A-998).
     """
     return this_fy_paise, None
 

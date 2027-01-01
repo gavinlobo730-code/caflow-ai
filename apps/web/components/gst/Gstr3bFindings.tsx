@@ -108,8 +108,9 @@ export function Gstr3bPeriodWindow({
  *  discharged in full bears none however late the return is. Where a notification
  *  charged less for part of the delay (2020 and 2021), the server splits the days
  *  by rate and this says each one. The LATE FEE's own notes are shown with it:
- *  which notification waived or capped it, and what it assumed where a turnover
- *  or a State is not recorded. Every word and figure is the server's. */
+ *  which notification waived or capped it. Where a turnover or a State it turns on
+ *  is not recorded, no figure is given and the fact is asked for. Every word and
+ *  figure is the server's. */
 export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock }) {
   const lf = lateFiling;
   if (!lf) return null;

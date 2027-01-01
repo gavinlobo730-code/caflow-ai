@@ -472,7 +472,8 @@ def test_table_19s_paid_box_is_never_filled_from_the_fee_payable():
     from domain.gst.late_filing import late_fee
 
     payable = late_fee(return_type="gstr9", financial_year="2025-26",
-                       due_date=_d(2026, 12, 31), filed_on=_d(2027, 2, 15), state_turnover_paise=10_00_00_000_00)
+                       due_date=_d(2026, 12, 31), filed_on=_d(2027, 2, 15), state_turnover_paise=10_00_00_000_00,
+                       aggregate_turnover_paise=4_00_00_000_00, gstr9c_required=False)
     day = g9.FeeOnADay(on=_d(2027, 2, 15), furnished=False, fee=payable)
     out = _build(late_fee=day)
     owed, paid = _row(out, "19", "19 (payable)"), _row(out, "19", "19 (paid)")
@@ -489,7 +490,7 @@ def test_table_19s_paid_box_is_never_filled_from_the_fee_payable():
 def test_table_19_in_time_owes_nothing_and_asks_for_no_payment():
     from datetime import date as _d
     from domain.gst.late_filing import late_fee
-    fee = late_fee(return_type="gstr9", financial_year="2025-26", due_date=_d(2026, 12, 31), filed_on=_d(2026, 12, 23))
+    fee = late_fee(return_type="gstr9", financial_year="2025-26", due_date=_d(2026, 12, 31), filed_on=_d(2026, 12, 23), gstr9c_required=False)
     out = _build(late_fee=g9.FeeOnADay(on=_d(2026, 12, 23), furnished=False, fee=fee))
     owed = _row(out, "19", "19 (payable)")
     assert (owed.camt, owed.samt) == (0, 0) and owed.note == "Nothing is payable if it is furnished today."

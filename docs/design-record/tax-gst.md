@@ -934,7 +934,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `late_filing` asks it: a waiver or a cap applies only when the FILING DATE falls inside the proviso's own window, so the same month filed a day
   later bears the ordinary fee; the §50(1) interest of 2020 and 2021 is split into the days each rate covers and the answer carries the
   `steps`, never one blended rate. A proviso that turns on turnover or on the client's State is applied from what the product holds, and where it holds
-  neither the answer says which figure it assumed. The one-off GSTR-1 dates (12/2021, 17/2021, 25/2022-CT) are rows of
+  neither there is no figure unless every class the client can be in bears the same one (POST-A-998, 2-1-2027). The one-off GSTR-1 dates (12/2021, 17/2021, 25/2022-CT) are rows of
   `due_date_extensions`; 25/2022 covers 13 districts and the product holds no district, so it is said and never applied.
   **CASH LYING IN THE CASH LEDGER FROM THE DUE DATE BEARS NO INTEREST, FROM 10-07-2024** (POST-A-599, 22-12-2026). The proviso to Rule 88B(1)
   (Notification 12/2024-CT, rule 15) and GSTN's GSTR-3B manual say the same: the base is the net tax less the smallest cash balance that stayed
@@ -953,18 +953,21 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   **₹5,000** to ₹5 crore, **₹10,000** above) and the **₹500** nil cap. So the
   fork is entirely in the CAP, and FY 2017-18 to 2020-21 take §47(1)'s own
   ₹5,000 under each Act because neither 2018 notification sets one.
-  **A LADDER WITH ONE BAND ASSUMES NOTHING**: `turnover_band_assumed` is gated
-  on `len(turnover_caps) > 1`, because flagging it on a 2019 answer would
-  attach a caveat naming ₹1.5 crore and ₹5 crore thresholds that did not exist
-  that year — a sentence about the wrong notification on a figure that is
-  exactly right.
+  **A FEE OR AN INTEREST THAT TURNS ON A FACT NOBODY RECORDED IS NOT GIVEN**
+  (POST-A-998, 2-1-2027). Until then the largest band was shown with
+  `turnover_band_assumed` beside it. `late_filing._waits` works the figure for
+  every class the client can be in: where they agree it is the figure (a 2019
+  return has one ladder, a nil return one cap, and a few days late reaches no
+  cap), and where they do not the answer is a refusal that says "between X and Y"
+  and which fact to record. The same for §50(1) in the months of 2020 and 2021
+  whose rate depends on turnover or the State: no interest is given, Table 5.1
+  files none, and the return says the nil there is not known and not nil.
   ⚠️ **APRIL AND MAY 2021 ARE INSIDE FY 2021-22 AND OUTSIDE 19/2021 AND
   20/2021**, which run from the tax period JUNE 2021. The table is keyed on a
   financial year, so those two months are the one place the key is coarser than
   the notification. `late_fee` takes an optional `tax_period_start` and resolves
-  them exactly; a caller who omits it gets the banded cap and a caveat NAMING
-  the two months. The direction is deliberate — the banded cap is the SMALLER
-  for every taxpayer below ₹5 crore, so the assumption understates.
+  them exactly; a caller who omits it for a year whose months differ is asked
+  for the period (POST-A-998); the banded cap was given until then.
   **§47(2)'s ANNUAL fee is `_annual_late_fee` and could not have been a fourth
   row of that table**, because its ceiling is a **PERCENTAGE** and not a figure.
   Notification 7/2023-CT, FY 2022-23 onwards: **₹50 a day** to ₹5 crore of
@@ -977,10 +980,9 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   which `client_gst_turnover` (migration 401) holds; the cap is "turnover in the
   STATE or Union territory", which differs per registration and is
   `gstr9c_reconciliations.turnover_in_state_paise` since migration 859
-  (POST-A-061), typed by the CA in Table 17. Where it is blank, `cap_gap` names
-  it and the answer is the **UNCAPPED** accrual — the one figure in this module that errs HIGH, and it says so,
-  because the alternative is no figure at all and a CA told what is missing
-  knows both their maximum and what to record. The **amnesty proviso** (FY
+  (POST-A-061), typed by the CA in Table 17. Where it is blank and the days have
+  passed what any State turnover up to the aggregate would cap, there is no figure
+  and the answer asks for it (POST-A-998); the uncapped accrual was shown until then. The **amnesty proviso** (FY
   2017-18 to 2021-22 furnished 1 Apr – 30 Jun 2023, capped ₹20,000) is asked
   FIRST because it REPLACES the bands and needs no turnover at all; that window
   has closed, so the branch can only describe a return already on the record.

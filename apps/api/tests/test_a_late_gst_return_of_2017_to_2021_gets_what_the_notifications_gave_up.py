@@ -84,16 +84,32 @@ def test_a_period_no_notification_names_keeps_the_ordinary_fee():
     assert fee.fee_paise == 12 * 50_00 and fee.reliefs == ()
 
 
-def test_an_unrecorded_turnover_shows_the_largest_fee_and_names_what_is_missing():
-    """March 2021 filed on 31-05-2021, 41 days late: nothing up to Rs 5 crore, 26 days' fee above it."""
+def test_an_unrecorded_turnover_gives_no_fee_and_names_what_is_missing():
+    """March 2021 filed on 31-05-2021, 41 days late: nothing up to Rs 5 crore, 26 days' fee above it. The larger was shown until POST-A-998."""
     fee = _fee("gstr3b", date(2021, 3, 1), date(2021, 5, 31), turnover=None)
-    assert fee.fee_paise == 26 * 50_00
-    assert any("the preceding year's turnover, which is not recorded" in c for c in fee.caveats)
+    assert fee["refused"] is True and "fee_paise" not in fee and fee["days"] == 41
+    assert "between ₹0 and ₹1,300" in fee["reason"] and "turnover of the year before, which is not recorded" in fee["reason"]
+    assert "State" not in fee["reason"], "the State is recorded, so it is not asked for"
 
 
-def test_no_tax_period_supplied_is_said_and_never_guessed():
+def test_no_tax_period_supplied_is_asked_for_and_never_guessed():
     fee = late_fee(return_type="gstr3b", financial_year="2020-21", due_date=date(2020, 5, 20), filed_on=date(2020, 6, 24))
-    assert fee.fee_paise > 0 and any("No tax period was supplied" in c for c in fee.caveats)
+    assert fee["refused"] is True and "Give the tax period" in fee["reason"]
+    on_time = late_fee(return_type="gstr3b", financial_year="2020-21", due_date=date(2020, 5, 20), filed_on=date(2020, 5, 20))
+    assert on_time.fee_paise == 0, "a return filed in time owes nothing whichever month it is for"
+
+
+def test_the_interest_of_a_2020_month_waits_for_the_state_and_the_turnover_only_where_it_turns_on_them():
+    """April 2020, due 20-05-2020 and filed on 08-07-2020. Up to Rs 5 crore it is nil to 06-07-2020 in Maharashtra and to 09-07-2020 in Delhi."""
+    def charge(turnover, state):
+        return interest_on_late_return(due_date=date(2020, 5, 20), filed_on=date(2020, 7, 8), cash_payable_paise=1_00_000_00, period_start=date(2020, 4, 1),
+                                       preceding_turnover_paise=turnover, state_code=state)
+    assert charge(SMALL, "07").interest_paise == 0 and charge(SMALL, "27").interest_paise > 0
+    no_state = charge(SMALL, None)
+    assert no_state.interest_paise is None and "the registration's State" in no_state.gap and "turnover" not in no_state.gap
+    no_size = charge(None, "27")
+    assert no_size.interest_paise is None and "turnover of the year before" in no_size.gap and "State" not in no_size.gap
+    assert charge(LARGE, None).interest_paise == charge(LARGE, "27").interest_paise, "above Rs 5 crore the State changes nothing"
 
 
 @pytest.mark.parametrize("period,due,filed,turnover,state,quarterly,expected", [
@@ -147,16 +163,16 @@ def _result(**k):
 
 
 def test_the_return_file_declares_the_interest_the_screen_shows():
-    """A quarterly filer's April to June 2025 return, due 22-07-2025 in Maharashtra and filed on 30-07-2025: eight days. The file worked
-    its own from the MONTHLY 20 May and declared 71."""
+    """A quarterly filer's April to June 2025 return, due 22-07-2025 in Maharashtra and filed on 30-07-2025: eight days. The file once worked
+    its own from the MONTHLY 20 May and declared 71 days of it; it takes the screen's figure and has none of its own (POST-A-998)."""
     from domain.gst.gstr3b_computer import _interest_5_1
     from services.gst_return_service import late_filing_block
     r, filed = _result(outward_taxable_igst=LAKH), date(2025, 7, 30)
     block = late_filing_block(r, "042025", filed, frequency="quarterly", state_code="27", aggregate_turnover_paise=SMALL)
     assert block["days_late"] == 8 and block["interest_total_paise"] == -(-LAKH * 1800 * 8 // (10_000 * 365))
     by_head = {c["head"]: c["interest_paise"] for c in block["interest_by_head"]}
-    assert _interest_5_1(r, "042025", filed, by_head) == {"iamt": 395, "camt": 0, "samt": 0, "csamt": 0}      # 394.52
-    assert _interest_5_1(r, "042025", filed)["iamt"] > 3_000, "which is what the file said before it was handed the screen's figure"
+    assert _interest_5_1(by_head) == {"iamt": 395, "camt": 0, "samt": 0, "csamt": 0}      # 394.52
+    assert set(_interest_5_1(None).values()) == {0}
 
 
 def test_the_build_hands_the_file_the_screens_own_interest():
@@ -166,7 +182,7 @@ def test_the_build_hands_the_file_the_screens_own_interest():
     import inspect
     from services import gst_return_service as S
     calls = [n for n in ast.walk(ast.parse(inspect.getsource(S))) if isinstance(n, ast.Call)
-             and getattr(n.func, "attr", "") == "as_gstn_payload" and any(k.arg == "filed_on" for k in n.keywords)]
+             and getattr(n.func, "attr", "") == "as_gstn_payload"]
     assert calls and all(any(k.arg == "interest_by_head" for k in c.keywords) for c in calls)
 
 

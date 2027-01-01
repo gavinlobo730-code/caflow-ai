@@ -124,14 +124,14 @@ def test_the_basis_cites_rule_88b_1():
     assert "88B(1)" in c.basis and "cash" in c.basis.lower()
 
 
-def test_a_2020_period_with_no_turnover_or_state_recorded_takes_the_largest_figure_and_says_so():
+def test_a_2020_period_with_no_turnover_or_state_recorded_gives_no_figure_and_asks():
     """The lower rates of 2020 are held since POST-A-763 and turn on the preceding year's turnover and the State. With neither recorded
-    the largest figure they could give is shown, which can only over-state, and the missing facts are named."""
+    the answer is between two figures and neither is given (POST-A-998); the largest was shown until then."""
     c = interest_on_late_return(due_date=date(2020, 5, 20), filed_on=date(2020, 9, 1),
                                 cash_payable_paise=1_00_000_00,
                                 period_start=date(2020, 4, 1))
-    assert c.interest_paise > 0
-    assert any("the preceding year's turnover and the registration's State" in g and "largest" in g for g in c.caveats)
+    assert c.interest_paise is None and c.days == 104
+    assert "aggregate turnover of the year before" in c.gap and "the registration's State" in c.gap and "between ₹" in c.gap
 
 
 def test_an_ordinary_period_carries_no_such_caveat():
@@ -285,40 +285,36 @@ def test_the_cap_is_banded_by_turnover_and_the_per_day_rate_is_not():
     assert r.cap_for(5_00_00_000_01) == 10_000_00
 
 
-def test_an_unrecorded_turnover_takes_the_LOWEST_cap_and_says_so():
-    """Neither direction is harmless — the bands differ by 5x — but the PORTAL
-    computes the fee at filing, so an understatement is corrected there while an
-    overstatement is this product telling a CA to budget for money their client
-    does not owe. The assumption is on the answer, not left to be inferred."""
+def test_an_unrecorded_turnover_gives_a_fee_only_where_every_cap_comes_to_the_same_one():
+    """46 days at ₹50 is ₹2,300, over the ₹2,000 cap and under the other two: two answers, so no figure (POST-A-998; the lowest cap was taken
+    until then). 40 days is ₹2,000, which no cap changes, so that one is given though nobody recorded a turnover."""
     out = late_fee(return_type="gstr3b", financial_year="2025-26",
                    due_date=date(2025, 7, 20), filed_on=date(2025, 9, 4))
-    assert out.fee_paise == 2_000_00           # 46 × ₹50 = ₹2,300, capped
-    assert out.cap_paise == 2_000_00
-    assert out.turnover_band_assumed is True
-    assert any("LOWEST cap" in c for c in out.caveats)
+    assert out["refused"] is True and out["code"] == lf.GAP_LATE_FEE_WAITS_FOR_A_FACT and out["days"] == 46 and "fee_paise" not in out
+    assert "between ₹2,000 and ₹2,300" in out["reason"] and "not recorded on its GST settings" in out["reason"]
+    forty = late_fee(return_type="gstr3b", financial_year="2025-26", due_date=date(2025, 7, 20), filed_on=date(2025, 8, 29))
+    assert (forty.days, forty.fee_paise, forty.capped) == (40, 2_000_00, False)
 
 
-def test_a_recorded_turnover_removes_the_assumption():
+def test_a_recorded_turnover_gives_the_fee():
     out = late_fee(return_type="gstr3b", financial_year="2025-26",
                    due_date=date(2025, 7, 20), filed_on=date(2025, 9, 4),
                    aggregate_turnover_paise=9_00_00_000_00)
     assert out.fee_paise == 46 * 50_00         # ₹2,300, well under the ₹10,000 cap
     assert out.capped is False
     assert out.cap_paise == 10_000_00
-    assert out.turnover_band_assumed is False
 
 
 def test_a_nil_return_has_its_own_rate_AND_its_own_cap_and_is_not_banded():
     """A taxpayer with nothing to declare has the same ₹500 ceiling whatever
-    their size, so a nil return must not be reported as having assumed a band."""
+    their size, so a nil return is answered with no turnover recorded."""
     for turnover in (None, 9_00_00_000_00):
         out = late_fee(return_type="gstr3b", financial_year="2025-26",
                        due_date=date(2025, 7, 20), filed_on=date(2025, 9, 4),
                        is_nil_return=True, aggregate_turnover_paise=turnover)
         assert out.fee_paise == 500_00         # 46 × ₹20 = ₹920, capped at ₹500
         assert out.cap_paise == 500_00
-        assert out.turnover_band_assumed is False
-
+    
 
 def test_every_answer_carries_the_source_and_the_grading():
     out = late_fee(return_type="gstr3b", financial_year="2025-26",
@@ -351,16 +347,13 @@ def test_a_year_before_the_2021_ladder_IS_NOW_COMPUTED_at_the_2018_figures():
     So the fork is entirely in the CAP, and an earlier year takes §47(1)'s own
     ₹5,000 under each Act because neither 2018 notification sets one."""
     out = late_fee(return_type="gstr3b", financial_year="2019-20",
-                   due_date=date(2019, 7, 20), filed_on=date(2019, 9, 4))
+                   due_date=date(2019, 7, 20), filed_on=date(2019, 9, 4), tax_period_start=date(2019, 6, 1))
     assert not isinstance(out, dict), "the 2018 ladder is held; this computes"
     assert out.days == 46
     assert out.fee_paise == 46 * 50_00
     assert out.cap_paise == 10_000_00, (
         "neither 4/2018 nor 76/2018 notifies a cap, so §47(1)'s own applies — "
         "NOT the 2021 ladder's ₹2,000, which did not exist yet"
-    )
-    assert out.turnover_band_assumed is False, (
-        "there are no bands before 2021, so nothing was assumed about turnover"
     )
     assert "76/2018" in out.source
 
@@ -369,7 +362,7 @@ def test_a_nil_return_before_2021_has_no_five_hundred_rupee_cap():
     """The ₹500 nil ceiling is 19/2021's. Reading it back onto 2019 would cap a
     fee at a twentieth of what was chargeable."""
     out = late_fee(return_type="gstr3b", financial_year="2019-20",
-                   due_date=date(2019, 7, 20), filed_on=date(2021, 1, 1),
+                   due_date=date(2019, 7, 20), filed_on=date(2021, 1, 1), tax_period_start=date(2019, 6, 1),
                    is_nil_return=True)
     assert out.cap_paise == 10_000_00
     assert out.fee_paise == 10_000_00, "530 days at ₹20 is well past the cap"
@@ -381,25 +374,20 @@ def test_april_and_may_2021_are_inside_the_year_and_outside_the_notification():
     earlier ladder. This is the one place the key is coarser than the
     notification, and the module says so rather than quietly rounding.
 
-    A caller who names the period gets the right answer; one who does not gets
-    the banded cap and a caveat naming the two months. The direction is
-    deliberate: the banded cap is the SMALLER for every taxpayer below ₹5 crore,
-    so the assumption understates, and the portal corrects at filing."""
+    A caller who names the period gets the right answer; one who does not is asked
+    for it (POST-A-998); the banded cap was applied until then."""
     stated = late_fee(return_type="gstr3b", financial_year="2021-22",
                       due_date=date(2021, 5, 20), filed_on=date(2022, 1, 1),
-                      tax_period_start=date(2021, 4, 1))
+                      tax_period_start=date(2021, 4, 1), aggregate_turnover_paise=1_00_00_000_00)
     assert stated.cap_paise == 10_000_00, "April 2021 is the 2018 ladder"
 
-    assumed = late_fee(return_type="gstr3b", financial_year="2021-22",
-                       due_date=date(2021, 5, 20), filed_on=date(2022, 1, 1))
-    assert assumed.cap_paise == 2_000_00, "no period stated, so banded"
-    assert any("April and May 2021" in c for c in assumed.caveats), (
-        "a key coarser than the notification's must be named on the answer"
-    )
+    unsaid = late_fee(return_type="gstr3b", financial_year="2021-22",
+                      due_date=date(2021, 5, 20), filed_on=date(2022, 1, 1))
+    assert unsaid["refused"] is True and "which month or quarter" in unsaid["reason"]
 
     june = late_fee(return_type="gstr3b", financial_year="2021-22",
                     due_date=date(2021, 7, 20), filed_on=date(2022, 1, 1),
-                    tax_period_start=date(2021, 6, 1))
+                    tax_period_start=date(2021, 6, 1), aggregate_turnover_paise=1_00_00_000_00)
     assert june.cap_paise == 2_000_00, "June 2021 is the first banded period"
 
 
@@ -442,42 +430,48 @@ def test_the_annual_fee_is_its_own_sub_section_with_its_own_shape():
     DIFFERENT turnover from the one that picks the band, which is CGST §2(6)
     aggregate turnover, PAN-level and all-India. `client_gst_turnover` holds
     the second and nothing holds the first."""
-    out = late_fee(return_type="gstr9", financial_year="2025-26",
+    out = late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2025-26",
                    due_date=date(2026, 12, 31), filed_on=date(2027, 1, 15),
                    aggregate_turnover_paise=2 * lf._CRORE)
-    assert not isinstance(out, dict)
-    assert out.days == 15
-    assert out.fee_paise == 15 * 50_00, "₹25 + ₹25 a day up to ₹5 crore"
-    assert out.capped is False
-    assert out.cap_gap == lf.GAP_STATE_TURNOVER_NOT_HELD, (
-        "with no State turnover there is no ceiling to report, and a zero cap "
-        "would read as 'no cap was reached'"
-    )
-    assert any("turnover in THIS STATE" in c for c in out.caveats)
-    assert any("overstated" in c for c in out.caveats), (
-        "this is the one answer in the module that errs HIGH, and it owns it"
-    )
+    assert out["refused"] is True and out["days"] == 15 and "fee_paise" not in out
+    assert out["code"] == lf.GAP_STATE_TURNOVER_NOT_HELD
+    # ₹25 + ₹25 a day up to ₹5 crore, which the State's turnover can only lower: said, and not given as the fee (POST-A-998).
+    assert "is ₹750, or 0.02 per cent of this client's turnover in this State" in out["reason"]
+
+
+def test_the_annual_fee_with_no_turnover_recorded_names_the_three_rates_and_picks_none():
+    out = late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2025-26", due_date=date(2026, 12, 31), filed_on=date(2027, 1, 15))
+    assert out["refused"] is True and "₹50, ₹100 or ₹200 a day" in out["reason"] and "between ₹750 and ₹3,000" in out["reason"]
+    in_time = late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2025-26", due_date=date(2026, 12, 31), filed_on=date(2026, 12, 31))
+    assert in_time.fee_paise == 0
+
+
+@pytest.mark.parametrize("required,said", [(None, "is not stated"), (True, "not recorded as furnished")])
+def test_the_annual_fee_waits_for_the_gstr9c(required, said):
+    """The fee runs to the day the return is complete (Circular 246/03/2025-GST, para 3.3), so with the GSTR-9C open its end is not known."""
+    out = late_fee(return_type="gstr9", gstr9c_required=required, financial_year="2025-26", due_date=date(2026, 12, 31), filed_on=date(2026, 12, 20),
+                   aggregate_turnover_paise=6 * lf._CRORE, state_turnover_paise=6 * lf._CRORE)
+    assert out["refused"] is True and said in out["reason"]
 
 
 def test_the_annual_cap_applies_once_the_state_turnover_is_given():
     """0.02 per cent under each Act — 4 basis points combined."""
-    out = late_fee(return_type="gstr9", financial_year="2025-26",
+    out = late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2025-26",
                    due_date=date(2026, 12, 31), filed_on=date(2027, 12, 31),
                    aggregate_turnover_paise=2 * lf._CRORE,
                    state_turnover_paise=1 * lf._CRORE)
     assert out.cap_paise == 4_000_00, "0.04% of ₹1 crore"
     assert out.fee_paise == 4_000_00
     assert out.capped is True
-    assert out.cap_gap is None
 
 
 def test_the_annual_bands_are_the_notifications_own_ladder():
     """₹25 a day to ₹5 crore, ₹50 a day to ₹20 crore, and above that the
     notification gives no reduction at all."""
     def fee(agg):
-        return late_fee(return_type="gstr9", financial_year="2025-26",
+        return late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2025-26",
                         due_date=date(2026, 12, 31), filed_on=date(2027, 1, 1),
-                        aggregate_turnover_paise=agg).fee_paise
+                        aggregate_turnover_paise=agg, state_turnover_paise=100 * lf._CRORE).fee_paise
     assert fee(5 * lf._CRORE) == 1 * 50_00, "the band is INCLUSIVE at ₹5 crore"
     assert fee(6 * lf._CRORE) == 1 * 100_00
     assert fee(25 * lf._CRORE) == 1 * 200_00
@@ -487,7 +481,7 @@ def test_an_annual_year_before_the_notification_still_REFUSES():
     """7/2023 says nothing about FY 2021-22 and earlier except through its own
     amnesty proviso, so a year before it is refused rather than charged at a
     ladder that did not reach it."""
-    out = late_fee(return_type="gstr9", financial_year="2021-22",
+    out = late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2021-22",
                    due_date=date(2022, 12, 31), filed_on=date(2024, 1, 15))
     assert out["refused"] is True
     assert out["code"] == GAP_LATE_FEE_RATES_NOT_HELD
@@ -499,13 +493,13 @@ def test_the_2023_amnesty_window_is_honoured_and_has_closed():
     """The proviso caps FY 2017-18 to 2021-22 at ₹10,000 under each Act if the
     return was FURNISHED between 1 April and 30 June 2023. It is asked before
     the bands because it REPLACES them, and it needs no turnover at all."""
-    inside = late_fee(return_type="gstr9", financial_year="2019-20",
+    inside = late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2019-20",
                       due_date=date(2021, 3, 31), filed_on=date(2023, 5, 1))
     assert inside.fee_paise == 20_000_00
     assert inside.capped is True
     assert any("1 April and 30 June 2023" in c for c in inside.caveats)
 
-    outside = late_fee(return_type="gstr9", financial_year="2019-20",
+    outside = late_fee(return_type="gstr9", gstr9c_required=False, financial_year="2019-20",
                        due_date=date(2021, 3, 31), filed_on=date(2023, 7, 1))
     assert outside["refused"] is True, "a day past the window and it is gone"
 
@@ -601,7 +595,9 @@ def test_table_5_1_stays_zeros_without_a_filing_date():
 
 def test_table_5_1_carries_interest_once_the_date_is_known():
     from datetime import date as _d
-    p = _result().as_gstn_payload("27AAAAA0000A1Z2", "062026", filed_on=_d(2026, 9, 4))
+    from services.gst_return_service import late_filing_block
+    block = late_filing_block(_result(), "062026", _d(2026, 9, 4))
+    p = _result().as_gstn_payload("27AAAAA0000A1Z2", "062026", interest_by_head={c["head"]: c["interest_paise"] for c in block["interest_by_head"]})
     intr = p["intr_ltfee"]["intr_details"]
     # Due 20 July 2026, filed 4 September 2026 = 46 days, on ₹90,000 each side.
     assert intr["camt"] == 2_042 and intr["samt"] == 2_042
@@ -610,8 +606,7 @@ def test_table_5_1_carries_interest_once_the_date_is_known():
 
 def test_the_late_fee_cell_stays_zero_whatever_is_passed():
     """The portal works the fee out itself (GSTR-3B manual, 5.1), in the utility's own block: `ltfee_details`, with the two heads s.47 charges."""
-    from datetime import date as _d
-    p = _result().as_gstn_payload("27AAAAA0000A1Z2", "062026", filed_on=_d(2026, 9, 4))
+    p = _result().as_gstn_payload("27AAAAA0000A1Z2", "062026", interest_by_head={"cgst": 1_00})
     assert p["intr_ltfee"]["ltfee_details"] == {"camt": 0, "samt": 0}
 
 
@@ -624,7 +619,7 @@ def test_the_service_block_is_absent_until_a_date_is_given():
 def test_the_service_block_names_the_due_date_and_the_days():
     from datetime import date as _d
     from services.gst_return_service import late_filing_block
-    out = late_filing_block(_result(), "062026", _d(2026, 9, 4))
+    out = late_filing_block(_result(), "062026", _d(2026, 9, 4), aggregate_turnover_paise=1_00_00_000_00)
     assert out["available"] is True
     assert out["due_date"] == "2026-07-20"     # 20th of the following month
     assert out["days_late"] == 46
@@ -636,7 +631,9 @@ def test_the_service_block_names_the_due_date_and_the_days():
     # a refusal until the notified figures were written in.
     assert out["late_fee"].get("refused") is not True
     assert out["late_fee"]["fee_paise"] == 2_000_00   # 46 x Rs50, capped
-    assert out["late_fee"]["turnover_band_assumed"] is True
+    # With no turnover recorded the interest stands and the fee asks for it.
+    unsaid = late_filing_block(_result(), "062026", _d(2026, 9, 4))
+    assert unsaid["interest_total_paise"] == out["interest_total_paise"] and unsaid["late_fee"]["refused"] is True
 
 
 def test_the_late_fee_is_keyed_on_the_return_periods_own_financial_year():

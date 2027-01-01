@@ -51,13 +51,13 @@ def test_gstr7(days, nil, expected):
     assert _fee("gstr7", days=days, nil=nil).fee_paise == expected
 
 
-def test_gstr7_april_and_may_2021_are_not_held_and_an_unstated_month_says_so():
+def test_gstr7_april_and_may_2021_are_not_held_and_an_unstated_month_is_asked_for():
     before = _fee("gstr7", fy="2021-22", period=date(2021, 5, 1))
     assert isinstance(before, dict) and before["code"] == lf.GAP_LATE_FEE_RATES_NOT_HELD
     from_june = _fee("gstr7", fy="2021-22", period=date(2021, 6, 1))
     assert from_june.fee_paise == 500_00
     unstated = _fee("gstr7", fy="2021-22")
-    assert any("June 2021 onwards was assumed" in c for c in unstated.caveats)
+    assert unstated["refused"] is True and "Give the tax period" in unstated["reason"]
 
 
 @pytest.mark.parametrize("days, expected", [(10, 2_000_00), (100, 10_000_00)])
